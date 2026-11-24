@@ -10,10 +10,16 @@ source is flat, a refused close is re-asked once and recorded with the broker's 
 `copy_log` (300) and `refusal_log` (200) with `health.release`/`health.log` stating them. One file was copied to the host
 (`C:\ProgramData\ctrader-relay\backup-20261124\` holds the `ea83e16c…99` build), hash-checked there, and one poll at
 `08:31:24Z` reported `released 4`, mappings 0 of 4, history 5 → 9 rows; the next scheduled poll read `released 0`, status
-`ok`, and the task is enabled on its 60 s schedule. Not yet proven: the first natural copy after the release (no source
-placement has occurred since), and the three §9 items the audit left open (the 487-cancel lane loop, the limit-crossing
-rule, `missing_copies` from history). Evidence `.local/vps-evidence/copier-20261124/`, detail
-`docs/live-trading/CTRADER_RELAY_AUDIT_20261124.md` §11; the local suite is 1,322 of 1,332 with six browser/dashboard
+`ok`, and the task is enabled on its 60 s schedule. The first natural FTMO 1 placement after the release proved the
+normal copy path end to end: source order `310153561` (BTCUSD buy limit 59835.74, 0.01 lot, SL 59544.766, TP
+61290.61, no expiry) placed at
+`09:16:34.709Z` became cTrader order `178676877` under client order id `lim-310153561` at `09:17:23.010Z`, filled at
+`09:22:44.114Z` at 59833.4 into position `62448129` with 0.01 lot (the destination's minimum), stop 59544.77, target
+61290.61 and no expiry; every poll since has read `ok` with no refusal and no amendment, capacity is 1 of 4, and the
+hosted document shows the row `open` with those broker numbers and `differences.count: 0`. Still open: the three §9
+items the audit left open (the 487-cancel lane loop, the limit-crossing rule, `missing_copies` from history). Evidence
+`.local/vps-evidence/copier-20261124/`, detail `docs/live-trading/CTRADER_RELAY_AUDIT_20261124.md` §11 and §12; the
+local suite is 1,322 of 1,332 with six browser/dashboard
 assertions failing identically outside the relay (`backtesting_h1`, globe, M5 zoom, two-tab localStorage, research
 library), none in a file this change touched.
 

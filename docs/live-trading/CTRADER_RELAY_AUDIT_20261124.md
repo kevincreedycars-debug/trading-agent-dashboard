@@ -240,11 +240,88 @@ still holds every earlier row; the task was left enabled and its next scheduled 
 `released 0`, status `ok`, so the release did not repeat.
 
 What this does not prove: no source placement occurred between the deploy and this writing, so the first
-natural FTMO 1 copy after the release is still `awaiting_live_proof`. The 487-cancel lane loop (§8), the
-limit-crossing rule (§9.4) and `missing_copies` from history (§9.5) are untouched.
+natural FTMO 1 copy after the release is still `awaiting_live_proof` (§12 has it since). The 487-cancel lane
+loop (§8), the limit-crossing rule (§9.4) and `missing_copies` from history (§9.5) are untouched.
 
 Evidence is in the ignored folder `.local/vps-evidence/copier-20261124/`: `pre-state.txt`,
 `mappings-before.json`, `health-before.json`, `hash-after-copy.txt`, `poll-run2.txt`, `mappings-after.json`,
 `health-after.json`, `steady-state.txt`. Rollback is the backup folder and one poll: the store was written
 only by the new build, and its four retired rows are history, which the old build ignores.
+
+
+## 12. The first natural copy after the release
+
+Forty-five minutes after the release the lane placed its own trade, with nothing arranged for this purpose: one
+BTCUSD buy limit for 0.01 lot, the source's own minimum. It was copied, filled and followed, and the destination's
+own deal is the record of it.
+
+Source side, FTMO 1 (`***614`, `FTMO-Server`), from `C:\live-trading\runtime\tmp\live-trading-orders.log`:
+
+- `2026-11-24T09:16:34.709667Z`, `action: open`: BTCUSD buy, pending limit at 59835.74, 0.01 lot
+  (`symbol_min_volume` 0.01, `contract_size` 1.0), SL 59544.766, TP 61290.61, `type_time: 0` so no expiry,
+  magic 20261004, comment `l2l-rule-btc`; `answer` `retcode 10009 TRADE_RETCODE_DONE`, `order: 310153561`,
+  `volume: 0.01`, first attempt.
+- `09:21:32Z` status: the order resting as `ORDER_TYPE_BUY_LIMIT` 0.01 @ 59835.74, SL 59544.77, TP 61290.61,
+  `expiration: null`.
+- `09:26:35Z` status: filled — position 310153561 BTCUSD buy 0.01, `price_open` 59833.4, SL 59544.77, TP 61290.61.
+  (The probe reports MT5 server time, `11:22:44Z`; the destination's own deal time is the UTC anchor below.)
+
+Destination side, cTrader demo `42585819` (`7348195`):
+
+- the poll that read the source at `09:17:23Z` placed a limit order at the source's own entry under client order
+  id `lim-310153561`; the store row carries `copied_utc 2026-11-24T09:17:23.010Z`, `target_order_id 178676877`
+  and `expiry_ms: null`;
+- the broker filled it at `2026-11-24T09:22:44.114Z` as deal `152934988`, `order_id 178676877`, `position_id
+  62448129`, BTCUSD buy 0.01 lot (1 protocol unit), price 59833.4, comment `lim-310153561`, commission -0.19 —
+  the account's own record, not the copier's;
+- the poll at `09:23:24.310Z` bound the fill to the source ticket (`filled_utc`, `target_position_id 62448129`,
+  `kind: position`), and recorded one transient `copy_no_longer_open|310153561` at `09:23:24.312Z` in
+  `refusal_log` as the destination read settled; it has not recurred;
+- the read at `09:30:26.674Z` returns position 62448129 BTCUSD buy 0.01 lot, entry 59833.4, stop 59544.77,
+  target 61290.61 — the same three numbers the source states.
+
+Every later poll (`09:33:26Z`, `09:35:28Z`, both `copier-20261124.1`) reads `ok` with `refusals: []`,
+`stops: []` and `actions: []`: the protection already matches, so nothing is amended, and `health.release`
+is `kept: 1`. `health.log` states `placements: 1, unmirrored: 0, ended: 0, copy_log: 1, refusal_log: 1`;
+the store holds one live mapping, no claims, and nine history rows. Capacity is 1 of 4, and it fell to 1 by the
+ordinary path: the release freed four slots at `08:31Z` and the next placement took one.
+
+Copied parameters, side by side:
+
+| | Source, ticket 310153561 | Destination, order 178676877 → position 62448129 |
+| --- | --- | --- |
+| symbol | BTCUSD (contract 1.0) | BTCUSD (min 0.01 lot, step 0.01) |
+| side | buy limit | buy limit, filled long |
+| volume | 0.01 lot (the symbol's minimum) | 0.01 lot = 1 protocol unit (the destination's minimum) |
+| entry | 59835.74 asked, 59833.4 filled | 59835.74 asked, 59833.4 filled |
+| stop | 59544.766 | 59544.77 (2 digits, rounded) |
+| target | 61290.61 | 61290.61 |
+| expiry | none (`type_time 0`) | none (`expiry_ms: null`) |
+| id trail | MT5 order 310153561 | client id `lim-310153561` on the order, the fill and the position's comment |
+
+The hosted document (`data/live-ctrader-copier.json`, published `09:30:43Z` from the `09:30:27.586Z` build)
+carries the row as `status: open` with `entry_price 59833.4`, `stop_price 59544.77`, `target_price 61290.61`,
+`order_kind: limit`, `target_order_id 178676877`, `copied_utc 09:17:23.010Z`; its verification row "Copying a
+filled FTMO-1 position" reads `broker_observed` with "broker read 2026-11-24T09:30:26.674Z: #62448129 BTCUSD
+buy 0.01 lot from source 310153561", and `differences.count` is 0.
+
+One wording gap, stated rather than left to look like a fault: that same document's "Copying a resting source
+order" row still says the mapping for 178676877 "records a broker order the copier placed, still working",
+although the broker's deal list shows the order filled at `09:22:44Z`. The phrase comes from the host's deployed
+`lib/live_ctrader_copier.js` (the copy in `.local/worktrees/live-trading-copier`, which differs from this
+worktree's), where the word is chosen by the mapping row's `open` status — a status the filled position gives
+it. It is a sentence about an order derived from a position, not a copier defect, and it belongs to that
+worktree's lane.
+
+What this proves: a natural FTMO 1 placement is copied at its own entry with its own protection and no expiry,
+the broker accepts it, and the fill is followed back to the source ticket. What it does not prove: an
+amendment, a cancellation, a re-place after a destination cancel, a partial close, or a full close of this copy
+— those rows stay `tested` until the source itself does one.
+
+Evidence added to `.local/vps-evidence/copier-20261124/`: `source-open.txt` (the placement line and its
+answer), `copy-ticket.txt` (the source journal around the fill, the poll log, `refusal_log`),
+`mapping-row.txt` (the store row, the snapshot keys, the fill deal), `health-now.txt` (the `09:33Z` poll),
+`final-status.txt` (`09:36Z`), `snapshot.json` (the `09:30:26Z` destination read), `dashboard.json` and
+`published-live-ctrader-copier.json` (the built and served document).
+
 

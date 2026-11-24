@@ -95,6 +95,16 @@ the broker's own closed-position answers in a single poll (`health.release {chec
 left copying capacity at 0 of 4. That is the release path, not a new copy; the nine lifecycle rows above are
 unchanged, and the evidence sits in `CTRADER_RELAY_AUDIT_20261124.md` §11.
 
+The ordinary path followed the same morning, on a trade the lane placed for its own reasons: FTMO 1 order
+`310153561` (BTCUSD buy limit 59835.74, 0.01 lot, SL 59544.766, TP 61290.61, no expiry) was read by the poll at
+`09:17:23Z` and copied as cTrader order `178676877` under client order id `lim-310153561`; the broker filled it at
+`09:22:44.114Z` at 59833.4 into position `62448129` with the same 0.01 lot, stop 59544.77 and target 61290.61, and
+the fill was bound back to the source ticket on the next poll. Capacity went 0 → 1 of 4 by the ordinary route, the
+copy sat in the hosted document as `open` with those broker numbers, and every poll since has read `ok` with no
+refusal and no amendment. So "Copying a filled FTMO-1 position" is `broker_observed` on a natural placement, and
+the first row on the store's `copy_log` is a real `copied` row rather than a fixture; `CTRADER_RELAY_AUDIT_20261124.md`
+§12 has the timestamps, the deal and the side-by-side parameters.
+
 ## The publish gate
 
 `scripts/publish-ctrader-copier.js` now defaults to `--min-interval-seconds 600`, the ten-minute cadence the
@@ -139,9 +149,10 @@ task's next run is on its 60s schedule. Rollback is the backup folder; the store
 
 ## Observation gaps, stated rather than papered over
 
-- No live witness exists for: a resting order's placement (and therefore the corrected field mapping), its
-  amendment, a cancellation, a re-place after the destination cancels, a fill followed through an alias, a partial
-  close, or a stop/target amendment on an open copy.
+- No live witness exists for: a resting order's amendment, a cancellation, a re-place after the destination
+  cancels, a partial close, or a stop/target amendment on an open copy. The resting order's placement and the
+  alias that links its fill to the source ticket are proven as of 24 November (`310153561` → `178676877` →
+  `62448129`), and the same copy is the first live row in `copy_log`.
 - The probe reads what the terminal holds, so a source order the terminal has not written yet is invisible for one
   poll; the copier copies what it reads and never infers an order from a plan.
 - The publish gate change is a repository fact until the host's `copier-dashboard.ps1` is replaced: until then the
