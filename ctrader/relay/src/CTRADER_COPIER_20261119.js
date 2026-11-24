@@ -44,7 +44,7 @@ const transport = require("./CTRADER_TRANSPORT_20261114.js");
 
 const { codedError } = transport;
 
-const COPIER_VERSION = "copier-20261120.1";
+const COPIER_VERSION = "copier-20261124.1";
 const HEALTH_SCHEMA = 1;
 const MAX_CLIENT_ORDER_ID = 50;
 // A close that answered unknown is not repeated until the destination has had time to show it. Without this the
@@ -54,6 +54,12 @@ const CLOSE_SETTLE_MS = 20000;
 // kept in this bounded history instead: it is what lets a reader attribute a closed cTrader position to the
 // source ticket that produced it after the position has left the reconcile response.
 const HISTORY_LIMIT = 200;
+// Two bounded logs sit beside the mappings, because the health file states one poll and the store states the run.
+// `copy_log` holds one row per source placement and the copy it did or did not get; `refusal_log` holds one row per
+// distinct refusal, counted. Both survive the poll that produced them, so a discrepancy that has already exited is
+// still reportable instead of disappearing with the ticket.
+const COPY_LOG_LIMIT = 300;
+const REFUSAL_LOG_LIMIT = 200;
 
 function num(value) {
   if (value === null || value === undefined || value === "") return Number.NaN;
@@ -429,7 +435,11 @@ function referenceFor(targetSymbol, position, references) {
 // A working source order that is not copied yet: state the destination order it becomes, or the refusal that stops it.
 // The entry is judged against the destination's own price, because a limit on the market side of the book fills at
 // once and would be a market copy of an order the source placed as a limit.
-function planOrderPlacement({ order, targetSymbol, spec, config, state, references, maxOpen, mappedCount, places }) {
+//
+// `capacity` is the budget the plan is spending: `{ maxOpen, used }`, where `used` already counts the mappings the
+// store holds after reconciliation, the claims in flight and any copy this poll has planned. Openings and placements
+// draw on the same number, so a source that holds one position and one order cannot spend the ceiling twice.
+function planOrderPlacement({ order, targetSymbol, spec, config, state, references, capacity, places }) {
   if (!spec) return { code: "target_symbol_unknown", ticket: order.ticket, detail: targetSymbol };
   if (spec.tradeMode && String(spec.tradeMode).toLowerCase() !== "full") {
     return { code: "target_symbol_not_tradeable", ticket: order.ticket, detail: spec.tradeMode };
@@ -451,7 +461,9 @@ function planOrderPlacement({ order, targetSymbol, spec, config, state, referenc
       minimum: finite(size.minimum) ? size.minimum : null
     };
   }
-  if (maxOpen !== null && mappedCount + places.length >= maxOpen) return { code: "max_open_reached", ticket: order.ticket, detail: maxOpen };
+  const maxOpen = capacity && finite(num(capacity.maxOpen)) ? num(capacity.maxOpen) : null;
+  const used = capacity && finite(num(capacity.used)) ? num(capacity.used) : 0;
+  if (maxOpen !== null && used + places.length >= maxOpen) return { code: "max_open_reached", ticket: order.ticket, detail: maxOpen };
   const digits = finite(num(spec.digits)) ? num(spec.digits) : 5;
   const entry = roundTo(order.price, digits);
   const reference = num(references[targetSymbol]);
@@ -515,7 +527,13 @@ function planActions({ source, exposure = {}, references = {}, state = {}, confi
   }
   const map = config.symbolMap || {};
   const maxOpen = finite(num(config.maxOpen)) ? num(config.maxOpen) : null;
-  const mappedCount = Object.keys(state.mappings || {}).length;
+  // The budget is what the destination could hold, not what the store remembers: a mapping released by
+  // reconciliation is gone from this count, and a claim whose send was never answered is still counted, because it
+  // may already be a position on the account. Every opening and every placement below draws on the same number.
+  const capacity = {
+    maxOpen,
+    used: Object.keys(state.mappings || {}).length + Object.keys(state.pending || {}).length
+  };
   const seen = new Set();
   for (const position of source.positions) {
     seen.add(position.ticket);
@@ -584,7 +602,7 @@ function planActions({ source, exposure = {}, references = {}, state = {}, confi
       });
       continue;
     }
-    if (maxOpen !== null && Object.keys(state.mappings || {}).length + actions.length >= maxOpen) {
+    if (maxOpen !== null && capacity.used >= maxOpen) {
       refusals.push({ code: "max_open_reached", ticket: position.ticket, detail: maxOpen });
       continue;
     }
@@ -606,6 +624,7 @@ function planActions({ source, exposure = {}, references = {}, state = {}, confi
       // own comment is what the adapter's reconciliation falls back to when no order carries the id any more.
       comment: truncate(clientOrderId(position.ticket, attemptFor(state, position.ticket)), 512)
     });
+    capacity.used += 1;
   }
   // The closings, stated from the store: a mapped ticket the source no longer carries is an exit that happened,
   // whether it was a stop, a target or a hand. An order copy that filled is followed through the position it became,
@@ -669,7 +688,7 @@ function planActions({ source, exposure = {}, references = {}, state = {}, confi
       refusals.push({ code: "copy_pending_reconcile", ticket: order.ticket, detail: pending.request_id || null });
       continue;
     }
-    const place = planOrderPlacement({ order, targetSymbol, spec, config, state, references, maxOpen, mappedCount, places });
+    const place = planOrderPlacement({ order, targetSymbol, spec, config, state, references, capacity, places });
     if (place) {
       if (place.code) refusals.push(place);
       else places.push(place);
@@ -732,6 +751,10 @@ function emptyState() {
     // A close whose answer was unknown, by destination position: the time it was sent, so the next poll can let the
     // destination settle before measuring the same difference again.
     close_unknown: {},
+    // What each source placement became, and every refusal seen: the two logs that let a poll over a flat source
+    // still report the discrepancy the poll before it stated.
+    copy_log: {},
+    refusal_log: {},
     updated_utc: null
   };
 }
@@ -1003,6 +1026,254 @@ async function reconcileOrderChecks({ client, state, source, config = {}, checks
   return { checked, filled, gone };
 }
 
+// The one place a mapping stops being a live claim and becomes a history row. Every terminal path goes through it, so
+// the audit keeps the same fields whichever way the copy ended, and the row states which broker answer released it.
+function retireMapping({ state, ticket, mapped, positionId, orderId, outcome, answered, reason, now = () => Date.now() }) {
+  const record = mapped && typeof mapped === "object" ? mapped : {};
+  state.history.unshift({
+    source_ticket: String(ticket),
+    target_position_id: positionId ? String(positionId) : null,
+    target_order_id: orderId ? String(orderId) : (record.target_order_id || null),
+    source_symbol: record.source_symbol || null,
+    symbol: record.symbol || null,
+    side: record.side || null,
+    order_kind: record.order_kind || null,
+    volume: num(record.volume),
+    source_volume: num(record.source_volume),
+    stop_price: num(record.stop_price),
+    request_id: record.request_id || null,
+    copied_utc: record.copied_utc || null,
+    closed_utc: (answered && answered.closeTimeUtc) || iso(now()),
+    close_outcome: outcome,
+    close_reason: reason,
+    close_price: answered && finite(num(answered.closePrice)) ? num(answered.closePrice) : null,
+    released_utc: iso(now())
+  });
+  if (state.history.length > HISTORY_LIMIT) state.history.length = HISTORY_LIMIT;
+  delete state.mappings[String(ticket)];
+  if (positionId) delete state.close_unknown[String(positionId)];
+  for (const [alias, key] of Object.entries(state.aliases || {})) {
+    if (String(key) === String(ticket)) delete state.aliases[alias];
+  }
+}
+
+
+
+// A mapping the destination no longer shows as a position is not yet a closed copy. The broker's own record is what
+// says the exposure has ended, and only that answer releases the budget slot the mapping holds: a symbol read that
+// omits the position could be a partial read, and releasing on it would forget a copy the account still holds.
+// `getPosition` answers `state: "closed"` from the position's closing deal, and `null` only when the broker has no
+// record of it at all. A restart asks the same question again, so the release repeats without changing the outcome.
+async function retireEndedMappings({ client, state, exposure = {}, now = () => Date.now(), health = { notes: [] } } = {}) {
+  const counters = { checked: 0, released: 0, kept: 0 };
+  for (const [ticket, mapped] of Object.entries(state.mappings || {})) {
+    if (!mapped || typeof mapped !== "object") continue;
+    if (mapped.kind === "order") continue;
+    const positionId = mapped.target_position_id || mapped.targetPositionId || null;
+    const symbol = mapped.symbol || null;
+    if (!positionId || !symbol) continue;
+    const rows = exposureRows(exposure[symbol]);
+    if (rows === null) continue; // the symbol was not read: nothing is stated about this exposure
+    if (rows.some((row) => String(row.positionId) === String(positionId))) {
+      counters.kept += 1;
+      continue;
+    }
+    if (typeof client.getPosition !== "function") {
+      health.notes.push(`ticket ${ticket}: ${symbol} was read without position ${positionId} and the adapter cannot ask the broker about it; the mapping keeps its slot`);
+      counters.kept += 1;
+      continue;
+    }
+    counters.checked += 1;
+    let answered = null;
+    try {
+      answered = await client.getPosition(String(positionId));
+    } catch (err) {
+      health.notes.push(`ticket ${ticket}: the broker could not be asked about position ${positionId} (${(err && err.code) || (err && err.message) || err}); the mapping keeps its slot`);
+      counters.kept += 1;
+      continue;
+    }
+    if (answered && answered.state !== "closed") {
+      health.notes.push(`ticket ${ticket}: position ${positionId} is not in the ${symbol} read but the broker still reports it ${answered.state || "open"}; the mapping is kept`);
+      counters.kept += 1;
+      continue;
+    }
+    retireMapping({
+      state,
+      ticket,
+      mapped,
+      positionId,
+      outcome: answered ? "destination_closed" : "not_known_to_broker",
+      answered,
+      reason: "mapping_reconciled",
+      now
+    });
+    counters.released += 1;
+    health.notes.push(`ticket ${ticket}: position ${positionId} was absent from the ${symbol} read and the broker's own record says ${answered ? `it closed at ${answered.closeTimeUtc || "an unstated time"}` : "it has no such position"}; the mapping is retired to history and its slot is free`);
+  }
+  return counters;
+}
+
+// A refused close is a question, not an answer: the broker refused something, and which something decides whether the
+// mapping is still a live claim. The position is read once. Closed, or unknown to the broker, ends the copy; still
+// open keeps the mapping and states the refusal, because a close refused against a standing position must be read by
+// a person rather than retried into a loop.
+async function resolveRefusedClose({ client, state, close, mapped, now = () => Date.now(), health = { notes: [] } } = {}) {
+  if (typeof client.getPosition !== "function") return null;
+  let answered = null;
+  try {
+    answered = await client.getPosition(String(close.positionId));
+  } catch (err) {
+    health.notes.push(`ticket ${close.ticket}: the close of ${close.positionId} was refused and the position could not be read (${(err && err.code) || (err && err.message) || err}); the mapping is kept`);
+    return null;
+  }
+  if (answered && answered.state !== "closed") {
+    health.notes.push(`ticket ${close.ticket}: the close of ${close.positionId} was refused and the broker still reports the position ${answered.state || "open"}; the mapping is kept and the next poll decides from a fresh read`);
+    return null;
+  }
+  retireMapping({
+    state,
+    ticket: close.ticket,
+    mapped,
+    positionId: close.positionId,
+    outcome: answered ? "close_refused_destination_closed" : "close_refused_not_known",
+    answered,
+    reason: "close_refused",
+    now
+  });
+  health.notes.push(`ticket ${close.ticket}: the close of ${close.positionId} was refused and the broker's own record says the destination exposure has ended; the mapping is retired to history`);
+  return "retired";
+}
+
+
+// Every refusal this poll produced, in one shape: the plan's own refusals, a send the broker refused, a close it
+// refused, and an order it refused to place, amend or cancel. A refusal that carries no code is still a refusal.
+function collectRefusals({ health = {} } = {}) {
+  const rows = [];
+  const add = (code, ticket, detail) => {
+    if (!code) return;
+    rows.push({
+      code: String(code),
+      ticket: ticket === null || ticket === undefined || ticket === "" ? null : String(ticket),
+      detail: detail === undefined ? null : detail
+    });
+  };
+  for (const row of Array.isArray(health.refusals) ? health.refusals : []) add(row.code, row.ticket, row.detail);
+  for (const row of Array.isArray(health.closes) ? health.closes : []) {
+    if (row && row.outcome === "refused") add(row.code || "close_refused", row.ticket, row.message || row.detail);
+  }
+  for (const row of Array.isArray(health.actions) ? health.actions : []) {
+    if (row && row.outcome === "refused") add(row.code || "send_refused", row.ticket, row.message || row.detail);
+  }
+  const orders = health.pending_orders && typeof health.pending_orders === "object" ? health.pending_orders : {};
+  for (const group of ["placed", "amended", "cancelled"]) {
+    for (const row of Array.isArray(orders[group]) ? orders[group] : []) {
+      if (row && (row.outcome === "refused" || row.outcome === "failed")) add(row.code || row.outcome, row.ticket, row.message || row.detail);
+    }
+  }
+  for (const row of Array.isArray(health.stops) ? health.stops : []) {
+    if (row && (row.outcome === "refused" || row.outcome === "failed")) add(row.code || row.outcome, row.ticket, row.message || row.detail);
+  }
+  return rows;
+}
+
+// A refusal is written once per code and ticket and counted after that. The count is what tells a reader whether a
+// refusal was a single event or a condition the copier keeps meeting, and the first and last times bound it.
+function rememberRefusals({ state, health = {}, now = () => Date.now() } = {}) {
+  const table = state.refusal_log && typeof state.refusal_log === "object" ? state.refusal_log : {};
+  let recorded = 0;
+  for (const row of collectRefusals({ health })) {
+    const key = `${row.code}|${row.ticket || "-"}`;
+    const existing = table[key];
+    if (existing && typeof existing === "object") {
+      existing.count = (finite(num(existing.count)) ? num(existing.count) : 1) + 1;
+      existing.last_utc = iso(now());
+      if (existing.detail === null || existing.detail === undefined) {
+        existing.detail = row.detail === undefined ? null : row.detail;
+      }
+    } else {
+      table[key] = {
+        code: row.code,
+        ticket: row.ticket,
+        detail: row.detail === undefined ? null : row.detail,
+        count: 1,
+        first_utc: iso(now()),
+        last_utc: iso(now())
+      };
+      recorded += 1;
+    }
+  }
+  const at = (entry) => String(entry && entry.last_utc ? entry.last_utc : "");
+  const entries = Object.entries(table).sort((left, right) => at(right[1]).localeCompare(at(left[1])));
+  state.refusal_log = entries.length > REFUSAL_LOG_LIMIT ? Object.fromEntries(entries.slice(0, REFUSAL_LOG_LIMIT)) : table;
+  return recorded;
+}
+
+// One row per source placement, saying what the copy became. A placement the source has already dropped keeps its row
+// and gains the time it went, so a copy that was refused or never made stays in the discrepancy after the source has
+// exited: a poll that reads a flat source is not allowed to erase the poll before it.
+function rememberPlacements({ state, source = {}, health = {}, config = {}, now = () => Date.now() } = {}) {
+  const table = state.copy_log && typeof state.copy_log === "object" ? state.copy_log : {};
+  const map = config.symbolMap || {};
+  const at = iso(now());
+  const live = new Set();
+  const refused = new Map();
+  for (const row of collectRefusals({ health })) {
+    if (row.ticket && !refused.has(row.ticket)) refused.set(row.ticket, row.code);
+  }
+  const placements = [];
+  for (const row of Array.isArray(source.positions) ? source.positions : []) {
+    placements.push({ ticket: String(row.ticket), kind: "position", symbol: row.symbol, side: row.side, volume: row.volume, price: row.entry, order_kind: null });
+  }
+  for (const row of Array.isArray(source.pendingOrders) ? source.pendingOrders : []) {
+    placements.push({ ticket: String(row.ticket), kind: "order", symbol: row.symbol, side: row.side, volume: row.volume, price: row.price, order_kind: row.kind || null });
+  }
+  let unmirrored = 0;
+  for (const row of placements) {
+    live.add(row.ticket);
+    const entry = table[row.ticket] && typeof table[row.ticket] === "object" ? table[row.ticket] : { source_ticket: row.ticket, first_seen_utc: at };
+    const mapped = mappingForKey(state, row.ticket);
+    const claim = pendingFor(state, row.ticket);
+    let status = "unmirrored";
+    let reason = null;
+    if (mapped) {
+      status = "copied";
+    } else if (claim) {
+      status = "pending";
+    } else if (refused.has(row.ticket)) {
+      status = "refused";
+      reason = refused.get(row.ticket);
+    }
+    entry.kind = row.kind;
+    entry.source_symbol = row.symbol || null;
+    entry.target_symbol = targetSymbolFor(map, row.symbol) || null;
+    entry.side = row.side || null;
+    entry.volume_lots = finite(num(row.volume)) ? num(row.volume) : null;
+    entry.price = finite(num(row.price)) ? num(row.price) : null;
+    entry.order_kind = row.order_kind;
+    entry.status = status;
+    entry.reason = reason;
+    entry.seen = (finite(num(entry.seen)) ? num(entry.seen) : 0) + 1;
+    entry.last_seen_utc = at;
+    delete entry.gone_utc;
+    table[row.ticket] = entry;
+    if (status === "refused" || status === "unmirrored") unmirrored += 1;
+  }
+  let ended = 0;
+  for (const [ticket, entry] of Object.entries(table)) {
+    if (live.has(ticket) || !entry || typeof entry !== "object") continue;
+    if (!entry.gone_utc) {
+      entry.gone_utc = at;
+      ended += 1;
+    }
+  }
+  const entries = Object.entries(table).sort((left, right) => {
+    const a = String(left[1] && left[1].last_seen_utc ? left[1].last_seen_utc : "");
+    const b = String(right[1] && right[1].last_seen_utc ? right[1].last_seen_utc : "");
+    return b.localeCompare(a);
+  });
+  state.copy_log = entries.length > COPY_LOG_LIMIT ? Object.fromEntries(entries.slice(0, COPY_LOG_LIMIT)) : table;
+  return { placements: placements.length, unmirrored, ended };
+}
 
 // One poll of the whole loop, over injected dependencies: `deps.readSource` reads the account, `client` is the
 // adapter, `deps.store` reads and writes the mapping file, `deps.now` and `deps.log` belong to the run. The order
@@ -1028,6 +1299,10 @@ async function pollOnce({ client, config = {}, deps = {} } = {}) {
     // A pending copy, in the three things that can happen to it: it was placed, amended in place, or taken out of the
     // book. Each row carries the source ticket and the destination order id, so the two books can be compared.
     pending_orders: { placed: [], amended: [], cancelled: [], checked: [] },
+    // The mappings released this poll because the broker's own record says the destination exposure has ended.
+    release: { checked: 0, released: 0, kept: 0 },
+    // What the two store logs hold after this poll wrote them: the report that outlives the poll.
+    log: null,
     source: null,
     destination: null,
     notes: []
@@ -1104,13 +1379,18 @@ async function pollOnce({ client, config = {}, deps = {} } = {}) {
 
   health.reconcile = await reconcilePending({ client, state, source, config, now, health });
   const map = config.symbolMap || {};
-  // The symbols the destination has to be read for: every source position, every source order, and every order the
-  // store still holds, because an order whose source is gone still has to be cancelled in the destination book.
+  // The symbols the destination has to be read for: every source position, every source order, every order the store
+  // still holds, because an order whose source is gone still has to be cancelled in the destination book, and every
+  // symbol a mapping names, because a copy is only known to have ended if the destination was read for it.
   const orderSymbols = (source && Array.isArray(source.pendingOrders) ? source.pendingOrders : []).map((row) => row.symbol);
-  const mappedOrderSymbols = Object.values(state.mappings || {})
-    .filter((row) => row && row.kind === "order" && row.source_symbol)
+  const mappedRows = Object.values(state.mappings || {}).filter((row) => row && typeof row === "object");
+  const mappedOrderSymbols = mappedRows
+    .filter((row) => row.kind === "order" && row.source_symbol)
     .map((row) => row.source_symbol);
-  const targetSymbols = [...new Set([...source.positions.map((row) => row.symbol), ...orderSymbols, ...mappedOrderSymbols]
+  const mappedSymbols = mappedRows
+    .map((row) => row.symbol || targetSymbolFor(map, row.source_symbol))
+    .filter(Boolean);
+  const targetSymbols = [...new Set([...source.positions.map((row) => row.symbol), ...orderSymbols, ...mappedOrderSymbols, ...mappedSymbols]
     .map((symbol) => targetSymbolFor(map, symbol)))].filter(Boolean);
   const specs = {};
   const exposure = {};
@@ -1165,6 +1445,13 @@ async function pollOnce({ client, config = {}, deps = {} } = {}) {
     }])),
     spec_refusals: specRefusals
   };
+
+  // A mapping whose destination exposure has ended releases its slot before the plan is made, so a copy the account
+  // no longer holds cannot refuse the next one for want of capacity. Only the broker's own record releases it.
+  health.release = await retireEndedMappings({ client, state, exposure, now, health });
+  if (health.release.released > 0) {
+    health.notes.push(`${health.release.released} mapping(s) released to history on the broker's own record; ${Object.keys(state.mappings).length} remain live`);
+  }
 
   const plan = planActions({ source, state, config, specs, exposure, references, nowMs: now() });
   health.refusals.push(...plan.refusals);
@@ -1433,7 +1720,14 @@ async function pollOnce({ client, config = {}, deps = {} } = {}) {
     }
     try {
       const result = await client.closePosition({ positionId: close.positionId, symbol: close.symbol, volume: close.volume, reason: close.reason });
-      health.closes.push({ ...close, sent: result.sent === true, outcome: result.outcome || null });
+      health.closes.push({
+        ...close,
+        sent: result.sent === true,
+        outcome: result.outcome || null,
+        // The broker's own reason travels with the row: a refused close that states nothing is a row nobody can act on.
+        code: result.code === undefined ? null : result.code,
+        message: result.message === undefined ? null : result.message
+      });
       const mapped = state.mappings[close.ticket] || {};
       if (close.partial === true) {
         // A partial close leaves the copy open: the mapping stays, and the destination read is what states the new
@@ -1459,28 +1753,26 @@ async function pollOnce({ client, config = {}, deps = {} } = {}) {
       }
       // An accepted close, or one the broker answered unknown, both mean the mapping is no longer a live claim:
       // an unknown close is verified by the destination read on the next poll, which would find it flat. The row
-      // moves to the bounded history first, so the source ticket that produced a closed position is still
-      // readable after the live mapping has gone.
+      // moves to the bounded history through the same path a reconciled release uses, so the source ticket that
+      // produced a closed position stays readable after the live claim has gone and the slot is free at once.
+      // A refused close is not that answer: it is decided by the broker's own read of the position.
       if (result.outcome !== "refused") {
-        state.history.unshift({
-          source_ticket: String(close.ticket),
-          target_position_id: close.positionId ? String(close.positionId) : null,
-          source_symbol: mapped.source_symbol || null,
-          symbol: close.symbol || mapped.symbol || null,
-          side: mapped.side || null,
-          volume: num(mapped.volume),
-          stop_price: num(mapped.stop_price),
-          request_id: mapped.request_id || null,
-          copied_utc: mapped.copied_utc || null,
-          closed_utc: iso(now()),
-          close_outcome: result.outcome || null
+        retireMapping({
+          state,
+          ticket: close.ticket,
+          mapped,
+          positionId: close.positionId,
+          outcome: result.outcome || null,
+          reason: "close_sent",
+          now
         });
-        if (state.history.length > HISTORY_LIMIT) state.history.length = HISTORY_LIMIT;
-        delete state.mappings[close.ticket];
-        delete state.close_unknown[String(close.positionId)];
+      } else {
+        await resolveRefusedClose({ client, state, close, mapped, now, health });
       }
     } catch (err) {
       health.closes.push({ ...close, sent: false, outcome: "refused", code: (err && err.code) || null, message: (err && err.message) || String(err) });
+      // A close that threw is the same question as a refused one, and the same broker read answers it.
+      await resolveRefusedClose({ client, state, close, mapped: state.mappings[close.ticket] || {}, now, health });
     }
   }
 
@@ -1499,6 +1791,20 @@ async function pollOnce({ client, config = {}, deps = {} } = {}) {
     if (!entry || !finite(num(entry.at_ms)) || num(entry.at_ms) < staleSettle) delete state.close_unknown[positionId];
   }
 
+  // The two logs the store keeps beside the mappings, written from the whole poll rather than from one step: every
+  // source placement and what its copy became, and every refusal with its count. They are what a reader has when the
+  // source has gone flat again, which is exactly when the missing copy is no longer in the health file.
+  const placements = rememberPlacements({ state, source, health, config, now });
+  const recorded = rememberRefusals({ state, health, now });
+  health.log = {
+    placements: placements.placements,
+    unmirrored: placements.unmirrored,
+    ended: placements.ended,
+    refusals_recorded: recorded,
+    copy_log: Object.keys(state.copy_log).length,
+    refusal_log: Object.keys(state.refusal_log).length
+  };
+  state.version = COPIER_VERSION;
   state.updated_utc = iso(now());
   try {
     store.write(config.statePath, state);
@@ -1780,6 +2086,7 @@ async function runCopier({ config, deps = {} } = {}) {
           ` open ${health.actions ? health.actions.length : 0}` +
           ` close ${health.closes ? health.closes.length : 0}` +
           ` refused ${health.refusals ? health.refusals.length : 0}` +
+          ` released ${health.release ? health.release.released : 0}` +
           ` note ${health.notes && health.notes.length ? health.notes[health.notes.length - 1] : "-"}`
       );
       if (config.once) return { ok: health.status !== "failed", mode: "once", health, exitCode: health.status === "failed" ? 2 : 0 };
@@ -1823,6 +2130,11 @@ module.exports = {
   emptyState,
   pendingFor,
   reconcilePending,
+  retireMapping,
+  retireEndedMappings,
+  resolveRefusedClose,
+  rememberPlacements,
+  rememberRefusals,
   pollOnce,
   createProbeReader,
   acquireLock,

@@ -182,3 +182,69 @@ came from.
 - The refusal codes in §3 for tickets 7–10 and 12–21 are the deterministic output of the deployed planner on
   the store as it stood (reproduced in §4/§5), not lines recovered from a log; the VPS no longer holds a
   per-ticket refusal history (§7).
+
+## 11. What the relay does differently now, and the live proof
+
+Written after the audit, so it is not part of the read-only pass above. One file was changed, tested and
+deployed: `ctrader/relay/src/CTRADER_COPIER_20261119.js`, now `copier-20261124.1`, sha256
+`69cabe27…74`, 54 tests in its own `node --test` file (the ten relay files no longer all run at 46). No other
+relay file, no probe, no wrapper and no scheduled-task definition changed; `--max-open 4 --max-lots 0.5
+--interval-seconds 60 --once` is exactly as it was.
+
+What changed, in the audit's own terms:
+
+1. **A dead mapping is retired by the broker's record, not by its absence** (§4, §9.2). A mapping whose
+   position is missing from the symbol read keeps its slot until `client.getPosition` answers `state:
+   "closed"`, or `null` (the broker has no such position). A read that was not made, a read that failed and a
+   position the broker still reports open all keep the mapping and say why in `health.notes`. The retirement
+   is one path (`retireMapping`): it writes the history row with `close_outcome: destination_closed` /
+   `close_reason: mapping_reconciled`, the broker's own `closePrice`/`closeTimeUtc`, the original `request_id`
+   and `copied_utc`, then deletes the mapping, its alias and any `close_unknown` entry. It is idempotent, so a
+   restart asks the same question and writes nothing twice.
+2. **The destination is now read for every symbol a mapping names** (§4's `destination.symbols: []`). With
+   the source flat, the old symbol list was empty, so no exposure read was ever made and the four dead
+   mappings could not even be examined. They are included in the read list now.
+3. **A refused close is a question with an answer** (§4). The position is read once: closed or unknown retires
+   the mapping with `close_refused_destination_closed` / `close_refused_not_known`; still open keeps the
+   mapping and records the refusal rather than retrying into a loop. Refused closes carry the broker's
+   `code` and `message` (§4's `code: null`).
+4. **One capacity budget** for positions and resting orders: `planActions` hands `planOrderPlacement`
+   `{maxOpen, used}`, where `used` counts the store's mappings, the claims in flight whose answers never
+   arrived, and every opening already planned in this poll. `--max-open 4` still means four copies held, but
+   four *live* ones.
+5. **Refusals and copies outlive the poll** (§7, §9.3). The store gains `copy_log` (one row per source
+   placement: `copied`/`pending`/`refused`/`unmirrored`, with `gone_utc` once the source drops it) and
+   `refusal_log` (`code|ticket` with `count`, `first_utc`, `last_utc`), capped at 300 and 200 rows and stated
+   in `health.log`. `state.version` is stamped on every write, so §7's store/health version mismatch cannot
+   recur.
+
+The deploy, in the README's order: the host's previous file was copied to
+`C:\ProgramData\ctrader-relay\backup-20261124\` (sha256 `ea83e16c…99`, the 20 November build), the
+`ctrader-copier-poll` task was disabled, the new file was copied, its hash read back on the host
+(`69cabe27…74`, identical) and `node --check` run there, and the task was re-enabled and run.
+
+Live result, one poll at `2026-11-24T08:31:24.615Z`:
+
+| | Before | After |
+| --- | --- | --- |
+| build in `health.json` | `copier-20261120.1` | `copier-20261124.1` |
+| live mappings / budget | 4 of 4 (all four §4 rows) | 0 of 4 |
+| destination symbols read with a flat source | none | EURUSD, XAUUSD, BTCUSD |
+| `health.release` | — | `{checked: 4, released: 4, kept: 0}` |
+| `health.log` | — | `{placements: 0, unmirrored: 0, ended: 0, refusals_recorded: 0, copy_log: 0, refusal_log: 0}` |
+
+The four rows were released about two seconds into the poll, each with the broker's own close time: 309462132 →
+62308557 at `11-20T15:05:27.748Z`, 309464502 → 62309024 at `11-20T15:00:11.833Z`, 309640315 → 62352837 at
+`11-22T08:31:26.477Z`, 309663598 → 62357296 at `11-23T02:09:53.976Z`. History went from 5 rows to 9 and
+still holds every earlier row; the task was left enabled and its next scheduled poll at `08:33Z` read
+`released 0`, status `ok`, so the release did not repeat.
+
+What this does not prove: no source placement occurred between the deploy and this writing, so the first
+natural FTMO 1 copy after the release is still `awaiting_live_proof`. The 487-cancel lane loop (§8), the
+limit-crossing rule (§9.4) and `missing_copies` from history (§9.5) are untouched.
+
+Evidence is in the ignored folder `.local/vps-evidence/copier-20261124/`: `pre-state.txt`,
+`mappings-before.json`, `health-before.json`, `hash-after-copy.txt`, `poll-run2.txt`, `mappings-after.json`,
+`health-after.json`, `steady-state.txt`. Rollback is the backup folder and one poll: the store was written
+only by the new build, and its four retired rows are history, which the old build ignores.
+

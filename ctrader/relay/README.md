@@ -14,7 +14,10 @@ relay runs on the host and the dashboard only reads what it publishes.
   named or implied volume.
 - `CTRADER_COPIER_20261119.js` - the copier: reads the probe's document, converts size for the destination contract,
   copies filled positions and resting orders, amends protection, cancels and re-places, takes partial closes, keeps
-  the mapping store and writes the health file.
+  the mapping store and writes the health file. A mapping is retired only when the broker's own `getPosition` says
+  the destination position has closed (or does not exist) - never because the source stopped mentioning it - so the
+  store's live rows, not its history, are what `--max-open` counts; refusals and copies are kept in the store's
+  `refusal_log` and `copy_log` and summarised in `health.release` and `health.log`.
 - `CTRADER_RUN_20261114.js`, `CTRADER_SECRETS_20261114.js` - the credential path: the sealed vault, the DPAPI
   unwrap and the token refresh the copier calls before it connects. No secret is in either file; the vault lives
   outside the repository.
@@ -69,7 +72,7 @@ node --test CTRADER_TRANSPORT_20261114.test.js
 ```
 
 Each module has its own file and they are run one at a time because several patch a shared protobuf surface. The ten
-files total 249 tests: transport 42, adapter 37, copier 46, BTCUSD 24, relay core 22, secrets 17, journal 17, run 16,
+files total 257 tests: transport 42, adapter 37, copier 54, BTCUSD 24, relay core 22, secrets 17, journal 17, run 16,
 OAuth 15, consent 13. A passing suite is a statement about fixtures; the lifecycle paths a live source has not yet
 exercised are still only `tested` on the dashboard, and the note for that is
 `docs/live-trading/CTRADER_COPIER_LIFECYCLE_20261120.md`.

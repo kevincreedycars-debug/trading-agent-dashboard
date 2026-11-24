@@ -70,11 +70,16 @@ Through `node --test`, on fixtures and a fake client:
 - adapter `CTRADER_ADAPTER_20261114.test.js` — 37 tests, including `sendPendingOrder`, `amendOrder` (a moved stop as
   `stopLoss`, the resting entry untouched, an uncertain amendment unknown), `cancelOrder`, `getOrder` /
   `findOrderByRequestId`, `amendPositionSltp`, and a close that names no volume taking the position's own size;
-- copier `CTRADER_COPIER_20261119.test.js` — 46 tests, including nine lifecycle regressions: a working order copied
+- copier `CTRADER_COPIER_20261119.test.js` — 54 tests, including nine lifecycle regressions: a working order copied
   at its own entry, an unsupported kind and a wrong-side entry refused, an unknown place claimed by client order
   id, an accepted order with no id claimed across a restart, a moved entry and stop amended in place and confirmed
   on the next read, a cancelled source order cancelled on the destination, a claimed order that filled followed by
   alias, a destination-cancelled copy re-placed once, and a partial close taken once with the new baseline stated.
+  Eight more cover release and capacity: a mapping released only on the broker's own `closed` answer, a second poll
+  and a restart releasing nothing twice, a mapping kept while the broker reports the position open, a mapping kept
+  when the position read fails, a freed slot spent by the next copy in the same poll, a claim in flight counted
+  against `--max-open`, a refusal row that outlives the source ticket going flat, and a copied row recording the
+  destination's own position.
 
 **None of those paths has run against the live account yet.** No resting source order has been placed, no copy has
 been amended, cancelled or partially closed at the source since these paths existed, and no order claim has been
@@ -84,6 +89,11 @@ copy is open in the read, so on the 09:10Z document of 20 November, with nothing
 position" reads `awaiting_live_proof` and size and stop read `tested`, while "Full close after a source exit" keeps
 `broker_observed` from the closed mapping and the account's own deal for `62272218`. A local pass is not a live proof,
 and the matrix says so rather than promoting a fixture.
+
+One of those paths has since been seen live: on 24 November the `copier-20261124.1` build retired four mappings on
+the broker's own closed-position answers in a single poll (`health.release {checked: 4, released: 4, kept: 0}`) and
+left copying capacity at 0 of 4. That is the release path, not a new copy; the nine lifecycle rows above are
+unchanged, and the evidence sits in `CTRADER_RELAY_AUDIT_20261124.md` §11.
 
 ## The publish gate
 
