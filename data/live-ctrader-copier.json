@@ -1,6 +1,6 @@
 {
   "schema_version": "live-ctrader-copier-v1",
-  "generated_at_utc": "2026-11-28T23:30:20.829Z",
+  "generated_at_utc": "2026-11-28T23:40:21.142Z",
   "stale_after_seconds": 1800,
   "publisher": "scripts/publish-ctrader-copier.js",
   "note": "Read-only. One destination read plus the copier's own files; no order function is called to build this document, and nothing on the tab can trade.",
@@ -12,8 +12,8 @@
     "account_login_masked": "***614",
     "account_server": "FTMO-Server",
     "probe": "C:\\ctrader-relay\\live-trading-positions-probe.py",
-    "probed_at_utc": "2026-11-28T23:30:20.518808Z",
-    "positions_seen": 2
+    "probed_at_utc": null,
+    "positions_seen": 0
   },
   "destination": {
     "login": 7348195,
@@ -24,7 +24,7 @@
   },
   "connection": {
     "connected": true,
-    "read_at_utc": "2026-11-28T23:30:20.477Z",
+    "read_at_utc": "2026-11-28T23:40:20.687Z",
     "account_id": "42585819",
     "broker": "ftmo",
     "environment": "demo",
@@ -42,108 +42,32 @@
       "restart_recovery": "a lock left by a dead pid is taken over on the next run; the mapping store is the dedupe key"
     },
     "heartbeat": {
-      "state": "ok",
-      "label": "OK",
+      "state": "error",
+      "label": "ERROR",
       "age_seconds": 0,
-      "last_poll_utc": "2026-11-28T23:30:20.677Z",
-      "last_success_utc": "2026-11-28T23:30:20.677Z",
-      "detail": "the last poll finished 0s ago and reported ok"
+      "last_poll_utc": "2026-11-28T23:40:20.865Z",
+      "last_success_utc": null,
+      "detail": "the last poll finished source_unreadable: the source could not be read; nothing was opened and nothing was closed"
     },
-    "last_poll_utc": "2026-11-28T23:30:20.677Z",
-    "last_success_utc": "2026-11-28T23:30:20.677Z",
+    "last_poll_utc": "2026-11-28T23:40:20.865Z",
+    "last_success_utc": null,
     "health": {
-      "status": "ok",
-      "started_utc": "2026-11-28T23:30:19.993Z",
-      "finished_utc": "2026-11-28T23:30:20.677Z",
+      "status": "source_unreadable",
+      "started_utc": "2026-11-28T23:40:20.166Z",
+      "finished_utc": "2026-11-28T23:40:20.865Z",
       "polls": 1,
       "dry_run": false,
       "source": {
-        "ok": true,
-        "account": {
-          "login": 511428614,
-          "server": "FTMO-Server"
-        },
-        "positions": 2,
-        "rows": [
-          {
-            "ticket": "311490400",
-            "symbol": "EURUSD",
-            "side": "sell",
-            "volume": 0.01,
-            "entry": 1.09361,
-            "current": 1.09326,
-            "stop": 1.09445,
-            "target": 1.0894,
-            "open_time_utc": "2026-11-27T19:51:26Z"
-          },
-          {
-            "ticket": "311497723",
-            "symbol": "XAUUSD",
-            "side": "buy",
-            "volume": 0.01,
-            "entry": 3639.52,
-            "current": 3654.14,
-            "stop": 3625.85,
-            "target": 3711.63,
-            "open_time_utc": "2026-11-27T20:28:56Z"
-          }
-        ],
-        "cause": null,
-        "probed_at_utc": "2026-11-28T23:30:20.518808Z",
+        "ok": false,
+        "account": null,
+        "positions": 0,
+        "rows": [],
+        "cause": "source_unreadable",
+        "probed_at_utc": null,
         "orders": []
       },
-      "destination": {
-        "account_id": "42585819",
-        "symbols": [
-          "EURUSD",
-          "XAUUSD"
-        ],
-        "references": {
-          "EURUSD": 1.09326,
-          "XAUUSD": 3654.61
-        },
-        "exposure": {
-          "EURUSD": {
-            "positions": 1,
-            "orders": 0
-          },
-          "XAUUSD": {
-            "positions": 1,
-            "orders": 0
-          }
-        },
-        "spec_summary": {
-          "EURUSD": {
-            "digits": 5,
-            "lotSizeBtc": 100000,
-            "volumeScale": 10000000,
-            "minVolume": 0.01,
-            "maxVolume": 1000,
-            "volumeStep": 0.01,
-            "tradeMode": "full",
-            "minStopDistance": 0,
-            "minStopPercent": null
-          },
-          "XAUUSD": {
-            "digits": 2,
-            "lotSizeBtc": 100,
-            "volumeScale": 10000,
-            "minVolume": 0.01,
-            "maxVolume": 100000,
-            "volumeStep": 0.01,
-            "tradeMode": "full",
-            "minStopDistance": 0,
-            "minStopPercent": null
-          }
-        },
-        "spec_refusals": []
-      },
-      "reconcile": {
-        "checked": 0,
-        "mapped": 0,
-        "dropped": 0,
-        "filled": 0
-      },
+      "destination": null,
+      "reconcile": null,
       "refusals": [],
       "actions": [],
       "closes": [],
@@ -155,12 +79,10 @@
         "checked": []
       },
       "order_checks": [],
-      "reconcile_orders": {
-        "checked": 0,
-        "filled": 0,
-        "gone": 0
-      },
-      "notes": []
+      "reconcile_orders": null,
+      "notes": [
+        "the source could not be read; nothing was opened and nothing was closed"
+      ]
     }
   },
   "account": {
@@ -174,12 +96,12 @@
     "open_positions": 2,
     "pending_orders": 0,
     "closed_trades": 39,
-    "read_at_utc": "2026-11-28T23:30:20.477Z"
+    "read_at_utc": "2026-11-28T23:40:20.687Z"
   },
   "horizon": {
     "window_days": 30,
-    "from_utc": "2026-10-29T23:30:20.477Z",
-    "to_utc": "2026-11-28T23:30:20.477Z"
+    "from_utc": "2026-10-29T23:40:20.687Z",
+    "to_utc": "2026-11-28T23:40:20.687Z"
   },
   "closed_trades": [
     {
@@ -2190,7 +2112,7 @@
     {
       "behaviour": "Copying a filled FTMO-1 position",
       "state": "broker_observed",
-      "detail": "broker read 2026-11-28T23:30:20.477Z: #62683157 EURUSD sell 0.01 lot, #62684018 XAUUSD buy 0.01 lot from source 311490400, 311497723"
+      "detail": "broker read 2026-11-28T23:40:20.687Z: #62683157 EURUSD sell 0.01 lot, #62684018 XAUUSD buy 0.01 lot from source 311490400, 311497723"
     },
     {
       "behaviour": "Size conversion through the destination contract",
