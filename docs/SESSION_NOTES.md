@@ -10,12 +10,12 @@ its target is an unverified ICE DXY. The extraction is deliberately configuratio
 instructions forbid any built-in asset, model, period, factor count, release list or source list, and
 the assignment keeps every unresolved value null rather than borrowing a historical setting.
 
-Deliverables, all new and uncommitted: `docs/data-gatherer/DATA_GATHERER_AGENT.md` (16,418 bytes,
-sha256 `8977477…00c2f`) carries the five-stage workflow, the three gates, the configuration contract,
+Deliverables (committed in `7e247e9e`, with the gate-wording fix on top): `docs/data-gatherer/DATA_GATHERER_AGENT.md` (16,474 bytes,
+sha256 `267c0be…5b1c6`) carries the five-stage workflow, the two gates, the configuration contract,
 the safeguard-to-implementation table, the validation list, the assignment folder contract and the
 new-asset checklist. `docs/data-gatherer/README.md` indexes the assignment and its state.
 `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.0/` holds the review package
-(`01_REQUIREMENTS_REVIEW_PACKAGE.md`, sha256 `4efbd95…4ee29`), the machine register
+(`01_REQUIREMENTS_REVIEW_PACKAGE.md`, sha256 `127690b…ba906`), the machine register
 (`requirements.register.json`, 89,193 bytes, 25 chains, 62 requirements, 13 questions, 16 flagged
 ambiguities, 11 existing-data entries, sha256 `ff4b78e…52e3a`) and the configuration
 (`assignment.config.json`, sha256 `5fdbb3b…935a7c`, period mode `AVAILABILITY_DRIVEN` with null

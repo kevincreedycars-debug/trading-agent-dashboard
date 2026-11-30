@@ -412,7 +412,7 @@ file cannot contain its own hash.
 |---|---|---|
 | `requirements.register.json` | 89,193 | `ff4b78ecf51f3703774184e05ac53d5fa5a5f599c2e005b2ec5c042d58a52e3a` |
 | `assignment.config.json` | 3,830 | `5fdbb3b0bafc22f6bf6ad652084e44dc24b7e69d507b5596273fe72899535a7c` |
-| `docs/data-gatherer/DATA_GATHERER_AGENT.md` | 16,418 | `89774776710986e7272c2bfe56d61ab6e70aee9a1153044a6c5b2b5d25600c2f` |
+| `docs/data-gatherer/DATA_GATHERER_AGENT.md` | 16,474 | `267c0bed2a64c1555cf6d666c799d2843de1bbb56392b5a2763aab9de315b1c6` |
 
 The register and config hashes were measured after their final edit. If either file changes, this
 table is stale by definition and the package must be re-issued as a new version — which is the

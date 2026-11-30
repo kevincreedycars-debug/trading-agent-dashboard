@@ -67,7 +67,8 @@ call, not an abstention and never enters a coverage or accuracy denominator.
 
 ## 3. The five-stage workflow
 
-Every assignment moves through the same stages. The three **gates** in capitals may not be skipped.
+Every assignment moves through the same stages. The **review gate** at Stage 2 and the source-
+confirmation gate at the end of Stage 3 may not be skipped.
 
 ### Stage 1 — IDENTIFY REQUIREMENTS
 
