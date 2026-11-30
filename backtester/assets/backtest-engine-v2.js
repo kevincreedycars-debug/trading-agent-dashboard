@@ -22,7 +22,11 @@
     ["data", "Data", "Dat"],
     ["research", "Research", "Res"]
   ];
-  const FLOW = { zoom: 1, selection: null, manifest: null, sources: {}, loaded: 0, failed: [] };
+  const FLOW = {
+    zoom: 1, selection: null, manifest: null, sources: {}, loaded: 0, failed: [],
+    // The build tree's own state: which asset and backtest are chosen, and what the gatherer published.
+    asset: null, backtest: null, gatherer: null, gathererError: null, readAt: null, tipFor: null, tipAnchor: null
+  };
 
   function dimensions() {
     const declared = (FLOW.manifest && FLOW.manifest.dimensions) || [];
@@ -208,6 +212,177 @@
     return { state: STATE_RANK.find(candidate => states.includes(candidate)) || "unknown", dimensions: states };
   }
 
+  // --- Build tree -------------------------------------------------------
+  // The asset and the backtest chosen above decide which element specs exist at all. An asset with no
+  // registered backtest has no elements, so no element can fall back to another asset's evidence: the
+  // selection is the only way a node is reached, and there is no element list outside it.
+  const BUILD_RANK = ["missing", "in_progress", "available"];
+
+  function buildSpec() { return (FLOW.manifest && FLOW.manifest.build) || null; }
+  function buildStates() { const spec = buildSpec(); return (spec && spec.states) || []; }
+  function buildLabel(key) {
+    const entry = buildStates().find(item => item.key === key);
+    return entry ? entry.label : key;
+  }
+  // A reading this page does not understand maps to missing: an unrecognised state can never become a
+  // green element.
+  function buildMap(state) {
+    const map = (buildSpec() || {}).map || {};
+    return map[state] || "missing";
+  }
+  function assets() { const spec = buildSpec(); return (spec && spec.assets) || []; }
+  function currentAsset() {
+    const list = assets();
+    return list.find(item => item.id === FLOW.asset) || list[0] || null;
+  }
+  function backtestsOf(asset) { return (asset && asset.backtests) || []; }
+  function currentBacktest() {
+    const list = backtestsOf(currentAsset());
+    return list.find(item => item.id === FLOW.backtest) || list[0] || null;
+  }
+  function elementSpec(viewId) {
+    const backtest = currentBacktest();
+    return (backtest && backtest.elements && backtest.elements[viewId]) || null;
+  }
+  // Build-tree sentences use single braces so they can never be confused with the double-braced artefact
+  // templates the rest of the manifest writes. A sentence may live under `phrases` or, for the two
+  // dropdowns' own wording, under `selection`.
+  function phrase(key, values) {
+    const spec = buildSpec() || {};
+    const text = (spec.phrases || {})[key] || (spec.selection || {})[key];
+    if (typeof text !== "string") return "";
+    return text.replace(/\{(\w+)\}/g, (whole, name) =>
+      values && values[name] !== undefined ? String(values[name]) : whole);
+  }
+
+  function sentenceFor(dep, status) {
+    const key = status === "available" ? "available" : status === "in_progress" ? "building" : "missing";
+    const text = dep[key];
+    const rendered = typeof text === "string" ? interpolate(text, FLOW.sources) : null;
+    // A sentence with a hole in it is not a claim, so a template that cannot be filled reads as the
+    // manifest's own fallback rather than as a guess.
+    return rendered || (buildSpec() || {}).fallback || "";
+  }
+
+  function dependencyReport(dep) {
+    if (dep.gatherer) return gathererReport(dep);
+    const state = readiness({ rules: dep.rules || [] }, FLOW.sources);
+    const status = buildMap(state);
+    const source = (FLOW.manifest.sources || {})[dep.source];
+    return {
+      id: dep.id,
+      label: dep.label,
+      short: dep.short || dep.label,
+      status,
+      state,
+      sentence: sentenceFor(dep, status),
+      evidence: {
+        label: source ? source.label : dep.source,
+        path: dep.path || "",
+        value: dep.path ? readPath(`${dep.source}.${dep.path}`, FLOW.sources) : undefined,
+        stamp: dep.stamp && FLOW.sources[dep.source] ? readWithin(FLOW.sources[dep.source], dep.stamp) : undefined,
+        unreadable: FLOW.failed.includes(dep.source)
+      }
+    };
+  }
+
+  // The gatherer is a separate lane's artefact, not one of this repository's own. Its absence is the
+  // documented default and reads as in progress, never as available; a status that claims a deployment
+  // without naming the evidence for it cannot turn the dependency green either.
+  function gathererReport(dep) {
+    const spec = (buildSpec() || {}).gatherer || {};
+    const base = {
+      id: dep.id || "gatherer",
+      label: dep.label || spec.label || "Historical data gatherer",
+      short: dep.short || spec.short || "Gatherer",
+      gatherer: true
+    };
+    if (!FLOW.gatherer) {
+      return Object.assign({}, base, {
+        status: "in_progress",
+        state: FLOW.gathererError ? "unreadable" : "not_connected",
+        sentence: FLOW.gathererError ? spec[FLOW.gathererError] : spec.not_connected,
+        evidence: {
+          label: spec.label || "Gatherer status",
+          path: spec.url || "",
+          value: null,
+          stamp: null,
+          unreadable: Boolean(FLOW.gathererError)
+        }
+      });
+    }
+    const doc = FLOW.gatherer;
+    const state = String(doc.state || "");
+    const verified = Boolean(doc.deployment) && doc.deployment.verified === true &&
+      Array.isArray(doc.deployment.evidence) && doc.deployment.evidence.length > 0;
+    const evidence = {
+      label: spec.label || "Gatherer status",
+      path: spec.url || "",
+      value: state || null,
+      stamp: doc.published_at || null,
+      unreadable: false
+    };
+    if (state === "blocked") {
+      return Object.assign({}, base, { status: "missing", state: "blocked", sentence: spec.blocked, evidence });
+    }
+    if (verified && state === "available") {
+      return Object.assign({}, base, { status: "available", state: "available", sentence: spec.verified, evidence });
+    }
+    return Object.assign({}, base, {
+      status: "in_progress",
+      state: verified ? "verified_incomplete" : "reported",
+      sentence: verified ? spec.verified_incomplete : spec.reported,
+      evidence
+    });
+  }
+
+  // An element is the worst of its dependencies and never better: a green element needs every dependency
+  // green, and an element with no dependencies at all is not shown as available.
+  function elementReport(viewId) {
+    const backtest = currentBacktest();
+    if (!backtest) return { status: "missing", deps: [], unregistered: true, backtest: null };
+    const spec = elementSpec(viewId);
+    if (!spec) return { status: "missing", deps: [], undeclared: true, backtest };
+    const deps = (spec.dependencies || []).map(dependencyReport);
+    if (!deps.length) return { status: "missing", deps, backtest };
+    const status = deps.reduce(
+      (worst, dep) => (BUILD_RANK.indexOf(dep.status) < BUILD_RANK.indexOf(worst) ? dep.status : worst),
+      "available"
+    );
+    return { status, deps, backtest };
+  }
+
+  function worstDependency(report) {
+    return (report.deps || []).find(dep => dep.status === report.status) || null;
+  }
+
+  function elementSentence(report) {
+    if (report.unregistered) return phrase("unregistered_body");
+    if (!report.deps.length) return phrase("no_dependencies");
+    if (report.status === "available") return phrase("available", { count: report.deps.length });
+    const worst = worstDependency(report);
+    if (!worst) return "";
+    return phrase("unavailable", {
+      status: buildLabel(report.status),
+      dependency: worst.label,
+      sentence: worst.sentence
+    });
+  }
+
+  // The three rows above the tree keep engine software, dataset and completed backtest apart, so a green
+  // element is never read as a finished build.
+  function summaryRows() {
+    const spec = buildSpec();
+    if (!spec || !currentBacktest()) return [];
+    return (spec.summary || []).map(row => {
+      const state = readiness({ rules: row.rules || [] }, FLOW.sources);
+      const status = buildMap(state);
+      const key = status === "available" ? "available" : status === "in_progress" ? "building" : "missing";
+      const rendered = typeof row[key] === "string" ? interpolate(row[key], FLOW.sources) : null;
+      return { id: row.id, label: row.label, status, state, sentence: rendered || spec.fallback || "" };
+    });
+  }
+
   // --- Small DOM helpers ------------------------------------------------
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -225,6 +400,195 @@
     const node = el("span", extraClass ? `cr-chip ${extraClass}` : "cr-chip", legendLabel(state));
     node.dataset.state = state;
     return node;
+  }
+
+  // A build state is a word first and a shape second: the red triangle with a mark inside is the only
+  // shape, so a reader who cannot separate the hues still sees which element is missing rather than
+  // building.
+  function statusMarker(status, extraClass) {
+    const node = el("span", extraClass ? `cr-status ${extraClass}` : "cr-status");
+    node.dataset.status = status;
+    // The mark itself is drawn by the stylesheet: a triangle with an exclamation for a missing element, a
+    // dot for the two live states. The word beside it is the accessible name, so the shape never has to be
+    // read on its own.
+    const mark = el("span", "cr-status-mark");
+    mark.setAttribute("aria-hidden", "true");
+    node.append(mark, el("span", "cr-status-word", buildLabel(status)));
+    return node;
+  }
+
+  function depsList(report) {
+    if (!report.deps || !report.deps.length) return null;
+    const list = el("span", "cr-deps");
+    list.setAttribute("aria-hidden", "true");
+    report.deps.forEach(dep => {
+      const row = el("span", "cr-dep");
+      row.dataset.status = dep.status;
+      row.append(el("i", "cr-dep-mark"), el("span", "cr-dep-name", dep.short || dep.label));
+      list.append(row);
+    });
+    return list;
+  }
+
+  // The hover and focus card carries the same sentence the inspector shows, so hovering never reveals a
+  // claim the panel does not make.
+  function ensureTip() {
+    let tip = document.getElementById("crTip");
+    if (tip) return tip;
+    const host = document.querySelector(".cr-page") || document.body;
+    tip = el("div", "cr-tip");
+    tip.id = "crTip";
+    tip.hidden = true;
+    tip.setAttribute("aria-hidden", "true");
+    host.append(tip);
+    return tip;
+  }
+
+  function showTip(anchor, view, report) {
+    const tip = ensureTip();
+    tip.textContent = "";
+    const head = el("p", "cr-tip-head");
+    head.append(el("strong", null, view.title), statusMarker(report.status, "is-tip"));
+    tip.append(head);
+    tip.append(el("p", "cr-tip-line", elementSentence(report)));
+    if (report.deps && report.deps.length) {
+      const list = el("ul", "cr-tip-deps");
+      report.deps.forEach(dep => {
+        const item = el("li", "cr-tip-dep");
+        item.dataset.status = dep.status;
+        item.append(el("span", "cr-tip-dep-name", dep.short || dep.label),
+          el("span", "cr-tip-dep-state", buildLabel(dep.status)));
+        list.append(item);
+      });
+      tip.append(list);
+    }
+    tip.append(el("p", "cr-tip-foot", phrase("green")));
+    tip.hidden = false;
+    FLOW.tipFor = view.id;
+    FLOW.tipAnchor = anchor;
+    positionTip(anchor);
+  }
+
+  // The card follows the card it describes. A scroll that brought the element into view therefore shows the
+  // card rather than dismissing it, and the card goes away only when its element does.
+  function positionTip(anchor) {
+    const tip = document.getElementById("crTip");
+    if (!tip || tip.hidden || !anchor) return;
+    const box = anchor.getBoundingClientRect();
+    if (box.bottom < 8 || box.top > window.innerHeight - 8) {
+      tip.hidden = true;
+      return;
+    }
+    const width = tip.offsetWidth;
+    const height = tip.offsetHeight;
+    const left = Math.min(Math.max(8, box.left), Math.max(8, window.innerWidth - width - 8));
+    let top = box.bottom + 8;
+    if (top + height > window.innerHeight - 8) top = Math.max(8, box.top - height - 8);
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+  }
+
+  function hideTip() {
+    const tip = document.getElementById("crTip");
+    if (tip) {
+      tip.hidden = true;
+      tip.textContent = "";
+    }
+    FLOW.tipFor = null;
+    FLOW.tipAnchor = null;
+  }
+
+  // A card is dismissed only by its own element losing focus or pointer: a late mouseleave or blur from a
+  // card the reader has already left must not close the card they are now on.
+  function hideTipFor(id) {
+    if (FLOW.tipFor !== id) return;
+    hideTip();
+  }
+
+  // --- Asset and backtest selection -------------------------------------
+  // The two dropdowns are drawn from the manifest, so an asset without a registered backtest simply has
+  // no second option to choose and the tree below is empty rather than borrowed.
+  function renderSelectors() {
+    const assetSelect = document.getElementById("crAsset");
+    const backtestSelect = document.getElementById("crBacktest");
+    const note = document.getElementById("crSelectNote");
+    const asset = currentAsset();
+    const offered = backtestsOf(asset);
+    const backtest = currentBacktest();
+    if (assetSelect) {
+      assetSelect.textContent = "";
+      assets().forEach(item => {
+        const option = el("option", null, item.label);
+        option.value = item.id;
+        assetSelect.append(option);
+      });
+      if (asset) assetSelect.value = asset.id;
+    }
+    if (backtestSelect) {
+      backtestSelect.textContent = "";
+      if (!offered.length) {
+        const option = el("option", null, ((buildSpec() || {}).selection || {}).none_registered || "No backtest registered");
+        option.value = "";
+        backtestSelect.append(option);
+        backtestSelect.disabled = true;
+        backtestSelect.value = "";
+      } else {
+        offered.forEach(item => {
+          const option = el("option", null, item.label);
+          option.value = item.id;
+          backtestSelect.append(option);
+        });
+        backtestSelect.disabled = false;
+        if (backtest) backtestSelect.value = backtest.id;
+      }
+    }
+    if (note) {
+      note.textContent = !asset
+        ? ""
+        : offered.length
+          ? phrase("one_backtest", { asset: asset.label, count: offered.length, label: offered[0].label })
+          : phrase("no_backtest", { asset: asset.label });
+      note.dataset.state = offered.length ? "registered" : "unregistered";
+    }
+  }
+
+  function renderSummary() {
+    const host = document.getElementById("crBuildSummary");
+    if (!host) return;
+    host.textContent = "";
+    const rows = summaryRows();
+    host.hidden = !rows.length;
+    if (!rows.length) return;
+    const backtest = currentBacktest();
+    if (backtest) host.append(el("h2", "cr-summary-title", backtest.label));
+    const list = el("div", "cr-summary-rows");
+    rows.forEach(row => {
+      const item = el("div", "cr-summary-row");
+      item.dataset.summary = row.id;
+      item.dataset.status = row.status;
+      item.append(el("span", "cr-summary-label", row.label), statusMarker(row.status, "is-row"));
+      item.append(el("p", "cr-summary-sentence", row.sentence));
+      list.append(item);
+    });
+    host.append(list);
+    const note = (buildSpec() || {}).summary_note;
+    if (note) host.append(el("p", "cr-summary-note", note));
+  }
+
+  function renderUnregistered(host) {
+    const asset = currentAsset();
+    const section = el("section", "cr-band");
+    section.dataset.band = "inputs";
+    section.dataset.state = "unregistered";
+    section.append(el("h2", "cr-band-label", phrase("unregistered_title")));
+    const box = el("div", "cr-unregistered");
+    box.append(el("p", "cr-empty", phrase("unregistered_body")));
+    if (asset) {
+      box.append(el("p", "cr-readiness-note",
+        phrase("unregistered_asset", { asset: asset.label, count: backtestsOf(asset).length })));
+    }
+    section.append(box);
+    host.append(section);
   }
 
   function resolution(path) {
@@ -294,27 +658,47 @@
     return STATE_RANK.find(s=>states.includes(s)) || "unknown";
   }
   function renderNodes() {
-    const host=document.getElementById("crBands"); host.textContent="";
+    const host=document.getElementById("crBands");
+    if(!host) return;
+    host.textContent="";
+    // An asset with no registered backtest draws no elements at all, so no node can carry another asset's
+    // evidence.
+    if(!currentBacktest()) { renderUnregistered(host); return; }
     [["inputs","Configurable inputs"],["core","Fixed core"],["compare","Test & compare"]].forEach(([id,label])=>{
       const section=el("section","cr-band"); section.dataset.band=id;
       section.append(el("h2","cr-band-label",label));
       const grid=el("div","cr-grid");
       VIEW.filter(v=>v.band===id).forEach(v=>{
+        const report=elementReport(v.id);
         const button=el("button","cr-node"); button.type="button";
-        button.dataset.node=v.id; button.dataset.state=viewState(v);
+        button.dataset.node=v.id; button.dataset.status=report.status;
         button.dataset.kind=v.plug?"replaceable":"core";
         button.setAttribute("aria-pressed","false");
+        button.setAttribute("aria-describedby",`crNodeNote-${v.id}`);
         button.append(icon(v.icon));
         const text=el("span","cr-node-copy"); text.append(el("span","cr-node-title",v.title));
         if(v.id==="matrix") text.append(el("span","cr-node-subtitle","Each selected market · 3 tests"));
-        text.append(chip(viewState(v))); button.append(text);
+        text.append(statusMarker(report.status));
+        const deps=depsList(report); if(deps) text.append(deps);
+        button.append(text);
         if(v.plug) button.append(el("span","cr-badge","Plug-in"));
         if(v.id==="matrix") {
           const tests=el("span","cr-test-chips");
           ["Direction","L2L 5R","0.5 L2L 3R"].forEach(t=>tests.append(el("span",null,t)));
           button.append(tests);
         }
-        button.addEventListener("click",()=>select(v.id)); grid.append(button);
+        // The sentence the tooltip shows is also the node's accessible description, so hover, focus and a
+        // screen reader all hear the same status and the same reason.
+        const note=el("span","cr-visually-hidden",`${buildLabel(report.status)}. ${elementSentence(report)}`);
+        note.id=`crNodeNote-${v.id}`;
+        button.append(note);
+        const show=()=>showTip(button,v,report);
+        button.addEventListener("click",()=>{ hideTip(); select(v.id); });
+        button.addEventListener("mouseenter",show);
+        button.addEventListener("focus",show);
+        button.addEventListener("mouseleave",()=>hideTipFor(v.id));
+        button.addEventListener("blur",()=>hideTipFor(v.id));
+        grid.append(button);
       });
       section.append(grid); host.append(section);
     });
@@ -531,18 +915,63 @@
     }
   }
 
+  // The dependency rows are the answer to "precisely what is missing": each one names the artefact, the
+  // field that was read, the value it held and the stamp that artefact carries.
+  function buildDependencies(report) {
+    const box = block("Dependencies, and where each is read from");
+    if (!report.deps || !report.deps.length) {
+      box.append(el("p", "cr-empty", phrase("no_dependencies")));
+      return box;
+    }
+    const list = el("div", "cr-dep-rows");
+    report.deps.forEach(dep => {
+      const row = el("div", "cr-dep-row");
+      row.dataset.status = dep.status;
+      row.dataset.dependency = dep.id;
+      const head = el("div", "cr-dep-head");
+      head.append(el("span", "cr-dep-label", dep.label), statusMarker(dep.status, "is-row"));
+      row.append(head);
+      row.append(el("p", "cr-dep-sentence", dep.sentence));
+      const parts = [];
+      if (dep.evidence.label) parts.push(dep.evidence.label);
+      if (dep.evidence.path) parts.push(dep.evidence.path);
+      const value = formatValue(dep.evidence.value);
+      if (value !== null) parts.push(`= ${value}`);
+      const stamp = formatValue(dep.evidence.stamp, "datetime");
+      if (stamp) parts.push(`stamped ${stamp}`);
+      if (dep.evidence.unreadable) parts.push("unavailable - the page could not read it");
+      row.append(el("p", "cr-dep-evidence", parts.join(" \u00b7 ")));
+      list.append(row);
+    });
+    box.append(list);
+    return box;
+  }
+
   function select(id) {
+    hideTip();
     const view=VIEW.find(v=>v.id===id);
     FLOW.selection=view?view.id:null; markSelection();
     if(!view) { renderInspector(null); return; }
     const title=document.getElementById("crInspectorTitle");
     const role=document.getElementById("crInspectorRole");
     const body=document.getElementById("crInspectorBody");
-    document.getElementById("crInspectorKicker").textContent=view.plug?"Replaceable module":"Engine step";
+    if(!currentBacktest()) {
+      document.getElementById("crInspectorKicker").textContent="No backtest registered";
+      title.textContent=phrase("unregistered_title"); role.textContent=""; body.textContent="";
+      body.append(el("p","cr-empty",phrase("unregistered_body")));
+      document.getElementById("crAnnounce").textContent=phrase("unregistered_title");
+      openSheet(); drawWires(); return;
+    }
+    const report=elementReport(view.id);
+    document.getElementById("crInspectorKicker").textContent=
+      (view.plug?"Replaceable module":"Engine step") + " \u00b7 " + buildLabel(report.status);
     title.textContent=view.title; role.textContent=view.summary; body.textContent="";
-    const summary=block("Current status"); summary.append(chip(viewState(view)));
-    summary.append(el("p", "cr-readiness-note", "Combined evidence status. Software, deployment, data and research are assessed separately below."));
+    const summary=block("Current status");
+    summary.append(statusMarker(report.status));
+    summary.append(el("p", "cr-status-line", elementSentence(report)));
+    summary.append(el("p", "cr-readiness-note", phrase("green")));
     body.append(summary);
+    body.append(buildDependencies(report));
     const links=block("Connected workflows"); const seen=new Set();
     members(view).forEach(n=>(n.links||[]).map(linkTarget).filter(Boolean).forEach(l=>{
       if(!l.href || !l.href.includes("app.n8n.cloud/workflow/") || seen.has(l.href)) return;
@@ -559,23 +988,29 @@
     }); body.append(progress);
     const sources=el("details","cr-component"); sources.append(el("summary",null,"Evidence sources and timestamps"));
     const sourceHost=document.getElementById("crSources"); if(sourceHost) { const copy=sourceHost.cloneNode(true); copy.removeAttribute("id"); copy.hidden=false; sources.append(copy); } body.append(sources);
-    document.getElementById("crAnnounce").textContent=view.title+", "+legendLabel(viewState(view));
+    document.getElementById("crAnnounce").textContent=view.title+", "+buildLabel(report.status);
     openSheet(); drawWires();
   }
   function drawWires() {
     const svg=document.getElementById("crWires"), scaler=document.getElementById("crScaler");
     if(!svg || !scaler || !FLOW.manifest) return;
+    // An asset with no registered backtest draws no nodes, so the wires are cleared rather than measured
+    // against cards that are not there.
+    if(!scaler.querySelector(".cr-node")){ svg.innerHTML=""; return; }
     const box=scaler.getBoundingClientRect(), z=FLOW.zoom||1;
     const w=scaler.offsetWidth,h=scaler.offsetHeight;
     svg.setAttribute("viewBox",`0 0 ${w} ${h}`); svg.setAttribute("width",w); svg.setAttribute("height",h);
     svg.innerHTML='<defs><marker id="crArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#50eff4" stroke-width="1.5"/></marker></defs>';
     function point(id,side) {
-      const r=scaler.querySelector(`[data-node="${id}"]`).getBoundingClientRect();
+      const node=scaler.querySelector(`[data-node="${id}"]`);
+      if(!node) return null;
+      const r=node.getBoundingClientRect();
       return {x:((side==="left"?r.left:side==="right"?r.right:r.left+r.width/2)-box.left)/z,y:((side==="top"?r.top:side==="bottom"?r.bottom:r.top+r.height/2)-box.top)/z};
     }
     CONNECTIONS.forEach(([from,to,type])=>{
       const a=point(from,type==="side"?"right":type==="left"?"left":"bottom");
       const b=point(to,type==="side"?"left":type==="left"?"right":"top");
+      if(!a||!b) return;
       const middle=(a.y+b.y)/2;
       const d=type?`M${a.x},${a.y} L${b.x},${b.y}`:`M${a.x},${a.y} C${a.x},${middle} ${b.x},${middle} ${b.x},${b.y}`;
       ["cr-wire","cr-wire-flow"].forEach(cls=>{const path=document.createElementNS("http://www.w3.org/2000/svg","path");path.setAttribute("d",d);path.setAttribute("class",cls);if(cls==="cr-wire")path.setAttribute("marker-end","url(#crArrow)");svg.append(path);});
@@ -639,16 +1074,23 @@
   function updateStatus() {
     const hint = document.getElementById("crHint");
     const total = Object.keys((FLOW.manifest && FLOW.manifest.sources) || {}).length;
+    // The read time is when this page last fetched the published evidence, not when the evidence was
+    // built: the two are printed separately so neither can stand for the other.
+    const readAt = FLOW.readAt ? new Date(FLOW.readAt) : null;
+    const time = readAt && !Number.isNaN(readAt.getTime()) ? readAt.toISOString().slice(11, 19) : null;
     if (hint) {
       hint.textContent = `${FLOW.loaded} of ${total} evidence sources read` +
-        (FLOW.failed.length ? ` \u00b7 ${FLOW.failed.length} unavailable` : "");
+        (FLOW.failed.length ? ` \u00b7 ${FLOW.failed.length} unavailable` : "") +
+        ` \u00b7 ${time ? phrase("read", { time }) : phrase("not_read")}`;
     }
     const foot = document.getElementById("crInspectorFoot");
     if (foot) {
       const built = formatValue(readPath("evidence.generated_at", FLOW.sources), "datetime");
+      const backtest = currentBacktest();
+      const scope = backtest ? ` \u00b7 ${backtest.label}` : "";
       foot.textContent = built
-        ? `Evidence built ${built} \u00b7 ${FLOW.loaded} of ${total} artefacts read`
-        : `${FLOW.loaded} of ${total} artefacts read`;
+        ? `Evidence built ${built} \u00b7 ${FLOW.loaded} of ${total} artefacts read${scope}`
+        : `${FLOW.loaded} of ${total} artefacts read${scope}`;
     }
   }
 
@@ -695,6 +1137,19 @@
     const close = document.getElementById("crInspectorClose");
     const backdrop = document.getElementById("crBackdrop");
     const stage = document.getElementById("crStage");
+    const assetSelect = document.getElementById("crAsset");
+    const backtestSelect = document.getElementById("crBacktest");
+    const refresh = document.getElementById("crRefresh");
+
+    // The two dropdowns are the only way the tree is reached, so changing either redraws every element,
+    // the summary and the inspector together.
+    if (assetSelect) assetSelect.addEventListener("change", () => setAsset(assetSelect.value));
+    if (backtestSelect) backtestSelect.addEventListener("change", () => setBacktest(backtestSelect.value));
+    if (refresh) refresh.addEventListener("click", () => refreshEvidence());
+    // A hover card follows the element it describes when the page moves, and closes when that element
+    // leaves the viewport.
+    window.addEventListener("scroll", () => positionTip(FLOW.tipAnchor), true);
+    window.addEventListener("resize", () => positionTip(FLOW.tipAnchor));
 
     if (zoomIn) zoomIn.addEventListener("click", () => setZoom(FLOW.zoom + 0.1));
     if (zoomOut) zoomOut.addEventListener("click", () => setZoom(FLOW.zoom - 0.1));
@@ -721,6 +1176,7 @@
 
     document.addEventListener("keydown", event => {
       if (event.key !== "Escape") return;
+      hideTip();
       const inspector = document.getElementById("crInspector");
       // Whether the panel is a sheet over the flow is the stylesheet's decision, not a second breakpoint here:
       // the sheet is the fixed one, and Escape puts it away first, leaving the step chosen behind it.
@@ -770,6 +1226,102 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => applyZoom());
   }
 
+  // --- Selection, refresh and loading -----------------------------------
+  // One redraw path, so the tree, the summary, the inspector and the status line can never disagree about
+  // which asset and backtest are chosen.
+  function renderTree() {
+    renderSelectors();
+    renderSummary();
+    renderNodes();
+    renderInspector(null);
+    applyZoom();
+    drawWires();
+    updateStatus();
+    markSelection();
+  }
+
+  function setAsset(id) {
+    FLOW.asset = id;
+    FLOW.backtest = null;
+    FLOW.selection = null;
+    renderTree();
+    const announce = document.getElementById("crAnnounce");
+    const asset = currentAsset();
+    if (announce && asset) {
+      announce.textContent = backtestsOf(asset).length
+        ? `${asset.label} selected. ${phrase("one_backtest", { asset: asset.label, count: backtestsOf(asset).length, label: backtestsOf(asset)[0].label })}`
+        : `${asset.label} selected. ${phrase("no_backtest", { asset: asset.label })}`;
+    }
+  }
+
+  function setBacktest(id) {
+    FLOW.backtest = id;
+    FLOW.selection = null;
+    renderTree();
+    const backtest = currentBacktest();
+    const announce = document.getElementById("crAnnounce");
+    if (announce && backtest) announce.textContent = `${backtest.label} selected.`;
+  }
+
+  async function loadSources() {
+    const entries = Object.entries((FLOW.manifest && FLOW.manifest.sources) || {});
+    FLOW.sources = {};
+    FLOW.failed = [];
+    FLOW.loaded = 0;
+    await Promise.all(entries.map(async ([key, source]) => {
+      try {
+        FLOW.sources[key] = await fetchJson(source.url);
+        FLOW.loaded += 1;
+      } catch (error) {
+        FLOW.sources[key] = null;
+        FLOW.failed.push(key);
+      }
+    }));
+    FLOW.readAt = Date.now();
+  }
+
+  // The gatherer's status is the one artefact this lane does not publish. Its absence is the documented
+  // default; a file that exists but will not parse is reported as unreadable, never as absence.
+  async function loadGatherer() {
+    const spec = (buildSpec() || {}).gatherer;
+    FLOW.gatherer = null;
+    FLOW.gathererError = null;
+    delete FLOW.sources.gatherer;
+    if (!spec || !spec.url) return;
+    let doc;
+    try {
+      doc = await fetchJson(spec.url);
+    } catch (error) {
+      const message = String(error && error.message ? error.message : error);
+      // A 4xx is the documented "not published yet" answer; anything else means a file is there and this
+      // page could not read it.
+      if (!/HTTP 4\d\d/.test(message)) FLOW.gathererError = "unreadable";
+      return;
+    }
+    // A status written to a different contract is not read at all: the page never guesses what a foreign
+    // schema means, and the dependency stays in progress.
+    if (spec.schema_version && doc && doc.schema_version !== spec.schema_version) {
+      FLOW.gathererError = "unsupported";
+      return;
+    }
+    FLOW.gatherer = doc;
+    FLOW.sources.gatherer = doc;
+  }
+
+  async function refreshEvidence() {
+    const button = document.getElementById("crRefresh");
+    if (button) button.disabled = true;
+    await loadSources();
+    await loadGatherer();
+    renderTree();
+    if (button) button.disabled = false;
+    const announce = document.getElementById("crAnnounce");
+    if (announce) {
+      announce.textContent = `${FLOW.loaded} evidence sources re-read` +
+        (FLOW.failed.length ? `, ${FLOW.failed.length} unavailable` : "") + ".";
+    }
+  }
+
   function showFailure(message) {
     const bands = document.getElementById("crBands");
     const body = document.getElementById("crInspectorBody");
@@ -785,6 +1337,13 @@
       body.append(el("p", "cr-empty", message));
     }
     if (hint) hint.textContent = "No state is shown";
+    const summary = document.getElementById("crBuildSummary");
+    if (summary) {
+      summary.textContent = "";
+      summary.hidden = true;
+    }
+    const note = document.getElementById("crSelectNote");
+    if (note) note.textContent = "";
   }
 
   function renderHead() {
@@ -813,16 +1372,14 @@
     }
     // Page heading follows the approved visual reference, not the technical manifest intro.
 
-    const entries = Object.entries(FLOW.manifest.sources || {});
-    await Promise.all(entries.map(async ([key, source]) => {
-      try {
-        FLOW.sources[key] = await fetchJson(source.url);
-        FLOW.loaded += 1;
-      } catch (error) {
-        FLOW.sources[key] = null;
-        FLOW.failed.push(key);
-      }
-    }));
+    // The first asset is the default only because the manifest lists it first; nothing here chooses an
+    // asset on the reader's behalf afterwards.
+    const first = assets()[0];
+    FLOW.asset = FLOW.asset || (first ? first.id : null);
+    await loadSources();
+    await loadGatherer();
+    renderSelectors();
+    renderSummary();
     renderNodes();
     renderSources();
     renderInspector(null);
@@ -830,7 +1387,7 @@
     applyZoom();
     drawWires();
     updateStatus();
-    if (window.innerWidth > 1000) select("history");
+    if (window.innerWidth > 1000 && currentBacktest()) select("history");
   }
 
   if (document.readyState === "loading") {

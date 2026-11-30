@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css?v=20261117-header-tidy">
-<link rel="stylesheet" href="backtester/assets/backtest-engine-v2.css?v=20261124-nav-restore-1">
+<link rel="stylesheet" href="backtester/assets/backtest-engine-v2.css?v=20261130-build-tree-1">
 </head>
 <body>
 <!-- SHARED-NAV:START -->
@@ -238,6 +238,21 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
   <header class="cr-head">
     <h1 class="cr-title">How the backtester works</h1>
     <p class="cr-intro">One reusable engine. Replaceable strategies, data and markets.</p>
+    <!-- The asset and the backtest are chosen here, and every element below re-reads from the published
+         evidence for that choice. The options are filled from the view manifest, so an asset with no
+         registered backtest has nothing to choose rather than a borrowed tree. -->
+    <div class="cr-selectors" role="group" aria-label="Asset and backtest selection">
+      <div class="cr-field">
+        <label class="cr-field-label" for="crAsset">Asset</label>
+        <select class="cr-select" id="crAsset" aria-describedby="crSelectNote"></select>
+      </div>
+      <div class="cr-field">
+        <label class="cr-field-label" for="crBacktest">Backtest</label>
+        <select class="cr-select" id="crBacktest" aria-describedby="crSelectNote"></select>
+      </div>
+      <button class="cr-btn cr-refresh" id="crRefresh" type="button">Refresh evidence</button>
+    </div>
+    <p class="cr-select-note" id="crSelectNote" role="status">Reading the registered assets&hellip;</p>
   </header>
 
   <section class="cr-controls" aria-label="Flow controls">
@@ -256,6 +271,9 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
 
   <div class="cr-body">
     <section class="cr-flow" aria-label="The evidence path, step by step">
+      <!-- Engine software, dataset and completed backtest are stated apart on purpose: a green element is
+           never a claim that the build runs end to end. -->
+      <div class="cr-build-summary" id="crBuildSummary" hidden></div>
       <div class="cr-stage" id="crStage">
         <div class="cr-fit" id="crFit">
           <div class="cr-scaler" id="crScaler">
@@ -287,6 +305,6 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
   <div class="cr-backdrop" id="crBackdrop" aria-hidden="true"></div>
   <p class="cr-visually-hidden" id="crAnnounce" role="status" aria-live="polite"></p>
 </main>
-<script src="backtester/assets/backtest-engine-v2.js?v=20261124-nav-restore-1"></script>
+<script src="backtester/assets/backtest-engine-v2.js?v=20261130-build-tree-1"></script>
 </body>
 </html>

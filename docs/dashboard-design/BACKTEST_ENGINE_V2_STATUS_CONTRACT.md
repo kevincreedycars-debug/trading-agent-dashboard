@@ -163,3 +163,31 @@ never edits the page, an artefact, a workflow or a trading path.
 - It does not publish a direction score for XAG/WTI/GBP; that waits on the data-distribution route.
 - It does not claim predictive advantage from any cell.
 - It does not activate, edit or execute a trading workflow.
+
+## 7. The asset-specific build tree (added 2026-11-30)
+
+Section 1's rule still holds - one page, one manifest, and no state typed in by hand - and the control room's
+step cards and inspector are unchanged. Above them the page now opens on a choice, and the same manifest
+carries it:
+
+- `build.assets` lists the eight assets the rail lists, and the single registered research backtest,
+  `usd-25-factor-research`. An asset with an empty `backtests` array has nothing to choose: no elements are
+  drawn and no state is inherited from another asset.
+- `build.elements[<viewId>].dependencies` binds each of the ten visual elements to named fields of the
+  artefacts in `sources`, with `available`, `building` and `missing` sentences for the state it lands in. An
+  element is the worst of its dependencies, `build.map` turns the six evidence states into the three published
+  ones, and an unrecognised state maps to `missing`.
+- `build.summary` keeps engine software, dataset and completed backtest apart, so a green element never implies
+  a runnable build.
+- `build.gatherer` names one file another lane publishes,
+  `data/usd-layer1-inputs/gatherer-status-v1.json`. Its absence is the documented default and reads
+  **in progress**; a dependency turns green only on `deployment.verified: true` with a non-empty
+  `deployment.evidence` and `state: available`. The contract is
+  `BUILD_TREE_GATHERER_STATUS_INTERFACE.md`.
+
+A rebuild still changes no UI text: the coordinator rebuilds the artefacts, and the page reads `version`,
+`verdict`, `counts`, `receipted_complete` and the rest when it opens. `backtester/tests/backtest_engine_v2.build_tree.test.js`
+holds the derivation to the committed artefacts and pins today's ten element states;
+`backtester/tests/backtest_engine_v2.build_tree.browser.test.js` holds the dropdowns, the three states, the
+hover/focus card, an unregistered asset and an unreadable artefact to the same promise.
+
