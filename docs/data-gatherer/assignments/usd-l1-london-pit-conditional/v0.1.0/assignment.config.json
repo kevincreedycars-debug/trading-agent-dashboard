@@ -1,0 +1,94 @@
+{
+  "schema_version": "data-gatherer-assignment-config-v1",
+  "assignment_id": "usd-l1-london-pit-conditional",
+  "assignment_version": "v0.1.0",
+  "created_at": "2026-11-30",
+  "asset": "USD",
+  "model": {
+    "id": "USD-L1-LONDON-PIT-CONDITIONAL",
+    "spec_version": "0.1.0",
+    "status": "RESEARCH_SPECIFICATION_BLOCKED",
+    "source_document": "USD_Asset_Level_Final_Adjudication_Stage3_2026-11-04.md"
+  },
+  "target": {
+    "instrument": "official ICE DXY cash index",
+    "source": null,
+    "index_version": null,
+    "stamp_convention": null,
+    "quote_precision": null,
+    "status": "UNRESOLVED",
+    "prohibited_substitutes": [
+      "FRED DTWEXBGS broad trade-weighted dollar index labelled as DXY",
+      "EUR/USD or a bilateral pair as a DXY proxy",
+      "DXY futures as a spot index substitute",
+      "Friday close or Monday open as the declared endpoint",
+      "broker DXY.cash CFD presented as the official index"
+    ]
+  },
+  "session": {
+    "cutoff_local": "05:00",
+    "cutoff_zone": "Europe/London",
+    "endpoint_rule": "next local calendar date at 05:00 Europe/London, resolved separately from the cutoff",
+    "endpoint_day_offset": 1,
+    "nominal_hours": 24,
+    "tzdb": null,
+    "utc_instants_and_offsets_recorded": true,
+    "eligible_starts": null,
+    "holiday_policy": null,
+    "status": "CONTRACT_FIXED_TIMEZONE_DATABASE_AND_ELIGIBILITY_UNRESOLVED"
+  },
+  "period": {
+    "mode": "AVAILABILITY_DRIVEN",
+    "start": null,
+    "end": null,
+    "min_sessions": null,
+    "warmup_policy": "per-source lookback plus declared warm-up; no global constant",
+    "frozen_before_evaluation": true,
+    "rationale": "The source document sets no dates, no sample size and no power claim. The sample is the joint feasible history of the confirmed sources, frozen after the source plan is confirmed and before any evaluation. Existing warehouse coverage is evidence of what exists today, not an assigned period."
+  },
+  "sources": {
+    "plan_version": null,
+    "status": "NOT_PROPOSED_PENDING_ASTRA_REVIEW",
+    "selection_rule": "one confirmed source per requirement, with publisher, series, clock, vintage archive, licence and redistribution terms",
+    "candidate_sources_may_not_be_promoted_without_review": true
+  },
+  "feature_set": null,
+  "cohort_type": null,
+  "model_information_boundary": null,
+  "missing_policy": {
+    "status_enum": [
+      "PUBLISHED_CURRENT",
+      "NOT_YET_PUBLISHED",
+      "PREVIOUS_RELEASE_STILL_CURRENT",
+      "MISSING_AT_SOURCE",
+      "RETRIEVAL_FAILED",
+      "REVISED",
+      "UNKNOWN"
+    ],
+    "unknown_is_not_zero_or_no_event": true,
+    "never_substitute_proxy_or_instrument": true,
+    "retain_incomplete_days": true,
+    "report_verified_unverified_combined_separately": true
+  },
+  "licence_policy": {
+    "purchase_authorised": false,
+    "api_credit_spend_authorised": false,
+    "licensed_rows_may_stay_outside_git": true,
+    "redistribution_status": "UNRESOLVED"
+  },
+  "gate": {
+    "stage": 2,
+    "status": "AWAITING_ASTRA_REVIEW",
+    "review_package": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.0/01_REQUIREMENTS_REVIEW_PACKAGE.md",
+    "bulk_collection_authorised": false,
+    "source_plan_finalisation_authorised": false,
+    "live_workflow_change_authorised": false,
+    "supabase_schema_change_authorised": false,
+    "historical_data_interface_change_authorised": false
+  },
+  "notes": [
+    "This configuration is one assignment instance. No value here is a default for another asset or document.",
+    "A null means unresolved and must block the pipeline, not fall back to a repository example.",
+    "The 05:00 Europe/London window is a contract value from the source document, not an estimated parameter."
+  ]
+}

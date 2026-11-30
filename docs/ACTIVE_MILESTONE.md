@@ -24,62 +24,53 @@ Delivery note, 2026-10-15 (USD session brief-delivery cycle, interactive coordin
 
 ## Current Feature
 
-Architecture Mirror
+Document-driven data gatherer — reusable across assets and source documents.
 
 ## Current Milestone
 
-Read-only Architecture Mirror implemented and deployed
+USD stage-3 adjudication requirements extraction returned for Astra review; review gate open.
 
 ## Status
 
-Awaiting review
+In Progress
 
 ## Completed Work
 
-- CLIXML-based credential continuity is complete under `%USERPROFILE%\.trading-agent-dashboard\`.
-- Repository bootstrap and validation wrappers are in place for future Codex sessions.
-- Eight continuity variables are present in the encrypted local store.
-- `OANDA_ACCOUNT_ID` is confirmed conditional and currently absent without blocking ordinary OANDA candle downloads.
-- Read-only connectivity validation passed for `n8n`, Supabase, FRED, OANDA, and Alpha Vantage.
-- RapidAPI credential loading is confirmed, while external endpoint verification remains inconclusive due to timeout.
-- Isolated backup/restore validation passed for the CLIXML store.
-- UK-time hover/focus tooltips are deployed on every available Layer 1 `24H` expiry section.
-- The visible Layer 1 expiry remains in ET.
-- The tooltip converts the same expiry timestamp to UK time with automatic GMT/BST handling.
-- The UK/ET live header clock, Directional Viability spacing fix, and Overview prose removal remain intact in production.
-- Deployed the original Architecture Mirror implementation at commit `2c4f0cc177b6cca9ac26d72a7cfac939de84e4d2`.
-- Replaced the old horizontal Architecture graph with the vertical waterfall renderer at commit `7586016d89c1e06c9f20beed3201034248d1e048`.
-- Published the cache-busted waterfall deployment at commit `9407893cc668b47fc9ddddf0cfa4b9e8a6f722bc`.
-- Added the top-level `Architecture` tab with lazy manifest loading and isolated failure handling.
-- Added the checked-in manifest and schema with 36 nodes, 59 edges, 5 boundaries, and 13 views.
-- Added deterministic manifest validation and direct validator rejection tests.
-- Verified the live GitHub Pages deployment serves the Architecture tab, manifest, updated script, and updated styles.
-- Reworked the Architecture renderer so Overview uses the exact 8-stage top-to-bottom order, focused views use deterministic vertical waterfalls, parallel nodes stay in contained responsive grids, and the selected-node panel sits below the canvas.
-- Removed the active horizontal graph path by using no absolute node placement, no SVG bus routing, and no horizontal scrolling in the deployed Architecture renderer.
-- Verified geometry checks across all 13 Architecture views and live viewport checks at `1440x900`, `1920x1080`, `1024x768`, and `390x844`.
+- Reusable workflow written to `docs/data-gatherer/DATA_GATHERER_AGENT.md`: five stages, three gates, configuration contract, safeguards, validation list, assignment folder contract and new-asset checklist.
+- Assignment `usd-l1-london-pit-conditional` v0.1.0 created under `docs/data-gatherer/assignments/` for the 2026-11-04 USD asset-level stage-3 adjudication.
+- Requirements register: 25 chains, 62 requirements, 13 unresolved questions, 16 flagged ambiguities, 11 existing-data entries, each with document references.
+- Review package `01_REQUIREMENTS_REVIEW_PACKAGE.md`: source identity and hashes, extracted requirements, ambiguities, proposed dataset structure, period configuration, existing-data limitations and the decisions requested.
+- `assignment.config.json`: period `AVAILABILITY_DRIVEN` with null dates, source plan `NOT_PROPOSED_PENDING_ASTRA_REVIEW`, every gate lock false.
+- Enforcement: `lib/data_gatherer_package.js`, `npm run data-gatherer:check` (passes) and `tests/data_gatherer_package.test.js` (5/5, including negative cases).
+- Workflow persisted in `CODEX.md`, `CODEX_STARTUP.md`, `docs/DECISIONS.md`, `docs/data-gatherer/README.md`, `docs/CURRENT_TASK.md` and `docs/SESSION_NOTES.md`.
+- No collection, purchase, workflow, credential, Supabase schema, live call or Historical data interface change was made.
 
 ## Remaining Work
 
-- Await review of the deployed vertical-waterfall Architecture Mirror.
-- Preserve the six explicitly unverified architecture areas until stronger repository evidence exists.
-- Do not start a new milestone until a documented follow-up task is approved.
+- Astra review return stored verbatim as `02_ASTRA_REVIEW_RETURN.md`.
+- `v0.1.1` confirmed specification with a resolution per requirement.
+- Source plan and exact access list, including the official ICE DXY source.
+- Only after confirmation: build, collect, validate, store and expose the dataset.
+- Model artefacts and evaluation design remain out of scope for the data gatherer.
 
 ## Current Files Being Modified
 
-- `docs/CURRENT_STATE.md`
-- `docs/CURRENT_TASK.md`
-- `docs/ACTIVE_MILESTONE.md`
-- `docs/SESSION_NOTES.md`
-- `docs/CHANGELOG.md`
+- `docs/data-gatherer/DATA_GATHERER_AGENT.md`
+- `docs/data-gatherer/README.md`
+- `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.0/`
+- `lib/data_gatherer_package.js`
+- `scripts/check_data_gatherer_package.js`
+- `tests/data_gatherer_package.test.js`
+- `CODEX.md`, `CODEX_STARTUP.md`, `docs/DECISIONS.md`, `docs/CURRENT_TASK.md`, `docs/SESSION_NOTES.md`
 
 ## Blockers
 
-No repository-side blocker.
+Astra's review is outstanding. The official DXY source, per-chain sources, clocks, vintages, event universe and sample remain unresolved. Bulk collection, source-plan finalisation, schema change and interface change are disabled until the gate passes.
 
 ## Next Immediate Action
 
-Review the deployed Architecture Mirror and decide the next milestone.
+Deliver `01_REQUIREMENTS_REVIEW_PACKAGE.md` to the owner for Astra review.
 
 ## Last Updated
 
-2026-07-21 17:55:00 Europe/London
+2026-11-30 (Europe/London)

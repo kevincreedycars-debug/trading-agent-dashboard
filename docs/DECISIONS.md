@@ -95,3 +95,12 @@ Decision: The current January 2024 USD checker result should be treated as proof
 Reason: The checker currently re-runs replay logic against stored replay outputs. That is useful for determinism, but it does not prove replay already matches the live USD production workflow. A one-snapshot live-vs-replay fixture is the smallest reliable gate before widening scope.
 
 Alternatives considered: expanding directly to full-year 2024 before live-vs-replay parity or changing live workflow and replay together in one step. These were rejected because they would blur the source of truth and make validation harder to trust.
+
+## 2026-11-30 - Data Gatherer Is Document-Driven And Configuration-First
+
+Decision: Historical data acquisition is a document-driven workflow. A supplied source document is read in full, its data requirements are extracted with section references, and the extraction is returned to the owner for Astra review before any source plan is finalised or bulk collection starts. The asset, model, backtest period, factor count, release names and source list are configuration for each assignment, not built-in defaults. The reusable instructions live in `docs/data-gatherer/DATA_GATHERER_AGENT.md`, assignments live under `docs/data-gatherer/assignments/`, and `npm run data-gatherer:check` validates the package.
+
+Reason: The current source document deliberately supplies no target source, no source plan, no coefficients, no sample dates and no event archives. Hard-coding any of those into the reusable system would convert unresolved research choices into hidden assumptions, and starting collection before review would spend effort on an unconfirmed reading. Separating configuration from code also lets the same pipeline serve future assets and documents without inheritance of USD-specific values.
+
+Alternatives considered: building a USD-specific collector pipeline from the document's candidate sources; hard-coding a three-year window, a 25-factor list and the eight named releases; or inferring missing values from the existing `run-v1.json` reconstruction. These were rejected because they fabricate an assignment, import a retired sample, or bypass the review gate that the source document itself requires.
+

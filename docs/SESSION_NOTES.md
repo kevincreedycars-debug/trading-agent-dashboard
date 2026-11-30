@@ -1,5 +1,105 @@
 # Session Notes
 
+2026-11-30 (document-driven data gatherer, stage 2 gate), historical data gatherer lane - the
+assignment `usd-l1-london-pit-conditional` v0.1.0 now exists as a review-gated data job, and it is
+stopped at `AWAITING_ASTRA_REVIEW` with no collection, no source plan and no live change. The source
+is `USD_Asset_Level_Final_Adjudication_Stage3_2026-11-04.md` (780 lines, 140,703 bytes, sha256
+`7f71c76f…1ff76`), the USD asset-level stage-3 adjudication for candidate
+`USD-L1-LONDON-PIT-CONDITIONAL` spec `0.1.0`; its own status is `RESEARCH_SPECIFICATION_BLOCKED` and
+its target is an unverified ICE DXY. The extraction is deliberately configuration-first: the reusable
+instructions forbid any built-in asset, model, period, factor count, release list or source list, and
+the assignment keeps every unresolved value null rather than borrowing a historical setting.
+
+Deliverables, all new and uncommitted: `docs/data-gatherer/DATA_GATHERER_AGENT.md` (16,418 bytes,
+sha256 `8977477…00c2f`) carries the five-stage workflow, the three gates, the configuration contract,
+the safeguard-to-implementation table, the validation list, the assignment folder contract and the
+new-asset checklist. `docs/data-gatherer/README.md` indexes the assignment and its state.
+`docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.0/` holds the review package
+(`01_REQUIREMENTS_REVIEW_PACKAGE.md`, sha256 `4efbd95…4ee29`), the machine register
+(`requirements.register.json`, 89,193 bytes, 25 chains, 62 requirements, 13 questions, 16 flagged
+ambiguities, 11 existing-data entries, sha256 `ff4b78e…52e3a`) and the configuration
+(`assignment.config.json`, sha256 `5fdbb3b…935a7c`, period mode `AVAILABILITY_DRIVEN` with null
+dates, source plan `NOT_PROPOSED_PENDING_ASTRA_REVIEW`, every gate lock false). Enforcement is code:
+`lib/data_gatherer_package.js` plus `npm run data-gatherer:check` validate required files, period
+mode, gate locks, unique ids, chain coverage, question and ambiguity references, the rule that an
+`UNRESOLVED` requirement carries no value, and that the markdown names every register entry; the
+checker passes on the committed package (25 chains, 62 requirements, 13 questions, 16 ambiguities,
+11 existing-data entries) and `tests/data_gatherer_package.test.js` is 5/5, including negative cases
+for bulk-collection authorisation, a value on an unresolved requirement, an uncovered chain and a
+`FIXED_RANGE` with null dates.
+
+What the extraction found, in brief. The document fixes the session contract (05:00 Europe/London to
+05:00 Europe/London on the next local date, resolved separately, never +24h), the label formula, the
+seven-clock ledger, the first-print/revision split, the `(t0,t1]` event boundary, the F12 range
+identities (`RP=(C-L)/(H-L)`, `RW=(H-L)/C`, `H<=L` rejected, no clipping, `DU`/`DL` derived only) and
+the surprise/revision formulas. It resolves almost nothing else: the DXY source, methodology, stamp
+convention, quote precision, eligible starts, flat band, every per-chain source, all clocks and
+vintage archives, the event universe beyond eight example families, positioning, the text extractor
+and model-information boundary, the sample, the multiplicity rule and every model artefact are
+unresolved. Sixteen ambiguities are flagged rather than resolved - among them Cboe VIX versus FRED
+VIXCLS, the DGS2/DFII10 publisher of record, the undefined F8 prior comparator, the absent F16
+source, calendar freshness for a schedule published months ahead, F12's admissibility of the cutoff
+quote, and the per-source rule that decides when a previous release stops being current. Existing
+data is inventoried but not promoted: `run-v1.json` is a 725-morning reconstruction over
+2024-01-02..2026-10-12, not a receipted sample; the H1 bundles cover VIX/DGS2/real/QQQ 725/725,
+spread 697, broad dollar 564 and DXY.cash 455, all with `received_at_utc: null`; the broker
+`DXY.cash` tape is not the official index and its CSVs are absent here; the Supabase warehouse
+inventory is dated 2026-06-22 and still reports January 2024 for most FRED series. None of it may be
+used as the source plan.
+
+Nothing was collected, purchased, licensed, uploaded, deployed or scored. No workflow, credential,
+Supabase schema, live call or Historical data interface was changed. `CODEX.md`, `CODEX_STARTUP.md`
+and `docs/DECISIONS.md` now carry the workflow and the configuration-first decision; the assignment is
+also indexed in `docs/data-gatherer/README.md`. Next immediate action for this lane: hand the review
+package to the owner for Astra, and on return store the answer verbatim as
+`02_ASTRA_REVIEW_RETURN.md` and issue `v0.1.1` with a per-requirement resolution log - do not start
+collection before that gate.
+
+2026-11-30 (startup harness checks), historical data gatherer lane - the checkout is `agent/historical-data-gatherer`
+at `eaea3282`, equal to `origin/main`, with zero commits ahead and a clean tree; the capture harness is green and one
+missing local tape, not a code defect, is the only failure in the reading lane. The local `main` ref is a retired
+September baseline (`6c43cbb4`) that is not an ancestor of this commit, so diffs and `merge-base` answers must be taken
+against `origin/main` rather than local `main`.
+
+Measured on a clean tree, Node `v22.19.0`, no `node_modules` (the `playwright` devDependency is not installed, so the
+`.browser.` suites and therefore a full `npm test` cannot run here). `test:refresh-harness` fails before any test runs:
+`package.json` still names `tests/refresh_workflow_harness.test.js`, which is not in this tree; that file lives only on
+the retired 2026-09 `main` baseline (`bdc025bf`), which is not an ancestor of this branch, so the script is dead here
+rather than broken by this lane. The capture harness itself passes: `input_retrieval` 7/7 and
+`h1_oanda_acquisition` 4/4, i.e. a receipt is issued only for a capture at or before the cutoff that matches the panel
+and carries a receipt id, late/conflicting/fixture captures are reported as their own states, and an empty corpus
+reports 0 receipts rather than a claim. The USD session selection is 70 tests with 69 pass and 1 fail: `h1_candidate`
+`tests/h1_candidate_dxy_cash.test.js:149` cannot reproduce because `backtester/tmp/ftmo_dxy_cash_h1.csv` is absent from
+this worktree - it is the licensed broker tape that `.gitignore:18` excludes with the rest of `backtester/tmp/`, and
+`data/usd-layer1-backtester/audit-v1.json` is the only record of it (sha256 `c68757cb…`, 10,052 rows); the exporter
+that record names, `backtester/scripts/export_ftmo_dxy_cash.py`, is not in this checkout either, so the failure is the
+missing local input, not the candidate. Platform 49/49 and n8n 41/41. The full non-browser bucket (`test:unit`, which is
+`scripts/test-local.js unit`) reads 1,212 tests, 1,204 pass, 3 fail, 5 skipped; the other two failures are
+`live_trading_publication_monitor` cases 886 and 892 under `--test-concurrency=4`, and that file alone passes 10/10, so
+they are the known parallel/clock flake. Reproducing checks: `check:usd-l1-platform` exit 0 (four artefacts, verdict
+pass), `check:usd-l1-market-readiness` `d3e3778b…`, `screen:backtesting:check` `9591f0d7…`, `report:morning:check`
+`89a6a82b…`, `h1:evidence:check` (qqq 725 records, calendar no file), `check:usd-l1-ledger` "ledger reproduces",
+`check:usd-l1-fresh-call` 27/110 probes, and `report:layer1` builder plus `--check` at `97d04591…` (its JSON is written
+to the ignored `backtester/tmp/usd-session-research/`, so `report:layer1:check` only passes after a build).
+`check:l2l-tick-sweep` cannot run without the local tapes under `.local/tmp/l2l-ticks-sweep/`. The `report:layer1`
+build wrote `backtester/tmp/usd-session-research/layer1-backtest-report.json` and rewrote the committed markdown with
+identical bytes (restored with `git checkout`); the ignored JSON was left in place so the check stays reproducible.
+
+One finding beyond the tests. `verify:usd-l1-test-selection` is not read-only: it reads the encrypted n8n credentials,
+activates the parent webhook, posts two mornings and deactivates it again. Run as it stands it now returns `fail`,
+because the first selection scores 7 markets since the matrix expanded to eight markets and 24 combinations while the
+script's `market_selection_scores_four_markets` check still requires `result_keys.length === 4` (`four_markets`
+returned EURUSD, XAUUSD, XAGUSD, NAS100, BTCUSD, WTIUSD, GBPUSD); the second selection behaved as intended (0 market
+results, both path modules `blocked_on_history`). The two calls are executions 7388/7390 and 7392/7394. The run rewrote
+`data/usd-layer1-backtester/n8n/test-selection-verification-20261121.json` with `verdict: fail`; that file was restored
+to the committed record and no workflow was uploaded (`--upload` was not passed), with
+`webhook_deactivated_after_run: true`.
+
+Next for this lane: make the H1 candidate reproduce by restoring the licensed `ftmo_dxy_cash_h1.csv` (or record that
+this checkout has no tape, as the acquisition record already does for the OANDA series), then decide separately
+whether `test:refresh-harness` and the four-market assertion in `verify:usd-l1-test-selection` should be corrected. No
+rule, weight, threshold, workflow, feed or published artefact was changed by this check pass.
+
 2026-11-24 (publication close), coordinator lane - deployment is a visible dimension, the design
 lane's accessibility pass is published, and one baseline is recorded for both lanes.
 

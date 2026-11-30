@@ -48,6 +48,28 @@ Each Layer 1 agent must not read:
 - Layer 2 output
 - synthetic pair conclusions from other agents
 
+## Data-Gatherer Assignments
+
+The reusable workflow for turning a supplied source document into a dataset is
+`docs/data-gatherer/DATA_GATHERER_AGENT.md`. Read it before any data-acquisition, import, warehouse or
+Historical-data-interface work, and read the live assignment index at `docs/data-gatherer/README.md`.
+
+Hard rules:
+
+1. The asset, model, backtest period, factor count, release families and source list are
+   **configuration for each assignment**, never built-in defaults.
+2. A source document is read in full and its data requirements are extracted with section references,
+   lookbacks, frequency, clocks, revisions and previous-release treatment.
+3. Ambiguity is flagged with a question id; unresolved values stay unresolved. Never invent a
+   parameter, a source or a period.
+4. The extraction is returned to the owner for Astra review before any source plan is finalised or
+   bulk collection starts. There is no assumed automated Astra connection.
+5. Astra's return is incorporated as a **versioned** confirmed specification; prior versions stay
+   unedited.
+6. Collection preserves clocks, vintages, provenance and failures; it never fabricates, never uses a
+   future value and never replaces a missing required input with zero or a proxy.
+7. `npm run data-gatherer:check` must pass after any assignment or register edit.
+
 ## n8n Environment Variables
 
 The following secrets should be configured in the Codex/runtime environment, never committed:
