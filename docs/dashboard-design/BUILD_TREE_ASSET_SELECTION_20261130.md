@@ -152,3 +152,19 @@ updating the read time; no horizontal overflow; no page errors.
   already existed, except the two sources newly declared (`levels`, `comparison`), which also already existed.
 - No gatherer was built: the page defines the interface and shows the connection as absent.
 - Nothing is written to Supabase or n8n by this page, at build time or at run time.
+
+## 11. Pull request and publication
+
+| Item | Value |
+| --- | --- |
+| Pull request | #42, `design: an asset-specific build tree on Backtest Engine v2`, base `main` |
+| Branch | `codex/asset-build-tree-v1` |
+| Commit | `da546843` |
+| Merge state at open | MERGEABLE, no conflicts |
+| Live site | still `main` `1759c9dd` - the PR is open, not merged |
+
+GitHub Pages publishes `main`, so the merge is the deploy. After merging, the served page, the manifest, the
+reader and the stylesheet should be fetched cache-busted and compared with the merged commit before the page is
+called live, as `docs/PUBLICATION_20261124.md` did for the previous release. Nothing in this change needs a
+data rebuild: the page reads the artefacts it already read.
+
