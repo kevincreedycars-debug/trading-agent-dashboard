@@ -97,6 +97,73 @@ A credential belongs in the environment the scheduled task runs in, or in the ho
 tree. `--send --dry-run` is the acceptance test for a new relay: it opens the connection, says EHLO, upgrades and
 authenticates where asked, states `DATA reached ... nothing was sent`, and writes the assembled message for inspection.
 
+## On the trading host, 2026-12-01
+
+Registered on `vmi3697641` (`Administrator@158.220.87.240`) in **build-only** mode: the task `TradeReviewDaily` runs the
+wrapper, the wrapper builds the PDF, and nothing is mailed because no relay is configured. Registered by hand with
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\live-trading\runtime\scripts\register-trade-review-task.ps1 `
+  -Feed   C:\live-trading\publisher\data\live-trading.json `
+  -Levels C:\live-trading\publisher\data\l2l-levels.json
+```
+
+- **Why those two paths.** The host keeps two checkouts: `runtime` trades, `publisher` publishes. The runtime's own
+  `data/l2l-levels.json` was nine days old on the day of the build (22 Nov) because only the publisher rewrites it; the
+  published copy was current. The snapshot is the published one for the same reason.
+- **The clock.** The task fires every fifteen minutes (`PT15M`, `StartWhenAvailable`, 45-minute limit) and the wrapper
+  decides whether it is 21:00-21:14 London. `Europe/London` does not resolve in Windows PowerShell 5.1 on that host;
+  `GMT Standard Time` does, and the wrapper's second attempt is what makes 21:00 UK computable there - a host carrying
+  neither stops with a stated error instead of skipping silently.
+- **The date reviewed is the London date the run is in**, not the one before it. Found while proving the first build:
+  `-Date 2026-12-01` read 4 trades from the published snapshot, and the same file holds none for 2026-11-30. At 21:00
+  the trading day is over and the snapshot carries it.
+- **The renderer.** `playwright@1.62.1` with chromium is installed in `C:\live-trading\node_modules` - the parent of both
+  checkouts, so node resolves it from `runtime\scripts` without touching the running checkout's own tree. Installed with
+  `npm install --no-audit --no-fund playwright@1.62.1` then `npx playwright install chromium` in `C:\live-trading`.
+- **Where the files land.** `C:\live-trading\runtime\.local\tmp\trade-review\daily\trade-review-<date>.{pdf,html,json}`
+  and the log at `C:\live-trading\runtime\.local\logs\trade-review.log`. The marker file that stops a second delivery in
+  the same window is written only when a send succeeds, so in build-only mode a restart inside the window rebuilds the
+  same three files rather than being refused - the PDF is one file per London date either way.
+- **The trader's own state is passed** (`tmp/live-trading-trader-state.json`, the file the lane-1 trader task writes), so
+  a page can state the instant the limit was placed instead of saying it is not stated.
+
+First real build on the host: `trade-review-2026-12-01.pdf`, 4 trades, 179,959 bytes, five pages - one cover and one page
+per trade, ruling XAUUSD `312098321` invalid, BTCUSD `312225531` invalid, XAUUSD `312136681` valid (closed away from
+both), XAUUSD `312324418` valid.
+
+### Delivery: not enabled, and what it needs
+
+No relay variable is set on the host (`TRADE_REVIEW_SMTP_*`, `TRADE_REVIEW_MAIL_TO` are all absent) and the PC's
+credential store holds no mail entry of any kind - 14 names, none of them SMTP or mail. The only mail path this project
+has authorised today is n8n (`N8N_BASE_URL`, `N8N_API_KEY` in the store) and GitHub's failure notifications from the
+monitor workflow. Until a test email succeeds through a real relay, delivery stays marked **not enabled**, and the task
+is registered without `-Send` so it cannot try.
+
+What has to be supplied for the SMTP path the wrapper already carries, as machine-level variables for the account the
+task runs as on the host (the store there is per-user DPAPI and holds nothing yet):
+
+| variable | what it is |
+| --- | --- |
+| `TRADE_REVIEW_SMTP_HOST` | the relay's host name |
+| `TRADE_REVIEW_SMTP_PORT` | `587` (STARTTLS) or `465` (implicit TLS) |
+| `TRADE_REVIEW_SMTP_FROM` | the sender address the relay accepts |
+| `TRADE_REVIEW_MAIL_TO` | the recipient, comma-separated for more than one |
+| `TRADE_REVIEW_SMTP_USER`, `TRADE_REVIEW_SMTP_PASSWORD` | only when the relay authenticates |
+
+`--send` with none of them writes the assembled message as a `.eml` beside the PDF and names every missing variable, so
+the path can be proved without a relay; a real send still needs the five above.
+
+### Two layout facts the first builds settled
+
+A stop-move rule is a paragraph and the stop-move table split an unsized fixed layout into five equal slivers, so one
+row became a one-word-per-line ribbon 600 px tall and pushed page 4's Result block 117 px below the page edge. The rule
+cell is now cut at a clause boundary (the case JSON keeps it whole), the move table sizes its own columns, and a page
+whose facts column still overflows is measured in the browser before printing and shrunk by `zoom` to no less than 86%,
+with the overflow stated on the page if even that is not enough. `renderPdf` also rewrites the HTML beside the PDF with
+the laid-out document, so the two files are the same pages rather than one at 100% and one at 86%.
+
+
 ## What the tests hold
 
 `tests/trade_review_pdf.test.js`: which trades a day holds (magic, comment prefix, the London day), which marked line a

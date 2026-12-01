@@ -683,10 +683,22 @@ function stopsBlock(caseDoc) {
       <p class="muted">No stop-move row was delivered for this ticket, so the stop the entry was placed with, <b>${fmt(trade.initial_stop, digits)}</b>, is the only stop this review can state. The exit price does not prove a trail: a moved stop is a row in the lane's own log, and that log was not among the files this page was built from.</p>
     </section>`;
   }
-  const rows = moves.map(move => `<tr><td>${esc(stamp(move.at_utc))}</td><td>${move.from === null ? "—" : fmt(move.from, digits)}</td><td>${move.to === null ? "—" : fmt(move.to, digits)}</td><td>${move.at_r === null ? "" : `${move.at_r.toFixed(1)} R`}</td><td>${esc(move.reason || "")}</td></tr>`).join("");
+  // A stop-move rule is a paragraph in the lane's own log, and the column it has to live in is about 200 px: printing
+  // it whole turned one row into a one-word-per-line ribbon 600 px tall, which pushed the page's Result block off the
+  // page (2026-12-01, page 4). The row states the move in its from/to/at cells; the rule is cut at a sentence or clause
+  // boundary and the case JSON beside the PDF keeps every word of it.
+  const shortRule = (text, limit = 110) => {
+    const value = String(text || "").replace(/\s+/g, " ").trim();
+    if (value.length <= limit) return value;
+    const cut = value.slice(0, limit);
+    const stop = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("; "), cut.lastIndexOf(", "));
+    return `${(stop > 40 ? cut.slice(0, stop) : cut).trim()}…`;
+  };
+  const rows = moves.map(move => `<tr><td>${esc(hhmm(move.at_utc))}Z</td><td>${move.from === null ? "—" : fmt(move.from, digits)}</td><td>${move.to === null ? "—" : fmt(move.to, digits)}</td><td>${move.at_r === null ? "" : `${move.at_r.toFixed(1)} R`}</td><td>${esc(shortRule(move.reason))}</td></tr>`).join("");
   return `<section class="block">
     <h2>Stop movements</h2>
     <table class="moves"><thead><tr><th>when</th><th>from</th><th>to</th><th>at</th><th>rule</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="muted">Each rule above is cut where it stops fitting the column; the case JSON beside this PDF carries it whole.</p>
   </section>`;
 }
 
@@ -743,6 +755,11 @@ const PAGE_CSS = `
   .leg-n { color: ${INK.faint}; width: 10px; }
   .leg-name { width: 86px; }
   .leg-when { width: 40px; }
+/* The five stop-move columns, sized here because table-layout: fixed splits an unsized table into five equal slivers
+   and the rule cell - the only one carrying a sentence - then reads one word to a line (2026-12-01, page 4). */
+.moves th:nth-child(1) { width: 40px; }
+.moves th:nth-child(2), .moves th:nth-child(3) { width: 42px; }
+.moves th:nth-child(4) { width: 34px; }
   .leg-close { width: 44px; text-align: right; }
   .leg-extra { color: ${INK.muted}; font-size: 8.5px; width: 52px; }
   .leg-mark { width: 10px; text-align: right; }
@@ -842,7 +859,34 @@ function documentHtml(cases, meta) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"/><title>${esc(`Trade review ${meta.day}`)}</title><style>${PAGE_CSS}</style></head><body>${pages.join("")}</body></html>`;
 }
 
-async function renderPdf(html, outPath) {
+// A page's facts column is the only block whose height cannot be known before it is laid out: a trade with three stop
+// moves and a long exit sentence is taller than the page, and `overflow: hidden` on the column would then print the
+// bottom of it - the result line - nowhere at all. Measured on 2026-12-01: page 4 of that day's review put its Result
+// block 117 px below the page edge. So the column is shrunk until it fits, by `zoom` (Chromium scales layout with it),
+// down to 0.72 and no further: below that the type stops being readable, and an honest overflow is reported instead.
+async function fitFactsColumns(page) {
+  return page.evaluate(() => {
+    const problems = [];
+    for (const [index, facts] of [...document.querySelectorAll(".facts")].entries()) {
+      const sheet = facts.closest(".page");
+      if (!sheet) continue;
+      const limit = sheet.getBoundingClientRect().bottom - 34; // clear of the footer rule
+      let scale = 1;
+      while (facts.getBoundingClientRect().bottom > limit && scale > 0.86) {
+        scale = Math.max(0.86, Number((scale - 0.04).toFixed(2)));
+        facts.style.zoom = String(scale);
+      }
+      if (facts.getBoundingClientRect().bottom > limit) {
+        const over = Math.round(facts.getBoundingClientRect().bottom - limit);
+        problems.push({ page: index + 1, scale, over });
+        facts.insertAdjacentHTML("beforeend", `<p class="muted">This column is ${over} px taller than the page even at ${Math.round(scale * 100)}%: the lines above are all of it, and the block below them is cut.</p>`);
+      }
+    }
+    return problems;
+  });
+}
+
+async function renderPdf(html, outPath, { log = message => console.log(message), htmlPath = null } = {}) {
   // Playwright is the repository's one browser dependency and is already installed for the dashboard's own
   // screenshot suites; the PDF is printed from the same document the HTML file holds.
   const { chromium } = require("playwright");
@@ -850,6 +894,13 @@ async function renderPdf(html, outPath) {
   try {
     const page = await browser.newPage({ viewport: { width: 1120, height: 790 } });
     await page.setContent(html, { waitUntil: "load" });
+    const problems = await fitFactsColumns(page);
+    for (const problem of problems) {
+      log(`page ${problem.page}: the facts column still overflows by ${problem.over} px at ${Math.round(problem.scale * 100)}%, and the page says so`);
+    }
+    // The HTML written beside the PDF is replaced by the laid-out document, so the two files a reader is given show the
+    // same column widths and the same shrunk columns: an HTML file at 100% next to a PDF at 88% is two different pages.
+    if (htmlPath) fs.writeFileSync(htmlPath, await page.content(), "utf8");
     await page.pdf({ path: outPath, format: "A4", landscape: true, printBackground: true, preferCSSPageSize: true });
   } finally {
     await browser.close();
@@ -988,7 +1039,7 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
   fs.writeFileSync(`${base}.json`, `${JSON.stringify({ schema_version: "trade-review-cases-v1", generated_at_utc: generatedAt, day, lane: options.lane, magic: options.magic, sources: { feed: relative(options.feed), levels: relative(options.levels), state: options.state ? relative(options.state) : null }, cases }, null, 2)}\n`, "utf8");
   let pdfPath;
   try {
-    pdfPath = await render(html, `${base}.pdf`);
+    pdfPath = await render(html, `${base}.pdf`, { htmlPath: `${base}.html`, log });
   } catch (error) {
     console.error(`the review was written as HTML and JSON but the PDF could not be printed: ${error.message}`);
     return 1;

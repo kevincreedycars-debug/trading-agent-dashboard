@@ -12,6 +12,17 @@ param(
   [switch]$Send,
   [switch]$DryRun,
   [string]$Date = "",
+  # The snapshot and the marked ladder the review is read from. Empty means this checkout's own `data/` copies, which
+  # is right on a host that trades and publishes in one tree. A host that publishes from a second checkout names that
+  # checkout's files here: the published snapshot is the account's record as the page serves it, and the runtime's own
+  # copy of the ladder can be days old because only the publisher rewrites it.
+  [string]$Feed = "",
+  [string]$Levels = "",
+  # The trader's own state file, which is where the instant each entry was placed is written down. Absent, the pages
+  # say the placement time is not stated - which is true, but leaves the reader unable to tell a fill one minute after
+  # the bar closed from one an hour after it. The default is this checkout's own loop state, the file the trader task
+  # named above writes; a host that keeps it elsewhere names it.
+  [string]$State = "",
   [switch]$Force
 )
 
@@ -43,7 +54,11 @@ function Get-LondonTime {
 }
 
 $londonNow = Get-LondonTime
-$reviewDay = if ($Date) { $Date } else { $londonNow.AddDays(-1).ToString('yyyy-MM-dd') }
+# The day the review covers is the London date the run is in, not the one before it: the task fires at 21:00 London, the
+# trading day is over, and the snapshot the review reads carries that day's trades - asking for yesterday reads a
+# snapshot that no longer holds them and builds an empty review. Verified on the host on 2026-12-01: `-Date 2026-12-01`
+# found 4 trades in `data/live-trading.json` while the same file holds none for 2026-11-30.
+$reviewDay = if ($Date) { $Date } else { $londonNow.ToString('yyyy-MM-dd') }
 $marker = Join-Path $outDir ('.delivered-' + $reviewDay)
 
 if (-not $Force) {
@@ -57,7 +72,11 @@ if (-not $Force) {
   }
 }
 
-$arguments = @('scripts/build-trade-review-pdf.js', '--date', $reviewDay)
+$arguments = @((Join-Path $repo 'scripts\build-trade-review-pdf.js'), '--date', $reviewDay)
+if ($Feed) { $arguments += @('--feed', $Feed) }
+if ($Levels) { $arguments += @('--levels', $Levels) }
+$statePath = if ($State) { $State } else { Join-Path $repo 'tmp\live-trading-trader-state.json' }
+if ($statePath -and (Test-Path -LiteralPath $statePath)) { $arguments += @('--state', $statePath) }
 if ($Send) {
   $arguments += '--send'
   if ($DryRun) { $arguments += '--dry-run' }

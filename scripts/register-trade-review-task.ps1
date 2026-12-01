@@ -15,6 +15,10 @@
 param(
   [switch]$Send,
   [switch]$Unregister,
+  # The published snapshot and ladder the review reads, so a two-checkout host reviews what its publisher serves rather
+  # than a copy of the ladder only the publisher ever rewrites.
+  [string]$Feed = '',
+  [string]$Levels = '',
   [string]$TaskName = 'TradeReviewDaily'
 )
 
@@ -33,6 +37,8 @@ if ($Unregister) {
 
 $argumentList = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $wrapper + '"'
 if ($Send) { $argumentList += ' -Send' }
+if ($Feed) { $argumentList += ' -Feed "' + $Feed + '"' }
+if ($Levels) { $argumentList += ' -Levels "' + $Levels + '"' }
 
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $argumentList -WorkingDirectory $repo
 # Every quarter hour, indefinitely: the wrapper's London clock check is the schedule.
