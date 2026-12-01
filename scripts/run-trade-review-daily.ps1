@@ -18,6 +18,11 @@ param(
   # copy of the ladder can be days old because only the publisher rewrites it.
   [string]$Feed = "",
   [string]$Levels = "",
+  # The trader's own state file, which is where the instant each entry was placed is written down. Absent, the pages
+  # say the placement time is not stated - which is true, but leaves the reader unable to tell a fill one minute after
+  # the bar closed from one an hour after it. The default is this checkout's own loop state, the file the trader task
+  # named above writes; a host that keeps it elsewhere names it.
+  [string]$State = "",
   [switch]$Force
 )
 
@@ -70,6 +75,8 @@ if (-not $Force) {
 $arguments = @((Join-Path $repo 'scripts\build-trade-review-pdf.js'), '--date', $reviewDay)
 if ($Feed) { $arguments += @('--feed', $Feed) }
 if ($Levels) { $arguments += @('--levels', $Levels) }
+$statePath = if ($State) { $State } else { Join-Path $repo 'tmp\live-trading-trader-state.json' }
+if ($statePath -and (Test-Path -LiteralPath $statePath)) { $arguments += @('--state', $statePath) }
 if ($Send) {
   $arguments += '--send'
   if ($DryRun) { $arguments += '--dry-run' }
