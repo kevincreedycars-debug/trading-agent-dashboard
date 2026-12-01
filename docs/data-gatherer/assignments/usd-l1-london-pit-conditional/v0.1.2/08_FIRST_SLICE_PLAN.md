@@ -46,7 +46,7 @@ The workflow is a **producer** of a component package. It does not generate a ca
 
 ## 3. Proposed n8n workflow
 
-**Workflow name:** `data-gatherer-dgs2-first-slice`  
+**Workflow name:** `Data gatherer - DGS2 first slice (disabled, manual)` (the plan's working name was `data-gatherer-dgs2-first-slice`). The graph below is the 521-session iterator described at planning time. What shipped first is the bounded six-session slice: one manual run over 2026-11-23..2026-11-30, ten functional nodes, no batching and no checkpoint loop. See §12 for the deployed node list.
 **State:** disabled / manual only until source gate and owner approval.  
 **Execution mode:** one run = one bounded session window, not one run over 521 sessions. The parent run iterates in batches with a checkpoint.
 
@@ -74,7 +74,7 @@ The workflow is a **producer** of a component package. It does not generate a ca
 
 ## 4. Proposed storage changes
 
-**Not applied.** The existing `historical_source_manifests`, `historical_macro_series`, `historical_price_series` and `historical_economic_events` tables are reused unchanged. The new tables are additive and hold package provenance and run state; no existing dashboard/consumer table is redesigned.
+**Applied 2026-12-01** as two reviewed migrations, `20261201120000_data_gatherer_dgs2_first_slice.sql` and `20261201130000_data_gatherer_dgs2_ingest_slice_hardening.sql`. They are additive; see §12 for the verification. The existing `historical_source_manifests`, `historical_macro_series`, `historical_price_series` and `historical_economic_events` tables are reused unchanged. The new tables hold package provenance and run state; no existing dashboard/consumer table is redesigned.
 
 ### 4.1 `data_gatherer_session_packages`
 
@@ -364,5 +364,75 @@ A green component test does **not** establish:
 - If a later migration is approved, rollback is a reviewed migration that drops only the additive tables; existing warehouse and dashboard tables are untouched.
 - Stop the run on: a period/config mismatch, an unapproved source, a missing rights lane for storage, a package validation failure that repeats, or a late observation reaching the consumer.
 
-**Current stop point:** plan and fixture tests only. No deployment, no Supabase write, no network collection.
+**Current stop point:** the bounded first slice runs and stores; the six-session window is stored, the schedule stays off and nothing downstream consumes it. See §12.
+
+## 12. Implementation status (2026-12-01)
+
+### 12.1 What is built
+
+| Piece | Where | State |
+|---|---|---|
+| Slice builder (pure: no network, no clock, no database) | `lib/data_gatherer_first_slice/slice_build.js` | used by both the CLI and the workflow |
+| Component logic and validators | `lib/data_gatherer_first_slice/dgs2_slice.js` | unchanged contract, `verdict.ok` gate |
+| Portable SHA-256 for the Code-node sandbox | `lib/data_gatherer_first_slice/sha256.js` | pinned to `node:crypto` by test |
+| CLI runner | `scripts/run_data_gatherer_dgs2_first_slice.js` | `--persist` is a separate call |
+| Workflow builder | `scripts/build_data_gatherer_dgs2_workflow.js` | `--check` fails when the committed JSON is stale |
+| Generated workflow | `automation/n8n/data-gatherer-dgs2-first-slice.workflow.json` | ASCII-only, `active=false` |
+| Runtime + glue templates | `automation/n8n/templates/data-gatherer-dgs2-*.{tmpl,js}` | bundled, hashed into `BUNDLE_SHA256` |
+| Credential bootstrap | `scripts/bootstrap_data_gatherer_credentials.ps1` | ids only; secrets stay in the local store |
+| Recorded ALFRED capture | `tests/fixtures/alfred/dgs2-first-slice-alfred-capture.json` | `output_type=4` and `=2`, key redacted |
+
+The workflow has no schedule trigger, no webhook and no Execute Command node. Its only trigger is manual, and it is created inactive. Ten functional nodes plus two sticky notes:
+
+1. `When clicking Execute workflow` — manual trigger.
+2. `Plan the bounded window` — sessions and unbound ALFRED queries from the committed definition.
+3. `ALFRED vintage dates` — `series/vintagedates`, limit 1, descending.
+4. `Bind the vintage window` — closes both observation requests on the latest published vintage; refuses a stale archive.
+5. `ALFRED initial releases` — `output_type=4`.
+6. `ALFRED vintage matrix` — `output_type=2`, at the same vintage.
+7. `Resolve source manifest` — reuses the `FRED macro daily USD` provenance row.
+8. `Build and validate` — same normalizers and builder as the CLI; refuses before any write.
+9. `Persist slice` — the only write, `data_gatherer_ingest_slice`.
+10. `Slice receipt` — refuses a receipt that does not describe the run, then reports counts.
+
+### 12.2 Evidence
+
+```powershell
+node --test tests/data_gatherer_sha256_portable.test.js tests/data_gatherer_dgs2_slice.test.js `
+  tests/data_gatherer_source_adapters.test.js tests/data_gatherer_n8n_workflow.test.js   # 51/51 pass
+node scripts/build_data_gatherer_dgs2_workflow.js --check                                 # up to date
+node tmp/live-slice.js                                                                    # verdict ok, no write
+node tmp/live-slice.js --persist                                                          # HTTP 200
+node tmp/verify-slice.js                                                                  # 52/52 checks
+```
+
+Live run, window 2026-11-23..2026-11-30, ALFRED vintage end 2026-11-30:
+
+- five vintage columns, six initial-release rows, five released inside the window;
+- `verdict.ok=true`, no errors, no warnings;
+- four sessions `PUBLISHED_CURRENT`, two `PREVIOUS_RELEASE_STILL_CURRENT`;
+- run key `dgs2|v0.1.2|ALFRED_VINTAGE_SWEEP|2026-11-23..2026-11-30|59e18dc681aed453460cba567faef83fdc129340`.
+
+Persist receipt: `run_id 68984639-add1-4a98-ad5d-82ba450e4e05`, `observations_upserted 6`, `evidence_upserted 12`, `packages_stored 6`, `packages_skipped 6`, `packages_inserted 0` — the second call of the same run key is a replay, not a fork. The verifier then checks the stored rows, the reproducible hashes, the replay behaviour and that a changed package at the same version is refused with `PACKAGE_VERSION_CONFLICT` and writes nothing.
+
+Database: `data_gatherer_ingest_slice(jsonb)` is present, `SECURITY DEFINER`, service-role only, and carries the hardening comment (`… credits the run with the packages it stores`).
+
+n8n: workflow `Bt1TfA0XXUNqiysi`, `active=false`, `triggerCount=0`, 12 nodes; the stored `jsCode` of all three bundled Code nodes matches the committed file byte for byte; bundle `data-gatherer-dgs2-first-slice-v1`, sha256 `dafde87f916b8976b02802a6fe8dfad76b165c4f7d20084d6e75e9ebd849c680`.
+
+### 12.3 Credentials
+
+| Node | Credential type | Id (safe to commit) |
+|---|---|---|
+| ALFRED reads | `httpQueryAuth`, field name `api_key` | `Pz54gOkKZUpyNTt0` |
+| Manifest read, ingest write | `supabaseApi` (service role) | `62Ka5NVr9SCcb91h` |
+
+The key and the service role live in the n8n credential store and the local CLIXML store. No key, token or service-role value is in the workflow, the manifest, the capture or this document.
+
+### 12.4 What this is not
+
+- **No n8n execution record.** The workflow is inactive and n8n's public API cannot execute one, so the n8n path is evidenced by parity, not by a run: the bundle's payload is deep-equal to the library's for the recorded ALFRED bodies, and the CLI run and the bundle produce the same run key and payload hash. The first manual click is still an operator action.
+- **Six sessions, not 521.** `is_complete_dataset` stays `false` on every package; no coverage percentage is claimed.
+- **No schedule.** Nothing wakes this workflow; activating it would be a separate reviewed change.
+- **No consumer.** The package reader is not wired into the Historical data consumer, and the public-derived-results rights lane stays `UNRESOLVED`.
+- **A transport bug was found and fixed** on the way: `scripts/n8n_api_call.ps1` read the request body as ANSI on PowerShell 5.1, so an em dash in a node note was sent as invalid UTF-8 and n8n answered a bare 500. The body is now read and sent as explicit UTF-8, and the generated workflow is ASCII-only.
 

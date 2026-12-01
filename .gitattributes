@@ -45,4 +45,14 @@ docs/dashboard-design/n8n-agent-flows.md -text
 # checkout. `-text` keeps a checkout from converting those bytes in either direction, so a stated
 # size means the same thing on every machine and the checked-in file is the published code.
 automation/n8n/usd-l1-cloud-runtime.js -text
+# The generated DGS2 first-slice workflow, added 2026-12-01 with the disabled manual publication.
+# `npm run check:data-gatherer-dgs2` rebuilds the file and compares the bytes, and
+# `automation/n8n/data-gatherer-dgs2-first-slice.manifest.json` quotes the sha256 of every source
+# file it bundles. `-text` keeps a Windows checkout from converting these bytes, so a checkout
+# reproduces the file that was uploaded to n8n instead of reporting it as drifted.
+automation/n8n/data-gatherer-dgs2-first-slice.workflow.json -text
+automation/n8n/data-gatherer-dgs2-first-slice.manifest.json -text
+# The recorded ALFRED capture, added with the same commit. The n8n parity test replays it, and the
+# payload it produces is quoted in the evidence, so its bytes travel unchanged.
+tests/fixtures/alfred/** -text
 

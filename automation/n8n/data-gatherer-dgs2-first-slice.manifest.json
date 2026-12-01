@@ -1,0 +1,155 @@
+{
+  "schema_version": "data-gatherer-dgs2-n8n-workflow-v1",
+  "workflow": {
+    "file": "automation/n8n/data-gatherer-dgs2-first-slice.workflow.json",
+    "name": "Data gatherer - DGS2 first slice (disabled, manual)",
+    "workflow_id": "Bt1TfA0XXUNqiysi",
+    "active": false,
+    "trigger": "manual",
+    "deployment_status": "DISABLED_MANUAL"
+  },
+  "bundle": {
+    "version": "data-gatherer-dgs2-first-slice-v1",
+    "sha256": "dafde87f916b8976b02802a6fe8dfad76b165c4f7d20084d6e75e9ebd849c680",
+    "source_files": [
+      {
+        "path": "lib/data_gatherer_first_slice/sha256.js",
+        "sha256": "304b5138dac96ea6dc665c811731c5f5ff81a290b785eecfb112d63c2d945068",
+        "stub": true
+      },
+      {
+        "path": "lib/data_gatherer_first_slice/dgs2_slice.js",
+        "sha256": "dbfdfe1b6b74566fb0e5caa9d16a547a07cf5802333a1107145ad1c551652af2",
+        "stub": false
+      },
+      {
+        "path": "lib/data_gatherer_first_slice/session_package.js",
+        "sha256": "6792dd38476349b39321fcb64738b071e376ecef3e8686229c8c6d256efce893",
+        "stub": false
+      },
+      {
+        "path": "backtester/lib/usd_session_engine_interface.js",
+        "sha256": "ef7bc7a7ecd92728d4908a79f7365952a4736845268df247d5f2c41091ac718c",
+        "stub": false
+      },
+      {
+        "path": "lib/data_gatherer_first_slice/slice_build.js",
+        "sha256": "cb1528ef0b65a5913e9d99e8c4d7a4214d2c62e61e2d9fc84c87a0b13e8146c2",
+        "stub": false
+      },
+      {
+        "path": "lib/data_gatherer_adapters/fred.js",
+        "sha256": "0b1cbd2b297c6154c01f005ea37151af7274f1ebe056878fd3ae9a3829d2bd16",
+        "stub": false
+      },
+      {
+        "path": "automation/n8n/templates/data-gatherer-dgs2-runtime.tmpl",
+        "sha256": "a69c95a664342df228179f13feec5f07bc9877094be9d1d7ca90ca3917c26312",
+        "stub": false
+      },
+      {
+        "path": "automation/n8n/templates/data-gatherer-dgs2-plan.js",
+        "sha256": "54b7f665cc51b7ecba78ad473fafffe7166f1818d5130dcec738d486d35f3eaf",
+        "stub": false
+      },
+      {
+        "path": "automation/n8n/templates/data-gatherer-dgs2-bind.js",
+        "sha256": "f98ab2dc4944a7188bf018ef62221d947229683549e86796e888a3da8a647b3f",
+        "stub": false
+      },
+      {
+        "path": "automation/n8n/templates/data-gatherer-dgs2-build.js",
+        "sha256": "a4b620e1234cf9916c3f58bf778e0ea75e6f62e22a2d37948a92995d2cc4a91a",
+        "stub": false
+      },
+      {
+        "path": "automation/n8n/templates/data-gatherer-dgs2-receipt.js",
+        "sha256": "9d3faf952c2ed409f8513930535b0991c6a1f4619833a184cc86a2b09f134721",
+        "stub": false
+      }
+    ]
+  },
+  "slice": {
+    "assignment_id": "usd-l1-london-pit-conditional",
+    "assignment_version": "v0.1.2",
+    "assignment_config_sha256": null,
+    "first_slice_id": "dgs2-session-package-v1",
+    "component_id": "us_2y_yield",
+    "series_key": "DGS2",
+    "window": {
+      "start": "2026-11-23",
+      "end": "2026-11-30"
+    },
+    "sessions": [
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-30"
+    ],
+    "source_manifest_name": "FRED macro daily USD",
+    "retrieval_mode": "ALFRED_VINTAGE_SWEEP"
+  },
+  "credentials": {
+    "fred": "Pz54gOkKZUpyNTt0",
+    "supabase": "62Ka5NVr9SCcb91h",
+    "storage": "n8n credential store; the values never enter the repository"
+  },
+  "nodes": [
+    {
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger"
+    },
+    {
+      "name": "Plan the bounded window",
+      "type": "n8n-nodes-base.code"
+    },
+    {
+      "name": "ALFRED vintage dates",
+      "type": "n8n-nodes-base.httpRequest"
+    },
+    {
+      "name": "Bind the vintage window",
+      "type": "n8n-nodes-base.code"
+    },
+    {
+      "name": "ALFRED initial releases",
+      "type": "n8n-nodes-base.httpRequest"
+    },
+    {
+      "name": "ALFRED vintage matrix",
+      "type": "n8n-nodes-base.httpRequest"
+    },
+    {
+      "name": "Resolve source manifest",
+      "type": "n8n-nodes-base.httpRequest"
+    },
+    {
+      "name": "Build and validate",
+      "type": "n8n-nodes-base.code"
+    },
+    {
+      "name": "Persist slice",
+      "type": "n8n-nodes-base.httpRequest"
+    },
+    {
+      "name": "Slice receipt",
+      "type": "n8n-nodes-base.code"
+    },
+    {
+      "name": "Research only",
+      "type": "n8n-nodes-base.stickyNote"
+    },
+    {
+      "name": "What is refused here",
+      "type": "n8n-nodes-base.stickyNote"
+    }
+  ],
+  "notes": [
+    "The Code nodes carry the same bundle as scripts/run_data_gatherer_dgs2_first_slice.js, so the two paths compute the same rows, packages and run key.",
+    "The bundle replaces node:crypto with the portable SHA-256; tests/data_gatherer_sha256_portable.test.js pins it to the native digest.",
+    "No schedule trigger, no webhook and no Execute Command node: the workflow is created inactive and its only trigger is manual.",
+    "The ALFRED api key and the Supabase service role live in n8n credentials; only the credential ids are recorded here."
+  ]
+}

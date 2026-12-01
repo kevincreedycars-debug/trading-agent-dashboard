@@ -90,12 +90,72 @@ test('ALFRED vintage matrix exposes one column per vintage date', async () => {
     fetchImpl: async () => response(JSON.stringify({
       realtime_start: '2024-01-01',
       realtime_end: '2024-01-10',
-      observations: [{ date: '2024-01-02', DGS10_20240103: '3.95', DGS10_20240104: '3.96' }]
+      observations: [{ date: '2024-01-02', DGS10_20240103: '3.95', DGS10_20240104: '3.96', DGS10_20240105: '.' }]
     }))
   });
-  assert.deepEqual(result.vintage_columns, ['DGS10_20240103', 'DGS10_20240104']);
+  assert.deepEqual(result.vintage_columns, ['DGS10_20240103', 'DGS10_20240104', 'DGS10_20240105']);
   assert.equal(result.observations[0].values.DGS10_20240104, 3.96);
+  // The numeric view normalizes a "." cell to null, the raw view keeps it verifiable.
+  assert.equal(result.observations[0].values.DGS10_20240105, null);
+  assert.equal(result.observations[0].raw_values.DGS10_20240105, '.');
+  assert.equal(result.observations[0].raw_values.DGS10_20240104, '3.96');
 });
+
+test('ALFRED initial-release rows keep the first vintage and a "." source null', async () => {
+  const calls = [];
+  const result = await fred.fetchInitialReleaseObservations({
+    seriesId: 'DGS2',
+    apiKey: 'secret',
+    observationStart: '2026-11-20',
+    observationEnd: '2026-11-27',
+    realtimeStart: '2026-11-23',
+    realtimeEnd: '2026-12-01',
+    fetchImpl: async url => {
+      calls.push(String(url));
+      return response(JSON.stringify({
+        realtime_start: '2026-11-23',
+        realtime_end: '2026-12-01',
+        observations: [
+          { date: '2026-11-20', value: '4.63', realtime_start: '2026-11-23', realtime_end: '2026-11-23' },
+          { date: '2026-11-26', value: '.', realtime_start: '2026-11-30', realtime_end: '2026-12-01' }
+        ]
+      }));
+    }
+  });
+
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].includes('output_type=4'));
+  assert.ok(calls[0].includes('observation_start=2026-11-20'));
+  assert.ok(calls[0].includes('observation_end=2026-11-27'));
+  assert.ok(calls[0].includes('realtime_start=2026-11-23'));
+  assert.ok(!result.request.url.includes('secret'));
+  assert.equal(result.source.series_id, 'DGS2');
+  assert.equal(result.realtime_start, '2026-11-23');
+  assert.deepEqual(result.observations[0], {
+    date: '2026-11-20',
+    value: 4.63,
+    raw_value: '4.63',
+    release_date: '2026-11-23',
+    vintage_end: '2026-11-23'
+  });
+  assert.equal(result.observations[1].value, null);
+  assert.equal(result.observations[1].raw_value, '.');
+  assert.equal(result.observations[1].release_date, '2026-11-30');
+
+  await assert.rejects(
+    () => fred.fetchInitialReleaseObservations({ seriesId: 'DGS2', apiKey: 'secret', fetchImpl: async () => response('denied', 500) }),
+    /FRED HTTP 500/
+  );
+  await assert.rejects(
+    () => fred.fetchInitialReleaseObservations({ seriesId: 'DGS2', apiKey: '', fetchImpl: async () => response('{}') }),
+    /FRED_API_KEY is required/
+  );
+  await assert.rejects(
+    () => fred.fetchInitialReleaseObservations({ seriesId: '', apiKey: 'secret', fetchImpl: async () => response('{}') }),
+    /seriesId is required/
+  );
+});
+
 
 test('Treasury CSV parsing preserves quoted headers and values', async () => {
   const parsed = treasury.parseCsv('Date,"1 Mo","2 Mo"\n11/27/2026,4.10,4.05\n');
@@ -180,3 +240,74 @@ test('the official DXY guard rejects broker, futures and broad-dollar proxies', 
   assert.ok(broadErrors.some(error => error.includes('publisher must be ICE Data Indices')));
   assert.ok(broadErrors.some(error => error.includes('official_cash_dxy must be true')));
 });
+
+// The n8n workflow lets the HTTP Request nodes fetch and then calls these normalizers directly, so
+// the pure normalizer and the fetching adapter must agree byte for byte.
+test('the ALFRED initial-release normalizer matches the fetching adapter', async () => {
+  const body = {
+    realtime_start: '2026-11-23',
+    realtime_end: '2026-11-30',
+    observations: [
+      { date: '2026-11-20', value: '4.63', realtime_start: '2026-11-23', realtime_end: '2026-11-30' },
+      { date: '2026-11-25', value: '.', realtime_start: '2026-11-27', realtime_end: '2026-11-30' }
+    ]
+  };
+  const fetched = await fred.fetchInitialReleaseObservations({
+    seriesId: 'DGS2',
+    apiKey: 'secret',
+    observationStart: '2026-11-16',
+    observationEnd: '2026-11-30',
+    realtimeStart: '2026-11-23',
+    realtimeEnd: '2026-11-30',
+    fetchImpl: async () => response(JSON.stringify(body))
+  });
+  const normalized = fred.normalizeInitialReleasePayload(body, { seriesId: 'DGS2' });
+  assert.deepEqual(fetched.observations, normalized.observations);
+  assert.equal(fetched.realtime_end, '2026-11-30');
+  assert.equal(fetched.observations[1].value, null);
+  assert.equal(fetched.observations[1].raw_value, '.');
+  assert.equal(fetched.observations[1].release_date, '2026-11-27');
+  assert.ok(fetched.request.url.includes('output_type=4'));
+  assert.ok(fetched.request.url.includes('api_key=%5BREDACTED%5D'));
+  assert.ok(!JSON.stringify(fetched).includes('secret'));
+});
+
+test('the ALFRED vintage-matrix normalizer matches the fetching adapter', async () => {
+  const body = {
+    realtime_start: '2026-11-23',
+    realtime_end: '2026-11-30',
+    observations: [
+      { date: '2026-11-20', DGS2_20261123: '4.63', DGS2_20261130: '4.70' },
+      { date: '2026-11-25', DGS2_20261123: '.', DGS2_20261130: '4.61' }
+    ]
+  };
+  const fetched = await fred.fetchVintageMatrix({
+    seriesId: 'DGS2',
+    apiKey: 'secret',
+    observationStart: '2026-11-16',
+    observationEnd: '2026-11-30',
+    realtimeStart: '2026-11-23',
+    realtimeEnd: '2026-11-30',
+    fetchImpl: async () => response(JSON.stringify(body))
+  });
+  const normalized = fred.normalizeVintageMatrixPayload(body, { seriesId: 'DGS2' });
+  assert.deepEqual(fetched.observations, normalized.observations);
+  assert.deepEqual(fetched.vintage_columns, ['DGS2_20261123', 'DGS2_20261130']);
+  assert.equal(fetched.observations[1].values.DGS2_20261123, null);
+  assert.equal(fetched.observations[1].raw_values.DGS2_20261123, '.');
+  assert.ok(fetched.request.url.includes('output_type=2'));
+});
+
+test('the ALFRED normalizers refuse a missing series id and a non-object body', () => {
+  assert.throws(() => fred.normalizeInitialReleasePayload({ observations: [] }, {}), /seriesId is required/);
+  assert.throws(() => fred.normalizeVintageMatrixPayload(null, { seriesId: 'DGS2' }), /must be an object/);
+  assert.deepEqual(
+    fred.normalizeInitialReleasePayload({ observations: [] }, { seriesId: 'DGS2' }).observations,
+    []
+  );
+  assert.deepEqual(
+    fred.normalizeVintageMatrixPayload({ observations: [] }, { seriesId: 'DGS2' }).vintage_columns,
+    []
+  );
+});
+
