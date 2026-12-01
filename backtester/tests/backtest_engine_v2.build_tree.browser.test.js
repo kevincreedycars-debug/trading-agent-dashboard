@@ -169,24 +169,20 @@ test("a published gatherer status is read, and deployment and dataset are judged
   const server = await serve();
   const browser = await chromium.launch({ headless: true });
   const doc = JSON.parse(fs.readFileSync(path.join(root, "backtester/tests/fixtures/gatherer-status-example.json"), "utf8"));
+  const cases = JSON.parse(fs.readFileSync(path.join(root, "backtester/tests/fixtures/gatherer-status-v2-cases.json"), "utf8")).cases;
+  const clone = value => JSON.parse(JSON.stringify(value));
   const example = JSON.stringify(doc);
-  const verified = JSON.stringify({
-    ...doc,
-    state: "available",
-    deployment: { verified: true, evidence: ["execution 9001 wrote the store"] }
-  });
-  const complete = JSON.stringify({
-    ...doc,
-    state: "available",
-    deployment: { verified: true, evidence: ["execution 9001 wrote the store"] },
-    coverage: { ...doc.coverage, ready_series: doc.coverage.required_series }
-  });
+  const incomplete = clone(cases.complete);
+  incomplete.coverage.series = incomplete.coverage.series.filter(entry => entry.series !== "DGS2");
+  incomplete.coverage.ready_series = 7;
+  const verified = JSON.stringify(incomplete);
+  const complete = JSON.stringify(cases.complete);
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     const url = `http://127.0.0.1:${server.address().port}/backtest-engine-v2.html`;
     const row = kind => page.locator(`#crBands [data-node="history"] .cr-dep[data-dependency="${kind}"]`);
 
-    await page.route("**/gatherer-status-v1.json", route => route.fulfill({ status: 200, contentType: "application/json", body: example }));
+    await page.route("**/gatherer-status-v2.json", route => route.fulfill({ status: 200, contentType: "application/json", body: example }));
     await page.goto(url);
     await ready(page);
     // Self-reported and building: the deployment is not verified, so it is in progress and never green;
@@ -197,26 +193,28 @@ test("a published gatherer status is read, and deployment and dataset are judged
     assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer"]'),
       /explicitly reports the gatherer as building/);
     assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer"] .cr-dep-evidence'),
-      /gatherer-status-v1\.json/);
+      /gatherer-status-v2\.json/);
     assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer-data"]'),
       /explicitly reports the dataset as building/);
+    assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer-data"]'),
+      /No session is recorded yet/);
 
-    await page.unroute("**/gatherer-status-v1.json");
-    await page.route("**/gatherer-status-v1.json", route => route.fulfill({ status: 200, contentType: "application/json", body: verified }));
+    await page.unroute("**/gatherer-status-v2.json");
+    await page.route("**/gatherer-status-v2.json", route => route.fulfill({ status: 200, contentType: "application/json", body: verified }));
     await page.goto(url);
     await ready(page);
-    // Verified deployment, but coverage still reports 0 of 17 series: the deployment turns green and the
-    // dataset does not. A green deployment never stands in for a complete dataset.
+    // Verified deployment, but one model-required source identity (DGS2) is absent: the deployment turns
+    // green and the dataset does not. A green deployment never stands in for a complete dataset.
     assert.equal(await row("gatherer").getAttribute("data-status"), "available");
     assert.equal(await row("gatherer-data").getAttribute("data-status"), "missing");
     // The element above them is still missing for its own reason: a green dependency does not lift the card.
     assert.equal(await page.textContent('[data-node="history"] .cr-status-word'), "Element missing");
     await page.locator('[data-node="history"]').click();
     assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer-data"]'),
-      /fewer ready series than required/);
+      /missing required source series fred:DGS2/);
 
-    await page.unroute("**/gatherer-status-v1.json");
-    await page.route("**/gatherer-status-v1.json", route => route.fulfill({ status: 200, contentType: "application/json", body: complete }));
+    await page.unroute("**/gatherer-status-v2.json");
+    await page.route("**/gatherer-status-v2.json", route => route.fulfill({ status: 200, contentType: "application/json", body: complete }));
     await page.goto(url);
     await ready(page);
     // Verified deployment and complete coverage: both dependencies are green, and the element above them
@@ -224,6 +222,15 @@ test("a published gatherer status is read, and deployment and dataset are judged
     assert.equal(await row("gatherer").getAttribute("data-status"), "available");
     assert.equal(await row("gatherer-data").getAttribute("data-status"), "available");
     assert.equal(await page.textContent('[data-node="history"] .cr-status-word'), "Element missing");
+    // The session record is shown in its four independent fields; completeness never rewrites a call or
+    // a label.
+    await page.locator('[data-node="history"]').click();
+    const datasetRow = await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer-data"]');
+    assert.match(datasetRow, /input completeness COMPLETE/);
+    assert.match(datasetRow, /input verification VERIFIED/);
+    assert.match(datasetRow, /decision status DIRECTIONAL_CALL/);
+    assert.match(datasetRow, /label availability SCORABLE/);
+    assert.match(datasetRow, /four independent fields; none is inferred from another/);
   } finally { await browser.close(); server.close(); }
 });
 
