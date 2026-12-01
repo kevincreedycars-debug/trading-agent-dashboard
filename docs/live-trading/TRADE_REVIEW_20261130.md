@@ -85,13 +85,22 @@ Highest print from fill to exit `3 642.97`. **Freshness:** the reclaim close is 
 (`16:30:05`), but again the leave began before it - first close under the level `16:20`, printed `16:25:00Z`,
 **5 minutes before** that exit. Same verdict as the second trade: the reclaim is fresh, the leave is not.
 
-## Answer to the question that was asked
+## Answer to the question that was asked, and the ruling that followed
 
 Of the three post-exit stop-outs on 30 November, **one had no valid leave-and-reclaim at all** (311628131, invalid
 entry), and **two had a completed three-leg sequence whose reclaim and excursion closes were fresh but whose leave
-began before the previous exit**. If the rule the lane is meant to obey is "leave, then reclaim, and the leave must
-follow the previous exit", the lane as it ran on 30 November would have taken none of the three the way it did: it
-took all three because nothing in the code asks the question.
+began before the previous exit**.
+
+The owner ruled on 2026-12-01, in his own words: "Keep 'leave after previous exit' audit-only. Do not introduce that
+additional restriction into the live lane. The full M5 leave-and-reclaim sequence must be complete before entry, but
+its dip need not start after the previous exit." So:
+
+- **311628131 is invalid.** No close under `3 640.15` had finished before its fill at `13:24:57`, so the sequence had
+  no second leg when the account filled.
+- **311894851 and 311970101 are valid.** Their sequences were complete before their fills - 15:05's close finished at
+  15:10:00, thirty-two seconds before the 15:10:32 fill, and 17:55's closed at 18:00:00, seventy-eight seconds before
+  the 18:01:18 fill - even though the dips that set them up began nine and five minutes before the previous exits.
+- The freshness-of-the-dip question stays an audit reading and does not gate the lane.
 
 ## The cards
 
@@ -113,33 +122,91 @@ node build-cases-1130.js                     # writes the three case-loss-<ticke
 node render-case.js case-loss-311894851.json # writes trade-review-loss-311894851.png
 ```
 
-## The PDF and the 09:00 email do not exist
+## Why 311628131 filled before candle confirmation, and the fix prepared for it
 
-The stated deliverable is one daily PDF emailed by 09:00 UK time. Nothing in this repository builds a PDF, and
-nothing emails anything:
+The put-back path asks no candle question. `tradeCycle()` in `scripts/run-live-trading-trader.js` builds the ticket
+that goes back on a standing trade's level, and whether the candles are read there is decided by one line:
 
-- no `pdfkit`, `pdf-lib`, `jspdf`, or `page.pdf()` call anywhere in the tree (4,255 files searched);
-- no `nodemailer`, `smtplib`, `sendmail` or any SMTP configuration or credential reference;
-- `package.json` has no `report:pdf`/`mail` style script; its render dependency is `playwright` (dev) only, which
-  is enough to print a page to PDF but has no caller;
-- no scheduled task for a review: the monitor's `start.ps1` is a foreground dashboard, and the n8n Cloud workflows
-  that are scheduled are the market-matrix/USD-lane pair, not trade reviews.
+```js
+const crossingRequired = reentryCrossing === true || requireDeviation === true;
+```
 
-What has to be built before that deliverable is real:
+Lane 1 runs with `reentry: "level"` and `require_deviation: false`, so `crossing` is `null`, `crossingRequired` is
+false and the limit is stated at `3 640.15` on every run whatever the M5 closes are doing. That is the code's own
+comment, not an inference: "None of the reading's own gates are asked: the crossing that opened this trade has already
+happened". The `resting` check is the only thing between that ticket and the account, and it asks only whether a buy
+limit at the level would be a buy now. At `02:06:33` the market was above `3 640.15`, so the limit rested; at
+`13:24:57` the price fell through it and filled. The excursion close (`13:20`, `3 639.18`) finished three seconds
+after the fill, so the entry had no completed leave-and-reclaim behind it at all.
 
-1. **Selection** - read the closed rows for the previous UK day from `data/live-trading.json`, pick the trades to
-   review (the 30 November set was "stop-outs whose fill followed an exit"), and refuse loudly when a field the
-   prose needs is missing rather than printing a blank.
-2. **Assembly** - one PDF per day from the rendered pages. `playwright` is already a dev dependency, so
-   `page.pdf({format: 'A4', printBackground: true})` over the same HTML the PNGs come from is the shortest path;
-   the PNG path can stay as the check.
-3. **Schedule** - a 09:00 `Europe/London` trigger. Late November is GMT, so 09:00 UK = `09:00Z`, while the run
-   itself timestamps server time (UTC+2); the scheduler must not inherit that offset. Windows Task Scheduler on
-   this host, or the existing n8n Cloud schedule, are the two candidates - neither is wired to a review today.
-4. **Delivery** - SMTP host, port, user and app password kept in host configuration or environment, never in the
-   repository, plus a dry-run mode that writes the PDF and logs the send without a recipient. Until that exists,
-   the honest statement is "the cards are built and reviewed locally; no PDF was produced and no email was sent".
+Prepared, tested, **not deployed**: `--reentry-sequence` on the trader.
 
-Nothing live was touched for this review: no workflow was published, no scheduler enabled, no order or stop
+- `lib/l2l_strategy.js` gains `reclaimSequence()` - the three legs in order inside one session, with the reclaim as the
+  newest completed close, and the sequence's own words for each missing leg. It is deliberately *not*
+  `crossedSince()`: that gate arms only on the candle that comes back across the line (two closes in a row beyond the
+  level have "crossed nothing" on its reading), which would have refused the 15:10 and 18:01 fills the owner keeps as
+  valid. `sessionStartMs()` states where a session begins so the gate's window can be the session rather than the exit.
+- `scripts/run-live-trading-trader.js` gains the flag: `--reentry-sequence` puts the level back only once the whole
+  sequence has finished, with the window opened at the session's first candle, so a dip that began before the previous
+  exit still counts. The heartbeat states `reentry: "sequence"`, `deviation_guard: true` and
+  `deviation_guard_window: "session"` so the page and the log can tell which rule ran.
+- `tests/live_trading_trader.test.js` holds it: a put-back with no completed close on the far side is refused and the
+  gate's own sentence is asserted; a sequence whose dip began before the previous exit is placed where the exit-window
+  gate refuses the same fixture; a reclaim reached by a walk-up over several closes is placed (the case that keeps the
+  two valid fills valid); with the flag off the level is still put back whatever the candles are doing, which is the
+  reading that filled at 13:24; `--blind --reentry-sequence` is a usage error; and `sessionStartMs` names the first
+  candle of the Prague session.
+
+Read against the real 30 November bars, the new gate states exactly this review's verdicts: 311628131 refused with
+"the level was approached and touched but never left"; 311894851 and 311970101 complete, with held/excursion/reclaim at
+13:15/14:50/15:05 and 16:15/17:45/17:55.
+
+**Deployment is a separate act and has not happened.** Putting the flag on the lane means editing the
+`LiveTradingTraderTick019` task's command line on the trading host, restarting that loop and watching a session; it is
+not a repository change, no task was edited here, and no lane was published. Until that is done the lane still runs
+the reading that produced the 13:24 fill.
+
+## The daily PDF and the 21:00 UK email
+
+The audit as it stood: no `pdfkit`/`pdf-lib`/`jspdf`/`page.pdf()` call, no `nodemailer` or SMTP configuration, no
+`report:pdf` script, and no scheduled review task - the monitor's `start.ps1` is a foreground dashboard and the n8n
+Cloud schedules are the market-matrix/USD-lane pair. The owner's instruction of 2026-12-01 moved the delivery time to
+**21:00 Europe/London** and asked for the daylight-saving change to be handled. That path now exists:
+
+- `scripts/build-trade-review-pdf.js` selects the lane's closed trades on a review day from the published snapshot,
+  reads each fill against the marked ladder, measures the three legs at the fill with the module's own
+  `reclaimSequence()`, draws the annotated chart (candles, level, stop, target, fill, exit, the three leg markers) and
+  writes one A4-landscape page per trade plus a cover: entry reason, stop movements, exit reason, result and the
+  validity flag. `playwright`'s `page.pdf()` prints it; the HTML and a case JSON are written beside it.
+- `lib/smtp_client.js` is a standard-library SMTP client (STARTTLS or implicit TLS, AUTH LOGIN, dot-stuffed DATA) so
+  the send needs no new dependency. `--send` sends; `--send --dry-run` runs the relay's conversation as far as DATA
+  and sends nothing; with no relay configured the message is written as `.eml` beside the PDF and the missing
+  variables are named.
+- `scripts/run-trade-review-daily.ps1` is the 21:00 gate: the scheduled task fires every fifteen minutes and the
+  wrapper converts the host's clock to `Europe/London`, acting only in the 21:00-21:14 window and once per day. That
+  is what makes the run exact at 21:00 UK in both GMT and BST whatever the host's zone is.
+- `scripts/register-trade-review-task.ps1` registers that task. It has not been run.
+
+**Email configuration is not present and was not invented.** The variables are `TRADE_REVIEW_SMTP_HOST`,
+`TRADE_REVIEW_SMTP_PORT` (or `TRADE_REVIEW_SMTP_SECURE` = `starttls`/`implicit`/`none`), `TRADE_REVIEW_SMTP_FROM`,
+`TRADE_REVIEW_MAIL_TO`, and `TRADE_REVIEW_SMTP_USER`/`TRADE_REVIEW_SMTP_PASSWORD` when the relay wants a credential.
+None is set on this host, so a `--send` today builds the PDF, writes the message to `trade-review-<day>.eml` and
+reports `TRADE_REVIEW_SMTP_HOST, TRADE_REVIEW_SMTP_FROM, TRADE_REVIEW_MAIL_TO` as missing. Nothing has been emailed,
+and no recipient address exists in the repository or its configuration.
+
+The sample produced from the real 30 November snapshot is `.local/tmp/trade-review/daily/trade-review-2026-11-30.pdf`
+(ignored local folder): six pages, five trades, and the three stop-outs flagged exactly as this review flags them.
+
+```
+node scripts/build-trade-review-pdf.js --date 2026-11-30 \
+  --feed .local/tmp/trade-review/lane1-latest.json \
+  --levels .local/tmp/trade-review/l2l-levels-20261125.json
+```
+
+Two limits of the page are stated on it rather than papered over: the level a trade was triggered on is the nearest
+marked line to its fill (the published record does not carry it), and where the ladder's marks are closer together
+than twenty grid points the line is marked provisional because the fill cannot be tied to one line.
+
+Nothing live was touched for this review: no workflow was published, no scheduler registered, no order or stop
 changed, and the lane-1 snapshot was read from disk.
 
