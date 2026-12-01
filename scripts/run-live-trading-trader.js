@@ -318,16 +318,29 @@ const USAGE = [
   "                             deviating at them again, so a put-back after a stop-out that no candle has",
   "                             re-crossed is new exposure rather than the same trade. Without it, a standing",
   "                             trade's level is put back whatever the candles are doing (lane 1's rule)",
-  "  --require-deviation        read a close back across a level as a reclaim only if price had already both held",
-  "                             and left that level: a close on the trade's side of it, a close at least a point",
-  "                             beyond the far side, and then the newest close back across. 102 -> 99 -> 100 ->",
-  "                             101 leaves one buy limit at 100; 102 -> 100 -> 101 leaves none, because nothing",
-  "                             left the line, and 99 -> 98 -> 101 leaves none, because nothing had held it. All",
-  "                             three legs have to be closes in one symbol, at one fixed level, in one trading",
-  "                             session (Europe/Prague, the loop's own day). Applies to the fresh path and to a",
-  "                             put-back alike, and a put-back reads the newest completed candle once - this flag",
-  "                             therefore reads the crossing on a standing trade too, as --reentry-crossing does",
-  "                             (owner, 2026-11-13). Off unless named, so a lane that does not ask cannot move",
+  "  --reentry-sequence         put a ticket back at the level a standing trade was triggered on only after the",
+  "                             whole three-leg sequence - the level held, left by at least a point, and reclaimed",
+  "                             by a completed close - has finished on this session's candles. The dip may begin",
+  "                             whenever it likes in the session, before or after the previous exit: this is the",
+  "                             -reentry-crossing read with the window opened at the session's first candle",
+  "                             rather than at the exit or the call's seal, which is the reading the owner asked",
+  "                             for on 2026-12-01 after three put-backs at one level on 2026-11-30, one of which",
+  "                             filled with no close under the level behind it at all",
+  "  --require-deviation        the three-leg entry signature, kept as a flag because command lines name it: read a",
+  "                             close back across a level as a reclaim only if price had already both held and left",
+  "                             that level - a close on the trade's side of it, a close at least a point beyond the",
+  "                             far side, and then the newest close back across. 102 -> 99 -> 100 -> 101 leaves one",
+  "                             buy limit at 100; 102 -> 100 -> 101 leaves none, because nothing left the line, and",
+  "                             99 -> 98 -> 101 leaves none, because nothing had held it. All three legs have to",
+  "                             be closes in one symbol, at one fixed level, in one trading session (Europe/",
+  "                             Prague, the loop's own day). Since 2026-11-24 the signature is the rule on every",
+  "                             lane, so this flag no longer turns it on; naming it asks for the two things it used",
+  "                             to imply - the crossing gate on a put-back, and --session-expiry",
+  "  --session-expiry           a reading expires with the session it was made in: Friday's last close is not",
+  "                             judged on Sunday, and only a crossing completed inside the run's own session may",
+  "                             state a limit. The blind lane's rule and what --require-deviation asks for; the two",
+  "                             called lanes trade without it until their owner approves the guard. Separate from",
+  "                             the entry signature, which is always on",
   "  --blind                    the blind lane's rule: no Layer 1 call is read at all. Each pair watches the",
   "                             nearest original full L2L above price and the nearest below, both fixed while",
   "                             waiting, and either watched line may produce a bullish or bearish setup - the",
@@ -479,10 +492,22 @@ function parseArgs(argv) {
     // answers no - the level is its entry level until the call or the take-profit ends the trade - and lane 2
     // answers yes since 2026-11-11, which is why this is a flag rather than a value.
     reentryCrossing: false,
-    // Whether a close back across a level is read as a reclaim of it: the level must have been left earlier in the
-    // published bars. Off by default - it narrows the rule - and asked for by a lane that wants it, so the
-    // behaviour of a lane that names no flag cannot move under it.
+    // The same gate with the window opened at the first candle of the session rather than at the previous exit:
+    // the three legs have to be complete before a ticket goes back, and the dip may have begun before the exit
+    // that ended the last attempt. The owner's ruling of 2026-12-01, asked for after the three 2026-11-30 put-backs
+    // at one gold level, the first of which filled with no completed close under the level behind it at all.
+    reentrySequence: false,
+    // The three-leg signature - a close back across a level is a reclaim only if price had already held the level
+    // and left it - is the rule itself since 2026-11-24, not a switch: both called lanes and the blind lane judge
+    // every entry by it, so `requireDeviation` no longer decides whether the signature applies. It is kept because
+    // a command line that names it still has to parse, and because naming it still asks for the two things it used
+    // to imply on the put-back path: the crossing gate and the session guard below.
     requireDeviation: false,
+    // Whether a reading expires with the session it was made in - a deviation does not carry across a market close.
+    // Its own switch, because that is a decision about the account's close rather than part of the signature: the
+    // blind lane states it, and a called lane only when its owner approves the guard (the 52.4h EURUSD window of
+    // 2026-11-22 is the case that raised it).
+    sessionExpiry: false,
     // The blind lane: no Layer 1 call is read, the pair watches two original rungs, and either line may arm
     // either side. It implies the three-leg deviation and a re-selection of the pair after every exit, which is
     // why it is a mode rather than another switch on top of the two lanes' rule.
@@ -573,8 +598,17 @@ function parseArgs(argv) {
       case "--reentry-crossing":
         options.reentryCrossing = true;
         break;
+      case "--reentry-sequence":
+        options.reentrySequence = true;
+        break;
       case "--require-deviation":
         options.requireDeviation = true;
+        // Named for the rule that is now always on, so it asks for the two things it used to imply as well: the
+        // crossing gate on a put-back and the session guard. Nothing a live host passes changes meaning.
+        options.sessionExpiry = true;
+        break;
+      case "--session-expiry":
+        options.sessionExpiry = true;
         break;
       case "--blind":
         options.blind = true;
@@ -666,7 +700,12 @@ function parseArgs(argv) {
     if (options.reentryCrossing) {
       throw new UsageError("--blind re-arms a level with the three-leg deviation after every exit, which --reentry-crossing is not: pass --blind alone rather than both.");
     }
+    if (options.reentrySequence) {
+      throw new UsageError("--blind already re-arms a level on the three-leg deviation after every exit, so --reentry-sequence states a second gate for the same read: pass --blind alone rather than both.");
+    }
     options.requireDeviation = true;
+    // The blind lane's own approved rule also states that a reading does not carry across the day it was made in.
+    options.sessionExpiry = true;
   }
   return options;
 }
@@ -850,6 +889,7 @@ function tradeCycles({
   grid = DEFAULT_GRID,
   rMultiple = DEFAULT_R_MULTIPLE,
   reentryCrossing = false,
+  reentrySequence = false,
   requireDeviation = false,
   blind = false,
   // The account's own working orders and positions as this run read them, tickets of every magic: the blind lane
@@ -904,6 +944,9 @@ function tradeCycles({
       // for it reads the bars here, and `nowMs` is what keeps a candle still forming out of that read. The
       // instants the window can open on travel beside it: the seal of the call now published for the pair.
       reentryCrossing,
+      // And whether that gate's window is the session rather than the exit: the same three legs, judged on the
+      // candles this session published, so a dip that began before the previous exit still counts.
+      reentrySequence,
       // And whether that crossing has to be a reclaim of the level rather than the first crossing of it.
       requireDeviation,
       // This lane reads no Layer 1 call, so a call that has gone or turned is not one of the ways its trades end.
@@ -1014,6 +1057,7 @@ function tradeCycle(symbol, row, {
   grid = DEFAULT_GRID,
   rMultiple = DEFAULT_R_MULTIPLE,
   reentryCrossing = false,
+  reentrySequence = false,
   requireDeviation = false,
   blind = false,
   // The account's own working orders and positions for this loop, when the run made that read: the blind lane asks
@@ -1195,14 +1239,27 @@ function tradeCycle(symbol, row, {
   // that replayed an older bar could not state which candle it was judging and the owner's "use the newest
   // completed M5 reclaim candle once" would have no meaning on this path. Asking for the deviation therefore asks
   // for the crossing, and the 13:46Z put-back of 2026-11-13 - which replayed a 06:40 close - is refused by it.
-  const crossingRequired = reentryCrossing === true || requireDeviation === true;
+  const crossingRequired = reentryCrossing === true || requireDeviation === true || reentrySequence === true;
   const sealedMs = Number.isFinite(Number(callSealedMs?.[asset])) ? Number(callSealedMs[asset]) : null;
-  const windowStart = exitMs === null ? sealedMs : sealedMs === null ? exitMs : Math.max(exitMs, sealedMs);
-  const windowBasis = exitMs === null
-    ? (sealedMs === null ? null : "call")
-    : sealedMs !== null && sealedMs > exitMs
-      ? "call"
-      : "exit";
+  // --reentry-sequence opens the window at the first candle of the session rather than at the exit that ended the
+  // previous attempt, and only when neither of the stricter flags is asked for. The owner's sentence of 2026-12-01
+  // is the reason: "the full M5 leave-and-reclaim sequence must be complete before entry, but its dip need not
+  // start after the previous exit". The three legs are still the module's own reading - the level held, left, and
+  // reclaimed, all in one session - and what moves is only the instant the window opens: the exit is no longer
+  // part of the question, so the dip that preceded it is evidence rather than a stale crossing. On 2026-11-30 this
+  // is the reading that refuses the 13:24Z fill (no close under the level behind it) while keeping the 15:10Z and
+  // 18:01Z fills, whose dips began nine and five minutes before the exits they followed.
+  const sequenceWindow = reentrySequence === true && reentryCrossing !== true && requireDeviation !== true;
+  const sessionMs = sequenceWindow ? strategy.sessionStartMs(Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now()) : null;
+  const exitWindowStart = exitMs === null ? sealedMs : sealedMs === null ? exitMs : Math.max(exitMs, sealedMs);
+  const windowStart = sequenceWindow ? sessionMs : exitWindowStart;
+  const windowBasis = sequenceWindow
+    ? (sessionMs === null ? null : "session")
+    : exitMs === null
+      ? (sealedMs === null ? null : "call")
+      : sealedMs !== null && sealedMs > exitMs
+        ? "call"
+        : "exit";
   const crossing = crossingRequired && !endedBy
     ? windowStart === null
       // No exit on the ticket and no readable seal on the call: the two candles can still be read, but nothing says
@@ -1216,16 +1273,20 @@ function tradeCycle(symbol, row, {
           beyond_points: null,
           since_utc: null,
           since_basis: null,
-          reason: `Neither the instant the previous attempt on ${trigger} ended nor the instant the call now published for ${asset || symbol} was sealed can be read, so no crossing since either can be stated: ${symbol} waits rather than putting a ticket back at ${trigger}.`
+          reason: sequenceWindow
+            ? `The first candle of the session ${Number.isFinite(Number(nowMs)) ? new Date(Number(nowMs)).toISOString() : "this run was read at"} belongs to cannot be stated, so no three-leg sequence completed inside one session can be read: ${symbol} waits rather than putting a ticket back at ${trigger}.`
+            : `Neither the instant the previous attempt on ${trigger} ended nor the instant the call now published for ${asset || symbol} was sealed can be read, so no crossing since either can be stated: ${symbol} waits rather than putting a ticket back at ${trigger}.`
         }
-      : strategy.crossedSince({
+      : (sequenceWindow ? strategy.reclaimSequence : strategy.crossedSince)({
           side,
           level: trigger,
           bars: instrument?.m5?.bars,
           sinceMs: windowStart,
           point,
           nowMs,
-          requireDeviation,
+          // The gate is asked for above; the crossing it reads is judged by the entry signature every lane now
+          // trades, so the reclaim legs apply whenever a lane asks to read the candles here at all.
+          requireDeviation: true,
           symbol
         })
     : null;
@@ -2833,12 +2894,27 @@ function runOnce(options, deps = {}) {
       entries_paused: options.pauseEntries === true,
       identity_checked: Boolean(options.expectIdentity),
       // Which rule the put-back follows: `crossed` when the level has to be crossed afresh before a ticket
-      // goes back on it, `level` when the level itself is the entry until the call or the take-profit ends the
-      // trade. Stated here so the page and the log can tell which rule ran without the task's command line.
-      reentry: options.reentryCrossing === true ? "crossed" : "level",
+      // goes back on it, `sequence` when the three legs have to be complete on this session's candles but the dip
+      // may have begun before the exit, `level` when the level itself is the entry until the call or the
+      // take-profit ends the trade. Stated here so the page and the log can tell which rule ran without the
+      // task's command line.
+      reentry: options.reentrySequence === true && options.reentryCrossing !== true
+        ? "sequence"
+        : options.reentryCrossing === true ? "crossed" : "level",
       // And whether that crossing, and a fresh entry alike, has to be a reclaim of a level price had already
-      // left rather than the first crossing of it.
-      require_deviation: options.requireDeviation === true,
+      // left rather than the first crossing of it. That signature is the rule on every lane since 2026-11-24, so
+      // the record states it as on, and `deviation_guard` states the part that is still a lane's own choice: a
+      // put-back waits for a fresh reclaim.
+      require_deviation: true,
+      deviation_guard: options.reentryCrossing === true || options.requireDeviation === true || options.reentrySequence === true,
+      // Where that guard's window opens: at the previous exit on the lanes that ask for a fresh crossing, at the
+      // first candle of the session on the lane that asks for the sequence. Null on a lane that asks for neither.
+      deviation_guard_window: options.reentrySequence === true && options.reentryCrossing !== true
+        ? "session"
+        : options.reentryCrossing === true || options.requireDeviation === true ? "exit" : null,
+      // And whether a reading expires with the session it was made in: a decision about the account's close,
+      // stated apart from the signature so the page can tell which lane carries the guard.
+      session_expiry: options.sessionExpiry === true,
       // And which of the three rules this lane trades. `blind` is the lane that reads no call at all: the page
       // prints it, so an account whose strip says Blind cannot be one whose heartbeat ran the called rule.
       rule: options.blind === true
@@ -3131,6 +3207,7 @@ function runOnce(options, deps = {}) {
       grid: options.grid,
       rMultiple: options.rMultiple,
       reentryCrossing: options.reentryCrossing === true,
+      reentrySequence: options.reentrySequence === true,
       requireDeviation: options.requireDeviation === true,
       // The blind lane's trades end where its own rule says they do, never on a call it does not read.
       blind: options.blind === true,
@@ -3179,8 +3256,10 @@ function runOnce(options, deps = {}) {
         nowMs: startedMs,
         rMultiple: options.rMultiple,
         grid: options.grid,
-        // A lane that asks for it reads a close back across a level as a reclaim only if the level was left first.
-        requireDeviation: options.requireDeviation === true
+        // The three-leg signature is the rule on every lane, so it is stated here rather than asked for; the
+        // session guard is the lane's separate close policy.
+        requireDeviation: true,
+        sessionExpiry: options.sessionExpiry === true
       }))
       .map(row => ({ ...row, asset: assetBySymbol[row.symbol] ?? null }));
 
