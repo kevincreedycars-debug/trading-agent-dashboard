@@ -21,7 +21,7 @@ reads the terminal, places an order, moves a stop or asks the broker anything.
   and exit instants and the holding time.
 - **Result** - net, profit, commission and swap, with the risk on the record in points. No R multiple is stated: an R
   needs the money risk and the account's record carries the risk as a price distance only.
-- **Validity flag** - `SEQUENCE COMPLETE`, `SEQUENCE INCOMPLETE`, or `NOT ASSESSED`, with `· LINE INFERRED` when the
+- **Validity flag** - `SEQUENCE COMPLETE`, `SEQUENCE INCOMPLETE`, or `NOT ASSESSED`, with `Â· LINE INFERRED` when the
   ladder's marks are closer together than twenty grid points and a fill cannot be tied to one line.
 
 ## Two things the page states as limits rather than guesses
@@ -104,8 +104,8 @@ the child as environment variables, so neither secret appears in the task's argu
 
 One process builds and sends: the PDF is written, then its bytes are read and posted in the same run, and the body
 carries `pdf_sha256` and `pdf_bytes` so the workflow's execution record names the exact file that was attached. The
-workflow `Live Trading - Daily Review Mail` (`USJNmocdO5OSF5lp`) is: webhook → check the token and the body → Gmail (with
-`retryOnFail`, 3 tries, 60 s apart) → record the delivery → answer `{ok, message_id}`. A `200` without `ok:true` is
+workflow `Live Trading - Daily Review Mail` (`USJNmocdO5OSF5lp`) is: webhook â†’ check the token and the body â†’ Gmail (with
+`retryOnFail`, 3 tries, 60 s apart) â†’ record the delivery â†’ answer `{ok, message_id}`. A `200` without `ok:true` is
 refused, so the host's marker is never written on an answer that did not say it sent.
 
 Retries on the host are `lib/n8n_mail_client.js`: three further attempts at 5 s, 15 s and 45 s on a transport failure,
@@ -188,13 +188,13 @@ The route is the one described above. What is on the host, as of `2026-12-01T20:
 | `C:\live-trading\secrets\trade-review-mail.json` | the webhook URL, the 48-character shared token and the recipient; ACL is `SYSTEM:(F)` and `BUILTIN\Administrators:(F)` with inheritance removed, so no other principal can read it |
 | workflow | `Live Trading - Daily Review Mail`, id `USJNmocdO5OSF5lp`, active, 4 nodes, retrying Gmail node |
 | task | `TradeReviewDaily`, `-Send -MailConfig C:\live-trading\secrets\trade-review-mail.json`, registered `2026-12-01T20:16Z` |
-| build | `trade-review-2026-12-01.pdf`, 179,951 bytes, sha256 `6f325b6b…`, 4 trades |
-| send | execution `7433`, `2026-12-01T20:17:58.694Z` → `20:18:01.380Z`, `sent to a17@live.co.uk as 1a23341d06705438 after 1 attempt, delivered 2026-12-01T20:18:01.377Z` |
+| build | `trade-review-2026-12-01.pdf`, 179,951 bytes, sha256 `6f325b6bâ€¦`, 4 trades |
+| send | execution `7433`, `2026-12-01T20:17:58.694Z` â†’ `20:18:01.380Z`, `sent to a17@live.co.uk as 1a23341d06705438 after 1 attempt, delivered 2026-12-01T20:18:01.377Z` |
 
 The Gmail node's own answer carries `threadId 1a23341d06705438` and the `SENT` label, and the execution record holds the
 payload it posted, so the bytes attached can be checked against the `sha256` the host logged. The hand run used the slot
 `2026-12-01-test`, so `.delivered-2026-12-01-test` exists beside the PDFs and the day's own slot is still free for the
-`21:02` London tick - the first scheduled delivery.
+`21:01` London tick - the first scheduled delivery.
 
 Two bring-up facts worth keeping: the two probe sends at `20:07:32Z` and `20:07:39Z` are in the owner's mailbox (the
 second proved that n8n static data does not carry a duplicate guard between executions), and the log's first lines were
@@ -230,4 +230,3 @@ Built from the same reading as `docs/live-trading/TRADE_REVIEW_20261130.md`, who
 `.local/tmp/trade-review/daily/trade-review-2026-11-30.pdf` - six pages, five trades, the three gold stop-outs flagged
 invalid, valid, valid. The snapshot it was built from is a copy of the published lane file taken for that review; on the
 host, the job reads `data/live-trading.json` as published.
-
