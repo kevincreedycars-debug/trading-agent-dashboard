@@ -68,6 +68,12 @@ function Get-LondonTime {
   throw 'this host carries no Europe/London time zone (neither the IANA id nor "GMT Standard Time"), so 21:00 UK cannot be computed and no review is built.'
 }
 
+# Everything below is inside one try, so a run that throws puts its reason in the log instead of leaving the task with a
+# bare exit code. Measured on the host on 2026-12-01: the 21:01 run exited 1 having written no line at all, because the
+# task's token was filtered (Interactive, RunLevel Limited) and the secret's ACL - SYSTEM and Administrators - refused
+# the read, which `Test-Path` reports as "absent". A silent failure at 21:00 is the one outcome this task cannot afford.
+try {
+
 $londonNow = Get-LondonTime
 # The day the review covers is the London date the run is in, not the one before it: the task fires at 21:00 London, the
 # trading day is over, and the snapshot the review reads carries that day's trades - asking for yesterday reads a
@@ -131,7 +137,10 @@ if (-not $Force) {
 # The mail route's secrets, read from a file outside the repository and handed to the child as its environment.
 if ($MailConfig) {
   if (-not (Test-Path -LiteralPath $MailConfig)) {
-    throw ('the mail configuration was named but is not there: ' + $MailConfig)
+    # A denied read and a missing file are the same answer from Test-Path, and the difference decides the fix: name the
+    # account that could not open it.
+    $runAs = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+    throw ('the mail configuration cannot be read by ' + $runAs + ': ' + $MailConfig + ' - a task running with a filtered token (Interactive, RunLevel Limited) cannot open a file only SYSTEM and Administrators may read, and a refused read looks absent here')
   }
   $mailDoc = Get-Content -LiteralPath $MailConfig -Raw | ConvertFrom-Json
   foreach ($pair in @(@('webhook', 'TRADE_REVIEW_N8N_WEBHOOK'), @('token', 'TRADE_REVIEW_N8N_TOKEN'), @('to', 'TRADE_REVIEW_MAIL_TO'))) {
@@ -164,3 +173,8 @@ if ($code -eq 0) {
   if ($recorded) { Set-Content -LiteralPath $marker -Value ([DateTime]::UtcNow.ToString('o')) -Encoding ascii }
 }
 exit $code
+
+} catch {
+  Write-Log ('FAIL ' + $_.Exception.Message)
+  exit 1
+}
