@@ -55,6 +55,9 @@ const {
 } = require("../scripts/run-live-trading-trader.js");
 
 const repoRoot = path.join(__dirname, "..");
+// The session clock the sequence window is opened on: the module's own, so the test states where a session begins
+// without restating the timezone arithmetic in the test file.
+const { sessionStartMs: SESSION_START } = require("../lib/l2l_strategy.js");
 const runnerPath = path.join(repoRoot, "scripts", "run-live-trading-trader.js");
 const runnerSource = fs.readFileSync(runnerPath, "utf8");
 const orderToolSource = fs.readFileSync(path.join(repoRoot, "tools", "mt5-bridge", "live-trading-order.py"), "utf8");
@@ -92,10 +95,15 @@ function bar(minutes, open, high, low, close) {
   return { time_utc: `2026-10-04T${String(hour).padStart(2, "0")}:${minute}:00Z`, open, high, low, close };
 }
 
-function barsEndingAt(close, { previousClose = 84480, low = close - 300 } = {}) {
+function barsEndingAt(close, { previousClose = 84480, low = close - 300, heldClose = close } = {}) {
+  // Three legs, in the order the rule reads them: a close on the trade's own side of the level (the level was
+  // held), a close beyond the far side (the excursion), and the newest close back across the level (the reclaim).
+  // The held leg closes at the price the newest close does, so one fixture serves a long and a short: whichever
+  // side the newest close finishes on is the side the level was held on. Since 2026-11-24 this is the entry rule
+  // on every lane, so a fixture that only crossed the level would state no ticket.
   return [
-    bar(0, 84200, 84400, 84100, 84300),
-    { time_utc: "2026-10-04T15:05:00Z", open: 84300, high: Math.max(84510, previousClose), low: 84250, close: previousClose },
+    bar(0, heldClose, Math.max(heldClose, close), Math.min(heldClose, low), heldClose),
+    { time_utc: "2026-10-04T15:05:00Z", open: heldClose, high: Math.max(heldClose, previousClose), low: Math.min(previousClose, low), close: previousClose },
     { time_utc: "2026-10-04T15:10:00Z", open: previousClose, high: close + 50, low, close }
   ];
 }
@@ -2760,5 +2768,199 @@ test("an asset whose ladder cannot reach ten lines a side takes no entry, and th
   // The account was read: the terminal gate ran before any of this, and a short ladder did not skip it.
   assert.equal(spawn.calls[0].args[1], "status");
   assert.equal(record.terminal.account, "***614");
+});
+
+
+// --reentry-sequence, the owner's ruling of 2026-12-01: "the full M5 leave-and-reclaim sequence must be complete
+// before entry, but its dip need not start after the previous exit." It is --reentry-crossing's gate with the
+// window opened at the first candle of the session rather than at the exit that ended the previous attempt, so
+// the put-back is judged on the three legs the rule already reads and on nothing about the exit. The three
+// 2026-11-30 put-backs at one gold level are the case it exists for: the 13:24Z fill rested with no completed close
+// under the level behind it at all, and the 15:10Z and 18:01Z fills were complete sequences whose dips had begun
+// nine and five minutes before the exits they followed.
+function sequenceBars(rows) {
+  return rows.map(row => ({
+    time_utc: row[0],
+    open: row[1],
+    high: Math.max(row[1], row[2]) + 40,
+    low: Math.min(row[1], row[2]) - 40,
+    close: row[2]
+  }));
+}
+
+// A snapshot whose BTC candles are exactly the ones a test names, quoted at the newest of them, so the resting
+// check reads the same price the confirming close did.
+function feedWithBars(bars, { closedTrades = [], close = null } = {}) {
+  const feed = feedFixture({ closedTrades, close: close === null ? bars[bars.length - 1].close : close, previousClose: bars[bars.length - 2].close });
+  const btc = feed.instruments.find(row => row.symbol === "BTCUSD");
+  btc.m5 = { bars };
+  btc.quote = { ...btc.quote, bid: bars[bars.length - 1].close, ask: bars[bars.length - 1].close };
+  return feed;
+}
+
+// The previous attempt ended at its own stop, which is the ending the level lives through: opened after the
+// ticket was placed, closed at a price nearer the stop than the target.
+function stoppedTrade({ opened = "2026-10-05T05:02:00+00:00", closed = "2026-10-05T05:20:00+00:00" } = {}) {
+  return closedTrade({ price_close: 84320, opened: { time_server: opened, time_utc: opened }, closed: { time_server: closed, time_utc: closed } });
+}
+
+
+
+test("a put-back with no completed close on the far side of the level is refused, and the candle gate says why", () => {
+  const dir = tempDir();
+  // The 13:24Z fill's shape: every close this session finished above the 84500 level, so the line was never left
+  // and nothing was reclaimed - the ticket that filled had no sequence behind it at all. The three closes are the
+  // session's own, and the exit that ended the previous attempt left the trade alive, so this is the put-back path.
+  const bars = sequenceBars([
+    ["2026-10-05T05:00:00Z", 84560, 84580],
+    ["2026-10-05T05:05:00Z", 84580, 84610],
+    ["2026-10-05T05:10:00Z", 84610, 84620]
+  ]);
+  writeFixtures(dir, { feed: feedWithBars(bars, { closedTrades: [stoppedTrade()] }) });
+  stateWithPlacement(dir);
+  const spawn = fakeSpawn();
+  const { code, record } = runOnce(optionsFor(dir, { confirmLive: true, reentrySequence: true }), { spawn, now: () => NOW });
+
+  assert.equal(code, 0);
+  assert.equal(record.status, "nothing_to_place");
+  assert.equal(spawn.calls.length, 1, "nothing was sent");
+  const row = record.rule.rows.find(entry => entry.symbol === "BTCUSD");
+  assert.equal(row.decision, "skip");
+  assert.equal(row.trade.crossing.crossed, false);
+  assert.equal(row.trade.crossing.since_basis, "session");
+  assert.match(row.reason, /the level was approached and touched but never left/);
+  // And the lane's rule is stated in the heartbeat rather than only in the task's command line.
+  assert.equal(record.strategy.reentry, "sequence");
+  assert.equal(record.strategy.deviation_guard, true);
+  assert.equal(record.strategy.deviation_guard_window, "session");
+});
+
+test("a sequence whose dip began before the previous exit is placed, and the same fixture is refused by the exit window", () => {
+  const dir = tempDir();
+  // The 15:10Z and 18:01Z fills' shape: the level was held, left by 80 points and reclaimed - and all three closes
+  // finished before the exit that ended the previous attempt at 05:20, because the dip that set them up began while
+  // the stopped trade was still open. The owner's sentence of 2026-12-01 is that this is still the sequence: only
+  // its completion before the entry is required, not that its dip began after the exit.
+  const bars = sequenceBars([
+    ["2026-10-05T05:00:00Z", 84520, 84580],
+    ["2026-10-05T05:05:00Z", 84580, 84420],
+    ["2026-10-05T05:10:00Z", 84420, 84620]
+  ]);
+  const feed = feedWithBars(bars, { closedTrades: [stoppedTrade({ closed: "2026-10-05T05:20:00+00:00" })] });
+
+  // The exit window refuses it: the confirming close finished at 05:15, before the 05:20 exit, so it cannot confirm
+  // a crossing after that exit. This is the reading the owner ruled out on 2026-12-01 - it would have thrown away a
+  // complete sequence because of when the previous trade happened to end.
+  const exitWindowDir = tempDir();
+  writeFixtures(exitWindowDir, { feed });
+  stateWithPlacement(exitWindowDir);
+  const refused = runOnce(optionsFor(exitWindowDir, { confirmLive: true, reentryCrossing: true }), { spawn: fakeSpawn(), now: () => NOW });
+  const refusedRow = refused.record.rule.rows.find(entry => entry.symbol === "BTCUSD");
+  assert.equal(refused.record.status, "nothing_to_place");
+  assert.equal(refusedRow.decision, "skip");
+  assert.equal(refusedRow.trade.crossing.crossed, false);
+  assert.match(refusedRow.reason, /not after/);
+
+  // The session window places it: the same three closes, judged against the session's first candle.
+  writeFixtures(dir, { feed });
+  stateWithPlacement(dir);
+  const spawn = fakeSpawn();
+  const { code, record } = runOnce(optionsFor(dir, { confirmLive: true, reentrySequence: true }), { spawn, now: () => NOW });
+
+  assert.equal(code, 0, `${record.status}: ${record.reason}`);
+  assert.equal(record.status, "placed");
+  const row = record.rule.rows.find(entry => entry.symbol === "BTCUSD");
+  assert.equal(row.decision, "place");
+  assert.equal(row.reentry, true);
+  assert.equal(row.trade.crossing.crossed, true);
+  assert.equal(row.trade.crossing.bar_time_utc, "2026-10-05T05:10:00Z");
+  assert.equal(row.trade.last_exit_utc, "2026-10-05T05:20:00.000Z");
+  assert.equal(row.trade.ended, false);
+  // The ticket is still the same trade put back at the same level, and the day's count of opened trades does not
+  // move when one is put back: the run that placed nothing and the run that placed agree on it.
+  assert.equal(record.rule.taken_today, refused.record.rule.taken_today);
+});
+
+
+
+test("without the flag the level is still put back whatever the candles are doing, which is the rule that filled at 13:24", () => {
+  const dir = tempDir();
+  // The same no-sequence fixture as above with no flag: lane 1's rule to date, and the reading the owner asked to
+  // have corrected rather than to keep. It is asserted here so the change is known to be opt-in and the lane's
+  // behaviour cannot move without the flag being on its task.
+  const bars = sequenceBars([
+    ["2026-10-05T05:00:00Z", 84560, 84580],
+    ["2026-10-05T05:05:00Z", 84580, 84610],
+    ["2026-10-05T05:10:00Z", 84610, 84620]
+  ]);
+  writeFixtures(dir, { feed: feedWithBars(bars, { closedTrades: [stoppedTrade()] }) });
+  stateWithPlacement(dir);
+  const spawn = fakeSpawn();
+  const { code, record } = runOnce(optionsFor(dir, { confirmLive: true }), { spawn, now: () => NOW });
+
+  assert.equal(code, 0);
+  const row = record.rule.rows.find(entry => entry.symbol === "BTCUSD");
+  assert.equal(row.decision, "place");
+  assert.equal(row.trade.crossing, null, "no candle is asked for without the flag");
+  assert.equal(record.strategy.reentry, "level");
+  assert.equal(record.strategy.deviation_guard_window, null);
+});
+
+test("the blind lane refuses --reentry-sequence rather than stating a second gate for the same read", () => {
+  assert.throws(
+    () => parseArgs(["--blind", "--reentry-sequence"]),
+    error => error instanceof UsageError && /pass --blind alone rather than both/.test(error.message)
+  );
+  assert.equal(parseArgs(["--reentry-sequence"]).reentrySequence, true);
+  assert.equal(parseArgs([]).reentrySequence, false, "a lane that names no flag keeps its level back as it always has");
+});
+
+test("the session's first candle is where the sequence window opens, and an instant that cannot be read has none", () => {
+  // Prague is the loop's own clock, so 06:00Z on 5 October is already 08:00 there and the session began at 22:00Z
+  // the evening before, on the same five-minute grid the candles are published on.
+  assert.equal(new Date(SESSION_START(Date.parse("2026-10-05T06:00:00Z"))).toISOString(), "2026-10-04T22:00:00.000Z");
+  assert.equal(new Date(SESSION_START(Date.parse("2026-10-05T23:00:00Z"))).toISOString(), "2026-10-05T22:00:00.000Z");
+  assert.equal(SESSION_START(Number.NaN), null);
+  assert.equal(SESSION_START("not a time"), null);
+});
+
+test("a reclaim price walked up to over several closes still counts, which the two-candle crossing gate would refuse", () => {
+  const dir = tempDir();
+  // 84500 held at 05:00, left at 05:05, and reclaimed by a close at 05:10 that the next close carried on above.
+  // The three legs are complete and the newest close is back above the level - the owner's requirement of
+  // 2026-12-01 - but `crossedSince`'s two-candle event is not there, because the newest close finished above the
+  // level after a close that had already come back: exactly the shape of the 15:10Z and 18:01Z fills of 2026-11-30,
+  // whose reclaims both had a close above the level in front of them. A gate that refused this would have thrown
+  // away the two fills the owner keeps as valid.
+  const bars = sequenceBars([
+    ["2026-10-05T05:00:00Z", 84520, 84580],
+    ["2026-10-05T05:05:00Z", 84580, 84420],
+    ["2026-10-05T05:10:00Z", 84420, 84600],
+    ["2026-10-05T05:15:00Z", 84600, 84620]
+  ]);
+  const feed = feedWithBars(bars, { closedTrades: [stoppedTrade({ closed: "2026-10-05T05:30:00+00:00" })] });
+
+  // The two-candle gate refuses it: the newest close came back across the line and the one before it had already
+  // finished above it, so on that reading nothing was crossed.
+  const crossingDir = tempDir();
+  writeFixtures(crossingDir, { feed });
+  stateWithPlacement(crossingDir);
+  const refused = runOnce(optionsFor(crossingDir, { confirmLive: true, reentryCrossing: true }), { spawn: fakeSpawn(), now: () => NOW });
+  assert.equal(refused.record.status, "nothing_to_place");
+
+  // The sequence gate places it, and states the three legs it read.
+  writeFixtures(dir, { feed });
+  stateWithPlacement(dir);
+  const spawn = fakeSpawn();
+  const { code, record } = runOnce(optionsFor(dir, { confirmLive: true, reentrySequence: true }), { spawn, now: () => NOW });
+
+  assert.equal(code, 0, `${record.status}: ${record.reason}`);
+  assert.equal(record.status, "placed");
+  const row = record.rule.rows.find(entry => entry.symbol === "BTCUSD");
+  assert.equal(row.decision, "place");
+  assert.equal(row.trade.crossing.crossed, true);
+  assert.equal(row.trade.crossing.bar_time_utc, "2026-10-05T05:15:00Z");
+  assert.equal(row.trade.crossing.previous_bar_time_utc, "2026-10-05T05:05:00Z", "the leg before the reclaim is the excursion");
+  assert.equal(row.trade.crossing.since_basis, "session");
 });
 
