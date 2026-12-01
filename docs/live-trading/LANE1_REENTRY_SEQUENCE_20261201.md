@@ -153,3 +153,4 @@ the whole rollback. Verify with `Get-Content C:\live-trading\runtime\tmp\live-tr
 - The gate has not yet put back a fresh ticket: every tick since the deployment reads the same four levels, and the two
   the sequence allows are already in the market. The first refusal or admission that produces a ticket is the missing
   evidence; add its ticket and the two closes to this file when it happens.
+
