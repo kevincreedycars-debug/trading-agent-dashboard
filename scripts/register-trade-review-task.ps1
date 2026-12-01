@@ -22,6 +22,12 @@ param(
   [string]$Feed = '',
   [string]$Levels = '',
   [string]$MailConfig = '',
+  # Who the task runs as. A task that must read the mail secret and must fire after a reboot with nobody logged on cannot
+  # be the interactive account: Windows gives an interactive run a filtered token (RunLevel Limited), which the secret's
+  # SYSTEM-and-Administrators ACL refuses - measured on the host on 2026-12-01, where the 21:01 run exited 1 in silence.
+  # SYSTEM is in that ACL, needs no session, and cannot be logged out.
+  [string]$Principal = 'NT AUTHORITY\SYSTEM',
+  [string]$RunLevel = 'Highest',
   [string]$TaskName = 'TradeReviewDaily'
 )
 
@@ -48,10 +54,14 @@ $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $argumentL
 # Every quarter hour, indefinitely: the wrapper's London clock check is the schedule.
 $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).Date.AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 15)
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -DontStopIfGoingOnBatteries -AllowStartIfOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 45)
+# See the -Principal comment above: left to itself, Register-ScheduledTask registers the interactive caller with a filtered
+# token, which cannot read the secret the send route is configured from.
+$logonType = if ($Principal -match '^(NT AUTHORITY|NT SERVICE)\\' -or $Principal -in @('SYSTEM', 'LOCAL SERVICE', 'NETWORK SERVICE')) { 'ServiceAccount' } else { 'Interactive' }
+$taskPrincipal = New-ScheduledTaskPrincipal -UserId $Principal -LogonType $logonType -RunLevel $RunLevel
 
-Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings -Description 'Daily trade review PDF at 21:00 Europe/London, caught up the same evening, emailed when -Send was registered.' -Force | Out-Null
+Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings -Principal $taskPrincipal -Description 'Daily trade review PDF at 21:00 Europe/London, caught up the same evening, emailed when -Send was registered.' -Force | Out-Null
 $task = Get-ScheduledTask -TaskName $TaskName
-Write-Output ("registered {0} as {1}" -f $TaskName, $task.State)
+Write-Output (("registered {0} as {1} running as {2} ({3}, {4})") -f $TaskName, $task.State, $Principal, $logonType, $RunLevel)
 Write-Output ("action: powershell.exe {0}" -f $argumentList)
 Write-Output ("log:    {0}" -f (Join-Path $repo '.local\logs\trade-review.log'))
 Write-Output 'The mail route is the n8n workflow named by TRADE_REVIEW_N8N_WEBHOOK and TRADE_REVIEW_N8N_TOKEN; with neither, the SMTP relay named by TRADE_REVIEW_SMTP_HOST, TRADE_REVIEW_SMTP_PORT, TRADE_REVIEW_SMTP_FROM, TRADE_REVIEW_MAIL_TO and, when the relay needs a credential, TRADE_REVIEW_SMTP_USER and TRADE_REVIEW_SMTP_PASSWORD.'
