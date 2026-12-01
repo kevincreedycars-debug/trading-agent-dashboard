@@ -111,7 +111,9 @@ independent evidence; and it says the rule would have put this ticket back, not 
 ### What the new gate has read since the deployment
 
 Six ticks are in the log with `"reentry":"sequence"` and `"deviation_guard_window":"session"` (`19:31:30Z`, `19:41:30Z`,
-`20:01:30Z`, `20:06:30Z`, `20:11:30Z`, `20:16:30Z`). In all six `placements` and `cancellations` are empty. Per pair at
+`20:01:30Z`, `20:06:30Z`, `20:11:30Z`, `20:16:30Z`). In all six `placements` and `cancellations` are empty. The gate kept
+reading the same way after the review task was repaired: the tick at `21:21:30Z` came back `status: nothing_to_place` with
+`pendings.reviewed: 1` (ticket `312314918`, decision `keep`), `placements: []` and `cancellations: []`. Per pair at
 `20:16:30Z`:
 
 | pair | level | gate | why nothing was placed |
