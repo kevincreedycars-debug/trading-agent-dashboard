@@ -207,7 +207,7 @@ second proved that n8n static data does not carry a duplicate guard between exec
 mojibake until `Write-Log` was told to append UTF-8.
 
 
-### The 21:01 tick failed twice before it delivered, and both failures were silent
+### The 21:01 tick failed twice before it delivered
 
 The first scheduled run started at `21:01:01` London and exited **1 having written no line at all**. `Get-ScheduledTaskInfo`
 said only `result=1`. Two causes, both found by making the run speak:
