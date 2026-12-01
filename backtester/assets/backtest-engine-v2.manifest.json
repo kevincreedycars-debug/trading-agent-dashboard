@@ -30,7 +30,9 @@
     "m5": { "url": "data/usd-layer1-backtester/m5-archive-status.json", "label": "Five-minute archive status", "verified_at": "generated_at" },
     "matrix": { "url": "backtester/config/usd_layer1_market_matrix.json", "label": "Market matrix configuration", "verified_at": "created_at" },
     "freshcall": { "url": "data/usd-layer1-backtester/n8n/fresh-call-v1.json", "label": "Fresh-call proof", "verified_at": "created_at" },
-    "readiness": { "url": "data/usd-layer1-backtester/market-readiness-v1.json", "label": "Published market readiness", "verified_at": "generated_at" }
+    "readiness": { "url": "data/usd-layer1-backtester/market-readiness-v1.json", "label": "Published market readiness", "verified_at": "generated_at" },
+    "levels": { "url": "data/usd-layer1-backtester/level-snapshots/index.json", "label": "Pre-session level ladder snapshots", "verified_at": "created_at" },
+    "comparison": { "url": "data/usd-layer1-backtester/model-comparison-v1.json", "label": "Model comparison", "verified_at": null }
   },
   "legend": [
     { "state": "complete", "label": "Complete", "meaning": "The artefact records this step as done, and the check that belongs to it has run." },
@@ -833,5 +835,732 @@
         { "label": "Fresh-call proof", "href": "data/usd-layer1-backtester/n8n/fresh-call-v1.json", "kind": "artefact" }
       ]
     }
-  ]
+  ],
+  "build": {
+    "schema_version": "backtest-engine-v2-build-tree-v1",
+    "title": "Build tree",
+    "intro": "The build tree for the asset and backtest chosen above. Every element is judged from the artefacts this page already reads, plus one interface the historical data gatherer publishes. An element is available only when every dependency under it is available; a dependency no artefact states is missing, never assumed.",
+    "fallback": "The published evidence does not state this in a form this page can read.",
+    "phrases": {
+      "available": "All {count} dependencies are available.",
+      "unavailable": "{status} - {dependency}: {sentence}",
+      "no_dependencies": "This element declares no dependencies, so nothing shows it as available.",
+      "unregistered_title": "No backtest registered",
+      "unregistered_body": "This tree is empty because no research backtest is registered for this asset. Nothing is inherited from the USD build: no node, status, number or timestamp on this page belongs to another asset.",
+      "unregistered_asset": "{asset}: {count} research backtests registered.",
+      "green": "Available means this element's own dependencies are complete. It does not mean the dataset is complete or that a backtest has finished.",
+      "read": "read {time} UTC",
+      "not_read": "no source has been read yet"
+    },
+    "selection": {
+      "asset_label": "Asset",
+      "backtest_label": "Backtest",
+      "none_registered": "No backtest registered",
+      "one_backtest": "{asset}: {count} research backtest registered - {label}. Fixtures and implementation contracts are not offered as research backtests.",
+      "no_backtest": "{asset}: no research backtest is registered, so no tree is drawn and no evidence is inherited from another asset."
+    },
+    "gatherer": {
+      "url": "data/usd-layer1-inputs/gatherer-status-v1.json",
+      "label": "Historical data gatherer",
+      "short": "Gatherer",
+      "contract": "docs/dashboard-design/BUILD_TREE_GATHERER_STATUS_INTERFACE.md",
+      "schema_version": "usd-l1-input-gatherer-status-v1",
+      "not_connected": "Status connection missing - no status has been published at data/usd-layer1-inputs/gatherer-status-v1.json. The page cannot tell whether the gatherer is building, deployed or absent, and reported development is not verified deployment.",
+      "unreadable": "Status evidence invalid - a status file exists but this page could not read it, so neither deployment nor dataset availability is established.",
+      "unsupported": "Status evidence invalid - a status file exists but it is not written to schema_version usd-l1-input-gatherer-status-v1, so this page refuses to interpret it.",
+      "unrecognised": "Status evidence invalid - the status carries no state this page recognises, so neither deployment nor dataset availability is established.",
+      "deployment_building": "The status explicitly reports the gatherer as building: deployment availability is not established, and reported development is not a verified deployment. Dataset completeness is a separate dependency.",
+      "reported": "Status evidence invalid - the status does not verify a deployment with named evidence, so deployment availability is not established. Dataset completeness is a separate dependency.",
+      "verified": "The status verifies a deployment and names the evidence for it. This establishes deployment availability only; dataset completeness is a separate dependency.",
+      "dataset_available": "The status reports every required series collected and its coverage count agrees, so the dataset is complete for the declared window. Deployment verification is a separate dependency.",
+      "dataset_building": "The status explicitly reports the dataset as building: not every required series is collected yet. Deployment availability, if verified, is separate from dataset completeness.",
+      "dataset_missing": "Status evidence invalid - the status says the series are available but publishes no usable coverage count, so dataset completeness is not established.",
+      "dataset_invalid": "Status evidence invalid - the status says the series are available while its coverage reports fewer ready series than required, so the dataset is not complete.",
+      "dataset_blocked": "Status evidence invalid - the gatherer reports itself blocked, so its dataset cannot be counted as available.",
+      "blocked": "Status evidence invalid - the gatherer reports itself blocked, so the inputs it collects cannot be counted as available."
+    },
+    "states": [
+      { "key": "missing", "label": "Element missing", "meaning": "A named dependency has no evidence, or its evidence refuses it. Nothing is filled in or estimated." },
+      { "key": "in_progress", "label": "In progress", "meaning": "The element exists and is being built: at least one dependency is pending, stale or deliberately inactive." },
+      { "key": "available", "label": "Available", "meaning": "Every dependency under this element is stated as complete by a published artefact." }
+    ],
+    "map": {
+      "blocked": "missing",
+      "unknown": "missing",
+      "pending": "in_progress",
+      "stale": "in_progress",
+      "inactive": "in_progress",
+      "complete": "available"
+    },
+    "summary": [
+      {
+        "id": "software",
+        "label": "Engine software",
+        "rules": [
+          { "if": { "path": "spec.verdict", "op": "eq", "value": "pass" }, "state": "complete" },
+          { "if": { "path": "spec.verdict", "op": "exists" }, "state": "pending" },
+          { "state": "blocked" }
+        ],
+        "available": "The engine's own checks pass: the specification verdict is {{spec.verdict}}, from {{spec.hand_examples.passed|count}} hand examples and {{spec.corrupted_calls.detected|count}} corrupted calls caught.",
+        "building": "The engine software is present and its specification and parity checks are not all passing.",
+        "missing": "No specification check verdict is published, so the engine software is not shown to work."
+      },
+      {
+        "id": "dataset",
+        "label": "Complete dataset",
+        "rules": [
+          { "if": { "path": "evidence.historical_validity.receipted_complete", "op": "gt", "value": 0 }, "state": "complete" },
+          { "if": { "path": "evidence.source_dataset.sessions", "op": "gt", "value": 0 }, "state": "pending" },
+          { "state": "blocked" }
+        ],
+        "available": "All {{evidence.source_dataset.sessions|count}} panel mornings carry a retrieval receipt, so the dataset is complete.",
+        "building": "{{evidence.source_dataset.sessions|count}} mornings are structurally accepted and {{evidence.historical_validity.receipted_complete|count}} carry a retrieval receipt, so the dataset is in progress rather than complete.",
+        "missing": "No morning panel is published, so there is no dataset to judge."
+      },
+      {
+        "id": "backtest",
+        "label": "Completed backtest",
+        "rules": [
+          { "if": { "path": "readiness.published.counts.ready", "op": "gt", "value": 0 }, "state": "complete" },
+          { "if": { "path": "readiness.published.counts.scored", "op": "gt", "value": 0 }, "state": "blocked" },
+          { "state": "unknown" }
+        ],
+        "available": "{{readiness.published.counts.ready|count}} of {{readiness.published.combinations|count}} matrix cells are ready.",
+        "building": "{{readiness.published.counts.ready|count}} of {{readiness.published.combinations|count}} matrix cells are ready, so a backtest is under way rather than finished.",
+        "missing": "No completed backtest is published: 0 of {{readiness.published.combinations|count}} would be ready, and of the {{readiness.published.combinations|count}} cells {{readiness.published.counts.scored|count}} are scored, {{readiness.published.counts.proxy_scored|count}} proxy-scored, {{readiness.published.counts.measured_tick_replay|count}} measured by tick replay and {{readiness.published.counts.blocked|count}} blocked. Ready: {{readiness.published.counts.ready|count}}."
+      }
+    ],
+    "summary_note": "The three rows above are kept apart on purpose: available engine software can sit beside an incomplete dataset and a backtest that has not finished.",
+    "assets": [
+      {
+        "id": "USD",
+        "label": "USD",
+        "backtests": [
+          {
+            "id": "usd-25-factor-research",
+            "label": "USD 25-factor research",
+            "kind": "research",
+            "asset": "USD",
+            "summary": "The one research backtest registered with the engine: the frozen USD Layer 1 rules over the intended 25-factor book, replayed on the saved morning panel and scored across the declared market and test matrix.",
+            "scope": "{{rules.scope}}",
+            "window": "{{evidence.source_dataset.first}} to {{evidence.source_dataset.last}}, {{evidence.source_dataset.sessions|count}} mornings, cutoff {{evidence.source_dataset.cutoff_contract.cutoff_local}} {{evidence.source_dataset.cutoff_contract.cutoff_zone}}",
+            "not_offered": "The constant fixture, the production baseline replay and the challenger adapters are steps of this backtest, shown in the inspector. None of them is a second research backtest and none is offered as one.",
+            "elements": {
+              "strategy": {
+                "dependencies": [
+                  {
+                    "id": "rulebook",
+                    "label": "Frozen rulebook",
+                    "short": "Rulebook",
+                    "source": "rules",
+                    "path": "version",
+                    "stamp": "frozen_on",
+                    "rules": [
+                      { "if": { "path": "rules.version", "op": "exists" }, "state": "complete" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "Decision rules {{rules.version}} are frozen on {{rules.frozen_on}} and carry the 25-factor scope.",
+                    "building": "A rulebook is present but not frozen, so the strategy is not yet a fixed build.",
+                    "missing": "decision-rules-v1.json could not be read or states no rule version, so no strategy can be named."
+                  },
+                  {
+                    "id": "families",
+                    "label": "Voting families declared",
+                    "short": "Families",
+                    "source": "rules",
+                    "path": "families.length",
+                    "stamp": "frozen_on",
+                    "rules": [
+                      { "if": { "path": "rules.families.length", "op": "gt", "value": 0 }, "state": "complete" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "{{rules.families.length|count}} voting families are declared, each with its own weight and signals.",
+                    "building": "The family list is declared but incomplete.",
+                    "missing": "The rulebook names no voting families, so the 25-factor book has no structure to test."
+                  },
+                  {
+                    "id": "spec",
+                    "label": "Specification check",
+                    "short": "Spec check",
+                    "source": "spec",
+                    "path": "verdict",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "spec.verdict", "op": "eq", "value": "pass" }, "state": "complete" },
+                      { "if": { "path": "spec.verdict", "op": "exists" }, "state": "pending" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "The written rules are checked against the implementation: {{spec.hand_examples.passed|count}} hand examples, {{spec.corrupted_calls.detected|count}} corrupted calls and {{spec.corrupted_inputs.detected|count}} corrupted input sets were caught.",
+                    "building": "A specification check exists but its verdict is not pass, so the implementation is not yet held to the written rules.",
+                    "missing": "No specification check verdict is published, so the implementation is unchecked."
+                  },
+                  {
+                    "id": "adapters",
+                    "label": "Model adapters registered",
+                    "short": "Adapters",
+                    "source": "evidence",
+                    "path": "workflows.children.2.id",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "evidence.workflows.children.2.id", "op": "exists" }, "state": "complete" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "{{evidence.workflows.children.length|count}} Cloud adapters carry a workflow identity, so a registered model cannot quietly become a different model.",
+                    "building": "Some registered models have no adapter identity yet.",
+                    "missing": "The evidence names no child adapter identities, so no registered model is shown to be deployable."
+                  },
+                  {
+                    "id": "spec-id",
+                    "label": "Research candidate identity",
+                    "short": "Candidate",
+                    "source": "spec",
+                    "path": "spec.id",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "spec.spec.id", "op": "eq", "value": "USD-L1-LONDON-PIT-CONDITIONAL" }, "state": "complete" },
+                      { "if": { "path": "spec.spec.id", "op": "exists" }, "state": "blocked" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "The specification names {{spec.spec.id}} and binds this build to that candidate. Identity is not validation.",
+                    "building": "A candidate is named but the build is not bound to it.",
+                    "missing": "The specification names {{spec.spec.id}}, not USD-L1-LONDON-PIT-CONDITIONAL, so '25-factor research' is a label rather than a model identity."
+                  },
+                  {
+                    "id": "spec-version",
+                    "label": "Candidate specification version",
+                    "short": "Version",
+                    "source": "spec",
+                    "path": "spec.specification_version",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "spec.spec.specification_version", "op": "eq", "value": "0.1.0" }, "state": "complete" },
+                      { "if": { "path": "spec.spec.specification_version", "op": "exists" }, "state": "blocked" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "The candidate is specification version {{spec.spec.specification_version}}. A version is an identity, not a validated rule.",
+                    "building": "A specification version is published but does not match the candidate version.",
+                    "missing": "The specification does not publish version 0.1.0, so this build is not bound to a candidate version."
+                  },
+                  {
+                    "id": "model-identity",
+                    "label": "Selected model identity",
+                    "short": "Model ID",
+                    "source": "spec",
+                    "path": "spec.model",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "spec.spec.model", "op": "eqPath", "value": "evidence.identities.selected[key=challenger_v1].id" }, "state": "complete" },
+                      { "if": { "path": "spec.spec.model", "op": "exists" }, "state": "blocked" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "The selected build's model is {{spec.spec.model}}, matching the registered execution identity {{evidence.identities.selected[key=challenger_v1].id}} for the candidate {{spec.spec.id}}.",
+                    "building": "The selected model identity is published but does not match the registered execution identity.",
+                    "missing": "The selected build is not shown to be the executable model that produced the evidence: {{spec.spec.model}} and the registered identity do not agree, or one is absent."
+                  },
+                  {
+                    "id": "adjudication",
+                    "label": "Candidate adjudication",
+                    "short": "Adjudication",
+                    "source": "spec",
+                    "path": "spec.rule_defined",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "spec.spec.rule_defined", "op": "eq", "value": true }, "state": "complete" },
+                      { "if": { "path": "spec.spec.rule_defined", "op": "exists" }, "state": "blocked" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "The adjudication records {{spec.spec.config_status}} with rule_defined {{spec.spec.rule_defined|boolean}}, so a sign, weight and threshold are validated for {{spec.spec.id}}.",
+                    "building": "The adjudication is present but does not validate a complete rule.",
+                    "missing": "The adjudication records {{spec.spec.config_status}} with rule_defined {{spec.spec.rule_defined|boolean}}: no sign, weight or threshold is validated, so this candidate cannot issue a forecast and the strategy is not available."
+                  }
+                ]
+              },
+              "required": {
+                "dependencies": [
+                  {
+                    "id": "catalogue",
+                    "label": "Source catalogue for every key",
+                    "short": "Catalogue",
+                    "source": "retrieval",
+                    "path": "models",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "retrieval.models", "op": "exists" }, "state": "complete" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "Every key the models consume is resolved through a declared catalogue of provider, series, transform and publication lag.",
+                    "building": "The source catalogue is declared but not resolved for every key.",
+                    "missing": "input-retrieval-v1.json could not be read, so no required input can be resolved."
+                  },
+                  {
+                    "id": "captures",
+                    "label": "Captures taken before the cutoff",
+                    "short": "Captures",
+                    "source": "retrieval",
+                    "path": "capture_corpus.entries",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "retrieval.capture_corpus.entries", "op": "gt", "value": 0 }, "state": "complete" },
+                      { "if": { "path": "retrieval.capture_corpus.entries", "op": "eq", "value": 0 }, "state": "blocked" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "{{retrieval.capture_corpus.entries|count}} captures carry a receipt, so a required value can be shown to have been known before the cutoff.",
+                    "building": "Captures are being collected but none is complete enough to count.",
+                    "missing": "input-retrieval-v1.json holds {{retrieval.capture_corpus.entries|count}} captures, so no required input is shown to have been known at the 05:00 cutoff. The gatherer is the dependency that fills this."
+                  },
+                  {
+                    "id": "gatherer",
+                    "label": "Historical data gatherer",
+                    "short": "Gatherer",
+                    "gatherer": "deployment"
+                  },
+                  {
+                    "id": "gatherer-data",
+                    "label": "Gatherer dataset",
+                    "short": "Dataset",
+                    "gatherer": "dataset"
+                  }
+                ]
+              },
+              "history": {
+                "dependencies": [
+                  {
+                    "id": "panel",
+                    "label": "Saved morning panel",
+                    "short": "Panel",
+                    "source": "evidence",
+                    "path": "source_dataset.sessions",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "evidence.source_dataset.sessions", "op": "gt", "value": 0 }, "state": "complete" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "{{evidence.source_dataset.sessions|count}} mornings are committed as one panel, from {{evidence.source_dataset.first}} to {{evidence.source_dataset.last}}.",
+                    "building": "A panel exists but does not cover the declared window.",
+                    "missing": "No saved morning panel is published, so there is no history to replay."
+                  },
+                  {
+                    "id": "cutoff",
+                    "label": "05:00 London cutoff contract",
+                    "short": "Cutoff",
+                    "source": "evidence",
+                    "path": "source_dataset.cutoff_contract.cutoff_local",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "evidence.source_dataset.cutoff_contract.cutoff_local", "op": "exists" }, "state": "complete" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "Each morning is stamped against the {{evidence.source_dataset.cutoff_contract.cutoff_local}} {{evidence.source_dataset.cutoff_contract.cutoff_zone}} cutoff, so a later print cannot price an earlier morning.",
+                    "building": "A cutoff is declared but not recorded against every morning.",
+                    "missing": "The panel records no decision cutoff, so no morning can be judged for contemporaneous inputs."
+                  },
+                  {
+                    "id": "receipts",
+                    "label": "Receipted mornings",
+                    "short": "Receipts",
+                    "source": "evidence",
+                    "path": "historical_validity.receipted_complete",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "evidence.historical_validity.receipted_complete", "op": "gt", "value": 0 }, "state": "complete" },
+                      { "if": { "path": "evidence.source_dataset.sessions", "op": "gt", "value": 0 }, "state": "blocked" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "{{evidence.historical_validity.receipted_complete|count}} of {{evidence.source_dataset.sessions|count}} mornings carry a retrieval receipt.",
+                    "building": "Receipts are being collected for part of the window.",
+                    "missing": "{{evidence.historical_validity.receipted_complete|count}} of {{evidence.source_dataset.sessions|count}} mornings are receipted while {{evidence.historical_validity.structural_accepted|count}} are structurally accepted, so the history is replayed rather than shown to have been available at the cutoff."
+                  },
+                  {
+                    "id": "gatherer",
+                    "label": "Historical data gatherer",
+                    "short": "Gatherer",
+                    "gatherer": "deployment"
+                  },
+                  {
+                    "id": "gatherer-data",
+                    "label": "Gatherer dataset",
+                    "short": "Dataset",
+                    "gatherer": "dataset"
+                  }
+                ]
+              },
+              "validate": {
+                "dependencies": [
+                  {
+                    "id": "sweep",
+                    "label": "Refusal accounting in the ledger",
+                    "short": "Accounting",
+                    "source": "evidence",
+                    "path": "sweep.summary.records",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "evidence.sweep.summary.records", "op": "gt", "value": 0 }, "state": "complete" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "The run ledger re-verifies {{evidence.sweep.summary.records|count}} rows over {{evidence.sweep.summary.unique_dates|count}} dates, so a refused morning is counted rather than dropped.",
+                    "building": "The ledger exists but does not yet re-verify every row.",
+                    "missing": "No run ledger is published, so a refusal cannot be counted."
+                  },
+                  {
+                    "id": "receipttest",
+                    "label": "Receipt test for a cutoff value",
+                    "short": "Receipt test",
+                    "source": "retrieval",
+                    "path": "statement",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "retrieval.statement", "op": "exists" }, "state": "complete" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "The retrieval artefact states its own rule: a value is contemporaneous only when a capture at or before the cutoff matches it and carries a receipt, otherwise it is labelled a reconstruction.",
+                    "building": "The receipt test is written but not applied to every key.",
+                    "missing": "No receipt test is published, so nothing distinguishes a captured value from a reconstructed one."
+                  },
+                  {
+                    "id": "availability",
+                    "label": "Availability established",
+                    "short": "Availability",
+                    "source": "evidence",
+                    "path": "claims.historical_availability.status",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "evidence.claims.historical_availability.status", "op": "eq", "value": "established" }, "state": "complete" },
+                      { "if": { "path": "evidence.claims.historical_availability.status", "op": "exists" }, "state": "blocked" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "Historical availability is established for the window.",
+                    "building": "Availability is being established morning by morning.",
+                    "missing": "The evidence records historical availability as {{evidence.claims.historical_availability.status}}: the children replayed the committed panel and no retrieval receipt exists."
+                  }
+                ]
+              },
+              "blocked": {
+                "dependencies": [
+                  {
+                    "id": "named",
+                    "label": "Every blocked morning names its cause",
+                    "short": "Named",
+                    "source": "evidence",
+                    "path": "sweep.summary.by_validation_mode.structural.failed_verification",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "evidence.sweep.summary.by_validation_mode.structural.failed_verification", "op": "eq", "value": 0 }, "state": "complete" },
+                      { "if": { "path": "evidence.sweep.summary.by_validation_mode.structural.failed_verification", "op": "gt", "value": 0 }, "state": "pending" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "No structurally verified row fails re-verification, so a refusal is never an unexplained gap.",
+                    "building": "Some rows fail re-verification, so the refusal branch is still being reconciled.",
+                    "missing": "The ledger does not publish a failure count, so a refusal cannot be told apart from a missing record."
+                  },
+                  {
+                    "id": "cells",
+                    "label": "Blocked cells counted and named",
+                    "short": "Count",
+                    "source": "readiness",
+                    "path": "published.counts.blocked",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "readiness.published.counts.blocked", "op": "gt", "value": 0 }, "state": "complete" },
+                      { "if": { "path": "readiness.published.counts.blocked", "op": "eq", "value": 0 }, "state": "pending" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "{{readiness.published.counts.blocked|count}} of {{readiness.published.combinations|count}} published cells are blocked, and each names its own missing dataset.",
+                    "building": "No cell is blocked, so this branch has nothing to report.",
+                    "missing": "The readiness artefact publishes no blocked count, so nothing shows which cells stopped and why."
+                  }
+                ]
+              },
+              "call": {
+                "dependencies": [
+                  {
+                    "id": "controller",
+                    "label": "Paired controller deployed in Cloud",
+                    "short": "Controller",
+                    "source": "freshcall",
+                    "path": "deployed_identity.parent_workflow_id",
+                    "stamp": "created_at",
+                    "rules": [
+                      { "if": { "path": "freshcall.deployed_identity.parent_workflow_id", "op": "exists" }, "state": "complete" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "The captured execution names the parent that ran ({{freshcall.deployed_identity.parent_workflow_id}}) and the bundle it pinned ({{freshcall.deployed_identity.bundle_version}}).",
+                    "building": "A parent is recorded but no execution yet names it.",
+                    "missing": "No deployed parent identity is recorded, so the call step is not shown to run in Cloud."
+                  },
+                  {
+                    "id": "children",
+                    "label": "Child adapters answered",
+                    "short": "Children",
+                    "source": "freshcall",
+                    "path": "live_call.child_executions[model=challenger].execution_id",
+                    "stamp": "created_at",
+                    "rules": [
+                      { "if": { "path": "freshcall.live_call.child_executions[model=challenger].execution_id", "op": "exists" }, "state": "complete" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "Child execution {{freshcall.live_call.child_executions[model=challenger].execution_id}} under parent {{freshcall.live_call.execution.id}} returned a call.",
+                    "building": "The pair is deployed but no child has been captured answering yet.",
+                    "missing": "No child execution is captured, so the pair is not shown to answer at all."
+                  },
+                  {
+                    "id": "verdict",
+                    "label": "Call recomputed from cutoff inputs",
+                    "short": "Recompute",
+                    "source": "freshcall",
+                    "path": "verdict.status",
+                    "stamp": "created_at",
+                    "rules": [
+                      { "if": { "path": "freshcall.verdict.status", "op": "eq", "value": "recomputed_from_cutoff_inputs" }, "state": "complete" },
+                      { "if": { "path": "freshcall.verdict.status", "op": "exists" }, "state": "pending" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "With stored calls and results stripped, the child reproduces {{freshcall.totals.calls_matching_published|count}} of {{freshcall.totals.cases|count}} calls from the cutoff inputs, and {{freshcall.totals.probes_that_moved_the_call|count}} of {{freshcall.totals.input_probes|count}} single-input probes move the call.",
+                    "building": "A verdict exists but the call is not yet reproduced from the cutoff inputs.",
+                    "missing": "No verdict is published, so nothing shows the child computes the call rather than repeating a stored row."
+                  }
+                ]
+              },
+              "matrix": {
+                "dependencies": [
+                  {
+                    "id": "declared",
+                    "label": "Matrix declared in configuration",
+                    "short": "Declared",
+                    "source": "matrix",
+                    "path": "tests",
+                    "stamp": "created_at",
+                    "rules": [
+                      { "if": { "path": "matrix.tests", "op": "exists" }, "state": "complete" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "{{matrix.markets.length|count}} markets and {{matrix.tests.length|count}} tests are declared in configuration, and each run reports the matrix it executed.",
+                    "building": "The matrix is declared but a run does not yet report it.",
+                    "missing": "No matrix configuration is readable, so no test can be attributed to a market."
+                  },
+                  {
+                    "id": "direction",
+                    "label": "Direction test scored",
+                    "short": "Direction",
+                    "source": "readiness",
+                    "path": "published.counts.scored",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "readiness.published.counts.scored", "op": "gt", "value": 0 }, "state": "complete" },
+                      { "if": { "path": "readiness.published.counts.scored", "op": "eq", "value": 0 }, "state": "blocked" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "{{readiness.published.counts.scored|count}} direction cells are scored, plus {{readiness.published.counts.proxy_scored|count}} on a named proxy.",
+                    "building": "Direction cells are being scored.",
+                    "missing": "No direction cell is scored, so the first test of the matrix has no result."
+                  },
+                  {
+                    "id": "tick",
+                    "label": "L2L cells measured by tick replay",
+                    "short": "L2L replay",
+                    "source": "readiness",
+                    "path": "published.counts.measured_tick_replay",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "readiness.published.counts.measured_tick_replay", "op": "gt", "value": 0 }, "state": "complete" },
+                      { "if": { "path": "readiness.published.counts.measured_tick_replay", "op": "eq", "value": 0 }, "state": "blocked" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "{{readiness.published.counts.measured_tick_replay|count}} level cells are measured by tick replay against the archived ladder.",
+                    "building": "Level cells are being measured.",
+                    "missing": "No level cell is measured, so the two L2L tests have no result."
+                  },
+                  {
+                    "id": "allcells",
+                    "label": "Every matrix cell measurable",
+                    "short": "All cells",
+                    "source": "readiness",
+                    "path": "published.counts.blocked",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "readiness.published.counts.blocked", "op": "eq", "value": 0 }, "state": "complete" },
+                      { "if": { "path": "readiness.published.counts.blocked", "op": "gt", "value": 0 }, "state": "blocked" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "All {{readiness.published.combinations|count}} cells are measurable.",
+                    "building": "Some cells are still being measured.",
+                    "missing": "{{readiness.published.counts.blocked|count}} of {{readiness.published.combinations|count}} cells are blocked, each on a dataset the market does not yet hold, so the matrix is not complete."
+                  }
+                ]
+              },
+              "prices": {
+                "dependencies": [
+                  {
+                    "id": "series",
+                    "label": "Outcome series per market",
+                    "short": "Series",
+                    "source": "readiness",
+                    "path": "published.markets",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "readiness.published.markets", "op": "gt", "value": 0 }, "state": "complete" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "{{readiness.published.markets|count}} markets carry an outcome series, so each stored call has something to be scored against.",
+                    "building": "Some markets have no outcome series yet.",
+                    "missing": "No outcome series is published, so no call can be scored."
+                  },
+                  {
+                    "id": "tape",
+                    "label": "Bid/ask five-minute tape",
+                    "short": "Tape",
+                    "source": "m5",
+                    "path": "coverage.instruments_with_bid_ask",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "m5.coverage.instruments_with_bid_ask", "op": "gt", "value": 0 }, "state": "complete" },
+                      { "if": { "path": "m5.coverage.instruments_with_bid_ask", "op": "eq", "value": 0 }, "state": "blocked" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "{{m5.coverage.instruments_with_bid_ask|count}} of {{m5.coverage.instruments_required|count}} instruments carry bid and ask in the five-minute archive.",
+                    "building": "The archive is being filled for some instruments.",
+                    "missing": "The five-minute archive carries bid and ask for {{m5.coverage.instruments_with_bid_ask|count}} of {{m5.coverage.instruments_required|count}} instruments, so every level simulation waits on a tape."
+                  },
+                  {
+                    "id": "ladder",
+                    "label": "Pre-session level ladder",
+                    "short": "Ladder",
+                    "source": "levels",
+                    "path": "snapshots.0.generated_at_utc",
+                    "stamp": "created_at",
+                    "rules": [
+                      { "if": { "path": "levels.snapshots.0.generated_at_utc", "op": "exists" }, "state": "pending" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "An archived ladder exists for every session in the window.",
+                    "building": "{{levels.snapshots.length|count}} archived ladder snapshot is held. It is taken before the sessions it can price and is never re-marked, so it covers only part of a {{evidence.source_dataset.sessions|count}}-morning window.",
+                    "missing": "No archived ladder snapshot is published, so no pre-session level can be priced for history."
+                  }
+                ]
+              },
+              "baseline": {
+                "dependencies": [
+                  {
+                    "id": "parity",
+                    "label": "Parity gate",
+                    "short": "Parity",
+                    "source": "parity",
+                    "path": "ok",
+                    "rules": [
+                      { "if": { "path": "parity.ok", "op": "eq", "value": true }, "state": "complete" },
+                      { "if": { "path": "parity.ok", "op": "eq", "value": false }, "state": "blocked" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "The parity gate passes: the Cloud bundle and the local controller agree, and a mismatch would fail the run rather than be reported quietly.",
+                    "building": "The parity gate is not passing yet.",
+                    "missing": "parity-v1.json publishes no verdict, so re-run agreement is not shown."
+                  },
+                  {
+                    "id": "checked",
+                    "label": "Decisions compared",
+                    "short": "Compared",
+                    "source": "parity",
+                    "path": "checked",
+                    "rules": [
+                      { "if": { "path": "parity.checked", "op": "gt", "value": 0 }, "state": "complete" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "{{parity.checked|count}} decisions and {{parity.results_checked|count}} results were compared, with {{parity.decision_mismatches|count}} decision and {{parity.result_mismatches|count}} result mismatches.",
+                    "building": "Some decisions have been compared.",
+                    "missing": "No decision count is published, so nothing was compared."
+                  },
+                  {
+                    "id": "comparison",
+                    "label": "Model comparison published",
+                    "short": "Comparison",
+                    "source": "comparison",
+                    "path": "models",
+                    "rules": [
+                      { "if": { "path": "comparison.models", "op": "exists" }, "state": "complete" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "The comparison names {{comparison.models.length|count}} models side by side, with research models and fixtures labelled apart.",
+                    "building": "The comparison is being assembled.",
+                    "missing": "No model comparison is published, so the candidate and the baseline are not shown on comparable dates."
+                  }
+                ]
+              },
+              "results": {
+                "dependencies": [
+                  {
+                    "id": "evidence",
+                    "label": "Published evidence file",
+                    "short": "Evidence",
+                    "source": "evidence",
+                    "path": "schema_version",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "evidence.schema_version", "op": "exists" }, "state": "complete" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "The evidence file is generated by its own script and read live by this page, so the panel cannot drift from the file it cites.",
+                    "building": "The evidence file is present but not yet complete.",
+                    "missing": "No evidence file is published, so there is nothing to read results from."
+                  },
+                  {
+                    "id": "counts",
+                    "label": "Readiness counts published",
+                    "short": "Counts",
+                    "source": "readiness",
+                    "path": "published.counts.scored",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "readiness.published.counts.scored", "op": "gt", "value": 0 }, "state": "complete" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "The published matrix counts {{readiness.published.counts.scored|count}} scored, {{readiness.published.counts.proxy_scored|count}} proxy-scored, {{readiness.published.counts.measured_tick_replay|count}} measured by tick replay and {{readiness.published.counts.blocked|count}} blocked.",
+                    "building": "The counts are published but not final.",
+                    "missing": "No readiness counts are published, so no result can be stated."
+                  },
+                  {
+                    "id": "ready",
+                    "label": "A completed backtest to publish",
+                    "short": "Completed",
+                    "source": "readiness",
+                    "path": "published.counts.ready",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "readiness.published.counts.ready", "op": "gt", "value": 0 }, "state": "complete" },
+                      { "if": { "path": "readiness.published.counts.scored", "op": "gt", "value": 0 }, "state": "blocked" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "{{readiness.published.counts.ready|count}} of {{readiness.published.combinations|count}} cells are ready, so a completed backtest can be published.",
+                    "building": "Cells are becoming ready.",
+                    "missing": "{{readiness.published.counts.ready|count}} of {{readiness.published.combinations|count}} cells are ready, so no completed backtest exists to publish even though {{readiness.published.counts.scored|count}} cells are scored."
+                  },
+                  {
+                    "id": "advantage",
+                    "label": "Predictive advantage established",
+                    "short": "Advantage",
+                    "source": "readiness",
+                    "path": "advantage.status",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "readiness.advantage.status", "op": "eq", "value": "established" }, "state": "complete" },
+                      { "if": { "path": "readiness.advantage.status", "op": "exists" }, "state": "blocked" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "A predictive advantage is established.",
+                    "building": "Advantage is being assessed.",
+                    "missing": "Advantage is {{readiness.advantage.status}}: the matrix reports measurement status, not accuracy or edge."
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      { "id": "EUR", "label": "EUR", "backtests": [] },
+      { "id": "GOLD", "label": "Gold", "backtests": [] },
+      { "id": "SILVER", "label": "Silver", "backtests": [] },
+      { "id": "NQ", "label": "NQ", "backtests": [] },
+      { "id": "BTC", "label": "BTC", "backtests": [] },
+      { "id": "WTI", "label": "WTI", "backtests": [] },
+      { "id": "GBP", "label": "GBP", "backtests": [] }
+    ]
+  }
 }

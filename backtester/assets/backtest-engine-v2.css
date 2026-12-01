@@ -886,3 +886,96 @@
 @media(max-width:600px){.cr-band[data-band="inputs"] .cr-grid{grid-template-columns:1fr 1fr;column-gap:12px}.cr-node[data-node="history"]{width:calc(100% - 107px);justify-self:start}}
 .cr-link::before{display:none}
 @media(max-width:600px){.cr-node[data-node="blocked"] .cr-icon{display:none}.cr-node[data-node="blocked"] .cr-node-title{font-size:13px;overflow-wrap:normal}.cr-controls{margin-top:0}.cr-band-label{font-size:12px}}
+
+/* Asset-specific build tree (2026-11-30) ---------------------------------
+   Additions only: the selector row sits inside the head card the page already had, the summary strip sits
+   above the drawing inside the flow card, and the status markers and dependency rows are drawn from the
+   page's own state colours. Nothing here restyles the bar, the rail, the bands, the wires or the inspector
+   frame, and every state is a word as well as a colour. */
+.cr-selectors{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px;margin:18px 0 0}
+.cr-field{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1 1 190px;max-width:280px}
+.cr-field-label{color:#a8bed3;font:700 12px/1.2 "IBM Plex Mono",Consolas,monospace;letter-spacing:.1em;text-transform:uppercase}
+.cr-select{width:100%;min-height:38px;padding:8px 10px;border:1px solid #294c62;border-radius:8px;background:#0b1f2f;color:#eef4fd;font:500 14px/1.25 "IBM Plex Sans",system-ui,sans-serif}
+.cr-select:hover{border-color:#3f7c96}
+.cr-select:disabled{color:#a8bed3;border-color:#223d4d;background:#091722;cursor:not-allowed}
+.cr-select:focus-visible{outline:2px solid #91ffff;outline-offset:-2px}
+.cr-refresh{flex:0 0 auto;align-self:flex-end;min-height:38px}
+.cr-refresh:disabled{opacity:.6;cursor:progress}
+.cr-select-note{margin:9px 0 0;color:#a8bed3;font-size:12.5px;line-height:1.5}
+.cr-select-note[data-state="unregistered"]{color:#f4938f}
+
+.cr-build-summary{margin:0 0 12px;padding:12px 14px;border:1px solid #294c62;border-radius:12px;background:linear-gradient(120deg,#0b2030,#07131f 70%)}
+.cr-summary-title{margin:0 0 10px;color:#e6b357;font:700 12px/1.2 "IBM Plex Mono",Consolas,monospace;letter-spacing:.14em;text-transform:uppercase}
+.cr-summary-rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cr-summary-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;border:1px solid rgba(160,214,236,.22);border-radius:10px;background:rgba(9,20,32,.72)}
+.cr-summary-label{flex:1 1 auto;color:#e9f4ff;font-weight:600;font-size:13px}
+.cr-summary-sentence{flex:1 1 100%;margin:0;color:#c7dced;font-size:12.5px;line-height:1.5}
+.cr-summary-note{margin:10px 0 0;color:#a8bed3;font-size:12px;line-height:1.5}
+
+/* One marker shape per state: a triangle for a missing element, a dot for the two live states. The word
+   beside it carries the meaning, so the shape is a second signal rather than the only one. */
+.cr-status{display:inline-flex;flex:0 0 auto;align-items:center;gap:6px;padding:2px 8px 2px 6px;border:1px solid transparent;border-radius:999px;font:500 12px/1.15 "IBM Plex Sans",system-ui,sans-serif;white-space:nowrap}
+.cr-status-mark{position:relative;display:inline-block;flex:0 0 auto;width:13px;height:12px}
+.cr-status[data-status="missing"]{border-color:rgba(244,147,143,.5);background:rgba(150,55,52,.24);color:#f4938f}
+.cr-status[data-status="in_progress"]{border-color:rgba(232,185,95,.45);background:rgba(150,110,30,.2);color:#e8b95f}
+.cr-status[data-status="available"]{border-color:rgba(91,214,168,.45);background:rgba(40,130,100,.18);color:#5bd6a8}
+.cr-status[data-status="missing"] .cr-status-mark::before{content:"";position:absolute;inset:0;background:currentColor;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.cr-status[data-status="missing"] .cr-status-mark::after{content:"!";position:absolute;left:0;right:0;top:4px;color:#170a0b;font:700 8px/1 "IBM Plex Mono",Consolas,monospace;text-align:center}
+.cr-status[data-status="in_progress"] .cr-status-mark::before,
+.cr-status[data-status="available"] .cr-status-mark::before{content:"";position:absolute;inset:3px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.cr-status.is-row{background:rgba(9,20,32,.6)}
+
+/* Dependencies inside a card: short labels only, so a partially finished element shows which part is
+   missing without turning the drawing into a list. The inspector carries the full sentences. */
+.cr-deps{display:flex;flex-wrap:wrap;gap:3px 9px;width:100%;min-width:0;margin-top:1px}
+.cr-dep{display:inline-flex;align-items:center;gap:5px;min-width:0;font:500 12px/1.3 "IBM Plex Sans",system-ui,sans-serif;color:#c7dced}
+.cr-dep-mark{position:relative;display:inline-block;flex:0 0 auto;width:9px;height:9px}
+.cr-dep[data-status="missing"] .cr-dep-mark::before{content:"";position:absolute;inset:0;background:#f4938f;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.cr-dep[data-status="in_progress"] .cr-dep-mark::before{content:"";position:absolute;inset:1px;border-radius:50%;background:#e8b95f}
+.cr-dep[data-status="available"] .cr-dep-mark::before{content:"";position:absolute;inset:1px;border-radius:50%;background:#5bd6a8}
+.cr-dep-name{overflow-wrap:anywhere}
+
+/* The hover and focus card. Opaque, so a sentence is never read through the drawing behind it. */
+.cr-tip{position:fixed;z-index:120;max-width:min(360px,calc(100vw - 24px));max-height:min(70vh,420px);overflow:auto;padding:12px 14px;border:1px solid #3a6a86;border-radius:12px;background:#08131f;box-shadow:0 18px 40px rgba(0,0,0,.55);color:#e9f4ff;font:400 12.5px/1.5 "IBM Plex Sans",system-ui,sans-serif;pointer-events:none}
+.cr-tip[hidden]{display:none}
+.cr-tip-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;font-size:14px}
+.cr-tip-line{margin:0 0 9px;color:#dbe9f6}
+.cr-tip-deps{display:grid;gap:4px;margin:0 0 9px;padding:0;list-style:none}
+.cr-tip-dep{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:3px 7px;border-left:2px solid #294c62;background:rgba(255,255,255,.03);font-size:12px}
+.cr-tip-dep[data-status="missing"]{border-left-color:#f4938f}
+.cr-tip-dep[data-status="in_progress"]{border-left-color:#e8b95f}
+.cr-tip-dep[data-status="available"]{border-left-color:#5bd6a8}
+.cr-tip-dep-state{color:#a8bed3}
+.cr-tip-foot{margin:0;color:#a8bed3;font-size:12px;line-height:1.5}
+
+/* The inspector's dependency rows. */
+.cr-status-line{margin:10px 0 6px;color:#eef4fd;font-size:14px;line-height:1.55}
+.cr-dep-rows{display:grid;gap:9px}
+.cr-dep-row{padding:10px 12px;border:1px solid rgba(160,214,236,.2);border-left:3px solid #294c62;border-radius:8px;background:rgba(255,255,255,.03)}
+.cr-dep-row[data-status="missing"]{border-left-color:#f4938f}
+.cr-dep-row[data-status="in_progress"]{border-left-color:#e8b95f}
+.cr-dep-row[data-status="available"]{border-left-color:#5bd6a8}
+.cr-dep-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.cr-dep-label{color:#eef4fd;font-weight:600;font-size:14px}
+.cr-dep-sentence{margin:6px 0 5px;color:#dbe9f6;font-size:13px;line-height:1.55}
+.cr-dep-evidence{margin:0;color:#93b4cb;font:12px/1.5 "IBM Plex Mono",Consolas,monospace;overflow-wrap:anywhere}
+
+.cr-unregistered{padding:6px 2px 2px}
+.cr-unregistered .cr-empty{margin:0 0 8px}
+
+@media(max-width:1250px) and (min-width:1001px){
+  .cr-summary-rows{grid-template-columns:minmax(0,1fr)}
+  .cr-field{flex-basis:160px}
+}
+@media(max-width:1000px){
+  .cr-summary-rows{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cr-field{max-width:none}
+}
+@media(max-width:620px){
+  .cr-selectors{gap:10px}
+  .cr-field{flex:1 1 100%;max-width:none}
+  .cr-refresh{width:100%}
+  .cr-summary-rows{grid-template-columns:minmax(0,1fr)}
+  .cr-tip{max-height:min(60vh,360px)}
+}
+
