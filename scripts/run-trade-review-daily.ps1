@@ -40,6 +40,11 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# PowerShell 5.1 decodes a child process's stdout with the console's code page, so node's UTF-8 output became mojibake in
+# this log twice over (`+14.31` arrived as `I"AªA+14.31`). The child speaks UTF-8 and so does the log; make the pipe agree.
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+[Console]::OutputEncoding = $utf8
+$OutputEncoding = $utf8
 $repo = Split-Path -Parent $PSScriptRoot
 $log = Join-Path $repo '.local\logs\trade-review.log'
 $outDir = Join-Path $repo '.local\tmp\trade-review\daily'
