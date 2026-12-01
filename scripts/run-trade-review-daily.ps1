@@ -49,7 +49,11 @@ function Get-LondonTime {
 }
 
 $londonNow = Get-LondonTime
-$reviewDay = if ($Date) { $Date } else { $londonNow.AddDays(-1).ToString('yyyy-MM-dd') }
+# The day the review covers is the London date the run is in, not the one before it: the task fires at 21:00 London, the
+# trading day is over, and the snapshot the review reads carries that day's trades - asking for yesterday reads a
+# snapshot that no longer holds them and builds an empty review. Verified on the host on 2026-12-01: `-Date 2026-12-01`
+# found 4 trades in `data/live-trading.json` while the same file holds none for 2026-11-30.
+$reviewDay = if ($Date) { $Date } else { $londonNow.ToString('yyyy-MM-dd') }
 $marker = Join-Path $outDir ('.delivered-' + $reviewDay)
 
 if (-not $Force) {
