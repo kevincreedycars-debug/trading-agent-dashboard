@@ -50,15 +50,19 @@ for(const width of [1440,390]){
       assert.equal(await page.locator(".cr-node").count(),10);
       const seen=await statuses(page);
       assert.deepEqual(seen,{
-        strategy:"Available",required:"Element missing",history:"Element missing",validate:"Element missing",
+        strategy:"Element missing",required:"Element missing",history:"Element missing",validate:"Element missing",
         blocked:"Available",call:"Available",matrix:"Element missing",prices:"Element missing",
         baseline:"Available",results:"Element missing"
       },`the ${width}px tree must state what the evidence says`);
       assert.equal(await page.locator(".cr-status[data-status='missing'] .cr-status-mark").first().isVisible(),true);
       // Each card shows its own dependencies, so a partly finished element is visible without the panel.
-      assert.ok(await page.locator('[data-node="history"] .cr-dep').count()>=4);
-      assert.equal(await page.locator('[data-node="history"] .cr-dep[data-status="in_progress"]').count(),1);
-      assert.equal(await page.locator('[data-node="history"] .cr-dep[data-status="missing"]').count(),1);
+      assert.ok(await page.locator('[data-node="history"] .cr-dep').count()>=5);
+      assert.equal(await page.locator('[data-node="history"] .cr-dep[data-status="in_progress"]').count(),0);
+      assert.equal(await page.locator('[data-node="history"] .cr-dep[data-status="missing"]').count(),3);
+      // The strategy card names its candidate, version and model, and keeps the candidate's own
+      // adjudication red: identity is not validation.
+      assert.equal(await page.locator('[data-node="strategy"] .cr-dep').count(),8);
+      assert.equal(await page.locator('[data-node="strategy"] .cr-dep[data-status="missing"]').count(),1);
 
       // 3. The summary keeps software, dataset and completed backtest apart.
       assert.deepEqual(await page.$$eval(".cr-summary-row",rows=>rows.map(row=>[row.dataset.summary,row.dataset.status])),
@@ -78,8 +82,12 @@ for(const width of [1440,390]){
       await page.locator('[data-node="history"]').click();
       assert.equal(await page.locator("#crInspectorTitle").innerText(),"Historical data");
       assert.match(await page.textContent("#crInspectorBody"),/0 of 725 mornings are receipted/);
-      assert.ok(await page.locator('#crInspectorBody .cr-dep-row[data-dependency="gatherer"][data-status="in_progress"]').count());
-      assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer"]'),/not verified deployment|verifies that it is deployed/);
+      // Both gatherer dependencies are red: no status is published, so neither deployment nor dataset is
+      // established. They are still reported separately, each against the same unconnected artefact.
+      assert.equal(await page.getAttribute('#crInspectorBody .cr-dep-row[data-dependency="gatherer"]',"data-status"),"missing");
+      assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer"]'),/Status connection missing/);
+      assert.equal(await page.getAttribute('#crInspectorBody .cr-dep-row[data-dependency="gatherer-data"]',"data-status"),"missing");
+      assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer-data"]'),/Status connection missing/);
       await page.keyboard.press("Escape");
 
       // 6. Keyboard focus shows the same card, and the node describes itself.
@@ -139,7 +147,7 @@ test("unreadable evidence is named and never reads as available", async () => {
     assert.equal(await page.textContent('[data-node="baseline"] .cr-status-word'), "Element missing");
     assert.equal(await page.locator('[data-node="baseline"] .cr-dep[data-status="missing"]').count(), 2);
     assert.deepEqual(await page.$$eval(".cr-node[data-status='available']", nodes => nodes.map(node => node.dataset.node)),
-      ["strategy", "blocked", "call"]);
+      ["blocked", "call"]);
     assert.equal(await page.textContent('[data-node="matrix"] .cr-status-word'), "Element missing");
 
     await page.locator('[data-node="baseline"]').click();
@@ -154,38 +162,67 @@ test("unreadable evidence is named and never reads as available", async () => {
   } finally { await browser.close(); server.close(); }
 });
 
-// The interface is only worth documenting if the page actually reads it: a published status moves the
-// gatherer dependency off "not connected", and only a verified one with evidence can turn it green.
-test("a published gatherer status is read, and only a verified one turns green", async () => {
+// The interface is only worth documenting if the page actually reads it: a published status moves each
+// gatherer dependency off "not connected", a deployment is green only when verification names its
+// evidence, and a dataset is green only when its own coverage is complete.
+test("a published gatherer status is read, and deployment and dataset are judged separately", async () => {
   const server = await serve();
   const browser = await chromium.launch({ headless: true });
-  const example = fs.readFileSync(path.join(root, "backtester/tests/fixtures/gatherer-status-example.json"), "utf8");
+  const doc = JSON.parse(fs.readFileSync(path.join(root, "backtester/tests/fixtures/gatherer-status-example.json"), "utf8"));
+  const example = JSON.stringify(doc);
   const verified = JSON.stringify({
-    ...JSON.parse(example),
+    ...doc,
     state: "available",
     deployment: { verified: true, evidence: ["execution 9001 wrote the store"] }
+  });
+  const complete = JSON.stringify({
+    ...doc,
+    state: "available",
+    deployment: { verified: true, evidence: ["execution 9001 wrote the store"] },
+    coverage: { ...doc.coverage, ready_series: doc.coverage.required_series }
   });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     const url = `http://127.0.0.1:${server.address().port}/backtest-engine-v2.html`;
-    const gatherer = () => page.locator('#crBands [data-node="history"] .cr-dep').filter({ hasText: "Gatherer" }).first();
+    const row = kind => page.locator(`#crBands [data-node="history"] .cr-dep[data-dependency="${kind}"]`);
 
     await page.route("**/gatherer-status-v1.json", route => route.fulfill({ status: 200, contentType: "application/json", body: example }));
     await page.goto(url);
     await ready(page);
-    assert.equal(await gatherer().getAttribute("data-status"), "in_progress");
+    // Self-reported and building: the deployment is not verified, so it is in progress and never green;
+    // the dataset is explicitly building, so it too is in progress rather than missing.
+    assert.equal(await row("gatherer").getAttribute("data-status"), "in_progress");
+    assert.equal(await row("gatherer-data").getAttribute("data-status"), "in_progress");
     await page.locator('[data-node="history"]').click();
     assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer"]'),
-      /published a status, but it records no verified deployment/);
+      /explicitly reports the gatherer as building/);
     assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer"] .cr-dep-evidence'),
       /gatherer-status-v1\.json/);
+    assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer-data"]'),
+      /explicitly reports the dataset as building/);
 
     await page.unroute("**/gatherer-status-v1.json");
     await page.route("**/gatherer-status-v1.json", route => route.fulfill({ status: 200, contentType: "application/json", body: verified }));
     await page.goto(url);
     await ready(page);
-    assert.equal(await gatherer().getAttribute("data-status"), "available");
-    // The element above it is still missing for its own reason: a green dependency does not lift the card.
+    // Verified deployment, but coverage still reports 0 of 17 series: the deployment turns green and the
+    // dataset does not. A green deployment never stands in for a complete dataset.
+    assert.equal(await row("gatherer").getAttribute("data-status"), "available");
+    assert.equal(await row("gatherer-data").getAttribute("data-status"), "missing");
+    // The element above them is still missing for its own reason: a green dependency does not lift the card.
+    assert.equal(await page.textContent('[data-node="history"] .cr-status-word'), "Element missing");
+    await page.locator('[data-node="history"]').click();
+    assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer-data"]'),
+      /fewer ready series than required/);
+
+    await page.unroute("**/gatherer-status-v1.json");
+    await page.route("**/gatherer-status-v1.json", route => route.fulfill({ status: 200, contentType: "application/json", body: complete }));
+    await page.goto(url);
+    await ready(page);
+    // Verified deployment and complete coverage: both dependencies are green, and the element above them
+    // is still missing because its own receipts are absent.
+    assert.equal(await row("gatherer").getAttribute("data-status"), "available");
+    assert.equal(await row("gatherer-data").getAttribute("data-status"), "available");
     assert.equal(await page.textContent('[data-node="history"] .cr-status-word'), "Element missing");
   } finally { await browser.close(); server.close(); }
 });

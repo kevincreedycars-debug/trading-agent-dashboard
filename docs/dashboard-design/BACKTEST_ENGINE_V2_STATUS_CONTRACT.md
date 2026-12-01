@@ -5,10 +5,10 @@ This is the agreement the page already implements: where every status, pending i
 verification timestamp comes from, and how a new coordinator build refreshes the published map
 without anyone editing UI text.
 
-## 1. One page, one manifest, ten artefacts
+## 1. One page, one manifest, twelve artefacts
 
 `backtest-engine-v2.html` loads `backtester/assets/backtest-engine-v2.manifest.json` and then the
-ten artefacts the manifest's `sources` block names. Nothing on the page is typed in by hand. A step's
+twelve artefacts the manifest's `sources` block names. Nothing on the page is typed in by hand. A step's
 chip is the worst of its dimensions, and the dimensions are declared in the manifest's `dimensions`
 block: `software`, `deployed`, `data` and `research`, in that order. Each dimension is decided by the
 first rule in the manifest that matches, in the order the manifest writes them. A rule is `exists`,
@@ -32,6 +32,8 @@ The artefact addresses are declared once, in `sources`:
 | `matrix` | `backtester/config/usd_layer1_market_matrix.json` | `created_at` |
 | `freshcall` | `data/usd-layer1-backtester/n8n/fresh-call-v1.json` | `created_at` |
 | `readiness` | `data/usd-layer1-backtester/market-readiness-v1.json` | `generated_at` |
+| `levels` | `data/usd-layer1-backtester/level-snapshots/index.json` | `created_at` |
+| `comparison` | `data/usd-layer1-backtester/model-comparison-v1.json` | none published (`verified_at: null`) |
 
 The page prints a "Sources, each stamped by its own artefact" panel. It reads the named field
 **inside that artefact** and prints `verified <time>`; where the field is absent it prints
@@ -173,16 +175,27 @@ carries it:
 - `build.assets` lists the eight assets the rail lists, and the single registered research backtest,
   `usd-25-factor-research`. An asset with an empty `backtests` array has nothing to choose: no elements are
   drawn and no state is inherited from another asset.
-- `build.elements[<viewId>].dependencies` binds each of the ten visual elements to named fields of the
-  artefacts in `sources`, with `available`, `building` and `missing` sentences for the state it lands in. An
-  element is the worst of its dependencies, `build.map` turns the six evidence states into the three published
-  ones, and an unrecognised state maps to `missing`.
+- `build.assets[0].backtests[0].elements[<viewId>].dependencies` binds each of the ten visual elements to
+  named fields of the artefacts in `sources`, with `available`, `building` and `missing` sentences for the
+  state it lands in. An element is the worst of its dependencies, `build.map` turns the six evidence states
+  into the three published ones, and an unrecognised state maps to `missing`.
 - `build.summary` keeps engine software, dataset and completed backtest apart, so a green element never implies
   a runnable build.
+- The `Strategy` element names the research candidate rather than a label. `data/usd-layer1-backtester/spec-check-v1.json`
+  now publishes `spec.id`, `spec.specification_version`, `spec.model`, `spec.research_status`, `spec.config_status`
+  and `spec.rule_defined`, and four dependencies bind the build to them: `spec-id` (`USD-L1-LONDON-PIT-CONDITIONAL`),
+  `spec-version` (`0.1.0`), `model-identity` (the same `usd-layer1-challenger-v1` that the execution evidence
+  registers for `challenger_v1`) and `adjudication`. Identity is not validation: the candidate's adjudication is
+  `CONFIG_BLOCKED` with `rule_defined: false`, so that dependency stays red and the strategy element cannot be
+  green while the label has no validated rule behind it.
 - `build.gatherer` names one file another lane publishes,
-  `data/usd-layer1-inputs/gatherer-status-v1.json`. Its absence is the documented default and reads
-  **in progress**; a dependency turns green only on `deployment.verified: true` with a non-empty
-  `deployment.evidence` and `state: available`. The contract is
+  `data/usd-layer1-inputs/gatherer-status-v1.json`, and it is drawn as **two dependencies on each of the two
+  elements that use it**: `Historical data gatherer` (deployment availability) and `Gatherer dataset`
+  (completeness). Absence, an unreadable file and a contradictory status are all **Element missing**, never
+  in progress and never green. Deployment turns green only on `deployment.verified: true` with a non-empty
+  `deployment.evidence`; the dataset turns green only on `state: "available"` with
+  `coverage.ready_series` at least `coverage.required_series`. An explicit `state: "building"` is the only
+  input that reads in progress. Neither dependency can lend its state to the other. The contract is
   `BUILD_TREE_GATHERER_STATUS_INTERFACE.md`.
 
 A rebuild still changes no UI text: the coordinator rebuilds the artefacts, and the page reads `version`,

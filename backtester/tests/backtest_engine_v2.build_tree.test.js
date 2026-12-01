@@ -74,11 +74,17 @@ test('an element is never greener than its worst dependency',()=>{
   }
 });
 
-test('every dependency reads a declared artefact, and the gatherer is the one exception',()=>{
+test('every dependency reads a declared artefact, and the gatherer is the split exception',()=>{
   const deps=Object.values(manifest.build.assets[0].backtests[0].elements).flatMap(element=>element.dependencies);
   assert.ok(deps.length>=30);
   for(const dep of deps){
-    if(dep.gatherer){assert.equal(dep.source,undefined,dep.id);assert.ok(dep.label,dep.id);continue;}
+    if(dep.gatherer){
+      // The gatherer is read from its own published status file, so it declares no source of this page.
+      assert.ok(['deployment','dataset'].includes(dep.gatherer),`${dep.id} declares an unknown gatherer kind`);
+      assert.equal(dep.source,undefined,dep.id);
+      assert.ok(dep.label,dep.id);
+      continue;
+    }
     assert.ok(dep.source in manifest.sources,`${dep.id} reads an undeclared source ${dep.source}`);
     assert.ok(Array.isArray(dep.rules)&&dep.rules.length,`${dep.id} declares no rule`);
     assert.ok(dep.available&&dep.building&&dep.missing,`${dep.id} does not say what each state means`);
@@ -107,49 +113,104 @@ test('an asset with no registered backtest has no elements and inherits nothing'
 
 test('the gatherer is reported until a verified deployment with evidence is published',()=>{
   const p=harness();
-  const gatherer=()=>p.elementReport('history').deps.find(dep=>dep.gatherer);
+  const deps=()=>Object.fromEntries(
+    p.elementReport('history').deps.filter(dep=>dep.gatherer).map(dep=>[dep.id,dep])
+  );
+  const deployment=()=>deps().gatherer;
+  const dataset=()=>deps()['gatherer-data'];
 
-  // Not connected: the documented default, and never green.
+  // Not connected: the documented default. Absence is missing, never in progress, and it cannot make
+  // either dependency - or the element above them - green.
   p.FLOW.gatherer=null;
-  p.FLOW.gathererFailed=false;
-  assert.equal(gatherer().status,'in_progress');
-  assert.equal(gatherer().state,'not_connected');
-  assert.match(gatherer().sentence,/not verified|verifies that it is deployed/i);
+  p.FLOW.gathererError=null;
+  for(const dep of [deployment(),dataset()]){
+    assert.equal(dep.status,'missing',dep.id);
+    assert.equal(dep.state,'not_connected',dep.id);
+    assert.match(dep.sentence,/Status connection missing/,dep.id);
+    assert.match(dep.sentence,/not verified deployment/,dep.id);
+  }
 
-  // A file that exists but will not parse is called unreadable, not absent.
+  // A file that exists but will not parse is invalid evidence, not absence and not progress.
   p.FLOW.gathererError='unreadable';
-  assert.match(gatherer().sentence,/could not read/i);
+  assert.equal(deployment().status,'missing');
+  assert.match(deployment().sentence,/Status evidence invalid/);
+  assert.match(deployment().sentence,/could not read/);
   // A status written to another contract is refused rather than interpreted.
   p.FLOW.gathererError='unsupported';
-  assert.match(gatherer().sentence,/schema_version usd-l1-input-gatherer-status-v1/);
-  assert.equal(gatherer().status,'in_progress');
+  assert.match(deployment().sentence,/Status evidence invalid/);
+  assert.match(deployment().sentence,/schema_version usd-l1-input-gatherer-status-v1/);
+  assert.equal(deployment().status,'missing');
+  assert.equal(dataset().status,'missing');
 
-  // The committed example is self-reported, so it stays in progress.
+  // The committed example is self-reported and still building. Deployment availability is not established;
+  // the explicit `building` state is reported as in progress, never verified. Only the dataset may also be
+  // yellow, because it explicitly says it is building.
   p.FLOW.gathererError=null;
   p.FLOW.gatherer=example;
-  assert.equal(gatherer().status,'in_progress');
-  assert.equal(gatherer().state,'reported');
-  assert.match(gatherer().sentence,/not verified deployment/i);
+  assert.equal(deployment().status,'in_progress');
+  assert.equal(deployment().state,'building');
+  assert.match(deployment().sentence,/explicitly reports the gatherer as building/);
+  assert.match(deployment().sentence,/not a verified deployment/);
+  assert.equal(dataset().status,'in_progress');
+  assert.equal(dataset().state,'building');
+  assert.match(dataset().sentence,/explicitly reports the dataset as building/);
 
-  // A claim of verification with no evidence behind it reads as self-reported, never as verified.
+  // A claim of verification with no evidence behind it is invalid, never verified.
   p.FLOW.gatherer={...example,state:'available',deployment:{verified:true,evidence:[]}};
-  assert.equal(gatherer().status,'in_progress');
-  assert.equal(gatherer().state,'reported');
+  assert.equal(deployment().status,'missing');
+  assert.match(deployment().sentence,/Status evidence invalid/);
+  // `available` with the example's 0 of 17 coverage is invalid evidence for the dataset.
+  assert.equal(dataset().status,'missing');
+  assert.equal(dataset().state,'invalid');
+  assert.match(dataset().sentence,/fewer ready series than required/);
 
-  // Verified, with evidence, and available: the only path to a green gatherer.
-  p.FLOW.gatherer={...example,state:'available',deployment:{verified:true,evidence:['execution 9001 names the publisher']}};
-  assert.equal(gatherer().status,'available');
-  assert.equal(gatherer().state,'available');
+  // Deployment and dataset are separate: a verified deployment is green while its unfinished dataset is
+  // still yellow, and the element stays missing for its own dependency.
+  p.FLOW.gatherer={...example,state:'building',deployment:{verified:true,evidence:['execution 9001']}};
+  assert.equal(deployment().status,'available');
+  assert.equal(deployment().state,'verified');
+  assert.equal(dataset().status,'in_progress');
+  assert.equal(p.elementReport('history').status,'missing');
 
-  // A verified deployment that has not finished still cannot be green.
-  const partial={...example,state:'building',deployment:{verified:true,evidence:['execution 9001']}};
-  p.FLOW.gatherer=partial;
-  assert.equal(gatherer().status,'in_progress');
+  // The only path to a green dataset is `available` *and* coverage that shows every required series.
+  const complete={...example,state:'available',
+    deployment:{verified:true,evidence:['execution 9001']},
+    coverage:{...example.coverage,ready_series:example.coverage.required_series}};
+  p.FLOW.gatherer=complete;
+  assert.equal(deployment().status,'available');
+  assert.equal(dataset().status,'available');
+  assert.equal(dataset().state,'available');
+  assert.match(dataset().sentence,/every required series collected/);
+  assert.equal(p.elementReport('history').status,'missing');
+
+  // A complete coverage count with no verified deployment keeps the dataset green and the deployment red:
+  // dataset completeness never stands in for deployment availability.
+  p.FLOW.gatherer={...complete,deployment:{verified:false,evidence:[]}};
+  assert.equal(dataset().status,'available');
+  assert.equal(deployment().status,'missing');
+  assert.equal(p.elementReport('history').status,'missing');
+
+  // `available` with no coverage at all is unproven, not green.
+  p.FLOW.gatherer={...complete,coverage:{}};
+  assert.equal(dataset().status,'missing');
+  assert.equal(dataset().state,'invalid');
+  assert.match(dataset().sentence,/no usable coverage count/);
 
   // A blocked gatherer is missing, not in progress.
   p.FLOW.gatherer={...example,state:'blocked'};
-  assert.equal(gatherer().status,'missing');
-  assert.equal(gatherer().state,'blocked');
+  assert.equal(deployment().status,'missing');
+  assert.equal(deployment().state,'blocked');
+  assert.equal(dataset().status,'missing');
+  assert.equal(dataset().state,'blocked');
+
+  // A state outside the three published values is not guessed at: both dependencies stay red.
+  p.FLOW.gatherer={...example,state:'queued'};
+  assert.equal(deployment().status,'missing');
+  assert.equal(deployment().state,'reported');
+  assert.match(deployment().sentence,/does not verify a deployment/);
+  assert.equal(dataset().status,'missing');
+  assert.equal(dataset().state,'invalid');
+  assert.match(dataset().sentence,/no state this page recognises/);
 });
 
 test('the gatherer is a dependency of the tree, not a second tree',()=>{
@@ -159,10 +220,48 @@ test('the gatherer is a dependency of the tree, not a second tree',()=>{
     .map(([id])=>id);
   assert.deepEqual(declared,['required','history']);
   for(const id of declared){
-    const dep=p.elementReport(id).deps.find(item=>item.gatherer);
-    assert.equal(dep.id,'gatherer');
-    assert.equal(dep.label,'Historical data gatherer');
+    const gatherer=p.elementReport(id).deps.filter(item=>item.gatherer);
+    assert.deepEqual(gatherer.map(dep=>dep.id),['gatherer','gatherer-data']);
+    assert.deepEqual(gatherer.map(dep=>dep.kind),['deployment','dataset']);
+    assert.deepEqual(gatherer.map(dep=>dep.label),['Historical data gatherer','Gatherer dataset']);
   }
+});
+
+test('the 25-factor research option is bound to an exact model identity',()=>{
+  const p=harness();
+  const backtest=p.currentBacktest();
+  assert.equal(backtest.id,'usd-25-factor-research');
+  const report=p.elementReport('strategy');
+  const deps=Object.fromEntries(report.deps.map(dep=>[dep.id,dep]));
+  // The chain is: the label names a registered backtest, the specification names the research candidate,
+  // and the model identity in that same artefact is the one the execution evidence registers.
+  assert.equal(p.FLOW.sources.spec.spec.id,'USD-L1-LONDON-PIT-CONDITIONAL');
+  assert.equal(p.FLOW.sources.spec.spec.specification_version,'0.1.0');
+  assert.equal(p.FLOW.sources.spec.spec.model,'usd-layer1-challenger-v1');
+  assert.equal(
+    p.FLOW.sources.evidence.identities.selected.find(item=>item.key==='challenger_v1').id,
+    'usd-layer1-challenger-v1'
+  );
+  for(const id of ['spec-id','spec-version','model-identity']){
+    assert.equal(deps[id].status,'available',id);
+    assert.equal(deps[id].state,'complete',id);
+  }
+  // The dependency's own evidence value is read through the nested `spec` object, so the card can show
+  // what identity the build is bound to rather than an empty evidence field.
+  assert.equal(deps['spec-id'].evidence.value,'USD-L1-LONDON-PIT-CONDITIONAL');
+  assert.equal(deps['spec-version'].evidence.value,'0.1.0');
+  assert.equal(deps['model-identity'].evidence.value,'usd-layer1-challenger-v1');
+  assert.equal(deps.adjudication.evidence.value,false);
+  assert.match(deps['spec-id'].sentence,/USD-L1-LONDON-PIT-CONDITIONAL/);
+  assert.match(deps['spec-version'].sentence,/0\.1\.0/);
+  assert.match(deps['model-identity'].sentence,/usd-layer1-challenger-v1/);
+  // Identity is not validation: the candidate's own adjudication blocks the strategy.
+  assert.equal(deps.adjudication.status,'missing');
+  assert.equal(deps.adjudication.state,'blocked');
+  assert.match(deps.adjudication.sentence,/CONFIG_BLOCKED/);
+  assert.match(deps.adjudication.sentence,/rule_defined No/);
+  assert.equal(report.status,'missing');
+  assert.match(p.elementSentence(report),/Candidate adjudication/);
 });
 
 test('each dependency names the artefact, field, value and stamp it was read from',()=>{
@@ -195,10 +294,11 @@ test('the tree states today what the published evidence says',()=>{
   const p=harness();
   const statuses=Object.fromEntries(p.VIEW.map(view=>[view.id,p.elementReport(view.id).status]));
   assert.deepEqual(statuses,{
-    strategy:'available',required:'missing',history:'missing',validate:'missing',blocked:'available',
+    strategy:'missing',required:'missing',history:'missing',validate:'missing',blocked:'available',
     call:'available',matrix:'missing',prices:'missing',baseline:'available',results:'missing'
   });
   const sentences=Object.fromEntries(p.VIEW.map(view=>[view.id,p.elementSentence(p.elementReport(view.id))]));
+  assert.match(sentences.strategy,/Candidate adjudication/);
   assert.match(sentences.history,/0 of 725 mornings are receipted/);
   assert.match(sentences.matrix,/11 of 24 cells are blocked/);
   assert.match(sentences.prices,/bid and ask for 0 of 4 instruments/);

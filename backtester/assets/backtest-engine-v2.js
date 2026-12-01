@@ -286,52 +286,124 @@
     };
   }
 
-  // The gatherer is a separate lane's artefact, not one of this repository's own. Its absence is the
-  // documented default and reads as in progress, never as available; a status that claims a deployment
-  // without naming the evidence for it cannot turn the dependency green either.
+  // The gatherer is a separate lane's artefact, not one of this repository's own. Two questions are kept
+  // apart on purpose: is the deployment available, and is the dataset complete? A status can establish one
+  // without the other, so each is its own dependency. Absence and invalid evidence are both missing - never
+  // in progress, and never green - and only an explicit `building` state reads in progress.
   function gathererReport(dep) {
     const spec = (buildSpec() || {}).gatherer || {};
+    const kind = dep.gatherer === "dataset" ? "dataset" : "deployment";
     const base = {
       id: dep.id || "gatherer",
       label: dep.label || spec.label || "Historical data gatherer",
       short: dep.short || spec.short || "Gatherer",
-      gatherer: true
+      gatherer: true,
+      kind
+    };
+    const evidenceBase = {
+      label: kind === "dataset" ? "Historical data gatherer dataset" : "Historical data gatherer deployment",
+      path: spec.url || "",
+      value: null,
+      stamp: null,
+      unreadable: Boolean(FLOW.gathererError)
     };
     if (!FLOW.gatherer) {
+      const state = FLOW.gathererError || "not_connected";
       return Object.assign({}, base, {
-        status: "in_progress",
-        state: FLOW.gathererError ? "unreadable" : "not_connected",
-        sentence: FLOW.gathererError ? spec[FLOW.gathererError] : spec.not_connected,
-        evidence: {
-          label: spec.label || "Gatherer status",
-          path: spec.url || "",
-          value: null,
-          stamp: null,
-          unreadable: Boolean(FLOW.gathererError)
-        }
+        status: "missing",
+        state,
+        sentence: spec[state] || spec.not_connected,
+        evidence: evidenceBase
       });
     }
     const doc = FLOW.gatherer;
     const state = String(doc.state || "");
     const verified = Boolean(doc.deployment) && doc.deployment.verified === true &&
       Array.isArray(doc.deployment.evidence) && doc.deployment.evidence.length > 0;
-    const evidence = {
-      label: spec.label || "Gatherer status",
-      path: spec.url || "",
-      value: state || null,
+    const coverage = doc.coverage && typeof doc.coverage === "object" ? doc.coverage : {};
+    const required = Number(coverage.required_series);
+    const ready = Number(coverage.ready_series);
+    const coverageKnown = Number.isFinite(required) && required > 0 &&
+      Number.isFinite(ready) && ready >= 0;
+    const coverageComplete = coverageKnown && ready >= required;
+    const coverageText = coverageKnown ? `${COUNT.format(ready)} of ${COUNT.format(required)} series` : null;
+    const evidence = Object.assign({}, evidenceBase, {
+      value: kind === "dataset" ? coverageText || state || null : state || null,
       stamp: doc.published_at || null,
       unreadable: false
-    };
+    });
     if (state === "blocked") {
-      return Object.assign({}, base, { status: "missing", state: "blocked", sentence: spec.blocked, evidence });
+      return Object.assign({}, base, {
+        status: "missing",
+        state: "blocked",
+        sentence: kind === "dataset" ? spec.dataset_blocked : spec.blocked,
+        evidence
+      });
     }
-    if (verified && state === "available") {
-      return Object.assign({}, base, { status: "available", state: "available", sentence: spec.verified, evidence });
+    if (kind === "dataset") {
+      if (state === "building") {
+        return Object.assign({}, base, {
+          status: "in_progress",
+          state: "building",
+          sentence: spec.dataset_building,
+          evidence
+        });
+      }
+      if (state !== "available") {
+        return Object.assign({}, base, {
+          status: "missing",
+          state: "invalid",
+          sentence: spec.unrecognised,
+          evidence
+        });
+      }
+      // A claim of `available` is only complete when the status' own coverage says every required series is
+      // collected. A missing or short count is invalid evidence, not a green dataset.
+      if (!coverageKnown) {
+        return Object.assign({}, base, {
+          status: "missing",
+          state: "invalid",
+          sentence: spec.dataset_missing,
+          evidence
+        });
+      }
+      if (!coverageComplete) {
+        return Object.assign({}, base, {
+          status: "missing",
+          state: "invalid",
+          sentence: spec.dataset_invalid,
+          evidence
+        });
+      }
+      return Object.assign({}, base, {
+        status: "available",
+        state: "available",
+        sentence: spec.dataset_available,
+        evidence
+      });
+    }
+    // Deployment availability: verified evidence is the only thing that turns this green. Dataset
+    // completeness is the other dependency and never borrows this state.
+    if (verified) {
+      return Object.assign({}, base, {
+        status: "available",
+        state: "verified",
+        sentence: spec.verified,
+        evidence
+      });
+    }
+    if (state === "building") {
+      return Object.assign({}, base, {
+        status: "in_progress",
+        state: "building",
+        sentence: spec.deployment_building,
+        evidence
+      });
     }
     return Object.assign({}, base, {
-      status: "in_progress",
-      state: verified ? "verified_incomplete" : "reported",
-      sentence: verified ? spec.verified_incomplete : spec.reported,
+      status: "missing",
+      state: "reported",
+      sentence: spec.reported,
       evidence
     });
   }
@@ -424,6 +496,7 @@
     report.deps.forEach(dep => {
       const row = el("span", "cr-dep");
       row.dataset.status = dep.status;
+      row.dataset.dependency = dep.id;
       row.append(el("i", "cr-dep-mark"), el("span", "cr-dep-name", dep.short || dep.label));
       list.append(row);
     });
@@ -1281,7 +1354,8 @@
   }
 
   // The gatherer's status is the one artefact this lane does not publish. Its absence is the documented
-  // default; a file that exists but will not parse is reported as unreadable, never as absence.
+  // default and reads missing; a file that exists but will not parse is reported as unreadable, never as
+  // absence and never as progress.
   async function loadGatherer() {
     const spec = (buildSpec() || {}).gatherer;
     FLOW.gatherer = null;
@@ -1299,7 +1373,7 @@
       return;
     }
     // A status written to a different contract is not read at all: the page never guesses what a foreign
-    // schema means, and the dependency stays in progress.
+    // schema means, and both dependencies stay missing.
     if (spec.schema_version && doc && doc.schema_version !== spec.schema_version) {
       FLOW.gathererError = "unsupported";
       return;

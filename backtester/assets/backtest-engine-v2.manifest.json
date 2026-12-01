@@ -865,13 +865,19 @@
       "short": "Gatherer",
       "contract": "docs/dashboard-design/BUILD_TREE_GATHERER_STATUS_INTERFACE.md",
       "schema_version": "usd-l1-input-gatherer-status-v1",
-      "not_connected": "No status has been published at data/usd-layer1-inputs/gatherer-status-v1.json. The gatherer is reported in development by the lane building it; nothing on this page verifies that it is deployed, and this dependency cannot turn green until a verified status is published.",
-      "unreadable": "A status file exists but this page could not read it, so the gatherer is shown as in progress rather than verified.",
-      "unsupported": "A status file exists but it is not written to schema_version usd-l1-input-gatherer-status-v1, so this page will not read it and the gatherer stays in progress.",
-      "reported": "The gatherer published a status, but it records no verified deployment, so this is reported development and not verified deployment.",
-      "verified": "The gatherer published a verified deployment and names the evidence for it.",
-      "verified_incomplete": "The gatherer published a verified deployment, but not every required series is available yet.",
-      "blocked": "The gatherer reports itself blocked, so the inputs it collects cannot be counted as available."
+      "not_connected": "Status connection missing - no status has been published at data/usd-layer1-inputs/gatherer-status-v1.json. The page cannot tell whether the gatherer is building, deployed or absent, and reported development is not verified deployment.",
+      "unreadable": "Status evidence invalid - a status file exists but this page could not read it, so neither deployment nor dataset availability is established.",
+      "unsupported": "Status evidence invalid - a status file exists but it is not written to schema_version usd-l1-input-gatherer-status-v1, so this page refuses to interpret it.",
+      "unrecognised": "Status evidence invalid - the status carries no state this page recognises, so neither deployment nor dataset availability is established.",
+      "deployment_building": "The status explicitly reports the gatherer as building: deployment availability is not established, and reported development is not a verified deployment. Dataset completeness is a separate dependency.",
+      "reported": "Status evidence invalid - the status does not verify a deployment with named evidence, so deployment availability is not established. Dataset completeness is a separate dependency.",
+      "verified": "The status verifies a deployment and names the evidence for it. This establishes deployment availability only; dataset completeness is a separate dependency.",
+      "dataset_available": "The status reports every required series collected and its coverage count agrees, so the dataset is complete for the declared window. Deployment verification is a separate dependency.",
+      "dataset_building": "The status explicitly reports the dataset as building: not every required series is collected yet. Deployment availability, if verified, is separate from dataset completeness.",
+      "dataset_missing": "Status evidence invalid - the status says the series are available but publishes no usable coverage count, so dataset completeness is not established.",
+      "dataset_invalid": "Status evidence invalid - the status says the series are available while its coverage reports fewer ready series than required, so the dataset is not complete.",
+      "dataset_blocked": "Status evidence invalid - the gatherer reports itself blocked, so its dataset cannot be counted as available.",
+      "blocked": "Status evidence invalid - the gatherer reports itself blocked, so the inputs it collects cannot be counted as available."
     },
     "states": [
       { "key": "missing", "label": "Element missing", "meaning": "A named dependency has no evidence, or its evidence refuses it. Nothing is filled in or estimated." },
@@ -1002,6 +1008,70 @@
                     "available": "{{evidence.workflows.children.length|count}} Cloud adapters carry a workflow identity, so a registered model cannot quietly become a different model.",
                     "building": "Some registered models have no adapter identity yet.",
                     "missing": "The evidence names no child adapter identities, so no registered model is shown to be deployable."
+                  },
+                  {
+                    "id": "spec-id",
+                    "label": "Research candidate identity",
+                    "short": "Candidate",
+                    "source": "spec",
+                    "path": "spec.id",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "spec.spec.id", "op": "eq", "value": "USD-L1-LONDON-PIT-CONDITIONAL" }, "state": "complete" },
+                      { "if": { "path": "spec.spec.id", "op": "exists" }, "state": "blocked" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "The specification names {{spec.spec.id}} and binds this build to that candidate. Identity is not validation.",
+                    "building": "A candidate is named but the build is not bound to it.",
+                    "missing": "The specification names {{spec.spec.id}}, not USD-L1-LONDON-PIT-CONDITIONAL, so '25-factor research' is a label rather than a model identity."
+                  },
+                  {
+                    "id": "spec-version",
+                    "label": "Candidate specification version",
+                    "short": "Version",
+                    "source": "spec",
+                    "path": "spec.specification_version",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "spec.spec.specification_version", "op": "eq", "value": "0.1.0" }, "state": "complete" },
+                      { "if": { "path": "spec.spec.specification_version", "op": "exists" }, "state": "blocked" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "The candidate is specification version {{spec.spec.specification_version}}. A version is an identity, not a validated rule.",
+                    "building": "A specification version is published but does not match the candidate version.",
+                    "missing": "The specification does not publish version 0.1.0, so this build is not bound to a candidate version."
+                  },
+                  {
+                    "id": "model-identity",
+                    "label": "Selected model identity",
+                    "short": "Model ID",
+                    "source": "spec",
+                    "path": "spec.model",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "spec.spec.model", "op": "eqPath", "value": "evidence.identities.selected[key=challenger_v1].id" }, "state": "complete" },
+                      { "if": { "path": "spec.spec.model", "op": "exists" }, "state": "blocked" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "The selected build's model is {{spec.spec.model}}, matching the registered execution identity {{evidence.identities.selected[key=challenger_v1].id}} for the candidate {{spec.spec.id}}.",
+                    "building": "The selected model identity is published but does not match the registered execution identity.",
+                    "missing": "The selected build is not shown to be the executable model that produced the evidence: {{spec.spec.model}} and the registered identity do not agree, or one is absent."
+                  },
+                  {
+                    "id": "adjudication",
+                    "label": "Candidate adjudication",
+                    "short": "Adjudication",
+                    "source": "spec",
+                    "path": "spec.rule_defined",
+                    "stamp": "generated_at",
+                    "rules": [
+                      { "if": { "path": "spec.spec.rule_defined", "op": "eq", "value": true }, "state": "complete" },
+                      { "if": { "path": "spec.spec.rule_defined", "op": "exists" }, "state": "blocked" },
+                      { "state": "unknown" }
+                    ],
+                    "available": "The adjudication records {{spec.spec.config_status}} with rule_defined {{spec.spec.rule_defined|boolean}}, so a sign, weight and threshold are validated for {{spec.spec.id}}.",
+                    "building": "The adjudication is present but does not validate a complete rule.",
+                    "missing": "The adjudication records {{spec.spec.config_status}} with rule_defined {{spec.spec.rule_defined|boolean}}: no sign, weight or threshold is validated, so this candidate cannot issue a forecast and the strategy is not available."
                   }
                 ]
               },
@@ -1042,7 +1112,13 @@
                     "id": "gatherer",
                     "label": "Historical data gatherer",
                     "short": "Gatherer",
-                    "gatherer": true
+                    "gatherer": "deployment"
+                  },
+                  {
+                    "id": "gatherer-data",
+                    "label": "Gatherer dataset",
+                    "short": "Dataset",
+                    "gatherer": "dataset"
                   }
                 ]
               },
@@ -1098,7 +1174,13 @@
                     "id": "gatherer",
                     "label": "Historical data gatherer",
                     "short": "Gatherer",
-                    "gatherer": true
+                    "gatherer": "deployment"
+                  },
+                  {
+                    "id": "gatherer-data",
+                    "label": "Gatherer dataset",
+                    "short": "Dataset",
+                    "gatherer": "dataset"
                   }
                 ]
               },

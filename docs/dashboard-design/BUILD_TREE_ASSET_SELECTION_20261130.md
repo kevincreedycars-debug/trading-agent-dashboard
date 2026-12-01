@@ -13,10 +13,10 @@ exist in this tree yet. No model, rule, score, workflow, dataset or n8n object w
 | File | Change |
 | --- | --- |
 | `backtest-engine-v2.html` | The selector row inside the existing head card (`#crAsset`, `#crBacktest`, `#crRefresh`, `#crSelectNote`) and the summary strip above the drawing (`#crBuildSummary`). Cache-busting query moved to `20261130-build-tree-1`. |
-| `backtester/assets/backtest-engine-v2.manifest.json` | A `build` block: the three states and their meanings, the six-to-three map, the asset catalogue, the registered backtest, 33 dependencies across the ten elements, the three summary rows, and the gatherer interface address. Two sources added (`levels`, `comparison`). |
+| `backtester/assets/backtest-engine-v2.manifest.json` | A `build` block: the three states and their meanings, the six-to-three map, the asset catalogue, the registered backtest, 39 dependencies across the ten elements, the three summary rows, and the gatherer interface address. Two sources added (`levels`, `comparison`). |
 | `backtester/assets/backtest-engine-v2.js` | Build-tree derivation, the two dropdowns, the summary strip, per-element dependency rows, the hover/focus card, the dependency section in the inspector, the unregistered-asset state, and a refresh that re-reads every artefact. |
 | `backtester/assets/backtest-engine-v2.css` | The selector row, summary strip, status markers, dependency rows and hover card. Additions only; the bands, wires, cards, inspector frame and shared navigation are untouched. |
-| `backtester/tests/backtest_engine_v2.build_tree.test.js` | 12 tests over the derivation, run against the committed artefacts. |
+| `backtester/tests/backtest_engine_v2.build_tree.test.js` | 13 tests over the derivation, run against the committed artefacts. |
 | `backtester/tests/backtest_engine_v2.build_tree.browser.test.js` | 5 tests in Chromium: 1440px and 390px, an unreadable artefact, a published gatherer status, and the shared bar and rail. |
 | `backtester/tests/fixtures/gatherer-status-example.json` | The example payload for the gatherer interface. A test fixture only; never served, never offered as a backtest. |
 | `docs/dashboard-design/BUILD_TREE_GATHERER_STATUS_INTERFACE.md` | The contract that lane publishes to. |
@@ -43,9 +43,9 @@ to **In progress**; `blocked`, `unknown` and anything unrecognised to **Element 
 
 | Element | Dependencies, and the field each is read from |
 | --- | --- |
-| Layer 1 strategy | `decision-rules-v1.json` `version`, `families.length`; `spec-check-v1.json` `verdict`; `n8n-execution-evidence-v1.json` `workflows.children[2].id` |
-| Required inputs | `input-retrieval-v1.json` `models`, `capture_corpus.entries`; the gatherer |
-| Historical data | `evidence.source_dataset.sessions`, `source_dataset.cutoff_contract.cutoff_local`, `historical_validity.receipted_complete`; the gatherer |
+| Layer 1 strategy | `decision-rules-v1.json` `version`, `families.length`; `spec-check-v1.json` `verdict`, `spec.id`, `spec.specification_version`, `spec.model`, `spec.rule_defined`; `n8n-execution-evidence-v1.json` `workflows.children[2].id` |
+| Required inputs | `input-retrieval-v1.json` `models`, `capture_corpus.entries`; the gatherer deployment, the gatherer dataset |
+| Historical data | `evidence.source_dataset.sessions`, `source_dataset.cutoff_contract.cutoff_local`, `historical_validity.receipted_complete`; the gatherer deployment, the gatherer dataset |
 | Validate inputs | `evidence.sweep.summary.records`; `input-retrieval-v1.json` `statement`; `evidence.claims.historical_availability.status` |
 | Blocked | `evidence.sweep.summary.by_validation_mode.structural.failed_verification`; `readiness.published.counts.blocked` |
 | Generate call | `n8n/fresh-call-v1.json` `deployed_identity.parent_workflow_id`, `live_call.child_executions[model=challenger].execution_id`, `verdict.status` |
@@ -90,15 +90,18 @@ claim that the build runs end to end.
 ## 6. The gatherer, as a dependency of the tree
 
 The historical data gatherer is a **dependency of `Required inputs` and `Historical data`**, not a second tree,
-score or backtest. It is read from one address,
-`data/usd-layer1-inputs/gatherer-status-v1.json`, which does not exist yet. Until it does, both dependencies
-read **In progress** with the sentence that says no status has been published and nothing on the page verifies a
-deployment - reported development is not verified deployment.
+score or backtest. It is read from one address, `data/usd-layer1-inputs/gatherer-status-v1.json`, which does not
+exist yet. The page draws it as **two dependencies on each element** - **deployment availability** and **dataset
+completeness** - because one status can establish one without the other. Until the file exists, both read
+**Element missing** with the sentence that says no status has been published and that reported development is
+not verified deployment. Absence is not progress, an unreadable file is not progress, and neither dependency can
+make the other green.
 
-The contract the lane publishes to is `BUILD_TREE_GATHERER_STATUS_INTERFACE.md`: one file, and a green
-dependency only when `deployment.verified` is `true` with a non-empty `deployment.evidence` list and `state` is
-`available`. An absent file (HTTP 4xx) is the documented default; a file that will not parse, or one written to
-a different `schema_version`, is refused and stays in progress.
+The contract the lane publishes to is `BUILD_TREE_GATHERER_STATUS_INTERFACE.md`: one file. The deployment is
+green only when `deployment.verified` is `true` with a non-empty `deployment.evidence` list. The dataset is green
+only when `state` is `"available"` and `coverage.ready_series` reaches `coverage.required_series`. A file that
+will not parse, one written to a different `schema_version`, or an unrecognised `state` is refused and both
+dependencies stay missing. An explicit `state: "building"` is the only input that reads **In progress**.
 
 ## 7. Timestamps and refresh
 
@@ -125,12 +128,12 @@ is the same sentence the hover card shows.
 
 | Command | Result |
 | --- | --- |
-| `node --test backtester/tests/backtest_engine_v2.build_tree.test.js` | 12/12 |
+| `node --test backtester/tests/backtest_engine_v2.build_tree.test.js` | 13/13 |
 | `node --test backtester/tests/backtest_engine_v2.build_tree.browser.test.js` | 5/5 (1440px, 390px, unreadable artefact, a published gatherer status, shared bar and rail) |
 | `node --test backtester/tests/backtest_engine_v2.browser.test.js` | 6/6 - the previous guard, unchanged |
 | `node --test backtester/tests/backtest_engine_v2.presentation.test.js tests/usd_l1_market_readiness.test.js` | 13/13 |
 | `node backtester/scripts/build_shared_nav.js --check` | 15 pages, 21 rail entries, 0 changes |
-| `node scripts/test-local.js` (full suite) | 1378 tests: 1366 pass, 7 fail, 5 skipped |
+| `node scripts/test-local.js` (full suite) | not re-run for this revision. Previous run: 1378 tests, 1366 pass, 7 fail, 5 skipped; the failures are the unrelated browser/legacy tests below. |
 
 The full suite's failures are not this change: `tests/backtesting_h1.browser.test.js` (1),
 `tests/dashboard_globe_landmasses.browser.test.js` (2), `tests/h1_candidate_dxy_cash.test.js` (1),
@@ -150,7 +153,8 @@ updating the read time; no horizontal overflow; no page errors.
 - No model rule, scoring rule, dataset, manifest of evidence, workflow or n8n object was changed.
 - No backtest was run and no number was recomputed. Every figure on the page is read from an artefact that
   already existed, except the two sources newly declared (`levels`, `comparison`), which also already existed.
-- No gatherer was built: the page defines the interface and shows the connection as absent.
+- No gatherer was built: the page defines the interface and shows both dependencies, deployment and dataset, as
+  missing.
 - Nothing is written to Supabase or n8n by this page, at build time or at run time.
 
 ## 11. Pull request and publication
