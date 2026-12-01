@@ -173,7 +173,8 @@ test("a published gatherer status is read, and deployment and dataset are judged
   const clone = value => JSON.parse(JSON.stringify(value));
   const example = JSON.stringify(doc);
   const incomplete = clone(cases.complete);
-  incomplete.coverage = { required_series: 17, ready_series: 3, series: [] };
+  incomplete.coverage.series = incomplete.coverage.series.filter(entry => entry.series !== "DGS2");
+  incomplete.coverage.ready_series = 7;
   const verified = JSON.stringify(incomplete);
   const complete = JSON.stringify(cases.complete);
   try {
@@ -202,15 +203,15 @@ test("a published gatherer status is read, and deployment and dataset are judged
     await page.route("**/gatherer-status-v2.json", route => route.fulfill({ status: 200, contentType: "application/json", body: verified }));
     await page.goto(url);
     await ready(page);
-    // Verified deployment, but coverage still reports 0 of 17 series: the deployment turns green and the
-    // dataset does not. A green deployment never stands in for a complete dataset.
+    // Verified deployment, but one model-required source identity (DGS2) is absent: the deployment turns
+    // green and the dataset does not. A green deployment never stands in for a complete dataset.
     assert.equal(await row("gatherer").getAttribute("data-status"), "available");
     assert.equal(await row("gatherer-data").getAttribute("data-status"), "missing");
     // The element above them is still missing for its own reason: a green dependency does not lift the card.
     assert.equal(await page.textContent('[data-node="history"] .cr-status-word'), "Element missing");
     await page.locator('[data-node="history"]').click();
     assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer-data"]'),
-      /fewer ready series than required/);
+      /missing required source series fred:DGS2/);
 
     await page.unroute("**/gatherer-status-v2.json");
     await page.route("**/gatherer-status-v2.json", route => route.fulfill({ status: 200, contentType: "application/json", body: complete }));

@@ -421,11 +421,19 @@
 
   function datasetPeriodProblem(doc, spec) {
     const period = isRecord(doc.period) ? doc.period : {};
-    const pendingMode = isRecord(spec.period) ? nonEmptyString(spec.period.pending_mode) : null;
+    const contract = isRecord(spec.period) ? spec.period : {};
+    const pendingMode = nonEmptyString(contract.pending_mode);
+    const expectedMode = nonEmptyString(contract.expected_mode);
+    const expectedStart = nonEmptyString(contract.start);
+    const expectedEnd = nonEmptyString(contract.end);
+    const expectedSessions = contract.sessions;
     const mode = nonEmptyString(period.mode);
     const problems = [];
     if (!mode) problems.push("period.mode is not published");
     else if (pendingMode && mode === pendingMode) problems.push(`period.mode is still ${pendingMode}`);
+    else if (expectedMode && mode !== expectedMode) {
+      problems.push(`period.mode is ${mode}, expected ${expectedMode}`);
+    }
     if (period.requested_period_confirmed !== true) {
       problems.push("period.requested_period_confirmed is not true");
     }
@@ -434,11 +442,146 @@
     if (isIsoDate(period.start) && isIsoDate(period.end) && period.start > period.end) {
       problems.push("period.start is after period.end");
     }
+    if (expectedStart && period.start !== expectedStart) {
+      problems.push(`period.start is ${JSON.stringify(period.start)}, expected ${expectedStart}`);
+    }
+    if (expectedEnd && period.end !== expectedEnd) {
+      problems.push(`period.end is ${JSON.stringify(period.end)}, expected ${expectedEnd}`);
+    }
     if (!Number.isInteger(period.sessions) || period.sessions <= 0) {
       problems.push("period.sessions is not a positive integer");
+    } else if (Number.isInteger(expectedSessions) && period.sessions !== expectedSessions) {
+      problems.push(`period.sessions is ${period.sessions}, expected ${expectedSessions}`);
     }
     if (!isIsoDate(period.confirmed_at)) problems.push("period.confirmed_at is not an ISO date");
     return problems.length ? problems.join("; ") : null;
+  }
+
+  // Completeness is identity and coverage, not a count. The executable model names the exact source
+  // identities it consumes; every one of them must be READY over the confirmed period plus its declared
+  // warm-up. Extra series are ignored and can never make an unrelated or missing required series green.
+  function coverageAssessment(doc, spec) {
+    const contract = isRecord(spec.coverage_contract) ? spec.coverage_contract : {};
+    const plan = Array.isArray(contract.source_series) ? contract.source_series : [];
+    const planStart = nonEmptyString(contract.start);
+    const planEnd = nonEmptyString(contract.end);
+    const planSessions = contract.sessions;
+    const planProblems = [];
+    if (!plan.length) planProblems.push("the view manifest declares no required source series");
+    if (!isIsoDate(planStart)) planProblems.push("the view manifest declares no coverage start date");
+    if (!isIsoDate(planEnd)) planProblems.push("the view manifest declares no coverage end date");
+    if (!Number.isInteger(planSessions) || planSessions <= 0) {
+      planProblems.push("the view manifest declares no coverage session count");
+    }
+    if (isIsoDate(planStart) && isIsoDate(planEnd) && planStart > planEnd) {
+      planProblems.push("the view manifest coverage start is after its end");
+    }
+    const requirements = [];
+    const seenRequirements = new Set();
+    for (const entry of plan) {
+      const provider = isRecord(entry) ? identityString(entry.provider) : null;
+      const series = isRecord(entry) ? identityString(entry.series) : null;
+      const label = provider && series ? `${provider}:${series}` : null;
+      if (!label) {
+        planProblems.push("the view manifest has a required source series without a provider and series");
+        continue;
+      }
+      if (seenRequirements.has(label)) {
+        planProblems.push(`the view manifest repeats required source series ${label}`);
+        continue;
+      }
+      seenRequirements.add(label);
+      requirements.push({ provider, series, label });
+    }
+
+    const coverage = isRecord(doc.coverage) ? doc.coverage : {};
+    const series = Array.isArray(coverage.series) ? coverage.series : null;
+    const required = coverage.required_series;
+    const ready = coverage.ready_series;
+    const evidenceProblems = [];
+    if (required !== requirements.length) {
+      evidenceProblems.push(`coverage.required_series is ${JSON.stringify(required)}, expected ${requirements.length} model-required source series`);
+    }
+    if (!Number.isInteger(ready) || ready < 0) {
+      evidenceProblems.push("coverage.ready_series is not a non-negative integer");
+    }
+    if (!series) evidenceProblems.push("coverage.series is not an array");
+    const byIdentity = new Map();
+    if (series) {
+      for (const entry of series) {
+        if (!isRecord(entry)) {
+          evidenceProblems.push("coverage.series contains a non-object entry");
+          continue;
+        }
+        const provider = identityString(entry.provider);
+        const name = identityString(entry.series);
+        const status = identityString(entry.status);
+        const label = provider && name ? `${provider}:${name}` : null;
+        if (!label) {
+          evidenceProblems.push("coverage.series has an entry without a provider and series");
+          continue;
+        }
+        if (!status || !["READY", "PARTIAL", "MISSING"].includes(status)) {
+          evidenceProblems.push(`coverage.series ${label} has status ${JSON.stringify(entry.status)}, expected READY, PARTIAL or MISSING`);
+          continue;
+        }
+        if (byIdentity.has(label)) {
+          evidenceProblems.push(`coverage.series repeats ${label}`);
+          continue;
+        }
+        byIdentity.set(label, entry);
+      }
+    }
+
+    const missing = [];
+    const notReady = [];
+    const short = [];
+    let readyRequired = 0;
+    for (const requirement of requirements) {
+      const entry = byIdentity.get(requirement.label);
+      if (!entry) {
+        missing.push(requirement.label);
+        continue;
+      }
+      const status = identityString(entry.status);
+      if (status !== "READY") {
+        notReady.push(`${requirement.label} ${status}`);
+        continue;
+      }
+      readyRequired += 1;
+      const starts = isIsoDate(entry.start) ? entry.start : null;
+      const ends = isIsoDate(entry.end) ? entry.end : null;
+      if (!starts) short.push(`${requirement.label} has no valid coverage start`);
+      else if (planStart && starts > planStart) short.push(`${requirement.label} starts ${starts}, after ${planStart}`);
+      if (!ends) short.push(`${requirement.label} has no valid coverage end`);
+      else if (planEnd && ends < planEnd) short.push(`${requirement.label} ends ${ends}, before ${planEnd}`);
+      if (!Number.isInteger(entry.sessions)) short.push(`${requirement.label} has no integer session count`);
+      else if (Number.isInteger(planSessions) && entry.sessions !== planSessions) {
+        short.push(`${requirement.label} covers ${entry.sessions} sessions, expected ${planSessions}`);
+      }
+    }
+    if (Number.isInteger(ready) && ready !== readyRequired) {
+      evidenceProblems.push(`coverage.ready_series is ${ready}, but ${readyRequired} model-required source series are READY`);
+    }
+    const known = !planProblems.length && !evidenceProblems.length;
+    const gaps = missing.concat(notReady, short);
+    let text = null;
+    if (requirements.length) {
+      text = `${COUNT.format(readyRequired)} of ${COUNT.format(requirements.length)} model-required source series ready`;
+      if (gaps.length) text += ` (not ready: ${gaps.slice(0, 3).join("; ")}${gaps.length > 3 ? `; and ${gaps.length - 3} more` : ""})`;
+    }
+    return {
+      known,
+      complete: known && readyRequired === requirements.length && !gaps.length,
+      required: requirements.length,
+      ready: readyRequired,
+      missing,
+      notReady,
+      short,
+      text,
+      planProblem: planProblems.join("; ") || null,
+      evidenceProblem: evidenceProblems.join("; ") || null
+    };
   }
 
   function sessionEvidence(doc) {
@@ -516,13 +659,8 @@
     const state = nonEmptyString(doc.state);
     const identityProblem = gathererIdentityProblem(doc, spec);
     const sessionProblem = sessionStatusProblem(doc, spec);
-    const coverage = isRecord(doc.coverage) ? doc.coverage : {};
-    const required = coverage.required_series;
-    const ready = coverage.ready_series;
-    const coverageKnown = Number.isInteger(required) && required > 0 &&
-      Number.isInteger(ready) && ready >= 0;
-    const coverageComplete = coverageKnown && ready >= required;
-    const coverageText = coverageKnown ? `${COUNT.format(ready)} of ${COUNT.format(required)} series` : null;
+    const coverage = coverageAssessment(doc, spec);
+    const coverageText = coverage.text;
     const dataParts = [];
     if (coverageText) dataParts.push(coverageText);
     const periodText = periodEvidence(doc, spec);
@@ -580,11 +718,13 @@
           evidence
         });
       }
-      if (!coverageKnown) {
+      if (!coverage.known) {
         return Object.assign({}, base, {
           status: "missing",
           state: "invalid",
-          sentence: spec.dataset_missing,
+          sentence: gathererPhrase("dataset_coverage_invalid", {
+            details: [coverage.planProblem, coverage.evidenceProblem].filter(Boolean).join("; ")
+          }),
           evidence
         });
       }
@@ -592,7 +732,7 @@
         return Object.assign({}, base, {
           status: "in_progress",
           state: "building",
-          sentence: [spec.dataset_building, sessionSentence(doc)].filter(Boolean).join(" "),
+          sentence: [spec.dataset_building, coverageText, sessionSentence(doc)].filter(Boolean).join(" "),
           evidence
         });
       }
@@ -617,11 +757,16 @@
           evidence
         });
       }
-      if (!coverageComplete) {
+      if (!coverage.complete) {
         return Object.assign({}, base, {
           status: "missing",
           state: "invalid",
-          sentence: spec.dataset_invalid,
+          sentence: gathererPhrase("dataset_invalid", {
+            details: [coverage.missing.length ? `missing required source series ${coverage.missing.join(", ")}` : null]
+              .concat(coverage.notReady, coverage.short)
+              .filter(Boolean)
+              .join("; ")
+          }),
           evidence
         });
       }

@@ -873,13 +873,22 @@
         },
         "gatherer_assignment": {
           "id": "usd-l1-london-pit-conditional",
-          "version": "v0.1.1"
+          "version": "v0.1.2"
         },
         "executable_model": {
           "id": "usd-layer1-challenger-v1",
           "version": "usd-layer1-challenger-v1",
           "frozen_on": "2026-11-10"
         }
+      },
+      "provenance": {
+        "research_specification_source": "USD_Asset_Level_Final_Adjudication_Stage3_2026-11-04.md",
+        "research_specification_digest_recorded_by": [
+          "data/usd-layer1-backtester/run-v1.json#factor_review.registration.output.content_sha256",
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/confirmed.spec.json#source_document.sha256"
+        ],
+        "assignment_package": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2",
+        "executable_model_input_contract": "data/usd-layer1-backtester/input-retrieval-v1.json#models.challenger_v1.keys"
       },
       "session_status": {
         "schema_version": "data-gatherer-session-status-v1",
@@ -891,7 +900,29 @@
         }
       },
       "period": {
-        "pending_mode": "REQUESTED_RANGE_PENDING_CONFIRMATION"
+        "pending_mode": "REQUESTED_RANGE_PENDING_CONFIRMATION",
+        "expected_mode": "FIXED_RANGE",
+        "start": "2024-12-01",
+        "end": "2026-11-30",
+        "sessions": 521,
+        "first_eligible_session": "2024-12-02",
+        "confirmed_at": "2026-12-01"
+      },
+      "coverage_contract": {
+        "start": "2024-10-28",
+        "end": "2026-11-30",
+        "sessions": 521,
+        "session_basis": "confirmed_period",
+        "source_series": [
+          { "provider": "fred", "series": "VIXCLS", "input_keys": ["vix_level", "vix_d5_chg"], "lookback_business_days": 5, "retrieval_start": "2024-10-28" },
+          { "provider": "fred", "series": "DGS2", "input_keys": ["us_2y_d5_bps"], "lookback_business_days": 20, "retrieval_start": "2024-10-28" },
+          { "provider": "fred", "series": "DFII10", "input_keys": ["us_10y_real_d5_bps"], "lookback_business_days": 20, "retrieval_start": "2024-10-28" },
+          { "provider": "fred", "series": "DTWEXBGS", "input_keys": ["broad_dollar_d5_pct"], "lookback_business_days": 20, "retrieval_start": "2024-10-28" },
+          { "provider": "oanda", "series": "oanda_xau_usd_h1.csv", "input_keys": ["gold_d5_pct"], "lookback_business_days": 20, "retrieval_start": "2024-10-28" },
+          { "provider": "oanda", "series": "oanda_nas100_usd_h1.csv", "input_keys": ["nasdaq100_d5_pct"], "lookback_business_days": 20, "retrieval_start": "2024-10-28" },
+          { "provider": "fred", "series": "DEXUSEU", "input_keys": ["eurusd_d5_pct"], "lookback_business_days": 20, "retrieval_start": "2024-10-28" },
+          { "provider": "fred", "series": "DEXJPUS", "input_keys": ["usdjpy_d5_pct"], "lookback_business_days": 20, "retrieval_start": "2024-10-28" }
+        ]
       },
       "not_connected": "Status connection missing - no status has been published at data/usd-layer1-inputs/gatherer-status-v2.json. The page cannot tell whether the gatherer is building, deployed or absent, and reported development is not verified deployment.",
       "unreadable": "Status evidence invalid - a status file exists but this page could not read it, so neither deployment nor dataset availability is established.",
@@ -902,12 +933,13 @@
       "deployment_building": "The status explicitly reports the gatherer as building: deployment availability is not established, and reported development is not a verified deployment. Dataset completeness is a separate dependency.",
       "reported": "Status evidence invalid - the status does not verify a deployment with named evidence, so deployment availability is not established. Dataset completeness is a separate dependency.",
       "verified": "The status verifies a deployment and names the evidence for it. This establishes deployment availability only; dataset completeness is a separate dependency.",
-      "dataset_available": "The status reports every required series collected and no fewer ready series than required, so the dataset is complete for the declared, confirmed period. Deployment verification is a separate dependency.",
-      "dataset_building": "The status explicitly reports the dataset as building: not every required series is collected yet. Deployment availability, if verified, is separate from dataset completeness.",
-      "dataset_missing": "Status evidence invalid - the dataset dependency publishes no usable coverage count, so dataset completeness is not established.",
-      "dataset_invalid": "Status evidence invalid - the status says the series are available while its coverage reports fewer ready series than required, so the dataset is not complete.",
+      "dataset_available": "The status reports every model-required source series as READY, each covering the confirmed period plus its declared warm-up, and the session record is valid. Deployment verification is a separate dependency.",
+      "dataset_building": "The status explicitly reports the dataset as building: not every model-required source series is READY yet. Deployment availability, if verified, is separate from dataset completeness.",
+      "dataset_missing": "Status evidence invalid - the dataset dependency publishes no usable coverage evidence, so dataset completeness is not established.",
+      "dataset_coverage_invalid": "Status evidence invalid - the coverage record cannot be reconciled with the source identities the executable model consumes: {details}. A count alone does not establish a complete dataset.",
+      "dataset_invalid": "Status evidence invalid - the status claims the dataset is available, but its coverage is not complete: {details}. Extra or unrelated series cannot compensate for a missing model-required series, a short period or a warm-up gap.",
       "dataset_identity_invalid": "Status evidence invalid - the dataset is claimed available but does not publish its own id, version and manifest hash: {details}, so this page cannot bind the data to a frozen dataset.",
-      "dataset_period_invalid": "Status evidence invalid - the dataset is claimed available but its period is not confirmed: {details}. The gatherer assignment v0.1.1 leaves the requested range pending, and this page does not infer bounds from existing coverage.",
+      "dataset_period_invalid": "Status evidence invalid - the dataset is claimed available but its period is not confirmed: {details}. The gatherer assignment v0.1.2 records the requested range but does not publish achieved coverage, and this page does not infer bounds from existing coverage.",
       "session_invalid": "Status evidence invalid - the session status is not recorded in the four independent fields this page reads: {details}. Missing inputs are not read as a no-call, and a no-call is not read as an unscorable label.",
       "dataset_blocked": "Status evidence invalid - the gatherer reports itself blocked, so its dataset cannot be counted as available.",
       "blocked": "Status evidence invalid - the gatherer reports itself blocked, so the inputs it collects cannot be counted as available."
