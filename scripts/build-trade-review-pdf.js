@@ -1012,8 +1012,14 @@ async function deliver({ options, cases, pdfPath, day, snapshot, log }) {
     } else {
       log(`sent to ${result.recipients.join(", ")} as ${result.message_id || "(no message id stated)"} after ${result.attempts} attempt${result.attempts === 1 ? "" : "s"}${result.delivered_at_utc ? `, delivered ${result.delivered_at_utc}` : ""}${result.attachment_verified ? ", attachment sha256 confirmed by the workflow" : ""}`);
     }
-    const audit = appendDeliveryRecord(pdfPath, { day, sendKey, result });
-    log(`delivery recorded in ${relative(audit)}: day, slot, bytes, sha256, message id - no PDF bytes and no token`);
+    // The audit line is a record of a delivery that has already happened, so a failure to write it must not turn that
+    // delivery into a failed run: the host's marker would stay unwritten and the next tick would post the same slot again.
+    try {
+      const audit = appendDeliveryRecord(pdfPath, { day, sendKey, result });
+      log(`delivery recorded in ${relative(audit)}: day, slot, bytes, sha256, message id - no PDF bytes and no token`);
+    } catch (error) {
+      log(`the delivery stands and the log holds it, but the audit line could not be written: ${error.message}`);
+    }
     return { ...result, configured: true, report: n8nReport };
   }
   const config = mail.readConfig(process.env);
