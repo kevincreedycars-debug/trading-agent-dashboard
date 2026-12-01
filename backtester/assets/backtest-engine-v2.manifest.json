@@ -860,22 +860,55 @@
       "no_backtest": "{asset}: no research backtest is registered, so no tree is drawn and no evidence is inherited from another asset."
     },
     "gatherer": {
-      "url": "data/usd-layer1-inputs/gatherer-status-v1.json",
+      "url": "data/usd-layer1-inputs/gatherer-status-v2.json",
       "label": "Historical data gatherer",
       "short": "Gatherer",
       "contract": "docs/dashboard-design/BUILD_TREE_GATHERER_STATUS_INTERFACE.md",
-      "schema_version": "usd-l1-input-gatherer-status-v1",
-      "not_connected": "Status connection missing - no status has been published at data/usd-layer1-inputs/gatherer-status-v1.json. The page cannot tell whether the gatherer is building, deployed or absent, and reported development is not verified deployment.",
+      "schema_version": "usd-l1-input-gatherer-status-v2",
+      "identity": {
+        "research_specification": {
+          "id": "USD-L1-LONDON-PIT-CONDITIONAL",
+          "version": "0.1.0",
+          "source_sha256": "7f71c76ff2f61db03be0b2ef2c4a13f4c4b1a03b496cc4a3fea73a266731ff76"
+        },
+        "gatherer_assignment": {
+          "id": "usd-l1-london-pit-conditional",
+          "version": "v0.1.1"
+        },
+        "executable_model": {
+          "id": "usd-layer1-challenger-v1",
+          "version": "usd-layer1-challenger-v1",
+          "frozen_on": "2026-11-10"
+        }
+      },
+      "session_status": {
+        "schema_version": "data-gatherer-session-status-v1",
+        "fields": {
+          "input_completeness": ["COMPLETE", "INCOMPLETE"],
+          "input_verification": ["VERIFIED", "PARTIALLY_VERIFIED", "UNVERIFIED"],
+          "decision_status": ["DIRECTIONAL_CALL", "NO_CALL"],
+          "label_availability": ["SCORABLE", "UNSCORABLE", "PENDING"]
+        }
+      },
+      "period": {
+        "pending_mode": "REQUESTED_RANGE_PENDING_CONFIRMATION"
+      },
+      "not_connected": "Status connection missing - no status has been published at data/usd-layer1-inputs/gatherer-status-v2.json. The page cannot tell whether the gatherer is building, deployed or absent, and reported development is not verified deployment.",
       "unreadable": "Status evidence invalid - a status file exists but this page could not read it, so neither deployment nor dataset availability is established.",
-      "unsupported": "Status evidence invalid - a status file exists but it is not written to schema_version usd-l1-input-gatherer-status-v1, so this page refuses to interpret it.",
+      "unsupported": "Status evidence invalid - a status file exists but it is not written to schema_version usd-l1-input-gatherer-status-v2, so this page refuses to interpret it.",
       "unrecognised": "Status evidence invalid - the status carries no state this page recognises, so neither deployment nor dataset availability is established.",
+      "identity_invalid": "Status evidence invalid - the status does not publish the identity fields this page must compare: {details}. Compatibility with the research specification, the gatherer assignment and the executable model is not established by a matching name.",
+      "mismatched_identity": "Status evidence invalid - the status identifies a different build: {details}. The page does not assume that matching names mean a compatible specification, assignment, model or dataset.",
       "deployment_building": "The status explicitly reports the gatherer as building: deployment availability is not established, and reported development is not a verified deployment. Dataset completeness is a separate dependency.",
       "reported": "Status evidence invalid - the status does not verify a deployment with named evidence, so deployment availability is not established. Dataset completeness is a separate dependency.",
       "verified": "The status verifies a deployment and names the evidence for it. This establishes deployment availability only; dataset completeness is a separate dependency.",
-      "dataset_available": "The status reports every required series collected and its coverage count agrees, so the dataset is complete for the declared window. Deployment verification is a separate dependency.",
+      "dataset_available": "The status reports every required series collected and no fewer ready series than required, so the dataset is complete for the declared, confirmed period. Deployment verification is a separate dependency.",
       "dataset_building": "The status explicitly reports the dataset as building: not every required series is collected yet. Deployment availability, if verified, is separate from dataset completeness.",
-      "dataset_missing": "Status evidence invalid - the status says the series are available but publishes no usable coverage count, so dataset completeness is not established.",
+      "dataset_missing": "Status evidence invalid - the dataset dependency publishes no usable coverage count, so dataset completeness is not established.",
       "dataset_invalid": "Status evidence invalid - the status says the series are available while its coverage reports fewer ready series than required, so the dataset is not complete.",
+      "dataset_identity_invalid": "Status evidence invalid - the dataset is claimed available but does not publish its own id, version and manifest hash: {details}, so this page cannot bind the data to a frozen dataset.",
+      "dataset_period_invalid": "Status evidence invalid - the dataset is claimed available but its period is not confirmed: {details}. The gatherer assignment v0.1.1 leaves the requested range pending, and this page does not infer bounds from existing coverage.",
+      "session_invalid": "Status evidence invalid - the session status is not recorded in the four independent fields this page reads: {details}. Missing inputs are not read as a no-call, and a no-call is not read as an unscorable label.",
       "dataset_blocked": "Status evidence invalid - the gatherer reports itself blocked, so its dataset cannot be counted as available.",
       "blocked": "Status evidence invalid - the gatherer reports itself blocked, so the inputs it collects cannot be counted as available."
     },

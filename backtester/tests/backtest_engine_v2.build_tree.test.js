@@ -10,6 +10,8 @@ const root=path.resolve(__dirname,'../..');
 const script=fs.readFileSync(path.join(root,'backtester/assets/backtest-engine-v2.js'),'utf8');
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'backtester/assets/backtest-engine-v2.manifest.json'),'utf8'));
 const example=JSON.parse(fs.readFileSync(path.join(root,'backtester/tests/fixtures/gatherer-status-example.json'),'utf8'));
+const cases=JSON.parse(fs.readFileSync(path.join(root,'backtester/tests/fixtures/gatherer-status-v2-cases.json'),'utf8')).cases;
+const clone=value=>JSON.parse(JSON.stringify(value));
 const PROBE='{VIEW,CONNECTIONS,FLOW,viewState,stepState,readiness,elementReport,summaryRows,elementSentence,assets,currentAsset,currentBacktest,elementSpec,buildMap,buildLabel,buildStates,gathererReport,worstDependency,phrase}';
 
 // The reader is evaluated without a DOM and without booting, so the derivation can be tested against the
@@ -118,6 +120,7 @@ test('the gatherer is reported until a verified deployment with evidence is publ
   );
   const deployment=()=>deps().gatherer;
   const dataset=()=>deps()['gatherer-data'];
+  const set=doc=>{p.FLOW.gathererError=null;p.FLOW.gatherer=clone(doc);};
 
   // Not connected: the documented default. Absence is missing, never in progress, and it cannot make
   // either dependency - or the element above them - green.
@@ -138,9 +141,58 @@ test('the gatherer is reported until a verified deployment with evidence is publ
   // A status written to another contract is refused rather than interpreted.
   p.FLOW.gathererError='unsupported';
   assert.match(deployment().sentence,/Status evidence invalid/);
-  assert.match(deployment().sentence,/schema_version usd-l1-input-gatherer-status-v1/);
+  assert.match(deployment().sentence,/schema_version usd-l1-input-gatherer-status-v2/);
   assert.equal(deployment().status,'missing');
   assert.equal(dataset().status,'missing');
+
+  // Identity is compared field by field. A matching assignment or dataset name cannot compensate for a
+  // different research-specification version or a different executable model.
+  set(cases.complete);
+  assert.equal(deployment().status,'available');
+  assert.equal(dataset().status,'available');
+  set(cases.mismatched_identity);
+  for(const dep of [deployment(),dataset()]){
+    assert.equal(dep.status,'missing',dep.id);
+    assert.equal(dep.state,'mismatched_identity',dep.id);
+    assert.match(dep.sentence,/Research specification version: expected 0\.1\.0, received 0\.0\.9/,dep.id);
+    assert.match(dep.sentence,/Executable model id: expected usd-layer1-challenger-v1, received usd-layer1-challenger/,dep.id);
+    assert.match(dep.sentence,/matching names mean a compatible specification/,dep.id);
+  }
+  // Missing identity fields are refused as incomplete evidence, not treated as a match.
+  const noAssignmentVersion=clone(cases.complete);
+  delete noAssignmentVersion.identity.gatherer_assignment.version;
+  set(noAssignmentVersion);
+  for(const dep of [deployment(),dataset()]){
+    assert.equal(dep.status,'missing',dep.id);
+    assert.equal(dep.state,'identity_invalid',dep.id);
+    assert.match(dep.sentence,/Gatherer assignment version: not published/,dep.id);
+    assert.match(dep.sentence,/not established by a matching name/,dep.id);
+  }
+  // The source digest is hex, so case is not an identity difference.
+  const upperDigest=clone(cases.complete);
+  upperDigest.identity.research_specification.source_sha256=
+    upperDigest.identity.research_specification.source_sha256.toUpperCase();
+  set(upperDigest);
+  assert.equal(deployment().status,'available');
+  assert.equal(dataset().status,'available');
+  // Non-hash identity strings are exact, so a padded version is a different version, not the same one.
+  const paddedVersion=clone(cases.complete);
+  paddedVersion.identity.gatherer_assignment.version+=' ';
+  set(paddedVersion);
+  for(const dep of [deployment(),dataset()]){
+    assert.equal(dep.status,'missing',dep.id);
+    assert.equal(dep.state,'mismatched_identity',dep.id);
+    assert.match(dep.sentence,/Gatherer assignment version: expected v0\.1\.1, received v0\.1\.1 /,dep.id);
+  }
+  // The freeze date is compared like every other identity field.
+  const wrongFreeze=clone(cases.complete);
+  wrongFreeze.identity.executable_model.frozen_on='2026-11-11';
+  set(wrongFreeze);
+  for(const dep of [deployment(),dataset()]){
+    assert.equal(dep.status,'missing',dep.id);
+    assert.equal(dep.state,'mismatched_identity',dep.id);
+    assert.match(dep.sentence,/Executable model frozen_on: expected 2026-11-10, received 2026-11-11/,dep.id);
+  }
 
   // The committed example is self-reported and still building. Deployment availability is not established;
   // the explicit `building` state is reported as in progress, never verified. Only the dataset may also be
@@ -155,62 +207,149 @@ test('the gatherer is reported until a verified deployment with evidence is publ
   assert.equal(dataset().state,'building');
   assert.match(dataset().sentence,/explicitly reports the dataset as building/);
 
-  // A claim of verification with no evidence behind it is invalid, never verified.
-  p.FLOW.gatherer={...example,state:'available',deployment:{verified:true,evidence:[]}};
+  // The session record is read field by field. A directional call never implies complete inputs,
+  // verification or a scorable label, and no field is inferred from another.
+  set(cases.deployed_incomplete);
+  assert.equal(deployment().status,'available');
+  assert.equal(deployment().state,'verified');
+  assert.match(deployment().sentence,/identity fields match: specification 0\.1\.0 \/ assignment v0\.1\.1 \/ model usd-layer1-challenger-v1/);
+  assert.equal(dataset().status,'in_progress');
+  assert.equal(dataset().state,'building');
+  assert.match(dataset().evidence.value,/3 of 17 series/);
+  assert.match(dataset().evidence.value,/requested period pending confirmation/);
+  assert.match(dataset().sentence,/not every required series is collected yet/);
+  assert.match(dataset().sentence,/No session is recorded yet/);
+
+  set(cases.partially_verified);
+  assert.equal(deployment().status,'available');
+  assert.equal(dataset().status,'available');
+  assert.equal(dataset().state,'available');
+  assert.match(dataset().evidence.value,/17 of 17 series/);
+  assert.match(dataset().evidence.value,
+    /2026-10-12: input INCOMPLETE \u00b7 verification PARTIALLY_VERIFIED \u00b7 decision DIRECTIONAL_CALL \u00b7 label SCORABLE/);
+  assert.match(dataset().sentence,/input completeness INCOMPLETE, input verification PARTIALLY_VERIFIED/);
+  assert.match(dataset().sentence,/decision status DIRECTIONAL_CALL, label availability SCORABLE/);
+  assert.match(dataset().sentence,/four independent fields; none is inferred from another/);
+  // The four fields are reported as published: the page does not substitute a no-call or an unscorable
+  // label because the inputs are incomplete or only partly verified.
+  assert.doesNotMatch(dataset().sentence,/NO_CALL|UNSCORABLE/);
+
+  // Both dependencies are green only on a payload that satisfies each of them on its own terms; the
+  // element above them is still missing for its own receipted mornings.
+  set(cases.complete);
+  assert.equal(deployment().status,'available');
+  assert.equal(dataset().status,'available');
+  assert.equal(dataset().state,'available');
+  assert.match(dataset().evidence.value,/usd-l1-london-pit-conditional-dataset 2026-12-01-r1/);
+  assert.match(dataset().evidence.value,/2024-01-02 to 2026-10-12, 725 sessions/);
+  assert.match(dataset().sentence,/every required series collected/);
+  assert.match(dataset().sentence,/input completeness COMPLETE, input verification VERIFIED/);
+  assert.equal(p.elementReport('history').status,'missing');
+
+  // Dataset completeness never stands in for deployment availability.
+  const datasetOnly=clone(cases.complete);
+  datasetOnly.deployment={verified:false,evidence:[]};
+  set(datasetOnly);
+  assert.equal(dataset().status,'available');
   assert.equal(deployment().status,'missing');
-  assert.match(deployment().sentence,/Status evidence invalid/);
-  // `available` with the example's 0 of 17 coverage is invalid evidence for the dataset.
+  assert.equal(deployment().state,'reported');
+  // Deployment verification never stands in for dataset completeness.
+  const deploymentOnly=clone(cases.complete);
+  deploymentOnly.coverage={required_series:17,ready_series:3,series:[]};
+  set(deploymentOnly);
+  assert.equal(deployment().status,'available');
   assert.equal(dataset().status,'missing');
   assert.equal(dataset().state,'invalid');
   assert.match(dataset().sentence,/fewer ready series than required/);
 
-  // Deployment and dataset are separate: a verified deployment is green while its unfinished dataset is
-  // still yellow, and the element stays missing for its own dependency.
-  p.FLOW.gatherer={...example,state:'building',deployment:{verified:true,evidence:['execution 9001']}};
+  // A dataset that says `available` while publishing no usable coverage count is unproven, not green.
+  const noCoverage=clone(cases.complete);
+  noCoverage.coverage={};
+  set(noCoverage);
   assert.equal(deployment().status,'available');
-  assert.equal(deployment().state,'verified');
-  assert.equal(dataset().status,'in_progress');
-  assert.equal(p.elementReport('history').status,'missing');
-
-  // The only path to a green dataset is `available` *and* coverage that shows every required series.
-  const complete={...example,state:'available',
-    deployment:{verified:true,evidence:['execution 9001']},
-    coverage:{...example.coverage,ready_series:example.coverage.required_series}};
-  p.FLOW.gatherer=complete;
-  assert.equal(deployment().status,'available');
-  assert.equal(dataset().status,'available');
-  assert.equal(dataset().state,'available');
-  assert.match(dataset().sentence,/every required series collected/);
-  assert.equal(p.elementReport('history').status,'missing');
-
-  // A complete coverage count with no verified deployment keeps the dataset green and the deployment red:
-  // dataset completeness never stands in for deployment availability.
-  p.FLOW.gatherer={...complete,deployment:{verified:false,evidence:[]}};
-  assert.equal(dataset().status,'available');
-  assert.equal(deployment().status,'missing');
-  assert.equal(p.elementReport('history').status,'missing');
-
-  // `available` with no coverage at all is unproven, not green.
-  p.FLOW.gatherer={...complete,coverage:{}};
   assert.equal(dataset().status,'missing');
   assert.equal(dataset().state,'invalid');
   assert.match(dataset().sentence,/no usable coverage count/);
+  // Coverage counts are integers, not numeric strings.
+  const stringCoverage=clone(cases.complete);
+  stringCoverage.coverage.required_series='17';
+  stringCoverage.coverage.ready_series='17';
+  set(stringCoverage);
+  assert.equal(dataset().status,'missing');
+  assert.equal(dataset().state,'invalid');
+  assert.match(dataset().sentence,/no usable coverage count/);
+  // A ready count above the required count still means every required series is present.
+  const extraSeries=clone(cases.complete);
+  extraSeries.coverage.ready_series=18;
+  set(extraSeries);
+  assert.equal(dataset().status,'available');
+  assert.match(dataset().evidence.value,/18 of 17 series/);
+
+  // A dataset must name itself, its version and its manifest digest before it can stand behind a
+  // confirmed period; the deployment above it is unaffected.
+  const noDatasetIdentity=clone(cases.complete);
+  noDatasetIdentity.identity.dataset={id:null,version:null,manifest_sha256:null};
+  set(noDatasetIdentity);
+  assert.equal(deployment().status,'available');
+  assert.equal(dataset().status,'missing');
+  assert.equal(dataset().state,'dataset_identity_invalid');
+  assert.match(dataset().sentence,/dataset id is not published/);
+  assert.match(dataset().sentence,/manifest_sha256 is not a 64-character hex digest/);
+
+  // An available dataset whose period is still the assignment's pending request cannot be green, and
+  // the page does not infer bounds from the coverage it happens to see.
+  const pendingPeriod=clone(cases.complete);
+  pendingPeriod.period=clone(cases.deployed_incomplete.period);
+  set(pendingPeriod);
+  assert.equal(deployment().status,'available');
+  assert.equal(dataset().status,'missing');
+  assert.equal(dataset().state,'dataset_period_invalid');
+  assert.match(dataset().sentence,/period\.mode is still REQUESTED_RANGE_PENDING_CONFIRMATION/);
+  assert.match(dataset().sentence,/requested_period_confirmed is not true/);
+  assert.match(dataset().sentence,/does not infer bounds from existing coverage/);
+
+  // A session block outside the four published fields is invalid dataset evidence. The deployment stays
+  // verified, because session evidence is dataset evidence.
+  const badSession=clone(cases.complete);
+  badSession.session_status.latest.label_availability='SCORABLE_MAYBE';
+  set(badSession);
+  assert.equal(deployment().status,'available');
+  assert.equal(dataset().status,'missing');
+  assert.equal(dataset().state,'session_invalid');
+  assert.match(dataset().sentence,/label_availability is "SCORABLE_MAYBE"/);
+  assert.match(dataset().sentence,/Missing inputs are not read as a no-call/);
+  // Counts that do not add up to recorded_sessions are refused as well.
+  const badCounts=clone(cases.complete);
+  badCounts.session_status.counts.decision_status.NO_CALL=0;
+  set(badCounts);
+  assert.equal(dataset().status,'missing');
+  assert.equal(dataset().state,'session_invalid');
+  assert.match(dataset().sentence,/counts\.decision_status sums to 240, not recorded_sessions 725/);
+  // A complete coverage count cannot stand in for a missing session record.
+  const noSession=clone(cases.complete);
+  delete noSession.session_status;
+  set(noSession);
+  assert.equal(deployment().status,'available');
+  assert.equal(dataset().status,'missing');
+  assert.equal(dataset().state,'session_invalid');
+  assert.match(dataset().sentence,/session_status is absent/);
 
   // A blocked gatherer is missing, not in progress.
-  p.FLOW.gatherer={...example,state:'blocked'};
+  set(cases.blocked);
   assert.equal(deployment().status,'missing');
   assert.equal(deployment().state,'blocked');
   assert.equal(dataset().status,'missing');
   assert.equal(dataset().state,'blocked');
 
   // A state outside the three published values is not guessed at: both dependencies stay red.
-  p.FLOW.gatherer={...example,state:'queued'};
-  assert.equal(deployment().status,'missing');
-  assert.equal(deployment().state,'reported');
-  assert.match(deployment().sentence,/does not verify a deployment/);
-  assert.equal(dataset().status,'missing');
-  assert.equal(dataset().state,'invalid');
-  assert.match(dataset().sentence,/no state this page recognises/);
+  const queued=clone(cases.complete);
+  queued.state='queued';
+  set(queued);
+  for(const dep of [deployment(),dataset()]){
+    assert.equal(dep.status,'missing',dep.id);
+    assert.equal(dep.state,'invalid',dep.id);
+    assert.match(dep.sentence,/no state this page recognises/,dep.id);
+  }
 });
 
 test('the gatherer is a dependency of the tree, not a second tree',()=>{

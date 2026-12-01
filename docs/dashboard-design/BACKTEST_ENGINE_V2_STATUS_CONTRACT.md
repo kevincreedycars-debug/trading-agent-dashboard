@@ -189,13 +189,16 @@ carries it:
   `CONFIG_BLOCKED` with `rule_defined: false`, so that dependency stays red and the strategy element cannot be
   green while the label has no validated rule behind it.
 - `build.gatherer` names one file another lane publishes,
-  `data/usd-layer1-inputs/gatherer-status-v1.json`, and it is drawn as **two dependencies on each of the two
+  `data/usd-layer1-inputs/gatherer-status-v2.json`, and it is drawn as **two dependencies on each of the two
   elements that use it**: `Historical data gatherer` (deployment availability) and `Gatherer dataset`
-  (completeness). Absence, an unreadable file and a contradictory status are all **Element missing**, never
-  in progress and never green. Deployment turns green only on `deployment.verified: true` with a non-empty
-  `deployment.evidence`; the dataset turns green only on `state: "available"` with
-  `coverage.ready_series` at least `coverage.required_series`. An explicit `state: "building"` is the only
-  input that reads in progress. Neither dependency can lend its state to the other. The contract is
+  (completeness). Absence, an unreadable file, a v1 file and a contradictory status are all **Element
+  missing**, never in progress and never green. The research specification, gatherer assignment and executable
+  model identities are compared field by field, so a familiar name never stands in for an exact version, digest
+  or model freeze date. Deployment turns green only on `deployment.verified: true` with a non-empty
+  `deployment.evidence`; the dataset turns green only on a valid dataset identity, a confirmed period,
+  `coverage.ready_series` at least `coverage.required_series`, and a valid four-field session record.
+  An explicit `state: "building"` is the only input that reads in progress. Neither dependency can lend its
+  state to the other, and the four session fields are never inferred from one another. The contract is
   `BUILD_TREE_GATHERER_STATUS_INTERFACE.md`.
 
 A rebuild still changes no UI text: the coordinator rebuilds the artefacts, and the page reads `version`,

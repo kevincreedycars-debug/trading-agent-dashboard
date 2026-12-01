@@ -286,6 +286,202 @@
     };
   }
 
+  function gathererPhrase(key, values) {
+    const text = ((buildSpec() || {}).gatherer || {})[key];
+    if (typeof text !== "string") return "";
+    return text.replace(/\{(\w+)\}/g, (whole, name) =>
+      values && values[name] !== undefined ? String(values[name]) : whole);
+  }
+
+  function isRecord(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+  }
+
+  function nonEmptyString(value) {
+    return typeof value === "string" && value.trim() ? value.trim() : null;
+  }
+
+  // Identity strings are compared exactly as published. Trimming would turn `v0.1.1 ` into `v0.1.1`,
+  // which is precisely the sort of near-match identity comparison must not wave through.
+  function identityString(value) {
+    return typeof value === "string" && value.trim() ? value : null;
+  }
+
+  function isIsoDate(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const [year, month, day] = value.split("-").map(Number);
+    const at = new Date(Date.UTC(year, month - 1, day));
+    return at.getUTCFullYear() === year && at.getUTCMonth() === month - 1 && at.getUTCDate() === day;
+  }
+
+  function isSha256(value) {
+    return typeof value === "string" && /^[a-f0-9]{64}$/i.test(value.trim());
+  }
+
+  // Four identities are compared field by field. A matching name is not compatibility: the research
+  // specification, the gatherer assignment, the executable model and the dataset each carry their own
+  // identity and version, and a difference in any field refuses the whole status.
+  const IDENTITY_FIELDS = [
+    ["research_specification", "Research specification", ["id", "version", "source_sha256"]],
+    ["gatherer_assignment", "Gatherer assignment", ["id", "version"]],
+    ["executable_model", "Executable model", ["id", "version", "frozen_on"]]
+  ];
+
+  function gathererIdentityProblem(doc, spec) {
+    const expected = isRecord(spec.identity) ? spec.identity : {};
+    const actual = isRecord(doc.identity) ? doc.identity : {};
+    const missing = [];
+    const different = [];
+    IDENTITY_FIELDS.forEach(([group, label, fields]) => {
+      const wanted = isRecord(expected[group]) ? expected[group] : null;
+      if (!wanted) return;
+      const published = isRecord(actual[group]) ? actual[group] : null;
+      fields.forEach(field => {
+        const expectedValue = identityString(wanted[field]);
+        if (!expectedValue) return;
+        const actualValue = published ? identityString(published[field]) : null;
+        if (!actualValue) {
+          missing.push(`${label} ${field}: not published (expected ${expectedValue})`);
+          return;
+        }
+        const same = field.endsWith("sha256")
+          ? actualValue.trim().toLowerCase() === expectedValue.trim().toLowerCase()
+          : actualValue === expectedValue;
+        if (!same) different.push(`${label} ${field}: expected ${expectedValue}, received ${actualValue}`);
+      });
+    });
+    if (missing.length) return { state: "identity_invalid", details: missing.join("; ") };
+    if (different.length) return { state: "mismatched_identity", details: different.join("; ") };
+    return null;
+  }
+
+
+  // The gatherer's own session contract keeps four fields independent. The page preserves every value and
+  // never derives one from another: an incomplete input set can still carry a call and a scorable label.
+  function sessionStatusProblem(doc, spec) {
+    const contract = isRecord(spec.session_status) ? spec.session_status : {};
+    const expectedSchema = nonEmptyString(contract.schema_version) || "data-gatherer-session-status-v1";
+    const fields = isRecord(contract.fields) ? contract.fields : {};
+    const names = Object.keys(fields);
+    if (!names.length) return "the view manifest declares no session status fields";
+    const status = doc.session_status;
+    if (!isRecord(status)) return "session_status is absent";
+    if (status.schema_version !== expectedSchema) {
+      return `schema_version is ${JSON.stringify(status.schema_version)}, expected ${expectedSchema}`;
+    }
+    const recorded = status.recorded_sessions;
+    if (!Number.isInteger(recorded) || recorded < 0) {
+      return "recorded_sessions is not a non-negative integer";
+    }
+    if (status.latest === null) {
+      if (recorded !== 0) return "latest is null while recorded_sessions is greater than zero";
+    } else {
+      if (!isRecord(status.latest)) return "latest is neither an object nor null";
+      if (recorded < 1) return "latest is present while recorded_sessions is zero";
+      if (!isIsoDate(status.latest.session_date)) return "latest.session_date is not an ISO date";
+      for (const name of names) {
+        const allowed = Array.isArray(fields[name]) ? fields[name] : [];
+        if (!allowed.length) return `the view manifest declares no values for ${name}`;
+        if (!allowed.includes(status.latest[name])) {
+          return `latest.${name} is ${JSON.stringify(status.latest[name])}, expected one of ${allowed.join(", ")}`;
+        }
+      }
+    }
+    const counts = status.counts;
+    if (!isRecord(counts)) return "counts is absent";
+    for (const name of names) {
+      const allowed = Array.isArray(fields[name]) ? fields[name] : [];
+      const row = counts[name];
+      if (!isRecord(row)) return `counts.${name} is absent`;
+      let total = 0;
+      for (const [value, count] of Object.entries(row)) {
+        if (!allowed.includes(value)) return `counts.${name} has an unknown value ${value}`;
+        if (!Number.isInteger(count) || count < 0) {
+          return `counts.${name}.${value} is not a non-negative integer`;
+        }
+        total += count;
+      }
+      if (total !== recorded) return `counts.${name} sums to ${total}, not recorded_sessions ${recorded}`;
+    }
+    return null;
+  }
+
+
+  function datasetIdentityProblem(doc) {
+    const identity = isRecord(doc.identity) ? doc.identity : {};
+    const dataset = isRecord(identity.dataset) ? identity.dataset : {};
+    const problems = [];
+    if (!nonEmptyString(dataset.id)) problems.push("dataset id is not published");
+    if (!nonEmptyString(dataset.version)) problems.push("dataset version is not published");
+    if (!isSha256(dataset.manifest_sha256)) {
+      problems.push("dataset manifest_sha256 is not a 64-character hex digest");
+    }
+    return problems.length ? problems.join("; ") : null;
+  }
+
+  function datasetPeriodProblem(doc, spec) {
+    const period = isRecord(doc.period) ? doc.period : {};
+    const pendingMode = isRecord(spec.period) ? nonEmptyString(spec.period.pending_mode) : null;
+    const mode = nonEmptyString(period.mode);
+    const problems = [];
+    if (!mode) problems.push("period.mode is not published");
+    else if (pendingMode && mode === pendingMode) problems.push(`period.mode is still ${pendingMode}`);
+    if (period.requested_period_confirmed !== true) {
+      problems.push("period.requested_period_confirmed is not true");
+    }
+    if (!isIsoDate(period.start)) problems.push("period.start is not an ISO date");
+    if (!isIsoDate(period.end)) problems.push("period.end is not an ISO date");
+    if (isIsoDate(period.start) && isIsoDate(period.end) && period.start > period.end) {
+      problems.push("period.start is after period.end");
+    }
+    if (!Number.isInteger(period.sessions) || period.sessions <= 0) {
+      problems.push("period.sessions is not a positive integer");
+    }
+    if (!isIsoDate(period.confirmed_at)) problems.push("period.confirmed_at is not an ISO date");
+    return problems.length ? problems.join("; ") : null;
+  }
+
+  function sessionEvidence(doc) {
+    const status = doc.session_status;
+    if (!isRecord(status) || status.recorded_sessions === 0) return "no session recorded";
+    const latest = status.latest;
+    return `${latest.session_date}: input ${latest.input_completeness} \u00b7 verification ${latest.input_verification} \u00b7 decision ${latest.decision_status} \u00b7 label ${latest.label_availability}`;
+  }
+
+  function sessionSentence(doc) {
+    const status = doc.session_status;
+    if (!isRecord(status) || status.recorded_sessions === 0) return "No session is recorded yet.";
+    const latest = status.latest;
+    return `Latest recorded session ${latest.session_date}: input completeness ${latest.input_completeness}, input verification ${latest.input_verification}, decision status ${latest.decision_status}, label availability ${latest.label_availability}. These are four independent fields; none is inferred from another.`;
+  }
+
+  function periodEvidence(doc, spec) {
+    const period = isRecord(doc.period) ? doc.period : {};
+    const mode = nonEmptyString(period.mode);
+    const pendingMode = isRecord(spec.period) ? nonEmptyString(spec.period.pending_mode) : null;
+    if (mode && pendingMode && mode === pendingMode) return "requested period pending confirmation";
+    if (isIsoDate(period.start) && isIsoDate(period.end) && Number.isInteger(period.sessions)) {
+      return `${period.start} to ${period.end}, ${COUNT.format(period.sessions)} sessions`;
+    }
+    return mode ? `period ${mode}` : null;
+  }
+
+
+  function datasetEvidence(doc) {
+    const identity = isRecord(doc.identity) && isRecord(doc.identity.dataset) ? doc.identity.dataset : {};
+    return [nonEmptyString(identity.id), nonEmptyString(identity.version)].filter(Boolean).join(" ");
+  }
+
+  function identityEvidence(doc, spec) {
+    if (gathererIdentityProblem(doc, spec)) return null;
+    const expected = isRecord(spec.identity) ? spec.identity : {};
+    const research = isRecord(expected.research_specification) ? expected.research_specification : {};
+    const assignment = isRecord(expected.gatherer_assignment) ? expected.gatherer_assignment : {};
+    const model = isRecord(expected.executable_model) ? expected.executable_model : {};
+    return `identity fields match: specification ${research.version || "?"} / assignment ${assignment.version || "?"} / model ${model.id || "?"} ${model.version || "?"} (frozen ${model.frozen_on || "?"})`;
+  }
+
+
   // The gatherer is a separate lane's artefact, not one of this repository's own. Two questions are kept
   // apart on purpose: is the deployment available, and is the dataset complete? A status can establish one
   // without the other, so each is its own dependency. Absence and invalid evidence are both missing - never
@@ -317,21 +513,54 @@
       });
     }
     const doc = FLOW.gatherer;
-    const state = String(doc.state || "");
-    const verified = Boolean(doc.deployment) && doc.deployment.verified === true &&
-      Array.isArray(doc.deployment.evidence) && doc.deployment.evidence.length > 0;
-    const coverage = doc.coverage && typeof doc.coverage === "object" ? doc.coverage : {};
-    const required = Number(coverage.required_series);
-    const ready = Number(coverage.ready_series);
-    const coverageKnown = Number.isFinite(required) && required > 0 &&
-      Number.isFinite(ready) && ready >= 0;
+    const state = nonEmptyString(doc.state);
+    const identityProblem = gathererIdentityProblem(doc, spec);
+    const sessionProblem = sessionStatusProblem(doc, spec);
+    const coverage = isRecord(doc.coverage) ? doc.coverage : {};
+    const required = coverage.required_series;
+    const ready = coverage.ready_series;
+    const coverageKnown = Number.isInteger(required) && required > 0 &&
+      Number.isInteger(ready) && ready >= 0;
     const coverageComplete = coverageKnown && ready >= required;
     const coverageText = coverageKnown ? `${COUNT.format(ready)} of ${COUNT.format(required)} series` : null;
+    const dataParts = [];
+    if (coverageText) dataParts.push(coverageText);
+    const periodText = periodEvidence(doc, spec);
+    if (periodText) dataParts.push(periodText);
+    const datasetText = datasetEvidence(doc);
+    if (datasetText) dataParts.push(datasetText);
+    if (!sessionProblem) dataParts.push(sessionEvidence(doc));
+    const deploymentParts = [state || "no state"];
+    if (!identityProblem) deploymentParts.push("identity fields match");
+    const verified = isRecord(doc.deployment) && doc.deployment.verified === true &&
+      Array.isArray(doc.deployment.evidence) && doc.deployment.evidence.length > 0;
+    if (verified) {
+      deploymentParts.push(`${doc.deployment.evidence.length} verification ${doc.deployment.evidence.length === 1 ? "entry" : "entries"}`);
+    }
     const evidence = Object.assign({}, evidenceBase, {
-      value: kind === "dataset" ? coverageText || state || null : state || null,
+      value: kind === "dataset" ? (dataParts.join(" \u00b7 ") || state || null) : deploymentParts.join(" \u00b7 "),
       stamp: doc.published_at || null,
       unreadable: false
     });
+
+    // Identity is checked before state: a file that describes a different specification, assignment or
+    // model cannot establish either dependency, however complete its own coverage looks.
+    if (identityProblem) {
+      return Object.assign({}, base, {
+        status: "missing",
+        state: identityProblem.state,
+        sentence: gathererPhrase(identityProblem.state, { details: identityProblem.details }),
+        evidence
+      });
+    }
+    if (!["building", "blocked", "available"].includes(state)) {
+      return Object.assign({}, base, {
+        status: "missing",
+        state: "invalid",
+        sentence: spec.unrecognised,
+        evidence
+      });
+    }
     if (state === "blocked") {
       return Object.assign({}, base, {
         status: "missing",
@@ -341,29 +570,50 @@
       });
     }
     if (kind === "dataset") {
-      if (state === "building") {
-        return Object.assign({}, base, {
-          status: "in_progress",
-          state: "building",
-          sentence: spec.dataset_building,
-          evidence
-        });
-      }
-      if (state !== "available") {
+      // The session contract is part of the dataset evidence. A malformed session block is invalid, not a
+      // reason to read missing inputs as a no-call or a no-call as an unscorable label.
+      if (sessionProblem) {
         return Object.assign({}, base, {
           status: "missing",
-          state: "invalid",
-          sentence: spec.unrecognised,
+          state: "session_invalid",
+          sentence: gathererPhrase("session_invalid", { details: sessionProblem }),
           evidence
         });
       }
-      // A claim of `available` is only complete when the status' own coverage says every required series is
-      // collected. A missing or short count is invalid evidence, not a green dataset.
       if (!coverageKnown) {
         return Object.assign({}, base, {
           status: "missing",
           state: "invalid",
           sentence: spec.dataset_missing,
+          evidence
+        });
+      }
+      if (state === "building") {
+        return Object.assign({}, base, {
+          status: "in_progress",
+          state: "building",
+          sentence: [spec.dataset_building, sessionSentence(doc)].filter(Boolean).join(" "),
+          evidence
+        });
+      }
+      // A claim of `available` is complete only with its own dataset identity, a confirmed period, every
+      // required series and a valid session record. Any one missing is invalid evidence, not a green
+      // dataset.
+      const identityProblemForDataset = datasetIdentityProblem(doc);
+      if (identityProblemForDataset) {
+        return Object.assign({}, base, {
+          status: "missing",
+          state: "dataset_identity_invalid",
+          sentence: gathererPhrase("dataset_identity_invalid", { details: identityProblemForDataset }),
+          evidence
+        });
+      }
+      const periodProblem = datasetPeriodProblem(doc, spec);
+      if (periodProblem) {
+        return Object.assign({}, base, {
+          status: "missing",
+          state: "dataset_period_invalid",
+          sentence: gathererPhrase("dataset_period_invalid", { details: periodProblem }),
           evidence
         });
       }
@@ -378,17 +628,18 @@
       return Object.assign({}, base, {
         status: "available",
         state: "available",
-        sentence: spec.dataset_available,
+        sentence: [spec.dataset_available, sessionSentence(doc)].filter(Boolean).join(" "),
         evidence
       });
     }
     // Deployment availability: verified evidence is the only thing that turns this green. Dataset
     // completeness is the other dependency and never borrows this state.
     if (verified) {
+      const match = identityEvidence(doc, spec);
       return Object.assign({}, base, {
         status: "available",
         state: "verified",
-        sentence: spec.verified,
+        sentence: match ? `${spec.verified} ${match}.` : spec.verified,
         evidence
       });
     }

@@ -93,18 +93,22 @@ claim that the build runs end to end.
 ## 6. The gatherer, as a dependency of the tree
 
 The historical data gatherer is a **dependency of `Required inputs` and `Historical data`**, not a second tree,
-score or backtest. It is read from one address, `data/usd-layer1-inputs/gatherer-status-v1.json`, which does not
+score or backtest. It is read from one address, `data/usd-layer1-inputs/gatherer-status-v2.json`, which does not
 exist yet. The page draws it as **two dependencies on each element** - **deployment availability** and **dataset
 completeness** - because one status can establish one without the other. Until the file exists, both read
 **Element missing** with the sentence that says no status has been published and that reported development is
 not verified deployment. Absence is not progress, an unreadable file is not progress, and neither dependency can
 make the other green.
 
-The contract the lane publishes to is `BUILD_TREE_GATHERER_STATUS_INTERFACE.md`: one file. The deployment is
-green only when `deployment.verified` is `true` with a non-empty `deployment.evidence` list. The dataset is green
-only when `state` is `"available"` and `coverage.ready_series` reaches `coverage.required_series`. A file that
-will not parse, one written to a different `schema_version`, or an unrecognised `state` is refused and both
-dependencies stay missing. An explicit `state: "building"` is the only input that reads **In progress**.
+The contract the lane publishes to is `BUILD_TREE_GATHERER_STATUS_INTERFACE.md`: one file. The research
+specification, gatherer assignment and executable model are compared field by field, and the dataset must
+publish its own identity; a near-match is a mismatch. The deployment is green only when `deployment.verified`
+is `true` with a non-empty `deployment.evidence` list. The dataset is green only when its own identity is
+valid, its period is explicitly confirmed, `coverage.ready_series` reaches `coverage.required_series`, and
+its four-field session record is valid. The session fields are printed as published and never inferred from
+one another. A file that will not parse, a v1 file, an identity mismatch or an unrecognised `state` is refused
+and both dependencies stay missing; a pending period or an invalid session record leaves only the dataset
+missing. An explicit `state: "building"` is the only input that reads **In progress**.
 
 ## 7. Timestamps and refresh
 
