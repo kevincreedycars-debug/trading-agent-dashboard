@@ -55,7 +55,7 @@ because a single state can answer one question and not the other.
 | --- | --- | --- |
 | no file (HTTP 4xx) | `not_connected`, **Element missing** | `not_connected`, **Element missing** |
 | file present, will not parse | `unreadable`, **Element missing** | `unreadable`, **Element missing** |
-| `schema_version` is not the one above | `unreadable`, **Element missing** | `unreadable`, **Element missing** |
+| `schema_version` is not the one above | `unsupported`, **Element missing** | `unsupported`, **Element missing** |
 | `state` is `blocked` | `blocked`, **Element missing** | `blocked`, **Element missing** |
 | `deployment.verified` is not `true`, or `deployment.evidence` is empty, `state` is `building` | `building`, **In progress** - reported development, never verified | `building`, **In progress** |
 | `deployment.verified` is not `true`, or `deployment.evidence` is empty, any other `state` | `reported`, **Element missing** - self-report alone is not availability | depends on `state`: `available` with a complete coverage count is green, otherwise **Element missing** |
@@ -114,7 +114,8 @@ show a yellow deployment (building, unverified) beside a yellow dataset (buildin
 ## 5. Rules for the publisher
 
 1. **Publish the file through a pull request**, like every other artefact in this repository. The page reads it
-   from the served site, so a committed file is the deployment.
+   from the served site, so committing it is how the status becomes readable - not how the gatherer is deployed.
+   `deployment.verified: true` still needs the named evidence behind it.
 2. **Write your own timestamp.** Do not copy the page's read time or another artefact's `generated_at`.
 3. **Never write `verified: true` without evidence.** An empty evidence list reads as reported development,
    never as a verified deployment. `backtester/tests/backtest_engine_v2.build_tree.test.js` holds the page to it.
