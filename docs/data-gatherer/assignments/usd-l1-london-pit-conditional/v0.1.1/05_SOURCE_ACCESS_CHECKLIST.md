@@ -1,0 +1,74 @@
+# Source access checklist — v0.1.1
+
+**Assignment:** `usd-l1-london-pit-conditional`
+**Status:** proposed source plan, `PROPOSED_PENDING_SAMPLE_VERIFICATION`
+**Date:** 2026-12-01
+**Boundary:** this checklist is not source approval. No licence, purchase, API-credit spend, redistribution right or sample has been confirmed. No dataset build is authorised.
+
+## How to use this checklist
+
+Each row is a practical request to the owner or publisher. A source is usable only when the sample and evidence columns are satisfied and the remaining decision is recorded. A candidate named in the source document stays a candidate until then.
+
+The **Priority 0** rows come first because they affect several requirements at once:
+
+1. the official ICE DXY identity and 05:00 Europe/London timestamp evidence;
+2. a historical pre-release consensus archive;
+3. historical official release-calendar vintages.
+
+The remaining rows may be prepared independently. They do not wait for model coefficients, weights, thresholds or evaluation design.
+
+## Priority 0 — evidence that unblocks several requirements
+
+| Priority | Publisher / distributor and series or instrument | Existing access or file available | Sample needed to establish suitability | Publication / vintage evidence required | Coverage and warm-up limits | What the owner must supply | Remaining decision and responsible owner |
+|---|---|---|---|---|---|---|---|
+| P0-1 | ICE Data Indices — ICE U.S. Dollar Index (DXY) cash index; official history, methodology and, if licensed, intraday history | `D-04` broker `DXY.cash` CFD tape only, explicitly not the official index; `D-03` "ice" bundle 455/725 with `received_at_utc: null`; `D-09` is a contract scaffold, not a source | 10 consecutive sessions with both endpoints at 05:00 Europe/London, one correction notice and one methodology version; if F13 is retained, the same sample at the finest print frequency available | Index identity and methodology version with effective dates; observation stamp convention; quote precision; publication/dissemination time; correction and vintage record; licence and redistribution terms | Requested period plus `max(K, L_RANGE, RV_WINDOW)` trailing observations; intraday grid only if the print frequency supports it; no endpoint substitution for a closed market | Publisher licence or entitlement, one exported sample with sha256 and row count, publisher contact, redistribution statement | `Q-01`, `TGT-01`, `TGT-02`, `TGT-05`, `CH-F11`, `CH-F12`, `CH-F13`; owner supplies access, Astra confirms identity and convention |
+| P0-2 | Historical consensus archive for the named release families — CPI, PCE, NFP/Employment Situation, FOMC, GDP, retail sales, ISM, ECB. Distributor candidates only: Bloomberg ECO, LSEG I/B/E/S, Dow Jones Newswires, Econoday, Haver Analytics. The document names no source | None. `D-01` and `D-02` are reconstructions, not archived consensus; `D-05` event rows are sparse and dated 2026-06-22 | 3 releases across 2 named families, each with pre-release consensus, its as-of timestamp, first actual, prior value, unit and period | Archived survey record published before the release; aggregator/contributor identity; unit and period match; revision history; access and redistribution terms | Full requested event history plus the earlier-only standardisation warm-up; no current-consensus backfill; one consensus object per event component | Licensed archive or exported sample with retrieval times and sha256; rights statement; confirmation that no purchase is authorised without approval | `Q-05`, `LED-04`, `CH-F7`, `CH-F25`, `EV-05`; owner supplies archive, Astra confirms the consensus definition |
+| P0-3 | Historical official release calendars — BLS (CPI, Employment Situation), BEA (PCE, GDP), Census (retail sales), ISM (manufacturing/services), Federal Reserve (FOMC), ECB | `D-06` 23 FOMC statement events only, `partial_staged`; CPI, employment, PCE, retail sales, ISM and GDP not staged | Two consecutive months of schedules per family, one reschedule notice, and the IANA offsets for each scheduled instant | Schedule publication or vintage time; effective-dated schedule; coverage/universe state; reschedule record; actual release time where known | All requested sessions plus the declared lookback and lookahead; freshness governed by the schedule vintage known at t0, not a short age cut-off | Archived schedule pages or a vendor calendar export with retrieval timestamps and sha256; no purchase unless separately authorised | `Q-06`, `CH-F23`, `CH-F24`, `EV-01`, `EV-03`; owner supplies archive, Astra confirms the event universe |
+
+## Remaining sources — can be prepared independently
+
+| Priority | Publisher / distributor and series or instrument | Existing access or file available | Sample needed to establish suitability | Publication / vintage evidence required | Coverage and warm-up limits | What the owner must supply | Remaining decision and responsible owner |
+|---|---|---|---|---|---|---|---|
+| P1 | Cboe Global Markets — VIX index official daily close; FRED `VIXCLS` is a redistributor | `D-03` vix 725/725 reconstructed, every `received_at_utc` null | 5 consecutive official closes, one holiday-adjacent session, and the FRED series for the same dates | Cboe end-of-day publication clock; official close versus FRED daily-close distribution; correction history | Requested period plus the VIX change lookback; no intraday quote assumption | Cboe/FRED access confirmation and a hash-checked sample | `A-01`, `CH-F1`, `CH-F14`; Astra confirms the authoritative close |
+| P1 | U.S. Treasury / FRED / ALFRED — H.15 `DGS2`, `DGS10`, `DGS3MO`; `DTB3` as a separate bill series | `D-03` front 725/725 and spread 697/725, reconstructed and without receipts; `D-05` partial | 5 business days including one revised vintage, plus the ALFRED vintage ids | H.15 release time; publisher of record; ALFRED vintage identity; day-count and constant-maturity convention | Requested period plus `K`; only the previous business day's print is usable at 05:00 London | FRED/ALFRED access confirmation and an exported sample; no credit spend | `A-02`, `CH-F2`, `CH-F18`, `CH-F21`; Astra confirms publisher and archive |
+| P1 | U.S. Treasury real yield curve / FRED — `DFII10`, optional `DFII5`; H.15 does not carry the real-yield column | `D-03` real 725/725 reconstructed; `D-05` partial | 5 business days including one revised vintage | Real-curve methodology and effective dates; FRED/ALFRED vintage identity; publication clock | Requested period plus `K`; matched nominal legs where a breakeven basis is selected | Access confirmation and a hash-checked sample | `A-03`, `CH-F4`, `CH-F20`; Astra confirms the publisher-of-record correction |
+| P1 | Deutsche Bundesbank or ECB — German 2Y (Schatz) or a named euro-area 2Y; convention must match the US leg | `D-05` `de_2y` to 2024-12-30 (1,798 rows), not an H1 bundle | 5 days with publication timestamps and both legs | Curve type (OIS or sovereign), day-count, compounding, release clock and per-leg calendar | Requested period plus `K`; asynchronous legs recorded, not erased | Source choice, access confirmation and a sample | `Q-04`, `CH-F3`, `CH-F19`; Astra and coordinator |
+| P1 | ICE Data Indices / FRED — ICE BofA US High Yield OAS, `BAMLH0A0HYM2` | No H1 bundle; `D-05` may hold macro rows but is not re-measured | 5 days including one index restatement | Rating, maturity, index composition and version; publication and vendor dissemination; rights | Requested period plus `K`; release age recorded | Licence or redistribution confirmation and a sample | `CH-F22`; owner supplies rights, Astra confirms the index |
+| P1 | LBMA gold auction, CME gold futures, or a named bullion venue — no Coinbase XAU-USD substitution | `D-03` gold 0 original; the GLD proxy is rejected | 5 sessions plus one roll or auction notice | Auction time, contract/roll convention, unit, venue and entitlement | Requested period plus `K`; no derivative-for-spot substitution | Instrument choice and access confirmation | `CH-F6`; Astra confirms the instrument |
+| P1 | Nasdaq / Invesco / CME — QQQ ETF official close, Nasdaq-100 index, or NQ futures | `D-03` qqq 725/725 but a legacy identity mismatch | 5 sessions plus one distribution or corporate action | Official close, entitlement, distribution and roll convention; identity of the instrument | Requested period plus `K`; QQQ, Nasdaq-100 and NQ are not interchangeable | Instrument and entitlement confirmation | `CH-F10`; Astra confirms the instrument |
+| P2 | Federal Reserve Board — H.10 broad dollar index `DTWEXBGS`; explicitly not DXY | `D-03` broad 564/725 reconstructed | 3 weekly releases including one revision | Monday 16:15 ET release clock; weekly coverage; revision history | Requested period plus `K`; the newest release stays current for the week | Access confirmation and a sample | `CH-F5`; Astra confirms it is a separate feature, not the label |
+| P2 | Federal Reserve Board, NY Fed or a named academic model — term-premium estimate (for example ACM) | None | Model output and parameter vintage for 5 dates | Model version, as-of parameters, par/zero-coupon basis | Requested period plus the model lookback; no full-sample parameter fit | Model choice and period-available parameter export | `CH-F21`; coordinator owns the model choice |
+| P2 | National central banks and statistical offices — foreign front-end panel | None | 5 days per proposed country | OIS or sovereign curve, tenor, publication clock, per-country vintage | Requested period plus `K`; country weights and aggregation rule declared | Country set, source choices and access confirmation | `CH-F19`; coordinator owns the panel |
+| P2 | Federal Reserve — FOMC statements, projections, minutes and speeches | `D-07` archive and lexicographer, `staged_not_wired`, frozen 2026-11-14 | 3 dated documents plus the chosen prior comparator | Official release timestamps, document versions, extractor id/version, information boundary | Full event history; comparator window declared | Comparator decision, extractor version and access confirmation | `A-04`, `CH-F8`, `LED-10`; coordinator owns the text feature |
+| P2 | CFTC, CME or OCC — positioning, open interest or options skew | None | 3 weekly reports with publication timestamps | Report date versus publication time; contract, tenor, delta and orientation | As declared by the source; no release-distance substitute | Source selection and access confirmation | `A-05`, `CH-F16`, `EV-07`; owner and coordinator |
+| P2 | BLS, BEA, Census, ISM and Federal Reserve — official actuals, first prints and revisions | `D-05` 107 event rows to 2024-01-31 and 22 snapshots; needs re-measurement | 3 events each with first print and one revision | Release time, first-print identity, revision archive and revision time | Full event history plus the earlier-only scale warm-up | Archive access and a sample; no current-value backfill | `EV-01`, `EV-05`, `EV-06`; owner supplies archive, Astra confirms components |
+| P3 | Economic calendar vendor — an alternative to official schedules, for example Bloomberg, FactSet or Econoday | `D-06` partial FOMC only | 2 months of schedules plus one reschedule | Schedule vintage timestamps, coverage state and publication time | Requested sessions plus lookback/lookahead | Licence and exported sample | `CH-F23`, `CH-F24`; owner supplies rights, Astra confirms universe |
+
+## Rules applied to every row
+
+- A candidate named in the source document is not promoted by this checklist.
+- A sample is evidence of suitability, not the dataset. It must be bounded, hash-recorded and kept outside the evaluation sample.
+- `received_at_utc: null` in an existing bundle means no receipt, so it cannot establish publication or availability.
+- No purchase, API-credit spend, overage, licence acceptance or redistribution is authorised.
+- A missing sample leaves the source `PROPOSED_PENDING_SAMPLE_VERIFICATION`; it does not become a zero, a proxy or a guess.
+- Coverage and warm-up are expressed against the requested period, not against the existing warehouse dates.
+- The requested period and the achieved coverage are recorded separately. A source that covers less does not move the requested bounds.
+- Unresolved model coefficients are not a universal blocker: adapters may be prepared for a named source, but they may not use an unconfirmed source or invent a value.
+
+## Evidence record required with each returned sample
+
+| Field | Required |
+|---|---|
+| Publisher and distributor | Named, with the role of each |
+| Series or instrument | Exact id, name, unit, currency and frequency |
+| Request | URL or API request, retrieval time and operator |
+| Payload | File name, bytes, sha256 and row count |
+| Coverage | First and last observation, count, gaps and holidays |
+| Clocks | Observation, publication, first public, dissemination and receipt where available |
+| Vintage | Revision id or archive id for every observation |
+| Rights | Licence, redistribution and storage terms |
+| Decision | Requirement ids served, remaining question and responsible owner |
+
+## Current position
+
+Nothing in this checklist is approved. The target remains unresolved, the source plan remains proposed and bulk collection remains disabled. The next gate is `SOURCES_RESOLVED`, and it opens only when the source plan version, access terms and sample evidence are recorded.

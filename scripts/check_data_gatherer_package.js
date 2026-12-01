@@ -23,10 +23,14 @@ for (const dir of dirs) {
   const label = path.relative(root, dir) || dir;
   if (result.ok) {
     const summary = result.summary || {};
+    const resolution = summary.resolution
+      ? `, review ${summary.resolution.outcome}, resolutions ${summary.resolution.requirements}/${summary.requirements} requirements, ` +
+        `${summary.resolution.questions}/${summary.questions} questions, ${summary.resolution.ambiguities}/${summary.ambiguities} ambiguities`
+      : '';
     console.log(
       `PASS ${label} — ${summary.chains} chains, ${summary.requirements} requirements, ` +
       `${summary.questions} questions, ${summary.ambiguities} ambiguities, ` +
-      `${summary.existing_data} existing-data entries, gate ${summary.gate}`
+      `${summary.existing_data} existing-data entries, gate ${summary.gate}${resolution}`
     );
   } else {
     failed = true;

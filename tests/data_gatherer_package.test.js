@@ -2,10 +2,15 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { checkAssignment, discoverAssignments } = require('../lib/data_gatherer_package');
+const {
+  allSessionStatusCombinations,
+  createSessionStatus
+} = require('../lib/data_gatherer_session_status');
 
 const root = path.resolve(__dirname, '..');
 
@@ -15,8 +20,18 @@ function committedAssignment() {
   return dirs[0];
 }
 
-function copyAssignment() {
-  const source = committedAssignment();
+function assignmentByVersion(version) {
+  const dir = discoverAssignments(root).find(item => path.basename(item) === version);
+  assert.ok(dir, `assignment ${version} must exist`);
+  return dir;
+}
+
+function sha256(file) {
+  return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+}
+
+function copyAssignment(version = null) {
+  const source = version ? assignmentByVersion(version) : committedAssignment();
   const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'data-gatherer-'));
   const target = path.join(parent, path.basename(source));
   fs.cpSync(source, target, { recursive: true });
@@ -83,4 +98,208 @@ test('a fixed range period must carry both dates', () => {
   const result = checkAssignment(dir);
   assert.equal(result.ok, false);
   assert.ok(result.errors.some(error => error.includes('FIXED_RANGE requires ISO start and end')));
+});
+test('v0.1.1 applies the review and passes the same validator', () => {
+  const dir = assignmentByVersion('v0.1.1');
+  const result = checkAssignment(dir);
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.ok, true);
+  assert.equal(result.summary.gate, 'ASTRA_CONFIRMED');
+  assert.equal(result.summary.requirements, 62);
+  assert.equal(result.summary.questions, 13);
+  assert.equal(result.summary.ambiguities, 16);
+  assert.equal(result.summary.resolution.outcome, 'ACCEPT_WITH_CORRECTIONS');
+  assert.equal(result.summary.resolution.requirements, 62);
+  assert.equal(result.summary.resolution.questions, 13);
+  assert.equal(result.summary.resolution.ambiguities, 16);
+});
+
+test('v0.1.1 encodes the corrected cohort, period and source state', () => {
+  const dir = assignmentByVersion('v0.1.1');
+  const config = JSON.parse(fs.readFileSync(path.join(dir, 'assignment.config.json'), 'utf8'));
+  assert.equal(config.cohort_type, 'RETROSPECTIVE_RECONSTRUCTION');
+  assert.equal(config.period.mode, 'REQUESTED_RANGE_PENDING_CONFIRMATION');
+  assert.equal(config.period.start, null);
+  assert.equal(config.period.end, null);
+  assert.equal(config.period.achieved_coverage.measured, false);
+  assert.equal(config.sources.status, 'PROPOSED_PENDING_SAMPLE_VERIFICATION');
+  assert.equal(config.sources.plan_version, null);
+  assert.equal(config.sources.approval_claimed, false);
+  assert.equal(config.gate.bulk_collection_authorised, false);
+  assert.equal(config.gate.source_plan_finalisation_authorised, false);
+  assert.equal(config.gate.source_confirmation_required_before_collection, true);
+  assert.equal(config.session_retention.retain_every_requested_session, true);
+  assert.equal(config.session_retention.delete_on_unknown_or_failure, false);
+  assert.equal(config.session_retention.block_on_unknown_or_failure, false);
+  assert.equal(config.session_retention.status_enum, undefined);
+  assert.equal(config.session_retention.session_status.independent, true);
+  assert.equal(config.session_retention.session_status.no_field_may_imply_another, true);
+  assert.equal(config.review.source_approval, false);
+  assert.ok(config.review.confirmation_scope.does_not_confirm.includes('SOURCE_PLAN'));
+  assert.equal(config.adapter_readiness.model_coefficients_are_not_a_universal_collection_blocker, true);
+});
+
+test('v0.1.1 resolves every register entry with a known attribution', () => {
+  const dir = assignmentByVersion('v0.1.1');
+  const register = JSON.parse(fs.readFileSync(path.join(dir, 'requirements.register.json'), 'utf8'));
+  const review = register.review_resolution;
+  const attributions = new Set([
+    'ADJUDICATOR', 'OWNER_INSTRUCTION', 'PROPOSED_IMPLEMENTATION_DECISION'
+  ]);
+  assert.equal(review.outcome, 'ACCEPT_WITH_CORRECTIONS');
+  for (const [id, entry] of Object.entries(review.requirements)) {
+    assert.ok(attributions.has(entry.attribution), `requirement ${id} attribution`);
+    assert.ok(entry.summary.length >= 10, `requirement ${id} summary`);
+  }
+  for (const [id, entry] of Object.entries(review.questions)) {
+    assert.ok(attributions.has(entry.attribution), `question ${id} attribution`);
+  }
+  for (const [id, entry] of Object.entries(review.ambiguities)) {
+    assert.ok(attributions.has(entry.attribution), `ambiguity ${id} attribution`);
+  }
+  assert.equal(Object.keys(review.requirements).length, register.requirements.length);
+  assert.equal(Object.keys(review.questions).length, register.unresolved_questions.length);
+  assert.equal(Object.keys(review.ambiguities).length, register.ambiguities.length);
+});
+
+test('all 36 session-status combinations are independent and valid', () => {
+  const combinations = allSessionStatusCombinations();
+  assert.equal(combinations.length, 36);
+  for (const combination of combinations) {
+    assert.doesNotThrow(() => createSessionStatus(combination));
+  }
+  const incompleteDirectionalScorable = createSessionStatus({
+    input_completeness: 'INCOMPLETE',
+    input_verification: 'UNVERIFIED',
+    decision_status: 'DIRECTIONAL_CALL',
+    label_availability: 'SCORABLE'
+  });
+  assert.equal(incompleteDirectionalScorable.input_completeness, 'INCOMPLETE');
+  assert.equal(incompleteDirectionalScorable.decision_status, 'DIRECTIONAL_CALL');
+  assert.equal(incompleteDirectionalScorable.label_availability, 'SCORABLE');
+
+  const completeNoCallUnscorable = createSessionStatus({
+    input_completeness: 'COMPLETE',
+    input_verification: 'VERIFIED',
+    decision_status: 'NO_CALL',
+    label_availability: 'UNSCORABLE'
+  });
+  assert.equal(completeNoCallUnscorable.input_completeness, 'COMPLETE');
+  assert.equal(completeNoCallUnscorable.decision_status, 'NO_CALL');
+  assert.equal(completeNoCallUnscorable.label_availability, 'UNSCORABLE');
+});
+
+test('a combined session status enum fails validation', () => {
+  const dir = copyAssignment('v0.1.1');
+  editJson(path.join(dir, 'assignment.config.json'), config => {
+    config.session_retention.status_enum = ['COMPLETE', 'INCOMPLETE_RETAINED', 'UNSCORABLE_LABEL', 'NO_CALL'];
+  });
+  const result = checkAssignment(dir);
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some(error => error.includes('single session status_enum')));
+});
+
+test('review acceptance may not claim source approval', () => {
+  const dir = copyAssignment('v0.1.1');
+  editJson(path.join(dir, 'assignment.config.json'), config => {
+    config.review.source_approval = true;
+  });
+  const result = checkAssignment(dir);
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some(error => error.includes('source_approval false')));
+});
+
+test('review acceptance may not confirm open questions or proposed rules', () => {
+  const dir = copyAssignment('v0.1.1');
+  editJson(path.join(dir, 'assignment.config.json'), config => {
+    config.review.confirmation_scope.confirms.push('OPEN_QUESTIONS');
+    config.review.confirmation_scope.confirms.push('PROPOSED_OPERATIONAL_RULES');
+  });
+  const result = checkAssignment(dir);
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some(error => error.includes('may not include OPEN_QUESTIONS')));
+  assert.ok(result.errors.some(error => error.includes('may not include PROPOSED_OPERATIONAL_RULES')));
+});
+
+test('an unknown session-status value fails validation', () => {
+  const dir = copyAssignment('v0.1.1');
+  editJson(path.join(dir, 'assignment.config.json'), config => {
+    config.session_retention.session_status.examples[0].label_availability = 'MAYBE';
+  });
+  const result = checkAssignment(dir);
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some(error => error.includes('label_availability has unknown value')));
+});
+
+test('v0.1.0 is preserved byte for byte', () => {
+  const dir = assignmentByVersion('v0.1.0');
+  assert.equal(
+    sha256(path.join(dir, 'requirements.register.json')),
+    'ff4b78ecf51f3703774184e05ac53d5fa5a5f599c2e005b2ec5c042d58a52e3a'
+  );
+  assert.equal(
+    sha256(path.join(dir, 'assignment.config.json')),
+    '5fdbb3b0bafc22f6bf6ad652084e44dc24e7b69d507b5596273fe72899535a7c'
+  );
+  assert.equal(
+    sha256(path.join(dir, '01_REQUIREMENTS_REVIEW_PACKAGE.md')),
+    '127690b03735fe2034156361d874250fc4f64082053fae68713f20ad3afba906'
+  );
+});
+
+test('a missing resolution entry fails validation', () => {
+  const dir = copyAssignment('v0.1.1');
+  editJson(path.join(dir, 'requirements.register.json'), register => {
+    delete register.review_resolution.requirements[register.requirements[0].id];
+  });
+  const result = checkAssignment(dir);
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some(error => error.includes('review_resolution.requirements is missing')));
+});
+
+test('an unknown resolution attribution fails validation', () => {
+  const dir = copyAssignment('v0.1.1');
+  editJson(path.join(dir, 'requirements.register.json'), register => {
+    register.review_resolution.requirements[register.requirements[0].id].attribution = 'SELF_APPROVED';
+  });
+  const result = checkAssignment(dir);
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some(error => error.includes('unknown attribution SELF_APPROVED')));
+});
+
+test('a requested-range period cannot carry selected bounds', () => {
+  const dir = copyAssignment('v0.1.1');
+  editJson(path.join(dir, 'assignment.config.json'), config => {
+    config.period.start = '2024-01-01';
+    config.period.end = '2026-10-12';
+  });
+  const result = checkAssignment(dir);
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some(error => error.includes('must leave start and end null')));
+});
+
+test('a requested-range period requires requested and achieved records', () => {
+  const dir = copyAssignment('v0.1.1');
+  editJson(path.join(dir, 'assignment.config.json'), config => {
+    delete config.period.requested;
+    delete config.period.achieved_coverage;
+  });
+  const result = checkAssignment(dir);
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some(error => error.includes('requires a requested period object')));
+  assert.ok(result.errors.some(error => error.includes('requires an achieved_coverage object')));
+});
+
+test('a confirmed review cannot authorise collection while sources are unconfirmed', () => {
+  const dir = copyAssignment('v0.1.1');
+  editJson(path.join(dir, 'assignment.config.json'), config => {
+    config.gate.bulk_collection_authorised = true;
+    config.gate.source_plan_finalisation_authorised = true;
+  });
+  const result = checkAssignment(dir);
+  assert.equal(result.ok, false);
+  assert.equal(
+    result.errors.filter(error => error.includes('until sources are CONFIRMED')).length,
+    2
+  );
 });

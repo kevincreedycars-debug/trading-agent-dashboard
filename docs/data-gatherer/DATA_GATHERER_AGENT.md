@@ -46,11 +46,15 @@ Required configuration fields (names are stable, values are assignment-specific)
 | `target.instrument`, `target.source`, `target.status` | Label instrument, source and verification state |
 | `session.cutoff_local`, `session.cutoff_zone`, `session.endpoint_rule` | The decision window |
 | `period.mode`, `period.start`, `period.end`, `period.min_sessions` | Backtest period as configuration |
+| `period.requested`, `period.achieved_coverage` | Requested period recorded separately from what the sources actually cover |
 | `period.warmup_policy` | Per-source warm-up, never a global constant |
 | `sources.plan_version`, `sources.status` | Confirmed source plan, or an explicit unresolved state |
 | `feature_set` | Registered feature ids and variants, or unresolved |
-| `cohort_type` | Authentic replay / retrospective reconstruction / prospective shadow |
+| `cohort_type`, `cohort` | Authentic replay / retrospective reconstruction / prospective shadow, and the no-pooling rule |
+| `session_retention` | Every requested session retained; `UNKNOWN` or failed retrieval never deletes or blocks it |
+| `session_retention.session_status` | Four independent fields: `input_completeness`, `input_verification`, `decision_status`, `label_availability`; no field implies another |
 | `missing_policy` | Per-source missingness, age and previous-release rules |
+| `adapter_readiness` | Whether source adapters may be prepared without model coefficients |
 | `licence_policy` | Access, storage and redistribution constraints |
 
 `period.mode` is one of:
@@ -59,7 +63,10 @@ Required configuration fields (names are stable, values are assignment-specific)
 - `AVAILABILITY_DRIVEN` — the sample is the joint feasible history of the confirmed sources;
   start and end are computed, recorded and frozen before the first evaluation, never chosen from
   target outcomes;
-- `ROLLING` — a declared rolling window with a declared extension and retention rule.
+- `ROLLING` — a declared rolling window with a declared extension and retention rule;
+- `REQUESTED_RANGE_PENDING_CONFIRMATION` — a requested period is recorded independently of achieved
+  coverage; exact bounds remain pending and are never inferred from source availability, existing
+  warehouse coverage or target outcomes.
 
 If any required configuration value is `null`, `UNRESOLVED` or inconsistent, the pipeline returns
 `CONFIG_BLOCKED` with the list of missing or invalid fields. A blocked configuration is not a market
@@ -130,16 +137,42 @@ Exit criteria: the package is delivered and its path, hash and status are record
 Store Astra's return verbatim, then record a resolution for every requirement: accepted, corrected,
 omitted, added, or still unresolved. Apply only the confirmed changes.
 
+For an `ACCEPT_WITH_CORRECTIONS` outcome, issue a new version containing:
+
+1. the review return, with its outcome, date and a provenance note when the full document was not
+   supplied;
+2. the confirmed specification;
+3. a resolution log with exactly one disposition and one attribution per requirement, question and
+   ambiguity, attributed to the adjudicator, a subsequent owner instruction or a proposed
+   implementation decision;
+4. the access checklist that replaces a proposed source plan;
+5. the corrected register and config, plus `confirmed.spec.json`.
+
+Required corrections to encode when the owner or adjudicator asks for them:
+
+- Every requested session is retained. An `UNKNOWN` status or a failed retrieval changes the session's
+  state and reason; it does not delete or block the session package.
+- Verified, unverified and combined counts stay separate over the same eligible population. No-call
+  and unscorable-label reasons are separate from each other and from retrieval status.
+- A retrospective reconstruction is a proposed historical cohort, not an authentic issued forecast.
+  A historical system receipt may remain `UNKNOWN` where public first availability is established.
+  Authentic replay and prospective shadow are never pooled into its combined results.
+- The requested period is recorded separately from achieved coverage. Do not auto-select an
+  availability-driven window.
+- Prepare source adapters independently where possible. Unresolved model coefficients are not a
+  universal collection blocker, but an adapter may not use an unconfirmed source or invent a value.
+
 - The confirmed specification becomes a **versioned build input** (new version number, never an
   in-place edit).
 - Ambiguities Astra leaves open stay open and stay blocking where they are indispensable.
 - If access or files are still needed, list exactly what is required (publisher, series, date
-  range, frequency, vintage archive, licence) and continue only independent preparation:
-  schema, validators, fixtures, queries and UI wiring that consume no unconfirmed data.
+  range, frequency, vintage archive, licence) in the access checklist and continue only independent
+  preparation: schema, validators, fixtures, queries and UI wiring that consume no unconfirmed data.
 - Never treat "Astra did not mention it" as approval.
 
-Exit criteria: a confirmed specification, a source plan and an exact list of supplied or still
-missing access. Only then may collection start.
+Exit criteria: a confirmed specification, a resolution log with complete coverage, an access checklist
+and an exact list of supplied or still missing access. Only then may the source plan be confirmed and
+collection start.
 
 ### Stage 4 — BUILD THE DATASET
 
@@ -180,6 +213,10 @@ Additional rules:
 - A previous release that remains current is a **valid observation with an age**, not a gap. It must
   be labelled as such, with its own observation date, so a model or reviewer can see that no newer
   release exists.
+- Session status is four independent fields, never one combined enum: `input_completeness`,
+  `input_verification`, `decision_status` and `label_availability`. An incomplete input does not prevent
+  a directional call or a scorable label; a complete input does not guarantee a call or a label. A
+  no-call is a decision state, an unscorable label is a target state, and neither is an input state.
 - A closed-market daily observation can be valid but aged. Elapsed time alone does not prove
   invalidity; the per-source age-for-purpose rule decides.
 - Optional inputs that fail are quarantined and logged. A required input that fails invalidates the
@@ -210,10 +247,12 @@ the report states the purpose it was checked against.
 ```
 docs/data-gatherer/assignments/<assignment-id>/<spec-version>/
   01_REQUIREMENTS_REVIEW_PACKAGE.md     # the deliverable for Astra
-  requirements.register.json            # machine-readable extraction
+  requirements.register.json            # machine-readable extraction and resolution
   assignment.config.json                # configuration, unresolved values explicit
-  02_ASTRA_REVIEW_RETURN.md             # verbatim return, added after review
+  02_ASTRA_REVIEW_RETURN.md             # verbatim return or relayed outcome, added after review
   03_CONFIRMED_SPECIFICATION.md         # confirmed build input, new version
+  04_RESOLUTION_LOG.md                  # one disposition and attribution per register entry
+  05_SOURCE_ACCESS_CHECKLIST.md         # practical access, sample and evidence requests
   confirmed.spec.json                   # machine-readable confirmed specification
   acquisition/                          # manifests, receipts, failure log
   qa/                                   # coverage, validation and reconciliation reports

@@ -2,6 +2,15 @@
 
 Each new decision should include the date, decision, reasoning, and alternatives considered.
 
+## 2026-12-01 — Data Gatherer Review Corrections Are Versioned, Attributed and Source-Gated
+
+Decision: When a data-gatherer review returns `ACCEPT_WITH_CORRECTIONS`, issue a new package version that preserves the prior version, records one disposition and one attribution for every requirement, question and ambiguity, and keeps the source plan proposed until access and sample evidence exist. The corrected v0.1.1 package uses `RETROSPECTIVE_RECONSTRUCTION` as the historical cohort, `REQUESTED_RANGE_PENDING_CONFIRMATION` for the period, retains every requested session, separates verified/unverified/combined and no-call/unscorable reasons, and forbids pooling authentic replay or prospective shadow into the retrospective combined results.
+
+Reason: "Accepted with corrections" confirms the requirements extraction, not the sources. A resolution log with explicit attribution makes every correction auditable, prevents an unmentioned item from being treated as approved, and stops a source candidate or an availability-driven window from becoming a silent decision. Session retention and reason separation prevent a failed retrieval or an unscorable label from deleting evidence or being misreported as a model outcome. Source adapters can be prepared without waiting for model coefficients, which keeps data work moving without inventing a source or a value.
+
+Alternatives considered: editing v0.1.0 in place, or treating the review acceptance as full source approval. Both were rejected because they would destroy the audit trail and authorise collection before any publisher, licence, timestamp convention or sample was confirmed. Recording the corrections only in prose was also rejected because the register and checker can enforce complete coverage.
+
+
 ## 2026-06-19 — GitHub as Source of Truth
 
 Decision: GitHub is the canonical source of truth for project memory, architecture, logic documents, workflow exports, and development state.

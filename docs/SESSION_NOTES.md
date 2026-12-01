@@ -1,3 +1,62 @@
+2026-12-01 (document-driven data gatherer, stage 2 review gate passed, stage 3 source confirmation open), historical data gatherer lane - the
+assignment `usd-l1-london-pit-conditional` v0.1.1 exists as the corrected review package, and v0.1.0
+is preserved byte for byte (register `ff4b78ec…52e3a`, config `5fdbb3b0…935a7c`, package
+`127690b0…ba906`). The review outcome is `ACCEPT_WITH_CORRECTIONS`; the gate is `ASTRA_CONFIRMED` with
+the corrections applied, and the next gate is `SOURCES_RESOLVED`. The source plan is
+`PROPOSED_PENDING_SAMPLE_VERIFICATION`, no source is approved and no dataset build has started.
+
+The v0.1.1 folder adds `02_ASTRA_REVIEW_RETURN.md` (the owner-relayed outcome and correction text, with
+a provenance note because the full Astra document was not supplied), `03_CONFIRMED_SPECIFICATION.md`,
+`04_RESOLUTION_LOG.md`, `05_SOURCE_ACCESS_CHECKLIST.md` and `confirmed.spec.json`, plus a corrected
+`assignment.config.json` and `requirements.register.json`. The resolution log covers all 62
+requirements, 13 questions and 16 ambiguities with exactly one disposition and one attribution each:
+adjudicator, owner instruction or proposed implementation decision. The register carries the same
+records in `review_resolution`, and the validator fails if any id is missing or any attribution is
+unknown.
+
+The corrections encoded are: every requested session retained and never deleted or blocked by an
+`UNKNOWN` status or failed retrieval; four independent session-status fields (`input_completeness`,
+`input_verification`, `decision_status`, `label_availability`) so incomplete inputs can coexist with a
+directional call and a scorable label, or complete inputs with no call and an unscorable label;
+verified, unverified and combined counts separate over the same population; no-call and unscorable-label
+reasons separate from each other and from retrieval status; `RETROSPECTIVE_RECONSTRUCTION` as the
+proposed historical cohort with an optional `UNKNOWN` system receipt where public first availability is
+established; no pooling of authentic replay or prospective shadow into its combined results; period mode
+`REQUESTED_RANGE_PENDING_CONFIRMATION` with the requested period recorded separately from achieved
+coverage and exact bounds pending; no automatic availability-driven window; and source adapters
+independent of unresolved model coefficients. Review acceptance remains separate from source approval:
+`review.source_approval` is false and `ACCEPT_WITH_CORRECTIONS` does not confirm open questions or
+proposed operational rules. The access checklist is practical: publisher/distributor and series,
+existing access, sample needed, publication/vintage evidence, coverage and warm-up, owner-supplied
+inputs, and the remaining decision with its owner. Priority 0 is ICE DXY identity/timestamp evidence and
+historical consensus/calendar samples.
+
+Enforcement changed with the package: `lib/data_gatherer_package.js` accepts the fourth period mode,
+requires `requested` and `achieved_coverage` records, rejects selected bounds in that mode, checks
+complete resolution coverage and attribution, and validates the four independent session-status fields
+plus every one of their 36 combinations. It also rejects a combined session status enum, a review that
+claims source approval, and a review that includes open questions or proposed operational rules in what
+it confirms. `node scripts/check_data_gatherer_package.js` passes both versions - v0.1.0 at
+`AWAITING_ASTRA_REVIEW` and v0.1.1 at `ASTRA_CONFIRMED` with `ACCEPT_WITH_CORRECTIONS`, 62/62
+requirements, 13/13 questions and 16/16 ambiguities - and
+`node --test tests/data_gatherer_package.test.js` is 19/19, including the byte-preservation test and
+negative cases for a missing resolution, an unknown attribution, a requested-range period carrying
+bounds, a requested-range period missing its requested/achieved records, a combined session enum,
+review source approval, and a review claiming open questions as confirmed.
+
+Nothing was collected, purchased, licensed, uploaded, deployed or scored. No workflow, credential,
+Supabase schema, live call or Historical data interface changed. `DATA_GATHERER_AGENT.md` now documents
+the fourth period mode, the Stage 3 resolution log and access checklist, and the revised folder
+contract. Next immediate action for this lane: the owner supplies the Priority-0 DXY, consensus and
+calendar samples and access terms in `05_SOURCE_ACCESS_CHECKLIST.md`; only then can the source plan be
+confirmed and the `SOURCES_RESOLVED` gate approached.
+
+Package hashes measured after the final edit: `01_REQUIREMENTS_REVIEW_PACKAGE.md` `d4e5c54f…c48c64`
+(54,066 bytes), register `8ec4f6dd…8cd2dc`, config `0ed0607c…7778a7c`, resolution log `24b48283…658f75`,
+access checklist `bfce5e5e…fcfb2d`, confirmed spec `59eb2d7a…0bc5f`. The v0.1.0 hashes above remain
+unchanged.
+
+
 # Session Notes
 
 2026-11-30 (document-driven data gatherer, stage 2 gate), historical data gatherer lane - the

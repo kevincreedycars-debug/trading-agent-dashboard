@@ -28,11 +28,11 @@ Document-driven data gatherer — reusable across assets and source documents.
 
 ## Current Milestone
 
-USD stage-3 adjudication requirements extraction returned for Astra review; review gate open.
+USD stage-3 adjudication requirements extraction confirmed with corrections; source-confirmation gate open.
 
 ## Status
 
-In Progress
+In Progress — v0.1.1 review gate passed, source plan proposed, no collection
 
 ## Completed Work
 
@@ -41,36 +41,42 @@ In Progress
 - Requirements register: 25 chains, 62 requirements, 13 unresolved questions, 16 flagged ambiguities, 11 existing-data entries, each with document references.
 - Review package `01_REQUIREMENTS_REVIEW_PACKAGE.md`: source identity and hashes, extracted requirements, ambiguities, proposed dataset structure, period configuration, existing-data limitations and the decisions requested.
 - `assignment.config.json`: period `AVAILABILITY_DRIVEN` with null dates, source plan `NOT_PROPOSED_PENDING_ASTRA_REVIEW`, every gate lock false.
-- Enforcement: `lib/data_gatherer_package.js`, `npm run data-gatherer:check` (passes) and `tests/data_gatherer_package.test.js` (5/5, including negative cases).
+- Enforcement: `lib/data_gatherer_package.js`, `npm run data-gatherer:check` (passes) and `tests/data_gatherer_package.test.js` (19/19, including negative cases and all 36 independent session-status combinations).
 - Workflow persisted in `CODEX.md`, `CODEX_STARTUP.md`, `docs/DECISIONS.md`, `docs/data-gatherer/README.md`, `docs/CURRENT_TASK.md` and `docs/SESSION_NOTES.md`.
 - No collection, purchase, workflow, credential, Supabase schema, live call or Historical data interface change was made.
+- v0.1.1 corrected package created; v0.1.0 preserved byte for byte (register, config and package hashes re-checked).
+- Review return recorded with its provenance limit; confirmed specification, resolution log, access checklist and `confirmed.spec.json` added.
+- Resolution log covers 62/62 requirements, 13/13 questions and 16/16 ambiguities with one disposition and one attribution each.
+- Config corrected: `RETROSPECTIVE_RECONSTRUCTION`, `REQUESTED_RANGE_PENDING_CONFIRMATION`, session retention, no cohort pooling, proposed source plan, adapter independence.
+- Validator and checker extended for the fourth period mode, complete attributed resolution coverage and four independent session-status fields; tests are 19/19.
 
 ## Remaining Work
 
-- Astra review return stored verbatim as `02_ASTRA_REVIEW_RETURN.md`.
-- `v0.1.1` confirmed specification with a resolution per requirement.
-- Source plan and exact access list, including the official ICE DXY source.
-- Only after confirmation: build, collect, validate, store and expose the dataset.
+- Owner supplies the Priority-0 ICE DXY identity/timestamp sample and access terms.
+- Owner supplies a historical pre-release consensus sample and historical release-calendar vintages.
+- Publisher-of-record and vintage evidence for DGS2, DGS10 and the real-yield series.
+- Confirm the source plan, licence and redistribution terms; replace `PROPOSED_PENDING_SAMPLE_VERIFICATION` with a confirmed version.
+- Only after source confirmation: build, collect, validate, store and expose the dataset.
 - Model artefacts and evaluation design remain out of scope for the data gatherer.
 
 ## Current Files Being Modified
 
+- `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.1/`
 - `docs/data-gatherer/DATA_GATHERER_AGENT.md`
 - `docs/data-gatherer/README.md`
-- `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.0/`
 - `lib/data_gatherer_package.js`
 - `scripts/check_data_gatherer_package.js`
 - `tests/data_gatherer_package.test.js`
-- `CODEX.md`, `CODEX_STARTUP.md`, `docs/DECISIONS.md`, `docs/CURRENT_TASK.md`, `docs/SESSION_NOTES.md`
+- `docs/DECISIONS.md`, `docs/CURRENT_TASK.md`, `docs/ACTIVE_MILESTONE.md`, `docs/SESSION_NOTES.md`
 
 ## Blockers
 
-Astra's review is outstanding. The official DXY source, per-chain sources, clocks, vintages, event universe and sample remain unresolved. Bulk collection, source-plan finalisation, schema change and interface change are disabled until the gate passes.
+The review gate is passed with corrections, but the source gate is open. The official DXY source, per-chain sources, clocks, vintages, consensus archive, event universe and sample remain unresolved. Bulk collection, source-plan finalisation, schema change and interface change are disabled until the source plan is confirmed.
 
 ## Next Immediate Action
 
-Deliver `01_REQUIREMENTS_REVIEW_PACKAGE.md` to the owner for Astra review.
+Send `05_SOURCE_ACCESS_CHECKLIST.md` to the owner for the Priority-0 DXY, consensus and calendar samples and access terms.
 
 ## Last Updated
 
-2026-11-30 (Europe/London)
+2026-12-01 (Europe/London)
