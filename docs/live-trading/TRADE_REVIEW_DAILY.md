@@ -300,9 +300,11 @@ as a mismatch - the emailed bytes are named by the log line and by `deliveries.j
 
 ### Still open before it runs unattended
 
-Deployed to the host the same evening: `C:\live-trading\runtime` moved from `776707ce` to `fa89ac86` (detached, only
-`data/live-trading.json` dirty, as it should be), the review suite runs `16/16` there, and a dry run through the wrapper at
-`21:49:09Z` posted nothing, left `.delivered-2026-12-01` at `21:14:54` and wrote no marker for its own slot.
+Deployed to the host the same evening: `C:\live-trading\runtime` moved from `776707ce` to `411d141a` (detached, only
+`data/live-trading.json` dirty, as it should be), the review suite runs `16/16` there, and dry runs through the wrapper at
+`21:49:09Z` and `21:50:40Z` posted nothing, left `.delivered-2026-12-01` at `21:14:54` and wrote no marker for their own
+slots. `deliveries.jsonl` does not exist yet and should not: it is written by a real send, so tomorrow's `21:01` is where
+the first line appears.
 
 - **A clean 21:00 tick has not been observed.** Both `21:01` attempts failed and the delivery at `21:14:54` came from the
   same command line started by hand. The first tick that has to work with nobody watching is
