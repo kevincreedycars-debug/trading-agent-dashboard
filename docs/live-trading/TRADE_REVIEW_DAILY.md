@@ -62,7 +62,9 @@ decides:
   means a host that was down at 21:00 fires late, and a window that closed at 21:14 would then lose the evening; a run
   after 21:14 logs `catch-up at HH:mm London` so a 22:40 review is not mistaken for the 21:00 one;
 - the review day is the **London date the run is in**, because at 21:00 the trading day is over and the published
-  snapshot carries that day's trades (a `-Date 2026-11-30` review reads a file that no longer holds them);
+  snapshot carries that day's trades. The snapshot is not one day's file - the run at `21:16` on 2026-12-01 found 4 trades
+  for `2026-12-01` and 5 for `2026-11-30` in the same published file - so the day has to be named rather than assumed, and
+  a run that names yesterday by habit reviews the wrong day without failing;
 - `.delivered-<day>` marks a day already **sent** and `.built-<day>` a day already **built** in build-only mode. The two
   are different claims: with one marker name a build-only task would rebuild at every quarter hour, and a sending task
   could think a build was a delivery;
@@ -158,12 +160,16 @@ the sending registration is recorded under "Delivery" below.
   `data/l2l-levels.json` was nine days old on the day of the build (22 Nov) because only the publisher rewrites it; the
   published copy was current. The snapshot is the published one for the same reason.
 - **The clock.** The task fires every fifteen minutes (`PT15M`, `StartWhenAvailable`, 45-minute limit) and the wrapper
-  decides whether it is 21:00-21:14 London. `Europe/London` does not resolve in Windows PowerShell 5.1 on that host;
-  `GMT Standard Time` does, and the wrapper's second attempt is what makes 21:00 UK computable there - a host carrying
-  neither stops with a stated error instead of skipping silently.
-- **The date reviewed is the London date the run is in**, not the one before it. Found while proving the first build:
-  `-Date 2026-12-01` read 4 trades from the published snapshot, and the same file holds none for 2026-11-30. At 21:00
-  the trading day is over and the snapshot carries it.
+  decides whether the evening's review is still owed: any run at 21:00 London or later whose marker for the day is absent.
+  `Europe/London` does not resolve in Windows PowerShell 5.1 on that host; `GMT Standard Time` does, and the wrapper's second
+  attempt is what makes 21:00 UK computable there - a host carrying neither stops with a stated error instead of skipping
+  silently.
+- **Who the task runs as decides whether it can work at all.** `Administrator` with `RunLevel Highest`; the two failed
+  registrations and the reason are under "The 21:01 tick failed twice" below.
+- **The date reviewed is the London date the run is in**, not the one before it: at 21:00 the trading day is over and the
+  published snapshot carries it. The snapshot holds more than one day - at `21:16` on 2026-12-01 it held 4 trades for
+  `2026-12-01` and 5 for `2026-11-30` - so an earlier note here that the file "holds none for 2026-11-30" was wrong, and a
+  run that names the previous day by habit builds a full review of the wrong day instead of an empty one.
 - **The renderer.** `playwright@1.62.1` with chromium is installed in `C:\live-trading\node_modules` - the parent of both
   checkouts, so node resolves it from `runtime\scripts` without touching the running checkout's own tree. Installed with
   `npm install --no-audit --no-fund playwright@1.62.1` then `npx playwright install chromium` in `C:\live-trading`.
@@ -187,18 +193,58 @@ The route is the one described above. What is on the host, as of `2026-12-01T20:
 | --- | --- |
 | `C:\live-trading\secrets\trade-review-mail.json` | the webhook URL, the 48-character shared token and the recipient; ACL is `SYSTEM:(F)` and `BUILTIN\Administrators:(F)` with inheritance removed, so no other principal can read it |
 | workflow | `Live Trading - Daily Review Mail`, id `USJNmocdO5OSF5lp`, active, 4 nodes, retrying Gmail node |
-| task | `TradeReviewDaily`, `-Send -MailConfig C:\live-trading\secrets\trade-review-mail.json`, registered `2026-12-01T20:16Z` |
+| task | `TradeReviewDaily`, `-Send -MailConfig C:\live-trading\secrets\trade-review-mail.json`, registered `2026-12-01T20:16Z`; re-registered `21:14Z` as `Administrator`/`Highest` after the 21:01 failure below |
 | build | `trade-review-2026-12-01.pdf`, 179,951 bytes, sha256 `6f325b6b…`, 4 trades |
 | send | execution `7433`, `2026-12-01T20:17:58.694Z` → `20:18:01.380Z`, `sent to a17@live.co.uk as 1a23341d06705438 after 1 attempt, delivered 2026-12-01T20:18:01.377Z` |
 
 The Gmail node's own answer carries `threadId 1a23341d06705438` and the `SENT` label, and the execution record holds the
 payload it posted, so the bytes attached can be checked against the `sha256` the host logged. The hand run used the slot
-`2026-12-01-test`, so `.delivered-2026-12-01-test` exists beside the PDFs and the day's own slot is still free for the
-`21:01` London tick - the first scheduled delivery.
+`2026-12-01-test`, so `.delivered-2026-12-01-test` exists beside the PDFs and the day's own slot was still free for the
+`21:01` London tick.
 
 Two bring-up facts worth keeping: the two probe sends at `20:07:32Z` and `20:07:39Z` are in the owner's mailbox (the
 second proved that n8n static data does not carry a duplicate guard between executions), and the log's first lines were
 mojibake until `Write-Log` was told to append UTF-8.
+
+
+### The 21:01 tick failed twice before it delivered, and both failures were silent
+
+The first scheduled run started at `21:01:01` London and exited **1 having written no line at all**. `Get-ScheduledTaskInfo`
+said only `result=1`. Two causes, both found by making the run speak:
+
+1. **The task's token could not read the secret.** The registrar had registered the task as the interactive caller with
+   Windows' filtered token (`Interactive`, `RunLevel Limited`), and the secret's ACL is `SYSTEM` and `Administrators` only.
+   A refused read looks *absent* to `Test-Path`, so the wrapper threw at its mail-configuration check, before the first log
+   line. Registered instead as `NT AUTHORITY\SYSTEM` (`ServiceAccount`, `Highest`), the secret reads and no login is needed.
+2. **Then the renderer failed, with a line this time.** Running as SYSTEM, the print step answered
+   `browserType.launch: Executable doesn't exist at C:\windows\system32\config\systemprofile\AppData\Local\ms-playwright\...`:
+   Playwright's chromium is installed under the Administrator profile, so SYSTEM cannot see it. So the task is registered as
+   `Administrator` with `RunLevel Highest` - the shape the lane-1 trader task already runs on that host, which both reads the
+   secret (its elevated token holds the `Administrators` ACE) and finds the browsers.
+
+Three changes came out of it, and they are the reason the next silent failure is not silent: the wrapper's whole body is
+inside a `try` that logs `FAIL <message>` and exits 1; the registrar always sets an explicit principal - `-Principal`
+defaults to SYSTEM, and the working host uses `-Principal Administrator -RunLevel Highest` - and prints the principal it
+registered; and every failure that reaches the log names the account that could not do the thing.
+
+A SYSTEM registration is still possible and would survive a reboot with nobody logged on, but it needs the browsers where
+SYSTEM can reach them: `PLAYWRIGHT_BROWSERS_PATH` plus its own copy of the chromium build. Until that is done on a host, the
+elevated interactive account is the one that works.
+
+The delivery that followed, on the same evening:
+
+| item | state |
+| --- | --- |
+| task start | `21:14:46` London, the quarter-hourly tick's own command line, no hand arguments |
+| build | `trade-review-2026-12-01.pdf`, 179,945 bytes, sha256 `17fb4ba9…`, 4 trades |
+| send | `sent to a17@live.co.uk as 1a23375e5b7c1d4f after 1 attempt, delivered 2026-12-01T21:14:54.506Z`, exit 0 |
+| marker | `.delivered-2026-12-01` written `21:14:54Z`; the `21:16` tick then found it and exited 0 without a line, as designed |
+
+**A fourth thing the log was hiding:** the child's UTF-8 output was being decoded with the console's code page, so
+`-14.40 net` was landing in the log as `I"AªA+14.40` - mojibake that a reader would take for a sign error. The wrapper now
+sets `[Console]::OutputEncoding` and `$OutputEncoding` to UTF-8, and a `-Date 2026-11-30 -Force -DryRun` run at `21:16`
+proves the log reads back clean (`+20.92`, `-13.94`, `-14.52`, `-14.40`) while posting nothing.
+
 
 
 ### Two layout facts the first builds settled

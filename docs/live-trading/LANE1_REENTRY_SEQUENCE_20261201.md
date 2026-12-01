@@ -147,9 +147,12 @@ the whole rollback. Verify with `Get-Content C:\live-trading\runtime\tmp\live-tr
 
 - A restart of the host has not been observed with this task: `StartWhenAvailable` is set, the wrapper is on disk and the
   task is `Ready`, but "survives a reboot" is a statement about the scheduler's settings, not something seen today.
-- The review task's natural 21:00 firing has not happened: the PDF of 2026-12-01 was built and mailed by hand at
-  `20:18:01Z` (slot `2026-12-01-test`), and the first scheduled delivery is the `21:01` London tick. The mail route
-  itself is proved; the schedule is not.
+- The review task's natural 21:00 firing has now been **seen and it failed, then was fixed the same evening**: the `21:01`
+  tick exited 1 without a log line because the task's interactive token could not read the mail secret; a SYSTEM
+  registration then failed on Playwright's browsers living in the Administrator profile; the task now runs as
+  `Administrator`/`Highest` and delivered `trade-review-2026-12-01.pdf` at `21:14:54Z` as message `1a23375e5b7c1d4f`,
+  writing `.delivered-2026-12-01`. What has still not happened is a delivery produced by the tick *without* a re-registration
+  that afternoon: the next clean test is tomorrow's 21:00 tick, and the detail is in `TRADE_REVIEW_DAILY.md`.
 - The gate has not yet put back a fresh ticket: every tick since the deployment reads the same four levels, and the two
   the sequence allows are already in the market. The first refusal or admission that produces a ticket is the missing
   evidence; add its ticket and the two closes to this file when it happens.

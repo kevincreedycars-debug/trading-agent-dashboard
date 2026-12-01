@@ -115,8 +115,8 @@ newest completed close back on the trade's side, which is the one the ticket is 
 | File | Change |
 | --- | --- |
 | `lib/l2l_strategy.js` | `tradingSessionKey(ms)` and `SESSION_TIMEZONE = "Europe/Prague"` - the loop's own trading day, so the three legs cannot be two sessions'. `readBars` keeps a bar's `symbol`. `levelWasLeft({ side, level, bars, beforeIndex, point, minBreakPoints, sessionKey, symbol })`: among the closes before the one being judged, and only those naming this symbol and in this session, it needs a held-side close, a far-side close at the one-point margin, and returns `missing: "held" \| "excursion" \| "session" \| "symbol" \| "unreadable"` when a leg is absent. `deviationWords()` states that missing leg in the loop's own sentence, shared by both paths. `buildPlan` and `crossedSince` each consult it when the deviation is required. |
-| `scripts/run-live-trading-trader.js` | `--require-deviation`, off unless named, passed to the fresh readings and to the put-back gate. The two flags are read as one: `crossingRequired = reentryCrossing \|\| requireDeviation`, so asking for the deviation on the put-back path also means the confirming close is the newest completed candle and closed after the exit - the 13:46Z shape below cannot be replayed. `crossedSince` is handed the symbol. The heartbeat states `strategy.require_deviation` beside `strategy.reentry`. |
-| `tests/live_trading_deviation_sequence.test.js` | 67 tests: the owner's cases and the replay, each on both lanes and both paths, through `runOnce` and the stubbed tool; the newest-candle-once pair; the symbol and session refusals; a put-back whose closing bar finished before the exit; the two flags-off cases that state the deployed behaviour; and the helper's own boundary cases. |
+| `scripts/run-live-trading-trader.js` | `--require-deviation`, off unless named, passed to the fresh readings and to the put-back gate. The two flags are read as one: `crossingRequired = reentryCrossing \|\| requireDeviation`, so asking for the deviation on the put-back path also means the confirming close is the newest completed candle and closed after the exit - the 13:46Z shape below cannot be replayed. `crossedSince` is handed the symbol. The heartbeat states `strategy.require_deviation` beside `strategy.reentry`. **Superseded 2026-11-24 (┬º11): the signature is now on for every lane without a flag, the crossing gate is stated as `deviation_guard`, and the session guard has its own `session_expiry` switch.** |
+| `tests/live_trading_deviation_sequence.test.js` | 67 tests at the audit; 76 after the 2026-11-24 restatement (┬º11): the owner's cases and the replay, each on both lanes and both paths, through `runOnce` and the stubbed tool; the newest-candle-once pair; the symbol and session refusals; a put-back whose closing bar finished before the exit; the case with no flag at all, which now states the corrected rule rather than the deployed one; lane 2's gate read without `--require-deviation`; and the helper's own boundary cases. |
 | `tools/audit/l2l_deviation_audit.js` | The harness that produced both columns below. `--repo` runs this checkout's trader and module with the branch's flags; with no argument it runs the bytes on the host. |
 
 
@@ -353,4 +353,48 @@ Two things to see before either lane is changed:
    that is the population the change is measured against, and the same reconciliation can be re-run from
    `tmp/reconcile-lane1.js` after it ships.
 
+
+## 11. 2026-11-24: the signature is the rule, the expiry is a switch of its own
+
+The owner's sentence of 2026-11-13 - a level that was held, left, and reclaimed - is now the entry rule on every
+lane rather than a flag a lane may or may not name. The session guard that came with it ("a deviation does not
+carry across a market close") is deliberately left as a separate switch, because whether the called lanes expire a
+reading with its session is a decision about the account's close that the owner has not made yet; keeping it inside
+the signature would have moved it without asking.
+
+What changed in the two files, and what did not:
+
+- `lib/l2l_strategy.js`: `buildPlan` reads the three legs unless a caller states `requireDeviation: false` (the
+  older two-candle reading is still reachable for an audit that wants to compare). The session guard is read from
+  `options.sessionExpiry === true` alone, so the signature can be corrected without moving the expiry rule, and a
+  lane can state one without the other. `crossedSince` - the put-back gate - reads the same signature by default.
+- `lib/l2l_strategy.js`, the two lane entry points: `strategyReadings` passes the signature by default, and the
+  blind lane's `blindReadings` also states the session policy (`sessionExpiry !== false`), which is the rule it was
+  approved to trade. A blind caller that wants a reading to survive a day boundary has to say so.
+- `scripts/run-live-trading-trader.js`: `requireDeviation` stays in the parsed options for command-line
+  compatibility but no longer decides the signature; the readings are asked for with `requireDeviation: true` and
+  the put-back gate with `requireDeviation: true` unconditionally. `--require-deviation` now means the two things it
+  used to imply as well (the crossing gate on a put-back and the session guard) and `--session-expiry` names the
+  second on its own; the blind preset sets both.
+- The heartbeat: `strategy.require_deviation` now states the rule that is always on, `strategy.deviation_guard`
+  states the part that is still a lane's choice (`reentryCrossing || requireDeviation`), and
+  `strategy.session_expiry` states the close policy. A reader of the record can tell the two apart without knowing
+  the command line.
+
+What the suites now state (all re-run on this branch):
+
+- the after half of this audit is a test, not a description: without any flag, `99 -> 98 -> 101` places nothing and
+  `102 -> 99 -> 98 -> 101` places the ticket, on lane 1 and on lane 2's gate (`tests/live_trading_deviation_sequence.test.js`);
+- the lane fixtures that used to place on a single crossing are now three-leg fixtures - half grid, trader, lane 2 -
+  because a fixture that only crossed a level describes a rule no lane trades any more;
+- the session-expiry test states the policy explicitly and asserts both answers on the same legs (with
+  `sessionExpiry: true` the Friday reclaim read on Sunday waits; without it the same legs place);
+- counts: `l2l_strategy` 38, `live_trading_deviation_sequence` 76, `l2l_half_grid` 12, `live_trading_lane2` 19,
+  `live_trading_trader` 76, `live_trading_blind_lane` 16, `live_trading_blind_stop_out` 5, `live_trading_lane1_baseline`
+  2 of 2 unchanged goldens (the snapshot already contains reclaims, so lane 1's baseline did not move).
+
+Still open, and not decided here: whether the two called lanes keep the session-expiry policy. The 52.4h EURUSD
+window of 2026-11-22 - a Friday reclaim read on Sunday - is the case that raised it, and it stays exactly where it
+was for lanes 1 and 2 (`sessionExpiry` defaults off in the trader; lane 2's wrapper names neither flag). Nothing was
+deployed: no host file, workflow, order, size, feed or lane registration was touched.
 
