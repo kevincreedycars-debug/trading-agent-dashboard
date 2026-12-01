@@ -81,9 +81,10 @@ try {
 
 $londonNow = Get-LondonTime
 # The day the review covers is the London date the run is in, not the one before it: the task fires at 21:00 London, the
-# trading day is over, and the snapshot the review reads carries that day's trades - asking for yesterday reads a
-# snapshot that no longer holds them and builds an empty review. Verified on the host on 2026-12-01: `-Date 2026-12-01`
-# found 4 trades in `data/live-trading.json` while the same file holds none for 2026-11-30.
+# trading day is over and the snapshot the review reads carries that day's trades. The snapshot is not a single day's file,
+# so the day has to be named rather than assumed: measured on the host on 2026-12-01 at 21:16, the published snapshot held
+# 4 trades for 2026-12-01 and 5 for 2026-11-30. Naming yesterday by habit therefore does not fail loudly - it reviews the
+# wrong day's trades against today's ladder.
 $reviewDay = if ($Date) { $Date } else { $londonNow.ToString('yyyy-MM-dd') }
 # A build-only task records what it built, a sending task what it delivered: the two are different claims and the day
 # must not be built twice at 21:00 and again at 21:15 because the marker was looking for the other word. The marker
