@@ -480,6 +480,109 @@ test("the review posts itself to n8n, tags the subject with its slot, and states
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+test("a slot the workflow has already sent is answered as a duplicate, and the receipt says so", async () => {
+  const saved = { env: { ...process.env }, fetch: globalThis.fetch };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "review-dup-"));
+  const pdfPath = path.join(dir, "trade-review-2026-12-01.pdf");
+  fs.writeFileSync(pdfPath, "%PDF-1.4 the review");
+  const sha = n8nMail.buildPayload({ day: "2026-12-01", pdf: fs.readFileSync(pdfPath) }).pdf_sha256;
+  const seen = [];
+  const lines = [];
+  try {
+    // The workflow's duplicate answer: ok, but naming the message that already carried this slot.
+    process.env = { TRADE_REVIEW_N8N_WEBHOOK: "https://n8n.example.com/webhook/p", TRADE_REVIEW_N8N_TOKEN: "t0ken", TRADE_REVIEW_MAIL_TO: "owner@example.com" };
+    globalThis.fetch = fakeFetch(
+      [
+        {
+          status: 200,
+          body: {
+            ok: true,
+            duplicate: true,
+            message_id: "m-0",
+            delivered_at_utc: "2026-12-01T21:14:54.506Z",
+            send_key: "2026-12-01",
+            sent_to: "owner@example.com",
+            attachment: "trade-review-2026-12-01.pdf",
+            attachment_sha256: sha
+          }
+        }
+      ],
+      seen
+    );
+    const delivered = await review.deliver({
+      options: { lane: "ftmo-1", mailKey: null, dryRun: false },
+      cases: [],
+      pdfPath,
+      day: "2026-12-01",
+      snapshot: null,
+      log: message => lines.push(String(message))
+    });
+    assert.equal(delivered.sent, false, "a duplicate is not a send");
+    assert.equal(delivered.duplicate, true);
+    assert.equal(delivered.message_id, "m-0");
+    assert.equal(seen.length, 1);
+    assert.match(lines.join("\n"), /already delivered to owner@example\.com as m-0 at 2026-12-01T21:14:54\.506Z: slot 2026-12-01 had been sent before, so nothing was posted a second time/);
+    // The audit line is beside the PDF, holds no bytes and no token, and marks the run as a duplicate.
+    const auditPath = path.join(dir, "deliveries.jsonl");
+    const audit = fs.readFileSync(auditPath, "utf8").trim().split("\n").map(line => JSON.parse(line));
+    assert.equal(audit.length, 1);
+    assert.equal(audit[0].duplicate, true);
+    assert.equal(audit[0].message_id, "m-0");
+    assert.equal(audit[0].pdf_sha256, sha);
+    assert.equal(audit[0].pdf_bytes, 19);
+    assert.ok(!fs.readFileSync(auditPath, "utf8").includes("pdf_base64"), "the audit line must not carry the PDF");
+    assert.ok(!fs.readFileSync(auditPath, "utf8").includes("t0ken"), "the audit line must not carry the token");
+    assert.match(lines.join("\n"), /delivery recorded in .*deliveries\.jsonl: day, slot, bytes, sha256, message id - no PDF bytes and no token/);
+  } finally {
+    process.env = saved.env;
+    globalThis.fetch = saved.fetch;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the workflow's own statement of the attachment is checked against the bytes that were built", async () => {
+  const config = { webhook: "https://n8n.example.com/webhook/p", token: "t0ken" };
+  const payload = n8nMail.buildPayload({ day: "2026-12-01", pdf: Buffer.from("%PDF-1.4") });
+  const seen = [];
+  // A send whose answer says a different file was attached is not a delivery of this review, so it is an error rather
+  // than a receipt: the marker must stay unwritten and the mismatch has to be read.
+  await assert.rejects(
+    n8nMail.send({
+      config,
+      payload,
+      log: quietLog,
+      delays: [],
+      sleepImpl: async () => {},
+      fetchImpl: fakeFetch([{ status: 200, body: { ok: true, message_id: "m-2", attachment_sha256: "f".repeat(64) } }], seen)
+    }),
+    /n8n attached a different file/
+  );
+  assert.equal(seen.length, 1, "a mismatch is not retried");
+  // The same answer with the right hash is a send, and says the attachment was verified.
+  const matched = await n8nMail.send({
+    config,
+    payload,
+    log: quietLog,
+    delays: [],
+    sleepImpl: async () => {},
+    fetchImpl: fakeFetch([{ status: 200, body: { ok: true, message_id: "m-3", attachment_sha256: payload.pdf_sha256 } }])
+  });
+  assert.equal(matched.sent, true);
+  assert.equal(matched.duplicate, false);
+  assert.equal(matched.attachment_verified, true);
+  // And an answer that states nothing about the attachment is still a delivery, with no claim of verification.
+  const silent = await n8nMail.send({
+    config,
+    payload,
+    log: quietLog,
+    delays: [],
+    sleepImpl: async () => {},
+    fetchImpl: fakeFetch([{ status: 200, body: { ok: true, message_id: "m-4" } }])
+  });
+  assert.equal(silent.sent, true);
+  assert.equal(silent.attachment_verified, false);
+});
+
 
 
 

@@ -46,7 +46,10 @@ Outputs, in `.local/tmp/trade-review/daily/` unless `--out` says otherwise (igno
 - `trade-review-<day>.html` - the same pages as HTML, which is what the PDF is printed from;
 - `trade-review-<day>.json` - every measured value the pages state, for a reader who wants the numbers;
 - `trade-review-<day>.eml` - the assembled message, written whenever the mail is not configured or a dry run was asked
-  for.
+  for;
+- `deliveries.jsonl` - one line per delivery decision on the n8n route: day, slot, transport, file name, bytes, sha256,
+  whether the workflow confirmed the attachment's hash, whether the run was a duplicate, the attempt count, the message id,
+  the delivery instant and the recipients. No PDF bytes and no token, by design (see "The audit trail" below).
 
 The wrapper and the scheduler both call the script directly; there is no npm shortcut, because `package.json` in this
 tree is carrying another line of work's edits.
@@ -105,20 +108,53 @@ a workflow that owns the send, and `--send` takes that route first:
 the child as environment variables, so neither secret appears in the task's arguments, the log or the tree.
 
 One process builds and sends: the PDF is written, then its bytes are read and posted in the same run, and the body
-carries `pdf_sha256` and `pdf_bytes` so the workflow's execution record names the exact file that was attached. The
-workflow `Live Trading - Daily Review Mail` (`USJNmocdO5OSF5lp`) is: webhook → check the token and the body → Gmail (with
-`retryOnFail`, 3 tries, 60 s apart) → record the delivery → answer `{ok, message_id}`. A `200` without `ok:true` is
-refused, so the host's marker is never written on an answer that did not say it sent.
+carries `pdf_sha256` and `pdf_bytes`. The workflow `Live Trading - Daily Review Mail` (`USJNmocdO5OSF5lp`) is:
+
+```
+webhook → check the token and the body → Already sent? ──yes──→ answer {ok, duplicate:true, message_id}
+                                            └──no──→ Gmail (3 tries, 60 s apart) → record the delivery → answer {ok, message_id, attachment_sha256}
+```
+
+- **The answer states the attachment's hash.** `Record the delivery` echoes the `sha256` and byte count it was handed, so
+  the host compares them with the file it just built and refuses to record a delivery whose attachment is a different
+  file (`lib/n8n_mail_client.js`, `attachment_verified`).
+- **The workflow holds the duplicate guard.** It records the slot it delivered in its own static data and answers a
+  repeated slot with the message already sent, without touching Gmail. This is the answer to an ambiguous timeout: the
+  host's POST arrived, its answer did not, the ladder retried five seconds later, and the retry is answered rather than
+  sent.
+- **A successful execution is not saved** (`saveDataSuccessExecution: none`), because the webhook node's own output *is*
+  the review - the base64 body - so any saved success record holds the PDF. Failures are still saved in full, where the
+  bytes are the evidence that is wanted.
+- A `200` without `ok:true` is refused, so the host's marker is never written on an answer that did not say it sent.
 
 Retries on the host are `lib/n8n_mail_client.js`: three further attempts at 5 s, 15 s and 45 s on a transport failure,
 `429` or a `5xx`. A `4xx` is not retried - it is the workflow refusing this review, and a refused attempt repeated is
 how one review is delivered twice.
 
-**Duplicate protection lives on the host**, on `.delivered-<day>` written only after a `200 {ok:true}`. It was designed
-to be doubled in the workflow through `$getWorkflowStaticData`, and that was measured and rejected: two production
-webhook executions with the same slot key both sent (`2026-12-01T20:07:32Z` and `20:07:39Z`), so static data did not
-carry between them. The check was removed rather than left in place looking like a guard. `--mail-key` exists for the
-hand-run test that must not consume the day's slot; the scheduled wrapper never passes it.
+**Duplicate protection is now on both sides, and the workflow's half is the one that survives a dropped answer.** The host
+still writes `.delivered-<slot>` only after a `200 {ok:true}`; the workflow refuses a second send for a slot it has already
+delivered. Measured on `2026-12-01T21:39Z` and `21:41Z`, twice, with a deliberately dropped first answer: one mail,
+`attempts: 2`, `duplicate: true`, the same message id on a third POST a moment later, and no execution record saved for
+any of the three runs.
+
+**The earlier note here was wrong and is corrected, not deleted.** It said `$getWorkflowStaticData` did not carry between
+executions, on the evidence of two production posts at `2026-12-01T20:07:32Z` and `20:07:39Z` that both sent. The static
+data *did* persist - the old node wrote `{"global":{"delivered":{"undefined": "2026-12-01T20:18:01.377Z"}}}`, a single key
+literally named `undefined` because the write referenced a variable that did not exist, so every slot shared one key and
+no check could ever be right. The guard was removed rather than left in place looking like one; it is back with the slot
+as its key. `--mail-key` still exists for the hand-run test that must not consume the day's slot; the scheduled wrapper
+never passes it.
+
+### The audit trail, and what is deliberately not kept
+
+| where | what it holds |
+| --- | --- |
+| `deliveries.jsonl` beside the PDFs | one JSON line per send or duplicate decision: day, slot, bytes, sha256, whether the attachment's hash was confirmed, message id, delivery instant, recipients |
+| `trade-review.log` | the same facts as prose, plus the build's trade lines and any `FAIL` |
+| the Gmail message | its subject names the slot: `[trade-review-<slot>] Trade review <day>: …` |
+| the workflow's static data | one small object per delivered slot: message id, instant, attachment name, sha256, bytes |
+| n8n executions | **failures only**; a successful run is not stored, so no execution record holds the review |
+
 
 ### The SMTP fallback, and what it still needs
 
@@ -192,7 +228,7 @@ The route is the one described above. What is on the host, as of `2026-12-01T20:
 | item | state |
 | --- | --- |
 | `C:\live-trading\secrets\trade-review-mail.json` | the webhook URL, the 48-character shared token and the recipient; ACL is `SYSTEM:(F)` and `BUILTIN\Administrators:(F)` with inheritance removed, so no other principal can read it |
-| workflow | `Live Trading - Daily Review Mail`, id `USJNmocdO5OSF5lp`, active, 4 nodes, retrying Gmail node |
+| workflow | `Live Trading - Daily Review Mail`, id `USJNmocdO5OSF5lp`, active, 7 nodes (webhook, token check with the slot memory, the `Already sent?` decision, Gmail, record, two answers), `saveDataSuccessExecution: none` |
 | task | `TradeReviewDaily`, `-Send -MailConfig C:\live-trading\secrets\trade-review-mail.json`, registered `2026-12-01T20:16Z`; re-registered `21:14Z` as `Administrator`/`Highest` after the 21:01 failure below |
 | build | `trade-review-2026-12-01.pdf`, 179,951 bytes, sha256 `6f325b6b…`, 4 trades |
 | send | execution `7433`, `2026-12-01T20:17:58.694Z` → `20:18:01.380Z`, `sent to a17@live.co.uk as 1a23341d06705438 after 1 attempt, delivered 2026-12-01T20:18:01.377Z` |
@@ -245,6 +281,34 @@ The delivery that followed, on the same evening:
 sets `[Console]::OutputEncoding` and `$OutputEncoding` to UTF-8, and a `-Date 2026-11-30 -Force -DryRun` run at `21:16`
 proves the log reads back clean (`+20.92`, `-13.94`, `-14.52`, `-14.40`) while posting nothing.
 
+### What the evening of 2026-12-01 proved, and what it did not
+
+| check | result |
+| --- | --- |
+| the delivered PDF, copied off the host to the owner's PC | `.local/evidence/trade-review/trade-review-2026-12-01.pdf`, 179,945 bytes, sha256 `17fb4ba90625473c94e51a65fa7c61194672e442eff40c970575cb8a9d98b09f`, five pages - a cover and one page for each of the four trades |
+| fresh attachment | execution `7434` recorded `send_key 2026-12-01`, `sha256 17fb4ba9…`, `bytes 179945` - the same bytes as the copy on the PC, so the attachment was the file just built rather than a stale one |
+| delivery confirmation | `sent to a17@live.co.uk as 1a23375e5b7c1d4f after 1 attempt, delivered 2026-12-01T21:14:54.506Z`, exit 0, `.delivered-2026-12-01` written `21:14:54Z` |
+| duplicate prevention after an ambiguous timeout | dropped first answer, retried at +5 s: one mail, `duplicate: true`, `attempts: 2`; a third POST a moment later named the same message id (`1a2338c272c09cbd`, then `1a2338de770f7e47` on the repeat) |
+| no PDF bytes in successful executions | the successful runs at `21:39`/`21:41` left no execution record at all; `ListExecutions` still ends at `7434` |
+| evening catch-up | a dry run at `21:33` under its own slot logged `catch-up at 21:33 London: the 21:00 run did not happen, delivering 2026-12-01 now`, built the review, posted nothing and left `.delivered-2026-12-01` untouched |
+| the quarter-hourly ticks after delivery | `21:16`, `21:31`, `21:46` exited 0 with no line, because the marker exists |
+
+One consequence worth stating: the `21:34` dry-run rebuild **replaced the host's copy** of `trade-review-2026-12-01.pdf`
+(179,952 bytes, sha256 `6e622612…`, because the state file and the ladder had moved since `21:14`). The copy on the PC is
+the one that was emailed; the host's copy is that later rebuild. Anything comparing the two must not read the difference
+as a mismatch - the emailed bytes are named by the log line and by `deliveries.jsonl`.
+
+### Still open before it runs unattended
+
+- **A clean 21:00 tick has not been observed.** Both `21:01` attempts failed and the delivery at `21:14:54` came from the
+  same command line started by hand. The first tick that has to work with nobody watching is
+  `2026-12-02T21:01:00 Europe/London` - `GMT` in December, so `21:01:00Z` - and the ticks after it need only exit 0.
+- **Reboot survival is configured but unobserved.** The task's principal is `Administrator` with `Interactive` logon and
+  `RunLevel Highest`, so it fires only while that account is logged on. Autologon is set up by
+  `scripts/harden-live-trading-autologon.ps1` and has not been tested through a reboot. The alternative - `SYSTEM` -
+  survives with nobody logged in but needs its own Playwright chromium, because the installed one lives under the
+  Administrator profile (that path is exactly what failed at `21:13:57`).
+
 
 
 ### Two layout facts the first builds settled
@@ -259,7 +323,7 @@ the laid-out document, so the two files are the same pages rather than one at 10
 
 ## What the tests hold
 
-`tests/trade_review_pdf.test.js` (14 tests): which trades a day holds (magic, comment prefix, the London day), which marked
+`tests/trade_review_pdf.test.js` (16 tests): which trades a day holds (magic, comment prefix, the London day), which marked
 line a fill can be tied to and when the line is provisional, a fill with no completed reclaim behind it being incomplete,
 a fill after a completed sequence being valid even when the dip began before the previous exit, how an exit is named, that
 a ticket with no move row is stated that way, that the document carries the five blocks and no page it cannot fill, that
@@ -267,8 +331,12 @@ a run with no relay builds the files and sends nothing, that a dry run without a
 dot-stuffing rules - and, for the n8n route: the two variables it names, that neither the token nor the webhook path is
 ever printed whole, the payload's hash and size, a 503 retried into a delivery, a 401 reported once and not retried, a
 `200` without `ok:true` refused, a transport failure stated with its attempt count, and `deliver` posting the built file
-under its slot while a refusal leaves the caller with an error (which is what keeps the marker unwritten). The PDF itself
-is printed by a browser and is not asserted in the unit suite.
+under its slot while a refusal leaves the caller with an error (which is what keeps the marker unwritten). The two newer
+tests hold the duplicate path - a workflow answer of `duplicate: true` is not a send, its receipt names the message already
+sent, and the audit line beside the PDF records `duplicate: true` while carrying neither the PDF nor the token - and the
+attachment assertion: an answer stating a different `attachment_sha256` is an error rather than a delivery, the right hash
+is a delivery marked verified, and an answer that says nothing about the attachment is a delivery with no such claim. The
+PDF itself is printed by a browser and is not asserted in the unit suite.
 
 ## Provenance
 

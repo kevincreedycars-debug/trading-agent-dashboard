@@ -964,6 +964,30 @@ function emailConfigReport(config) {
   };
 }
 
+// The audit line: what went out, under which slot, which bytes and which message carried it - one JSON object per line,
+// written beside the PDF. It holds no PDF bytes and no token, which is the point: a successful n8n execution no longer
+// keeps the review either, so this line, the wrapper's log and the Gmail message are the whole audit trail.
+function appendDeliveryRecord(pdfPath, { day, sendKey, result }) {
+  const target = path.join(path.dirname(pdfPath), "deliveries.jsonl");
+  const record = {
+    recorded_at_utc: new Date().toISOString(),
+    day,
+    send_key: sendKey,
+    transport: result.transport || "n8n",
+    pdf_name: result.attachment || path.basename(pdfPath),
+    pdf_bytes: result.pdf_bytes,
+    pdf_sha256: result.pdf_sha256,
+    attachment_verified: result.attachment_verified === true,
+    duplicate: result.duplicate === true,
+    attempts: result.attempts,
+    message_id: result.message_id || null,
+    delivered_at_utc: result.delivered_at_utc || null,
+    recipients: result.recipients || []
+  };
+  fs.appendFileSync(target, `${JSON.stringify(record)}\n`, "utf8");
+  return target;
+}
+
 async function deliver({ options, cases, pdfPath, day, snapshot, log }) {
   const pdfName = path.basename(pdfPath);
   const subject = `Trade review ${day}: ${cases.length} closed, ${cases.filter(entry => entry.sequence.verdict === "invalid").length} invalid`;
@@ -981,7 +1005,15 @@ async function deliver({ options, cases, pdfPath, day, snapshot, log }) {
     }
     log(`posting ${payload.pdf_name} to n8n: ${payload.pdf_bytes} bytes, sha256 ${payload.pdf_sha256.slice(0, 12)}…, slot ${sendKey}`);
     const result = await n8nMail.send({ config: n8nConfig, payload, log });
-    log(`sent to ${result.recipients.join(", ")} as ${result.message_id || "(no message id stated)"} after ${result.attempts} attempt${result.attempts === 1 ? "" : "s"}${result.delivered_at_utc ? `, delivered ${result.delivered_at_utc}` : ""}`);
+    if (result.duplicate) {
+      // The workflow answered with the message it had already sent under this slot: a retry after an ambiguous timeout
+      // lands here, and the receipt says so rather than claiming a second send that never happened.
+      log(`already delivered to ${result.recipients.join(", ")} as ${result.message_id || "(no message id stated)"} at ${result.delivered_at_utc || "(no time stated)"}: slot ${sendKey} had been sent before, so nothing was posted a second time`);
+    } else {
+      log(`sent to ${result.recipients.join(", ")} as ${result.message_id || "(no message id stated)"} after ${result.attempts} attempt${result.attempts === 1 ? "" : "s"}${result.delivered_at_utc ? `, delivered ${result.delivered_at_utc}` : ""}${result.attachment_verified ? ", attachment sha256 confirmed by the workflow" : ""}`);
+    }
+    const audit = appendDeliveryRecord(pdfPath, { day, sendKey, result });
+    log(`delivery recorded in ${relative(audit)}: day, slot, bytes, sha256, message id - no PDF bytes and no token`);
     return { ...result, configured: true, report: n8nReport };
   }
   const config = mail.readConfig(process.env);
@@ -1115,6 +1147,7 @@ module.exports = {
   documentHtml,
   emailText,
   emailConfigReport,
+  appendDeliveryRecord,
   deliver,
   main
 };
