@@ -48,7 +48,9 @@ New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
 function Write-Log([string]$message) {
   $line = '{0} {1}' -f ([DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')), $message
-  Add-Content -LiteralPath $log -Value $line
+  # UTF-8, because the review's own lines carry a minus sign and a hash's ellipsis: the default ANSI append turned
+  # every one of them into mojibake on the host's log (2026-12-01).
+  Add-Content -LiteralPath $log -Value $line -Encoding UTF8
   Write-Output $line
 }
 
