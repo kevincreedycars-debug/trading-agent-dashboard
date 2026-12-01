@@ -139,7 +139,70 @@ test('v0.1.1 encodes the corrected cohort, period and source state', () => {
   assert.equal(config.sources.evidence_file, '06_SOURCE_ACCESS_EVIDENCE.md');
   assert.equal(config.sources.access_evidence.official_dxy_cash, 'ABSENT');
   assert.equal(config.sources.access_evidence.public_macro_fred_alfred_treasury, 'PRESENT');
+  assert.equal(
+    config.sources.access_evidence.historical_consensus_route,
+    'TRADING_ECONOMICS_POINT_IN_TIME_DOCUMENTED_PENDING_WRITTEN_CONFIRMATION'
+  );
+  assert.equal(
+    config.sources.access_evidence.schedule_vintages_detail,
+    'PARTIAL_DATED_CAPTURES_AND_OFFICIAL_RELEASES_BLS_2013_RESCHEDULE'
+  );
+  assert.equal(
+    config.sources.access_evidence.ice_bofa_history,
+    'FRED_OBSERVATION_START_2023_12_01_DIRECT_ICE_LICENCE_REQUIRED'
+  );
+  assert.equal(config.licence_policy.use_lanes.public_raw_redistribution, 'UNRESOLVED_PER_SOURCE');
+  assert.equal(config.licence_policy.public_raw_redistribution_required_for_private_collection, false);
   assert.equal(config.adapter_readiness.model_coefficients_are_not_a_universal_collection_blocker, true);
+});
+
+test('v0.1.1 follow-up evidence keeps routes, rights and source approval separate', () => {
+  const dir = assignmentByVersion('v0.1.1');
+  const samplePath = name => path.join(dir, 'acquisition', 'samples', name);
+  const readJson = name => JSON.parse(fs.readFileSync(samplePath(name), 'utf8'));
+
+  const consensus = readJson('trading-economics-point-in-time-evidence.json');
+  assert.equal(consensus.status, 'CANDIDATE_PENDING_WRITTEN_CONFIRMATION_AND_SAMPLE');
+  assert.equal(consensus.account_or_trial_created, false);
+  assert.equal(consensus.purchase_authorised, false);
+  assert.ok(consensus.can_it_supply.as_of_timestamp_for_consensus.includes('NOT_EXPOSED'));
+
+  const ice = readJson('ice-dxy-acquisition-options.json');
+  assert.equal(ice.enquiry_sent, false);
+  assert.equal(ice.purchase_authorised, false);
+  assert.equal(ice.sample_requirements.sessions, 10);
+  assert.ok(ice.sample_requirements.must_not_substitute.includes('DX futures settlement'));
+
+  const catalogue = readJson('ice-index-catalogue-dxy-row.json');
+  assert.equal(catalogue.extract.row.index_ticker, 'NYICDX');
+  assert.equal(catalogue.extract.row.index_name, 'ICE US Dollar Index');
+
+  const calendars = readJson('calendar-vintage-evidence.json');
+  assert.equal(calendars.bls_reschedule_example.pre_change_capture.page_last_modified, 'July 31, 2013');
+  assert.equal(calendars.bls_reschedule_example.post_change_capture.page_last_modified, 'October 17, 2013');
+  assert.ok(calendars.evidence_classification.not_interchangeable.includes('does not prove'));
+
+  const rights = readJson('rights-lane-matrix.json');
+  assert.equal(rights.policy.public_raw_redistribution_is_not_a_prerequisite_for_private_collection, true);
+  assert.equal(rights.sources.ice_dxy_cash.storage_in_supabase, 'LICENCE_REQUIRED');
+  assert.equal(rights.sources.ice_bofa_hy_oas.public_raw_redistribution, 'PROHIBITED_WITHOUT_ICE_PERMISSION');
+
+  const followup = readJson('source-checklist-followup.json');
+  assert.equal(followup.german_2y.status, 'PUBLIC_SERIES_AND_SAMPLE_PRESENT_CONVENTION_DECISION_OPEN');
+  assert.equal(followup.gold.status, 'IBA_LICENCE_REQUIRED_OR_ALTERNATIVE_INSTRUMENT_DECISION');
+  assert.equal(followup.qqq.interchangeability, 'QQQ, Nasdaq-100 and NQ futures are not interchangeable.');
+  assert.ok(followup.ism.release_clock.manufacturing.includes('10:00 a.m. EST'));
+
+  const bundesbank = readJson('bundesbank-german-2y-sample.json');
+  assert.equal(bundesbank.source.series_key, 'BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A');
+  assert.equal(bundesbank.observations[0].value, 2.40);
+  assert.equal(bundesbank.observations[4].value, null);
+  assert.equal(bundesbank.observations[4].flags, 'No value available');
+
+  const vintage = readJson('fred-alfred-vintage-availability-sample.json');
+  const bofa = vintage.series.find(item => item.id === 'BAMLH0A0HYM2');
+  assert.equal(bofa.observation_start, '2023-12-01');
+  assert.equal(bofa.vintage_count, 784);
 });
 
 test('v0.1.1 resolves every register entry with a known attribution', () => {

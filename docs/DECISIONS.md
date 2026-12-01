@@ -2,6 +2,15 @@
 
 Each new decision should include the date, decision, reasoning, and alternatives considered.
 
+## 2026-12-01 — Source Evidence Separates Access Routes, Historical Availability and Four Rights Lanes
+
+Decision: A source-access record may identify a publisher route without approving it. Trading Economics is recorded as a candidate point-in-time calendar route only after its public documentation is read; a documented `Forecast` field is not treated as a pre-release consensus until the vendor confirms the original publication value and supplies a sample with an as-of timestamp. ICE DXY acquisition is recorded as direct, platform, historical-delivery and unnamed-redistributor routes, with a draft product enquiry that has not been sent. Calendar evidence separates proof that an event occurred (official release archive) from proof of the schedule known before the cutoff (a dated capture of the official schedule). Rights are split into retrieval/private research, Supabase storage, public raw redistribution and public derived results/status; public raw redistribution is not a blanket prerequisite for private collection.
+
+Reason: A publisher’s public page can establish identity, a clock or a route without granting a licence. A point-in-time marketing sentence is not a data dictionary, and a current historical calendar page can be re-rendered after the event. Conflating retrieval, storage, raw redistribution and derived publication either blocks private research unnecessarily or assumes a redistribution right that does not exist. Separating the lanes lets a source be useful for private research while its public-output rights remain open.
+
+Alternatives considered: treating the Trading Economics point-in-time sentence as sufficient evidence (rejected because no as-of field or sample exists); treating a current BLS/BEA/Fed calendar page as proof of the historical schedule (rejected because it is post-hoc); making public raw redistribution a prerequisite for any collection (rejected because it would block private research without a legal basis); and relying on a terminal display such as Bloomberg or LSEG as an ICE cash export (rejected because display is not a bulk redistribution right).
+
+
 ## 2026-12-01 — Session Status Is Four Independent Fields, and Source Evidence Is Separate from Review Acceptance
 
 Decision: A session records `input_completeness`, `input_verification`, `decision_status` and `label_availability` independently. All 36 value combinations are valid. Incomplete inputs may coexist with a directional call and a scorable label; complete inputs may coexist with no call and an unscorable label. Review outcome `ACCEPT_WITH_CORRECTIONS` is recorded with `source_approval: false` and a confirmation scope that excludes source access, open questions and proposed operational rules. Source-access evidence is a separate read-only record (`06_SOURCE_ACCESS_EVIDENCE.md`).

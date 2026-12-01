@@ -14,8 +14,9 @@ asset, model, period, factor count, release family or source list is a built-in 
 v0.1.1 has passed the review gate with corrections, and every register entry has a disposition and an
 attribution. No source plan has passed the source-confirmation gate: no source, licence, sample or
 redistribution right is confirmed. `06_SOURCE_ACCESS_EVIDENCE.md` records the bounded 2026-12-01 access
-findings and hashes; it is evidence, not approval. No bulk collection, source-plan finalisation, live
-workflow change, schema change or interface change is authorised.
+findings and hashes, including the Trading Economics point-in-time route, ICE DXY acquisition options, the
+BLS 2013 calendar-reschedule evidence and the four-lane rights matrix; it is evidence, not approval. No bulk
+collection, source-plan finalisation, live workflow change, schema change or interface change is authorised.
 
 ## Gate states
 

@@ -55,7 +55,7 @@ Required configuration fields (names are stable, values are assignment-specific)
 | `session_retention.session_status` | Four independent fields: `input_completeness`, `input_verification`, `decision_status`, `label_availability`; no field implies another |
 | `missing_policy` | Per-source missingness, age and previous-release rules |
 | `adapter_readiness` | Whether source adapters may be prepared without model coefficients |
-| `licence_policy` | Access, storage and redistribution constraints |
+| `licence_policy` | Access, storage, public raw redistribution and derived-publication constraints, tracked as separate lanes |
 
 `period.mode` is one of:
 
@@ -224,6 +224,12 @@ Additional rules:
 - Data licensing and redistribution are part of the source plan, not an afterthought. Licensed rows
   stay outside Git when the licence requires it; the committed record carries the request, hash,
   coverage and rights note.
+- Record rights in four separate lanes: retrieval/private research, storage in the warehouse, public raw
+  redistribution and publication of derived results/status. Do not make public raw redistribution a blanket
+  prerequisite for private collection, and do not treat a public page read as a storage or publication right.
+- Separate a publisher's current release schedule from historical availability. A current publication time
+  does not prove every historical release time or a vintage, and one matching observation does not establish
+  full-history equivalence.
 
 ## 5. Validation the pipeline must run
 
