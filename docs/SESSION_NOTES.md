@@ -44,16 +44,30 @@ negative cases for a missing resolution, an unknown attribution, a requested-ran
 bounds, a requested-range period missing its requested/achieved records, a combined session enum,
 review source approval, and a review claiming open questions as confirmed.
 
-Nothing was collected, purchased, licensed, uploaded, deployed or scored. No workflow, credential,
-Supabase schema, live call or Historical data interface changed. `DATA_GATHERER_AGENT.md` now documents
-the fourth period mode, the Stage 3 resolution log and access checklist, and the revised folder
-contract. Next immediate action for this lane: the owner supplies the Priority-0 DXY, consensus and
-calendar samples and access terms in `05_SOURCE_ACCESS_CHECKLIST.md`; only then can the source plan be
-confirmed and the `SOURCES_RESOLVED` gate approached.
+Source-access evidence was then read under the same boundary and recorded in
+`06_SOURCE_ACCESS_EVIDENCE.md` with sample hashes. It establishes that official ICE DXY cash access is
+absent (the public page confirms ICE Data Indices and proprietary rights; `DX` is futures), the configured
+Forex Factory consensus path returns HTTP 403 “not subscribed”, and official BLS/BEA/Fed pages are
+readable but have no schedule vintages. It also establishes that FRED/ALFRED, Treasury and Cboe public
+series are readable: FRED maps `DGS2`/`DGS10`/`DFII10` to H.15 release 18 and `DTWEXBGS` to H.10;
+ALFRED has 5,160 vintage dates for `DGS10`; H.15 posts daily at 4:15pm and H.10 Mondays at 4:15 p.m.; the
+official Cboe VIX close for 2026-11-27 (23.81) matches FRED `VIXCLS`. The read-only adapters are under
+`lib/data_gatherer_adapters/` and their fixture suite is 6/6. These are access findings, not source
+approval.
 
-Package hashes measured after the final edit: `01_REQUIREMENTS_REVIEW_PACKAGE.md` `d4e5c54f…c48c64`
-(54,066 bytes), register `8ec4f6dd…8cd2dc`, config `0ed0607c…7778a7c`, resolution log `24b48283…658f75`,
-access checklist `bfce5e5e…fcfb2d`, confirmed spec `59eb2d7a…0bc5f`. The v0.1.0 hashes above remain
+Nothing was collected, purchased, licensed, uploaded, deployed or scored. No workflow, credential,
+Supabase schema, live call or Historical data interface changed; the reads were bounded samples and
+official-page reads. `DATA_GATHERER_AGENT.md` now documents the fourth period mode, the Stage 3
+resolution log, access checklist and evidence record, and the revised folder contract. Next immediate
+action for this lane: the owner supplies the ICE cash entitlement/export, an archived pre-release
+consensus source, schedule-vintage snapshots and the relevant redistribution terms; only then can the
+source plan be confirmed and the `SOURCES_RESOLVED` gate approached. The requested period remains
+pending and is not shortened to match any sample.
+
+Package hashes measured after the final edit: `01_REQUIREMENTS_REVIEW_PACKAGE.md` `46e50419…fdd4ba`
+(54,411 bytes), register `8ec4f6dd…8cd2dc`, config `b09c49e5…a9cd33`, resolution log `7448614a…684f44c`,
+access checklist `1a084439…92bbff`, source evidence `580bf12c…5312e`, confirmed spec `60a2dc7f…3e2481`.
+The sample files have their own hashes in `06_SOURCE_ACCESS_EVIDENCE.md`. The v0.1.0 hashes above remain
 unchanged.
 
 

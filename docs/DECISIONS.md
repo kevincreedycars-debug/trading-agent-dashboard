@@ -2,6 +2,15 @@
 
 Each new decision should include the date, decision, reasoning, and alternatives considered.
 
+## 2026-12-01 — Session Status Is Four Independent Fields, and Source Evidence Is Separate from Review Acceptance
+
+Decision: A session records `input_completeness`, `input_verification`, `decision_status` and `label_availability` independently. All 36 value combinations are valid. Incomplete inputs may coexist with a directional call and a scorable label; complete inputs may coexist with no call and an unscorable label. Review outcome `ACCEPT_WITH_CORRECTIONS` is recorded with `source_approval: false` and a confirmation scope that excludes source access, open questions and proposed operational rules. Source-access evidence is a separate read-only record (`06_SOURCE_ACCESS_EVIDENCE.md`).
+
+Reason: A single status enum conflates a data-quality state, a model output and a target state, so a retrieval failure can look like a no-call, or an unscorable label can look like a model abstention. Separating review acceptance from source approval keeps the review from silently approving an unmentioned source, question or proposed rule. Bounded source reads establish publisher identity, clocks and access without purchasing data or starting collection.
+
+Alternatives considered: one combined session status (rejected because it loses valid combinations); treating review acceptance as source approval (rejected because it would authorise collection before any licence, sample or clock is confirmed); waiting for model coefficients before writing adapters (rejected because source adapters are independent of coefficients and can be tested with fixtures).
+
+
 ## 2026-12-01 — Data Gatherer Review Corrections Are Versioned, Attributed and Source-Gated
 
 Decision: When a data-gatherer review returns `ACCEPT_WITH_CORRECTIONS`, issue a new package version that preserves the prior version, records one disposition and one attribution for every requirement, question and ambiguity, and keeps the source plan proposed until access and sample evidence exist. The corrected v0.1.1 package uses `RETROSPECTIVE_RECONSTRUCTION` as the historical cohort, `REQUESTED_RANGE_PENDING_CONFIRMATION` for the period, retains every requested session, separates verified/unverified/combined and no-call/unscorable reasons, and forbids pooling authentic replay or prospective shadow into the retrospective combined results.

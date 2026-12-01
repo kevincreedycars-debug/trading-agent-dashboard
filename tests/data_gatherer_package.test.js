@@ -136,6 +136,9 @@ test('v0.1.1 encodes the corrected cohort, period and source state', () => {
   assert.equal(config.session_retention.session_status.no_field_may_imply_another, true);
   assert.equal(config.review.source_approval, false);
   assert.ok(config.review.confirmation_scope.does_not_confirm.includes('SOURCE_PLAN'));
+  assert.equal(config.sources.evidence_file, '06_SOURCE_ACCESS_EVIDENCE.md');
+  assert.equal(config.sources.access_evidence.official_dxy_cash, 'ABSENT');
+  assert.equal(config.sources.access_evidence.public_macro_fred_alfred_treasury, 'PRESENT');
   assert.equal(config.adapter_readiness.model_coefficients_are_not_a_universal_collection_blocker, true);
 });
 

@@ -13,8 +13,9 @@ asset, model, period, factor count, release family or source list is a built-in 
 
 v0.1.1 has passed the review gate with corrections, and every register entry has a disposition and an
 attribution. No source plan has passed the source-confirmation gate: no source, licence, sample or
-redistribution right is confirmed. No bulk collection, source-plan finalisation, live workflow change,
-schema change or interface change is authorised.
+redistribution right is confirmed. `06_SOURCE_ACCESS_EVIDENCE.md` records the bounded 2026-12-01 access
+findings and hashes; it is evidence, not approval. No bulk collection, source-plan finalisation, live
+workflow change, schema change or interface change is authorised.
 
 ## Gate states
 
@@ -32,14 +33,15 @@ schema change or interface change is authorised.
 
 ```powershell
 npm run data-gatherer:check
-node --test tests/data_gatherer_package.test.js
+node --test tests/data_gatherer_package.test.js tests/data_gatherer_source_adapters.test.js
 ```
 
 The check validates every assignment under `assignments/`: required files, configuration consistency,
 period mode, gate locks, requirement ids, chain coverage, question and ambiguity references, the
 "no value on an unresolved requirement" rule, full resolution coverage with a known attribution when a
-review has returned, and that the review package mentions every register entry. It is read-only and
-needs no network access.
+review has returned, the four independent session-status fields, and that the review package mentions
+every register entry. The adapter tests exercise FRED/ALFRED, Treasury, Forex Factory and the official
+DXY guard with fixtures; they do not call the network. The check is read-only.
 
 ## Adding an assignment
 

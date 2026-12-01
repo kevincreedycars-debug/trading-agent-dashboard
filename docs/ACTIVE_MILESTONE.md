@@ -49,6 +49,7 @@ In Progress — v0.1.1 review gate passed, source plan proposed, no collection
 - Resolution log covers 62/62 requirements, 13/13 questions and 16/16 ambiguities with one disposition and one attribution each.
 - Config corrected: `RETROSPECTIVE_RECONSTRUCTION`, `REQUESTED_RANGE_PENDING_CONFIRMATION`, session retention, no cohort pooling, proposed source plan, adapter independence.
 - Validator and checker extended for the fourth period mode, complete attributed resolution coverage and four independent session-status fields; tests are 19/19.
+- Source access evidence read-only on 2026-12-01 and recorded in `06_SOURCE_ACCESS_EVIDENCE.md`: ICE cash access absent; consensus path HTTP 403; official calendars readable but no vintages; FRED/ALFRED, Treasury and Cboe public series readable. Read-only adapters added under `lib/data_gatherer_adapters/`; fixture suite 6/6. No source approved, no bulk collection and the requested period still pending.
 
 ## Remaining Work
 

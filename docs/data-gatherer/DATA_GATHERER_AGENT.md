@@ -146,7 +146,7 @@ For an `ACCEPT_WITH_CORRECTIONS` outcome, issue a new version containing:
    ambiguity, attributed to the adjudicator, a subsequent owner instruction or a proposed
    implementation decision;
 4. the access checklist that replaces a proposed source plan;
-5. the corrected register and config, plus `confirmed.spec.json`.
+5. the corrected register and config, plus `confirmed.spec.json` and the bounded source-access evidence.
 
 Required corrections to encode when the owner or adjudicator asks for them:
 
@@ -253,8 +253,9 @@ docs/data-gatherer/assignments/<assignment-id>/<spec-version>/
   03_CONFIRMED_SPECIFICATION.md         # confirmed build input, new version
   04_RESOLUTION_LOG.md                  # one disposition and attribution per register entry
   05_SOURCE_ACCESS_CHECKLIST.md         # practical access, sample and evidence requests
+  06_SOURCE_ACCESS_EVIDENCE.md          # bounded read-only findings, samples and hashes
   confirmed.spec.json                   # machine-readable confirmed specification
-  acquisition/                          # manifests, receipts, failure log
+  acquisition/                          # manifests, receipts, samples, failure log
   qa/                                   # coverage, validation and reconciliation reports
 ```
 

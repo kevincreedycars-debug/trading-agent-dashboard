@@ -3,7 +3,7 @@
 **Assignment:** `usd-l1-london-pit-conditional` · **Assignment version:** v0.1.1
 **Prepared:** 2026-11-30 · **Updated:** 2026-12-01 · **Status:** `ASTRA_CONFIRMED` with corrections · **Bulk collection:** not started
 **Review outcome:** `ACCEPT_WITH_CORRECTIONS` · **Review return:** `02_ASTRA_REVIEW_RETURN.md`
-**Resolution log:** `04_RESOLUTION_LOG.md` · **Access checklist:** `05_SOURCE_ACCESS_CHECKLIST.md`
+**Resolution log:** `04_RESOLUTION_LOG.md` · **Access checklist:** `05_SOURCE_ACCESS_CHECKLIST.md` · **Source access evidence:** `06_SOURCE_ACCESS_EVIDENCE.md`
 **Deliverable for:** the owner and Astra. No automated Astra connection is assumed.
 
 This package is the corrected Step 1 return of the document-driven data-gatherer workflow: a complete,
@@ -606,7 +606,8 @@ Priority-0 samples are:
 Other adapters may be prepared independently. An adapter may be written against a declared interface
 and fixture, but it may not use an unconfirmed source, promote a candidate, or invent a value. The
 absence of model coefficients, weights, thresholds or evaluation values is not a universal blocker to
-that preparation.
+that preparation. The read-only adapters under `lib/data_gatherer_adapters/` implement this boundary;
+`06_SOURCE_ACCESS_EVIDENCE.md` records the bounded reads and hashes from 2026-12-01.
 
 No purchase, API-credit spend, overage, licence acceptance or redistribution is authorised.
 
@@ -618,13 +619,14 @@ file cannot contain its own hash.
 | File | Bytes | SHA-256 |
 |---|---|---|
 | `requirements.register.json` | 119,887 | `8ec4f6dda3310fb552d67be496245b769e04d9b0d13657898068721d438cd2dc` |
-| `assignment.config.json` | 10,354 | `fea021559410461ed97224b7b708d8fbcc19f9ec66010c1ee6a838def6ba8061` |
+| `assignment.config.json` | 10,777 | `b09c49e5e62b8f236e425edcedb93d51ad187b4fbcbb3137cf2bd4b8f3a9cd33` |
 | `02_ASTRA_REVIEW_RETURN.md` | 5,584 | `a86871fa3f7d9c36c8208130f666b00728c1aa424bb925175a3de732a2183dba` |
-| `03_CONFIRMED_SPECIFICATION.md` | 5,004 | `20e63fbe64451488719c6b59527bcd742c63fddeb4196bf280c0956a69ba1880` |
+| `03_CONFIRMED_SPECIFICATION.md` | 5,518 | `41eae0c7cd164770b39d6e0a5fb0022bc70858ce8c702de87c7796339cd78054` |
 | `04_RESOLUTION_LOG.md` | 27,203 | `7448614a229fad8782c6090a0d4cc01a5941e51d1944fd502a70eb770684f44c` |
-| `05_SOURCE_ACCESS_CHECKLIST.md` | 13,503 | `1f2b9a9f8315438929fb64f7aecd56fc09305ac945e9a5f16d589a33d2618f7f` |
-| `confirmed.spec.json` | 2,128 | `59eb2d7addf10e3d4d1cf36241659f2f137aa763c45aee1e73833472bfc0bc5f` |
-| `docs/data-gatherer/DATA_GATHERER_AGENT.md` | 19,623 | `00077c3bfa8831303349453f82da50e97303819d27dab01aadefcbb93bff8b1e` |
+| `05_SOURCE_ACCESS_CHECKLIST.md` | 15,100 | `1a0844393eb610efff1a142574571e0159f85e230a1d66e587a211377292bbff` |
+| `06_SOURCE_ACCESS_EVIDENCE.md` | 9,850 | `580bf12ced2f70639bf63c952193eae13cbf65cf6add2a00ff7bdfc65895312e` |
+| `confirmed.spec.json` | 2,481 | `60a2dc7f5293ad38eec38636dd6fe3d65af0da3f46bcaf99cfe02f06ff3e2481` |
+| `docs/data-gatherer/DATA_GATHERER_AGENT.md` | 19,761 | `608593db58ca57b092110fcbf6ffd51b7ff284970da554f6b3a7e6d3bb70bad9` |
 
 The register and config hashes were measured after their final edit. If either file changes, this
 table is stale by definition and the package must be re-issued as a new version — which is the

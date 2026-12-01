@@ -5,7 +5,7 @@
 **Confirmed at:** 2026-12-01
 **Review outcome:** `ACCEPT_WITH_CORRECTIONS`
 **Predecessor:** v0.1.0, preserved unedited
-**Companions:** `requirements.register.json`, `04_RESOLUTION_LOG.md`, `05_SOURCE_ACCESS_CHECKLIST.md`, `confirmed.spec.json`
+**Companions:** `requirements.register.json`, `04_RESOLUTION_LOG.md`, `05_SOURCE_ACCESS_CHECKLIST.md`, `06_SOURCE_ACCESS_EVIDENCE.md`, `confirmed.spec.json`
 
 ## 1. What is confirmed
 
@@ -49,6 +49,14 @@ The review confirms the requirements, not the sources. The following remain open
 - **Model artefacts:** all coefficients, scales, thresholds, gate artefacts, fallback priority and extractor versions remain unresolved and coordinator-owned.
 - **Evaluation design:** sample splits, holdout, exposure registry, dependence blocks, multiplicity rule, margins and calibration remain unresolved and evaluation-owner owned.
 - **Dataset build:** not started and not authorised.
+
+### 2.1 Access evidence read on 2026-12-01
+
+`06_SOURCE_ACCESS_EVIDENCE.md` records bounded reads and hashes. It establishes that official ICE
+DXY cash access is absent, the configured consensus path returns HTTP 403, official calendar pages are
+readable but have no schedule vintages, and FRED/ALFRED, Treasury and Cboe public series are readable.
+Those are access findings, not source approval; the source plan is still proposed and the requested
+period is still pending.
 
 ## 3. Build-readiness conditions
 
