@@ -1,5 +1,5 @@
 // The daily trade review: one annotated page per trade the lane closed on a day, assembled into a PDF, and - when
-// the relay is configured - emailed at 21:00 Europe/London.
+// the mail route is configured - emailed at 21:00 Europe/London.
 //
 // What it is: a reader for the account's own record, not a second opinion on it. Every trade the lane closed on the
 // review day is taken from `closed_trades`, its M5 candles from the same published snapshot, the level it was
@@ -16,8 +16,8 @@
 //   node scripts/build-trade-review-pdf.js                      yesterday in Europe/London, lane 1's magic
 //   node scripts/build-trade-review-pdf.js --date 2026-11-30    a named day
 //   node scripts/build-trade-review-pdf.js --send               build it and email it
-//   node scripts/build-trade-review-pdf.js --send --dry-run     build it, and open the relay's conversation as far
-//                                                              as DATA without sending a message
+//   node scripts/build-trade-review-pdf.js --send --dry-run     build it, and open the mail route as far as it goes
+//                                                              without delivering a message
 //
 // Exit codes: 0 the review was built (and sent, if asked), 1 it could not be built or sent, 2 the command line was
 // wrong. A day with no closed trades is a review of nothing rather than a failure: the PDF still states the day, the
@@ -27,6 +27,7 @@ const path = require("node:path");
 
 const strategy = require("../lib/l2l_strategy.js");
 const mail = require("../lib/smtp_client.js");
+const n8nMail = require("../lib/n8n_mail_client.js");
 
 const REPO_ROOT = path.resolve(__dirname, "..");
 const REVIEW_TIMEZONE = "Europe/London";
@@ -48,8 +49,12 @@ const USAGE = [
   "  --magic <n>           the lane's magic (default 20261004)",
   "  --lane <id>           the lane id, for the page's label (default ftmo-1)",
   "  --out <dir>           where the PDF, HTML and case JSON are written (default .local/tmp/trade-review/daily)",
-  "  --send                email the PDF through the relay described by the TRADE_REVIEW_* variables",
-  "  --dry-run             with --send, open the relay's conversation as far as DATA and send no message",
+  "  --send                email the PDF: through the n8n workflow when TRADE_REVIEW_N8N_WEBHOOK is set, otherwise",
+  "                        through the relay described by the TRADE_REVIEW_SMTP_* variables",
+  "  --dry-run             with --send, assemble and name everything and deliver nothing",
+  "  --mail-key <key>      the duplicate-protection slot to send under (default: the review day). A hand-run test",
+  "                        passes its own key so it does not consume the day's slot; the scheduled wrapper never does",
+  "  --missed-days <list>  comma-separated days whose review was never delivered, stated on the cover",
   "  --help                this text",
   "",
   "The review is built from what is published: the account's closed trades, the snapshot's M5 candles and the marked",
@@ -70,6 +75,8 @@ function parseArgs(argv = []) {
     out: DEFAULT_OUT,
     send: false,
     dryRun: false,
+    mailKey: null,
+    missedDays: [],
     help: false
   };
   const take = (token, next) => {
@@ -119,6 +126,15 @@ function parseArgs(argv = []) {
         break;
       case "--dry-run":
         options.dryRun = true;
+        break;
+      case "--mail-key":
+        options.mailKey = take(token, next);
+        break;
+      case "--missed-days":
+        options.missedDays = take(token, next)
+          .split(",")
+          .map(entry => entry.trim())
+          .filter(entry => /^\d{4}-\d{2}-\d{2}$/.test(entry));
         break;
       default:
         throw new UsageError(`Unknown option ${token}. Run with --help.`);
@@ -803,7 +819,7 @@ function pageHtml(caseDoc, { index, total, day, generatedAt }) {
 
 // The first page: the day, the lane, what the account closed, and the one rule every page is judged by. It is also
 // where the sources are named, so a reader can rebuild the document from the artifacts it came from.
-function coverHtml(cases, { day, laneId, generatedAt, feedPath, levelsPath, statePath, sources }) {
+function coverHtml(cases, { day, laneId, generatedAt, feedPath, levelsPath, statePath, sources, missedDays = [] }) {
   const trades = cases.map(entry => entry.trade);
   const net = trades.reduce((total, trade) => total + (Number.isFinite(Number(trade.net_profit)) ? Number(trade.net_profit) : 0), 0);
   const valid = cases.filter(entry => entry.sequence.verdict === "valid").length;
@@ -834,6 +850,7 @@ function coverHtml(cases, { day, laneId, generatedAt, feedPath, levelsPath, stat
         <p><b>What this is not.</b> The pages are built from the published snapshot: the account's own closed trades, the
         M5 candles beside them and the marked ladder. Nothing here proves a trade was live, causal or an edge, and
         nothing here reads the terminal, places an order or asks the broker anything.</p>
+        ${missedDays.length ? `<p><b>Not delivered.</b> No review left the host for ${esc(missedDays.join(", "))}: the run at 21:00 London did not happen and the same evening's catch-up did not reach the mailbox either. ${missedDays.length === 1 ? "That day has" : "Those days have"} no emailed review, and this line is the record of it rather than a claim that nothing happened on ${missedDays.length === 1 ? "it" : "them"}.</p>` : ""}
         <div class="cover-facts">
           <div>Feed: ${esc(path.basename(feedPath))}</div>
           <div>Ladder: ${esc(path.basename(levelsPath))}</div>
@@ -948,25 +965,45 @@ function emailConfigReport(config) {
 }
 
 async function deliver({ options, cases, pdfPath, day, snapshot, log }) {
+  const pdfName = path.basename(pdfPath);
+  const subject = `Trade review ${day}: ${cases.length} closed, ${cases.filter(entry => entry.sequence.verdict === "invalid").length} invalid`;
+  const text = emailText(cases, { day, laneId: options.lane, pdfName, snapshot });
+  // The n8n route first: it is the only mailbox the repository is already authorised to send from, and it is the route
+  // the host is configured with. The SMTP relay stays as the fallback a differently-configured host can still use.
+  const n8nConfig = n8nMail.readConfig(process.env);
+  const n8nReport = n8nMail.describeConfig(n8nConfig);
+  if (n8nReport.ok) {
+    const sendKey = options.mailKey || day;
+    const payload = n8nMail.buildPayload({ day, sendKey, subject: `[trade-review-${sendKey}] ${subject}`, text, pdfPath, to: n8nConfig.to });
+    if (options.dryRun) {
+      log(`dry run: the review would be posted to ${n8nReport.webhook} as ${payload.pdf_name}, ${payload.pdf_bytes} bytes, sha256 ${payload.pdf_sha256.slice(0, 12)}…, under the slot ${sendKey}; nothing was sent`);
+      return { sent: false, dry_run: true, configured: true, transport: "n8n", report: n8nReport, payload_summary: { day, send_key: sendKey, pdf_bytes: payload.pdf_bytes, pdf_sha256: payload.pdf_sha256 } };
+    }
+    log(`posting ${payload.pdf_name} to n8n: ${payload.pdf_bytes} bytes, sha256 ${payload.pdf_sha256.slice(0, 12)}…, slot ${sendKey}`);
+    const result = await n8nMail.send({ config: n8nConfig, payload, log });
+    log(`sent to ${result.recipients.join(", ")} as ${result.message_id || "(no message id stated)"} after ${result.attempts} attempt${result.attempts === 1 ? "" : "s"}${result.delivered_at_utc ? `, delivered ${result.delivered_at_utc}` : ""}`);
+    return { ...result, configured: true, report: n8nReport };
+  }
   const config = mail.readConfig(process.env);
   const report = emailConfigReport(config);
-  const pdfName = path.basename(pdfPath);
   const message = {
     ...mail.buildMessage({
       from: config.from || "trade-review@localhost",
       to: config.to || "nobody@localhost",
-      subject: `Trade review ${day}: ${cases.length} closed, ${cases.filter(entry => entry.sequence.verdict === "invalid").length} invalid`,
-      text: emailText(cases, { day, laneId: options.lane, pdfName, snapshot }),
+      subject,
+      text,
       attachment: { filename: pdfName, content: fs.readFileSync(pdfPath), contentType: "application/pdf" }
     })
   };
   if (!report.ok) {
     // The message is still assembled and written beside the PDF, so the configuration can be finished and the exact
-    // bytes inspected without a relay. Nothing is sent, and the missing keys are named.
+    // bytes inspected without a relay. Nothing is sent, and the missing keys are named - from both routes, because a
+    // host that meant to send through n8n needs to see what n8n was missing too.
     const eml = pdfPath.replace(/\.pdf$/i, ".eml");
     fs.writeFileSync(eml, message.message, "utf8");
-    log(`mail is not configured: ${report.missing_variables.join(", ") || report.missing.join(", ")}. The message was written to ${relative(eml)} and nothing was sent.`);
-    return { sent: false, configured: false, report, eml };
+    const missing = report.missing_variables.concat(n8nReport.missing.map(key => (key === "webhook" ? "TRADE_REVIEW_N8N_WEBHOOK" : "TRADE_REVIEW_N8N_TOKEN")));
+    log(`mail is not configured: ${missing.join(", ") || report.missing.join(", ")}. The message was written to ${relative(eml)} and nothing was sent.`);
+    return { sent: false, configured: false, report: { ...report, n8n: n8nReport, missing_variables: missing }, eml };
   }
   const result = await mail.send({ config, message, dryRun: options.dryRun, log });
   if (options.dryRun) {
@@ -1031,6 +1068,7 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
     feedPath: options.feed,
     levelsPath: options.levels,
     statePath: options.state,
+    missedDays: options.missedDays,
     sources: { generated_at_utc: feed?.generated_at_utc || null }
   });
   fs.mkdirSync(options.out, { recursive: true });

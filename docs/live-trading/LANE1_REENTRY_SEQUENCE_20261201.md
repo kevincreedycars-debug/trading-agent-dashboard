@@ -70,20 +70,60 @@ That is the gate deciding on real candles, and it is the strongest thing this de
 line would have placed, or lets one through after a completed sequence, that page gets a line with the ticket and the
 two close prices.
 
-## The pending order that bypasses the gate - reported, not touched
+## The pending order that bypasses the gate: audited, valid, retained
 
 When the gate went on, one working limit was already resting in the account:
 
 | ticket | order | level | stop | target | placed |
 | --- | --- | --- | --- | --- | --- |
-| `312314918` | EURUSD sell limit, 0.01 | 1.0894 | 1.09024 | 1.08519 | before this deployment |
+| `312314918` | EURUSD sell limit, 0.01 | 1.0894 | 1.09024 | 1.08519 | 2026-12-01T14:06:33Z |
 
 `reviewPending` keeps a resting limit while the call still stands and its target is still in front of the market - it
 does not re-ask the candles - so this ticket **bypasses the new gate entirely**: it fills at 1.0894 whatever the M5
 sequence is doing. It is the one entry on the account the owner's ruling cannot reach, because the old command line left
-it. As it happens its sequence is complete (see above), so the gate would have allowed it; that is luck, not proof.
-Cancelling it is a live act (`tools/mt5-bridge/live-trading-order.py --confirm-live`) and was not taken: the lane's own
-rules had already accepted it when it was left, and the owner asked for it to be reported.
+it.
+
+### The audit the owner asked for
+
+The question was whether the ticket's own three legs were complete against the closed candles available at the instant it
+was placed. They were. Read with the same function the gate calls - `strategy.reclaimSequence`, `side: short`,
+`level: 1.0894`, `point: 0.00001`, window from `sessionStartMs(14:06:33Z)` = `2026-11-30T23:01:33Z` - over only the 506
+M5 bars that had closed by then (newest: the 14:00 bar, which closed at 14:05):
+
+| leg | bar (UTC) | close | against 1.0894 |
+| --- | --- | --- | --- |
+| 1 held | 07:15 | 1.08907 | 33 points below |
+| 2 left | 13:55 | 1.08958 | 18 points above |
+| 3 reclaimed | 14:00 | 1.0892 | 20 points below |
+
+Verdict `crossed: true`: "EURUSD held 1.0894 at 07:15, left it at 13:55 and closed back below it at 14:00 (1.0892): the
+three legs are complete inside the 2026-12-01 session, so the level is put back and the ticket waits with a limit for the
+retrace."
+
+**Outcome: retained. Nothing was cancelled and no order call was made.** Removing it would have thrown away an entry the
+new gate also allows. It is still working at `20:16:30Z`: each tick re-reads it (`pendings.reviewed: 1`, decision
+`keep`), and each tick's own sequence reading on EURUSD is `crossed: true` with the ticket `resting: true`, so nothing
+new is placed at that level.
+
+Two limits on the claim: the audit is a re-read of the same rule over the same snapshot the account's record carries, not
+independent evidence; and it says the rule would have put this ticket back, not that the entry was justified.
+
+### What the new gate has read since the deployment
+
+Six ticks are in the log with `"reentry":"sequence"` and `"deviation_guard_window":"session"` (`19:31:30Z`, `19:41:30Z`,
+`20:01:30Z`, `20:06:30Z`, `20:11:30Z`, `20:16:30Z`). In all six `placements` and `cancellations` are empty. Per pair at
+`20:16:30Z`:
+
+| pair | level | gate | why nothing was placed |
+| --- | --- | --- | --- |
+| EURUSD | 1.0894 | crossed, 301 points beyond | the ticket `312314918` is already resting there |
+| US100.cash | 27201.95 | crossed, 31918 points beyond | the position `312219391` is open from that level |
+| BTCUSD | 61290.61 | not crossed | no close back across the level has happened |
+| XAUUSD | 3640.15 | not crossed | no close back across the level has happened |
+
+So the gate is **deployed and reading**, and it is not yet *verified by a placement*: no fresh ticket has been put back by
+the new command line, because the only two levels the sequence allows already carry tickets.
+
 
 ## Rollback
 
@@ -107,6 +147,10 @@ the whole rollback. Verify with `Get-Content C:\live-trading\runtime\tmp\live-tr
 
 - A restart of the host has not been observed with this task: `StartWhenAvailable` is set, the wrapper is on disk and the
   task is `Ready`, but "survives a reboot" is a statement about the scheduler's settings, not something seen today.
-- The review task's 21:00 firing has not happened yet; only forced builds have run.
-- The gate has not yet refused or admitted a *fresh* placement. Everything above is a reading, not a fill.
+- The review task's natural 21:00 firing has not happened: the PDF of 2026-12-01 was built and mailed by hand at
+  `20:18:01Z` (slot `2026-12-01-test`), and the first scheduled delivery is the `21:01` London tick. The mail route
+  itself is proved; the schedule is not.
+- The gate has not yet put back a fresh ticket: every tick since the deployment reads the same four levels, and the two
+  the sequence allows are already in the market. The first refusal or admission that produces a ticket is the missing
+  evidence; add its ticket and the two closes to this file when it happens.
 

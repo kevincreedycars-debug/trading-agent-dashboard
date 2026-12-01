@@ -321,3 +321,166 @@ test("the message is a multipart document with the PDF attached, and its dots ar
   assert.throws(() => mail.buildMessage({ from: "nobody", to: "owner@example.com" }), /not a mailbox address/);
 });
 
+
+// --- the n8n route: what it posts, what it retries, and what it refuses -------------------------------------------
+
+const n8nMail = require("../lib/n8n_mail_client.js");
+
+// A fetch that answers a fixed queue of statuses, so a retry ladder can be held without a socket or a wait.
+function fakeFetch(answers, seen = []) {
+  return async (url, init) => {
+    seen.push({ url, init, body: JSON.parse(init.body) });
+    const answer = answers.shift();
+    if (!answer || answer.throw) throw new Error(answer?.throw || "no answer queued");
+    return {
+      ok: answer.status >= 200 && answer.status < 300,
+      status: answer.status,
+      text: async () => (typeof answer.body === "string" ? answer.body : JSON.stringify(answer.body ?? {}))
+    };
+  };
+}
+
+const quietLog = () => {};
+
+test("the n8n route names both variables it needs, and never echoes the token", () => {
+  const empty = n8nMail.describeConfig(n8nMail.readConfig({}));
+  assert.equal(empty.ok, false);
+  assert.deepEqual(empty.missing, ["webhook", "token"]);
+  assert.equal(empty.has_token, false);
+  assert.equal(empty.transport, "n8n");
+  const described = n8nMail.describeConfig(
+    n8nMail.readConfig({ TRADE_REVIEW_N8N_WEBHOOK: "https://n8n.example.com/webhook/secret-path", TRADE_REVIEW_N8N_TOKEN: "abc123" })
+  );
+  assert.equal(described.ok, true);
+  assert.equal(described.has_token, true);
+  assert.equal(described.webhook, "https://n8n.example.com/…");
+  assert.ok(!JSON.stringify(described).includes("secret-path"), "the webhook path is a secret and must not be printed whole");
+  assert.ok(!JSON.stringify(described).includes("abc123"), "the token must never be printed");
+});
+
+test("the payload carries the PDF's own hash, size and bytes, and defaults its slot to the review day", () => {
+  const payload = n8nMail.buildPayload({ day: "2026-12-01", pdf: Buffer.from("%PDF-1.4 a review"), subject: "s", text: "t" });
+  assert.equal(payload.send_key, "2026-12-01");
+  assert.equal(payload.pdf_name, "trade-review-2026-12-01.pdf");
+  assert.equal(payload.pdf_bytes, 17);
+  assert.match(payload.pdf_sha256, /^[0-9a-f]{64}$/);
+  assert.equal(Buffer.from(payload.pdf_base64, "base64").toString("utf8"), "%PDF-1.4 a review");
+  assert.equal(n8nMail.buildPayload({ day: "2026-12-01", pdf: Buffer.from("x"), sendKey: "2026-12-01-test" }).send_key, "2026-12-01-test");
+  assert.throws(() => n8nMail.buildPayload({ day: "2026-12-01" }), /no PDF was supplied/);
+  assert.throws(() => n8nMail.buildPayload({ pdf: Buffer.from("x") }), /no review day/);
+});
+
+test("a send posts the token header and the PDF, and survives a 5xx by trying again", async () => {
+  const seen = [];
+  const config = { webhook: "https://n8n.example.com/webhook/p", token: "t0ken" };
+  const payload = n8nMail.buildPayload({ day: "2026-12-01", pdf: Buffer.from("%PDF-1.4"), subject: "s", text: "t", to: "owner@example.com" });
+  const result = await n8nMail.send({
+    config,
+    payload,
+    log: quietLog,
+    delays: [1, 1],
+    sleepImpl: async () => {},
+    fetchImpl: fakeFetch(
+      [
+        { status: 503, body: "upstream is busy" },
+        { status: 200, body: { ok: true, message_id: "18f2", sent_to: "owner@example.com", attachment: "trade-review-2026-12-01.pdf" } }
+      ],
+      seen
+    )
+  });
+  assert.equal(seen.length, 2);
+  assert.equal(seen[0].init.headers["x-review-token"], "t0ken");
+  assert.equal(seen[0].body.pdf_base64, Buffer.from("%PDF-1.4").toString("base64"));
+  assert.equal(seen[0].init.method, "POST");
+  assert.equal(result.sent, true);
+  assert.equal(result.message_id, "18f2");
+  assert.equal(result.attempts, 2);
+  assert.deepEqual(result.recipients, ["owner@example.com"]);
+  assert.equal(result.pdf_bytes, 8);
+});
+
+test("a refusal is reported once and never retried, and a 200 without ok:true is not a delivery", async () => {
+  const config = { webhook: "https://n8n.example.com/webhook/p", token: "t0ken" };
+  const payload = n8nMail.buildPayload({ day: "2026-12-01", pdf: Buffer.from("%PDF-1.4") });
+  const seen = [];
+  await assert.rejects(
+    n8nMail.send({ config, payload, log: quietLog, delays: [1, 1], sleepImpl: async () => {}, fetchImpl: fakeFetch([{ status: 401, body: { message: "Authorization data is wrong" } }], seen) }),
+    /n8n refused the review: HTTP 401/
+  );
+  assert.equal(seen.length, 1, "a 4xx must not be retried");
+  const seenAgain = [];
+  await assert.rejects(
+    n8nMail.send({ config, payload, log: quietLog, delays: [1], sleepImpl: async () => {}, fetchImpl: fakeFetch([{ status: 200, body: { ok: false, reason: "already sent" } }], seenAgain) }),
+    /without ok:true/
+  );
+  assert.equal(seenAgain.length, 1);
+  // A transport failure that never recovers is stated with the number of attempts rather than thrown on the first.
+  await assert.rejects(
+    n8nMail.send({ config, payload, log: quietLog, delays: [1], sleepImpl: async () => {}, fetchImpl: fakeFetch([{ throw: "socket hang up" }, { throw: "socket hang up" }]) }),
+    /not delivered after 2 attempts: the request did not complete: socket hang up/
+  );
+  await assert.rejects(n8nMail.send({ config: {}, payload, log: quietLog, fetchImpl: async () => ({}) }), /TRADE_REVIEW_N8N_WEBHOOK, TRADE_REVIEW_N8N_TOKEN was not supplied/);
+});
+
+test("the review posts itself to n8n, tags the subject with its slot, and states what it posted", async () => {
+  const saved = { env: { ...process.env }, fetch: globalThis.fetch };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "review-n8n-"));
+  const pdfPath = path.join(dir, "trade-review-2026-12-01.pdf");
+  fs.writeFileSync(pdfPath, "%PDF-1.4 the review");
+  const seen = [];
+  const lines = [];
+  try {
+    process.env = {
+      TRADE_REVIEW_N8N_WEBHOOK: "https://n8n.example.com/webhook/p",
+      TRADE_REVIEW_N8N_TOKEN: "t0ken",
+      TRADE_REVIEW_MAIL_TO: "owner@example.com"
+    };
+    globalThis.fetch = fakeFetch([{ status: 200, body: { ok: true, message_id: "m-1", sent_to: "owner@example.com" } }], seen);
+    const cases = [];
+    const delivered = await review.deliver({
+      options: { lane: "ftmo-1", mailKey: "2026-12-01-test", dryRun: false },
+      cases,
+      pdfPath,
+      day: "2026-12-01",
+      snapshot: "2026-12-01T19:50:21Z",
+      log: message => lines.push(String(message))
+    });
+    assert.equal(delivered.sent, true);
+    assert.equal(delivered.transport, "n8n");
+    assert.equal(delivered.message_id, "m-1");
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0].body.send_key, "2026-12-01-test");
+    assert.equal(seen[0].body.pdf_bytes, fs.statSync(pdfPath).size);
+    assert.match(seen[0].body.subject, /^\[trade-review-2026-12-01-test\] Trade review 2026-12-01: 0 closed, 0 invalid$/);
+    assert.match(lines.join("\n"), /posting trade-review-2026-12-01\.pdf to n8n: 19 bytes, sha256 [0-9a-f]{12}…, slot 2026-12-01-test/);
+    assert.match(lines.join("\n"), /sent to owner@example\.com as m-1 after 1 attempt/);
+
+    // A dry run names the same facts and posts nothing.
+    const nothing = await review.deliver({
+      options: { lane: "ftmo-1", mailKey: null, dryRun: true },
+      cases,
+      pdfPath,
+      day: "2026-12-01",
+      snapshot: null,
+      log: message => lines.push(String(message))
+    });
+    assert.equal(nothing.sent, false);
+    assert.equal(seen.length, 1);
+    assert.equal(nothing.payload_summary.send_key, "2026-12-01");
+
+    // A refusal leaves the caller with an error, which is what keeps the delivery marker unwritten.
+    globalThis.fetch = fakeFetch([{ status: 401, body: { message: "Authorization data is wrong" } }]);
+    await assert.rejects(
+      review.deliver({ options: { lane: "ftmo-1", mailKey: null, dryRun: false }, cases, pdfPath, day: "2026-12-01", snapshot: null, log: quietLog }),
+      /n8n refused the review: HTTP 401/
+    );
+  } finally {
+    process.env = saved.env;
+    globalThis.fetch = saved.fetch;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+
+
+
