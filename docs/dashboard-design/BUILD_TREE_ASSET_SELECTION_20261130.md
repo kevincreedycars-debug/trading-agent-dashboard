@@ -57,10 +57,13 @@ to **In progress**; `blocked`, `unknown` and anything unrecognised to **Element 
 Two further artefacts are declared as sources so the tree can bind them: the pre-session ladder index and the
 model comparison. Both already existed and are already published.
 
-The states today, read from the committed artefacts: `strategy`, `blocked`, `call` and `baseline` are
-**Available**; `required`, `history`, `validate`, `matrix`, `prices` and `results` are **Element missing**, each
-for a named reason (0 captures held; 0 of 725 mornings receipted; availability `not_established`; 11 of 24 cells
-blocked; bid and ask for 0 of 4 instruments; 0 of 24 cells ready). No element is **In progress** today, because
+The states today, read from the committed artefacts: `blocked`, `call` and `baseline` are **Available**;
+`strategy`, `required`, `history`, `validate`, `matrix`, `prices` and `results` are **Element missing**, each
+for a named reason (the candidate's rule is not validated; 0 captures held; 0 of 725 mornings receipted;
+availability `not_established`; 11 of 24 cells blocked; bid and ask for 0 of 4 instruments; 0 of 24 cells
+ready). The strategy's identity dependencies do resolve - candidate `USD-L1-LONDON-PIT-CONDITIONAL`, version
+`0.1.0`, model `usd-layer1-challenger-v1` - but its own adjudication records `CONFIG_BLOCKED` with
+`rule_defined: false`, so identity is not mistaken for validation. No element is **In progress** today, because
 every element with a pending dependency also has a missing one - the yellow state is visible on those
 dependencies and on the dataset summary row.
 
@@ -132,7 +135,9 @@ is the same sentence the hover card shows.
 | `node --test backtester/tests/backtest_engine_v2.build_tree.browser.test.js` | 5/5 (1440px, 390px, unreadable artefact, a published gatherer status, shared bar and rail) |
 | `node --test backtester/tests/backtest_engine_v2.browser.test.js` | 6/6 - the previous guard, unchanged |
 | `node --test backtester/tests/backtest_engine_v2.presentation.test.js tests/usd_l1_market_readiness.test.js` | 13/13 |
-| `node backtester/scripts/build_shared_nav.js --check` | 15 pages, 21 rail entries, 0 changes |
+| `node --test tests/spec_check.test.js` | 5/5 - the four identity fields are generated and pinned |
+| `node scripts/build_usd_l1_platform_evidence.js --check` | reproduced, 0 changes |
+| `node backtester/scripts/build_shared_nav.js --check` | 15 pages, 21 rail entries, 9 outbound, 0 changes |
 | `node scripts/test-local.js` (full suite) | not re-run for this revision. Previous run: 1378 tests, 1366 pass, 7 fail, 5 skipped; the failures are the unrelated browser/legacy tests below. |
 
 The full suite's failures are not this change: `tests/backtesting_h1.browser.test.js` (1),
@@ -143,7 +148,7 @@ same way in a clean worktree at `origin/main` `1759c9dd`. The seventh,
 load. No page, test or artefact in this change is imported by any of them.
 
 Browser checks exercised, at both 1440px and 390px: the eight-asset dropdown with one registered backtest; ten
-elements, each carrying its own two to four dependency rows; hover showing the sentence and the dependency list;
+elements, each carrying its own two to eight dependency rows; hover showing the sentence and the dependency list;
 keyboard focus showing the same card; `Enter` opening the inspector; `Escape` closing it; the Gold selection
 drawing no elements and inheriting no USD text; switching back restoring every status; **Refresh evidence**
 updating the read time; no horizontal overflow; no page errors.
@@ -161,14 +166,28 @@ updating the read time; no horizontal overflow; no page errors.
 
 | Item | Value |
 | --- | --- |
-| Pull request | #42, `design: an asset-specific build tree on Backtest Engine v2`, base `main` |
+| Pull request | [#42](https://github.com/kevincreedycars-debug/trading-agent-dashboard/pull/42), `design: an asset-specific build tree on Backtest Engine v2`, base `main` |
 | Branch | `codex/asset-build-tree-v1` |
-| Commit | `da546843` |
-| Merge state at open | MERGEABLE, no conflicts |
-| Live site | still `main` `1759c9dd` - the PR is open, not merged |
+| Final branch commit | `f2d23a3c` |
+| Merge commit | `55a754d0` - squashed to `main` on 2026-12-01 at 11:21:28Z |
+| Live site | https://kevincreedycars-debug.github.io/trading-agent-dashboard/backtest-engine-v2.html |
 
-GitHub Pages publishes `main`, so the merge is the deploy. After merging, the served page, the manifest, the
-reader and the stylesheet should be fetched cache-busted and compared with the merged commit before the page is
-called live, as `docs/PUBLICATION_20261124.md` did for the previous release. Nothing in this change needs a
-data rebuild: the page reads the artefacts it already read.
+GitHub Pages publishes `main`, so the merge was the deploy. The four served files were fetched cache-busted and
+compared with `55a754d0` after Pages updated; each is byte-identical to the merged file (line endings aside):
+
+| File | Bytes | SHA-256 |
+| --- | --- | --- |
+| `backtest-engine-v2.html` | 22,221 | `8FB749D4B835D6DAA925FB23067A1F8DB294E82FC4FF2AE9F2281FDEA1A08848` |
+| `backtester/assets/backtest-engine-v2.js` | 65,332 | `85A77210F40783D64900C21B7756C42978A30D34AA374236E01D98C4F9027E24` |
+| `backtester/assets/backtest-engine-v2.css` | 51,826 | `A2A99D616E63745A8AC4AFDAF14E32C43798CFB6F45EDD578724110AC3F11EE8` |
+| `backtester/assets/backtest-engine-v2.manifest.json` | 96,088 | `6CEC082F5F52B6B875FFBC563A6895491D271D80F766967C9B52501343440236` |
+
+The live page was then loaded in Chromium at 1440px. It drew the ten elements with the statuses in section 3;
+the strategy card showed eight dependencies, with `adjudication` the only red one and the candidate, version
+and model named; both gatherer rows on `Historical data` read **Element missing** from the unpublished status
+file; and the page raised no errors and made no failed requests. Nothing in this change needs a data rebuild:
+the page reads the artefacts it already read.
+
+This verification record itself was committed after the merge as a documentation-only follow-up. No page,
+manifest, reader or stylesheet byte changed, so the four hashes above remain the served bytes.
 
