@@ -1,4 +1,6 @@
-2026-12-01, data gatherer source-verification follow-up (source lane), prepended without changing the objective below: the v0.1.1 evidence record now contains a Trading Economics point-in-time assessment, ICE DXY acquisition routes and a draft product enquiry, dated BLS/BEA/Fed calendar-vintage evidence with the 2013 BLS reschedule, a four-lane rights matrix, and concrete options for German 2Y, gold, QQQ and ISM. Key findings: Trading Economics documents point-in-time events but exposes no consensus as-of field, so it remains `POSSIBLE_BUT_UNPROVEN`; ICE publicly identifies `DXY` and catalogue record `NYICDX` and offers direct/platform/history routes, but no entitlement, price or 05:00 London stamp; FRED `BAMLH0A0HYM2` now starts only at 2023-12-01, so direct ICE BofA history is required; the BLS 2013 case proves a reschedule from 2013-10-04 to 2013-10-22 using dated captures plus the official release archive. No account, trial, enquiry, purchase or collection was made. The source plan remains proposed, the requested period remains pending, and the four independent session-status fields are unchanged. Next immediate action: deliver the source decision table to the owner and request the missing entitlement/sample/terms decisions. Detail in `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.1/06_SOURCE_ACCESS_EVIDENCE.md`.
+2026-12-01, data gatherer two-year scope and DGS2 first slice (source lane), prepended without changing the objective below: the owner fixed a two-year period, superseding the three-year request. v0.1.2 now records `FIXED_RANGE` 2024-12-01 to 2026-11-30, first eligible session 2024-12-02, last completed session 2026-11-30, 730 calendar days and 521 weekday session starts, with achieved coverage still separate and unmeasured. `07_SOURCE_DECISION_SHEET.md` is the final proposed source configuration: ICE DXY remains entitlement- and stamp-unverified; FRED DGS2/DGS10/DFII10, Cboe VIX and DTWEXBGS are accessible; FRED BAMLH0A0HYM2 starts 2023-12-01 and therefore covers the two-year window plus warm-up, so direct ICE BofA history is no longer recommended on coverage grounds; the German 2Y spread is proposed as DGS2 versus Bundesbank ZAR, not ZST spot versus DGS2; IBA gold is primary with CME futures as a separately specified alternative; QQQ and ISM remain instrument/rights decisions; the 2013 BLS case is a method proof only. The ICE and Trading Economics enquiries are drafted as copyable text but not sent. `08_FIRST_SLICE_PLAN.md` defines the n8n -> Supabase -> versioned session package -> existing Historical data consumer path. A pure DGS2 component builder, bounded fixture and 8/8 tests are committed; they make no network call, Supabase write or deployment. The four independent session-status fields are preserved. Next immediate action: owner review of the decision sheet, the two-year bounds, the ICE/TE enquiries and the listed instrument/rights decisions.
+
+
 
 2026-10-25, prompt v3.1.0 integration (integration lane), prepended without changing the objective below: `research-prompt-v3.1.0` is deployed on `main` by porting `d6cff707`'s content onto the deployed builder instead of merging the 1,526-commits-behind branch, so the hosted upload path, the `Uploaded` label, `original_filename`, the `GBP`-last asset order, the cited-brief prompts, the five evidence kinds and the five allowed conclusions are all preserved. Each of the 25 factor entries owns its four questions, labels keep one or two shared questions, stages 2 and 3 re-ask the factor's questions, gates ask what they change about the call, and abstention is judged on accuracy, coverage and skipped sessions against always calling. The catalogue records the version per stage beside each prompt hash and marks USD `dispatchable` (25/25/78/25) and the other seven `profile_only`. The research review pass on the regenerated files found 0 missing questions across all three stages and confirmed the coverage-matched abstention comparison. The only registry move is `research-library-readme` v12 (21,972 bytes, `85982bb4`); the VIX report stays v1, 84,056 bytes, `e4151937`. Guards: checks and `verify` clean, library unit 35/35, unit plus export 41/41, library plus pipeline plus handoff 66/66, `test:unit` 609 with 0 failures; the library browser test's download timeout reproduces on untouched `origin/main`. Next immediate action: the automation coordinator takes the commit and the per-stage hashes from `docs/research-library/PROMPT_TEMPLATE_INTEGRATION.md` and runs the bounded pilot's next eligible stage, `usd-factor-live-f1-vix-level` stage 2 against research version 1; the final chain stays locked at `0/25`, and the owner's label-instrument decision is still the blocker for the seven profile-only assets.
 
@@ -30,11 +32,11 @@ Document-driven data gatherer — reusable across assets and source documents.
 
 ## Current Milestone
 
-USD stage-3 adjudication requirements extraction confirmed with corrections; source-confirmation gate open.
+USD two-year source selection and the independent DGS2 first slice; source-confirmation gate still open.
 
 ## Status
 
-In Progress — v0.1.1 review gate passed, source plan proposed, no collection
+In Progress — v0.1.2 records the two-year period; source plan proposed; DGS2 component fixture-tested; no collection
 
 ## Completed Work
 
@@ -53,34 +55,40 @@ In Progress — v0.1.1 review gate passed, source plan proposed, no collection
 - Validator and checker extended for the fourth period mode, complete attributed resolution coverage and four independent session-status fields; tests are 19/19.
 - Source access evidence read-only on 2026-12-01 and recorded in `06_SOURCE_ACCESS_EVIDENCE.md`: ICE cash access absent; consensus path HTTP 403; official calendars readable but no vintages; FRED/ALFRED, Treasury and Cboe public series readable. Read-only adapters added under `lib/data_gatherer_adapters/`; fixture suite 6/6. No source approved, no bulk collection and the requested period still pending.
 - Follow-up evidence pass added: Trading Economics point-in-time assessment; ICE DXY acquisition routes and draft enquiry; dated BLS/BEA/Fed calendar captures including the 2013 BLS reschedule; four-lane rights matrix; German 2Y, gold, QQQ and ISM options. `BAMLH0A0HYM2` was found to start only at 2023-12-01 in FRED.
+- v0.1.2 records the owner's two-year `FIXED_RANGE`: 2024-12-01 to 2026-11-30, first session 2024-12-02, last completed session 2026-11-30, 730 days, 521 weekday session starts. Achieved coverage remains separate and unmeasured.
+- `07_SOURCE_DECISION_SHEET.md` records the proposed source configuration, the five corrections, the four rights lanes, calendar reconstruction and copyable ICE/Trading Economics enquiries (unsent).
+- `08_FIRST_SLICE_PLAN.md` records the n8n -> Supabase -> versioned session package -> existing Historical data consumer plan, with storage changes, availability rules, previous-release and missing-data examples, duplicate prevention and restart recovery.
+- `lib/data_gatherer_first_slice/session_package.js`, the bounded DGS2 fixture and `tests/data_gatherer_first_slice.test.js` (8/8) implement one component with no network, Supabase or workflow deployment.
+- Checker passes v0.1.0, v0.1.1 and v0.1.2; package tests 23/23, adapter tests 6/6, first-slice tests 8/8.
 
 ## Remaining Work
 
-- Owner supplies the Priority-0 ICE DXY entitlement, exact cash series, 05:00 London sample and rights.
+- Owner reviews the proposed two-year bounds and the source decision sheet, and supplies the Priority-0 ICE DXY entitlement, exact cash series, 05:00 London sample and rights.
 - Owner supplies a written Trading Economics confirmation/sample or an alternative archived consensus with as-of timestamps.
-- Owner supplies a complete schedule-vintage archive or approves the dated-capture method for the requested period.
-- Confirm the exact Bundesbank 2Y series and sample; choose gold, QQQ and ISM instruments and obtain their samples/terms.
+- Owner supplies a complete schedule-vintage archive or approves the dated-capture method for 2024-2026.
+- Confirm the Bundesbank `ZAR` pairing (or a separate zero-coupon model); choose gold, QQQ and ISM instruments and obtain their samples/terms.
 - Confirm the source plan and rights by lane; replace `PROPOSED_PENDING_SAMPLE_VERIFICATION` with a confirmed version.
-- Only after source confirmation: build, collect, validate, store and expose the dataset.
+- Only after source confirmation: apply the additive schema, deploy the disabled workflow, run the bounded DGS2 smoke run, then the 521-session backfill; validate, store and expose the dataset.
 - Model artefacts and evaluation design remain out of scope for the data gatherer.
 
 ## Current Files Being Modified
 
-- `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.1/`
-- `docs/data-gatherer/DATA_GATHERER_AGENT.md`
+- `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/`
 - `docs/data-gatherer/README.md`
 - `lib/data_gatherer_package.js`
+- `lib/data_gatherer_first_slice/session_package.js`
 - `scripts/check_data_gatherer_package.js`
 - `tests/data_gatherer_package.test.js`
+- `tests/data_gatherer_first_slice.test.js`
 - `docs/DECISIONS.md`, `docs/CURRENT_TASK.md`, `docs/ACTIVE_MILESTONE.md`, `docs/SESSION_NOTES.md`
 
 ## Blockers
 
-The review gate is passed with corrections, but the source gate is open. The official DXY source, per-chain sources, clocks, vintages, consensus archive, event universe and sample remain unresolved. Bulk collection, source-plan finalisation, schema change and interface change are disabled until the source plan is confirmed.
+The review gate is passed with corrections, but the source gate is open. The official DXY source, consensus archive, calendar vintages, instrument choices and rights remain unresolved. Bulk collection, source-plan finalisation, schema change, workflow deployment and interface change are disabled until the source plan is confirmed. The DGS2 component plan and fixture tests are independent of those blockers.
 
 ## Next Immediate Action
 
-Send `05_SOURCE_ACCESS_CHECKLIST.md` and the source decision table in `06_SOURCE_ACCESS_EVIDENCE.md` to the owner for the Priority-0 ICE, consensus and calendar samples, plus the German 2Y/gold/QQQ/ISM choices and the four-lane rights decisions.
+Deliver `07_SOURCE_DECISION_SHEET.md` and `08_FIRST_SLICE_PLAN.md` to the owner for the two-year bounds, the ICE and Trading Economics decisions/samples, the German 2Y/gold/QQQ/ISM choices and the four-lane rights decisions. Do not send the drafted enquiries or start collection.
 
 ## Last Updated
 

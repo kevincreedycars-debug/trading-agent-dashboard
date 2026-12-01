@@ -369,3 +369,58 @@ test('a confirmed review cannot authorise collection while sources are unconfirm
     2
   );
 });
+
+test('v0.1.2 records the owner two-year scope and the first-slice boundary', () => {
+  const dir = assignmentByVersion('v0.1.2');
+  const result = checkAssignment(dir);
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.ok, true);
+
+  const config = JSON.parse(fs.readFileSync(path.join(dir, 'assignment.config.json'), 'utf8'));
+  assert.equal(config.assignment_version, 'v0.1.2');
+  assert.equal(config.period.mode, 'FIXED_RANGE');
+  assert.equal(config.period.start, '2024-12-01');
+  assert.equal(config.period.end, '2026-11-30');
+  assert.equal(config.period.first_eligible_session, '2024-12-02');
+  assert.equal(config.period.last_session, '2026-11-30');
+  assert.equal(config.period.calendar_days, 730);
+  assert.equal(config.period.session_starts, 521);
+  assert.equal(config.period.requested.source, 'OWNER_INSTRUCTION_TWO_YEAR_SCOPE');
+  assert.equal(config.sources.status, 'PROPOSED_PENDING_SAMPLE_VERIFICATION');
+  assert.equal(config.sources.source_decisions_file, '07_SOURCE_DECISION_SHEET.md');
+  assert.equal(
+    config.sources.access_evidence.ice_bofa_history,
+    'FRED_OBSERVATION_START_2023_12_01_COVERS_TWO_YEAR_PERIOD_PLUS_WARMUP_RIGHTS_OPEN'
+  );
+  assert.equal(config.first_slice.status, 'PLAN_AND_FIXTURES_ONLY');
+  assert.equal(config.first_slice.deployment_authorised, false);
+  assert.equal(config.first_slice.network_collection_authorised, false);
+  assert.equal(config.first_slice.supabase_write_authorised, false);
+  assert.equal(config.first_slice.passing_component_is_complete_dataset, false);
+  assert.equal(config.first_slice.unresolved_dxy_blocks_component, false);
+  assert.ok(fs.existsSync(path.join(dir, '07_SOURCE_DECISION_SHEET.md')));
+  assert.ok(fs.existsSync(path.join(dir, '08_FIRST_SLICE_PLAN.md')));
+  assert.ok(fs.existsSync(path.join(dir, 'first-slice', 'dgs2-session-package.fixture.json')));
+});
+
+test('a fixed session outside the two-year range fails validation', () => {
+  const dir = copyAssignment('v0.1.2');
+  editJson(path.join(dir, 'assignment.config.json'), config => {
+    config.period.first_eligible_session = '2024-11-29';
+  });
+  const result = checkAssignment(dir);
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some(error => error.includes('first_eligible_session must sit inside')));
+});
+
+test('a first slice may not claim a complete dataset or authorise deployment', () => {
+  const dir = copyAssignment('v0.1.2');
+  editJson(path.join(dir, 'assignment.config.json'), config => {
+    config.first_slice.passing_component_is_complete_dataset = true;
+    config.first_slice.deployment_authorised = true;
+  });
+  const result = checkAssignment(dir);
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some(error => error.includes('passing_component_is_complete_dataset must be false')));
+  assert.ok(result.errors.some(error => error.includes('deployment_authorised must be false')));
+});

@@ -1,0 +1,98 @@
+{
+  "source": {
+    "purpose": "remaining checklist sources: German 2Y, gold, QQQ and ISM",
+    "retrieved_at_utc": "2026-12-01T15:30:00Z",
+    "access_used": "public pages and documentation only; no account, subscription, trial or purchase"
+  },
+  "german_2y": {
+    "publisher": "Deutsche Bundesbank",
+    "official_pages": [
+      "https://www.bundesbank.de/en/statistics/money-and-capital-markets/interest-rates-and-yields/prices-and-yields-of-listed-federal-securities",
+      "https://statistiken.bundesbank.de/statistiken-en/topics/its/W138"
+    ],
+    "documented_products": [
+      "BBSIS - Yields, term structure and securities issues statistics",
+      "BBSSY - Yields by ISIN",
+      "Federal Treasury Notes (Schaetze), security-class code A610, 2-year maturity"
+    ],
+    "access": {
+      "api": "https://api.statistiken.bundesbank.de/rest/data/{flowRef}/{key}",
+      "formats": ["SDMX-ML 2.1", "SDMX-JSON", "SDMX-CSV", "BBK-CSV"],
+      "metadata": "Data structure BBK_SEIS; dimensions include frequency, item, valuation, currency, issuer, security class and maturity",
+      "documented_update": "The listed Federal securities time series are updated each trading day",
+      "cost": "Public and freely available under the Bundesbank terms of use",
+      "realtime": "The SDMX API exposes real-time parameters such as firstNVintages, lastNVintages, startVintage and endVintage for real-time data flows"
+    },
+    "exact_series_key": "BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A",
+    "alternate_series_key": "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A",
+    "sample": {
+      "file": "acquisition/samples/bundesbank-german-2y-sample.json",
+      "observations": 9,
+      "first": "2024-01-02",
+      "last": "2024-01-10",
+      "weekend_rows": "explicit no-value rows",
+      "publisher_last_update": "2026-12-01 12:41:44",
+      "publisher_time_zone": null
+    },
+    "why_key_was_unresolved": "Resolved in the follow-up: the exact ZST series was confirmed against the public API and a nine-row sample. The ZAR series is a related derived yield, about 1 bp higher, and is not interchangeable.",
+    "required_sample": "Five consecutive business days with both legs, the full series key, unit, curve type, day-count and compounding convention, publication timestamp and the observation timestamp. The nine-row 2024-01-02 to 2024-01-10 sample is present; the full-history vintage read and the convention decision remain open.",
+    "status": "PUBLIC_SERIES_AND_SAMPLE_PRESENT_CONVENTION_DECISION_OPEN",
+    "model_decisions": [
+      "sovereign Schatz yield versus OIS 2Y",
+      "weighted outstanding yield versus term-structure spot rate",
+      "day-count and compounding convention",
+      "roll or on-the-run convention if an ISIN-level series is used"
+    ]
+  },
+  "gold": {
+    "preferred_benchmark": "LBMA Gold Price, administered by ICE Benchmark Administration (IBA)",
+    "official_page": "https://www.lbma.org.uk/prices-and-data/precious-metal-prices",
+    "documented_clock": "Auction commences at 10:30 and 15:00 London time",
+    "publication_days": "Not weekends or UK bank holidays",
+    "historical_access": "Historical tabulated data moved to the MyLBMA Portal and requires an IBA licence",
+    "exact_quote": "A licence from IBA is required in order to obtain, use or redistribute real-time or historical benchmark data",
+    "wgc_finding": "The World Gold Council states that historical LBMA Gold Price data was removed at IBA's request; its public download is limited and not a substitute for the licensed history.",
+    "alternatives": [
+      "CME gold futures via CME DataMine, with contract/roll and settlement conventions",
+      "a named bullion venue with a documented spot/auction series"
+    ],
+    "public_cost": "NOT_PUBLISHED",
+    "status": "IBA_LICENCE_REQUIRED_OR_ALTERNATIVE_INSTRUMENT_DECISION",
+    "required_sample": "Five sessions plus one auction or roll notice; exact instrument, unit, observation time, publication time and entitlement."
+  },
+  "qqq": {
+    "fund": "Invesco QQQ Trust, Series 1",
+    "underlying_index": "Nasdaq-100 Index",
+    "official_page": "https://www.invesco.com/qqq-etf/en/about.html",
+    "documented_return_basis": "Market returns use the midpoint of the bid/ask spread at 4 p.m. ET",
+    "instrument_options": [
+      "QQQ ETF official close or NAV plus distribution history",
+      "Nasdaq-100 index official close, with index licensing",
+      "CME NQ futures, with contract/roll and settlement conventions"
+    ],
+    "interchangeability": "QQQ, Nasdaq-100 and NQ futures are not interchangeable.",
+    "historical_export": "No public downloadable full-history export with a clear redistribution licence was confirmed.",
+    "public_cost": "NOT_PUBLISHED",
+    "status": "OFFICIAL_FUND_DATA_IDENTIFIED_HISTORICAL_EXPORT_AND_RIGHTS_OPEN",
+    "required_sample": "Five sessions plus one distribution or corporate action; official close/NAV, timestamp, distribution and entitlement."
+  },
+  "ism": {
+    "publisher": "Institute for Supply Management",
+    "official_page": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-report-on-business/",
+    "release_clock": {
+      "manufacturing": "first business day of the month at 10:00 a.m. EST",
+      "services": "third business day of the month at 10:00 a.m. EST"
+    },
+    "public_access": "Current reports and charts are readable, with a past-month report link.",
+    "historical_access": "No public full-history export, vintage archive or redistribution licence was established.",
+    "public_cost": "NOT_PUBLISHED",
+    "status": "SCHEDULE_PUBLIC_HISTORICAL_ACCESS_AND_RIGHTS_OPEN",
+    "required_sample": "Three events each with first print and one revision, release timestamp, component definition and unit; plus the historical-data terms."
+  },
+  "remaining_checks": [
+    "Bundesbank: confirm the exact publication time zone, full-history vintage availability and the ZST spot versus ZAR derived-yield convention.",
+    "Gold: decide LBMA auction versus CME futures and obtain the IBA or CME licence quote and sample.",
+    "QQQ: decide QQQ, Nasdaq-100 or NQ; obtain the official historical export and rights.",
+    "ISM: obtain historical data access, first prints/revisions and redistribution terms."
+  ]
+}

@@ -8,15 +8,19 @@ asset, model, period, factor count, release family or source list is a built-in 
 
 | Assignment | Version | Asset | Target | Period mode | Gate | Review package |
 |---|---|---|---|---|---|---|
-| `usd-l1-london-pit-conditional` | v0.1.1 | USD | ICE DXY (unverified) | `REQUESTED_RANGE_PENDING_CONFIRMATION`, bounds pending | `ASTRA_CONFIRMED` with corrections; source plan `PROPOSED_PENDING_SAMPLE_VERIFICATION` | `assignments/usd-l1-london-pit-conditional/v0.1.1/01_REQUIREMENTS_REVIEW_PACKAGE.md` |
+| `usd-l1-london-pit-conditional` | v0.1.2 | USD | ICE DXY (unverified) | `FIXED_RANGE`, 2024-12-01 to 2026-11-30; 521 weekday session starts | `ASTRA_CONFIRMED` with corrections; source plan `PROPOSED_PENDING_SAMPLE_VERIFICATION`; first DGS2 slice planned and fixture-tested | `assignments/usd-l1-london-pit-conditional/v0.1.2/07_SOURCE_DECISION_SHEET.md` |
+| `usd-l1-london-pit-conditional` | v0.1.1 (superseded, preserved) | USD | ICE DXY (unverified) | `REQUESTED_RANGE_PENDING_CONFIRMATION`, bounds pending | `ASTRA_CONFIRMED` with corrections; source plan `PROPOSED_PENDING_SAMPLE_VERIFICATION` | `assignments/usd-l1-london-pit-conditional/v0.1.1/01_REQUIREMENTS_REVIEW_PACKAGE.md` |
 | `usd-l1-london-pit-conditional` | v0.1.0 (superseded, preserved) | USD | ICE DXY (unverified) | `AVAILABILITY_DRIVEN`, dates unresolved | `AWAITING_ASTRA_REVIEW` | `assignments/usd-l1-london-pit-conditional/v0.1.0/01_REQUIREMENTS_REVIEW_PACKAGE.md` |
 
-v0.1.1 has passed the review gate with corrections, and every register entry has a disposition and an
-attribution. No source plan has passed the source-confirmation gate: no source, licence, sample or
-redistribution right is confirmed. `06_SOURCE_ACCESS_EVIDENCE.md` records the bounded 2026-12-01 access
-findings and hashes, including the Trading Economics point-in-time route, ICE DXY acquisition options, the
-BLS 2013 calendar-reschedule evidence and the four-lane rights matrix; it is evidence, not approval. No bulk
-collection, source-plan finalisation, live workflow change, schema change or interface change is authorised.
+v0.1.2 records the owner's two-year instruction: **2024-12-01 to 2026-11-30**, first eligible session
+**2024-12-02**, last completed session **2026-11-30**, 521 weekday session starts. The source plan remains
+proposed and no source, licence, sample or redistribution right is confirmed. `07_SOURCE_DECISION_SHEET.md`
+is the proposed source configuration, with the ICE and Trading Economics enquiries as unsent drafts.
+`08_FIRST_SLICE_PLAN.md` and `lib/data_gatherer_first_slice/session_package.js` prepare one DGS2 component;
+the fixture suite is 8/8. A passing component is not a 25-factor dataset, a deployment or model readiness.
+
+v0.1.1 and v0.1.0 are preserved byte for byte. No bulk collection, live workflow change, schema change or
+Historical data interface change is authorised.
 
 ## Gate states
 
@@ -34,15 +38,18 @@ collection, source-plan finalisation, live workflow change, schema change or int
 
 ```powershell
 npm run data-gatherer:check
-node --test tests/data_gatherer_package.test.js tests/data_gatherer_source_adapters.test.js
+node --test tests/data_gatherer_package.test.js tests/data_gatherer_source_adapters.test.js tests/data_gatherer_first_slice.test.js
 ```
 
 The check validates every assignment under `assignments/`: required files, configuration consistency,
 period mode, gate locks, requirement ids, chain coverage, question and ambiguity references, the
 "no value on an unresolved requirement" rule, full resolution coverage with a known attribution when a
 review has returned, the four independent session-status fields, and that the review package mentions
-every register entry. The adapter tests exercise FRED/ALFRED, Treasury, Forex Factory and the official
-DXY guard with fixtures; they do not call the network. The check is read-only.
+every register entry. In v0.1.2 it also checks the fixed period bounds, the first slice's plan/fixture
+files exist, and that the first slice cannot claim a complete dataset or authorise deployment. The
+adapter tests exercise FRED/ALFRED, Treasury, Forex Factory and the official DXY guard with fixtures;
+the first-slice tests exercise only a committed DGS2 fixture and make no network call. The check is
+read-only.
 
 ## Adding an assignment
 
