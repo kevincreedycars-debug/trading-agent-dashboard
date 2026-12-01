@@ -73,9 +73,12 @@ $londonNow = Get-LondonTime
 # found 4 trades in `data/live-trading.json` while the same file holds none for 2026-11-30.
 $reviewDay = if ($Date) { $Date } else { $londonNow.ToString('yyyy-MM-dd') }
 # A build-only task records what it built, a sending task what it delivered: the two are different claims and the day
-# must not be built twice at 21:00 and again at 21:15 because the marker was looking for the other word.
+# must not be built twice at 21:00 and again at 21:15 because the marker was looking for the other word. The marker
+# follows the slot the send is posted under, so a hand-run test (-MailKey) is recorded against its own slot and cannot
+# consume the day's: tonight's 21:00 delivery still has its own marker to write.
 $markerPrefix = if ($Send) { '.delivered-' } else { '.built-' }
-$marker = Join-Path $outDir ($markerPrefix + $reviewDay)
+$markerKey = if ($MailKey) { $MailKey } else { $reviewDay }
+$marker = Join-Path $outDir ($markerPrefix + $markerKey)
 
 # The days whose review never left this host. The sweep only covers days from the moment the schedule was registered
 # (`.schedule-since`, written on the first run), so an old checkout does not accuse itself of missing reviews it was
