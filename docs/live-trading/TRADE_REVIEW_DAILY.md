@@ -1,0 +1,233 @@
+# The daily trade review: one PDF per day, at 21:00 Europe/London
+
+What it is: every trade a lane closed on a review day, as one A4-landscape page each, plus a cover that states the day,
+the lane, the closed trades and the rule each page is judged by. The PDF is built from the published snapshot only -
+the account's own closed trades, the M5 candles beside them, the marked ladder and, when it is supplied, the trader's
+own state file for placements and stop moves.
+
+What it is not: proof that a trade was live, that a fill was causal, or that the lane has an edge. Nothing in the build
+reads the terminal, places an order, moves a stop or asks the broker anything.
+
+## What a page states
+
+- **Entry reason** - the line the trade was triggered on, how the line was identified, and the three legs the owner's
+  rule reads, each with its close: held, left, reclaimed, ticked or crossed. The sequence is measured *at the fill*, on
+  the closes that had finished before it, by `reclaimSequence()` in `lib/l2l_strategy.js` - the same function the lane's
+  own put-back gate calls under `--reentry-sequence`. A page therefore states the verdict the loop would state, and a
+  disagreement between the page and the log is a bug in one of them.
+- **Stop movements** - the lane's own move rows for that ticket. When none were delivered the page says so and states
+  the stop the entry was placed with; it never infers a trail from an exit price.
+- **Exit reason** - which of the two placed prices the exit sits nearer, in the instrument's own points, with the fill
+  and exit instants and the holding time.
+- **Result** - net, profit, commission and swap, with the risk on the record in points. No R multiple is stated: an R
+  needs the money risk and the account's record carries the risk as a price distance only.
+- **Validity flag** - `SEQUENCE COMPLETE`, `SEQUENCE INCOMPLETE`, or `NOT ASSESSED`, with `· LINE INFERRED` when the
+  ladder's marks are closer together than twenty grid points and a fill cannot be tied to one line.
+
+## Two things the page states as limits rather than guesses
+
+The published record does not carry the level a trade was triggered on, so the page uses the marked line the fill sits
+nearest - and only when the fill is nearer that line than half the ladder's step. Where the marks are dense the line is
+reported as provisional. The record also carries no money risk, so no R is computed.
+
+## Running it
+
+```
+node scripts/build-trade-review-pdf.js                         # yesterday in Europe/London, lane 1's magic
+node scripts/build-trade-review-pdf.js --date 2026-11-30       # a named day
+node scripts/build-trade-review-pdf.js --send                  # build it and email it
+node scripts/build-trade-review-pdf.js --send --dry-run        # run the relay's conversation to DATA, send nothing
+node scripts/build-trade-review-pdf.js --state <trader state>  # add placements and stop moves
+```
+
+Outputs, in `.local/tmp/trade-review/daily/` unless `--out` says otherwise (ignored by git):
+
+- `trade-review-<day>.pdf` - the document;
+- `trade-review-<day>.html` - the same pages as HTML, which is what the PDF is printed from;
+- `trade-review-<day>.json` - every measured value the pages state, for a reader who wants the numbers;
+- `trade-review-<day>.eml` - the assembled message, written whenever the mail is not configured or a dry run was asked
+  for.
+
+The wrapper and the scheduler both call the script directly; there is no npm shortcut, because `package.json` in this
+tree is carrying another line of work's edits.
+
+## The schedule: 21:00 UK, through the daylight-saving change, with a same-evening catch-up
+
+Windows Task Scheduler triggers on the host's clock, and the trading host is not on Europe/London. A task set for
+"21:00" local therefore drifts by an hour twice a year. So the task fires **every fifteen minutes** and the wrapper
+decides:
+
+- `scripts/run-trade-review-daily.ps1` converts the host's clock to `Europe/London` and acts on any run at **21:00 or
+  later the same evening** whose marker for the day does not exist - not only inside 21:00-21:14. `StartWhenAvailable`
+  means a host that was down at 21:00 fires late, and a window that closed at 21:14 would then lose the evening; a run
+  after 21:14 logs `catch-up at HH:mm London` so a 22:40 review is not mistaken for the 21:00 one;
+- the review day is the **London date the run is in**, because at 21:00 the trading day is over and the published
+  snapshot carries that day's trades (a `-Date 2026-11-30` review reads a file that no longer holds them);
+- `.delivered-<day>` marks a day already **sent** and `.built-<day>` a day already **built** in build-only mode. The two
+  are different claims: with one marker name a build-only task would rebuild at every quarter hour, and a sending task
+  could think a build was a delivery;
+- `.schedule-since` records the day the schedule was first seen, so the missed-report sweep (below) never accuses the
+  host of missing reviews it was never asked for. `-Force` overrides the window and the marker for a hand run;
+- the log is `.local/logs/trade-review.log`.
+
+**Missed reports are recorded, not inferred.** Every run - including the ones that do nothing because it is 09:00 -
+sweeps the days since `.schedule-since` back eight days. A day with neither a built nor a delivered marker gets
+`.missed-<day>` beside the PDFs and a `MISSED <day>` line in the log; the next PDF's cover states it:
+
+> **Not delivered.** No review left the host for 2026-12-02: the run at 21:00 London did not happen and the same
+> evening's catch-up did not reach the mailbox either. That day has no emailed review, and this line is the record of it.
+
+Registration, run by hand on the machine that should send the mail:
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/register-trade-review-task.ps1 -Send -MailConfig C:\live-trading\secrets\trade-review-mail.json
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/register-trade-review-task.ps1 -Unregister
+```
+
+Without `-Send` the task builds the PDF and sends nothing.
+
+
+## The mail route: n8n's Gmail connection, with SMTP as the fallback
+
+The only mailbox this project is already authorised to send from is the Gmail account bound to the n8n instance as the
+`Gmail OAuth2 API` credential (`a8zQUSrZhplJsK43`), which lives in n8n and not on any host. So the host posts the PDF to
+a workflow that owns the send, and `--send` takes that route first:
+
+| variable | what it is |
+| --- | --- |
+| `TRADE_REVIEW_N8N_WEBHOOK` | the workflow's webhook URL; the path is a secret |
+| `TRADE_REVIEW_N8N_TOKEN` | the shared token the workflow checks in `x-review-token` |
+| `TRADE_REVIEW_MAIL_TO` | the recipient, stated on the message and in the log; the workflow holds the real `sendTo` |
+
+`-MailConfig` names a JSON file **outside this repository** (`{webhook, token, to}`) that the wrapper reads and hands to
+the child as environment variables, so neither secret appears in the task's arguments, the log or the tree.
+
+One process builds and sends: the PDF is written, then its bytes are read and posted in the same run, and the body
+carries `pdf_sha256` and `pdf_bytes` so the workflow's execution record names the exact file that was attached. The
+workflow `Live Trading - Daily Review Mail` (`USJNmocdO5OSF5lp`) is: webhook → check the token and the body → Gmail (with
+`retryOnFail`, 3 tries, 60 s apart) → record the delivery → answer `{ok, message_id}`. A `200` without `ok:true` is
+refused, so the host's marker is never written on an answer that did not say it sent.
+
+Retries on the host are `lib/n8n_mail_client.js`: three further attempts at 5 s, 15 s and 45 s on a transport failure,
+`429` or a `5xx`. A `4xx` is not retried - it is the workflow refusing this review, and a refused attempt repeated is
+how one review is delivered twice.
+
+**Duplicate protection lives on the host**, on `.delivered-<day>` written only after a `200 {ok:true}`. It was designed
+to be doubled in the workflow through `$getWorkflowStaticData`, and that was measured and rejected: two production
+webhook executions with the same slot key both sent (`2026-12-01T20:07:32Z` and `20:07:39Z`), so static data did not
+carry between them. The check was removed rather than left in place looking like a guard. `--mail-key` exists for the
+hand-run test that must not consume the day's slot; the scheduled wrapper never passes it.
+
+### The SMTP fallback, and what it still needs
+
+The send is `lib/smtp_client.js`, standard library only: STARTTLS on a plain connection, implicit TLS on 465, or a plain
+relay; AUTH LOGIN when a user is supplied; DATA with dot-stuffing. No mail dependency was added to `package.json`.
+
+| variable | what it is |
+| --- | --- |
+| `TRADE_REVIEW_SMTP_HOST` | the relay's host |
+| `TRADE_REVIEW_SMTP_PORT` | the port; defaulted from the mode (465 implicit, else 25) |
+| `TRADE_REVIEW_SMTP_SECURE` | `starttls` (the default on a non-465 port), `implicit`, or `none` for a local relay |
+| `TRADE_REVIEW_SMTP_FROM` | the sender, a bare mailbox or `Name <mailbox>` |
+| `TRADE_REVIEW_MAIL_TO` | one or more recipients, comma or semicolon separated |
+| `TRADE_REVIEW_SMTP_USER` | the relay's user, when it wants one |
+| `TRADE_REVIEW_SMTP_PASSWORD` | that user's password; never logged, never written into the tree |
+
+**Not configured on this host, and not needed there.** No `TRADE_REVIEW_SMTP_*` variable is set and none is wanted: the
+n8n route above is the one in use. With neither route configured a `--send` builds the PDF, writes
+`trade-review-<day>.eml` beside it and names every missing variable from both routes in the log.
+
+A credential belongs in the environment the scheduled task runs in, or in the host's own configuration - never in the
+tree. `--send --dry-run` is the acceptance test for a new route: on n8n it states the webhook host, the file, its size,
+the first twelve characters of its hash and the slot, and posts nothing.
+
+## On the trading host, 2026-12-01
+
+Registered on `vmi3697641` (`Administrator@158.220.87.240`). Registered by hand with
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\live-trading\runtime\scripts\register-trade-review-task.ps1 `
+  -Feed   C:\live-trading\publisher\data\live-trading.json `
+  -Levels C:\live-trading\publisher\data\l2l-levels.json
+```
+
+That first registration was **build-only** (no `-Send`), which is why the day's first PDF exists and nothing was mailed;
+the sending registration is recorded under "Delivery" below.
+
+- **Why those two paths.** The host keeps two checkouts: `runtime` trades, `publisher` publishes. The runtime's own
+  `data/l2l-levels.json` was nine days old on the day of the build (22 Nov) because only the publisher rewrites it; the
+  published copy was current. The snapshot is the published one for the same reason.
+- **The clock.** The task fires every fifteen minutes (`PT15M`, `StartWhenAvailable`, 45-minute limit) and the wrapper
+  decides whether it is 21:00-21:14 London. `Europe/London` does not resolve in Windows PowerShell 5.1 on that host;
+  `GMT Standard Time` does, and the wrapper's second attempt is what makes 21:00 UK computable there - a host carrying
+  neither stops with a stated error instead of skipping silently.
+- **The date reviewed is the London date the run is in**, not the one before it. Found while proving the first build:
+  `-Date 2026-12-01` read 4 trades from the published snapshot, and the same file holds none for 2026-11-30. At 21:00
+  the trading day is over and the snapshot carries it.
+- **The renderer.** `playwright@1.62.1` with chromium is installed in `C:\live-trading\node_modules` - the parent of both
+  checkouts, so node resolves it from `runtime\scripts` without touching the running checkout's own tree. Installed with
+  `npm install --no-audit --no-fund playwright@1.62.1` then `npx playwright install chromium` in `C:\live-trading`.
+- **Where the files land.** `C:\live-trading\runtime\.local\tmp\trade-review\daily\trade-review-<date>.{pdf,html,json}`
+  and the log at `C:\live-trading\runtime\.local\logs\trade-review.log`. The markers beside them are the schedule's own
+  record: `.delivered-<slot>` after a send, `.built-<day>` after a build-only run, `.missed-<day>` for an evening that
+  produced neither, `.schedule-since` for the day the sweep started counting. They are written only when the run
+  succeeded, so a failed send is retried at the next quarter hour rather than marked done.
+- **The trader's own state is passed** (`tmp/live-trading-trader-state.json`, the file the lane-1 trader task writes), so
+  a page can state the instant the limit was placed instead of saying it is not stated.
+
+First real build on the host: `trade-review-2026-12-01.pdf`, 4 trades, 179,959 bytes, five pages - one cover and one page
+per trade, ruling XAUUSD `312098321` invalid, BTCUSD `312225531` invalid, XAUUSD `312136681` valid (closed away from
+both), XAUUSD `312324418` valid.
+
+### Delivery: enabled through n8n, and proved by a real send
+
+The route is the one described above. What is on the host, as of `2026-12-01T20:18Z`:
+
+| item | state |
+| --- | --- |
+| `C:\live-trading\secrets\trade-review-mail.json` | the webhook URL, the 48-character shared token and the recipient; ACL is `SYSTEM:(F)` and `BUILTIN\Administrators:(F)` with inheritance removed, so no other principal can read it |
+| workflow | `Live Trading - Daily Review Mail`, id `USJNmocdO5OSF5lp`, active, 4 nodes, retrying Gmail node |
+| task | `TradeReviewDaily`, `-Send -MailConfig C:\live-trading\secrets\trade-review-mail.json`, registered `2026-12-01T20:16Z` |
+| build | `trade-review-2026-12-01.pdf`, 179,951 bytes, sha256 `6f325b6b…`, 4 trades |
+| send | execution `7433`, `2026-12-01T20:17:58.694Z` → `20:18:01.380Z`, `sent to a17@live.co.uk as 1a23341d06705438 after 1 attempt, delivered 2026-12-01T20:18:01.377Z` |
+
+The Gmail node's own answer carries `threadId 1a23341d06705438` and the `SENT` label, and the execution record holds the
+payload it posted, so the bytes attached can be checked against the `sha256` the host logged. The hand run used the slot
+`2026-12-01-test`, so `.delivered-2026-12-01-test` exists beside the PDFs and the day's own slot is still free for the
+`21:02` London tick - the first scheduled delivery.
+
+Two bring-up facts worth keeping: the two probe sends at `20:07:32Z` and `20:07:39Z` are in the owner's mailbox (the
+second proved that n8n static data does not carry a duplicate guard between executions), and the log's first lines were
+mojibake until `Write-Log` was told to append UTF-8.
+
+
+### Two layout facts the first builds settled
+
+A stop-move rule is a paragraph and the stop-move table split an unsized fixed layout into five equal slivers, so one
+row became a one-word-per-line ribbon 600 px tall and pushed page 4's Result block 117 px below the page edge. The rule
+cell is now cut at a clause boundary (the case JSON keeps it whole), the move table sizes its own columns, and a page
+whose facts column still overflows is measured in the browser before printing and shrunk by `zoom` to no less than 86%,
+with the overflow stated on the page if even that is not enough. `renderPdf` also rewrites the HTML beside the PDF with
+the laid-out document, so the two files are the same pages rather than one at 100% and one at 86%.
+
+
+## What the tests hold
+
+`tests/trade_review_pdf.test.js` (14 tests): which trades a day holds (magic, comment prefix, the London day), which marked
+line a fill can be tied to and when the line is provisional, a fill with no completed reclaim behind it being incomplete,
+a fill after a completed sequence being valid even when the dip began before the previous exit, how an exit is named, that
+a ticket with no move row is stated that way, that the document carries the five blocks and no page it cannot fill, that
+a run with no relay builds the files and sends nothing, that a dry run without a send is a usage error, the message and
+dot-stuffing rules - and, for the n8n route: the two variables it names, that neither the token nor the webhook path is
+ever printed whole, the payload's hash and size, a 503 retried into a delivery, a 401 reported once and not retried, a
+`200` without `ok:true` refused, a transport failure stated with its attempt count, and `deliver` posting the built file
+under its slot while a refusal leaves the caller with an error (which is what keeps the marker unwritten). The PDF itself
+is printed by a browser and is not asserted in the unit suite.
+
+## Provenance
+
+Built from the same reading as `docs/live-trading/TRADE_REVIEW_20261130.md`, whose sample is
+`.local/tmp/trade-review/daily/trade-review-2026-11-30.pdf` - six pages, five trades, the three gold stop-outs flagged
+invalid, valid, valid. The snapshot it was built from is a copy of the published lane file taken for that review; on the
+host, the job reads `data/live-trading.json` as published.
+
