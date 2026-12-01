@@ -1,13 +1,17 @@
-# The 21:00 Europe/London run of the daily trade review.
+# The 21:00 Europe/London run of the daily trade review, with a same-evening catch-up.
 #
 # Why a wrapper rather than a task at "21:00": the owner asked for 21:00 UK time *through the daylight-saving changes*,
 # and Windows Task Scheduler triggers on the host's own clock. A task set for 21:00 local drifts by an hour twice a
 # year on any host that is not itself on Europe/London, and the trading host is on a different zone. So the task runs
-# every quarter hour and this script decides whether it is time: it converts now to Europe/London, and only a
-# 21:00-21:14 window that has not already delivered today does any work. That makes the run exactly once a day, at
-# 21:00 London, in both GMT and BST, whatever the host's zone is.
+# every quarter hour and this script decides whether it is time: it converts now to Europe/London, and every run after
+# 21:00 that has not already delivered today does the work.
 #
-# Nothing here sends without --Send, and a day already delivered is recorded by a marker file beside the PDF.
+# Why "after 21:00" rather than "21:00-21:14": StartWhenAvailable means a host that was down at 21:00 fires late, and a
+# window that closed at 21:14 would then skip the evening entirely and lose the day. The catch-up is therefore the whole
+# evening - 21:00 to 23:59 London - and the run says it is a catch-up when it is one. A day that gets no review at all
+# is recorded as missed on the next run, so the gap is stated rather than inferred from an absent file.
+#
+# Nothing here sends without -Send, and a day already handled is recorded by a marker file beside the PDF.
 param(
   [switch]$Send,
   [switch]$DryRun,
@@ -23,6 +27,15 @@ param(
   # the bar closed from one an hour after it. The default is this checkout's own loop state, the file the trader task
   # named above writes; a host that keeps it elsewhere names it.
   [string]$State = "",
+  # The mail route's two secrets and the recipient, as a JSON file outside the repository:
+  #   { "webhook": "https://.../webhook/<path>", "token": "<shared token>", "to": "<mailbox>" }
+  # It is read here and passed to the child as environment variables, so neither the token nor the webhook path is
+  # written to a log, an argument list or this repository. Absent, the variables are taken from the environment the
+  # task already runs in.
+  [string]$MailConfig = "",
+  # The duplicate-protection slot to send under. A hand-run test passes its own so it cannot consume the day's slot;
+  # the scheduled task never passes it.
+  [string]$MailKey = "",
   [switch]$Force
 )
 
@@ -59,17 +72,69 @@ $londonNow = Get-LondonTime
 # snapshot that no longer holds them and builds an empty review. Verified on the host on 2026-12-01: `-Date 2026-12-01`
 # found 4 trades in `data/live-trading.json` while the same file holds none for 2026-11-30.
 $reviewDay = if ($Date) { $Date } else { $londonNow.ToString('yyyy-MM-dd') }
-$marker = Join-Path $outDir ('.delivered-' + $reviewDay)
+# A build-only task records what it built, a sending task what it delivered: the two are different claims and the day
+# must not be built twice at 21:00 and again at 21:15 because the marker was looking for the other word.
+$markerPrefix = if ($Send) { '.delivered-' } else { '.built-' }
+$marker = Join-Path $outDir ($markerPrefix + $reviewDay)
+
+# The days whose review never left this host. The sweep only covers days from the moment the schedule was registered
+# (`.schedule-since`, written on the first run), so an old checkout does not accuse itself of missing reviews it was
+# never asked for. A day is missed when neither a built nor a delivered marker exists for it, and the marker written
+# here is what the next PDF's cover reads back.
+$sinceFile = Join-Path $outDir '.schedule-since'
+$missedDays = @()
+$today = $londonNow.Date
+if (-not (Test-Path -LiteralPath $sinceFile)) {
+  Set-Content -LiteralPath $sinceFile -Value $today.ToString('yyyy-MM-dd') -Encoding ascii
+  Write-Log ('schedule first seen today (' + $today.ToString('yyyy-MM-dd') + '): no earlier day is judged missed')
+} else {
+  $sinceDay = [datetime]::ParseExact(((Get-Content -LiteralPath $sinceFile -Raw).Trim()), 'yyyy-MM-dd', $null)
+  $from = if ($sinceDay -gt $today.AddDays(-8)) { $sinceDay } else { $today.AddDays(-8) }
+  for ($day = $from; $day -lt $today; $day = $day.AddDays(1)) {
+    $key = $day.ToString('yyyy-MM-dd')
+    $missedMarker = Join-Path $outDir ('.missed-' + $key)
+    if ((Test-Path -LiteralPath (Join-Path $outDir ('.delivered-' + $key))) -or
+        (Test-Path -LiteralPath (Join-Path $outDir ('.built-' + $key))) -or
+        (Test-Path -LiteralPath $missedMarker)) {
+      continue
+    }
+    Set-Content -LiteralPath $missedMarker -Value ('no review was built or delivered for ' + $key + '; recorded at ' + [DateTime]::UtcNow.ToString('o')) -Encoding ascii
+    Write-Log ('MISSED ' + $key + ': no review was built and none was delivered that evening')
+  }
+}
+$missedDays = @(Get-ChildItem -LiteralPath $outDir -Filter '.missed-*' -ErrorAction SilentlyContinue |
+  ForEach-Object { $_.Name.Substring(8) } |
+  Where-Object { $_ -match '^\d{4}-\d{2}-\d{2}$' } |
+  Sort-Object)
 
 if (-not $Force) {
-  if ($londonNow.Hour -ne 21 -or $londonNow.Minute -ge 15) {
-    # Outside the window: the quarter-hourly task stands down silently, because logging every quarter hour would bury
-    # the one line a day that matters.
+  # Before 21:00 London there is nothing to send: the trading day the review covers is still trading. The sweep above
+  # has already run, which is how a missed evening is noticed during the next day rather than never.
+  if ($londonNow.Hour -lt 21) {
     exit 0
   }
   if (Test-Path -LiteralPath $marker) {
     exit 0
   }
+  if ($londonNow.Hour -gt 21 -or $londonNow.Minute -ge 15) {
+    # Windows fires StartWhenAvailable late after an outage, and the quarter-hourly task keeps firing all evening: both
+    # arrive here. The receipt says so, because a review delivered at 22:40 is not the 21:00 run.
+    Write-Log ('catch-up at ' + $londonNow.ToString('HH:mm') + ' London: the 21:00 run did not happen, delivering ' + $reviewDay + ' now')
+  }
+}
+
+# The mail route's secrets, read from a file outside the repository and handed to the child as its environment.
+if ($MailConfig) {
+  if (-not (Test-Path -LiteralPath $MailConfig)) {
+    throw ('the mail configuration was named but is not there: ' + $MailConfig)
+  }
+  $mailDoc = Get-Content -LiteralPath $MailConfig -Raw | ConvertFrom-Json
+  foreach ($pair in @(@('webhook', 'TRADE_REVIEW_N8N_WEBHOOK'), @('token', 'TRADE_REVIEW_N8N_TOKEN'), @('to', 'TRADE_REVIEW_MAIL_TO'))) {
+    $value = $mailDoc.($pair[0])
+    if ($value) { Set-Item -Path ('Env:' + $pair[1]) -Value ([string]$value) }
+  }
+  $stated = @('webhook', 'token', 'to') | Where-Object { $mailDoc.$_ }
+  Write-Log ('mail configuration read from ' + $MailConfig + ' (' + ($stated -join ', ') + ')')
 }
 
 $arguments = @((Join-Path $repo 'scripts\build-trade-review-pdf.js'), '--date', $reviewDay)
@@ -77,6 +142,8 @@ if ($Feed) { $arguments += @('--feed', $Feed) }
 if ($Levels) { $arguments += @('--levels', $Levels) }
 $statePath = if ($State) { $State } else { Join-Path $repo 'tmp\live-trading-trader-state.json' }
 if ($statePath -and (Test-Path -LiteralPath $statePath)) { $arguments += @('--state', $statePath) }
+if ($missedDays.Count) { $arguments += @('--missed-days', ($missedDays -join ',')) }
+if ($MailKey) { $arguments += @('--mail-key', $MailKey) }
 if ($Send) {
   $arguments += '--send'
   if ($DryRun) { $arguments += '--dry-run' }
@@ -87,7 +154,8 @@ $node = (Get-Command node -ErrorAction Stop).Source
 $code = $LASTEXITCODE
 Write-Log ('exit ' + $code)
 
-if ($code -eq 0 -and $Send -and -not $DryRun) {
-  Set-Content -LiteralPath $marker -Value ([DateTime]::UtcNow.ToString('o')) -Encoding ascii
+if ($code -eq 0) {
+  $recorded = (-not $Send) -or (-not $DryRun)
+  if ($recorded) { Set-Content -LiteralPath $marker -Value ([DateTime]::UtcNow.ToString('o')) -Encoding ascii }
 }
 exit $code
