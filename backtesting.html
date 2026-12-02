@@ -48,9 +48,14 @@ summary{cursor:pointer;font-weight:650}
 .pill.allowed,.pill.scored{background:#1b3a2b;border-color:#6fb589}
 .pill.unscored{background:#2b2b3a;border-color:#8d8db5}
 .pill.scored_in_legacy_aggregate{background:#3a3419;border-color:#b9a45c}
+.pill.done,.pill.evidence_satisfied{background:#1b3a2b;border-color:#6fb589}
+.pill.in_progress,.pill.partial_evidence{background:#3a3419;border-color:#b9a45c}
+.pill.open,.pill.blocking,.pill.missing_value{background:#421f1f;border-color:#a96060}
+.pill.informational,.pill.synthetic{background:#2b2b3a;border-color:#8d8db5}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #2c4049;vertical-align:top;overflow-wrap:anywhere}
 th{color:#cfe3e5;position:sticky;top:0;background:#0f1c24}
+td small{display:block;color:#abc6cb;font-size:12px;line-height:1.35;margin-top:2px}
 tbody tr:hover{background:#152833}
 tbody tr[aria-selected=true]{background:#1d3440}
 .scroll{max-height:430px;overflow:auto;border:1px solid #2c4049;border-radius:8px}
@@ -116,6 +121,7 @@ pre{white-space:pre-wrap;word-break:break-word;background:#0d1922;border:1px sol
     <a class="side-rail-link" href="index.html">Dashboard</a>
     <a class="side-rail-link" href="#n8nmap" aria-current="page">Layer 1 map</a>
     <span class="side-rail-group">Evidence</span>
+    <a class="side-rail-link" href="#inputpath">Input path</a>
     <a class="side-rail-link" href="#overview">Overview</a>
     <a class="side-rail-link" href="#architecture">Architecture</a>
     <a class="side-rail-link" href="#tests">Tests</a>
@@ -149,7 +155,7 @@ const payloadUrl="data/usd-layer1-backtester/backtesting-screen-v1.json";
 const n8nEvidenceUrl="data/usd-layer1-backtester/n8n-execution-evidence-v1.json";
 const n8nLedgerUrl="data/usd-layer1-backtester/n8n/run-ledger-v1.json";
 const platformUrls={spec_check:"data/usd-layer1-backtester/spec-check-v1.json",input_retrieval:"data/usd-layer1-backtester/input-retrieval-v1.json",coverage:"data/usd-layer1-backtester/coverage-v1.json",traces:"data/usd-layer1-backtester/morning-traces-v1.json"};
-const tabs={n8nmap:"Layer 1 map",overview:"Overview",architecture:"Architecture",tests:"Tests",morning:"Morning run",ledger:"Decision ledger",audit:"Run audit",decisions:"Decisions",h1:"H1 candidate"};
+const tabs={n8nmap:"Layer 1 map",inputpath:"Input path",overview:"Overview",architecture:"Architecture",tests:"Tests",morning:"Morning run",ledger:"Decision ledger",audit:"Run audit",decisions:"Decisions",h1:"H1 candidate"};
 const state={screen:null,error:null,test:null,rowKey:null,node:null,filter:"all",testSelection:null,n8nEvidence:null,n8nError:null,n8nLoading:null,mapCase:null,mapModel:"challenger",mapNode:"child",platform:null,platformError:null,platformLoading:null,traceKey:null};
 function el(tag,text,parent,cls){const n=document.createElement(tag);if(text!==null&&text!==undefined)n.textContent=text;if(cls)n.className=cls;if(parent)parent.append(n);return n}
 function pill(status,parent){return el("span",status,parent,"pill "+status)}
@@ -547,6 +553,187 @@ function renderNodeDetail(host,node,onSelect){
     for(const id of node.links){const b=el("button",id,chips);b.onclick=()=>onSelect(id)}
   }
 }
+function renderInputPath(v,s){
+  const p=s.input_path;
+  el("h2","Input path · what the workflow is waiting on, in plain English",v);
+  if(!p){el("p","This payload carries no input-path block. Nothing is substituted for it.",v);return}
+  el("p",p.purpose,v,"caption");
+
+  // 1. The period, because every number below depends on which one it is measured on.
+  el("h3","1. Which period each count belongs to",v);
+  const per=p.period;
+  const resolved=el("div",null,v,"banner"+(per.resolution.stated_count_is_correct?" ok":""));
+  el("strong",per.resolution.verdict,resolved);
+  const why=el("ul",null,resolved);
+  for(const line of per.explanation)el("li",line,why);
+  table(v,["Figure","Denominator","Why that denominator"],per.resolution.figures.map(f=>[f.figure,String(f.denominator),f.reason]));
+  const periods=el("details",null,v);
+  el("summary","The three date ranges side by side, with their sources",periods);
+  table(periods,["Period","Start","End","Sessions","Source","What it is for"],[
+    [per.selected.label,per.selected.start,per.selected.end,String(per.selected.sessions),per.selected.source,per.selected.role],
+    [per.panel.label,per.panel.start,per.panel.end,String(per.panel.sessions),per.panel.source,per.panel.role],
+    [per.stated.label,per.stated.start,per.stated.end,String(per.stated.sessions)+" · matches the window: "+(per.stated.matches_selected_count?"yes":"no"),"stated in the handover","the dates as asked for; they differ from the committed window by "+per.stated.shift_from_selected_days+" days at the start and "+per.stated.end_shift_days+" at the end"],
+  ]);
+  el("p",per.overlap.note,periods,"caption");
+
+  // 2. The workstream table.
+  el("h3","2. The eight workstreams",v);
+  const done=p.workstreams.filter(w=>w.status==="done").length;
+  el("p",done+" of "+p.workstreams.length+" are done. Each row names its owner, the next deliverable, and the blocker if there is one. Rows are tied to the correction they answer, so the check beside each one is the check that fails if the answer is withdrawn.",v);
+  const wt=table(v,["Workstream","What it is","Owner","Status","Next deliverable","Blocker · evidence"],[]);
+  const wb=wt.querySelector("tbody");
+  for(const w of p.workstreams){
+    const tr=el("tr",null,wb);
+    el("td",w.id+" "+w.title,tr);
+    const what=el("td",null,tr);el("small",w.plain,what);if(w.detail)el("small",w.detail,what,"mono");
+    const owner=el("td",null,tr);el("span",w.owner,owner);el("small",w.owner_basis,owner,"mono");
+    const st=el("td",null,tr);pill(w.status,st);el("small",w.status_label,st);
+    const next=el("td",null,tr);el("small",w.next,next);
+    const blk=el("td",null,tr);
+    if(w.blocker)el("small",w.blocker,blk);
+    if(w.answered_in)el("small","answered in "+w.answered_in+" · check "+w.check+" "+(w.check_holds?"holds":"fails"),blk,"mono");
+    if(!w.blocker&&!w.answered_in)el("small","—",blk);
+  }
+
+  // 3. The blockers, each answering the same four questions in the same order.
+  el("h3","3. What is actually blocking, and who acts next",v);
+  el("p","Every card answers: what is missing, why it matters, who handles it, and the next action. The technical detail sits behind the last line, so it can be opened rather than decoded.",v);
+  for(const cardData of p.blockers){
+    const box=el("details",null,v);
+    const summary=el("summary",null,box);
+    summary.append(document.createTextNode(cardData.title+" "));
+    pill(cardData.severity,summary);
+    for(const [label,text] of [["What is missing",cardData.what_is_missing],["Why it matters",cardData.why_it_matters],["Who handles it",cardData.who],["Next action",cardData.next_action]]){
+      const row=el("p",null,box);
+      el("strong",label+": ",row);
+      row.append(document.createTextNode(text||"—"));
+    }
+    if(cardData.evidence)el("p","Evidence: "+cardData.evidence,box,"caption");
+    const tech=el("details",null,box);
+    el("summary","Technical detail",tech);
+    el("p","code "+cardData.technical.code+" · source "+cardData.technical.source+(cardData.technical.series?" · series "+cardData.technical.series:""),tech,"caption mono");
+    if(cardData.technical.unresolved_ids)el("p","unresolved rows: "+cardData.technical.unresolved_ids.join(", "),tech,"caption mono");
+  }
+
+  // 4. Gatherer progress beside the coverage it does not buy.
+  el("h3","4. What has been collected, and what that is worth",v);
+  const g=p.gatherer;
+  const gb=el("div",null,v,"banner");
+  el("strong",g.rule,gb);
+  el("p",g.note,gb,"caption");
+  const gt=table(v,["Input","Fetch state","Eligible in the window","Coverage code","Verification remaining"],[]);
+  const gbody=gt.querySelector("tbody");
+  for(const row of g.rows){
+    const tr=el("tr",null,gbody);
+    el("td",row.input,tr);
+    const c=el("td",null,tr);el("span",row.collected||"not run in this build",c);el("small",row.collected_detail,c);
+    el("td",row.eligible_in_window+" / "+row.sessions_in_window,tr);
+    const code=el("td",null,tr);pill(row.coverage_code,code);
+    el("td",row.verification_remaining,tr);
+  }
+  if(g.headline.vix){
+    const vix=g.headline.vix;
+    el("p","VIX: "+vix.collected_detail+" and eligible on "+vix.eligible_in_window+" of "+vix.sessions_in_window+" window sessions. That is a complete fetch, not a ready morning: a morning needs all nine inputs, and every one of the other eight is still short.",v);
+  }
+  if(g.headline.gold){
+    const gold=g.headline.gold;
+    const gbox=el("div",null,v,"banner bad");
+    el("strong","Gold: access refused ("+gold.verification_remaining+")",gbox);
+    el("p",gold.eligible_in_window+" of "+gold.sessions_in_window+" window sessions carry a gold value. "+gold.next_action,gbox);
+  }
+  if(g.observed_run)el("p","Recorded gatherer run: "+g.observed_run.command+" → "+g.observed_run.observed,v,"caption mono");
+
+  // 5. Execution, shown apart from readiness.
+  el("h3","5. Execution and readiness, kept apart",v);
+  const x=p.execution;
+  el("p",x.separation,v);
+  const rec=x.recorded;
+  const rb=el("div",null,v,"card");
+  el("h3","Recorded run · real · counts as evidence",rb);
+  if(rec.question)el("p",rec.question,rb);
+  if(rec.answer)el("p",rec.answer,rb);
+  if(rec.chain.length){
+    const ct=table(rb,["Step","What happens","Artefact","Detail"],[]);
+    const cb=ct.querySelector("tbody");
+    for(const step of rec.chain){const tr=el("tr",null,cb);el("td",String(step.step),tr);el("td",step.label,tr);el("td",step.artefact,tr,"mono");el("td",step.detail,tr)}
+  }
+  if(rec.decision){
+    const d=rec.decision;
+    table(rb,["Field","Value"],[
+      ["Date",d.date],["Model",d.model+" · "+d.model_version],["Status",d.status],
+      ["Validation",d.validation_mode+" · accepted "+d.validation_accepted],
+      ["Inputs",d.inputs_present+" of "+d.inputs_declared+" present · "+d.inputs_missing+" missing · receipted complete "+d.receipted_complete],
+      ["Direction",d.direction],["Mechanisms usable",d.usable_mechanisms],["Reason",d.reason],
+      ["Market results",Object.entries(d.results||{}).map(([k,val])=>k+" "+val).join(" · ")],
+      ["Saved at",d.path],
+    ]);
+    el("p","What this proves: "+rec.proves,rb);
+    el("p","What it does not prove: "+rec.does_not_prove,rb);
+  }
+  if(x.synthetic_block){
+    const syn=x.synthetic_block;
+    const sb=el("div",null,v,"card");
+    const sh=el("h3",null,sb);
+    sh.append(document.createTextNode("Synthetic fixture · "));
+    pill("synthetic",sh);
+    el("p",syn.sentence,sb);
+    el("p","A constant model, run to prove the plumbing. It is not a result, not a forecast, and never added to a count on this page.",sb,"caption");
+    table(sb,["Stage","What happened"],[
+      ["Model selection",syn.model.id+" · "+syn.model.label+" · "+syn.model.version],
+      ["Selected by",syn.model.selected_by],
+      ["Validation",syn.validation.mode+" at "+syn.validation.cutoff_at_utc+" · accepted "+syn.validation.accepted+" · inputs "+syn.validation.inputs_present+" of "+syn.validation.inputs_declared],
+      ["Decision",syn.call.status+" · "+syn.call.direction+" · conviction "+syn.call.conviction+" · raw "+syn.call.raw_score],
+      ["Market results",Object.entries(syn.results||{}).map(([k,val])=>k+" "+val).join(" · ")],
+      ["Outcomes",Object.entries(syn.outcomes||{}).map(([k,val])=>k+" "+(val.direction||"none")+" ("+(val.move_pct===null?"—":val.move_pct+"%")+")").join(" · ")],
+      ["Scored",syn.tally.scored+" scored · accuracy "+(syn.tally.accuracy===null?"—":syn.tally.accuracy)],
+    ]);
+  }
+
+  // 6. The definition, kept apart from the collection.
+  el("h3","6. The model definition, kept apart from collection",v);
+  const def=p.definition;
+  const defCards=el("div",null,v,"grid");
+  card(defCards,"Rulebook",def.rulebook.version,def.rulebook.rows+" rows · "+def.rulebook.rows_with_open_judgement+" carry an open judgement ("+def.rulebook.open_judgement_ids.join(", ")+")");
+  card(defCards,"Decision rules",def.decision_rules.version,def.decision_rules.families+" families · "+def.decision_rules.bands+" bands · trade at band "+def.decision_rules.trade_min_band+"+ · minimum "+def.decision_rules.min_usable_signals+" signals from "+def.decision_rules.min_usable_families+" families");
+  card(defCards,"Executable rules",String(def.executable.length),"rules a module reads on a real morning");
+  card(defCards,"Unresolved",String(def.unresolved.length),"contract rows still undecided");
+  const et=table(v,["Rule that runs","Where it is enforced","Why it is executable"],[]);
+  const eb=et.querySelector("tbody");
+  for(const rule of def.executable){const tr=el("tr",null,eb);el("td",rule.rule,tr);el("td",rule.where,tr,"mono");el("td",rule.why_it_runs,tr)}
+  el("h3","Ready for a decision",v);
+  for(const spec of def.spec_ready){
+    const b=el("div",null,v,"card");
+    el("h3",spec.question,b);
+    el("p",spec.detail,b);
+    el("p","Owner: "+spec.owner+" · Consequence: "+spec.consequence,b,"caption");
+    el("p","Already written down at "+spec.already_published_at,b,"caption mono");
+  }
+  const un=el("details",null,v);
+  el("summary","The "+def.unresolved.length+" unresolved contract rows",un);
+  const ut=table(un,["Id","Scope","What is undecided","Next action","Owner"],[]);
+  const ub=ut.querySelector("tbody");
+  for(const row of def.unresolved){const tr=el("tr",null,ub);el("td",row.id,tr);el("td",row.scope,tr);el("td",row.what,tr);el("td",row.next_action,tr);el("td",row.owner,tr)}
+
+  // 7. The vocabulary, expandable.
+  el("h3","7. The words, once",v);
+  el("p","Six words that were being used as if they were one. Open a row for the technical definition.",v);
+  const vt=table(v,["Word","What it means","What it must not be read as"],[]);
+  const vb=vt.querySelector("tbody");
+  for(const term of p.vocabulary){
+    const tr=el("tr",null,vb);
+    el("td",term.term,tr);
+    const cell=el("td",null,tr);
+    el("span",term.plain,cell);
+    const d=el("details",null,cell);el("summary","Technical",d);el("p",term.technical,d,"caption mono");
+    el("td",term.must_not_be_read_as,tr);
+  }
+
+  // 8. The checks this page fails on.
+  const chk=el("details",null,v);
+  el("summary","Self-checks: "+p.checks.results.filter(r=>r.holds).length+"/"+p.checks.results.length+" hold",chk);
+  table(chk,["Check","Holds","Note"],p.checks.results.map(r=>[r.check,r.holds?"yes":"no",r.note]));
+}
+
 function renderArchitecture(v,s){
   el("h2","How the architecture fits together",v);
   el("p","Click a node to inspect it, or use the list. Every node carries the file it rests on and the date that file was frozen or generated. A connection with no dated record is marked unverified rather than assumed.",v);
@@ -1416,6 +1603,7 @@ function render(){
     if(a.hash==="#"+keyName)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
   }
   if(keyName==="n8nmap")renderN8nMap(host);
+  else if(keyName==="inputpath")renderInputPath(host,s);
   else if(keyName==="overview")renderOverview(host,s);
   else if(keyName==="architecture")renderArchitecture(host,s);
   else if(keyName==="tests")renderTests(host,s);

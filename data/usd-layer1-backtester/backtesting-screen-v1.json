@@ -160,9 +160,9 @@
         "docs\\research\\usd-session\\v1\\CHECKPOINT_2.md",
         "docs\\research\\usd-session\\v1\\CHECKPOINT_3.md",
         "docs\\research\\usd-session\\v1\\CREDENTIAL_EXPOSURE_CHECK_20261121.md",
-        "docs\\research\\usd-session\\v1\\FRESH_CALL_PROOF_20261124.md",
         "docs\\research\\usd-session\\v1\\H1_EVIDENCE_ACQUISITION_20261120.md",
         "docs\\research\\usd-session\\v1\\H1_RULE_RESOLUTIONS_20261120.md",
+        "docs\\research\\usd-session\\v1\\INPUT_COLLECTION_CHECKPOINT_20261124.md",
         "docs\\research\\usd-session\\v1\\MARKET_MATRIX_AND_READINESS.md",
         "docs\\research\\usd-session\\v1\\N8N_CLOUD_MATRIX_RUN_20261124.md",
         "docs\\research\\usd-session\\v1\\OANDA_H1_ACQUISITION_20261124.md",
@@ -215,11 +215,15 @@
         "lib\\layer1_backtesting\\h1_ice_dxy.js",
         "lib\\layer1_backtesting\\h1_package.js",
         "lib\\layer1_backtesting\\h1_population.js",
+        "lib\\layer1_backtesting\\h1_progress.js",
         "lib\\layer1_backtesting\\h1_review.js",
         "lib\\layer1_backtesting\\h1_rule_candidates.js",
         "lib\\layer1_backtesting\\h1_source_amendments.js",
+        "lib\\layer1_backtesting\\input_path.js",
+        "lib\\layer1_backtesting\\input_preparation.js",
         "lib\\layer1_backtesting\\input_retrieval.js",
         "lib\\layer1_backtesting\\input_sources.js",
+        "lib\\layer1_backtesting\\input_validation.js",
         "lib\\layer1_backtesting\\l2l_simulation.js",
         "lib\\layer1_backtesting\\ledger.js",
         "lib\\layer1_backtesting\\markdown.js",
@@ -237,6 +241,7 @@
       "hits": [
         "docs\\research\\usd-session\\v1\\ACCEPTANCE_LAYER1_N8N.md",
         "docs\\research\\usd-session\\v1\\H1_RULE_RESOLUTIONS_20261120.md",
+        "docs\\research\\usd-session\\v1\\INPUT_COLLECTION_CHECKPOINT_20261124.md",
         "docs\\research\\usd-session\\v1\\layer1_morning_run_2024-03-26.md",
         "lib\\layer1_backtesting\\h1_candidate.js",
         "lib\\layer1_backtesting\\h1_candidate_dxy_cash.js",
@@ -430,6 +435,902 @@
         "digest": "f48be6eb5d400774e74f9a8b24f8b8c12045a91270ec6cc57b0953622ab2814f",
         "directional_target_pct": 60
       }
+    }
+  },
+  "input_path": {
+    "label": "Input path",
+    "research_only": true,
+    "as_of": "2026-11-24",
+    "purpose": "One page for the eight corrections: which period each count belongs to, which workstreams are done, what each blocker is, who acts next, and how execution is shown apart from readiness.",
+    "period": {
+      "selected": {
+        "label": "Selected reporting window",
+        "start": "2024-10-14",
+        "end": "2026-10-12",
+        "sessions": 521,
+        "requested_start": "2024-10-12",
+        "requested_start_is_weekday": false,
+        "basis": "two calendar years ending on the last session with committed outcomes (2026-10-12); the requested start 2024-10-12 is a Saturday, so the window opens on the first eligible weekday, 2024-10-14",
+        "eligibility_rule": "Monday to Friday, the rule in docs/research/usd-session/v1/session_contract_v1.json and in run-v1's session_contract (start_weekdays [1,2,3,4,5]); no holiday exclusion is applied because the declared contract applies none, and adding one would move the denominator",
+        "source": "data/usd-layer1-inputs/window-v1.json",
+        "role": "the period every readiness share on this page is measured on"
+      },
+      "panel": {
+        "label": "Research panel",
+        "start": "2024-01-02",
+        "end": "2026-10-12",
+        "sessions": 725,
+        "source": "data/usd-layer1-backtester/run-v1.json",
+        "role": "the replayed panel the engine and controller check parity on; never a readiness denominator"
+      },
+      "stated": {
+        "label": "The dates as stated in the handover",
+        "start": "2024-12-01",
+        "end": "2026-11-30",
+        "sessions": 521,
+        "matches_selected_count": true,
+        "shift_from_selected_days": 48,
+        "end_shift_days": 49
+      },
+      "overlap": {
+        "shared_dates": 521,
+        "panel_dates_outside_window": 204,
+        "note": "The window is not the panel. The panel is a 725-morning replay record built from derived fields; the window's packages are assembled from stored observations and only the dates are shared. No panel value is reused as an input."
+      },
+      "status_artefact": {
+        "path": "data/usd-layer1-backtester/input-status-v1.json",
+        "measured_on": "panel",
+        "sessions": 725,
+        "requested_start": "2023-10-12",
+        "start_snapped": true,
+        "shortfall_days": 82
+      },
+      "resolution": {
+        "verdict": "Both counts are right. 521 is the selected reporting window; 725 is the research panel. Readiness is measured on the selected window and the panel counts stay labelled as panel counts.",
+        "stated_count_is_correct": true,
+        "readiness_denominator": 521,
+        "panel_never_relabelled": true,
+        "figures": [
+          {
+            "figure": "readiness, coverage and the blocker partition",
+            "denominator": 521,
+            "reason": "a readiness claim is a claim about the reporting period"
+          },
+          {
+            "figure": "controller parity, engine replay and the recorded decision chain",
+            "denominator": 725,
+            "reason": "these reproduce the stored panel, so they are panel-scoped by construction"
+          }
+        ]
+      },
+      "explanation": [
+        "The handover asked for 2024-12-01 to 2026-11-30. Those dates contain 521 weekdays and so does the committed window, so the 521 in the handover is the right count.",
+        "The committed window is 2024-10-14 to 2026-10-12: its last date is the last session with committed outcomes, so a window ending 2026-11-30 would leave seven weeks with no outcome to score against, and its start sits 48 days after the committed start.",
+        "The 725 is the research panel, 2024-01-02 to 2026-10-12. It is a replay record: the engine and the controller reproduce stored decisions against it.",
+        "The window and the panel share 521 dates, and the panel carries 204 dates outside the window. The panel was not wrong; it was being used as the denominator for a question about the window.",
+        "So this page divides readiness by 521, keeps 725 on the panel-scoped figures, and makes each figure name its own denominator."
+      ]
+    },
+    "workstreams": [
+      {
+        "id": "WS1",
+        "correction": "component_split",
+        "title": "Separate the three build components",
+        "plain": "The interface, the controller connection and execution are three different things. Two exist and one does not, and the page used to let a reader assume all three were finished.",
+        "owner": "Reporting & screen",
+        "owner_basis": "scripts/build_input_reconciliation.js#buildComponents",
+        "status": "done",
+        "status_label": "Done",
+        "next": "Keep the execution row empty until an artefact carries an order id and a broker receipt.",
+        "blocker": null,
+        "detail": null,
+        "answered_in": "components",
+        "check": "components_are_distinct",
+        "check_holds": true
+      },
+      {
+        "id": "WS2",
+        "correction": "demonstration_counts",
+        "title": "Publish demonstration counts that cannot be added to coverage",
+        "plain": "A count from a one-input control run, or from a subset of the window, is a demonstration. Coverage is one number with one denominator and it only moves when a full morning becomes ready.",
+        "owner": "Reporting & screen",
+        "owner_basis": "scripts/build_input_reconciliation.js#buildDemonstrations",
+        "status": "done",
+        "status_label": "Done",
+        "next": "Carry the coverage denominator into the interface, so no reader has to infer which period a count belongs to.",
+        "blocker": null,
+        "detail": null,
+        "answered_in": "demonstrations",
+        "check": "control_is_not_coverage",
+        "check_holds": true
+      },
+      {
+        "id": "WS3",
+        "correction": "blocker_partition",
+        "title": "Partition the window by blocker signature",
+        "plain": "Every morning gets exactly one signature naming the inputs that blocked it, so the signatures add up to the window and the largest blocker can be read straight off the table.",
+        "owner": "Reporting & screen",
+        "owner_basis": "scripts/build_input_reconciliation.js#buildDemonstrations",
+        "status": "done",
+        "status_label": "Done",
+        "next": "Re-partition on the selected window so the signatures add up to 521 rather than to the panel.",
+        "blocker": null,
+        "detail": "7 signatures covering 725 mornings against the 521-session window",
+        "answered_in": "demonstrations#blocker_signatures",
+        "check": "signatures_partition_the_window",
+        "check_holds": true
+      },
+      {
+        "id": "WS4",
+        "correction": "status_vocabularies",
+        "title": "Keep every status vocabulary in its own words",
+        "plain": "Eligible, ready, allowed, complete and verified are five different words that were being used as if they were one. Each now says what it means and what it must not be read as.",
+        "owner": "Reporting & screen",
+        "owner_basis": "scripts/build_input_reconciliation.js#buildStatusInventory",
+        "status": "done",
+        "status_label": "Done",
+        "next": "Expand the vocabulary inline on the page rather than in a footnote.",
+        "blocker": null,
+        "detail": null,
+        "answered_in": "status_inventory",
+        "check": "vocabularies_are_distinct",
+        "check_holds": true
+      },
+      {
+        "id": "WS5",
+        "correction": "definition_gap",
+        "title": "Separate the model definition from the gatherer",
+        "plain": "The definition asks for 25 factor rows and 17 series; the gatherer fetches 8 sources. The difference is a named gap, not a percentage, and closing it needs decisions as well as data.",
+        "owner": "Model definition",
+        "owner_basis": "data/usd-layer1-inputs/contract-v1.json#unresolved",
+        "status": "in_progress",
+        "status_label": "In progress",
+        "next": "Take the two specification decisions that unblock the gap: which contract is the headline denominator, and which input-less rows are declared unmeasurable rather than fetched.",
+        "blocker": "Twelve unresolved contract rows, one of which (U1) is an owner decision about the denominator.",
+        "detail": null,
+        "answered_in": "definition_gap",
+        "check": "definition_totals_reconcile",
+        "check_holds": true
+      },
+      {
+        "id": "WS6",
+        "correction": "progress_contract",
+        "title": "Enforce gatherer progress instead of describing it",
+        "plain": "A fetch reports planned, fetching, partial, complete, missing, blocked or failed, and the module refuses moves that would hide a failure or let a partial count as coverage.",
+        "owner": "Data collection",
+        "owner_basis": "lib/layer1_backtesting/h1_progress.js",
+        "status": "done",
+        "status_label": "Done",
+        "next": "Publish the same contract from a live gatherer run, not only from the build demonstration.",
+        "blocker": "The gatherer has no schedule, so the only progress it can report today is the build demonstration.",
+        "detail": null,
+        "answered_in": "progress_contract",
+        "check": "progress_contract_is_enforced",
+        "check_holds": true
+      },
+      {
+        "id": "WS7",
+        "correction": "handoff",
+        "title": "Record the handoff to a decision",
+        "plain": "Five steps from model selection to a saved decision, each reproducible. The recorded morning ends in NO_CALL because eight inputs were missing: that is the missing-input path working.",
+        "owner": "Backtest controller",
+        "owner_basis": "data/usd-layer1-backtester/decision-2024-01-03-challenger.json",
+        "status": "done",
+        "status_label": "Done",
+        "next": "Re-run the handoff on the first morning that carries every input, so the path is demonstrated from a full set rather than from a blocked one.",
+        "blocker": "No morning in the window carries every input, so the full-set path cannot be recorded yet.",
+        "detail": null,
+        "answered_in": "handoff",
+        "check": "handoff_reaches_a_recorded_decision",
+        "check_holds": true
+      },
+      {
+        "id": "WS8",
+        "correction": "execution_claim",
+        "title": "Prove execution separately from readiness",
+        "plain": "Readiness is a data question and execution is a plumbing question. A synthetic fixture goes through model selection, the controller and an outcome with no claim about the model's skill.",
+        "owner": "Backtest controller",
+        "owner_basis": "backtester/lib/usd_layer1_backtester/backtest_controller.js#runBacktest",
+        "status": "done",
+        "status_label": "Done",
+        "next": "Replace the synthetic fixture with a recorded run once one full morning exists; until then the label stays synthetic.",
+        "blocker": null,
+        "detail": null,
+        "answered_in": "components#execution",
+        "check": "execution_is_absent",
+        "check_holds": true
+      }
+    ],
+    "blockers": [
+      {
+        "id": "gold_lbma",
+        "title": "The gold price series cannot be reached",
+        "severity": "blocking",
+        "status": "open",
+        "what_is_missing": "Nothing at all: 0 of 521 sessions in the window have a gold value, and no gold bundle exists in the evidence store.",
+        "why_it_matters": "Gold is one of the nine inputs the H1 candidate reads, and the model needs six of nine to speak. Its absence also removes one cross-market check on the dollar, so a partial recovery would still change the reading.",
+        "who": "Owner, for the licence decision; data collection, for the import",
+        "next_action": "Access decision required (paid, licensed): the LBMA prices page read on 2026-11-20 states that the historical tabulated data has moved to the MyLBMA Portal and that 'A licence from IBA is required in order to obtain, use or redistribute real-time or historical benchmark data', with 'Not got a licence? Visit ICE to see your options to purchase one.'. No free registered download is offered, so this is a purchase decision that cannot be completed from this environment, and the earlier note that the history was free to registered users was wrong. Either (a) the owner buys an IBA licence for the LBMA Gold Price PM history, downloads it from MyLBMA and imports it, or (b) `gold` stays absent and blocks every morning. Do not substitute OANDA XAU/USD, which is what the legacy panel used and what the identity rung refuses.",
+        "evidence": "Every request on 2026-11-20 returned 403 with a 4,546-byte block page: http and https, with and without a browser user agent, with and without a referer, HTTP/2 and HTTP/1.1. A re-check at 13:01 UTC the same day returned 403 again. The host sits behind a bot filter this environment cannot pass. The HTML site itself answers (279,547 bytes on the 2026-11-20 fetch), so the block is on the price host, not on the documentation.",
+        "technical": {
+          "code": "http_403",
+          "source": "lib/layer1_backtesting/h1_acquire.js#SOURCES.gold.blocked",
+          "series": "LBMA Gold Price PM auction, USD"
+        }
+      },
+      {
+        "id": "calendar_rule",
+        "title": "The economic calendar cannot pass its own freshness rule",
+        "severity": "blocking",
+        "status": "open",
+        "what_is_missing": "A calendar value that survives the audit: 0 of 521 sessions have one. This is a rule defect, not an unreachable source.",
+        "why_it_matters": "Freshness is measured on how old the record is, and a release schedule is published weeks before the days it describes, so a correct calendar always fails. Every morning therefore carries a blocked input that no fetch can fix.",
+        "who": "Model definition, as a versioned rule change",
+        "next_action": "Decide the rule in a versioned candidate: freshness for `calendar` is measured on the schedule vintage (published at or before the cutoff) instead of on its age, or the input needs a daily-confirmed schedule snapshot. This is a rule decision, not a data gap, and it is not taken here.",
+        "evidence": "The schedule archive is readable (the BLS API, the BLS release archive, the BEA schedule and the Federal Reserve FOMC calendar page all answered on 2026-11-20). The audit's 24-hour freshness window is measured on the record's observed clock, and a release schedule is published weeks or months before the window it describes, so a correct calendar cannot pass `fresh` as written.",
+        "technical": {
+          "code": "rule_defect_freshness",
+          "source": "lib/layer1_backtesting/h1_acquire.js#SOURCES.calendar.blocked",
+          "series": "BLS CPI and Employment Situation schedules, BEA schedules, Federal Reserve FOMC calendar"
+        }
+      },
+      {
+        "id": "receipts_absent",
+        "title": "No morning can prove its inputs were in hand at 05:00",
+        "severity": "blocking",
+        "status": "open",
+        "what_is_missing": "Receipt timestamps. Structural validation accepts every panel morning, but the receipted gate completes on none of them, because the stored observations carry an inferred clock rather than a recorded arrival time.",
+        "why_it_matters": "The point of the cutoff is that the value was knowable before it. Without a receipt the model could be reading a figure published later the same day, and no amount of historical collection changes that.",
+        "who": "Data collection, for new observations; the backtest controller already refuses the rest",
+        "next_action": "Record received_at_utc at fetch time on every new observation, keep the reconstructed clock on the historical rows, and let the receipted gate stay closed until a fetch has actually produced receipts.",
+        "evidence": "Every historical record carries received_at_utc = null, and a reconstructed clock is not a receipt. See lib/layer1_backtesting/h1_acquire.js#CLOCK_POLICY.",
+        "technical": {
+          "code": "receipted_incomplete",
+          "source": "backtester/lib/usd_layer1_backtester/backtest_controller.js#validateSnapshot"
+        }
+      },
+      {
+        "id": "definition_gap",
+        "title": "Seven factor rows have no input, and twelve rows are undecided",
+        "severity": "blocking",
+        "status": "open",
+        "what_is_missing": "7 of 25 declared factor rows have no input at all, and 12 contract rows are unresolved.",
+        "why_it_matters": "A row with no input cannot be read by any model, so it can neither be scored nor closed by collecting data. One of the unresolved rows is an owner decision about which contract is the headline, so the denominator itself is not yet fixed.",
+        "who": "Model definition; the headline-contract decision is the owner's",
+        "next_action": "Decide the two specification questions and publish the answers with the contract: which field vocabulary is the headline denominator, and which input-less rows are deliberately unmeasurable. The remaining rows then become ordinary collection work.",
+        "evidence": "The intended book declares 23 prepared fields across 25 rows; the H1 candidate declares 9 source series. The vocabularies overlap but neither contains the other, and they disagree on individual rows: the book reads fx.usd-session-momentum from the EUR/USD tape, while the H1 package names the ICE fixing for the same row.",
+        "technical": {
+          "code": "definition_gap",
+          "source": "data/usd-layer1-inputs/contract-v1.json#unresolved",
+          "unresolved_ids": [
+            "U1",
+            "U2",
+            "U3",
+            "U4",
+            "U5",
+            "U6",
+            "U7",
+            "U8",
+            "U9",
+            "U10",
+            "U11",
+            "U12"
+          ]
+        }
+      },
+      {
+        "id": "collection_is_not_coverage",
+        "title": "Collected is not covered",
+        "severity": "informational",
+        "status": "explained",
+        "what_is_missing": "Nothing is missing from the VIX fetch: it covers 521 of 521 sessions and reports complete. Yet no morning is ready, because readiness needs all nine inputs at once.",
+        "why_it_matters": "A gatherer that reports complete, or a source that returns every session, is a statement about a fetch. Coverage is a statement about a whole morning at 05:00, and it only moves when the last blocking input arrives.",
+        "who": "Reporting, so the two are never printed as one figure",
+        "next_action": "Read the gatherer column as fetch progress and the readiness column as coverage; the interface keeps them in separate columns for that reason.",
+        "evidence": "vix is the one input that is both collected and eligible on every window session (521/521).",
+        "technical": {
+          "code": "collection_vs_coverage",
+          "source": "data/usd-layer1-backtester/input-reconciliation-v1.json#status_inventory.collisions"
+        }
+      }
+    ],
+    "gatherer": {
+      "rule": "Fetch progress and model coverage are different measurements. A complete fetch is a statement about a series; coverage is a statement about a whole morning at 05:00, and it only moves when the last blocking input arrives.",
+      "denominator": 521,
+      "panel_denominator": 725,
+      "ready_mornings": 0,
+      "rows": [
+        {
+          "input": "vix",
+          "label": "VIX close",
+          "collected": "complete",
+          "collected_detail": "725/725 sessions fetched",
+          "eligible_in_window": 521,
+          "sessions_in_window": 521,
+          "coverage_code": "evidence_satisfied",
+          "verification_remaining": "none: the receipt and the identity rung are the only things the receipted gate still needs",
+          "source_reachable": true,
+          "next_action": null
+        },
+        {
+          "input": "front",
+          "label": "DGS2 5d",
+          "collected": null,
+          "collected_detail": "bundle on disk, 725/725 eligible",
+          "eligible_in_window": 521,
+          "sessions_in_window": 521,
+          "coverage_code": "evidence_satisfied",
+          "verification_remaining": "none: the receipt and the identity rung are the only things the receipted gate still needs",
+          "source_reachable": true,
+          "next_action": null
+        },
+        {
+          "input": "spread",
+          "label": "US-DE 2Y spread 5d",
+          "collected": null,
+          "collected_detail": "bundle on disk, 697/725 eligible",
+          "eligible_in_window": 500,
+          "sessions_in_window": 521,
+          "coverage_code": "partial_evidence",
+          "verification_remaining": "the full four-rung check on every morning of the window",
+          "source_reachable": true,
+          "next_action": null
+        },
+        {
+          "input": "real",
+          "label": "DFII10 5d",
+          "collected": null,
+          "collected_detail": "bundle on disk, 725/725 eligible",
+          "eligible_in_window": 521,
+          "sessions_in_window": 521,
+          "coverage_code": "evidence_satisfied",
+          "verification_remaining": "none: the receipt and the identity rung are the only things the receipted gate still needs",
+          "source_reachable": true,
+          "next_action": null
+        },
+        {
+          "input": "broad",
+          "label": "DTWEXBGS 5d",
+          "collected": "partial",
+          "collected_detail": "564/725 sessions fetched",
+          "eligible_in_window": 405,
+          "sessions_in_window": 521,
+          "coverage_code": "partial_evidence",
+          "verification_remaining": "the full four-rung check on every morning of the window",
+          "source_reachable": true,
+          "next_action": null
+        },
+        {
+          "input": "ice",
+          "label": "DXY.cash 05:00 return",
+          "collected": null,
+          "collected_detail": "bundle on disk, 455/725 eligible",
+          "eligible_in_window": 455,
+          "sessions_in_window": 521,
+          "coverage_code": "partial_evidence",
+          "verification_remaining": "the full four-rung check on every morning of the window",
+          "source_reachable": null,
+          "next_action": null
+        },
+        {
+          "input": "gold",
+          "label": "LBMA gold PM 5d",
+          "collected": "blocked",
+          "collected_detail": "blocked http_403",
+          "eligible_in_window": 0,
+          "sessions_in_window": 521,
+          "coverage_code": "missing_value",
+          "verification_remaining": "http_403",
+          "source_reachable": false,
+          "next_action": "Access decision required (paid, licensed): the LBMA prices page read on 2026-11-20 states that the historical tabulated data has moved to the MyLBMA Portal and that 'A licence from IBA is required in order to obtain, use or redistribute real-time or historical benchmark data', with 'Not got a licence? Visit ICE to see your options to purchase one.'. No free registered download is offered, so this is a purchase decision that cannot be completed from this environment, and the earlier note that the history was free to registered users was wrong. Either (a) the owner buys an IBA licence for the LBMA Gold Price PM history, downloads it from MyLBMA and imports it, or (b) `gold` stays absent and blocks every morning. Do not substitute OANDA XAU/USD, which is what the legacy panel used and what the identity rung refuses."
+        },
+        {
+          "input": "qqq",
+          "label": "QQQ close 5d",
+          "collected": null,
+          "collected_detail": "bundle on disk, 725/725 eligible",
+          "eligible_in_window": 521,
+          "sessions_in_window": 521,
+          "coverage_code": "evidence_satisfied",
+          "verification_remaining": "none: the receipt and the identity rung are the only things the receipted gate still needs",
+          "source_reachable": true,
+          "next_action": null
+        },
+        {
+          "input": "calendar",
+          "label": "Release calendar",
+          "collected": null,
+          "collected_detail": "bundle on disk, 0/725 eligible",
+          "eligible_in_window": 0,
+          "sessions_in_window": 521,
+          "coverage_code": "missing_value",
+          "verification_remaining": "rule_defect_freshness",
+          "source_reachable": "partial",
+          "next_action": "Decide the rule in a versioned candidate: freshness for `calendar` is measured on the schedule vintage (published at or before the cutoff) instead of on its age, or the input needs a daily-confirmed schedule snapshot. This is a rule decision, not a data gap, and it is not taken here."
+        }
+      ],
+      "observed_run": {
+        "command": "node scripts/acquire_h1_evidence.js --keys vix,gold --offline --progress tmp/h1-progress-demo.json",
+        "observed": "vix complete 725/725, gold blocked http_403, summary line 'complete 1, blocked 1 | 725/725 session record(s) over 1 input(s) | pending 0'",
+        "side_effect": "the offline path rewrites data/usd-layer1-backtester/h1-v1/raw-<key>.json and stages a bundle under backtester/tmp/; restore the raw file with git checkout afterwards"
+      },
+      "headline": {
+        "vix": {
+          "input": "vix",
+          "label": "VIX close",
+          "collected": "complete",
+          "collected_detail": "725/725 sessions fetched",
+          "eligible_in_window": 521,
+          "sessions_in_window": 521,
+          "coverage_code": "evidence_satisfied",
+          "verification_remaining": "none: the receipt and the identity rung are the only things the receipted gate still needs",
+          "source_reachable": true,
+          "next_action": null
+        },
+        "gold": {
+          "input": "gold",
+          "label": "LBMA gold PM 5d",
+          "collected": "blocked",
+          "collected_detail": "blocked http_403",
+          "eligible_in_window": 0,
+          "sessions_in_window": 521,
+          "coverage_code": "missing_value",
+          "verification_remaining": "http_403",
+          "source_reachable": false,
+          "next_action": "Access decision required (paid, licensed): the LBMA prices page read on 2026-11-20 states that the historical tabulated data has moved to the MyLBMA Portal and that 'A licence from IBA is required in order to obtain, use or redistribute real-time or historical benchmark data', with 'Not got a licence? Visit ICE to see your options to purchase one.'. No free registered download is offered, so this is a purchase decision that cannot be completed from this environment, and the earlier note that the history was free to registered users was wrong. Either (a) the owner buys an IBA licence for the LBMA Gold Price PM history, downloads it from MyLBMA and imports it, or (b) `gold` stays absent and blocks every morning. Do not substitute OANDA XAU/USD, which is what the legacy panel used and what the identity rung refuses."
+        }
+      },
+      "note": "Collected counts are quoted against the panel the fetch targets; coverage is quoted against the 521-session window."
+    },
+    "execution": {
+      "separation": "Readiness asks whether the data was there. Execution asks whether a decision can be selected, validated, produced, written down and reproduced. A morning can fail the first and still prove the second, and this page shows them as two separate rows.",
+      "recorded": {
+        "label": "Recorded",
+        "synthetic": false,
+        "counts_as_evidence": true,
+        "question": "Can a model be selected, handed a validated morning and produce a result that is on disk and reproducible by one command?",
+        "answer": "Yes, as a chain: every step runs and the last one writes a decision to disk. What the recorded morning produced is a NO_CALL, because 1 of 9 mechanisms had a value at the cutoff and the model's minimum is 6. The handoff is built; the morning it was handed had almost no data.",
+        "chain": [
+          {
+            "step": 1,
+            "label": "model selection",
+            "artefact": "backtester/lib/usd_layer1_backtester/model_registry.js",
+            "detail": "4 registered entries (current:control, challenger:challenger, challenger_v1:challenger, fixture_constant:fixture); the recorded run selected challenger"
+          },
+          {
+            "step": 2,
+            "label": "recorded panel",
+            "artefact": "data/usd-layer1-backtester/run-v1.json",
+            "detail": "725 mornings, 2024-01-02..2026-10-12; this is the dataset the controller reads, and it is a committed artefact, not a fresh fetch"
+          },
+          {
+            "step": 3,
+            "label": "controller run",
+            "artefact": "backtester/scripts/run_usd_l1_backtest_controller.js",
+            "detail": "one morning, one decision: 2024-01-03 under validation_mode=structural"
+          },
+          {
+            "step": 4,
+            "label": "recorded decision",
+            "artefact": "data/usd-layer1-backtester/decision-2024-01-03-challenger.json",
+            "detail": "status abstained; 1 of 9 declared inputs present, 8 missing, receipted complete=false"
+          },
+          {
+            "step": 5,
+            "label": "replay parity",
+            "artefact": "data/usd-layer1-backtester/parity-v1.json",
+            "detail": "2175/2175 decisions and 8700/8700 results re-run identically (ok=true)"
+          }
+        ],
+        "decision": {
+          "path": "data/usd-layer1-backtester/decision-2024-01-03-challenger.json",
+          "date": "2024-01-03",
+          "model": "challenger",
+          "model_version": "usd-layer1-challenger-v0",
+          "status": "abstained",
+          "validation_mode": "structural",
+          "validation_accepted": true,
+          "inputs_declared": 9,
+          "inputs_present": 1,
+          "inputs_missing": 8,
+          "receipted_complete": false,
+          "direction": "NO_CALL",
+          "usable_mechanisms": 1,
+          "reason": "only 1 of 9 mechanisms had a value at this cutoff and the frozen minimum is 6, so no call is made and the missing inputs are named",
+          "results": {
+            "EURUSD": "no_call",
+            "XAUUSD": "no_call",
+            "BTCUSD": "no_call",
+            "NAS100": "no_call"
+          },
+          "participation": 0
+        },
+        "proves": "The missing-input path: the model was selected, the morning validated structurally, the minimum-inputs gate refused to speak, the missing inputs were named, and the whole thing was written to disk and replayed identically.",
+        "does_not_prove": "That the model can trade. Nothing here is a performance figure, and the four outcomes that existed were not scored because no call was made."
+      },
+      "synthetic_block": {
+        "label": "Synthetic",
+        "synthetic": true,
+        "counts_as_evidence": false,
+        "date": "2024-01-03",
+        "model": {
+          "id": "screen_fixture",
+          "label": "Synthetic fixture model (not a trading model)",
+          "version": "synthetic-fixture-v1",
+          "selected_by": "caller-supplied adapter, resolved through the same seam a registered model uses"
+        },
+        "validation": {
+          "mode": "structural",
+          "accepted": true,
+          "cutoff_at_utc": "2024-01-03T05:00:00.000Z",
+          "inputs_declared": 1,
+          "inputs_present": 1
+        },
+        "call": {
+          "status": "allowed",
+          "direction": "BULLISH",
+          "conviction": 3,
+          "raw_score": 1,
+          "missing_inputs": []
+        },
+        "results": {
+          "EURUSD": "hit",
+          "XAUUSD": "hit",
+          "XAGUSD": "no_outcome",
+          "NAS100": "hit",
+          "BTCUSD": "hit",
+          "WTIUSD": "no_outcome",
+          "GBPUSD": "no_outcome"
+        },
+        "outcomes": {
+          "EURUSD": {
+            "direction": "DOWN",
+            "move_pct": -0.2265,
+            "present": true
+          },
+          "XAUUSD": {
+            "direction": "DOWN",
+            "move_pct": -0.9835,
+            "present": true
+          },
+          "XAGUSD": {
+            "direction": null,
+            "move_pct": null,
+            "present": false
+          },
+          "NAS100": {
+            "direction": "DOWN",
+            "move_pct": -0.9401,
+            "present": true
+          },
+          "BTCUSD": {
+            "direction": "DOWN",
+            "move_pct": -4.4018,
+            "present": true
+          },
+          "WTIUSD": {
+            "direction": null,
+            "move_pct": null,
+            "present": false
+          },
+          "GBPUSD": {
+            "direction": null,
+            "move_pct": null,
+            "present": false
+          }
+        },
+        "tally": {
+          "hit": 4,
+          "miss": 0,
+          "flat": 0,
+          "no_outcome": 3,
+          "no_call": 0,
+          "scored": 4,
+          "accuracy": 1,
+          "wilson_lower_95": 0.5101
+        },
+        "sentence": "A synthetic constant model was selected, handed the same validated snapshot the recorded run used, and produced a decision, four market results and a scored outcome. The plumbing works; the number is not a result."
+      }
+    },
+    "definition": {
+      "rulebook": {
+        "version": "usd-l1-factor-rulebook-v1.0.0",
+        "status": "FROZEN_EXPERIMENTAL",
+        "frozen_on": "2026-11-15",
+        "rows": 25,
+        "rows_with_open_judgement": 6,
+        "open_judgement_ids": [
+          "OJ-1",
+          "OJ-3",
+          "OJ-2",
+          "OJ-3",
+          "OJ-3",
+          "OJ-3"
+        ]
+      },
+      "decision_rules": {
+        "version": "usd-l1-decision-rules-v1.0.0",
+        "status": "FROZEN_EXPERIMENTAL",
+        "families": 6,
+        "bands": 5,
+        "min_usable_signals": 6,
+        "min_usable_families": 4,
+        "volatility_gate": "RG-4 must be defined and open",
+        "trade_min_band": 3
+      },
+      "executable": [
+        {
+          "rule": "One snapshot per morning, taken at 05:00 Europe/London, scored to +24h",
+          "where": "backtester/lib/usd_layer1_backtester/backtest_controller.js#validateSnapshot",
+          "why_it_runs": "every morning in the recorded panel is validated against the same cutoff before a model sees it"
+        },
+        {
+          "rule": "A model may speak only with at least 6 usable signals",
+          "where": "backtester/lib/usd_layer1_backtester/challenger.js",
+          "why_it_runs": "the recorded 2024-01-03 morning has 1 usable mechanism against a minimum of 6 and returns NO_CALL rather than a direction"
+        },
+        {
+          "rule": "A direction becomes a trade only at or above the band floor",
+          "where": "backtester/lib/usd_layer1_backtester/current_model.js",
+          "why_it_runs": "the abstention count in the panel comes from this rule, and abstentions are counted separately from blocks"
+        },
+        {
+          "rule": "The legacy 25-factor book stays CONFIG_BLOCKED",
+          "where": "backtester/lib/usd_layer1_backtester/model_registry.js",
+          "why_it_runs": "the strict gate refuses to open for it on every morning, which is why its row reads blocked rather than bad"
+        },
+        {
+          "rule": "Two validation modes: structural (provenance recorded) and receipted (arrival proven)",
+          "where": "backtester/lib/usd_layer1_backtester/backtest_controller.js#VALIDATION_MODES",
+          "why_it_runs": "the panel is structurally accepted on every morning and receipted on none, and the two are reported separately"
+        },
+        {
+          "rule": "A gatherer input moves through planned, fetching, partial, complete, missing, blocked or failed",
+          "where": "lib/layer1_backtesting/h1_progress.js",
+          "why_it_runs": "the build calls the module and fails if a partial is counted as coverage"
+        }
+      ],
+      "spec_ready": [
+        {
+          "id": "spec-headline-contract",
+          "question": "Which field vocabulary is the headline readiness denominator?",
+          "detail": "The intended book declares 23 prepared fields across 25 rows; the H1 candidate declares 9 source series. Neither contains the other and they disagree row by row, so one must be named as the headline and the other reported beside it.",
+          "owner": "Owner",
+          "consequence": "Until it is named, every readiness count is a count against an unnamed contract.",
+          "already_published_at": "data/usd-layer1-inputs/contract-v1.json#unresolved (U1)"
+        },
+        {
+          "id": "spec-calendar-freshness",
+          "question": "Is calendar freshness measured on the schedule vintage or on the record's age?",
+          "detail": "A release schedule is published weeks before the days it describes, so measuring freshness on age makes a correct calendar fail on every morning. The candidate change measures freshness on the vintage: published at or before the cutoff, describing the window being read.",
+          "owner": "Model definition",
+          "consequence": "This one rule change removes a blocker from every morning in the window without collecting anything.",
+          "already_published_at": "lib/layer1_backtesting/h1_acquire.js#SOURCES.calendar.blocked.next_action"
+        },
+        {
+          "id": "spec-unmeasurable-rows",
+          "question": "Which of the seven input-less factor rows are deliberately unmeasurable?",
+          "detail": "Four rows are already marked excluded or unmeasurable. The rest need the same treatment, so the denominator stops counting rows no fetch could ever satisfy.",
+          "owner": "Model definition",
+          "consequence": "The definition gap becomes a closed list of collection work instead of an open percentage.",
+          "already_published_at": "data/usd-layer1-inputs/contract-v1.json#factors"
+        }
+      ],
+      "unresolved": [
+        {
+          "id": "U1",
+          "scope": "contract",
+          "what": "The intended book declares 23 prepared fields across 25 rows; the H1 candidate declares 9 source series. The vocabularies overlap but neither contains the other, and they disagree on individual rows: the book reads fx.usd-session-momentum from the EUR/USD tape, while the H1 package names the ICE fixing for the same row.",
+          "next_action": "Owner decides which contract is the headline denominator. Until then this workflow collects and checks the union of underlying series and reports the two contracts separately, never merged.",
+          "owner": "Owner, then model definition"
+        },
+        {
+          "id": "U2",
+          "scope": "series",
+          "what": "Gold is two different instruments: the book reads a cached XAU/USD hourly bar, H1 requires the LBMA Gold Price PM auction.",
+          "next_action": "Buy the IBA licence and import the LBMA PM history for H1, and re-acquire the hourly tape into the store with retrieval clocks for the book. The two are stored under separate series keys and never interchanged.",
+          "owner": "Model definition"
+        },
+        {
+          "id": "U3",
+          "scope": "series",
+          "what": "The ICE US Dollar Index 05:00 London fixing is not in this checkout and is licensed.",
+          "next_action": "Obtain an ICE sample and licence, or keep the input absent and every morning blocked on it.",
+          "owner": "Model definition"
+        },
+        {
+          "id": "U4",
+          "scope": "series",
+          "what": "The book reads the Nasdaq-100 index; H1 requires the QQQ official close.",
+          "next_action": "Collect both and label which contract reads which. Never treat one as evidence for the other.",
+          "owner": "Model definition"
+        },
+        {
+          "id": "U5",
+          "scope": "collection",
+          "what": "The NAS100, XAU/USD and EUR/USD hourly tapes exist only as ignored caches under backtester/tmp, and the EURUSD volatility and range features need 120 bars.",
+          "next_action": "Re-acquire the tapes from the provider used for the run (scripts/acquire_oanda_h1_series.js) into historical_price_series with retrieval clocks, before any package is called ready.",
+          "owner": "Model definition"
+        },
+        {
+          "id": "U6",
+          "scope": "rule",
+          "what": "The H1 calendar freshness rule is measured on the observation clock, and a release schedule is published weeks before the window it describes, so a correct calendar cannot pass `fresh` as written. Only FOMC schedules are archived; CPI, Employment Situation, advance GDP and Personal Income and Outlays are absent.",
+          "next_action": "Version a candidate that measures calendar freshness on the schedule vintage (published at or before the cutoff), then acquire the complete BLS and BEA schedules. A rule decision, recorded here and not taken.",
+          "owner": "Model definition"
+        },
+        {
+          "id": "U7",
+          "scope": "source",
+          "what": "US economic surprise at first print has no source reaching the 05:00 cutoff.",
+          "next_action": "Identify a first-print archive with release clocks, or record those rows as permanently unmeasurable for this backtest.",
+          "owner": "Model definition"
+        },
+        {
+          "id": "U8",
+          "scope": "code",
+          "what": "The H.10 parser handles only the BROAD memo row, so usdjpy_d1_pct and usdchf_d1_pct cannot be built.",
+          "next_action": "Add USD/JPY and USD/CHF row parsers to the H.10 acquisition path, with the same first-published-page rule as the broad index.",
+          "owner": "Model definition"
+        },
+        {
+          "id": "U9",
+          "scope": "calendar",
+          "what": "The session contract treats every weekday as eligible and applies no US or UK market holiday exclusion, so the 521-session window contains days on which some series legitimately print nothing.",
+          "next_action": "Owner decision, recorded before the first package count is published. This artefact applies the declared contract and says so.",
+          "owner": "Model definition"
+        },
+        {
+          "id": "U10",
+          "scope": "contract",
+          "what": "The book declares an age profile per input but no unit per input, and no operand depth for the transforms.",
+          "next_action": "Add `unit` and `operand_depth` to config/usd_l1_factor_rulebook_v1.json in a versioned change; inferring them from a field name is recorded here as a stopgap, not as a declaration.",
+          "owner": "Owner, then model definition"
+        },
+        {
+          "id": "U11",
+          "scope": "window",
+          "what": "The 30-day collection lead before the window start is derived from the deepest lookback and the H.10 weekly cadence, not copied from a committed contract.",
+          "next_action": "Ratified in window-v1.json; revisit if a series is added whose lookback is longer than 120 hourly bars or two weekly releases.",
+          "owner": "Model definition"
+        },
+        {
+          "id": "U12",
+          "scope": "storage",
+          "what": "historical_macro_series and historical_price_series store an observation but no publication clock and no retrieval clock of their own (created_at is insert time, not a receipt).",
+          "next_action": "Apply the additive migration supabase/migrations/20261124_usd_l1_input_observations.sql before the first collection run; it adds published_at_utc, received_at_utc, publication_basis and source_reference.",
+          "owner": "Model definition"
+        }
+      ],
+      "open_judgements": [
+        {
+          "row": "live.f1-vix-level",
+          "judgement": "OJ-1"
+        },
+        {
+          "row": "live.f7-economic-surprise",
+          "judgement": "OJ-3"
+        },
+        {
+          "row": "live.f8-fed-bias",
+          "judgement": "OJ-2"
+        },
+        {
+          "row": "macro.release-surprise-at-first-print",
+          "judgement": "OJ-3"
+        },
+        {
+          "row": "calendar.known-releases-between-cutoff-and-endpoint",
+          "judgement": "OJ-3"
+        },
+        {
+          "row": "calendar.days-since-and-until-high-impact-events",
+          "judgement": "OJ-3"
+        }
+      ],
+      "reconciliation_note": "the definition and the gatherer are counted separately; the difference is listed input by input and series by series, and is never published as a single coverage percentage"
+    },
+    "vocabulary": [
+      {
+        "term": "Ready",
+        "plain": "The whole morning could be read: every input the model needs was there, in time, with a name.",
+        "technical": "All four rungs pass on all declared inputs for that morning: present, fresh, clocked, identified.",
+        "must_not_be_read_as": "Not `any input present`, and not `the run completed`."
+      },
+      {
+        "term": "Eligible",
+        "plain": "One input, on one morning, survived every check that input has.",
+        "technical": "A cell count: one declared input x one session.",
+        "must_not_be_read_as": "Not a morning count. A morning can have eight eligible inputs and still not be ready."
+      },
+      {
+        "term": "Collected",
+        "plain": "The fetch worked and the series has rows.",
+        "technical": "The gatherer reached its terminal state for that input: complete, partial or blocked.",
+        "must_not_be_read_as": "Not coverage. Complete collection of one series leaves the morning blocked."
+      },
+      {
+        "term": "Allowed",
+        "plain": "The controller let this one morning speak.",
+        "technical": "A per-morning decision status from the minimum-inputs gate, beside blocked and abstained.",
+        "must_not_be_read_as": "Not readiness, and not a score. It is one morning's permission to answer."
+      },
+      {
+        "term": "Blocked",
+        "plain": "Something the model needed was not there, so it did not answer.",
+        "technical": "A gap in the evidence, distinguished from an abstention, which is a book that had the evidence and chose silence.",
+        "must_not_be_read_as": "Not a wrong call, and not a flat market."
+      },
+      {
+        "term": "Verified",
+        "plain": "A receipt proves the value was in hand before the cutoff.",
+        "technical": "received_at_utc is recorded and sits at or before 05:00 London; a reconstructed clock does not qualify.",
+        "must_not_be_read_as": "Not `the fetch succeeded`. Structural acceptance is a weaker claim than verification."
+      }
+    ],
+    "sources": [
+      "data/usd-layer1-inputs/window-v1.json",
+      "data/usd-layer1-inputs/contract-v1.json",
+      "data/usd-layer1-backtester/input-status-v1.json",
+      "data/usd-layer1-backtester/input-reconciliation-v1.json",
+      "data/usd-layer1-backtester/decision-2024-01-03-challenger.json",
+      "config/usd_l1_factor_rulebook_v1.json",
+      "config/usd_l1_decision_rules_v1.json"
+    ],
+    "checks": {
+      "results": [
+        {
+          "check": "readiness_is_measured_on_the_selected_window",
+          "holds": true,
+          "note": "readiness divides by 521; the status artefact it is read from is panel-scoped (725)"
+        },
+        {
+          "check": "the_stated_period_and_the_committed_window_agree_on_the_count",
+          "holds": true,
+          "note": "2024-12-01..2026-11-30 and 2024-10-14..2026-10-12 both contain 521 weekdays"
+        },
+        {
+          "check": "the_panel_count_is_never_relabelled",
+          "holds": true,
+          "note": "725 panel mornings stay labelled as panel mornings"
+        },
+        {
+          "check": "every_workstream_names_an_owner_and_a_next_step",
+          "holds": true,
+          "note": "8 rows"
+        },
+        {
+          "check": "every_workstream_row_is_tied_to_a_published_correction",
+          "holds": true,
+          "note": "8/8 rows find their correction and its check"
+        },
+        {
+          "check": "every_blocker_answers_the_four_questions",
+          "holds": true,
+          "note": "5 cards, each with what, why, who and next"
+        },
+        {
+          "check": "collection_is_not_counted_as_coverage",
+          "holds": true,
+          "note": "vix complete at 521/521 cells; 0 of 521 mornings ready"
+        },
+        {
+          "check": "the_recorded_path_and_the_synthetic_path_are_labelled_apart",
+          "holds": true,
+          "note": "recorded abstained vs synthetic allowed"
+        },
+        {
+          "check": "the_synthetic_run_reaches_a_recorded_result",
+          "holds": true,
+          "note": "7 market results, 4 scored"
+        },
+        {
+          "check": "the_definition_separates_rules_from_collection",
+          "holds": true,
+          "note": "6 executable rules, 12 unresolved contract rows, 3 specifications ready for review"
+        }
+      ],
+      "ok": true
     }
   },
   "models": [
@@ -486945,9 +487846,9 @@
       "docs\\research\\usd-session\\v1\\CHECKPOINT_2.md",
       "docs\\research\\usd-session\\v1\\CHECKPOINT_3.md",
       "docs\\research\\usd-session\\v1\\CREDENTIAL_EXPOSURE_CHECK_20261121.md",
-      "docs\\research\\usd-session\\v1\\FRESH_CALL_PROOF_20261124.md",
       "docs\\research\\usd-session\\v1\\H1_EVIDENCE_ACQUISITION_20261120.md",
       "docs\\research\\usd-session\\v1\\H1_RULE_RESOLUTIONS_20261120.md",
+      "docs\\research\\usd-session\\v1\\INPUT_COLLECTION_CHECKPOINT_20261124.md",
       "docs\\research\\usd-session\\v1\\MARKET_MATRIX_AND_READINESS.md",
       "docs\\research\\usd-session\\v1\\N8N_CLOUD_MATRIX_RUN_20261124.md",
       "docs\\research\\usd-session\\v1\\OANDA_H1_ACQUISITION_20261124.md",
@@ -487000,11 +487901,15 @@
       "lib\\layer1_backtesting\\h1_ice_dxy.js",
       "lib\\layer1_backtesting\\h1_package.js",
       "lib\\layer1_backtesting\\h1_population.js",
+      "lib\\layer1_backtesting\\h1_progress.js",
       "lib\\layer1_backtesting\\h1_review.js",
       "lib\\layer1_backtesting\\h1_rule_candidates.js",
       "lib\\layer1_backtesting\\h1_source_amendments.js",
+      "lib\\layer1_backtesting\\input_path.js",
+      "lib\\layer1_backtesting\\input_preparation.js",
       "lib\\layer1_backtesting\\input_retrieval.js",
       "lib\\layer1_backtesting\\input_sources.js",
+      "lib\\layer1_backtesting\\input_validation.js",
       "lib\\layer1_backtesting\\l2l_simulation.js",
       "lib\\layer1_backtesting\\ledger.js",
       "lib\\layer1_backtesting\\markdown.js",
@@ -487022,6 +487927,7 @@
     "hits": [
       "docs\\research\\usd-session\\v1\\ACCEPTANCE_LAYER1_N8N.md",
       "docs\\research\\usd-session\\v1\\H1_RULE_RESOLUTIONS_20261120.md",
+      "docs\\research\\usd-session\\v1\\INPUT_COLLECTION_CHECKPOINT_20261124.md",
       "docs\\research\\usd-session\\v1\\layer1_morning_run_2024-03-26.md",
       "lib\\layer1_backtesting\\h1_candidate.js",
       "lib\\layer1_backtesting\\h1_candidate_dxy_cash.js",
@@ -488003,6 +488909,21 @@
         "sha256": "339579f057382c119aace8360a3c19ac13420b3747b07a974c6baae833117bd8"
       },
       {
+        "path": "data/usd-layer1-inputs/window-v1.json",
+        "bytes": 111632,
+        "sha256": "89e7db830ee84e3200a80177771ff4d7585054da41913189fcca4454d6f64fe8"
+      },
+      {
+        "path": "data/usd-layer1-inputs/contract-v1.json",
+        "bytes": 71328,
+        "sha256": "7c436601a7ed2b0145803541f48a3c645dc1774b687ab2194239623a09975c13"
+      },
+      {
+        "path": "data/usd-layer1-backtester/decision-2024-01-03-challenger.json",
+        "bytes": 5095,
+        "sha256": "63c1ea4175474a88ba397ab57316e853b04cf130e48580bd3cc5e7d42551f88e"
+      },
+      {
         "path": "data/half-l2l-reach-summary.json",
         "bytes": 1155705,
         "sha256": "5d32f4ff4e9287121a75cd746549115f39e0b01afd4bdb078d03668f8c5e40fa"
@@ -488039,7 +488960,7 @@
       }
     ],
     "report_sha256": "97d04591be93af3236122194948b934e5e3a68a54156e1b5e6c0d6971891dd22",
-    "screen_sha256": "9591f0d76a747c8bf2b20354d0ed93bece994b105a3d82ce69f5b70fafde9aae",
+    "screen_sha256": "332df7b3911b029185d88ca6e556e887ab4f298063df881a1ec3ec1665df819c",
     "note": "The digest is taken over the body before this block. Rebuilding the screen from the same artefacts reproduces it."
   }
 }

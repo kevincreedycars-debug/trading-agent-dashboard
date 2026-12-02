@@ -32,6 +32,7 @@ const {
 const { buildH1Review } = require("../lib/layer1_backtesting/h1_review");
 const { h1ScoringContract } = require("../lib/layer1_backtesting/scoring_contract");
 const { buildMorningRun, REACH_SUMMARY_PATH } = require("../lib/layer1_backtesting/morning_run");
+const { buildInputPath } = require("../lib/layer1_backtesting/input_path");
 const { canonicalText, hashTextFile, sha256, stableStringify } = require("../lib/layer1_backtesting/engine");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -86,6 +87,23 @@ function build() {
   });
   const morningRun = buildMorningRun({ root: ROOT, run, engine, coverage: h1Coverage });
   const models = createModels({ run, engine, h1: h1Model });
+  // The input path: which period each count belongs to, the workstream table, the blockers in plain English, the
+  // gatherer beside the coverage it does not buy, execution apart from readiness, and the definition gap. Built
+  // from the committed artefacts and one live controller run, so the page cannot disagree with the repository.
+  const inputPath = buildInputPath({
+    run,
+    window: readJson("data/usd-layer1-inputs/window-v1.json"),
+    status: readJson("data/usd-layer1-backtester/input-status-v1.json"),
+    contract: readJson("data/usd-layer1-inputs/contract-v1.json"),
+    book,
+    rules,
+    reconciliation: readJson("data/usd-layer1-backtester/input-reconciliation-v1.json"),
+    decision: readJson("data/usd-layer1-backtester/decision-2024-01-03-challenger.json"),
+  });
+  if (!inputPath.checks.ok) {
+    const failed = inputPath.checks.results.filter((result) => !result.holds).map((result) => result.check);
+    throw new Error(`input path checks failed: ${failed.join(", ")}`);
+  }
   const generatedAt = (run.run && run.run.generated_at) || run.generated_at || engine.source_generated_at || null;
   const sources = [
     RUN_PATH,
@@ -94,6 +112,11 @@ function build() {
     "config/usd_l1_decision_rules_v1.json",
     "data/research-library/catalog.json",
     "data/usd-layer1-backtester/event-calendar-v1.json",
+    // Leaf artefacts only. input-status-v1.json and input-reconciliation-v1.json are derived: the status
+    // artefact records the screen's digest, so hashing either of them here would make the pair unreproducible.
+    "data/usd-layer1-inputs/window-v1.json",
+    "data/usd-layer1-inputs/contract-v1.json",
+    "data/usd-layer1-backtester/decision-2024-01-03-challenger.json",
     REACH_SUMMARY_PATH,
     `${PACKAGE_ROOT}/RULEBOOK.md`,
     `${PACKAGE_ROOT}/inputs.json`,
@@ -220,6 +243,7 @@ function build() {
     mapping,
     h1,
     morningRun,
+    inputPath,
     root: ROOT,
   });
   const digest = sha256(stableStringify(body));
@@ -259,6 +283,16 @@ function summary(screen) {
     `gap: ${screen.summary.biggest_gap ? `${screen.summary.biggest_gap.field} ${screen.summary.biggest_gap.mornings}/${screen.summary.biggest_gap.sessions}` : "none"}`
   );
   lines.push(`ledger: ${screen.ledger.saves} saves · ${screen.ledger.duplicates} references · ${screen.ledger.conflicts} conflicts`);
+  if (screen.input_path) {
+    const path = screen.input_path;
+    const done = path.workstreams.filter((row) => row.status === "done").length;
+    lines.push(
+      `input path: ${done}/${path.workstreams.length} workstreams done · readiness ${path.gatherer.ready_mornings}/${path.period.selected.sessions} on the ${path.period.selected.start}..${path.period.selected.end} window (panel ${path.period.panel.sessions})`
+    );
+    lines.push(
+      `input path blockers: ${path.blockers.filter((card) => card.severity === "blocking").length} blocking · checks ${path.checks.results.filter((result) => result.holds).length}/${path.checks.results.length}`
+    );
+  }
   lines.push(`audit missing input: ${screen.audit.missing_input ? screen.audit.missing_input.caught : false}`);
   lines.push(`audit wrong version: ${screen.audit.wrong_version ? screen.audit.wrong_version.caught : false}`);
   return `${lines.join("\n")}\n`;
