@@ -436,3 +436,50 @@ The key and the service role live in the n8n credential store and the local CLIX
 - **No consumer.** The package reader is not wired into the Historical data consumer, and the public-derived-results rights lane stays `UNRESOLVED`.
 - **A transport bug was found and fixed** on the way: `scripts/n8n_api_call.ps1` read the request body as ANSI on PowerShell 5.1, so an em dash in a node note was sent as invalid UTF-8 and n8n answered a bare 500. The body is now read and sent as explicit UTF-8, and the generated workflow is ASCII-only.
 
+### 12.5 Completion pass — 2026-12-02
+
+The slice was re-read from the database, replayed, audited and hardened. Four things are now proven against the live project and one thing is refused, as designed.
+
+| Check | Command | Result |
+|---|---|---|
+| Read-back through the consumer interface | `npm run verify:data-gatherer-dgs2` | 14/14 checks, exit 0, six rows, six documents, six values (`present`/`absent` only — no value is printed) |
+| Duplicate prevention | replay of the stored run key | HTTP 200, `packages_inserted 0`, `packages_skipped 6`, `packages_stored 6`; counts unchanged (1 run, 6 packages, 6 observations, 12 evidence, 6 checkpoints) |
+| Regression suite | `npm run test:data-gatherer-dgs2` | 55/55 pass, exit 0 (includes the four read-back tests and the lockdown guard) |
+| Anon exposure | `tmp/probe-anon-rest.ps1` | six requests with only the publishable key: `401` on the five tables and the view, `401` on the RPC |
+
+The replay sends the stored run back through `data_gatherer_ingest_slice` with the same
+`natural_key`/`source_fingerprint` pair, which is the pair the function skips on; a second live retrieval
+of an unchanged source lands on the same pair, so the scheduled path would be a no-op rather than a fork.
+
+**A fresh rebuild is refused, and that is the correct answer.** Re-running the bounded window at
+`package_version` 1 on 2026-12-02 answered `400 PACKAGE_VERSION_CONFLICT … rebuild with a higher
+version`. ALFRED had moved since 2026-12-01 — the rebuild sees seven initial-release observations and
+fourteen evidence rows against the six and twelve that are stored — so the cohort fingerprint changed
+and all six documents differ from their stored counterparts (a document embeds the cohort observation
+list and its own retrieval receipt; status, completeness and verification are unchanged on every
+session). The refusal wrote nothing: the counts above are from after the failed call, which is the
+point. History is not overwritten by a re-run. Recording the moved source needs a deliberate
+`package_version` 2 (or a new window), and that is a decision, not a side effect of running the script
+twice.
+
+
+**The read-back view was readable with the publishable key, and no longer is.** `pg_default_acl` grants
+`anon` and `authenticated` every privilege on each new relation and function in `public`
+(`anon=arwdDxtm/postgres`, `anon=X/postgres`), so the view carried `SELECT` for `anon` without anyone
+running a grant, and it had been created without `security_invoker`, so it ran with the rights of its
+owner (`postgres`, RLS not applicable). Migration `20261201140000_data_gatherer_dgs2_anon_lockdown.sql`
+sets `security_invoker = true` on the view, revokes every table and function privilege from `anon` and
+`authenticated`, and keeps `service_role`. After it, `pg_class.relacl` for the five tables and the view
+reads `{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}`, the ingest reads
+`security definer; config=search_path=public; acl={postgres=X/postgres,service_role=X/postgres}`, and
+RLS stays enabled on all five tables. The view's values remain private while the ALFRED rights are
+unresolved; nothing was widened to fix this, only closed.
+
+**No n8n execution exists.** `ListExecutions?workflowId=Bt1TfA0XXUNqiysi` returns an empty list, and the
+workflow is still `active=false` with its only trigger manual. The persistence above came from the
+reference CLI, not from n8n: the stored run row carries `deployment_status=DISABLED_MANUAL` and no
+execution id. n8n's public API cannot start a workflow, so the first execution is one operator click on
+`Execute Workflow` at the workflow's editor URL; the receipt node then reports the same counts, and the
+read-back verifier re-checks them.
+
+
