@@ -1,9 +1,11 @@
-# The daily trade review: one PDF per day, at 21:00 Europe/London
+# The daily trade review: one PDF per window, at 21:00 Europe/London
 
-What it is: every trade a lane closed on a review day, as one A4-landscape page each, plus a cover that states the day,
-the lane, the closed trades and the rule each page is judged by. The PDF is built from the published snapshot only -
-the account's own closed trades, the M5 candles beside them, the marked ladder and, when it is supplied, the trader's
-own state file for placements and stop moves.
+What it is: every trade the three FTMO lanes have on the review, as one A4-landscape page each, for the 24 hours that
+end at a fixed 21:00 London cutoff - a trade is on it when it was opened or closed inside the window, or was still open
+at the cutoff - plus a cover that states the window as instants, what each lane published, and the rule every page is
+judged by. The PDF is built from what each lane published only: its closed trades, the positions still open, the M5
+candles beside them, the marked ladder and, when the host has it, that lane's own trader state for placements and stop
+movements.
 
 What it is not: proof that a trade was live, that a fill was causal, or that the lane has an edge. Nothing in the build
 reads the terminal, places an order, moves a stop or asks the broker anything.
@@ -15,14 +17,38 @@ reads the terminal, places an order, moves a stop or asks the broker anything.
   the closes that had finished before it, by `reclaimSequence()` in `lib/l2l_strategy.js` - the same function the lane's
   own put-back gate calls under `--reentry-sequence`. A page therefore states the verdict the loop would state, and a
   disagreement between the page and the log is a bug in one of them.
-- **Stop movements** - the lane's own move rows for that ticket. When none were delivered the page says so and states
-  the stop the entry was placed with; it never infers a trail from an exit price.
+- **Sequence: two checks** - the same three legs read a second time, at the instant the limit was placed, beside the
+  reading at the fill. `BEFORE FILL COMPLETE` and `BEFORE PLACING NOT COMPLETE` are different statements and both appear:
+  an order that rested before the reclaim closed passes the first and fails the second, and its page is headed that way
+  rather than `valid`. The placement is matched on the order's own ticket (`order_ticket` equals the position ticket),
+  so a second limit at the same level cannot be read as this trade's; the level-and-time match remains only as a
+  fallback for a state file that carries no ticket.
+- **Stop movements** - the lane's own move rows for that ticket, read from `held_stop`/`new_stop`. When none were
+  delivered the page says so and states the stop the entry was placed with; a lane with no trader state says *that*
+  instead, so a missing file is never read as a quiet ticket. It never infers a trail from an exit price.
 - **Exit reason** - which of the two placed prices the exit sits nearer, in the instrument's own points, with the fill
-  and exit instants and the holding time.
-- **Result** - net, profit, commission and swap, with the risk on the record in points. No R multiple is stated: an R
-  needs the money risk and the account's record carries the risk as a price distance only.
-- **Validity flag** - `SEQUENCE COMPLETE`, `SEQUENCE INCOMPLETE`, or `NOT ASSESSED`, with `· LINE INFERRED` when the
-  ladder's marks are closer together than twenty grid points and a fill cannot be tied to one line.
+  and exit instants and the holding time. A position still open at the cutoff has no exit: the page states the snapshot
+  it was last seen in, its current price and its floating profit, and says that no exit reason can be given.
+- **Result** - net, profit, commission and swap for a closed ticket; floating profit for one still open, marked *not
+  realised* and kept out of the night's realised total. No R multiple is stated: an R needs the money risk and the
+  account's record carries the risk as a price distance only.
+- **Two badges, not one flag** - `BEFORE FILL …` and `BEFORE PLACING …`, each `COMPLETE`, `NOT COMPLETE` or `NOT
+  STATED`, with `· LINE INFERRED` when the ladder's marks are closer together than twenty grid points and a fill cannot
+  be tied to one line.
+
+## The window, and what the cover has to say about it
+
+The window is instants, not a calendar day: `[21:00 London on the day before, 21:00 London on the review day]`. It is
+23 or 25 hours on the two days the clocks change and the cover prints the measured length rather than "24". A trade is
+included once, inside its own lane, when it was opened or closed inside the window or was still open at the cutoff; a
+ticket that was open at the cutoff and has closed since (a catch-up run reads a snapshot written after 21:00) is on the
+review as a position the cutoff caught, with its money marked realised.
+
+The cover states, per lane: the account, the snapshot it was read from, the counts of closed and open trades, the
+realised total and the open profit/loss - never added together - and a note line for everything that could not be
+stated: a lane with no published snapshot, a lane whose trader state is not on the host, M5 candles missing for a pair,
+or a snapshot written before/after the cutoff with the minutes named. A lane is never omitted for being unavailable.
+
 
 ## Two things the page states as limits rather than guesses
 
@@ -33,12 +59,23 @@ reported as provisional. The record also carries no money risk, so no R is compu
 ## Running it
 
 ```
-node scripts/build-trade-review-pdf.js                         # yesterday in Europe/London, lane 1's magic
-node scripts/build-trade-review-pdf.js --date 2026-11-30       # a named day
+node scripts/build-trade-review-pdf.js                         # the 24 hours to 21:00 London today, every lane
+node scripts/build-trade-review-pdf.js --date 2026-12-02       # the window ending 21:00 London that day
 node scripts/build-trade-review-pdf.js --send                  # build it and email it
 node scripts/build-trade-review-pdf.js --send --dry-run        # run the relay's conversation to DATA, send nothing
-node scripts/build-trade-review-pdf.js --state <trader state>  # add placements and stop moves
+node scripts/build-trade-review-pdf.js --lanes C:\live-trading\publisher\config\live-trading-lanes.json \
+  --levels C:\live-trading\publisher\data\l2l-levels.json \
+  --state C:\live-trading\runtime\tmp\live-trading-trader-state.json      # what the task passes on the host
+node scripts/build-trade-review-pdf.js --feed <one snapshot> --magic 20261004   # a single-lane run, outside the file
 ```
+
+`--lanes` names the file every lane is read from; each lane's `published` path is resolved against the folder above the
+lanes file (`--lane-root` overrides that). `--state` is repeatable: a bare path belongs to the lane whose `root` is `.`
+(the checkout the local trader runs in), and `ftmo-2=<path>` names another lane's file explicitly. A lane with no state
+is stated as unstated rather than borrowing its neighbour's.
+
+`--date` names the day whose 21:00 London cutoff closes the window; the default is today in London, which is what the
+21:00 run wants.
 
 Outputs, in `.local/tmp/trade-review/daily/` unless `--out` says otherwise (ignored by git):
 
@@ -383,8 +420,62 @@ the host's boot time (`2026-11-03T14:00:02Z`, so no restart was involved anywher
 the lane, trader-tick, copier and watchdog tasks were all mid-cycle and `Ready`/`Running` with their own results either side
 of the registration.
 
-**Still open:** the 21:01 delivery itself (recorded below once it happened), and reboot survival, which stays configured
-rather than observed until a maintenance window allows a restart.
+**The 21:01 delivery happened, unattended.** The tick at `21:01:01Z` (task result `0`) built
+`trade-review-2026-12-02.pdf` (170,440 bytes) and posted it through n8n; the workflow answered with message
+`1a2388fade324bef`, `delivered_at_utc 2026-12-02T21:01:09.798Z`, recipient `a17@live.co.uk`, and
+`attachment_sha256` matching the file that was built (`eb518607a02b…`). `.delivered-2026-12-02` was written by that run,
+`deliveries.jsonl` holds exactly one line for the slot, and the log ends `exit 0`. That is the first review built,
+printed and mailed by an account with nobody logged on: the failure mode of 2026-12-01 (silent, filtered token) is gone.
+
+**Still open:** reboot survival - configured (`ServiceAccount`, `StartWhenAvailable`) but not yet observed, because no
+restart has happened since the registration and none should be forced during live trading.
+
+## On the trading host, 2026-12-02: three lanes, a fixed 21:00 window, and two checks
+
+The owner's correction, in three parts: the PDF must cover all three FTMO lanes over the preceding 24 hours ending at a
+fixed 21:00 UK cutoff (including the positions still open at it), it must keep realised results apart from open
+profit/loss, and it must stop calling a trade valid when the order was placed before the reclaim had completed. What the
+build now does:
+
+- **Every lane in the lanes file.** `ftmo-1` (`data/live-trading.json`, magic `20261004`), `ftmo-2`
+  (`data/live-trading.account2.json`, `20261005`, half grid) and `ftmo-3` (`data/live-trading.blind.json`, `20261006`).
+  The cover lists each one with its account, its snapshot time, its closed and open counts, its realised total and its
+  open P/L; an unavailable lane is a row with the reason, never an omission.
+- **The window as instants.** `[21:00 London the day before, 21:00 London on the review day]`, computed from the London
+  clock (21:00Z in winter, 20:00Z in summer, 23/25 hours across a clock change) and printed on the cover both as words
+  and as instants. A trade is on the review when it was opened or closed inside the window, or was still open at the
+  cutoff; each appears once, inside its own lane.
+- **Realised and open money, apart.** `−58.25` realised on 21 closed tickets and `+7.23` floating on 5 positions at the
+  cutoff, on one line each, with the sentence that they are never added together.
+- **Two checks, not one verdict.** Each page carries `BEFORE FILL …` and `BEFORE PLACING …` badges and a two-row table
+  naming the instant and the reading of each: the sequence at the fill (what the gate reads) and the sequence at the
+  instant the limit was placed (whether the order rested ahead of its evidence). `placed_early` is its own verdict, so a
+  trade that passes the first and fails the second can no longer be printed as valid.
+
+**Measured, as a build over the real published files** (`--date 2026-12-02`, the three lanes, the ladder and the runtime
+trader state), on the host at `21:23Z` - a build only, no `--send`, into
+`.local/tmp/trade-review/sample-all-lanes/`:
+
+| item | measured |
+| --- | --- |
+| window | `2026-12-01 21:00Z → 2026-12-02 21:00Z` (24 h) |
+| lanes | `ftmo-1` 4 closed / 2 open, `ftmo-2` 6 / 1, `ftmo-3` 11 / 2 - all three published |
+| money | realised `−58.25` (21 closed), open `+7.23` (5 positions at the cutoff) |
+| pages | 28: cover, index, 26 trade pages (one per ticket) |
+| `ftmo-1` checks | every ticket read `BEFORE FILL COMPLETE` **and** `BEFORE PLACING COMPLETE`, each with its own instant (`312219391`: placed `10:41Z` reclaim `10:35`, filled `13:13Z` reclaim `13:05`) |
+| `ftmo-2` / `ftmo-3` checks | `BEFORE PLACING NOT STATED` with the reason on the page: those lanes' trader states are not on this host |
+| the file | 586,572 bytes, sha256 `945E689c…`, printed by the SYSTEM-owned chromium folder |
+
+**Not claimed:** that the two-check reading is right for lanes 2 and 3 - their placement instants are simply not on this
+host, and the pages say so rather than borrowing `ftmo-1`'s state (which would put another account's limit beside their
+tickets). Supplying `-State ftmo-2=<path>` / `ftmo-3=<path>` when those traders publish their own state files is the
+whole change needed for those two columns to fill in.
+
+**Registration changed with it.** `TradeReviewDaily` now runs
+`… -Send -Levels "…publisher\data\l2l-levels.json" -Lanes "…publisher\config\live-trading-lanes.json" -LaneRoot
+"…publisher" -State "…runtime\tmp\live-trading-trader-state.json" -MailConfig "…secrets\trade-review-mail.json"
+-BrowsersPath "C:\live-trading\ms-playwright"`, principal unchanged (`SYSTEM`, `ServiceAccount`, `Highest`). The
+`-Feed` form stays in both scripts as a single-lane run, which is what the unit tests exercise.
 
 
 
@@ -394,27 +485,38 @@ rather than observed until a maintenance window allows a restart.
 A stop-move rule is a paragraph and the stop-move table split an unsized fixed layout into five equal slivers, so one
 row became a one-word-per-line ribbon 600 px tall and pushed page 4's Result block 117 px below the page edge. The rule
 cell is now cut at a clause boundary (the case JSON keeps it whole), the move table sizes its own columns, and a page
-whose facts column still overflows is measured in the browser before printing and shrunk by `zoom` to no less than 86%,
+whose facts column still overflows is measured in the browser before printing and shrunk by `zoom` to no less than 74%,
 with the overflow stated on the page if even that is not enough. `renderPdf` also rewrites the HTML beside the PDF with
 the laid-out document, so the two files are the same pages rather than one at 100% and one at 86%.
+
+Two more layout facts the 2026-12-02 builds settled. The facts column had to be where the text went, so the chart went
+from 700 to 656 px and the column from 344 to 396: a two-check table, a leg table, a move table and four paragraphs do
+not fit a 344 px column at any readable zoom. And `.body` needed `align-items: flex-start`: a stretched flex child
+reports the row's height rather than its own, so every page in the first three-lane build claimed to overflow by 2 px at
+the 74% floor while the text fitted easily - the measuring code was right and the box it measured was wrong.
 
 
 ## What the tests hold
 
-`tests/trade_review_pdf.test.js` (16 tests): which trades a day holds (magic, comment prefix, the London day), which marked
-line a fill can be tied to and when the line is provisional, a fill with no completed reclaim behind it being incomplete,
-a fill after a completed sequence being valid even when the dip began before the previous exit, how an exit is named, that
-a ticket with no move row is stated that way, that the document carries the five blocks and no page it cannot fill, that
-a run with no relay builds the files and sends nothing, that a dry run without a send is a usage error, the message and
-dot-stuffing rules - and, for the n8n route: the two variables it names, that neither the token nor the webhook path is
-ever printed whole, the payload's hash and size, a 503 retried into a delivery, a 401 reported once and not retried, a
-`200` without `ok:true` refused, a transport failure stated with its attempt count, and `deliver` posting the built file
-under its slot while a refusal leaves the caller with an error (which is what keeps the marker unwritten). The two newer
-tests hold the duplicate path - a workflow answer of `duplicate: true` is not a send, its receipt names the message already
-sent, and the audit line beside the PDF records `duplicate: true` while carrying neither the PDF nor the token - and the
-attachment assertion: an answer stating a different `attachment_sha256` is an error rather than a delivery, the right hash
-is a delivery marked verified, and an answer that says nothing about the attachment is a delivery with no such claim. The
-PDF itself is printed by a browser and is not asserted in the unit suite.
+`tests/trade_review_pdf.test.js` (18 tests): which tickets the window holds (opened or closed inside it, the positions
+still open at the cutoff, a close after the cutoff marked as caught by it, and the 23/25-hour windows across the clock
+changes), which marked line a fill can be tied to and when the line is provisional, a fill with no completed reclaim
+behind it being incomplete, a fill whose sequence completed at the fill but not at the placement being `placed_early`
+rather than valid (and the same entry placed after the reclaim passing both checks), that a placement is matched on its
+own ticket before its level, how an exit is named, that the stop columns read the trader's `held_stop`/`new_stop`, that
+a ticket with no move row is stated that way, that the document carries the window, the coverage, the two checks and no
+page it cannot fill, that an unavailable lane is a row with its reason, that a position still open has its own page with
+its floating money kept out of the realised total, that a run with no relay builds the files and sends nothing, that a
+dry run without a send is a usage error, the message and dot-stuffing rules - and, for the n8n route: the two variables
+it names, that neither the token nor the webhook path is ever printed whole, the payload's hash and size, a 503 retried
+into a delivery, a 401 reported once and not retried, a `200` without `ok:true` refused, a transport failure stated with
+its attempt count, and `deliver` posting the built file under its slot while a refusal leaves the caller with an error
+(which is what keeps the marker unwritten). The two newer tests hold the duplicate path - a workflow answer of
+`duplicate: true` is not a send, its receipt names the message already sent, and the audit line beside the PDF records
+`duplicate: true` while carrying neither the PDF nor the token - and the attachment assertion: an answer stating a
+different `attachment_sha256` is an error rather than a delivery, the right hash is a delivery marked verified, and an
+answer that says nothing about the attachment is a delivery with no such claim. The PDF itself is printed by a browser
+and is not asserted in the unit suite.
 
 ## Provenance
 

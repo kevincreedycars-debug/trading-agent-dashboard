@@ -19,9 +19,19 @@ param(
   [switch]$Send,
   [switch]$Unregister,
   # The published snapshot and ladder the review reads, so a two-checkout host reviews what its publisher serves rather
-  # than a copy of the ladder only the publisher ever rewrites.
+  # than a copy of the ladder only the publisher ever rewrites. -Feed is a single-lane run; leaving it empty makes the
+  # review cover every lane in -Lanes, which is what the host is registered with.
   [string]$Feed = '',
   [string]$Levels = '',
+  # The lanes file and the root its published snapshots are resolved under. The host's lanes file lives with its
+  # publisher, and its `published` paths are relative to the publisher's own root, so a host that publishes from a
+  # second checkout names that checkout's config folder here.
+  [string]$Lanes = '',
+  [string]$LaneRoot = '',
+  # The local lane's trader state, where each entry's placement instant and its stop moves are written. A bare path in
+  # the wrapper belongs to the lane that runs in this checkout ('.'); leaving it empty makes the wrapper use its own
+  # tmp\live-trading-trader-state.json.
+  [string]$State = '',
   [string]$MailConfig = '',
   # The folder the chromium build the PDF is printed with is installed in, outside any user profile. A task that runs as
   # a service account renders under that account's own local app data, where Playwright finds no browser and the print
@@ -55,10 +65,15 @@ if ($Unregister) {
 # below needs it: a service account's profile carries no browser.
 $logonType = if ($Principal -match '^(NT AUTHORITY|NT SERVICE)\\' -or $Principal -in @('SYSTEM', 'LOCAL SERVICE', 'NETWORK SERVICE')) { 'ServiceAccount' } else { 'Interactive' }
 
+if ($Lanes -and -not (Test-Path -LiteralPath $Lanes)) { throw "the lanes file is missing: $Lanes" }
+if ($LaneRoot -and -not (Test-Path -LiteralPath $LaneRoot)) { throw "the lane root is missing: $LaneRoot" }
 $argumentList = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $wrapper + '"'
 if ($Send) { $argumentList += ' -Send' }
 if ($Feed) { $argumentList += ' -Feed "' + $Feed + '"' }
 if ($Levels) { $argumentList += ' -Levels "' + $Levels + '"' }
+if ($Lanes) { $argumentList += ' -Lanes "' + $Lanes + '"' }
+if ($LaneRoot) { $argumentList += ' -LaneRoot "' + $LaneRoot + '"' }
+if ($State) { $argumentList += ' -State "' + $State + '"' }
 if ($MailConfig) { $argumentList += ' -MailConfig "' + $MailConfig + '"' }
 if ($BrowsersPath) {
   if (-not (Test-Path -LiteralPath $BrowsersPath)) { throw "the chromium folder is missing: $BrowsersPath" }

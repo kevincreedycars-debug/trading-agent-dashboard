@@ -22,11 +22,21 @@ param(
   # copy of the ladder can be days old because only the publisher rewrites it.
   [string]$Feed = "",
   [string]$Levels = "",
-  # The trader's own state file, which is where the instant each entry was placed is written down. Absent, the pages
+  # The lane's trader state file, which is where the instant each entry was placed is written down. Absent, the pages
   # say the placement time is not stated - which is true, but leaves the reader unable to tell a fill one minute after
   # the bar closed from one an hour after it. The default is this checkout's own loop state, the file the trader task
-  # named above writes; a host that keeps it elsewhere names it.
+  # named above writes; a host that keeps it elsewhere names it. A bare path belongs to the lane that runs in this
+  # checkout (root '.'), because another lane's trader writes a different file and one lane's placement rows read
+  # against another's tickets would put a limit that account never placed into its page.
   [string]$State = "",
+  # The lanes file: every lane in it is on the review, and the cover names each one - including a lane whose snapshot
+  # or trader state is not on this host, which is stated as unavailable rather than left out. Empty means this
+  # checkout's own config file.
+  [string]$Lanes = "",
+  # Where the lanes' published snapshots are resolved from, when they are not under the folder above the lanes file.
+  # The publisher writes both the lanes file and the snapshots, so its own root is the default and this is the one
+  # line to change when a host keeps them apart.
+  [string]$LaneRoot = "",
   # The mail route's two secrets and the recipient, as a JSON file outside the repository:
   #   { "webhook": "https://.../webhook/<path>", "token": "<shared token>", "to": "<mailbox>" }
   # It is read here and passed to the child as environment variables, so neither the token nor the webhook path is
@@ -177,7 +187,22 @@ if ($BrowsersPath) {
 }
 
 $arguments = @((Join-Path $repo 'scripts\build-trade-review-pdf.js'), '--date', $reviewDay)
-if ($Feed) { $arguments += @('--feed', $Feed) }
+if ($Feed) {
+  # A single-lane run: the snapshot and the magic named here, outside the lanes file.
+  $arguments += @('--feed', $Feed)
+} else {
+  $lanesPath = if ($Lanes) { $Lanes } else { Join-Path $repo 'config\live-trading-lanes.json' }
+  if (-not (Test-Path -LiteralPath $lanesPath)) {
+    throw ('the lanes file cannot be read: ' + $lanesPath + ' - the review covers every lane named in it, so a run without it would name none of them and the cover would be empty rather than honest')
+  }
+  $arguments += @('--lanes', $lanesPath)
+  if ($LaneRoot) {
+    if (-not (Test-Path -LiteralPath $LaneRoot)) {
+      throw ('the lane root cannot be read: ' + $LaneRoot + ' - the lanes'' published snapshots are resolved under it')
+    }
+    $arguments += @('--lane-root', $LaneRoot)
+  }
+}
 if ($Levels) { $arguments += @('--levels', $Levels) }
 $statePath = if ($State) { $State } else { Join-Path $repo 'tmp\live-trading-trader-state.json' }
 if ($statePath -and (Test-Path -LiteralPath $statePath)) { $arguments += @('--state', $statePath) }

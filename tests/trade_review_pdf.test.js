@@ -82,6 +82,48 @@ function feedWith(bars, closedTrades) {
   };
 }
 
+// A lane as the document holds it: its own counts and totals, so a cover can be built without reading the filesystem.
+function laneOf(cases, over = {}) {
+  const closed = cases.filter(entry => entry.status === "closed");
+  const open = cases.filter(entry => entry.status === "open");
+  const total = rows => Math.round(rows.reduce((sum, entry) => sum + (Number(entry.status === "open" ? entry.trade.floating : entry.trade.net_profit) || 0), 0) * 100) / 100;
+  return {
+    id: "ftmo-1",
+    label: "Live L2L Directional",
+    enabled: true,
+    magic: MAGIC,
+    account: "***614 / FTMO-Server",
+    available: true,
+    notes: [],
+    cases,
+    counts: { closed: closed.length, open: open.length },
+    realised: total(closed),
+    floating: total(open),
+    snapshot_utc: "2026-11-30T20:50:21Z",
+    state_file: null,
+    feed_file: "feed.json",
+    ...over
+  };
+}
+
+function metaFor(day, lanes) {
+  return {
+    window: review.reviewWindow(day),
+    day,
+    generatedAt: "2026-12-01T21:00:00.000Z",
+    levelsPath: "levels.json",
+    lanesPath: "lanes.json",
+    missedDays: [],
+    totals: {
+      closed: lanes.reduce((sum, lane) => sum + (lane.available ? lane.counts.closed : 0), 0),
+      open: lanes.reduce((sum, lane) => sum + (lane.available ? lane.counts.open : 0), 0),
+      realised: Math.round(lanes.reduce((sum, lane) => sum + (lane.available ? lane.realised : 0), 0) * 100) / 100,
+      floating: Math.round(lanes.reduce((sum, lane) => sum + (lane.available ? lane.floating : 0), 0) * 100) / 100,
+      unavailable: lanes.filter(lane => !lane.available).length
+    }
+  };
+}
+
 // The 30 November shape, in three closes: held above the line, left below it, and back above it - or not, in the
 // first trade's case, which filled while the newest close before it was still the one that held the line.
 const HELD_BEFORE = bar("2026-11-30T13:10:00+00:00", 3646, 3647.02);
@@ -90,19 +132,38 @@ const EXCURSION = bar("2026-11-30T13:20:00+00:00", 3642, 3639.18);
 const RECLAIM = bar("2026-11-30T15:05:00+00:00", 3640, 3641.91);
 const GOLD_LADDER = [3568.67, 3640.15, 3711.63];
 
-test("a day holds the lane's own closes on that day, oldest first, and nothing else", () => {
+test("the window holds a ticket opened or closed inside it, plus the positions still open at the cutoff", () => {
   const feed = feedWith([], [
-    closedTrade({ position_id: 2, closed: { time_utc: "2026-11-30T18:08:38+00:00" } }),
-    closedTrade({ position_id: 1, closed: { time_utc: "2026-11-30T13:34:24+00:00" } }),
-    closedTrade({ position_id: 3, closed: { time_utc: "2026-11-29T23:31:01+00:00" } }),
-    closedTrade({ position_id: 4, magic: 20261005, closed: { time_utc: "2026-11-30T15:00:00+00:00" } }),
-    closedTrade({ position_id: 5, comment: "hand trade", closed: { time_utc: "2026-11-30T15:00:00+00:00" } })
+    closedTrade({ position_id: 2, opened: { time_utc: "2026-12-01T16:00:00+00:00" }, closed: { time_utc: "2026-12-01T18:08:38+00:00" } }),
+    closedTrade({ position_id: 1, opened: { time_utc: "2026-11-30T20:00:00+00:00" }, closed: { time_utc: "2026-11-30T21:34:24+00:00" } }),
+    closedTrade({ position_id: 3, opened: { time_utc: "2026-11-30T18:00:00+00:00" }, closed: { time_utc: "2026-11-30T20:31:01+00:00" } }),
+    // Open at the cutoff and closed since: a late catch-up snapshot carries it as a close after 21:00, and the money is
+    // realised, so it belongs on the review as a position the cutoff caught.
+    closedTrade({ position_id: 4, opened: { time_utc: "2026-12-01T20:00:00+00:00" }, closed: { time_utc: "2026-12-01T22:10:00+00:00" } }),
+    closedTrade({ position_id: 5, magic: 20261005, closed: { time_utc: "2026-12-01T15:00:00+00:00" } }),
+    closedTrade({ position_id: 6, comment: "hand trade", closed: { time_utc: "2026-12-01T15:00:00+00:00" } })
   ]);
-  const rows = review.selectTrades(feed, { day: "2026-11-30", magic: MAGIC });
-  assert.deepEqual(rows.map(row => row.position_id), [1, 2]);
-  // The review day is the London day, and a close at 00:10 UTC on the 30th is the 30th's in London all winter.
-  assert.equal(review.reviewDay(Date.parse("2026-11-30T23:31:01Z")), "2026-11-30");
-  assert.equal(review.reviewDay(Date.parse("2026-11-30T00:10:00Z")), "2026-11-30");
+  feed.positions = [
+    { ticket: 7, symbol: "XAUUSD", side: "buy", volume: 0.01, price_open: 3640, price_current: 3645, stop_loss: 3630, take_profit: 3700, profit: 5, swap: 0, magic: MAGIC, comment: "l2l-rule-gold", opened: { time_utc: "2026-12-01T15:25:51+00:00" }, updated: { time_utc: "2026-12-01T20:50:00+00:00" } },
+    { ticket: 8, symbol: "XAUUSD", side: "buy", volume: 0.01, price_open: 3650, price_current: 3651, stop_loss: 3630, take_profit: 3700, profit: 1, swap: 0, magic: MAGIC, comment: "l2l-rule-gold", opened: { time_utc: "2026-12-01T21:30:00+00:00" }, updated: { time_utc: "2026-12-01T21:45:00+00:00" } }
+  ];
+  const window = review.reviewWindow("2026-12-01");
+  assert.equal(window.from_utc, "2026-11-30T21:00:00.000Z", "the window opens at 21:00 London the day before");
+  assert.equal(window.to_utc, "2026-12-01T21:00:00.000Z", "and closes at the fixed 21:00 midnight-zone cutoff");
+  const selected = review.selectWindowTrades(feed, { window, magic: MAGIC });
+  assert.deepEqual(selected.closed.map(entry => entry.row.position_id), [1, 2, 4]);
+  assert.deepEqual(selected.open.map(entry => entry.row.ticket), [7]);
+  // The ticket opened before the window and closed inside it is carried in, and the one that closed after the cutoff is
+  // marked as a position the cutoff caught rather than dropped or counted as an ordinary close.
+  assert.equal(selected.closed[0].opened_before_window, true);
+  assert.equal(selected.closed[2].closed_after_cutoff, true);
+  assert.equal(selected.closed[1].closed_after_cutoff, false);
+  // A window that crosses the March clock change is 23 hours and the October one 25, and the cover says so rather than
+  // printing 24: the window is instants, not a day count.
+  assert.equal(review.reviewWindow("2026-03-29").hours, 23);
+  assert.equal(review.reviewWindow("2026-03-29").to_utc, "2026-03-29T20:00:00.000Z", "21:00 London in summer is 20:00Z");
+  assert.equal(review.reviewWindow("2026-10-25").hours, 25);
+  assert.equal(review.reviewDay(Date.parse("2026-12-01T23:31:01Z")), "2026-12-01");
 });
 
 test("the level is the marked line the fill can be tied to, and a dense ladder says so instead of guessing", () => {
@@ -145,41 +206,68 @@ test("the three legs are read at the fill, and a fill with no completed reclaim 
   // before it: the sequence had no second leg when the account filled. The 13:20 excursion closed three seconds
   // before the fill and is excluded, which is the reading the lane's own gate makes at the moment it fills.
   assert.equal(doc.sequence.verdict, "invalid");
+  assert.equal(doc.sequence.at_fill.verdict, "incomplete");
   assert.equal(doc.sequence.complete, false);
   assert.equal(doc.sequence.missing, "excursion");
   assert.equal(doc.sequence.reclaim.time_utc, "2026-11-30T13:15:00+00:00");
   assert.match(review.sequenceSentence(doc), /never left/);
   assert.equal(doc.window.bars > 0, true);
+  // With no trader state the second check is not assessed rather than silently passed.
+  assert.equal(doc.sequence.at_placement.assessed, false);
+  assert.equal(doc.sequence.at_placement.verdict, "unstated");
 });
 
-test("a fill after a completed sequence is valid even when the dip began before the previous exit", () => {
+test("the same trade can pass the fill check and fail the placement check, and the page states both", () => {
   const bars = [HELD, EXCURSION, bar("2026-11-30T14:50:00+00:00", 3641, 3637.99), RECLAIM];
-  const doc = review.buildCase({
-    trade: closedTrade({
-      position_id: 311894851,
-      price_open: 3640.14,
-      price_close: 3625.68,
-      net_profit: -14.52,
-      opened: { time_utc: "2026-11-30T15:10:32+00:00" },
-      closed: { time_utc: "2026-11-30T16:30:05+00:00" }
-    }),
+  const trade = closedTrade({
+    position_id: 311894851,
+    price_open: 3640.14,
+    price_close: 3625.68,
+    net_profit: -14.52,
+    opened: { time_utc: "2026-11-30T15:10:32+00:00" },
+    closed: { time_utc: "2026-11-30T16:30:05+00:00" }
+  });
+  const build = placedAt => review.buildCase({
+    trade,
     instrument: feedWith(bars, []).instruments[0],
     levelsDoc: levels("XAUUSD", GOLD_LADDER),
     lanesDoc: { lanes: [{ id: "ftmo-1", label: "Live L2L Directional", strategy: { grid: "full" }, account_login_masked: "***614" }] },
     laneId: "ftmo-1",
-    state: { placements: [{ symbol: "XAUUSD", level: 3640.15, placed: true, placed_at_utc: "2026-11-30T15:01:33.682Z", order_ticket: 311894000 }] },
+    state: { placements: [{ symbol: "XAUUSD", level: 3640.15, placed: true, placed_at_utc: placedAt, order_ticket: 311894000 }] },
     feedPath: "feed.json",
     levelsPath: "levels.json"
   });
-  assert.equal(doc.sequence.verdict, "valid");
-  assert.equal(doc.sequence.held.time_utc, "2026-11-30T13:15:00+00:00");
-  assert.equal(doc.sequence.excursion.time_utc, "2026-11-30T14:50:00+00:00");
-  assert.equal(doc.sequence.reclaim.time_utc, "2026-11-30T15:05:00+00:00");
-  assert.match(review.sequenceSentence(doc), /reclaimed at 15:05/);
-  // The placement is matched on the level and the pair, and the page says the limit was resting before the reclaim
-  // close finished - the fact the 2026-11-30 review turned on.
-  assert.equal(doc.placement.before_sequence, true);
-  assert.equal(doc.lane.label, "Live L2L Directional");
+  // The limit rested at 15:01:33, four minutes before the reclaim close finished at 15:10: the sequence was complete
+  // when the account filled (15:10:32) and not when the order went in. That pair is the whole point of the page.
+  const early = build("2026-11-30T15:01:33.682Z");
+  assert.equal(early.sequence.at_fill.verdict, "complete");
+  assert.equal(early.sequence.at_placement.verdict, "incomplete");
+  assert.equal(early.sequence.verdict, "placed_early", "a trade that passed one check must not be labelled valid");
+  assert.equal(early.placement.before_sequence, true);
+  assert.equal(early.placement.before_fill, true);
+  assert.match(review.checksSentence(early), /placed at 15:01.*minutes before the sequence completed/);
+  assert.match(review.checksSentence(early), /two different checks/);
+  assert.equal(early.sequence.held.time_utc, "2026-11-30T13:15:00+00:00");
+  assert.equal(early.sequence.excursion.time_utc, "2026-11-30T14:50:00+00:00");
+  assert.equal(early.sequence.reclaim.time_utc, "2026-11-30T15:05:00+00:00");
+  assert.match(review.sequenceSentence(early), /reclaimed at 15:05/);
+  assert.equal(early.lane.label, "Live L2L Directional");
+
+  // The same entry placed after the reclaim closed passes both checks, so the page says so and says which it means.
+  const later = review.buildCase({
+    trade: { ...trade, opened: { time_utc: "2026-11-30T15:20:00+00:00" } },
+    instrument: feedWith(bars, []).instruments[0],
+    levelsDoc: levels("XAUUSD", GOLD_LADDER),
+    lanesDoc: null,
+    laneId: "ftmo-1",
+    state: { placements: [{ symbol: "XAUUSD", level: 3640.15, placed: true, placed_at_utc: "2026-11-30T15:12:00.000Z", order_ticket: 311894000 }] },
+    feedPath: "feed.json",
+    levelsPath: "levels.json"
+  });
+  assert.equal(later.sequence.at_placement.verdict, "complete");
+  assert.equal(later.sequence.verdict, "valid");
+  assert.equal(later.placement.before_sequence, false);
+  assert.match(review.checksSentence(later), /both checks pass/);
 });
 
 
@@ -192,9 +280,35 @@ test("an exit is named by the price it left at, and a stop a person did not set 
   const moves = review.stopMovesFor({ moves: [{ ticket: 311628131, from: 3625.85, to: 3639.72, at_r: 1, at_utc: "2026-11-30T13:30:00Z" }] }, closedTrade());
   assert.equal(moves.length, 1);
   assert.equal(moves[0].to, 3639.72);
+  // The trader's own row names the stops held_stop and new_stop, and the page reads those rather than printing two
+  // dashes beside a move that happened.
+  const live = review.stopMovesFor(
+    { moves: [{ ticket: 311628131, held_stop: 3625.854, new_stop: 3639.72, moved_at_utc: "2026-11-30T13:30:00Z", reason: "breakeven" }] },
+    closedTrade()
+  );
+  assert.equal(live[0].from, 3625.854);
+  assert.equal(live[0].to, 3639.72);
+  assert.equal(live[0].at_utc, "2026-11-30T13:30:00Z");
 });
 
-test("the document states the day, the facts and the rule, and adds no page it cannot fill", () => {
+test("a placement is matched on its own ticket before its level, so a second limit at the same line is not this one", () => {
+  const state = {
+    placements: [
+      { symbol: "XAUUSD", level: 3640.15, placed: true, placed_at_utc: "2026-11-30T10:00:00Z", order_ticket: 111 },
+      { symbol: "XAUUSD", level: 3640.15, placed: true, placed_at_utc: "2026-11-30T13:00:00Z", order_ticket: 311628131 }
+    ]
+  };
+  assert.equal(review.placementFor(state, closedTrade(), 3640.15).order_ticket, 311628131);
+  // A state written before the order's number was carried falls back to the pair, the level and the instant.
+  const noTicket = review.placementFor(
+    { placements: [{ symbol: "XAUUSD", level: 3640.15, placed: true, placed_at_utc: "2026-11-30T10:00:00Z" }] },
+    closedTrade(),
+    3640.15
+  );
+  assert.equal(noTicket.placed_at_utc, "2026-11-30T10:00:00Z");
+});
+
+test("the document states the window, the coverage, the two checks and keeps realised money apart", () => {
   const bars = [HELD, EXCURSION, RECLAIM];
   const doc = review.buildCase({
     trade: closedTrade(),
@@ -206,32 +320,85 @@ test("the document states the day, the facts and the rule, and adds no page it c
     feedPath: "feed.json",
     levelsPath: "levels.json"
   });
-  const html = review.documentHtml([doc], {
-    day: "2026-11-30",
-    laneId: "ftmo-1",
-    generatedAt: "2026-12-01T21:00:00.000Z",
-    feedPath: "feed.json",
-    levelsPath: "levels.json",
-    statePath: null,
-    sources: { generated_at_utc: "2026-11-30T20:50:21Z" }
-  });
-  ["Entry reason", "Stop movements", "Exit reason", "Result", "What this is not", "leave-and-reclaim"].forEach(phrase => {
+  const lanes = [laneOf([doc])];
+  const html = review.documentHtml(lanes, metaFor("2026-11-30", lanes));
+  ["Entry reason", "Sequence: two checks", "before the order was placed", "Stop movements", "Exit reason", "Result", "What this is not", "leave-and-reclaim", "BEFORE FILL", "BEFORE PLACING", "21:00 London", "Realised", "Open"].forEach(phrase => {
     assert.match(html, new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `the document states ${phrase}`);
   });
-  assert.equal((html.match(/class="page"/g) || []).length, 2, "a cover and one page per trade");
+  // The window is on the cover as instants, not only as a date: 2026-11-29 21:00Z to 2026-11-30 21:00Z.
+  assert.match(html, /2026-11-29 21:00Z/);
+  assert.match(html, /2026-11-30 21:00Z/);
+  assert.equal((html.match(/class="page"/g) || []).length, 3, "a cover, an index and one page per trade");
   assert.match(html, /311628131/);
-  // A day with nothing closed is still a document, and says so rather than inventing a page per trade.
-  const empty = review.documentHtml([], {
-    day: "2026-12-01",
+  // A lane that published nothing is a row with its reason, never a silence.
+  const absent = laneOf([], {
+    id: "ftmo-3",
+    label: "Live L2L Blind",
+    available: false,
+    notes: ["no published snapshot: ENOENT data/live-trading.blind.json"],
+    cases: [],
+    counts: { closed: 0, open: 0 },
+    realised: 0,
+    floating: 0,
+    snapshot_utc: null
+  });
+  const withAbsent = [lanes[0], absent];
+  const second = review.documentHtml(withAbsent, metaFor("2026-11-30", withAbsent));
+  assert.match(second, /ftmo-3/);
+  assert.match(second, /no published snapshot/);
+  assert.match(second, /not published/);
+  assert.match(second, /1 LANE UNPUBLISHED/);
+  // A window with nothing in it is still a document, and says so rather than inventing a page per trade.
+  const emptyLane = laneOf([], { notes: ["no trader state for ftmo-1 was among the files this review was built from"] });
+  const empty = review.documentHtml([emptyLane], metaFor("2026-12-01", [emptyLane]));
+  assert.match(empty, /no trade was opened or closed in the window/);
+  assert.match(empty, /sequence complete before the order rested|BEFORE PLACING/);
+  assert.equal((empty.match(/class="page"/g) || []).length, 1, "a cover with no trades and no index");
+});
+
+test("a position still open at the cutoff has its own page, with floating money kept out of the realised total", () => {
+  const bars = [HELD, EXCURSION, RECLAIM];
+  const position = {
+    ticket: 7,
+    symbol: "XAUUSD",
+    side: "buy",
+    volume: 0.01,
+    price_open: 3640.14,
+    price_current: 3652.5,
+    stop_loss: 3625.85,
+    take_profit: 3711.63,
+    profit: 12.36,
+    swap: 0,
+    magic: MAGIC,
+    comment: "l2l-rule-gold",
+    opened: { time_utc: "2026-11-30T15:20:00+00:00" },
+    updated: { time_utc: "2026-11-30T20:45:00+00:00" }
+  };
+  const openCase = review.buildCase({
+    trade: position,
+    status: "open",
+    instrument: feedWith(bars, []).instruments[0],
+    levelsDoc: levels("XAUUSD", GOLD_LADDER),
+    lanesDoc: null,
     laneId: "ftmo-1",
-    generatedAt: "2026-12-02T21:00:00.000Z",
+    state: null,
     feedPath: "feed.json",
     levelsPath: "levels.json",
-    statePath: null,
-    sources: {}
+    reviewWindow: review.reviewWindow("2026-11-30")
   });
-  assert.match(empty, /carries no closed trade/);
-  assert.equal((empty.match(/class="page"/g) || []).length, 1);
+  assert.equal(openCase.status, "open");
+  assert.equal(openCase.trade.net_profit, null, "nothing has been realised on a position that is still open");
+  assert.equal(openCase.trade.floating, 12.36);
+  assert.equal(openCase.exit.label, "still open at the cutoff");
+  const page = review.pageHtml(openCase, { index: 3, total: 3, generatedAt: "2026-12-01T21:00:00Z", window: review.reviewWindow("2026-11-30") });
+  assert.match(page, /still open at the cutoff/);
+  assert.match(page, /12\.36 open/);
+  assert.match(page, /Not realised/);
+  const lanes = [laneOf([openCase])];
+  const cover = review.coverHtml(lanes, metaFor("2026-11-30", lanes));
+  assert.match(cover, /Realised 0\.00/, "the realised figure does not carry the open position");
+  assert.match(cover, /Open \+12\.36/, "and the floating figure is stated on its own");
+  assert.match(cover, /never added together/);
 });
 
 
@@ -270,8 +437,12 @@ test("the run builds the day's files and sends nothing when no relay is configur
   assert.ok(fs.existsSync(path.join(dir, "trade-review-2026-11-30.pdf")));
   assert.ok(fs.existsSync(path.join(dir, "trade-review-2026-11-30.html")));
   const doc = JSON.parse(fs.readFileSync(path.join(dir, "trade-review-2026-11-30.json"), "utf8"));
-  assert.equal(doc.cases.length, 1);
-  assert.equal(doc.cases[0].sequence.verdict, "invalid");
+  assert.equal(doc.lanes.length, 1, "a single-lane run still states its lane");
+  assert.equal(doc.lanes[0].id, "ftmo-1");
+  assert.equal(doc.lanes[0].cases.length, 1);
+  assert.equal(doc.lanes[0].cases[0].sequence.at_fill.verdict, "incomplete");
+  assert.equal(doc.lanes[0].cases[0].sequence.verdict, "invalid");
+  assert.equal(doc.window.from_utc, "2026-11-29T21:00:00.000Z");
   // The message is assembled and written beside the PDF, the missing variables are named, and nothing is sent.
   assert.ok(fs.existsSync(path.join(dir, "trade-review-2026-11-30.eml")));
   assert.match(lines.join("\n"), /TRADE_REVIEW_SMTP_HOST/);
@@ -436,13 +607,13 @@ test("the review posts itself to n8n, tags the subject with its slot, and states
       TRADE_REVIEW_MAIL_TO: "owner@example.com"
     };
     globalThis.fetch = fakeFetch([{ status: 200, body: { ok: true, message_id: "m-1", sent_to: "owner@example.com" } }], seen);
-    const cases = [];
+    const lanes = [];
     const delivered = await review.deliver({
       options: { lane: "ftmo-1", mailKey: "2026-12-01-test", dryRun: false },
-      cases,
+      lanes,
       pdfPath,
       day: "2026-12-01",
-      snapshot: "2026-12-01T19:50:21Z",
+      window: review.reviewWindow("2026-12-01"),
       log: message => lines.push(String(message))
     });
     assert.equal(delivered.sent, true);
@@ -451,17 +622,17 @@ test("the review posts itself to n8n, tags the subject with its slot, and states
     assert.equal(seen.length, 1);
     assert.equal(seen[0].body.send_key, "2026-12-01-test");
     assert.equal(seen[0].body.pdf_bytes, fs.statSync(pdfPath).size);
-    assert.match(seen[0].body.subject, /^\[trade-review-2026-12-01-test\] Trade review 2026-12-01: 0 closed, 0 invalid$/);
+    assert.match(seen[0].body.subject, /^\[trade-review-2026-12-01-test\] Trade review 2026-12-01: 0 closed, 0 open at cutoff, 0 placed early$/);
     assert.match(lines.join("\n"), /posting trade-review-2026-12-01\.pdf to n8n: 19 bytes, sha256 [0-9a-f]{12}…, slot 2026-12-01-test/);
     assert.match(lines.join("\n"), /sent to owner@example\.com as m-1 after 1 attempt/);
 
     // A dry run names the same facts and posts nothing.
     const nothing = await review.deliver({
       options: { lane: "ftmo-1", mailKey: null, dryRun: true },
-      cases,
+      lanes,
       pdfPath,
       day: "2026-12-01",
-      snapshot: null,
+      window: review.reviewWindow("2026-12-01"),
       log: message => lines.push(String(message))
     });
     assert.equal(nothing.sent, false);
@@ -471,7 +642,7 @@ test("the review posts itself to n8n, tags the subject with its slot, and states
     // A refusal leaves the caller with an error, which is what keeps the delivery marker unwritten.
     globalThis.fetch = fakeFetch([{ status: 401, body: { message: "Authorization data is wrong" } }]);
     await assert.rejects(
-      review.deliver({ options: { lane: "ftmo-1", mailKey: null, dryRun: false }, cases, pdfPath, day: "2026-12-01", snapshot: null, log: quietLog }),
+      review.deliver({ options: { lane: "ftmo-1", mailKey: null, dryRun: false }, lanes, pdfPath, day: "2026-12-01", window: review.reviewWindow("2026-12-01"), log: quietLog }),
       /n8n refused the review: HTTP 401/
     );
   } finally {
@@ -511,10 +682,10 @@ test("a slot the workflow has already sent is answered as a duplicate, and the r
     );
     const delivered = await review.deliver({
       options: { lane: "ftmo-1", mailKey: null, dryRun: false },
-      cases: [],
+      lanes: [],
       pdfPath,
       day: "2026-12-01",
-      snapshot: null,
+      window: review.reviewWindow("2026-12-01"),
       log: message => lines.push(String(message))
     });
     assert.equal(delivered.sent, false, "a duplicate is not a send");

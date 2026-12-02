@@ -1,5 +1,23 @@
 # Session Notes
 
+2026-12-02, daily trade review, three lanes and two checks (branch `fix/trade-review-system-principal`) - the 21:01
+unattended run delivered on its own (`TradeReviewDaily` under `S-1-5-18`, `trade-review-2026-12-02.pdf` 170,440 bytes,
+n8n message `1a2388fade324bef` to `a17@live.co.uk` at `21:01:09.798Z`, attachment hash confirmed, `.delivered-2026-12-02`
+written, one `deliveries.jsonl` line, `exit 0`), and the review itself was then corrected to what the owner asked for: the
+window is the instants `[21:00 London the day before, 21:00 London on the review day]`, all three FTMO lanes are covered
+(`ftmo-1` magic `20261004`, `ftmo-2` `20261005`, `ftmo-3` `20261006`), a trade is on it when opened or closed inside the
+window or still open at the cutoff, realised money is stated apart from open P/L, and the leave-and-reclaim sequence is
+read twice - at the fill and at the instant the limit was placed - so `placed_early` is its own verdict rather than
+`valid`. Lane 1's placements now match on `order_ticket` (the same number the account fills), stop moves read
+`held_stop`/`new_stop`, and an open position's "last seen" is the snapshot's own written time rather than a `updated`
+stamp that equals its fill. Measured over the published files at `21:23Z`: 21 closed (`−58.25`), 5 open (`+7.23`), 28
+pages, cover naming every lane and every data gap (lanes 2 and 3 have no trader state on this host, so their placement
+check is `NOT STATED` with the reason on the page). `TradeReviewDaily` was re-registered with `-Lanes/-LaneRoot/-State`
+(no `-Feed`) so tomorrow's 21:01 run builds the three-lane review; the sample lives in the ignored
+`.local/tmp/trade-review/sample-all-lanes/`. Guards: `node --test tests/trade_review_pdf.test.js` 18/18; full `npm test`
+1,261/1,315 with the 50 failures all in the browser/dashboard/strategy suites this change does not touch (the repo's
+documented pre-existing set). Still open: reboot survival of the SYSTEM task, and trader-state files for lanes 2 and 3.
+
 2026-11-19, USD Layer 1 lane (branch `backtesting/usd-l1-screen-20261117`) - the backtest now exists as
 versioned n8n Cloud workflows, and the four recorded mornings are drawn as a model-swap map on the Backtesting
 tab. n8n Cloud has no `Execute Command`, so the two existing wrappers could not run there; the new lane bundles
