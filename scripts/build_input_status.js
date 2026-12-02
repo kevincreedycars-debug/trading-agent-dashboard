@@ -58,6 +58,7 @@ const ROOT = path.resolve(__dirname, "..");
 const RUN_FILE = "data/usd-layer1-backtester/run-v1.json";
 const SCREEN_FILE = "data/usd-layer1-backtester/backtesting-screen-v1.json";
 const COVERAGE_FILE = "data/usd-layer1-backtester/coverage-v1.json";
+const WINDOW_FILE = "data/usd-layer1-inputs/window-v1.json";
 const PACKAGE_DIR = "backtester/packages/USD-L1-25F-H1-v0.1.0";
 const TARGET = "data/usd-layer1-backtester/input-status-v1.json";
 const SCHEMA_VERSION = "usd-l1-input-status-v1";
@@ -390,7 +391,7 @@ function blockedDemonstration({ validation, prepared, factors }) {
  * This is a control, not a claim about H1: it proves the validator returns ready when the evidence is
  * there, and it is labelled so nobody can quote it as H1 coverage.
  */
-function validDemonstration({ run, window }) {
+function validDemonstration({ run, window, sessions = run.sessions }) {
   const vix = CONTRACTS.vix;
   const control = {
     inputs: [
@@ -408,7 +409,7 @@ function validDemonstration({ run, window }) {
     ],
     factors: [{ id: "control.vix-close-only", name: "VIX close only (validator control)", role: "control", input: "vix" }],
   };
-  const prepared = prepareInputs({ contract: control, window, root: ROOT, dir: DEFAULT_EVIDENCE_DIR, sessions: run.sessions });
+  const prepared = prepareInputs({ contract: control, window, root: ROOT, dir: DEFAULT_EVIDENCE_DIR, sessions });
   const validation = validateInputs({ prepared });
   const first = validation.dates[0];
   const last = validation.dates[validation.dates.length - 1];
@@ -416,6 +417,9 @@ function validDemonstration({ run, window }) {
     available: true,
     control_contract: control.inputs[0],
     sessions: validation.sessions,
+    scope:
+      `${validation.sessions} sessions of the requested period that carry committed outcomes: the control is run ` +
+      "where its evidence exists, so a pass cannot be read as coverage of the 35 sessions no collector has reached",
     ready: validation.ready,
     blocked: validation.blocked,
     first_date: first.date,
@@ -533,23 +537,117 @@ function fingerprint(relative) {
   return { file: relative, sha256: digest.sha256, bytes: digest.bytes };
 }
 
+/**
+ * The requested period, as `window-v1.json` records it.
+ *
+ * This builder does not choose a period. The window artefact carries the owner's dates and one row per eligible
+ * session, and this reads them, so a requested date stays in the denominator whether or not an observation or an
+ * outcome exists for it. Dropping a date for missing evidence is exactly the move that turns a coverage shortfall
+ * into a smaller-looking window.
+ */
+function requestedSessions(declared) {
+  const rows = (declared && declared.sessions) || [];
+  if (!rows.length) throw new Error(`input status: ${WINDOW_FILE} carries no sessions`);
+  return rows.map((session) => ({
+    date: session.date,
+    cutoff_at_utc: session.cutoff_at_utc,
+    endpoint_at_utc: session.endpoint_at_utc,
+    cutoff_offset_abbrev: session.cutoff_offset_abbrev,
+  }));
+}
+
+/**
+ * The sessions of the requested period that have no committed outcome.
+ *
+ * The outcome is not an input, so this does not block a morning here; it is reported as a collection task with its
+ * dates and its own name. The period keeps its 521 sessions either way.
+ */
+function outcomeCoverage({ declared, run, sessions }) {
+  const committed = new Set((run.sessions || []).map((session) => session.date));
+  const missing = sessions.map((session) => session.date).filter((date) => !committed.has(date));
+  const published = (declared && declared.outcome_coverage) || {};
+  return {
+    last_committed_session: published.last_committed_session || null,
+    sessions_with_outcome: sessions.length - missing.length,
+    sessions_without_outcome: missing.length,
+    first_session_without_outcome: missing[0] || null,
+    last_session_without_outcome: missing.length ? missing[missing.length - 1] : null,
+    task: published.task || null,
+    rule:
+      "a requested session without a committed outcome is retained and reported as awaiting an outcome; it is not " +
+      "removed from the period and it is not counted as covered",
+  };
+}
+
+/** The requested dates against the agreed session calendar: weekdays, 05:00 London, exactly 24 hours. */
+function requestedCalendar(sessions) {
+  const violations = [];
+  for (const session of sessions) {
+    const day = new Date(`${session.date}T00:00:00.000Z`).getUTCDay();
+    const open = new Date(session.cutoff_at_utc);
+    if (day === 0 || day === 6) violations.push({ date: session.date, field: "weekday" });
+    if (open.getUTCMinutes() !== 0 || ![4, 5].includes(open.getUTCHours())) {
+      violations.push({ date: session.date, field: "cutoff", value: session.cutoff_at_utc });
+    }
+    if (Date.parse(session.endpoint_at_utc) - Date.parse(session.cutoff_at_utc) !== 86400000) {
+      violations.push({ date: session.date, field: "length", cutoff: session.cutoff_at_utc, endpoint: session.endpoint_at_utc });
+    }
+  }
+  return {
+    check: "requested_calendar_is_the_agreed_one",
+    status: violations.length ? "failed" : "passed",
+    sessions: sessions.length,
+    first: sessions.length ? sessions[0].date : null,
+    last: sessions.length ? sessions[sessions.length - 1].date : null,
+    violations: violations.slice(0, 10),
+    note:
+      "every requested session is a weekday with a 05:00 Europe/London cutoff solved per date and a 24-hour " +
+      "endpoint: the rule in docs/research/usd-session/v1/session_contract_v1.json, applied to the requested period",
+  };
+}
+
 function build() {
   const run = readJson(RUN_FILE);
+  const declaredWindow = readJson(WINDOW_FILE);
   const packageInputs = readJson(`${PACKAGE_DIR}/inputs.json`);
   const rows = readJson(`${PACKAGE_DIR}/rows.json`);
   const contract = declaredContract({ packageInputs, rows });
-  const window = sessionWindow({ sessions: run.sessions });
+  const sessions = requestedSessions(declaredWindow);
+  const window = sessionWindow({
+    sessions,
+    start: (declaredWindow.window && declaredWindow.window.start) || undefined,
+    end: (declaredWindow.window && declaredWindow.window.end) || undefined,
+  });
   const prepared = prepareInputs({
     contract: { inputs: contract.inputs, factors: contract.factors },
     window,
     root: ROOT,
     dir: DEFAULT_EVIDENCE_DIR,
-    sessions: run.sessions,
+    sessions,
   });
   const validation = validateInputs({ prepared });
   const factors = factorCoverage({ factors: contract.factors, undeclared: contract.undeclared_factors, validation });
   const profiles = signatures(validation);
   const rungs = rungTotals(validation);
+  const outcome = outcomeCoverage({ declared: declaredWindow, run, sessions });
+
+  // The panel scope exists for one reason: the screen publishes an independent audit over the 725 committed
+  // mornings, and the agreement check has to compare like with like. It is not a second readiness figure, and it
+  // is published under its own name with its own denominator.
+  const panelWindow = sessionWindow({ sessions: run.sessions });
+  const panelPrepared = prepareInputs({
+    contract: { inputs: contract.inputs, factors: contract.factors },
+    window: panelWindow,
+    root: ROOT,
+    dir: DEFAULT_EVIDENCE_DIR,
+    sessions: run.sessions,
+  });
+  const panelValidation = validateInputs({ prepared: panelPrepared });
+  const panelRungs = rungTotals(panelValidation);
+  // The validator control runs on the dates of the period that carry committed outcomes, so a pass cannot be
+  // confused with the 35 sessions no evidence reaches yet.
+  const previewSessions = sessions.filter((session) => outcome && run.sessions.some((row) => row.date === session.date));
+  const previewWindow = previewSessions.length ? sessionWindow({ sessions: previewSessions }) : window;
 
   const bundles = prepared.inputs.map((input) => ({
     input: input.key,
@@ -564,9 +662,49 @@ function build() {
   const invalid = bundles.filter((bundle) => bundle.present && !bundle.valid);
   const checks = [
     cutoffReproduction(run),
+    requestedCalendar(sessions),
     noGapFill(validation),
     totalsReconcile(validation),
     lookbackRespected(validation, prepared),
+    {
+      check: "requested_period_is_measured",
+      status:
+        validation.sessions === declaredWindow.window.session_count &&
+        validation.dates[0].date === declaredWindow.window.first_session &&
+        validation.dates[validation.dates.length - 1].date === declaredWindow.window.last_session
+          ? "passed"
+          : "failed",
+      requested: {
+        start: declaredWindow.window.start,
+        end: declaredWindow.window.end,
+        first_session: declaredWindow.window.first_session,
+        last_session: declaredWindow.window.last_session,
+        sessions: declaredWindow.window.session_count,
+      },
+      measured: {
+        first: validation.dates[0].date,
+        last: validation.dates[validation.dates.length - 1].date,
+        sessions: validation.sessions,
+      },
+      note:
+        "the readiness figure is evaluated on every session of the requested period, from the owner's first " +
+        "eligible session to the requested end, and not on a subset that happens to carry evidence",
+    },
+    {
+      check: "missing_outcomes_are_a_collection_task",
+      status:
+        outcome.sessions_without_outcome > 0 &&
+        outcome.sessions_with_outcome + outcome.sessions_without_outcome === validation.sessions
+          ? "passed"
+          : "failed",
+      sessions_with_outcome: outcome.sessions_with_outcome,
+      sessions_without_outcome: outcome.sessions_without_outcome,
+      first_session_without_outcome: outcome.first_session_without_outcome,
+      last_session_without_outcome: outcome.last_session_without_outcome,
+      note:
+        `${outcome.sessions_without_outcome} requested sessions have no committed outcome and stay in the ` +
+        "denominator; they are published as a collection task, never as a reason to move a requested date",
+    },
     {
       check: "evidence_identity",
       status: invalid.length ? "reported" : "passed",
@@ -578,7 +716,7 @@ function build() {
         "a bundle whose records do not name the declared source, instrument and transform is reported and " +
         "every one of its mornings stays blocked; nothing is repaired here",
     },
-    screenAgreement({ validation, rungs }),
+    screenAgreement({ validation: panelValidation, rungs: panelRungs }),
   ];
   const failedChecks = checks.filter((check) => check.status === "failed");
   const status = failedChecks.length ? "failed" : validation.blocked > 0 ? "blocked" : "ready";
@@ -590,11 +728,13 @@ function build() {
     model: MODEL,
     status,
     label:
-      `Input status: ${validation.ready} of ${validation.sessions} mornings ready, ${validation.blocked} blocked; ` +
+      `Input status: ${validation.ready} of ${validation.sessions} mornings ready, ${validation.blocked} blocked on ` +
+      `the requested period ${window.start}..${window.end}; ` +
       `${validation.eligible_cells} of ${validation.cells} input-mornings carry verified original evidence`,
     basis:
-      "the model's declared input contract, evaluated per morning against the 05:00 Europe/London cutoff with the " +
-      "rung ladder the H1 audit publishes; a missing input blocks the morning and is never filled",
+      "the model's declared input contract, evaluated on every session of the requested period against the 05:00 " +
+      "Europe/London cutoff with the rung ladder the H1 audit publishes; a missing input blocks the morning and is " +
+      "never filled",
     evidence_dir: DEFAULT_EVIDENCE_DIR,
     sources: {
       run: {
@@ -611,6 +751,7 @@ function build() {
         rows: fingerprint(`${PACKAGE_DIR}/rows.json`),
       },
       screen: fingerprint(SCREEN_FILE),
+      window: fingerprint(WINDOW_FILE),
       evidence: bundles,
     },
     related: [
@@ -629,6 +770,55 @@ function build() {
       },
     ],
     window,
+    scope: {
+      measured_on: "the requested period",
+      requested: {
+        start: declaredWindow.window.start,
+        end: declaredWindow.window.end,
+        first_session: declaredWindow.window.first_session,
+        last_session: declaredWindow.window.last_session,
+        sessions: declaredWindow.window.session_count,
+        calendar_days: declaredWindow.window.calendar_days,
+        period_mode: declaredWindow.window.period_mode || null,
+        source: WINDOW_FILE,
+      },
+      available_preview: {
+        label: (declaredWindow.available_data_preview || {}).label || "Available-data preview",
+        start: (declaredWindow.available_data_preview || {}).start || null,
+        end: (declaredWindow.available_data_preview || {}).end || null,
+        sessions: (declaredWindow.available_data_preview || {}).session_count || null,
+        role: (declaredWindow.available_data_preview || {}).role || null,
+      },
+      panel: {
+        start: panelWindow.start,
+        end: panelWindow.end,
+        sessions: panelWindow.session_count,
+        source: RUN_FILE,
+        role: "the replay record the screen's own audit measures on; compared, never substituted",
+      },
+      note:
+        "one readiness figure, measured on the requested period. The panel scope exists only so the agreement " +
+        "check compares this ladder with the audit the screen publishes over the same 725 mornings.",
+    },
+    outcome_coverage: outcome,
+    panel_scope: {
+      label: "Panel scope · reconciliation with the published audit only",
+      sessions: panelValidation.sessions,
+      ready: panelValidation.ready,
+      blocked: panelValidation.blocked,
+      cells: panelValidation.cells,
+      eligible_cells: panelValidation.eligible_cells,
+      rungs: panelRungs,
+      inputs: panelValidation.inputs.map((input) => ({
+        key: input.key,
+        eligible: input.eligible,
+        blocked: input.blocked,
+        code: input.code,
+      })),
+      note:
+        "the same rung ladder over the 725 committed panel mornings. It is not a second readiness figure and it is " +
+        "never printed beside the requested-period figure without its own label.",
+    },
     cutoff: {
       zone: ZONE,
       local_time: `${String(CUTOFF_HOUR).padStart(2, "0")}:00`,
@@ -688,7 +878,7 @@ function build() {
     dates: validation.dates,
     demonstration: {
       blocked: blockedDemonstration({ validation, prepared, factors }),
-      valid: validDemonstration({ run, window }),
+      valid: validDemonstration({ run, window: previewWindow, sessions: previewSessions }),
     },
     checks: { status: failedChecks.length ? "failed" : "passed", failed: failedChecks.length, results: checks },
   };

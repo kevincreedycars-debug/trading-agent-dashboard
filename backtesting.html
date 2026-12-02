@@ -52,6 +52,13 @@ summary{cursor:pointer;font-weight:650}
 .pill.in_progress,.pill.partial_evidence{background:#3a3419;border-color:#b9a45c}
 .pill.open,.pill.blocking,.pill.missing_value{background:#421f1f;border-color:#a96060}
 .pill.informational,.pill.synthetic{background:#2b2b3a;border-color:#8d8db5}
+.pill.eligible{background:#1b3a2b;border-color:#6fb589}
+.pill.explained,.pill.implemented,.pill.connected_to_real_data{background:#1b3a2b;border-color:#6fb589}
+.pill.demonstrated_with_synthetic_data{background:#3a3419;border-color:#b9a45c}
+.pill.verified_historically{background:#1d3a3a;border-color:#6fb1ad}
+.pill.recommended{background:#1b3a2b;border-color:#6fb589}
+.pill.none,.pill.missing_value{background:#421f1f;border-color:#a96060}
+tr.blocked-row td{background:rgba(169,96,96,.12)}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #2c4049;vertical-align:top;overflow-wrap:anywhere}
 th{color:#cfe3e5;position:sticky;top:0;background:#0f1c24}
@@ -382,25 +389,36 @@ function renderH1(v,s){
     const p=c.profiles[m.signature];
     const head=el("h3",m.date+" · historical "+(m.ready?"ready":"blocked")+" · sealed "+(m.sealed_ready?"eligible":"blocked"),detail);
     pill(m.ready?"eligible":"blocked",head);
-    el("p","scheduled releases: "+m.calendar_count+" · profile: "+(p?p.dates.length:0)+" morning(s) share this signature. H1 is unscored: neither state is a direction or a trade.",detail);
-    if(p){
-      const rows=[];
-      for(const b of p.blockers){
-        const first=el("div");
-        el("code",b.code,first);
-        el("small","failed: "+b.failed_rungs.join(", "),first);
-        const value=el("div");
-        el("code",JSON.stringify(m.values[b.input]),value);
-        el("small","identity: "+b.identity_state,value);
-        const clock=el("div");
+    const blocked=new Map(((p&&p.blockers)||[]).map(b=>[b.input,b]));
+    el("p","scheduled releases: "+m.calendar_count+" · "+(blocked.size)+" of "+c.inputs.length+" inputs blocked · profile: "+(p?p.dates.length:0)+" morning(s) share this signature. H1 is unscored: neither state is a direction or a trade.",detail);
+    const t=el("table",null,detail);
+    const thead=el("thead",null,t),hr=el("tr",null,thead);
+    for(const h of ["Input","State","Archived value","Clocks","Failed rungs","Why"])el("th",h,hr);
+    const tb=el("tbody",null,t);
+    let highlighted=0;
+    for(const input of c.inputs){
+      const b=blocked.get(input.key)||null;
+      const tr=el("tr",null,tb);
+      if(b){tr.className="blocked-row";highlighted+=1}
+      el("td",input.label,tr);
+      const state=el("td",null,tr);
+      pill(b?"blocked":"eligible",state);
+      el("small",b?b.code:"all rungs passed",state,"mono");
+      const value=el("td",null,tr);
+      el("code",JSON.stringify(m.values[input.key]),value);
+      if(b)el("small","identity: "+b.identity_state,value);
+      const clock=el("td",null,tr);
+      if(b){
         el("small","observed "+(b.clock.observed||"—")+" · published "+(b.clock.published||"—")+" · received "+(b.clock.received||"—"),clock);
         el("small",b.clock.note,clock);
-        const action=el("div");el("small",b.text,action);
-        rows.push([b.label,value,clock,first,action]);
+      }else{
+        el("small","—",clock);
       }
-      table(detail,["Input","Archived value","Clocks","First blocker","Why it fails"],rows);
-      el("p","Profile signature: "+m.signature,detail,"caption");
+      el("td",b?b.failed_rungs.join(", "):"none",tr);
+      el("td",b?b.text:"eligible on this morning: every rung passed for this input",tr);
     }
+    el("p","Highlighted rows are the blockers: "+highlighted+" of "+c.inputs.length+" inputs. The other "+(c.inputs.length-highlighted)+" are listed with their status so the whole morning is visible, not only the failures.",detail,"caption");
+    el("p","Profile signature: "+m.signature,detail,"caption");
     const trace=el("details",null,detail);
     el("summary","Rung trace for this morning",trace);
     el("pre",JSON.stringify(m.rungs,null,2),trace);
@@ -555,32 +573,44 @@ function renderNodeDetail(host,node,onSelect){
 }
 function renderInputPath(v,s){
   const p=s.input_path;
-  el("h2","Input path · what the workflow is waiting on, in plain English",v);
+  el("h2","Input path · the requested period, what is blocking, and what is still decided by the owner",v);
   if(!p){el("p","This payload carries no input-path block. Nothing is substituted for it.",v);return}
   el("p",p.purpose,v,"caption");
 
   // 1. The period, because every number below depends on which one it is measured on.
-  el("h3","1. Which period each count belongs to",v);
+  el("h3","1. The requested period, the preview, and the outcome gap",v);
   const per=p.period;
-  const resolved=el("div",null,v,"banner"+(per.resolution.stated_count_is_correct?" ok":""));
+  const req=per.requested, avail=per.available, panel=per.panel, cov=per.coverage, gap=per.outcome_gap;
+  const resolved=el("div",null,v,"banner"+(per.resolution.period_moved?" bad":" ok"));
   el("strong",per.resolution.verdict,resolved);
   const why=el("ul",null,resolved);
   for(const line of per.explanation)el("li",line,why);
-  table(v,["Figure","Denominator","Why that denominator"],per.resolution.figures.map(f=>[f.figure,String(f.denominator),f.reason]));
-  const periods=el("details",null,v);
-  el("summary","The three date ranges side by side, with their sources",periods);
-  table(periods,["Period","Start","End","Sessions","Source","What it is for"],[
-    [per.selected.label,per.selected.start,per.selected.end,String(per.selected.sessions),per.selected.source,per.selected.role],
-    [per.panel.label,per.panel.start,per.panel.end,String(per.panel.sessions),per.panel.source,per.panel.role],
-    [per.stated.label,per.stated.start,per.stated.end,String(per.stated.sessions)+" · matches the window: "+(per.stated.matches_selected_count?"yes":"no"),"stated in the handover","the dates as asked for; they differ from the committed window by "+per.stated.shift_from_selected_days+" days at the start and "+per.stated.end_shift_days+" at the end"],
-  ]);
-  el("p",per.overlap.note,periods,"caption");
+  const pgrid=el("div",null,v,"grid");
+  card(pgrid,"Requested period",req.sessions+" sessions",req.start+" → "+req.end+" · first session "+req.first_session+" · "+req.calendar_days+" calendar days · "+req.mode);
+  card(pgrid,"Measured on",cov.ready+" ready / "+cov.sessions,cov.measured_on+" · "+cov.start+" → "+cov.end+" · "+cov.artefact);
+  card(pgrid,avail.label,avail.sessions+" sessions",avail.start+" → "+avail.end+" · every date carries a committed outcome: "+(avail.all_sessions_have_an_outcome?"yes":"no"));
+  card(pgrid,"Awaiting an outcome",gap.sessions_without_outcome+" sessions",gap.first_session_without_outcome+" → "+gap.last_session_without_outcome+" · last committed outcome "+gap.last_committed_session);
+  card(pgrid,"Research panel",panel.sessions+" mornings",panel.start+" → "+panel.end+" · "+panel.role);
+  table(v,["Figure","Denominator","Period","Why that denominator"],per.resolution.figures.map(f=>[f.figure,String(f.denominator),f.period,f.reason]));
+  if(gap.task){
+    const t=el("details",null,v);
+    el("summary","The outcome gap is a collection task: "+gap.task.id,t);
+    el("p",gap.task.what,t);
+    el("p","Why the period does not move: "+gap.task.why_the_period_does_not_move,t);
+    el("p","Owner: "+gap.task.owner+" · closes with: "+gap.task.closes_with+" · counts as: "+gap.task.counts_as,t,"caption");
+  }
+  if(req.authority)el("p","Period authority: "+req.authority.assignment+" "+req.authority.version+" ("+req.authority.confirmed_at+"), recorded in this repository at "+req.authority.recorded_in_this_repository+".",v,"caption mono");
 
-  // 2. The workstream table.
-  el("h3","2. The eight workstreams",v);
+  // 2. The four completion labels, so "done" cannot mean four different things.
+  el("h3","2. What each component is, and what it is not",v);
+  el("p","Every row below carries exactly one of four completion labels. The labels are checked by the page's own self-checks, so a component cannot drift from its label without failing the build.",v);
+  table(v,["Label","What it means","What it must not be read as"],p.completion_labels.map(label=>[label.label,label.meaning,label.must_not_be_read_as]));
+
+  // 3. The workstream table, with a completion label on every row.
+  el("h3","3. The eight workstreams, and how complete each one really is",v);
   const done=p.workstreams.filter(w=>w.status==="done").length;
-  el("p",done+" of "+p.workstreams.length+" are done. Each row names its owner, the next deliverable, and the blocker if there is one. Rows are tied to the correction they answer, so the check beside each one is the check that fails if the answer is withdrawn.",v);
-  const wt=table(v,["Workstream","What it is","Owner","Status","Next deliverable","Blocker · evidence"],[]);
+  el("p",done+" of "+p.workstreams.length+" are marked done. Each row names its owner, the next deliverable, the completion label it has earned, and the blocker if there is one. Rows are tied to the correction they answer, so the check beside each one is the check that fails if the answer is withdrawn.",v);
+  const wt=table(v,["Workstream","What it is","Owner","Status","Completion","Next deliverable","Blocker · evidence"],[]);
   const wb=wt.querySelector("tbody");
   for(const w of p.workstreams){
     const tr=el("tr",null,wb);
@@ -588,6 +618,8 @@ function renderInputPath(v,s){
     const what=el("td",null,tr);el("small",w.plain,what);if(w.detail)el("small",w.detail,what,"mono");
     const owner=el("td",null,tr);el("span",w.owner,owner);el("small",w.owner_basis,owner,"mono");
     const st=el("td",null,tr);pill(w.status,st);el("small",w.status_label,st);
+    const cp=el("td",null,tr);pill(w.completion,cp);el("small",w.completion_label,cp);
+    if(w.proves){const d=el("details",null,cp);el("summary","proves / does not prove",d);el("p","Proves: "+w.proves,d,"caption");el("p","Does not prove: "+w.does_not_prove,d,"caption")}
     const next=el("td",null,tr);el("small",w.next,next);
     const blk=el("td",null,tr);
     if(w.blocker)el("small",w.blocker,blk);
@@ -595,37 +627,106 @@ function renderInputPath(v,s){
     if(!w.blocker&&!w.answered_in)el("small","—",blk);
   }
 
-  // 3. The blockers, each answering the same four questions in the same order.
-  el("h3","3. What is actually blocking, and who acts next",v);
-  el("p","Every card answers: what is missing, why it matters, who handles it, and the next action. The technical detail sits behind the last line, so it can be opened rather than decoded.",v);
+  // 4. The blockers, each answering the same four questions in the same order.
+  el("h3","4. What is actually blocking, and who acts next",v);
+  el("p","Every card answers: what is missing, why it matters, who handles it, and the next action. Where a blocker is a decision rather than a fetch, the options are printed inside the card so the choice can be made from this page.",v);
   for(const cardData of p.blockers){
     const box=el("details",null,v);
     const summary=el("summary",null,box);
     summary.append(document.createTextNode(cardData.title+" "));
     pill(cardData.severity,summary);
+    pill(cardData.status,summary);
     for(const [label,text] of [["What is missing",cardData.what_is_missing],["Why it matters",cardData.why_it_matters],["Who handles it",cardData.who],["Next action",cardData.next_action]]){
       const row=el("p",null,box);
       el("strong",label+": ",row);
       row.append(document.createTextNode(text||"—"));
     }
     if(cardData.evidence)el("p","Evidence: "+cardData.evidence,box,"caption");
+    if(cardData.technical&&cardData.technical.options&&cardData.technical.options.length){
+      el("h4","The options, with their cost and their specification impact",box);
+      table(box,["Option","What it would mean","Cost / access","Specification change","Verdict"],cardData.technical.options.map(option=>[option.id,option.what,option.cost,option.spec_change,option.verdict]));
+      if(cardData.technical.series.length)table(box,["Input","Series","Instrument"],cardData.technical.series.map(series=>[series.input,series.series,series.instrument]));
+      el("p",cardData.technical.cost_status,box,"caption");
+    }
     const tech=el("details",null,box);
     el("summary","Technical detail",tech);
-    el("p","code "+cardData.technical.code+" · source "+cardData.technical.source+(cardData.technical.series?" · series "+cardData.technical.series:""),tech,"caption mono");
+    el("p","code "+cardData.technical.code+" · source "+cardData.technical.source+(cardData.technical.series&&!Array.isArray(cardData.technical.series)?" · series "+cardData.technical.series:""),tech,"caption mono");
     if(cardData.technical.unresolved_ids)el("p","unresolved rows: "+cardData.technical.unresolved_ids.join(", "),tech,"caption mono");
+    if(cardData.technical.historical_lane)el("p","historical lane: receipt "+cardData.technical.historical_lane.receipt+" · proof "+cardData.technical.historical_lane.proof,tech,"caption");
+    if(cardData.technical.sealed_lane)el("p","sealed lane: receipt "+cardData.technical.sealed_lane.receipt+" · proof "+cardData.technical.sealed_lane.proof,tech,"caption");
+    if(cardData.technical.a_receipt_from_backfill)el("p","a receipt from backfill: "+cardData.technical.a_receipt_from_backfill,tech,"caption");
   }
 
-  // 4. Gatherer progress beside the coverage it does not buy.
-  el("h3","4. What has been collected, and what that is worth",v);
+  // 5. The three decisions, each written as a brief.
+  el("h3","5. The three decisions, written as briefs",v);
+  el("p","Each brief states the decision, the options and what each one costs, the recommended option with the research behind it, what changes in the model and in the data, and what stays untestable either way. Nothing here is treated as approved, and nothing in this section blocks the rest of the build.",v);
+  for(const brief of p.definition.decisions){
+    const box=el("div",null,v,"card");
+    const head=el("h3",brief.id+" · "+brief.question,box);
+    pill("open",head);
+    el("p",brief.decision,box);
+    const optionRows=[];
+    for(const option of brief.options){
+      const label=el("div");
+      el("strong",option.label,label);
+      if(option.recommended)pill("recommended",label);
+      optionRows.push([label,option.what,option.consequence]);
+    }
+    table(box,["Option","What it would mean","Consequence if taken"],optionRows);
+    el("h4","Recommended: "+brief.recommendation.option,box);
+    el("p",brief.recommendation.why,box);
+    const research=el("ul",null,box);
+    for(const line of brief.recommendation.research)el("li",line,research);
+    const changeGrid=el("div",null,box,"grid");
+    const modelCard=el("div",null,changeGrid,"card");
+    el("h4","What changes in the model",modelCard);
+    const modelList=el("ul",null,modelCard);for(const line of brief.changes_in_the_model)el("li",line,modelList);
+    const dataCard=el("div",null,changeGrid,"card");
+    el("h4","What changes in the data",dataCard);
+    const dataList=el("ul",null,dataCard);for(const line of brief.changes_in_the_data)el("li",line,dataList);
+    el("h4","What remains untestable",box);
+    const unknown=el("ul",null,box);for(const line of brief.remains_untestable)el("li",line,unknown);
+  }
+  const auth=p.definition.authority;
+  el("h3","5a. Where the live thresholds get their authority",v);
+  el("p","A threshold quoted without its authority becomes a rule nobody voted for. This is the trace for the one most likely to be misread.",v);
+  const aGrid=el("div",null,v,"grid");
+  card(aGrid,"Minimum usable signals",auth.six_signal_minimum.value===null?"—":String(auth.six_signal_minimum.value),auth.six_signal_minimum.declared_in);
+  card(aGrid,"Declared by",auth.six_signal_minimum.version||"—",auth.six_signal_minimum.status+" · frozen "+auth.six_signal_minimum.frozen_on);
+  card(aGrid,"Applies to",auth.six_signal_minimum.applies_to.join(", "),"applies to H1: "+(auth.six_signal_minimum.applies_to_h1?"yes":"no"));
+  card(aGrid,"Traced to",String(auth.six_signal_minimum.traced_to.length)+" files",auth.six_signal_minimum.traced_to.join(" · "));
+  el("p","Recorded wording: \""+auth.six_signal_minimum.quote+"\"",v,"caption");
+  el("p","Why it does not carry over to H1: "+auth.six_signal_minimum.why_not_h1+". "+auth.six_signal_minimum.consequence+".",v,"caption");
+  const researchFactors=p.definition.research_factors;
+  const rf=el("details",null,v);
+  el("summary","Every research row without a model field ("+researchFactors.rows.length+"), with its declared state",rf);
+  el("p",researchFactors.rule+" · governed by the decision "+researchFactors.decision+".",rf,"caption");
+  table(rf,["Row","Declared state","Role","H1 input","Series"],researchFactors.rows.map(row=>[row.id,row.state,row.role,row.h1_input||"—",(row.series||[]).join(", ")||"—"]));
+
+  // 6. Gatherer progress beside the coverage it does not buy.
+  el("h3","6. Who produced the progress on this page",v);
   const g=p.gatherer;
   const gb=el("div",null,v,"banner");
-  el("strong",g.rule,gb);
+  el("strong","Displayed progress comes from "+g.provenance.displayed_progress_comes_from+" — not from the dedicated data gatherer.",gb);
+  el("p",g.rule,gb);
   el("p",g.note,gb,"caption");
-  const gt=table(v,["Input","Fetch state","Eligible in the window","Coverage code","Verification remaining"],[]);
+  const provGrid=el("div",null,v,"grid");
+  const pd=g.provenance.displayed_progress_detail;
+  card(provGrid,"Producer of the numbers shown",pd.agent,pd.inputs_with_a_bundle+" of "+pd.inputs_expected+" inputs have a bundle in "+pd.evidence_dir+" · "+pd.sessions_in_its_evidence+" mornings in its evidence");
+  const ig=g.provenance.it_does_not_come_from;
+  card(provGrid,"Not the producer",ig.agent,ig.assignment+(ig.gate?" · gate "+ig.gate.status:"")+" · runs recorded "+ig.runs_recorded+" · session packages "+ig.sessions_with_a_package);
+  card(provGrid,"What is missing there",String(g.publication.what_is_missing||"—"),g.publication.shape||"");
+  card(provGrid,"A schedule is not required",g.publication.recurring_schedule_required?"schedule required":"a manual run is enough",g.publication.manual_run_is_enough||"");
+  el("p",pd.last_acquisition+" · "+pd.how_to_read+".",v,"caption");
+  el("h4","The two producers reconciled, identity by identity",v);
+  table(v,["Identity","Dedicated data gatherer","This page","Verdict"],g.reconciliation.map(row=>[row.identity,row.gatherer||"—",row.this_page||"—",row.verdict]));
+  el("h4","Fetch progress beside the coverage it does not buy",v);
+  const gt=table(v,["Input","Producer","Fetch state","Eligible on the requested period","Coverage code","Verification remaining"],[]);
   const gbody=gt.querySelector("tbody");
   for(const row of g.rows){
     const tr=el("tr",null,gbody);
     el("td",row.input,tr);
+    const prod=el("td",null,tr);pill(row.producer,prod);el("small",row.producer_detail,prod);
     const c=el("td",null,tr);el("span",row.collected||"not run in this build",c);el("small",row.collected_detail,c);
     el("td",row.eligible_in_window+" / "+row.sessions_in_window,tr);
     const code=el("td",null,tr);pill(row.coverage_code,code);
@@ -633,20 +734,27 @@ function renderInputPath(v,s){
   }
   if(g.headline.vix){
     const vix=g.headline.vix;
-    el("p","VIX: "+vix.collected_detail+" and eligible on "+vix.eligible_in_window+" of "+vix.sessions_in_window+" window sessions. That is a complete fetch, not a ready morning: a morning needs all nine inputs, and every one of the other eight is still short.",v);
+    el("p","VIX: "+vix.collected_detail+" and eligible on "+vix.eligible_in_window+" of "+vix.sessions_in_window+" requested sessions. That is a fetch, not a ready morning: a morning needs all nine inputs, and every one of the other eight is still short.",v);
   }
   if(g.headline.gold){
     const gold=g.headline.gold;
     const gbox=el("div",null,v,"banner bad");
-    el("strong","Gold: access refused ("+gold.verification_remaining+")",gbox);
-    el("p",gold.eligible_in_window+" of "+gold.sessions_in_window+" window sessions carry a gold value. "+gold.next_action,gbox);
+    el("strong","Gold: no H1 value on any requested session",gbox);
+    el("p",gold.eligible_in_window+" of "+gold.sessions_in_window+" requested sessions carry a gold value. "+gold.next_action,gbox);
   }
-  if(g.observed_run)el("p","Recorded gatherer run: "+g.observed_run.command+" → "+g.observed_run.observed,v,"caption mono");
+  if(g.observed_run)el("p","Recorded progress run: "+g.observed_run.command+" → "+g.observed_run.observed,v,"caption mono");
 
-  // 5. Execution, shown apart from readiness.
-  el("h3","5. Execution and readiness, kept apart",v);
+  // 7. Execution, defined for a backtest and shown apart from readiness.
+  el("h3","7. What execution means here, and what has been demonstrated",v);
   const x=p.execution;
-  el("p",x.separation,v);
+  el("p",x.definition.what,v);
+  table(v,["Field","Why a run needs it","What this run reports"],x.definition.fields.map(f=>[f.field,f.why,f.observed]));
+  const br=x.definition.broker_receipt;
+  const bb=el("div",null,v,"banner");
+  el("strong","A broker receipt is not a precondition for a historical run: it belongs to "+br.belongs_to+".",bb);
+  el("p",br.why,bb);
+  el("p","Live execution requires "+br.live_execution_requires.join(", ")+" · state: "+br.live_execution_state+". "+br.live_execution_note,bb,"caption");
+  el("p",x.separation,v,"caption");
   const rec=x.recorded;
   const rb=el("div",null,v,"card");
   el("h3","Recorded run · real · counts as evidence",rb);
@@ -677,10 +785,19 @@ function renderInputPath(v,s){
     sh.append(document.createTextNode("Synthetic fixture · "));
     pill("synthetic",sh);
     el("p",syn.sentence,sb);
-    el("p","A constant model, run to prove the plumbing. It is not a result, not a forecast, and never added to a count on this page.",sb,"caption");
+    el("p","A constant model, run to prove the plumbing. It is never added to a count on this page, and it says nothing about the intended model's historical performance.",sb,"caption");
+    table(sb,["Field","Value"],[
+      ["Run id",syn.run.run_id+" ("+syn.run.run_id_basis+")"],
+      ["Controller",syn.run.controller_version],
+      ["Model",syn.run.model.id+" · "+syn.run.model.identity+" · "+syn.run.model.version],
+      ["Dataset",syn.run.dataset.run_version+" · "+syn.run.dataset.schema_version+" · generated "+syn.run.dataset.generated_at+" · "+syn.run.dataset.sessions+" mornings"],
+      ["Validation mode",syn.run.validation_mode],
+      ["Matrix executed",(syn.run.test_configuration.market_matrix_id||"—")+" · "+(syn.run.test_configuration.market_matrix_fingerprint||"").slice(0,16)+"… · "+syn.run.test_configuration.scored_markets.join(", ")],
+      ["Controller output",syn.run.output_sha256],
+      ["Saved results",syn.run.results_sha256+" · "+syn.run.saved.decisions+" decision(s) · "+syn.run.saved.market_results+" market results · "+syn.run.saved.pooled.scored+" scored"],
+      ["Broker receipt",syn.satisfies.broker_receipt],
+    ]);
     table(sb,["Stage","What happened"],[
-      ["Model selection",syn.model.id+" · "+syn.model.label+" · "+syn.model.version],
-      ["Selected by",syn.model.selected_by],
       ["Validation",syn.validation.mode+" at "+syn.validation.cutoff_at_utc+" · accepted "+syn.validation.accepted+" · inputs "+syn.validation.inputs_present+" of "+syn.validation.inputs_declared],
       ["Decision",syn.call.status+" · "+syn.call.direction+" · conviction "+syn.call.conviction+" · raw "+syn.call.raw_score],
       ["Market results",Object.entries(syn.results||{}).map(([k,val])=>k+" "+val).join(" · ")],
@@ -689,8 +806,8 @@ function renderInputPath(v,s){
     ]);
   }
 
-  // 6. The definition, kept apart from the collection.
-  el("h3","6. The model definition, kept apart from collection",v);
+  // 8. The definition, kept apart from the collection.
+  el("h3","8. The model definition, kept apart from collection",v);
   const def=p.definition;
   const defCards=el("div",null,v,"grid");
   card(defCards,"Rulebook",def.rulebook.version,def.rulebook.rows+" rows · "+def.rulebook.rows_with_open_judgement+" carry an open judgement ("+def.rulebook.open_judgement_ids.join(", ")+")");
@@ -700,22 +817,14 @@ function renderInputPath(v,s){
   const et=table(v,["Rule that runs","Where it is enforced","Why it is executable"],[]);
   const eb=et.querySelector("tbody");
   for(const rule of def.executable){const tr=el("tr",null,eb);el("td",rule.rule,tr);el("td",rule.where,tr,"mono");el("td",rule.why_it_runs,tr)}
-  el("h3","Ready for a decision",v);
-  for(const spec of def.spec_ready){
-    const b=el("div",null,v,"card");
-    el("h3",spec.question,b);
-    el("p",spec.detail,b);
-    el("p","Owner: "+spec.owner+" · Consequence: "+spec.consequence,b,"caption");
-    el("p","Already written down at "+spec.already_published_at,b,"caption mono");
-  }
   const un=el("details",null,v);
   el("summary","The "+def.unresolved.length+" unresolved contract rows",un);
   const ut=table(un,["Id","Scope","What is undecided","Next action","Owner"],[]);
   const ub=ut.querySelector("tbody");
   for(const row of def.unresolved){const tr=el("tr",null,ub);el("td",row.id,tr);el("td",row.scope,tr);el("td",row.what,tr);el("td",row.next_action,tr);el("td",row.owner,tr)}
 
-  // 7. The vocabulary, expandable.
-  el("h3","7. The words, once",v);
+  // 9. The vocabulary, expandable.
+  el("h3","9. The words, once",v);
   el("p","Six words that were being used as if they were one. Open a row for the technical definition.",v);
   const vt=table(v,["Word","What it means","What it must not be read as"],[]);
   const vb=vt.querySelector("tbody");

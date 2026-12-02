@@ -38,23 +38,43 @@ const SCHEMA_CONTRACT = "usd-l1-input-contract-v1";
 const SCHEMA_WINDOW = "usd-l1-input-window-v1";
 
 /**
- * The two-year brief. The previous brief was three years; `input_preparation.sessionWindow` still defaults to
- * three, so the window is written out here rather than left to a default. The end is the last session with
- * committed outcomes (run-v1's last session, 2026-10-12); two calendar years back from it is 2024-10-12, a
- * Saturday, so the first eligible session is Monday 2024-10-14.
+ * The requested period: 1 December 2024 to 30 November 2026.
+ *
+ * These are the owner's dates, recorded in the data gatherer's confirmed specification
+ * (`usd-l1-london-pit-conditional` v0.1.2, 2026-12-01, `period.mode = FIXED_RANGE`). The period does not move
+ * because the outcomes stop earlier, and it does not move because a source is missing: the requested bounds are
+ * one fact and the achieved coverage is another. 1 December 2024 is a Sunday, so the first eligible session is
+ * Monday 2 December 2024; 30 November 2026 is itself a session. The 521 weekday session starts reproduce the
+ * confirmed specification's own count.
  */
 const WINDOW = Object.freeze({
-  end: "2026-10-12",
+  start: "2024-12-01",
+  end: "2026-11-30",
   years: 2,
-  requested_start: "2024-10-12",
   lead_days: 30,
   basis:
-    "two calendar years ending on the last session with committed outcomes (2026-10-12); the requested start " +
-    "2024-10-12 is a Saturday, so the window opens on the first eligible weekday, 2024-10-14",
+    "the owner's requested period, 1 December 2024 to 30 November 2026 (data gatherer confirmed specification " +
+    "v0.1.2, period.mode FIXED_RANGE); the requested start is a Sunday, so the first eligible session is Monday " +
+    "2024-12-02, and the period ends on the session of 2026-11-30",
   eligibility:
     "Monday to Friday, the rule in docs/research/usd-session/v1/session_contract_v1.json and in run-v1's " +
     "session_contract (start_weekdays [1,2,3,4,5]); no holiday exclusion is applied because the declared " +
     "contract applies none, and adding one would move the denominator",
+});
+
+/**
+ * The dates whose outcomes are already committed, published as a preview and never as the period.
+ *
+ * run-v1's last session is 2026-10-12, so 35 of the requested session starts have no committed outcome yet. Those
+ * dates stay in the requested period; the preview exists so a reader can see what coverage looks like on the dates
+ * where scoring is possible today.
+ */
+const AVAILABLE_PREVIEW = Object.freeze({
+  start: "2024-10-14",
+  end: "2026-10-12",
+  basis:
+    "the 521 session starts whose outcomes are committed in run-v1, ending at its last session 2026-10-12; " +
+    "published as an available-data preview with its own label and never used as the reporting period",
 });
 
 function readJson(relative) {
@@ -961,9 +981,9 @@ function buildContract() {
 }
 
 function buildWindow() {
-  const start = weekdayOnOrAfter(WINDOW.requested_start);
-  if (start > WINDOW.end) throw new Error(`input window: start ${start} is after end ${WINDOW.end}`);
-  const dates = eligibleSessions(start, WINDOW.end);
+  const firstSession = weekdayOnOrAfter(WINDOW.start);
+  if (firstSession > WINDOW.end) throw new Error(`input window: start ${firstSession} is after end ${WINDOW.end}`);
+  const dates = eligibleSessions(firstSession, WINDOW.end);
   if (!dates.length) throw new Error("input window: no eligible session in the window");
 
   const sessions = dates.map((date) => {
@@ -977,11 +997,15 @@ function buildWindow() {
     };
   });
 
-  const collectionStart = weekdayOnOrAfter(shiftDays(start, -WINDOW.lead_days));
+  const collectionStart = weekdayOnOrAfter(shiftDays(firstSession, -WINDOW.lead_days));
   const panel = readJson(PANEL_FILE);
   const panelDates = new Set((panel.sessions || []).map((session) => session.date));
   const shared = dates.filter((date) => panelDates.has(date));
+  const withoutOutcome = dates.filter((date) => !panelDates.has(date));
   const outside = (panel.sessions || []).filter((session) => !dates.includes(session.date));
+  const previewDates = eligibleSessions(AVAILABLE_PREVIEW.start, AVAILABLE_PREVIEW.end);
+  const calendarDays =
+    Math.round((Date.parse(`${WINDOW.end}T00:00:00.000Z`) - Date.parse(`${WINDOW.start}T00:00:00.000Z`)) / 86400000) + 1;
 
   const offsets = {};
   for (const session of sessions) {
@@ -990,22 +1014,27 @@ function buildWindow() {
 
   const checks = [
     check(
-      "window_is_two_years",
-      WINDOW.years === 2 && WINDOW.requested_start === "2024-10-12",
-      `two calendar years back from ${WINDOW.end} is ${WINDOW.requested_start}`
+      "requested_bounds_are_the_owners",
+      WINDOW.start === "2024-12-01" && WINDOW.end === "2026-11-30",
+      `${WINDOW.start} to ${WINDOW.end}, the period confirmed in the gatherer specification v0.1.2`
     ),
     check(
-      "start_is_first_eligible_session",
-      start === "2024-10-14" && sessions[0].date === start,
-      `${WINDOW.requested_start} is a Saturday; the window opens on ${start}`
+      "start_is_the_first_eligible_session",
+      firstSession === "2024-12-02" && sessions[0].date === firstSession,
+      `${WINDOW.start} is a Sunday; the first eligible session is ${firstSession}`
     ),
-    check("end_matches_last_session", sessions[sessions.length - 1].date === WINDOW.end, `last session ${WINDOW.end}`),
+    check("end_is_a_session", sessions[sessions.length - 1].date === WINDOW.end, `last session ${WINDOW.end}`),
+    check("session_count_521", sessions.length === 521, `${sessions.length} eligible sessions`),
+    check(
+      "calendar_days_730",
+      calendarDays === 730,
+      `${calendarDays} calendar days, matching the confirmed specification's 730`
+    ),
     check(
       "sessions_all_weekdays",
       sessions.every((session) => [1, 2, 3, 4, 5].includes(weekday(session.date))),
       "no weekend date is eligible"
     ),
-    check("session_count_521", sessions.length === 521, `${sessions.length} eligible sessions`),
     check(
       "every_session_is_24_hours",
       sessions.every((session) => session.window_hours === 24),
@@ -1021,29 +1050,50 @@ function buildWindow() {
     ),
     check(
       "collection_leads_the_window",
-      Date.parse(collectionStart) <= Date.parse(start) - 28 * 86400000,
-      `collection starts ${collectionStart}, at least 28 days before ${start}`
+      Date.parse(collectionStart) <= Date.parse(firstSession) - 28 * 86400000,
+      `collection starts ${collectionStart}, at least 28 days before ${firstSession}`
+    ),
+    check(
+      "no_session_is_dropped_for_a_missing_outcome",
+      withoutOutcome.length > 0 &&
+        sessions.length === 521 &&
+        withoutOutcome.every((date) => date >= firstSession && date <= WINDOW.end) &&
+        dates.includes(WINDOW.end),
+      `${withoutOutcome.length} session starts have no committed outcome and stay in the period; the last requested session ${WINDOW.end} is present`
+    ),
+    check(
+      "the_preview_keeps_its_own_label",
+      previewDates.length === 521 && AVAILABLE_PREVIEW.end === "2026-10-12" && AVAILABLE_PREVIEW.start !== WINDOW.start,
+      `the preview is ${AVAILABLE_PREVIEW.start}..${AVAILABLE_PREVIEW.end} (${previewDates.length} sessions), a different window from the period`
     ),
     check(
       "window_is_not_the_panel",
-      (panel.sessions || []).length !== sessions.length && shared.length === sessions.length && outside.length > 0,
-      `the panel has ${(panel.sessions || []).length} mornings and the window ${sessions.length}; ` +
-        `${shared.length} window dates are in the panel, ${outside.length} panel dates are outside the window`
+      (panel.sessions || []).length !== sessions.length && shared.length < sessions.length && outside.length > 0,
+      `the panel has ${(panel.sessions || []).length} mornings and the period ${sessions.length}; ` +
+        `${shared.length} period dates are in the panel, ${withoutOutcome.length} are not, ${outside.length} panel dates are outside the period`
     ),
   ];
 
+  const lastPanelSession = ((panel.sessions || []).slice(-1)[0] || {}).date || null;
   const payload = {
     schema_version: SCHEMA_WINDOW,
     label:
-      "The two-year USD Layer 1 backtest window: explicit dates, every eligible session with its 05:00 London cutoff " +
-      "and 24-hour endpoint, and the pre-window collection lead the lookbacks need. Research only.",
+      "The requested USD Layer 1 backtest period, 1 December 2024 to 30 November 2026: explicit bounds, every " +
+      "eligible session with its 05:00 London cutoff and 24-hour endpoint, the pre-period collection lead the " +
+      "lookbacks need, and the outcome gap named as a collection task. Research only.",
     research_only: true,
-    as_of: "2026-11-24",
+    as_of: "2026-12-02",
+    evidence_as_of: "2026-11-24",
     window: {
-      start,
+      start: WINDOW.start,
       end: WINDOW.end,
-      requested_start: WINDOW.requested_start,
+      requested_start: WINDOW.start,
+      requested_end: WINDOW.end,
       requested_years: WINDOW.years,
+      period_mode: "FIXED_RANGE",
+      first_session: firstSession,
+      last_session: sessions[sessions.length - 1].date,
+      calendar_days: calendarDays,
       basis: WINDOW.basis,
       eligibility_rule: WINDOW.eligibility,
       holiday_exclusions: 0,
@@ -1053,6 +1103,48 @@ function buildWindow() {
       session_count: sessions.length,
       cutoff_offsets: offsets,
       source: SESSION_CONTRACT_FILE,
+      period_authority: {
+        assignment: "usd-l1-london-pit-conditional",
+        version: "v0.1.2",
+        confirmed_at: "2026-12-01",
+        artefact: "data-gatherer docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/confirmed.spec.json",
+        recorded_in_this_repository: "data/usd-layer1-inputs/gatherer-assignment-v1.json",
+      },
+      role: "the reporting period every readiness figure on the page is measured on",
+    },
+    outcome_coverage: {
+      basis:
+        "run-v1's committed outcomes end at its last session; a requested session after that date keeps its " +
+        "place in the period and is recorded as awaiting an outcome, never removed",
+      last_committed_session: lastPanelSession,
+      sessions_with_outcome: shared.length,
+      sessions_without_outcome: withoutOutcome.length,
+      first_session_without_outcome: withoutOutcome[0] || null,
+      last_session_without_outcome: withoutOutcome.length ? withoutOutcome[withoutOutcome.length - 1] : null,
+      task: {
+        id: `collect-outcomes-${withoutOutcome[0] || "none"}-to-${withoutOutcome.length ? withoutOutcome[withoutOutcome.length - 1] : "none"}`,
+        what: `${withoutOutcome.length} session starts of the requested period have no committed outcome because run-v1 stops at ${lastPanelSession}`,
+        why_the_period_does_not_move:
+          "the requested bounds are recorded independently of achieved coverage (data gatherer rule: " +
+          "requested period and achieved coverage are separate fields), so a missing outcome is work to do and not a reason to shorten the period",
+        owner: "Backtest controller, for the outcome scoring; data collection, for the tapes it needs",
+        closes_with:
+          "an outcome artefact covering those sessions on the same 05:00-to-05:00 session and the same flat bands",
+        counts_as: "a collection task. It is not a coverage figure and it does not move a requested date.",
+      },
+    },
+    available_data_preview: {
+      label: "Available-data preview",
+      start: AVAILABLE_PREVIEW.start,
+      end: AVAILABLE_PREVIEW.end,
+      first_session: previewDates[0] || null,
+      last_session: previewDates.length ? previewDates[previewDates.length - 1] : null,
+      session_count: previewDates.length,
+      basis: AVAILABLE_PREVIEW.basis,
+      all_sessions_have_an_outcome: previewDates.every((date) => panelDates.has(date)),
+      role:
+        "a preview on the dates whose outcomes are committed; it is not the reporting period and every coverage " +
+        "figure on the page stays measured on the requested period",
     },
     collection: {
       start: collectionStart,
@@ -1068,13 +1160,14 @@ function buildWindow() {
       panel_file: PANEL_FILE,
       panel_sessions: (panel.sessions || []).length,
       panel_start: ((panel.sessions || [])[0] || {}).date || null,
-      panel_end: ((panel.sessions || []).slice(-1)[0] || {}).date || null,
+      panel_end: lastPanelSession,
       shared_dates: shared.length,
+      requested_dates_outside_panel: withoutOutcome.length,
       panel_dates_outside_window: outside.length,
       note:
-        "The window is not the panel. The panel is a 725-morning replay record built from derived fields; the " +
-        "window's packages are assembled from stored observations and only the dates are shared. No panel value is " +
-        "reused as an input.",
+        "The period is not the panel. The panel is a 725-morning replay record built from derived fields; the " +
+        "period's packages are assembled from stored observations and only the dates are shared. No panel value is " +
+        "reused as an input, and the 35 period sessions the panel does not reach are an outcome collection task.",
       source_role: "cross-check only",
     },
     checks: {
@@ -1175,6 +1268,7 @@ if (require.main === module) {
 
 module.exports = {
   WINDOW,
+  AVAILABLE_PREVIEW,
   SERIES,
   UNRESOLVED,
   FIELD_SERIES,

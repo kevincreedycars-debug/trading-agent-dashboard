@@ -1,14 +1,20 @@
 {
   "schema_version": "usd-l1-input-window-v1",
-  "label": "The two-year USD Layer 1 backtest window: explicit dates, every eligible session with its 05:00 London cutoff and 24-hour endpoint, and the pre-window collection lead the lookbacks need. Research only.",
+  "label": "The requested USD Layer 1 backtest period, 1 December 2024 to 30 November 2026: explicit bounds, every eligible session with its 05:00 London cutoff and 24-hour endpoint, the pre-period collection lead the lookbacks need, and the outcome gap named as a collection task. Research only.",
   "research_only": true,
-  "as_of": "2026-11-24",
+  "as_of": "2026-12-02",
+  "evidence_as_of": "2026-11-24",
   "window": {
-    "start": "2024-10-14",
-    "end": "2026-10-12",
-    "requested_start": "2024-10-12",
+    "start": "2024-12-01",
+    "end": "2026-11-30",
+    "requested_start": "2024-12-01",
+    "requested_end": "2026-11-30",
     "requested_years": 2,
-    "basis": "two calendar years ending on the last session with committed outcomes (2026-10-12); the requested start 2024-10-12 is a Saturday, so the window opens on the first eligible weekday, 2024-10-14",
+    "period_mode": "FIXED_RANGE",
+    "first_session": "2024-12-02",
+    "last_session": "2026-11-30",
+    "calendar_days": 730,
+    "basis": "the owner's requested period, 1 December 2024 to 30 November 2026 (data gatherer confirmed specification v0.1.2, period.mode FIXED_RANGE); the requested start is a Sunday, so the first eligible session is Monday 2024-12-02, and the period ends on the session of 2026-11-30",
     "eligibility_rule": "Monday to Friday, the rule in docs/research/usd-session/v1/session_contract_v1.json and in run-v1's session_contract (start_weekdays [1,2,3,4,5]); no holiday exclusion is applied because the declared contract applies none, and adding one would move the denominator",
     "holiday_exclusions": 0,
     "cutoff_local": "05:00",
@@ -16,13 +22,48 @@
     "endpoint_rule": "05:00 Europe/London on the next local calendar date",
     "session_count": 521,
     "cutoff_offsets": {
-      "BST": 301,
-      "GMT": 220
+      "GMT": 221,
+      "BST": 300
     },
-    "source": "docs/research/usd-session/v1/session_contract_v1.json"
+    "source": "docs/research/usd-session/v1/session_contract_v1.json",
+    "period_authority": {
+      "assignment": "usd-l1-london-pit-conditional",
+      "version": "v0.1.2",
+      "confirmed_at": "2026-12-01",
+      "artefact": "data-gatherer docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/confirmed.spec.json",
+      "recorded_in_this_repository": "data/usd-layer1-inputs/gatherer-assignment-v1.json"
+    },
+    "role": "the reporting period every readiness figure on the page is measured on"
+  },
+  "outcome_coverage": {
+    "basis": "run-v1's committed outcomes end at its last session; a requested session after that date keeps its place in the period and is recorded as awaiting an outcome, never removed",
+    "last_committed_session": "2026-10-12",
+    "sessions_with_outcome": 486,
+    "sessions_without_outcome": 35,
+    "first_session_without_outcome": "2026-10-13",
+    "last_session_without_outcome": "2026-11-30",
+    "task": {
+      "id": "collect-outcomes-2026-10-13-to-2026-11-30",
+      "what": "35 session starts of the requested period have no committed outcome because run-v1 stops at 2026-10-12",
+      "why_the_period_does_not_move": "the requested bounds are recorded independently of achieved coverage (data gatherer rule: requested period and achieved coverage are separate fields), so a missing outcome is work to do and not a reason to shorten the period",
+      "owner": "Backtest controller, for the outcome scoring; data collection, for the tapes it needs",
+      "closes_with": "an outcome artefact covering those sessions on the same 05:00-to-05:00 session and the same flat bands",
+      "counts_as": "a collection task. It is not a coverage figure and it does not move a requested date."
+    }
+  },
+  "available_data_preview": {
+    "label": "Available-data preview",
+    "start": "2024-10-14",
+    "end": "2026-10-12",
+    "first_session": "2024-10-14",
+    "last_session": "2026-10-12",
+    "session_count": 521,
+    "basis": "the 521 session starts whose outcomes are committed in run-v1, ending at its last session 2026-10-12; published as an available-data preview with its own label and never used as the reporting period",
+    "all_sessions_have_an_outcome": true,
+    "role": "a preview on the dates whose outcomes are committed; it is not the reporting period and every coverage figure on the page stays measured on the requested period"
   },
   "collection": {
-    "start": "2024-09-16",
+    "start": "2024-11-04",
     "lead_days": 30,
     "basis": "30 calendar days before the first session. That covers six daily observations for every five-interval transform, 120 hourly bars for the EURUSD volatility feature, two Monday H.10 releases (each carrying five daily values) and the Bundesbank T+1 publication bound, with slack for a long weekend.",
     "unresolved": [
@@ -30,251 +71,6 @@
     ]
   },
   "sessions": [
-    {
-      "date": "2024-10-14",
-      "cutoff_at_utc": "2024-10-14T04:00:00.000Z",
-      "endpoint_at_utc": "2024-10-15T04:00:00.000Z",
-      "cutoff_offset_abbrev": "BST",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-10-15",
-      "cutoff_at_utc": "2024-10-15T04:00:00.000Z",
-      "endpoint_at_utc": "2024-10-16T04:00:00.000Z",
-      "cutoff_offset_abbrev": "BST",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-10-16",
-      "cutoff_at_utc": "2024-10-16T04:00:00.000Z",
-      "endpoint_at_utc": "2024-10-17T04:00:00.000Z",
-      "cutoff_offset_abbrev": "BST",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-10-17",
-      "cutoff_at_utc": "2024-10-17T04:00:00.000Z",
-      "endpoint_at_utc": "2024-10-18T04:00:00.000Z",
-      "cutoff_offset_abbrev": "BST",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-10-18",
-      "cutoff_at_utc": "2024-10-18T04:00:00.000Z",
-      "endpoint_at_utc": "2024-10-19T04:00:00.000Z",
-      "cutoff_offset_abbrev": "BST",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-10-21",
-      "cutoff_at_utc": "2024-10-21T04:00:00.000Z",
-      "endpoint_at_utc": "2024-10-22T04:00:00.000Z",
-      "cutoff_offset_abbrev": "BST",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-10-22",
-      "cutoff_at_utc": "2024-10-22T04:00:00.000Z",
-      "endpoint_at_utc": "2024-10-23T04:00:00.000Z",
-      "cutoff_offset_abbrev": "BST",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-10-23",
-      "cutoff_at_utc": "2024-10-23T04:00:00.000Z",
-      "endpoint_at_utc": "2024-10-24T04:00:00.000Z",
-      "cutoff_offset_abbrev": "BST",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-10-24",
-      "cutoff_at_utc": "2024-10-24T04:00:00.000Z",
-      "endpoint_at_utc": "2024-10-25T04:00:00.000Z",
-      "cutoff_offset_abbrev": "BST",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-10-25",
-      "cutoff_at_utc": "2024-10-25T04:00:00.000Z",
-      "endpoint_at_utc": "2024-10-26T04:00:00.000Z",
-      "cutoff_offset_abbrev": "BST",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-10-28",
-      "cutoff_at_utc": "2024-10-28T05:00:00.000Z",
-      "endpoint_at_utc": "2024-10-29T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-10-29",
-      "cutoff_at_utc": "2024-10-29T05:00:00.000Z",
-      "endpoint_at_utc": "2024-10-30T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-10-30",
-      "cutoff_at_utc": "2024-10-30T05:00:00.000Z",
-      "endpoint_at_utc": "2024-10-31T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-10-31",
-      "cutoff_at_utc": "2024-10-31T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-01T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-11-01",
-      "cutoff_at_utc": "2024-11-01T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-02T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-11-04",
-      "cutoff_at_utc": "2024-11-04T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-05T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-11-05",
-      "cutoff_at_utc": "2024-11-05T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-06T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-11-06",
-      "cutoff_at_utc": "2024-11-06T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-07T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-11-07",
-      "cutoff_at_utc": "2024-11-07T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-08T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-11-08",
-      "cutoff_at_utc": "2024-11-08T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-09T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-11-11",
-      "cutoff_at_utc": "2024-11-11T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-12T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-11-12",
-      "cutoff_at_utc": "2024-11-12T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-13T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-11-13",
-      "cutoff_at_utc": "2024-11-13T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-14T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-11-14",
-      "cutoff_at_utc": "2024-11-14T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-15T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-11-15",
-      "cutoff_at_utc": "2024-11-15T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-16T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-11-18",
-      "cutoff_at_utc": "2024-11-18T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-19T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-11-19",
-      "cutoff_at_utc": "2024-11-19T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-20T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-11-20",
-      "cutoff_at_utc": "2024-11-20T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-21T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-11-21",
-      "cutoff_at_utc": "2024-11-21T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-22T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-11-22",
-      "cutoff_at_utc": "2024-11-22T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-23T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-11-25",
-      "cutoff_at_utc": "2024-11-25T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-26T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-11-26",
-      "cutoff_at_utc": "2024-11-26T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-27T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-11-27",
-      "cutoff_at_utc": "2024-11-27T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-28T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-11-28",
-      "cutoff_at_utc": "2024-11-28T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-29T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
-    {
-      "date": "2024-11-29",
-      "cutoff_at_utc": "2024-11-29T05:00:00.000Z",
-      "endpoint_at_utc": "2024-11-30T05:00:00.000Z",
-      "cutoff_offset_abbrev": "GMT",
-      "window_hours": 24
-    },
     {
       "date": "2024-12-02",
       "cutoff_at_utc": "2024-12-02T05:00:00.000Z",
@@ -3676,6 +3472,251 @@
       "endpoint_at_utc": "2026-10-13T04:00:00.000Z",
       "cutoff_offset_abbrev": "BST",
       "window_hours": 24
+    },
+    {
+      "date": "2026-10-13",
+      "cutoff_at_utc": "2026-10-13T04:00:00.000Z",
+      "endpoint_at_utc": "2026-10-14T04:00:00.000Z",
+      "cutoff_offset_abbrev": "BST",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-10-14",
+      "cutoff_at_utc": "2026-10-14T04:00:00.000Z",
+      "endpoint_at_utc": "2026-10-15T04:00:00.000Z",
+      "cutoff_offset_abbrev": "BST",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-10-15",
+      "cutoff_at_utc": "2026-10-15T04:00:00.000Z",
+      "endpoint_at_utc": "2026-10-16T04:00:00.000Z",
+      "cutoff_offset_abbrev": "BST",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-10-16",
+      "cutoff_at_utc": "2026-10-16T04:00:00.000Z",
+      "endpoint_at_utc": "2026-10-17T04:00:00.000Z",
+      "cutoff_offset_abbrev": "BST",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-10-19",
+      "cutoff_at_utc": "2026-10-19T04:00:00.000Z",
+      "endpoint_at_utc": "2026-10-20T04:00:00.000Z",
+      "cutoff_offset_abbrev": "BST",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-10-20",
+      "cutoff_at_utc": "2026-10-20T04:00:00.000Z",
+      "endpoint_at_utc": "2026-10-21T04:00:00.000Z",
+      "cutoff_offset_abbrev": "BST",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-10-21",
+      "cutoff_at_utc": "2026-10-21T04:00:00.000Z",
+      "endpoint_at_utc": "2026-10-22T04:00:00.000Z",
+      "cutoff_offset_abbrev": "BST",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-10-22",
+      "cutoff_at_utc": "2026-10-22T04:00:00.000Z",
+      "endpoint_at_utc": "2026-10-23T04:00:00.000Z",
+      "cutoff_offset_abbrev": "BST",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-10-23",
+      "cutoff_at_utc": "2026-10-23T04:00:00.000Z",
+      "endpoint_at_utc": "2026-10-24T04:00:00.000Z",
+      "cutoff_offset_abbrev": "BST",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-10-26",
+      "cutoff_at_utc": "2026-10-26T05:00:00.000Z",
+      "endpoint_at_utc": "2026-10-27T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-10-27",
+      "cutoff_at_utc": "2026-10-27T05:00:00.000Z",
+      "endpoint_at_utc": "2026-10-28T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-10-28",
+      "cutoff_at_utc": "2026-10-28T05:00:00.000Z",
+      "endpoint_at_utc": "2026-10-29T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-10-29",
+      "cutoff_at_utc": "2026-10-29T05:00:00.000Z",
+      "endpoint_at_utc": "2026-10-30T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-10-30",
+      "cutoff_at_utc": "2026-10-30T05:00:00.000Z",
+      "endpoint_at_utc": "2026-10-31T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-11-02",
+      "cutoff_at_utc": "2026-11-02T05:00:00.000Z",
+      "endpoint_at_utc": "2026-11-03T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-11-03",
+      "cutoff_at_utc": "2026-11-03T05:00:00.000Z",
+      "endpoint_at_utc": "2026-11-04T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-11-04",
+      "cutoff_at_utc": "2026-11-04T05:00:00.000Z",
+      "endpoint_at_utc": "2026-11-05T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-11-05",
+      "cutoff_at_utc": "2026-11-05T05:00:00.000Z",
+      "endpoint_at_utc": "2026-11-06T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-11-06",
+      "cutoff_at_utc": "2026-11-06T05:00:00.000Z",
+      "endpoint_at_utc": "2026-11-07T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-11-09",
+      "cutoff_at_utc": "2026-11-09T05:00:00.000Z",
+      "endpoint_at_utc": "2026-11-10T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-11-10",
+      "cutoff_at_utc": "2026-11-10T05:00:00.000Z",
+      "endpoint_at_utc": "2026-11-11T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-11-11",
+      "cutoff_at_utc": "2026-11-11T05:00:00.000Z",
+      "endpoint_at_utc": "2026-11-12T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-11-12",
+      "cutoff_at_utc": "2026-11-12T05:00:00.000Z",
+      "endpoint_at_utc": "2026-11-13T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-11-13",
+      "cutoff_at_utc": "2026-11-13T05:00:00.000Z",
+      "endpoint_at_utc": "2026-11-14T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-11-16",
+      "cutoff_at_utc": "2026-11-16T05:00:00.000Z",
+      "endpoint_at_utc": "2026-11-17T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-11-17",
+      "cutoff_at_utc": "2026-11-17T05:00:00.000Z",
+      "endpoint_at_utc": "2026-11-18T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-11-18",
+      "cutoff_at_utc": "2026-11-18T05:00:00.000Z",
+      "endpoint_at_utc": "2026-11-19T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-11-19",
+      "cutoff_at_utc": "2026-11-19T05:00:00.000Z",
+      "endpoint_at_utc": "2026-11-20T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-11-20",
+      "cutoff_at_utc": "2026-11-20T05:00:00.000Z",
+      "endpoint_at_utc": "2026-11-21T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-11-23",
+      "cutoff_at_utc": "2026-11-23T05:00:00.000Z",
+      "endpoint_at_utc": "2026-11-24T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-11-24",
+      "cutoff_at_utc": "2026-11-24T05:00:00.000Z",
+      "endpoint_at_utc": "2026-11-25T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-11-25",
+      "cutoff_at_utc": "2026-11-25T05:00:00.000Z",
+      "endpoint_at_utc": "2026-11-26T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-11-26",
+      "cutoff_at_utc": "2026-11-26T05:00:00.000Z",
+      "endpoint_at_utc": "2026-11-27T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-11-27",
+      "cutoff_at_utc": "2026-11-27T05:00:00.000Z",
+      "endpoint_at_utc": "2026-11-28T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
+    },
+    {
+      "date": "2026-11-30",
+      "cutoff_at_utc": "2026-11-30T05:00:00.000Z",
+      "endpoint_at_utc": "2026-12-01T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "window_hours": 24
     }
   ],
   "overlap": {
@@ -3683,9 +3724,10 @@
     "panel_sessions": 725,
     "panel_start": "2024-01-02",
     "panel_end": "2026-10-12",
-    "shared_dates": 521,
-    "panel_dates_outside_window": 204,
-    "note": "The window is not the panel. The panel is a 725-morning replay record built from derived fields; the window's packages are assembled from stored observations and only the dates are shared. No panel value is reused as an input.",
+    "shared_dates": 486,
+    "requested_dates_outside_panel": 35,
+    "panel_dates_outside_window": 239,
+    "note": "The period is not the panel. The panel is a 725-morning replay record built from derived fields; the period's packages are assembled from stored observations and only the dates are shared. No panel value is reused as an input, and the 35 period sessions the panel does not reach are an outcome collection task.",
     "source_role": "cross-check only"
   },
   "checks": {
@@ -3693,29 +3735,34 @@
     "failed": 0,
     "results": [
       {
-        "check": "window_is_two_years",
+        "check": "requested_bounds_are_the_owners",
         "status": "passed",
-        "detail": "two calendar years back from 2026-10-12 is 2024-10-12"
+        "detail": "2024-12-01 to 2026-11-30, the period confirmed in the gatherer specification v0.1.2"
       },
       {
-        "check": "start_is_first_eligible_session",
+        "check": "start_is_the_first_eligible_session",
         "status": "passed",
-        "detail": "2024-10-12 is a Saturday; the window opens on 2024-10-14"
+        "detail": "2024-12-01 is a Sunday; the first eligible session is 2024-12-02"
       },
       {
-        "check": "end_matches_last_session",
+        "check": "end_is_a_session",
         "status": "passed",
-        "detail": "last session 2026-10-12"
-      },
-      {
-        "check": "sessions_all_weekdays",
-        "status": "passed",
-        "detail": "no weekend date is eligible"
+        "detail": "last session 2026-11-30"
       },
       {
         "check": "session_count_521",
         "status": "passed",
         "detail": "521 eligible sessions"
+      },
+      {
+        "check": "calendar_days_730",
+        "status": "passed",
+        "detail": "730 calendar days, matching the confirmed specification's 730"
+      },
+      {
+        "check": "sessions_all_weekdays",
+        "status": "passed",
+        "detail": "no weekend date is eligible"
       },
       {
         "check": "every_session_is_24_hours",
@@ -3725,17 +3772,27 @@
       {
         "check": "cutoff_is_0500_london",
         "status": "passed",
-        "detail": "offsets {\"BST\":301,\"GMT\":220} follow the Europe/London clock, not a fixed offset"
+        "detail": "offsets {\"GMT\":221,\"BST\":300} follow the Europe/London clock, not a fixed offset"
       },
       {
         "check": "collection_leads_the_window",
         "status": "passed",
-        "detail": "collection starts 2024-09-16, at least 28 days before 2024-10-14"
+        "detail": "collection starts 2024-11-04, at least 28 days before 2024-12-02"
+      },
+      {
+        "check": "no_session_is_dropped_for_a_missing_outcome",
+        "status": "passed",
+        "detail": "35 session starts have no committed outcome and stay in the period; the last requested session 2026-11-30 is present"
+      },
+      {
+        "check": "the_preview_keeps_its_own_label",
+        "status": "passed",
+        "detail": "the preview is 2024-10-14..2026-10-12 (521 sessions), a different window from the period"
       },
       {
         "check": "window_is_not_the_panel",
         "status": "passed",
-        "detail": "the panel has 725 mornings and the window 521; 521 window dates are in the panel, 204 panel dates are outside the window"
+        "detail": "the panel has 725 mornings and the period 521; 486 period dates are in the panel, 35 are not, 239 panel dates are outside the period"
       }
     ]
   }

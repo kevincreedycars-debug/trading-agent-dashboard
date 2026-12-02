@@ -64,37 +64,74 @@ test("the Input path tab renders the period, the workstreams, the blockers and b
 
   try {
     await page.goto(`${base}/backtesting.html#inputpath`, { waitUntil: "networkidle", timeout: 60000 });
-    await page.waitForSelector("text=Input path · what the workflow is waiting on", { timeout: 30000 });
+    await page.waitForSelector("text=Input path · the requested period", { timeout: 30000 });
 
     // The tab is reachable from the navigation, not only by hash.
     assert.equal(await page.locator('#tabs a[href="#inputpath"]').count(), 1);
 
-    // The period reconciliation leads, because every count below depends on it.
-    assert.match(await page.locator("#view .banner strong").first().textContent(), /Both counts are right\. 521 is the selected reporting window; 725 is the research panel/);
-    assert.match(await page.locator("#view").textContent(), /1 December 2024|2024-12-01/);
+    // The requested period leads, because every count below depends on it.
+    assert.match(
+      await page.locator("#view .banner strong").first().textContent(),
+      /One requested period, one readiness denominator, one preview with its own label/
+    );
+    const text = () => page.locator("#view").textContent();
+    assert.match(await text(), /2024-12-01 → 2026-11-30/);
+    assert.match(await text(), /Available-data preview/);
+    assert.match(await text(), /2026-10-13 → 2026-11-30/);
+    assert.match(await text(), /collection task/);
 
-    // The eight workstreams, with the one open row and its reason.
+    // The eight workstreams, with their completion labels and the two open rows.
     const workstreams = payload.input_path.workstreams;
     for (const row of workstreams) {
-      assert.ok(await page.locator(`text=${row.id} `).count() > 0, `${row.id} is on the page`);
+      assert.ok((await page.locator(`text=${row.id} `).count()) > 0, `${row.id} is on the page`);
     }
-    assert.match(await page.locator("#view").textContent(), /7 of 8 are done/);
+    assert.match(await text(), /6 of 8 are marked done/);
+    assert.ok((await page.locator("#view .pill.implemented").count()) >= 1, "the implemented label is shown");
+    assert.ok(
+      (await page.locator("#view .pill.demonstrated_with_synthetic_data").count()) >= 2,
+      "WS6 and WS8 are labelled as synthetic demonstrations"
+    );
 
-    // The blockers, in plain English, with gold's refusal and the calendar rule defect.
-    assert.match(await page.locator("#view").textContent(), /Gold: access refused \(http_403\)/);
-    assert.match(await page.locator("#view").textContent(), /The economic calendar cannot pass its own freshness rule/);
+    // The blockers: gold is two instruments, the calendar is on the wrong clock, the lanes are separate.
+    assert.match(await text(), /Gold is two instruments, and only one of them needs a licence/);
+    assert.match(await text(), /ACCESS\/COST UNCONFIRMED/);
+    assert.match(await text(), /The calendar is judged on the wrong clock/);
+    assert.match(await text(), /A receipt collected today cannot prove a historical morning/);
+    // The gold options are printed, not summarised away.
+    assert.match(await text(), /oanda_tape_for_the_book/);
+    assert.match(await text(), /cme_futures/);
+
+    // The three decision briefs, each with its recommendation.
+    assert.match(await text(), /U1-headline-contract/);
+    assert.match(await text(), /U6-calendar-vintage/);
+    assert.match(await text(), /input-less-rows/);
+    assert.match(await text(), /Recommended: h1_headline/);
+    assert.match(await text(), /Recommended: vintage/);
+    assert.match(await text(), /Recommended: declare_unmeasurable/);
+    assert.match(await text(), /RG-8's frozen minimum/);
+
+    // Progress names its producer, and the two agents are reconciled.
+    assert.match(await text(), /Displayed progress comes from the older H1 acquisition pipeline/);
+    assert.match(await text(), /trading-agent-data-gatherer/);
+    assert.match(await text(), /agrees: the same 521 session starts/);
 
     // Collected is not covered.
-    assert.match(await page.locator("#view").textContent(), /That is a complete fetch, not a ready morning/);
+    assert.match(await text(), /That is a fetch, not a ready morning/);
 
-    // The synthetic fixture is labelled as synthetic, and the recorded decision is labelled as recorded.
-    assert.ok(await page.locator("#view .pill.synthetic").count() >= 1);
-    assert.match(await page.locator("#view").textContent(), /Recorded run · real · counts as evidence/);
-    assert.match(await page.locator("#view").textContent(), /Synthetic fixture/);
+    // Execution is defined for a backtest; the broker receipt is live-only; the synthetic run is labelled.
+    assert.match(await text(), /A broker receipt is not a precondition for a historical run/);
+    assert.match(await text(), /run-[0-9a-f]{12}/);
+    assert.ok((await page.locator("#view .pill.synthetic").count()) >= 1);
+    assert.match(await text(), /Recorded run · real · counts as evidence/);
+    assert.match(await text(), /Synthetic fixture/);
     assert.equal(payload.input_path.execution.synthetic_block.counts_as_evidence, false);
+    assert.equal(payload.input_path.execution.definition.broker_receipt.required_for_a_historical_backtest, false);
 
     // The block's own checks are on the page, and they hold.
-    assert.match(await page.locator("#view").textContent(), new RegExp(`Self-checks: ${payload.input_path.checks.results.length}/${payload.input_path.checks.results.length} hold`));
+    assert.match(
+      await text(),
+      new RegExp(`Self-checks: ${payload.input_path.checks.results.length}/${payload.input_path.checks.results.length} hold`)
+    );
     assert.equal(payload.input_path.checks.ok, true);
 
     assert.deepEqual(pageErrors, []);

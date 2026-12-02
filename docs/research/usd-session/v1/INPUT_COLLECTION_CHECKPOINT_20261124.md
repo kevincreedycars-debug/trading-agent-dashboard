@@ -124,23 +124,29 @@ Twelve items, each with what is open, why it matters and the action that closes 
 
 ## 4. The two-year window
 
-The brief moved from three years to two. The default in `input_preparation.sessionWindow` is still three, so the
-window is written out explicitly rather than left to a default.
+The brief moved from three years to two, and on 2026-12-01 the owner fixed the bounds at 1 December 2024 to
+30 November 2026 (data gatherer confirmed specification v0.1.2, `period.mode = FIXED_RANGE`). The default in
+`input_preparation.sessionWindow` is still three, so the period is written out explicitly rather than left to a
+default.
 
 | Field | Value |
 | --- | --- |
-| Start | `2024-10-14` (Monday) |
-| End | `2026-10-12` (the last session with committed outcomes) |
-| Requested start | `2024-10-12`; two calendar years back from the end, a Saturday, snapped forward |
+| Requested start | `2024-12-01` (a Sunday; the first eligible session is Monday `2024-12-02`) |
+| Requested end | `2026-11-30` (a Monday session) |
+| Calendar days | **730** |
 | Eligible sessions | **521**, every Monday to Friday in the range |
-| Cutoff | 05:00 `Europe/London`, recorded per session as UTC: 301 sessions at 04:00 (BST), 220 at 05:00 (GMT) |
+| Cutoff | 05:00 `Europe/London`, recorded per session as UTC and solved per date, never a fixed offset |
 | Endpoint | 05:00 London on the next local date; every session is exactly 24 hours |
 | Holiday exclusions | **0**, matching the declared session contract; adding them is an owner decision (U9) |
-| Collection start | `2024-09-16`, 30 calendar days before the first session, so day one has complete lookbacks |
+| Collection start | `2024-11-04`, 30 calendar days before the first session, so day one has complete lookbacks |
 
-The window is **not** the research panel. The panel (`data/usd-layer1-backtester/run-v1.json`) holds 725 mornings
-from `2024-01-02` to `2026-10-12`; 521 window dates also appear in it and 204 panel dates fall outside it. Only the
-dates are shared. Every package is assembled from stored observations, and no panel value is reused as an input.
+The requested period is **not** the research panel, and it is **not** the dates whose outcomes exist. The panel
+(`data/usd-layer1-backtester/run-v1.json`) holds 725 mornings from `2024-01-02` to `2026-10-12`; 486 requested
+sessions appear in it and 35 requested sessions (`2026-10-13` to `2026-11-30`) have no committed outcome yet.
+Those 35 stay in the period and are published as a named collection task. The 521 sessions whose outcomes are
+committed are published separately as an `Available-data preview`, with its own label and never used as the
+reporting period. Only the dates are shared with the panel; every package is assembled from stored observations,
+and no panel value is reused as an input.
 
 ## 5. Components this can reuse
 
