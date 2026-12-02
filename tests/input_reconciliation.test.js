@@ -55,19 +55,22 @@ test("the artefact publishes eight corrections and every check they name exists"
   }
 });
 
-test("the three build components stay apart and execution stays absent", () => {
-  assert.equal(document.components.length, 3);
+test("the four build components stay apart, and broker execution stays absent", () => {
+  assert.equal(document.components.length, 4);
   assert.deepEqual(
     document.components.map((component) => component.id),
-    ["interface", "controller_connection", "execution"]
+    ["interface", "controller_connection", "controller_execution", "broker_execution"]
   );
   for (const component of document.components) {
     assert.ok(COMPONENT_STATES.includes(component.state), `${component.id} state ${component.state}`);
     assert.ok(component.does_not_show.length > 0, `${component.id} claims everything`);
   }
-  const execution = document.components.find((component) => component.id === "execution");
-  assert.equal(execution.state, "absent");
-  assert.match(execution.absence_basis, /no artefact carries an order id or a broker receipt/);
+  const controller = document.components.find((component) => component.id === "controller_execution");
+  assert.equal(controller.state, "demonstrated_with_synthetic_data");
+  assert.match(controller.does_not_show.join(" "), /intended model/);
+  const broker = document.components.find((component) => component.id === "broker_execution");
+  assert.equal(broker.state, "absent");
+  assert.match(broker.absence_basis, /no artefact carries an order id or a broker receipt/);
 });
 
 

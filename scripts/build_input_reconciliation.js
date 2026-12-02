@@ -71,7 +71,12 @@ const DECISION = "data/usd-layer1-backtester/decision-2024-01-03-challenger.json
 const EVIDENCE_DIR = "data/usd-layer1-backtester/h1-v1";
 
 /** The three things a status line has been allowed to merge. */
-const COMPONENT_STATES = ["built_and_verified", "connected_to_the_recorded_panel", "absent"];
+const COMPONENT_STATES = [
+  "built_and_verified",
+  "connected_to_the_recorded_panel",
+  "demonstrated_with_synthetic_data",
+  "absent",
+];
 
 function readJson(relative) {
   return JSON.parse(fs.readFileSync(path.join(ROOT, relative), "utf8"));
@@ -172,8 +177,33 @@ function buildComponents({ status, parity, decision, cloudEvidence }) {
       next_action: "point the controller at a bundle the gatherer has just written, then let the status artefact read back what the controller consumed",
     },
     {
-      id: "execution",
-      label: "Execution",
+      id: "controller_execution",
+      label: "Backtest execution (controller)",
+      question: "Can a run be identified, reproduced and handed on with its results — run id, model and dataset versions, controller output and saved results?",
+      state: "demonstrated_with_synthetic_data",
+      verdict:
+        "Yes, on a labelled synthetic fixture: the controller resolved a model, validated the session, produced a call, priced seven markets, scored four and returned a run with its own id, both versions and two digests. The intended model's historical performance is not demonstrated and is not claimed.",
+      evidence: [
+        {
+          path: SCREEN,
+          shows: "the input path publishes the run id, the model and dataset versions, the matrix it executed, and a digest over the decisions and the results",
+        },
+        {
+          ...fileFacts(DECISION),
+          shows: "a recorded decision on a real morning, ending in NO_CALL because the gate refused to speak without its inputs",
+        },
+      ],
+      does_not_show: [
+        "a result for the intended model: the model in the synthetic run is a constant, not a hypothesis",
+        "a receipted run: the panel's captures are reconstructions",
+        "any order, fill or position",
+      ],
+      next_action:
+        "replace the synthetic fixture with a recorded run on the first full-input morning; the definition does not wait on a broker",
+    },
+    {
+      id: "broker_execution",
+      label: "Live execution (broker)",
       question: "Was a position opened, filled and recorded against a broker?",
       state: "absent",
       verdict:
@@ -191,7 +221,8 @@ function buildComponents({ status, parity, decision, cloudEvidence }) {
       ],
       absence_basis:
         "the committed artefacts are a panel of recorded values, a replay of that panel, a status evaluation of that panel and a cloud run of the replay; no artefact carries an order id or a broker receipt",
-      next_action: "keep this component absent in every label until a broker-side artefact exists; a replay, however exact, is not execution",
+      next_action:
+        "keep this component absent in every label until a broker-side artefact exists. It is a live trading component, and it never gates a historical run",
     },
   ];
 }
@@ -233,7 +264,7 @@ function buildStatusInventory({ status, contract, decision }) {
           totals[entry.code] = entry.cells;
           return totals;
         }, {}),
-        rule: "the code names the rung that blocks the most cells; it is an aggregate over 725 cells, not a rung",
+        rule: `the code names the rung that blocks the most cells; it is an aggregate over ${status.totals.cells} cells, not a rung`,
         not_to_be_confused_with: "rung (a code summarises rungs) and progress (a code is published after the fact, never during a fetch)",
       },
       {
@@ -488,7 +519,8 @@ function buildDemonstrations({ status }) {
  */
 function buildCorrections({ document }) {
   const findComponent = (id) => document.components.find((component) => component.id === id) || null;
-  const execution = findComponent("execution");
+  const controllerExecution = findComponent("controller_execution");
+  const brokerExecution = findComponent("broker_execution");
   const control = document.demonstrations.control;
   return [
     {
@@ -500,10 +532,10 @@ function buildCorrections({ document }) {
     },
     {
       id: "execution_claim",
-      wrong: "a replay of a recorded panel was described with the same word as an executed trade",
-      answered_in: "components#execution",
-      answer: `execution is published as ${execution ? execution.state : "absent"} and carries the basis for the absence; no artefact in the repository holds an order id or a broker receipt`,
-      check: "execution_is_absent",
+      wrong: "a replay of a recorded panel was described with the same word as an executed trade, and a broker receipt was treated as the test of a historical run",
+      answered_in: "components#controller_execution",
+      answer: `backtest execution is published as ${controllerExecution ? controllerExecution.state : "absent"} with its run id, versions, output and saved results, and live execution is a separate component published as ${brokerExecution ? brokerExecution.state : "absent"}; no artefact in the repository holds an order id or a broker receipt`,
+      check: "backtest_execution_is_demonstrated_and_broker_execution_is_absent",
     },
     {
       id: "demonstration_counts",
@@ -653,7 +685,7 @@ function buildHandoff({ decision, parity, status }) {
         step: 2,
         label: "recorded panel",
         artefact: PANEL,
-        detail: `${status.totals.sessions} mornings, ${status.window.start}..${status.window.end}; this is the dataset the controller reads, and it is a committed artefact, not a fresh fetch`,
+        detail: `${(status.scope && status.scope.panel ? status.scope.panel.sessions : status.totals.sessions)} mornings, ${(status.scope && status.scope.panel ? status.scope.panel.start : status.window.start)}..${(status.scope && status.scope.panel ? status.scope.panel.end : status.window.end)}; this is the dataset the controller reads, and it is a committed artefact, not a fresh fetch`,
       },
       {
         step: 3,
@@ -726,7 +758,8 @@ function buildHandoff({ decision, parity, status }) {
  */
 function buildChecks({ document }) {
   const componentIds = document.components.map((component) => component.id);
-  const execution = document.components.find((component) => component.id === "execution") || {};
+  const controllerExecution = document.components.find((component) => component.id === "controller_execution") || {};
+  const brokerExecution = document.components.find((component) => component.id === "broker_execution") || {};
   const demonstrations = document.demonstrations;
   const inventory = document.status_inventory;
   const definition = document.definition_gap;
@@ -768,15 +801,21 @@ function buildChecks({ document }) {
     {
       check: "components_are_distinct",
       holds:
-        componentIds.length === 3 &&
-        new Set(componentIds).size === 3 &&
+        componentIds.length === 4 &&
+        new Set(componentIds).size === 4 &&
         document.components.every((component) => COMPONENT_STATES.includes(component.state)),
       note: document.components.map((component) => `${component.id}=${component.state}`).join(", "),
     },
     {
-      check: "execution_is_absent",
-      holds: execution.state === "absent" && Boolean(execution.absence_basis) && (execution.does_not_show || []).length > 0,
-      note: "execution carries an absence basis and an explicit list of what is not shown, so it cannot be quietly promoted",
+      check: "backtest_execution_is_demonstrated_and_broker_execution_is_absent",
+      holds:
+        controllerExecution.state === "demonstrated_with_synthetic_data" &&
+        (controllerExecution.does_not_show || []).length > 0 &&
+        brokerExecution.state === "absent" &&
+        Boolean(brokerExecution.absence_basis) &&
+        (brokerExecution.does_not_show || []).length > 0,
+      note:
+        "a historical run is executed by its run id, versions, controller output and saved results; a broker receipt is a live component and stays absent",
     },
     {
       check: "control_is_not_coverage",
@@ -850,13 +889,14 @@ function buildChecks({ document }) {
       note: `${demonstrations.reconciliation.filter((entry) => entry.holds).length} of ${demonstrations.reconciliation.length} arithmetic reconciliations hold`,
     },
     {
-      check: "the_selected_window_is_named_apart_from_the_panel",
+      check: "the_requested_period_is_named_apart_from_the_preview_and_the_panel",
       holds:
         document.period.selected.sessions !== document.period.panel.sessions &&
-        document.period.measured_on === "panel" &&
+        document.period.measured_on === "the requested period" &&
         document.period.selected.ready_mornings === 0 &&
-        document.period.overlap.shared_dates === document.period.selected.sessions,
-      note: `${document.period.selected.sessions} window sessions (${document.period.selected.ready_mornings} ready) vs ${document.period.panel.sessions} panel mornings (${document.period.panel.ready_mornings} ready); ${document.period.overlap.shared_dates} dates shared`,
+        document.period.available_preview.start !== document.period.selected.start &&
+        document.period.outcome_gap.sessions_without_outcome > 0,
+      note: `${document.period.selected.sessions} requested sessions (${document.period.selected.ready_mornings} ready) vs ${document.period.panel.sessions} panel mornings; preview ${document.period.available_preview.start}..${document.period.available_preview.end}; ${document.period.outcome_gap.sessions_without_outcome} sessions await an outcome`,
     },
   ];
   return { results, ok: results.every((result) => result.holds === true) };
@@ -884,45 +924,60 @@ function sourceInventory() {
  * missing throws here rather than publishing a claim with nothing behind it.
  */
 /**
- * The two periods, named.
+ * The periods, named.
  *
- * The status artefact measures over the panel. `window-v1.json` declares the selected reporting window, which is
- * a 521-session subset of it. Naming both here — with the readiness line recomputed on the selected dates — stops
- * a reader taking a panel count for a claim about the window. Nothing in the coverage line above changes: it stays
- * labelled panel-scoped.
+ * The status artefact measures the requested period. `window-v1.json` declares that period and publishes the dates
+ * whose outcomes are committed as a preview. Naming all three here stops a reader taking a preview count, or a panel
+ * count, for a claim about the requested period.
  */
 function buildPeriod({ status, window }) {
   const declared = (window && window.window) || {};
+  const preview = (window && window.available_data_preview) || {};
+  const outcomes = (window && window.outcome_coverage) || {};
   const overlap = (window && window.overlap) || {};
-  const inWindow = new Set(((window && window.sessions) || []).map((session) => session.date));
-  const selected = (status.dates || []).filter((row) => inWindow.has(row.date));
+  const scope = (status && status.scope) || {};
   return {
     selected: {
-      label: "Selected reporting window",
+      label: "Requested period",
       start: declared.start || null,
       end: declared.end || null,
-      sessions: declared.session_count || selected.length,
+      first_session: declared.first_session || null,
+      last_session: declared.last_session || null,
+      sessions: declared.session_count || null,
       source: "data/usd-layer1-inputs/window-v1.json",
-      ready_mornings: selected.filter((row) => row.ready === true).length,
+      ready_mornings: status.totals.ready,
       role: "the period a readiness claim is about",
+    },
+    available_preview: {
+      label: preview.label || "Available-data preview",
+      start: preview.start || null,
+      end: preview.end || null,
+      sessions: preview.session_count || null,
+      role: "published for the dates with committed outcomes; never the reporting period",
+    },
+    outcome_gap: {
+      last_committed_session: outcomes.last_committed_session || null,
+      sessions_without_outcome: outcomes.sessions_without_outcome === undefined ? null : outcomes.sessions_without_outcome,
+      counts_as: "a collection task",
     },
     panel: {
       label: "Research panel",
-      start: status.window.start,
-      end: status.window.end,
-      sessions: status.window.session_count,
+      start: (scope.panel || {}).start || status.window.start,
+      end: (scope.panel || {}).end || status.window.end,
+      sessions: (scope.panel || {}).sessions || status.window.session_count,
       source: "data/usd-layer1-backtester/run-v1.json",
-      ready_mornings: status.totals.ready,
+      ready_mornings: (status.panel_scope || {}).ready,
       role: "the replay record the engine and controller check parity on",
     },
     overlap: {
       shared_dates: overlap.shared_dates === undefined ? null : overlap.shared_dates,
+      requested_dates_outside_panel: overlap.requested_dates_outside_panel === undefined ? null : overlap.requested_dates_outside_panel,
       panel_dates_outside_window: overlap.panel_dates_outside_window === undefined ? null : overlap.panel_dates_outside_window,
       note: overlap.note || null,
     },
-    measured_on: "panel",
+    measured_on: "the requested period",
     resolution:
-      "The coverage line in this artefact is measured on the panel and keeps that label. The interface measures readiness on the selected window and says so. Neither number is renamed to match the other.",
+      "The coverage line in this artefact is measured on the requested period and says so. The preview and the panel keep their own labels, and no count is renamed to match another.",
   };
 }
 

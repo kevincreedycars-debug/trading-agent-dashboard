@@ -1,0 +1,145 @@
+{
+  "schema_version": "usd-l1-gatherer-assignment-v1",
+  "label": "What the dedicated data gatherer has been assigned, what it has built, and what it has published: recorded here so a dashboard can reconcile it without reading another repository at build time. Research only.",
+  "research_only": true,
+  "recorded_at": "2026-12-02",
+  "recording_method": "read-only inspection of the data gatherer repository on disk; nothing was written, deployed, triggered or purchased there",
+  "source_repository": {
+    "name": "trading-agent-data-gatherer",
+    "role": "the dedicated data gatherer agent for this asset",
+    "branch": "agent/historical-data-gatherer",
+    "head_commit": "5a03c427",
+    "head_subject": "data-gatherer: prove the DGS2 slice read-back and close the anon read path",
+    "agent_instructions": "docs/data-gatherer/DATA_GATHERER_AGENT.md",
+    "boundary": "the gatherer builds the evidence layer; it is not the forecaster, the model builder or the evaluator, and it does not decide what the analysis should be"
+  },
+  "assignment": {
+    "id": "usd-l1-london-pit-conditional",
+    "version": "v0.1.2",
+    "confirmed_at": "2026-12-01",
+    "review_outcome": "ACCEPT_WITH_CORRECTIONS",
+    "source_document": "USD_Asset_Level_Final_Adjudication_Stage3_2026-11-04.md",
+    "source_document_sha256": "7f71c76ff2f61db03be0b2ef2c4a13f4c4b1a03b496cc4a3fea73a266731ff76",
+    "requirements": 62,
+    "chains": 25,
+    "gate": {
+      "stage": 3,
+      "status": "ASTRA_CONFIRMED",
+      "next_gate": "SOURCES_RESOLVED"
+    },
+    "review_approves_sources": false,
+    "bulk_collection_authorised": false,
+    "note": "review acceptance confirms the requirements extraction and its corrections; it does not approve a source, a licence, a sample or a redistribution right"
+  },
+  "period": {
+    "mode": "FIXED_RANGE",
+    "start": "2024-12-01",
+    "end": "2026-11-30",
+    "first_session": "2024-12-02",
+    "last_session": "2026-11-30",
+    "calendar_days": 730,
+    "session_starts": 521,
+    "source": "OWNER_INSTRUCTION_2026_12_01_TWO_YEAR_SCOPE",
+    "requested_period_recorded_separately": true,
+    "achieved_coverage_recorded_separately": true,
+    "session_retention": "every requested session is retained; an UNKNOWN status or a failed retrieval changes the session's state, never its existence"
+  },
+  "dataset": {
+    "status": "PLAN_AND_FIXTURES_ONLY",
+    "complete_dataset": false,
+    "components_delivered": 1,
+    "first_slice": {
+      "id": "dgs2-session-package-v1",
+      "component": "us_2y_yield from FRED DGS2 (H.15 release 18)",
+      "status": "PLAN_AND_FIXTURES_ONLY",
+      "component_complete": true,
+      "fixture": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/first-slice/dgs2-session-package.fixture.json",
+      "sessions_planned": 521,
+      "deployment_authorised": false,
+      "network_collection_authorised": false,
+      "supabase_write_authorised": false,
+      "consumer_change_authorised": false
+    },
+    "storage": "two additive migrations applied 2026-12-01 (data_gatherer_session_packages and the ingest hardening); no existing dashboard or consumer table redesigned"
+  },
+  "progress": {
+    "published": false,
+    "sessions_with_a_package": 0,
+    "sessions_requested": 521,
+    "runs_recorded": 0,
+    "what_is_missing": "a run. The DGS2 component is built and fixture-tested; no workflow has executed against the warehouse, so there is no per-session package to publish progress from",
+    "recurring_schedule_required": false,
+    "manual_run_is_enough":
+      "the gatherer's workflow is manual-trigger only by design until the source gate clears, and a run manifest from one manual trigger is a valid progress publication; a cron is not a prerequisite for publishing progress",
+    "publication_shape":
+      "the run manifest: run id and key, contract and model versions, window and calendar hash, per-day readiness and blocked reasons, package ids and hashes, and the eligible / ready / blocked totals"
+  },
+  "source_access_state": {
+    "official_dxy_cash": "ABSENT",
+    "historical_consensus": "ABSENT_HTTP_403",
+    "schedule_vintages": "ABSENT_OFFICIAL_CURRENT_AND_PRIOR_YEAR_PAGES_ONLY",
+    "public_macro_fred_alfred_treasury": "PRESENT",
+    "cboe_vix_public": "PRESENT",
+    "gold": "IBA_LICENCE_REQUIRED_OR_SEPARATELY_SPECIFIED_CME_FUTURES_ALTERNATIVE",
+    "qqq": "OFFICIAL_FUND_DATA_IDENTIFIED_HISTORICAL_EXPORT_AND_RIGHTS_OPEN",
+    "ism": "SCHEDULE_PUBLIC_HISTORICAL_ACCESS_AND_RIGHTS_OPEN",
+    "meaning": "these are access findings, not source approvals; 'ACCESS/COST UNCONFIRMED' means the terms are not yet known, not that a purchase is the answer"
+  },
+  "licence_lanes": {
+    "lanes": [
+      "retrieval_and_private_research",
+      "storage_in_supabase",
+      "public_raw_redistribution",
+      "public_derived_results_and_status"
+    ],
+    "public_raw_redistribution_is_not_a_prerequisite_for_private_collection": true,
+    "storage_and_derived_publication_are_separate_decisions": true,
+    "a_public_page_read_does_not_approve_a_lane": true,
+    "evidence": "data-gatherer docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/rights-lane-matrix.json"
+  },
+  "input_identities": [
+    {
+      "gatherer_component": "us_2y_yield",
+      "gatherer_series": "FRED DGS2 (H.15 release 18)",
+      "contract_series_in_this_repository": "h15_dgs2",
+      "h1_input": "front",
+      "book_fields": ["us_2y_yield", "us_2y_d5_bps"],
+      "identity_state": "one series, three names: the gatherer names the target field, this repository's contract names the series, and the H1 package names the input slot",
+      "matches": true,
+      "note": "the gatherer's first slice is 1 of the 17 underlying series; it is not a dataset and it does not make an H1 input ready on its own"
+    }
+  ],
+  "documents": [
+    {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/confirmed.spec.json",
+      "bytes": 4702,
+      "sha256": "20a68273e04557d7ccbe4279f99a4a38560f8028da4f44834598bfe2c5c2debd"
+    },
+    {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/03_CONFIRMED_SPECIFICATION.md",
+      "bytes": 6429,
+      "sha256": "d429378f3e84f52accae0b12fe9b498d48a5d6276df628bf976ce206d20df1fc"
+    },
+    {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/08_FIRST_SLICE_PLAN.md",
+      "bytes": 31347,
+      "sha256": "30d3833e70086ead0855237bff333436b92e10cf0c59a10774aa27f679aa6d22"
+    },
+    {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/rights-lane-matrix.json",
+      "bytes": 6471,
+      "sha256": "64c475c6794f9cfab310eec78d48af7412a202283c06df8f919206a4e8e2d62d"
+    },
+    {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/calendar-vintage-evidence.json",
+      "bytes": 6321,
+      "sha256": "50ae1551801d262199fabfd1aafc1023025a09efa11ab6d815194cdff459eea0"
+    }
+  ],
+  "not_established": [
+    "that any session package exists: zero have been written",
+    "that a source plan is confirmed: it is PROPOSED_PENDING_SAMPLE_VERIFICATION with no version",
+    "that a licence or a price is known for ICE DXY, IBA gold, Trading Economics, QQQ or ISM",
+    "that the gatherer's output is consumed by the controller: no consumer change is authorised"
+  ]
+}

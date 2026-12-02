@@ -99,6 +99,8 @@ function build() {
     rules,
     reconciliation: readJson("data/usd-layer1-backtester/input-reconciliation-v1.json"),
     decision: readJson("data/usd-layer1-backtester/decision-2024-01-03-challenger.json"),
+    gatherer: readJson("data/usd-layer1-inputs/gatherer-assignment-v1.json"),
+    gold: readJson("data/usd-layer1-inputs/gold-source-check-v1.json"),
   });
   if (!inputPath.checks.ok) {
     const failed = inputPath.checks.results.filter((result) => !result.holds).map((result) => result.check);
@@ -116,6 +118,8 @@ function build() {
     // artefact records the screen's digest, so hashing either of them here would make the pair unreproducible.
     "data/usd-layer1-inputs/window-v1.json",
     "data/usd-layer1-inputs/contract-v1.json",
+    "data/usd-layer1-inputs/gatherer-assignment-v1.json",
+    "data/usd-layer1-inputs/gold-source-check-v1.json",
     "data/usd-layer1-backtester/decision-2024-01-03-challenger.json",
     REACH_SUMMARY_PATH,
     `${PACKAGE_ROOT}/RULEBOOK.md`,
@@ -287,10 +291,10 @@ function summary(screen) {
     const path = screen.input_path;
     const done = path.workstreams.filter((row) => row.status === "done").length;
     lines.push(
-      `input path: ${done}/${path.workstreams.length} workstreams done · readiness ${path.gatherer.ready_mornings}/${path.period.selected.sessions} on the ${path.period.selected.start}..${path.period.selected.end} window (panel ${path.period.panel.sessions})`
+      `input path: ${done}/${path.workstreams.length} workstreams done · readiness ${path.period.coverage.ready}/${path.period.requested.sessions} on the requested period ${path.period.requested.start}..${path.period.requested.end} (preview ${path.period.available.sessions}, panel ${path.period.panel.sessions})`
     );
     lines.push(
-      `input path blockers: ${path.blockers.filter((card) => card.severity === "blocking").length} blocking · checks ${path.checks.results.filter((result) => result.holds).length}/${path.checks.results.length}`
+      `input path blockers: ${path.blockers.filter((card) => card.severity === "blocking").length} blocking · decisions ${path.definition.decisions.length} · checks ${path.checks.results.filter((result) => result.holds).length}/${path.checks.results.length}`
     );
   }
   lines.push(`audit missing input: ${screen.audit.missing_input ? screen.audit.missing_input.caught : false}`);

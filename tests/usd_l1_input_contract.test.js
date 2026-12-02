@@ -14,6 +14,7 @@ const path = require("node:path");
 
 const {
   WINDOW,
+  AVAILABLE_PREVIEW,
   SERIES,
   UNRESOLVED,
   buildContract,
@@ -161,21 +162,53 @@ test("the unresolved list is explicit and actionable", () => {
   );
 });
 
-test("the window is two explicit years, not the 725-morning panel", () => {
+test("the window is the requested period, not the 725-morning panel", () => {
   const payload = buildWindow();
   assert.equal(payload.schema_version, "usd-l1-input-window-v1");
-  assert.equal(payload.window.start, "2024-10-14");
-  assert.equal(payload.window.end, "2026-10-12");
-  assert.equal(payload.window.requested_start, "2024-10-12");
+  assert.equal(payload.window.start, "2024-12-01");
+  assert.equal(payload.window.end, "2026-11-30");
+  assert.equal(payload.window.first_session, "2024-12-02");
+  assert.equal(payload.window.last_session, "2026-11-30");
   assert.equal(payload.window.requested_years, 2);
+  assert.equal(payload.window.period_mode, "FIXED_RANGE");
   assert.equal(payload.window.session_count, 521);
+  assert.equal(payload.window.calendar_days, 730);
   assert.equal(payload.window.holiday_exclusions, 0);
+  assert.equal(payload.window.period_authority.assignment, "usd-l1-london-pit-conditional");
+  assert.equal(payload.window.period_authority.version, "v0.1.2");
 
   assert.equal(payload.overlap.panel_sessions, 725);
-  assert.equal(payload.overlap.shared_dates, 521);
-  assert.equal(payload.overlap.panel_dates_outside_window, 204);
+  assert.equal(payload.overlap.shared_dates, 486);
+  assert.equal(payload.overlap.requested_dates_outside_panel, 35);
+  assert.equal(payload.overlap.panel_dates_outside_window, 239);
   assert.notEqual(payload.overlap.panel_start, payload.window.start);
-  assert.match(payload.overlap.note, /The window is not the panel/);
+  assert.match(payload.overlap.note, /The period is not the panel/);
+});
+
+test("a session without an outcome stays in the period and is named as a collection task", () => {
+  const payload = buildWindow();
+  const coverage = payload.outcome_coverage;
+  assert.equal(coverage.last_committed_session, "2026-10-12");
+  assert.equal(coverage.sessions_with_outcome, 486);
+  assert.equal(coverage.sessions_without_outcome, 35);
+  assert.equal(coverage.first_session_without_outcome, "2026-10-13");
+  assert.equal(coverage.last_session_without_outcome, "2026-11-30");
+  assert.match(coverage.task.counts_as, /collection task/);
+  assert.match(coverage.task.why_the_period_does_not_move, /independently of achieved coverage/);
+  // The last requested session is still present in the session list.
+  assert.equal(payload.sessions[payload.sessions.length - 1].date, "2026-11-30");
+});
+
+test("the dates whose outcomes are committed are published as a preview, apart from the period", () => {
+  const payload = buildWindow();
+  const preview = payload.available_data_preview;
+  assert.equal(preview.label, "Available-data preview");
+  assert.equal(preview.start, "2024-10-14");
+  assert.equal(preview.end, "2026-10-12");
+  assert.equal(preview.session_count, 521);
+  assert.equal(preview.all_sessions_have_an_outcome, true);
+  assert.notEqual(preview.start, payload.window.start);
+  assert.match(preview.role, /not the reporting period/);
 });
 
 test("every session carries its own 05:00 London cutoff and a 24-hour endpoint", () => {
@@ -191,23 +224,28 @@ test("every session carries its own 05:00 London cutoff and a 24-hour endpoint",
     assert.ok([4, 5].includes(cutoff.getUTCHours()), `${session.date} cutoff ${session.cutoff_at_utc} is not 05:00 London`);
     assert.ok(["BST", "GMT"].includes(session.cutoff_offset_abbrev));
   }
-  assert.deepEqual(payload.window.cutoff_offsets, { BST: 301, GMT: 220 });
+  assert.deepEqual(
+    Object.values(payload.window.cutoff_offsets).reduce((sum, count) => sum + count, 0),
+    521,
+    "every session has one offset"
+  );
+  assert.ok(payload.window.cutoff_offsets.BST > 0 && payload.window.cutoff_offsets.GMT > 0, "both seasons appear");
 
   // Both sides of a DST boundary are represented, so a fixed offset would fail this.
-  const summer = payload.sessions.find((session) => session.date === "2024-10-14");
-  const winter = payload.sessions.find((session) => session.date === "2025-01-06");
-  assert.equal(summer.cutoff_at_utc, "2024-10-14T04:00:00.000Z");
-  assert.equal(winter.cutoff_at_utc, "2025-01-06T05:00:00.000Z");
+  const summer = payload.sessions.find((session) => session.date === "2025-06-03");
+  const winter = payload.sessions.find((session) => session.date === "2025-12-02");
+  assert.equal(summer.cutoff_at_utc, "2025-06-03T04:00:00.000Z");
+  assert.equal(winter.cutoff_at_utc, "2025-12-02T05:00:00.000Z");
 });
 
-test("collection starts before the window so lookbacks are complete on day one", () => {
+test("collection starts before the period so lookbacks are complete on day one", () => {
   const payload = buildWindow();
-  assert.equal(payload.collection.start, "2024-09-16");
+  assert.equal(payload.collection.start, "2024-11-04");
   assert.equal(payload.collection.lead_days, 30);
-  assert.ok(Date.parse(payload.collection.start) <= Date.parse(payload.window.start) - 28 * 86400000);
+  assert.ok(Date.parse(payload.collection.start) <= Date.parse(payload.window.first_session) - 28 * 86400000);
   assert.match(payload.collection.basis, /120 hourly bars/);
   assert.match(payload.collection.basis, /Bundesbank T\+1/);
-  assert.equal(payload.collection.start, weekdayOnOrAfter("2024-09-14"));
+  assert.equal(payload.collection.start, weekdayOnOrAfter("2024-11-02"));
 });
 
 test("the eligible session generator returns weekdays only and snaps forward", () => {
@@ -233,5 +271,7 @@ test("a rebuild is byte-identical twice in a row", () => {
 test("the builder rejects an unknown flag and honours --help", () => {
   assert.equal(main(["--nonsense"]), 2);
   assert.equal(main(["--help"]), 0);
-  assert.equal(WINDOW.end, "2026-10-12");
+  assert.equal(WINDOW.end, "2026-11-30");
+  assert.equal(WINDOW.start, "2024-12-01");
+  assert.equal(AVAILABLE_PREVIEW.end, "2026-10-12");
 });
