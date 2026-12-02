@@ -51,6 +51,18 @@ Outputs, in `.local/tmp/trade-review/daily/` unless `--out` says otherwise (igno
   whether the workflow confirmed the attachment's hash, whether the run was a duplicate, the attempt count, the message id,
   the delivery instant and the recipients. No PDF bytes and no token, by design (see "The audit trail" below).
 
+The wrapper the task runs adds the clock, the marker and the mail route to that script:
+
+```
+powershell -File scripts/run-trade-review-daily.ps1 -Send -MailConfig C:\live-trading\secrets\trade-review-mail.json
+powershell -File scripts/run-trade-review-daily.ps1 -Send -DryRun -Force -MailKey 2026-12-02-check   # a hand test, its own slot
+powershell -File scripts/run-trade-review-daily.ps1 -Send -BrowsersPath C:\live-trading\ms-playwright  # what the task passes
+```
+
+`-BrowsersPath` is the folder the chromium build lives in; a task running as a service account needs it, because Playwright
+otherwise resolves the browser inside that account's own profile, where none was installed. Registering such a task without
+it is refused rather than registered.
+
 The wrapper and the scheduler both call the script directly; there is no npm shortcut, because `package.json` in this
 tree is carrying another line of work's edits.
 
@@ -312,6 +324,68 @@ Deployed to the host the same evening: `C:\live-trading\runtime` moved from `776
   `scripts/harden-live-trading-autologon.ps1` and has not been tested through a reboot. The alternative - `SYSTEM` -
   survives with nobody logged in but needs its own Playwright chromium, because the installed one lives under the
   Administrator profile (that path is exactly what failed at `21:13:57`).
+
+Both bullets are answered by the SYSTEM registration below, except for the reboot itself: that still needs a maintenance
+window, and until one happens "survives a restart" is a reading of the task's settings rather than something observed.
+
+## On the trading host, 2026-12-02: the task moves to SYSTEM
+
+The 2026-12-01 failure was never about the secret's ACL (SYSTEM holds an ACE on it) or about SYSTEM being unable to run
+node (node is on the machine's PATH and SYSTEM inherits it). It was one line of Playwright's own resolution: the browser
+was installed under `C:\Users\Administrator\AppData\Local\ms-playwright`, and a task running as SYSTEM looks in
+`C:\windows\system32\config\systemprofile\AppData\Local\ms-playwright`, finds nothing, and says so. So the fix is to put the
+browser where both accounts can name it, not to keep the task tied to a logged-in desktop.
+
+**The browser, at an explicit path.** The tree Playwright had already downloaded was copied to `C:\live-trading\ms-playwright`
+(735,085,581 bytes in total: `chromium-1234`, `chromium_headless_shell-1234`, `ffmpeg-1011`, `winldd-1007`; `chrome.exe`
+reports `151.0.7922.34`), and `SYSTEM` was granted `ReadAndExecute` on it explicitly, inheritable. It is outside every user
+profile, so a reinstall of the browser through the Administrator account cannot move it out from under the task.
+
+**The wrapper names it.** `run-trade-review-daily.ps1` gained `-BrowsersPath`: the folder is checked, `PLAYWRIGHT_BROWSERS_PATH`
+is set to it before node starts, and the run logs `chromium: C:\live-trading\ms-playwright` ahead of the build. A folder that
+is not there is a `FAIL` line in the log rather than a print that dies a minute later.
+
+**The registrar refuses the shape that failed.** `register-trade-review-task.ps1` gained `-BrowsersPath` and now throws when
+a service account is registered without it, because that registration is exactly the one that cannot print. It prints the
+browser folder in its receipt beside the principal it registered.
+
+**What is registered now** (`Get-ScheduledTask TradeReviewDaily`, `Export-ScheduledTask`):
+
+| item | state |
+| --- | --- |
+| principal | `S-1-5-18` (`NT AUTHORITY\SYSTEM`), `ServiceAccount`, `HighestAvailable` - no session, no stored password |
+| action | `powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\live-trading\runtime\scripts\run-trade-review-daily.ps1" -Send -Feed "…publisher\data\live-trading.json" -Levels "…publisher\data\l2l-levels.json" -MailConfig "…secrets\trade-review-mail.json" -BrowsersPath "C:\live-trading\ms-playwright"` |
+| timing | `<StartWhenAvailable>true</StartWhenAvailable>`, every `PT15M` from `2026-12-02T00:01:00Z`, no end, `MultipleInstancesPolicy` `IgnoreNew`, `ExecutionTimeLimit` `PT45M` |
+| battery / idle | `DisallowStartIfOnBatteries` false, `StopIfGoingOnBatteries` false, `RunOnlyIfIdle` unset, no wake |
+| the evening's tick | the sequence is `:01, :16, :31, :46` each hour, so the evening delivery tick is `2026-12-02T21:01:00Z`, which is `21:01` London in December |
+
+**Measured as SYSTEM, not assumed.** A one-off task (`TradeReviewDaily-SystemProbe`, registered for the probe and removed
+straight after it reported) ran the checks under that account rather than under the administrator who was asking:
+
+| check | result |
+| --- | --- |
+| account | `NT AUTHORITY\SYSTEM`, `IsSystem = True`, working directory `C:\live-trading\runtime` |
+| node | `C:\Program Files\nodejs\node.exe`, `v22.19.0`, found by name on SYSTEM's own PATH |
+| the review's inputs | all read: `live-trading.json` 2,504,094 bytes, `l2l-levels.json` 87,083, `live-trading-trader-state.json` 590,806, `build-trade-review-pdf.js`, `node_modules\playwright\index.js` |
+| the mail secret | `trade-review-mail.json` opened and parsed, keys `webhook, token, to` present (no value printed) |
+| the output folder | a probe file written into `.local\tmp\trade-review\daily` and removed again |
+| chromium | `C:\live-trading\ms-playwright\chromium-1234\chrome-win64\chrome.exe` present, version `151.0.7922.34` |
+| the build itself | `-Send -DryRun -Force -MailKey 2026-12-02-systemcheck` through the registered command line: `trade-review-2026-12-02.pdf`, 170,453 bytes, sha256 `5e2b45eb…`, 4 trades, `exit 0` |
+| the first scheduled tick under the new principal | `18:46:01Z`, `result 0`, no line added to the log - before 21:00 London the wrapper exits after its missed-day sweep, which is the designed behaviour and proof that SYSTEM starts the task |
+
+That dry run is the print that failed on 2026-12-01, made by the account that failed, from the path the task now names. It
+posted nothing (`dry run: … nothing was sent`), left no marker, and `.delivered-2026-12-02` was still absent afterwards, so
+the evening's own slot is untouched. Its one page-1 line, `the facts column still overflows by 1 px at 86%`, is the
+documented behaviour of the shrink rule and not a failed print.
+
+**Not changed:** Winlogon autologon (`AutoAdminLogon = 1`, `DefaultUserName = Administrator`, no `DefaultPassword` stored),
+the host's boot time (`2026-11-03T14:00:02Z`, so no restart was involved anywhere in this change), and the trading tasks -
+the lane, trader-tick, copier and watchdog tasks were all mid-cycle and `Ready`/`Running` with their own results either side
+of the registration.
+
+**Still open:** the 21:01 delivery itself (recorded below once it happened), and reboot survival, which stays configured
+rather than observed until a maintenance window allows a restart.
+
 
 
 

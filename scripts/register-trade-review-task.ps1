@@ -7,6 +7,7 @@
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/register-trade-review-task.ps1
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/register-trade-review-task.ps1 -Send -MailConfig C:\live-trading\secrets\trade-review-mail.json
+#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/register-trade-review-task.ps1 -Send -MailConfig C:\live-trading\secrets\trade-review-mail.json -Feed C:\live-trading\publisher\data\live-trading.json -Levels C:\live-trading\publisher\data\l2l-levels.json -BrowsersPath C:\live-trading\ms-playwright
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/register-trade-review-task.ps1 -Unregister
 #
 # Without -Send the task builds the PDF and writes it beside the day's HTML and case JSON, and sends nothing. With -Send
@@ -22,6 +23,11 @@ param(
   [string]$Feed = '',
   [string]$Levels = '',
   [string]$MailConfig = '',
+  # The folder the chromium build the PDF is printed with is installed in, outside any user profile. A task that runs as
+  # a service account renders under that account's own local app data, where Playwright finds no browser and the print
+  # step fails - measured on the host on 2026-12-01. Naming the folder here is therefore required for a service account:
+  # the registration refuses rather than registering a task whose print step cannot start.
+  [string]$BrowsersPath = '',
   # Who the task runs as. A task that must read the mail secret and must fire after a reboot with nobody logged on cannot
   # be the interactive account: Windows gives an interactive run a filtered token (RunLevel Limited), which the secret's
   # SYSTEM-and-Administrators ACL refuses - measured on the host on 2026-12-01, where the 21:01 run exited 1 in silence.
@@ -44,24 +50,37 @@ if ($Unregister) {
   exit 0
 }
 
+# See the -Principal comment above: left to itself, Register-ScheduledTask registers the interactive caller with a filtered
+# token, which cannot read the secret the send route is configured from. Computed here because the browser-folder guard
+# below needs it: a service account's profile carries no browser.
+$logonType = if ($Principal -match '^(NT AUTHORITY|NT SERVICE)\\' -or $Principal -in @('SYSTEM', 'LOCAL SERVICE', 'NETWORK SERVICE')) { 'ServiceAccount' } else { 'Interactive' }
+
 $argumentList = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $wrapper + '"'
 if ($Send) { $argumentList += ' -Send' }
 if ($Feed) { $argumentList += ' -Feed "' + $Feed + '"' }
 if ($Levels) { $argumentList += ' -Levels "' + $Levels + '"' }
 if ($MailConfig) { $argumentList += ' -MailConfig "' + $MailConfig + '"' }
+if ($BrowsersPath) {
+  if (-not (Test-Path -LiteralPath $BrowsersPath)) { throw "the chromium folder is missing: $BrowsersPath" }
+  $argumentList += ' -BrowsersPath "' + (Resolve-Path -LiteralPath $BrowsersPath).Path + '"'
+}
+elseif ($logonType -eq 'ServiceAccount') {
+  # Fail closed: Playwright resolves its browser from the running account's own profile, and SYSTEM's profile has none,
+  # so a registration that leaves this empty registers a task whose 21:00 print cannot start - and the failure would
+  # arrive as a silent evening, which is what 2026-12-01 was.
+  throw "a task running as $Principal renders in that account's own profile, where Playwright has no browser: pass -BrowsersPath naming the folder the chromium build is installed in (for example C:\live-trading\ms-playwright)."
+}
 
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $argumentList -WorkingDirectory $repo
 # Every quarter hour, indefinitely: the wrapper's London clock check is the schedule.
 $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).Date.AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 15)
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -DontStopIfGoingOnBatteries -AllowStartIfOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 45)
-# See the -Principal comment above: left to itself, Register-ScheduledTask registers the interactive caller with a filtered
-# token, which cannot read the secret the send route is configured from.
-$logonType = if ($Principal -match '^(NT AUTHORITY|NT SERVICE)\\' -or $Principal -in @('SYSTEM', 'LOCAL SERVICE', 'NETWORK SERVICE')) { 'ServiceAccount' } else { 'Interactive' }
 $taskPrincipal = New-ScheduledTaskPrincipal -UserId $Principal -LogonType $logonType -RunLevel $RunLevel
 
 Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings -Principal $taskPrincipal -Description 'Daily trade review PDF at 21:00 Europe/London, caught up the same evening, emailed when -Send was registered.' -Force | Out-Null
 $task = Get-ScheduledTask -TaskName $TaskName
 Write-Output (("registered {0} as {1} running as {2} ({3}, {4})") -f $TaskName, $task.State, $Principal, $logonType, $RunLevel)
 Write-Output ("action: powershell.exe {0}" -f $argumentList)
+Write-Output ("chromium: {0}" -f $(if ($BrowsersPath) { (Resolve-Path -LiteralPath $BrowsersPath).Path } else { "Playwright's own folder for the running account" }))
 Write-Output ("log:    {0}" -f (Join-Path $repo '.local\logs\trade-review.log'))
 Write-Output 'The mail route is the n8n workflow named by TRADE_REVIEW_N8N_WEBHOOK and TRADE_REVIEW_N8N_TOKEN; with neither, the SMTP relay named by TRADE_REVIEW_SMTP_HOST, TRADE_REVIEW_SMTP_PORT, TRADE_REVIEW_SMTP_FROM, TRADE_REVIEW_MAIL_TO and, when the relay needs a credential, TRADE_REVIEW_SMTP_USER and TRADE_REVIEW_SMTP_PASSWORD.'

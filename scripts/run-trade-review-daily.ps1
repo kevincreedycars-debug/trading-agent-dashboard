@@ -36,6 +36,14 @@ param(
   # The duplicate-protection slot to send under. A hand-run test passes its own so it cannot consume the day's slot;
   # the scheduled task never passes it.
   [string]$MailKey = "",
+  # The folder the chromium build the PDF is printed with is installed in. Playwright looks for its browser under the
+  # *running account's* own local app data, so a task that runs as SYSTEM resolved
+  # C:\Windows\system32\config\systemprofile\AppData\Local\ms-playwright - a folder no browser was ever installed into -
+  # and the print step failed with "Executable doesn't exist" while the build ran by hand as Administrator worked
+  # (2026-12-01). This names the folder the browser actually lives in, outside any profile, so the scheduled run and a
+  # hand run render from the same files. Empty leaves Playwright's own resolution alone, which is right for a person's
+  # checkout on a machine where that is where the browser was installed.
+  [string]$BrowsersPath = "",
   [switch]$Force
 )
 
@@ -155,6 +163,17 @@ if ($MailConfig) {
   }
   $stated = @('webhook', 'token', 'to') | Where-Object { $mailDoc.$_ }
   Write-Log ('mail configuration read from ' + $MailConfig + ' (' + ($stated -join ', ') + ')')
+}
+
+# Named before node starts, because the child resolves the browser from the environment it inherits. A folder that is
+# not there is a stated failure now rather than a print that dies two minutes later: the wrapper runs every quarter hour
+# and a silent skip is the one outcome this task cannot afford.
+if ($BrowsersPath) {
+  if (-not (Test-Path -LiteralPath $BrowsersPath)) {
+    throw ('the chromium folder named for the renderer is missing: ' + $BrowsersPath + ' - Playwright would fall back to the running account''s own profile, where no browser is installed, and the print step would fail')
+  }
+  $env:PLAYWRIGHT_BROWSERS_PATH = (Resolve-Path -LiteralPath $BrowsersPath).Path
+  Write-Log ('chromium: ' + $env:PLAYWRIGHT_BROWSERS_PATH)
 }
 
 $arguments = @((Join-Path $repo 'scripts\build-trade-review-pdf.js'), '--date', $reviewDay)
