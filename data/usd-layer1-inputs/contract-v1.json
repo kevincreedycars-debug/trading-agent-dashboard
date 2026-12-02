@@ -1,0 +1,1818 @@
+{
+  "schema_version": "usd-l1-input-contract-v1",
+  "label": "USD 25-factor Layer 1 input contract: every factor row, the series behind it, the age policy that makes a reading usable, and what is unresolved. Research only; nothing here is a strategy result.",
+  "research_only": true,
+  "as_of": "2026-11-24",
+  "models": [
+    {
+      "key": "usd_candidate_25f_v1",
+      "role": "intended_book",
+      "version": "usd-l1-factor-rulebook-v1.0.0",
+      "status": "FROZEN_EXPERIMENTAL",
+      "frozen_on": "2026-11-15",
+      "contract": "config/usd_l1_factor_rulebook_v1.json#rows[].inputs + input_ages",
+      "decision_rules": "usd-l1-decision-rules-v1.0.0",
+      "fields": 23,
+      "rows": 25,
+      "note": "The 25-factor book as frozen. It names 23 prepared fields and an age profile per field; it names no unit and no operand depth per field (U10)."
+    },
+    {
+      "key": "usd_l1_25f_h1",
+      "role": "h1_candidate",
+      "version": "USD-L1-25F-H1-v0.1.0",
+      "status": "FROZEN_H1_HYPOTHESIS",
+      "contract": "backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json",
+      "decision_rules": null,
+      "fields": 9,
+      "rows": 25,
+      "note": "The same 25 rows under a stricter, audit-grade input contract: nine source series with units, operand depth, freshness and publication clocks. This is the contract input-status-v1.json audits."
+    }
+  ],
+  "provenance": [
+    {
+      "path": "config/usd_l1_factor_rulebook_v1.json",
+      "bytes": 38964,
+      "sha256": "31d78a6898c1e30aba4158f04deb29bfe2f50502d784b8a511210cbdbfe7e8e7"
+    },
+    {
+      "path": "config/usd_l1_decision_rules_v1.json",
+      "bytes": 10481,
+      "sha256": "f0f7cb753cdb770e7bb715d71e5475655beaee4a7a9bff596b62b080de30769b"
+    },
+    {
+      "path": "backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json",
+      "bytes": 1144,
+      "sha256": "144ae500af5c9d4d1f37a7be2b34b5074f8a85c89269ff699895155f2db4a77f"
+    },
+    {
+      "path": "backtester/packages/USD-L1-25F-H1-v0.1.0/rows.json",
+      "bytes": 9442,
+      "sha256": "47aa93fc97769e45999e2420738ae1b847b62bcc62c022c1358d0a0c3a6d0215"
+    },
+    {
+      "path": "docs/research/usd-session/v1/session_contract_v1.json",
+      "bytes": 7748,
+      "sha256": "aa7c6c191e6407935b6335e941a1a66de8979f828a23e22a1f6d249b086a2757"
+    },
+    {
+      "path": "data/usd-layer1-backtester/event-calendar-v1.json",
+      "bytes": 13606,
+      "sha256": "339579f057382c119aace8360a3c19ac13420b3747b07a974c6baae833117bd8"
+    },
+    {
+      "path": "data/usd-layer1-backtester/f8-fomc-statements-v1.json",
+      "bytes": 69705,
+      "sha256": "1c4cd9feebbd44773747b55787957446f4dfd0e5736f5beae3ebbf9f4d658ec3"
+    },
+    {
+      "path": "lib/layer1_backtesting/h1_acquire.js",
+      "bytes": 39375,
+      "sha256": "87ab10009a5c6d8b9e7a30e7441b217ec17249dbd9815e682fde2f5b79009f17"
+    }
+  ],
+  "series": [
+    {
+      "id": "cboe_vix_close",
+      "label": "VIX official close",
+      "source": "Cboe",
+      "instrument": "VIX spot close",
+      "units": "index points",
+      "unit_basis": "inputs.json 'vix' transform ('index points') and h1_acquire SOURCES.vix.required",
+      "frequency": "daily, one close per US cash session",
+      "lookback_observations": 6,
+      "fields": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "reachability": "fetchable",
+      "evidence": "lib/layer1_backtesting/h1_acquire.js#SOURCES.vix; the 2026-11-20 fetch returned 475,063 bytes",
+      "h1_input": "vix",
+      "urls": [
+        "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv"
+      ],
+      "blocked_code": null,
+      "clock": {
+        "id": "cboe_eod_close",
+        "statement": "Cboe publishes the daily VIX close after the US cash close, usually 16:15 ET.",
+        "observed_local": [
+          16,
+          15
+        ],
+        "published_local": [
+          16,
+          15
+        ],
+        "zone": "America/New_York",
+        "published_lag_days": 0,
+        "receipt": "none for history: a reconstructed publication clock is not a receipt"
+      },
+      "reachability_meaning": "a public endpoint answered a fetch on 2026-11-20 and a parser for it exists in this checkout"
+    },
+    {
+      "id": "h15_dgs2",
+      "label": "2-year Treasury constant maturity",
+      "source": "Federal Reserve H.15",
+      "instrument": "DGS2 (RIFLGFCY02_N.B in the H.15 data download)",
+      "units": "percent per annum",
+      "unit_basis": "H.15 series definition; 'bp' in the declared transform is the change, not the level",
+      "frequency": "daily, business days",
+      "lookback_observations": 6,
+      "fields": [
+        "us_2y_yield",
+        "us_2y_d5_bps"
+      ],
+      "reachability": "fetchable",
+      "evidence": "lib/layer1_backtesting/h1_acquire.js#SOURCES.front; the 2026-11-20 fetch carried every business day from 2024-01-01",
+      "h1_input": "front",
+      "urls": [
+        "https://www.federalreserve.gov/datadownload/Output.aspx?rel=H15&series=bf17364827e38702b42a58cf8eaa3f78&lastobs=&from=01/01/{year}&to=12/31/{year}&filetype=csv&label=include&layout=seriescolumn"
+      ],
+      "blocked_code": null,
+      "clock": {
+        "id": "h15_same_day",
+        "statement": "The Federal Reserve publishes H.15 at 16:15 ET on the release day.",
+        "observed_local": [
+          16,
+          0
+        ],
+        "published_local": [
+          16,
+          15
+        ],
+        "zone": "America/New_York",
+        "published_lag_days": 0,
+        "receipt": "none for history: a reconstructed publication clock is not a receipt"
+      },
+      "reachability_meaning": "a public endpoint answered a fetch on 2026-11-20 and a parser for it exists in this checkout"
+    },
+    {
+      "id": "treasury_real_yield_10y",
+      "label": "10-year Treasury real yield",
+      "source": "US Treasury (publisher of record, H1-A02)",
+      "instrument": "Daily Treasury Real Yield Curve, 10 Yr column",
+      "units": "percent per annum",
+      "unit_basis": "Treasury real yield curve definition",
+      "frequency": "daily, business days",
+      "lookback_observations": 6,
+      "fields": [
+        "us_10y_real_yield",
+        "us_10y_real_d5_bps"
+      ],
+      "reachability": "fetchable",
+      "evidence": "lib/layer1_backtesting/h1_acquire.js#SOURCES.real; H.15 publishes no real yield at all",
+      "h1_input": "real",
+      "urls": [
+        "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{year}/all?type=daily_treasury_real_yield_curve&field_tdr_date_value={year}&page&_format=csv"
+      ],
+      "blocked_code": null,
+      "clock": {
+        "id": "treasury_eod_close",
+        "statement": "The Treasury publishes the daily real yield curve after the 15:30 ET nominal curve; 16:15 ET is used as the reconstructed clock, which is the later of the two and matches the H.15 release time.",
+        "observed_local": [
+          16,
+          0
+        ],
+        "published_local": [
+          16,
+          15
+        ],
+        "zone": "America/New_York",
+        "published_lag_days": 0,
+        "receipt": "none for history: a reconstructed publication clock is not a receipt"
+      },
+      "reachability_meaning": "a public endpoint answered a fetch on 2026-11-20 and a parser for it exists in this checkout"
+    },
+    {
+      "id": "bundesbank_bbsis_2y",
+      "label": "German 2-year Svensson zero-coupon spot",
+      "source": "Deutsche Bundesbank BBSIS",
+      "instrument": "D.I.ZST.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A (2.0-year)",
+      "units": "percent per annum",
+      "unit_basis": "BBSIS series definition",
+      "frequency": "daily, business days (German calendar)",
+      "lookback_observations": 6,
+      "fields": [
+        "de_2y_yield"
+      ],
+      "reachability": "fetchable",
+      "evidence": "lib/layer1_backtesting/h1_acquire.js#SOURCES.spread; served without a key, and the CSV header carries the publisher's own last-update stamp",
+      "urls": [
+        "https://api.statistiken.bundesbank.de/rest/download/BBSIS/D.I.ZST.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A?format=csv&lang=en"
+      ],
+      "clock": {
+        "id": "bundesbank_end_of_next_day_bound",
+        "statement": "The Bundesbank serves the daily Svensson curve with its own `last update` stamp: the file fetched on 2026-11-20 reads `last update,2026-11-19 12:22:17` and already carries the 2026-11-19 value, so the curve is refreshed on the observation day itself. That single stamp is not proof of how the file behaved in 2024, and no Bundesbank release-time statement can be cited, so the reconstruction assumes nothing from it: a value dated T is treated as available only at 23:59 Europe/Berlin on T+1. The assumption can never outrun a next-morning refresh, it is 35.6 hours later than the only refresh this project has observed, and the cost is one day of lag, not a missing session.",
+        "observed_local": [
+          23,
+          0
+        ],
+        "published_local": [
+          23,
+          59
+        ],
+        "zone": "Europe/Berlin",
+        "published_lag_days": 1,
+        "receipt": "none: the bound is not a receipt",
+        "consequence": "a value dated T is only usable from the T+2 cutoff, one day later than the US legs; H1's 96-hour freshness window absorbs that day, and the spread transform is measured on prints, not on arrival"
+      },
+      "reachability_meaning": "a public endpoint answered a fetch on 2026-11-20 and a parser for it exists in this checkout"
+    },
+    {
+      "id": "derived_us_de_2y_spread",
+      "label": "US minus Germany 2-year spread",
+      "source": "derived from h15_dgs2 and bundesbank_bbsis_2y",
+      "instrument": "DGS2 minus Bundesbank Svensson 2.0-year spot",
+      "units": "basis points, change over five common observation dates",
+      "unit_basis": "inputs.json 'spread' transform",
+      "frequency": "daily, on the common observation dates of both legs",
+      "lookback_observations": 6,
+      "fields": [
+        "us_de_2y_spread_d5_bps"
+      ],
+      "reachability": "fetchable",
+      "evidence": "computed; it has no print of its own and is only as fresh as its older leg (config age_profiles.derived_spread)",
+      "urls": [
+        "https://www.federalreserve.gov/datadownload/Output.aspx?rel=H15&series=bf17364827e38702b42a58cf8eaa3f78&lastobs=&from=01/01/{year}&to=12/31/{year}&filetype=csv&label=include&layout=seriescolumn",
+        "https://api.statistiken.bundesbank.de/rest/download/BBSIS/D.I.ZST.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A?format=csv&lang=en"
+      ],
+      "h1_input": "spread",
+      "blocked_code": null,
+      "clock": {
+        "id": "bundesbank_end_of_next_day_bound",
+        "statement": "The Bundesbank serves the daily Svensson curve with its own `last update` stamp: the file fetched on 2026-11-20 reads `last update,2026-11-19 12:22:17` and already carries the 2026-11-19 value, so the curve is refreshed on the observation day itself. That single stamp is not proof of how the file behaved in 2024, and no Bundesbank release-time statement can be cited, so the reconstruction assumes nothing from it: a value dated T is treated as available only at 23:59 Europe/Berlin on T+1. The assumption can never outrun a next-morning refresh, it is 35.6 hours later than the only refresh this project has observed, and the cost is one day of lag, not a missing session.",
+        "observed_local": [
+          23,
+          0
+        ],
+        "published_local": [
+          23,
+          59
+        ],
+        "zone": "Europe/Berlin",
+        "published_lag_days": 1,
+        "receipt": "none for history: a reconstructed publication clock is not a receipt"
+      },
+      "reachability_meaning": "a public endpoint answered a fetch on 2026-11-20 and a parser for it exists in this checkout"
+    },
+    {
+      "id": "h10_broad_dollar",
+      "label": "Broad trade-weighted dollar index",
+      "source": "Federal Reserve H.10",
+      "instrument": "DTWEXBGS, memo row 1) BROAD (Jan 2006 = 100)",
+      "units": "index points",
+      "unit_basis": "H.10 series definition; percent returns are computed from the levels",
+      "frequency": "daily values, published once a week on Monday",
+      "lookback_observations": 6,
+      "fields": [
+        "broad_dollar_d1_pct",
+        "broad_dollar_d5_pct"
+      ],
+      "reachability": "fetchable",
+      "evidence": "lib/layer1_backtesting/h1_acquire.js#SOURCES.broad; each weekly page carries five daily values, so the page read after the observation keeps the first published value",
+      "h1_input": "broad",
+      "urls": [
+        "https://www.federalreserve.gov/releases/h10/{yyyymmdd}/"
+      ],
+      "blocked_code": null,
+      "clock": {
+        "id": "h10_weekly_release",
+        "statement": "The Federal Reserve publishes H.10 on Monday at 16:15 ET, covering the previous business week.",
+        "observed_local": [
+          16,
+          0
+        ],
+        "published_local": [
+          16,
+          15
+        ],
+        "zone": "America/New_York",
+        "published_lag_days": 0,
+        "receipt": "none for history: a reconstructed publication clock is not a receipt"
+      },
+      "reachability_meaning": "a public endpoint answered a fetch on 2026-11-20 and a parser for it exists in this checkout"
+    },
+    {
+      "id": "h10_usdjpy",
+      "label": "US dollar against the yen",
+      "source": "Federal Reserve H.10",
+      "instrument": "Japan / USD, yen per dollar, daily row of the same weekly release",
+      "units": "JPY per USD",
+      "unit_basis": "H.10 series definition",
+      "frequency": "daily values, published once a week on Monday",
+      "lookback_observations": 2,
+      "fields": [
+        "usdjpy_d1_pct"
+      ],
+      "reachability": "not_implemented",
+      "evidence": "lib/layer1_backtesting/h1_acquire.js implements a parser for the BROAD memo row only (parseH10Weekly); the USD/JPY row of the same page has no parser, so no committed code can build this field today",
+      "urls": [
+        "https://www.federalreserve.gov/releases/h10/{yyyymmdd}/"
+      ],
+      "clock": {
+        "id": "h10_weekly_release",
+        "statement": "The Federal Reserve publishes H.10 on Monday at 16:15 ET, covering the previous business week.",
+        "observed_local": [
+          16,
+          0
+        ],
+        "published_local": [
+          16,
+          15
+        ],
+        "zone": "America/New_York",
+        "published_lag_days": 0,
+        "receipt": "none for history",
+        "consequence": "a Monday 05:00 London cutoff precedes that Monday's 21:15 London release, so Friday's print is carried unchanged under the fred_daily age profile instead of being invented"
+      },
+      "reachability_meaning": "the endpoint is public and reachable but no parser for this row or series has been written"
+    },
+    {
+      "id": "h10_usdchf",
+      "label": "US dollar against the Swiss franc",
+      "source": "Federal Reserve H.10",
+      "instrument": "Switzerland / USD, franc per dollar, daily row of the same weekly release",
+      "units": "CHF per USD",
+      "unit_basis": "H.10 series definition",
+      "frequency": "daily values, published once a week on Monday",
+      "lookback_observations": 2,
+      "fields": [
+        "usdchf_d1_pct"
+      ],
+      "reachability": "not_implemented",
+      "evidence": "same gap as h10_usdjpy: only the BROAD memo row has a committed parser",
+      "urls": [
+        "https://www.federalreserve.gov/releases/h10/{yyyymmdd}/"
+      ],
+      "clock": {
+        "id": "h10_weekly_release",
+        "statement": "The Federal Reserve publishes H.10 on Monday at 16:15 ET, covering the previous business week.",
+        "observed_local": [
+          16,
+          0
+        ],
+        "published_local": [
+          16,
+          15
+        ],
+        "zone": "America/New_York",
+        "published_lag_days": 0,
+        "receipt": "none for history"
+      },
+      "reachability_meaning": "the endpoint is public and reachable but no parser for this row or series has been written"
+    },
+    {
+      "id": "nasdaq_qqq_official_close",
+      "label": "QQQ official close",
+      "source": "Nasdaq",
+      "instrument": "QQQ ETF official closing price",
+      "units": "USD per share",
+      "unit_basis": "inputs.json 'qqq' transform ('split-adjusted as known at cutoff')",
+      "frequency": "daily, one close per US cash session",
+      "lookback_observations": 6,
+      "fields": [],
+      "reachability": "fetchable",
+      "evidence": "lib/layer1_backtesting/h1_acquire.js#SOURCES.qqq; the 2026-11-20 table returned 725 rows for the requested window",
+      "not_interchangeable_with": [
+        "nasdaq100_h1_tape"
+      ],
+      "h1_input": "qqq",
+      "urls": [
+        "https://api.nasdaq.com/api/quote/QQQ/historical?assetclass=etf&fromdate=2023-12-01&todate=2026-11-20&limit=9999"
+      ],
+      "blocked_code": null,
+      "clock": {
+        "id": "nasdaq_official_close",
+        "statement": "Nasdaq publishes the official QQQ closing price after the 16:00 ET close; 16:15 ET is used.",
+        "observed_local": [
+          16,
+          0
+        ],
+        "published_local": [
+          16,
+          15
+        ],
+        "zone": "America/New_York",
+        "published_lag_days": 0,
+        "receipt": "none for history: a reconstructed publication clock is not a receipt"
+      },
+      "reachability_meaning": "a public endpoint answered a fetch on 2026-11-20 and a parser for it exists in this checkout"
+    },
+    {
+      "id": "nasdaq100_h1_tape",
+      "label": "Nasdaq-100 one-hour tape",
+      "source": "cached one-hour tape (run-v1 market matrix outcome series)",
+      "instrument": "NAS100 index, hourly bars",
+      "units": "index points",
+      "unit_basis": "field name; the book declares no unit per field (see U10)",
+      "frequency": "hourly bars, one daily value read at each 05:00 cutoff",
+      "lookback_observations": 6,
+      "fields": [
+        "nasdaq100_price",
+        "nasdaq100_d5_pct"
+      ],
+      "reachability": "cached_absent",
+      "evidence": "run-v1.json#run.markets[NAS100].outcome_series points at backtester/tmp/oanda_nas100_usd_h1.csv, an ignored cache; scripts/acquire_oanda_h1_series.js is the acquisition route",
+      "urls": [],
+      "clock": {
+        "id": "intraday_bar_at_cutoff",
+        "statement": "the hourly bar that opens at or before the 05:00 cutoff",
+        "observed_local": [
+          5,
+          0
+        ],
+        "published_local": [
+          5,
+          0
+        ],
+        "zone": "Europe/London",
+        "published_lag_days": 0,
+        "receipt": "a live collector can record a receipt; a backfilled tape cannot"
+      },
+      "not_interchangeable_with": [
+        "nasdaq_qqq_official_close"
+      ],
+      "reachability_meaning": "the only copy in this checkout is an ignored cache under backtester/tmp, so a clean clone has none and the series has to be re-acquired into the durable store"
+    },
+    {
+      "id": "xauusd_h1_tape",
+      "label": "Gold one-hour tape, labelled as the Coinbase quote",
+      "source": "cached one-hour tape (config decision rules: 'Cached XAU/USD H1, labelled as the Coinbase quote')",
+      "instrument": "XAU/USD spot, hourly bars",
+      "units": "USD per troy ounce",
+      "unit_basis": "field name; the book declares no unit per field (see U10)",
+      "frequency": "hourly bars, one daily value read at each 05:00 cutoff",
+      "lookback_observations": 6,
+      "fields": [
+        "gold_price",
+        "gold_d1_pct",
+        "gold_d5_pct"
+      ],
+      "reachability": "cached_absent",
+      "evidence": "run-v1.json#run.markets[XAUUSD].outcome_series is backtester/tmp/oanda_xau_usd_h1.csv, an ignored cache; the legacy panel's gold return came from this quote, which is the instrument the H1 identity rung refuses",
+      "urls": [],
+      "clock": {
+        "id": "intraday_bar_at_cutoff",
+        "statement": "the hourly bar that opens at or before the 05:00 cutoff",
+        "observed_local": [
+          5,
+          0
+        ],
+        "published_local": [
+          5,
+          0
+        ],
+        "zone": "Europe/London",
+        "published_lag_days": 0,
+        "receipt": "a live collector can record a receipt; a backfilled tape cannot"
+      },
+      "not_interchangeable_with": [
+        "lbma_gold_pm_usd"
+      ],
+      "reachability_meaning": "the only copy in this checkout is an ignored cache under backtester/tmp, so a clean clone has none and the series has to be re-acquired into the durable store"
+    },
+    {
+      "id": "lbma_gold_pm_usd",
+      "label": "LBMA Gold Price PM auction, USD",
+      "source": "LBMA / ICE Benchmark Administration",
+      "instrument": "LBMA Gold Price PM USD",
+      "units": "USD per troy ounce",
+      "unit_basis": "inputs.json 'gold' transform",
+      "frequency": "daily, one PM auction per London business day",
+      "lookback_observations": 6,
+      "fields": [],
+      "reachability": "licensed",
+      "evidence": "lib/layer1_backtesting/h1_acquire.js#SOURCES.gold; every 2026-11-20 request returned 403 and the site states an IBA licence is required",
+      "not_interchangeable_with": [
+        "xauusd_h1_tape"
+      ],
+      "h1_input": "gold",
+      "urls": [
+        "https://prices.lbma.org.uk/json/gold_pm.json"
+      ],
+      "blocked_code": "http_403",
+      "clock": null,
+      "reachability_meaning": "the series exists only behind a paid licence and the free endpoint refuses this environment"
+    },
+    {
+      "id": "ice_dxy_0500_fixing",
+      "label": "ICE US Dollar Index 05:00 London fixing",
+      "source": "ICE",
+      "instrument": "US Dollar Index spot",
+      "units": "index points",
+      "unit_basis": "inputs.json 'ice' transform",
+      "frequency": "daily, 05:00 London fixing",
+      "lookback_observations": 2,
+      "fields": [],
+      "reachability": "licensed",
+      "evidence": "lib/layer1_backtesting/h1_acquire.js#SOURCES.ice and docs/research/usd-session/h1/v0.1.1/AMENDMENT_ICE_SOURCE.md; no fixing exists in this checkout and a broker DXY proxy is not the declared instrument",
+      "h1_input": "ice",
+      "urls": [],
+      "blocked_code": "licensed",
+      "clock": null,
+      "reachability_meaning": "the series exists only behind a paid licence and the free endpoint refuses this environment"
+    },
+    {
+      "id": "eurusd_h1_tape",
+      "label": "EUR/USD one-hour tape",
+      "source": "cached one-hour tape (config decision rules: 'EUR/USD and USD/JPY cached H1 tape')",
+      "instrument": "EUR/USD, hourly bars",
+      "units": "USD per EUR",
+      "unit_basis": "field name; the book declares no unit per field (see U10)",
+      "frequency": "hourly bars",
+      "lookback_observations": 120,
+      "fields": [
+        "fx_eurusd_momentum_1s_pct",
+        "fx_eurusd_momentum_5s_pct",
+        "fx_overnight_range_position",
+        "fx_overnight_range_pips",
+        "fx_eurusd_volatility_120h_pct",
+        "fx_eurusd_volatility_ratio_60s"
+      ],
+      "reachability": "cached_absent",
+      "evidence": "backtester/lib/usd_layer1_backtester/recovered_inputs.js defines TAPES, WINDOWS and FEATURES over this tape, with MAX_BAR_AGE_MINUTES = 60 and VOLATILITY_BARS = 120; the tape itself is an ignored cache",
+      "urls": [],
+      "clock": {
+        "id": "intraday_bar_at_cutoff",
+        "statement": "the hourly bar that opens at or before the 05:00 cutoff, no more than 60 minutes old",
+        "observed_local": [
+          5,
+          0
+        ],
+        "published_local": [
+          5,
+          0
+        ],
+        "zone": "Europe/London",
+        "published_lag_days": 0,
+        "receipt": "a live collector can record a receipt; a backfilled tape cannot"
+      },
+      "reachability_meaning": "the only copy in this checkout is an ignored cache under backtester/tmp, so a clean clone has none and the series has to be re-acquired into the durable store"
+    },
+    {
+      "id": "us_release_schedule",
+      "label": "US macro release schedule",
+      "source": "BLS, BEA and the Federal Reserve",
+      "instrument": "CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions",
+      "units": "count of scheduled releases in [cutoff, endpoint), plus days to and from the nearest high-impact release",
+      "unit_basis": "inputs.json 'calendar' transform",
+      "frequency": "event",
+      "lookback_observations": 5,
+      "fields": [],
+      "reachability": "partial",
+      "evidence": "only FOMC statements are archived (data/usd-layer1-backtester/event-calendar-v1.json, 23 events, 2024-01-31 to 2026-10-28); the four BLS/BEA families are absent, which is why h1_acquire records the calendar as a rule defect rather than a data gap",
+      "h1_input": "calendar",
+      "urls": [],
+      "blocked_code": "rule_defect_freshness",
+      "clock": null,
+      "reachability_meaning": "part of the declared calendar is archived; the rest is not"
+    },
+    {
+      "id": "fomc_statement_archive",
+      "label": "FOMC policy statements, release-clocked",
+      "source": "Federal Reserve",
+      "instrument": "23 archived FOMC policy statements with their stated release times",
+      "units": "hawkish / dovish / neutral shift per statement",
+      "unit_basis": "config/usd_l1_decision_rules_v1.json#families[event].signals[fed_bias].vote_rule (RG-2)",
+      "frequency": "event, eight per year",
+      "lookback_observations": 1,
+      "fields": [],
+      "reachability": "archived",
+      "evidence": "data/usd-layer1-backtester/f8-fomc-statements-v1.json, 23 statements 2024-01-31 to 2026-10-28, each with released_at_utc",
+      "urls": [],
+      "clock": {
+        "id": "fomc_statement_release",
+        "statement": "the statement's own 'for release at 2:00 p.m.' time, converted to UTC",
+        "observed_local": [
+          14,
+          0
+        ],
+        "published_local": [
+          14,
+          0
+        ],
+        "zone": "America/New_York",
+        "published_lag_days": 0,
+        "receipt": "the archive records the release time the Fed states, not a collector receipt"
+      },
+      "reachability_meaning": "a committed archive covers the window"
+    },
+    {
+      "id": "us_economic_surprise",
+      "label": "US economic surprise at first print",
+      "source": "none in this checkout",
+      "instrument": "release surprise (actual versus forecast) reaching the 05:00 cutoff",
+      "units": "undefined",
+      "unit_basis": "undefined: there is no source, so there is no unit to declare",
+      "frequency": "event",
+      "lookback_observations": 1,
+      "fields": [],
+      "reachability": "absent",
+      "evidence": "data/usd-layer1-backtester/input-status-v1.json names latest_us_event as absent, and backtester/lib/usd_layer1_backtester/inputs.js lists it in ABSENT_INPUTS",
+      "urls": [],
+      "clock": null,
+      "reachability_meaning": "no source reaches the 05:00 cutoff with the required content"
+    }
+  ],
+  "book_fields": [
+    {
+      "id": "broad_dollar_d1_pct",
+      "series": "h10_broad_dollar",
+      "unit": "index points",
+      "unit_basis": "source series h10_broad_dollar: H.10 series definition; percent returns are computed from the levels",
+      "form": "simple return, one session",
+      "observations_required": 2,
+      "age_profile": "fred_daily",
+      "max_age_business_days": 4,
+      "carried_unchanged": "a London morning with no new print (weekend, US holiday, or a series that updates later in the day) carries the previous reading unchanged",
+      "required_by": [
+        "live.f5-dxy-delta"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "broad_dollar_d5_pct",
+      "series": "h10_broad_dollar",
+      "unit": "index points",
+      "unit_basis": "source series h10_broad_dollar: H.10 series definition; percent returns are computed from the levels",
+      "form": "simple return, five sessions",
+      "observations_required": 6,
+      "age_profile": "fred_daily",
+      "max_age_business_days": 4,
+      "carried_unchanged": "a London morning with no new print (weekend, US holiday, or a series that updates later in the day) carries the previous reading unchanged",
+      "required_by": [
+        "live.f5-dxy-delta"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "de_2y_yield",
+      "series": "bundesbank_bbsis_2y",
+      "unit": "percent per annum",
+      "unit_basis": "source series bundesbank_bbsis_2y: BBSIS series definition",
+      "form": "level",
+      "observations_required": 1,
+      "age_profile": "bundesbank_daily",
+      "max_age_business_days": 5,
+      "carried_unchanged": "German public holidays do not invalidate the leg; the previous observation is carried unchanged",
+      "required_by": [
+        "live.f3-us-de-2y-spread-delta",
+        "rates.relative-front-end-delta"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "fx_eurusd_momentum_1s_pct",
+      "series": "eurusd_h1_tape",
+      "unit": "USD per EUR",
+      "unit_basis": "source series eurusd_h1_tape: field name; the book declares no unit per field (see U10)",
+      "form": "simple return over one session",
+      "observations_required": 2,
+      "age_profile": "intraday_bar",
+      "max_age_business_days": 1,
+      "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading",
+      "required_by": [
+        "fx.usd-session-momentum"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "fx_eurusd_momentum_5s_pct",
+      "series": "eurusd_h1_tape",
+      "unit": "USD per EUR",
+      "unit_basis": "source series eurusd_h1_tape: field name; the book declares no unit per field (see U10)",
+      "form": "simple return over five sessions",
+      "observations_required": 6,
+      "age_profile": "intraday_bar",
+      "max_age_business_days": 1,
+      "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading",
+      "required_by": [
+        "fx.usd-session-momentum"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "fx_eurusd_volatility_120h_pct",
+      "series": "eurusd_h1_tape",
+      "unit": "USD per EUR",
+      "unit_basis": "source series eurusd_h1_tape: field name; the book declares no unit per field (see U10)",
+      "form": "standard deviation of 120 hourly returns",
+      "observations_required": 120,
+      "age_profile": "intraday_bar",
+      "max_age_business_days": 1,
+      "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading",
+      "required_by": [
+        "fx.usd-session-volatility-regime"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "fx_eurusd_volatility_ratio_60s",
+      "series": "eurusd_h1_tape",
+      "unit": "USD per EUR",
+      "unit_basis": "source series eurusd_h1_tape: field name; the book declares no unit per field (see U10)",
+      "form": "ratio of a short to a long volatility window",
+      "observations_required": 120,
+      "age_profile": "intraday_bar",
+      "max_age_business_days": 1,
+      "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading",
+      "required_by": [
+        "fx.usd-session-volatility-regime",
+        "data.quality-gate-for-abstention"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "fx_overnight_range_pips",
+      "series": "eurusd_h1_tape",
+      "unit": "USD per EUR",
+      "unit_basis": "source series eurusd_h1_tape: field name; the book declares no unit per field (see U10)",
+      "form": "range width, pips",
+      "observations_required": 1,
+      "age_profile": "intraday_bar",
+      "max_age_business_days": 1,
+      "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading",
+      "required_by": [
+        "fx.usd-overnight-range-position"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "fx_overnight_range_position",
+      "series": "eurusd_h1_tape",
+      "unit": "USD per EUR",
+      "unit_basis": "source series eurusd_h1_tape: field name; the book declares no unit per field (see U10)",
+      "form": "position in the overnight range, 0 to 1",
+      "observations_required": 1,
+      "age_profile": "intraday_bar",
+      "max_age_business_days": 1,
+      "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading",
+      "required_by": [
+        "fx.usd-overnight-range-position"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "gold_d1_pct",
+      "series": "xauusd_h1_tape",
+      "unit": "USD per troy ounce",
+      "unit_basis": "source series xauusd_h1_tape: field name; the book declares no unit per field (see U10)",
+      "form": "simple return, one session",
+      "observations_required": 2,
+      "age_profile": "intraday_bar",
+      "max_age_business_days": 1,
+      "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading",
+      "required_by": [
+        "risk.usd-safe-haven-demand"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "gold_d5_pct",
+      "series": "xauusd_h1_tape",
+      "unit": "USD per troy ounce",
+      "unit_basis": "source series xauusd_h1_tape: field name; the book declares no unit per field (see U10)",
+      "form": "simple return, five sessions",
+      "observations_required": 6,
+      "age_profile": "intraday_bar",
+      "max_age_business_days": 1,
+      "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading",
+      "required_by": [
+        "live.f6-gold-delta",
+        "risk.risk-on-off-cross-asset-state"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "gold_price",
+      "series": "xauusd_h1_tape",
+      "unit": "USD per troy ounce",
+      "unit_basis": "source series xauusd_h1_tape: field name; the book declares no unit per field (see U10)",
+      "form": "bar close at the cutoff",
+      "observations_required": 1,
+      "age_profile": "intraday_bar",
+      "max_age_business_days": 1,
+      "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading",
+      "required_by": [
+        "live.f6-gold-delta"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "nasdaq100_d5_pct",
+      "series": "nasdaq100_h1_tape",
+      "unit": "index points",
+      "unit_basis": "source series nasdaq100_h1_tape: field name; the book declares no unit per field (see U10)",
+      "form": "simple return, five sessions",
+      "observations_required": 6,
+      "age_profile": "intraday_bar",
+      "max_age_business_days": 1,
+      "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading",
+      "required_by": [
+        "live.f10-equity-versus-usd",
+        "risk.risk-on-off-cross-asset-state"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "nasdaq100_price",
+      "series": "nasdaq100_h1_tape",
+      "unit": "index points",
+      "unit_basis": "source series nasdaq100_h1_tape: field name; the book declares no unit per field (see U10)",
+      "form": "bar close at the cutoff",
+      "observations_required": 1,
+      "age_profile": "intraday_bar",
+      "max_age_business_days": 1,
+      "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading",
+      "required_by": [
+        "live.f10-equity-versus-usd"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "us_10y_real_d5_bps",
+      "series": "treasury_real_yield_10y",
+      "unit": "percent per annum",
+      "unit_basis": "source series treasury_real_yield_10y: Treasury real yield curve definition",
+      "form": "change over five sessions, basis points",
+      "observations_required": 6,
+      "age_profile": "fred_daily",
+      "max_age_business_days": 4,
+      "carried_unchanged": "a London morning with no new print (weekend, US holiday, or a series that updates later in the day) carries the previous reading unchanged",
+      "required_by": [
+        "live.f4-real-yield-delta",
+        "rates.real-yield-delta"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "us_10y_real_yield",
+      "series": "treasury_real_yield_10y",
+      "unit": "percent per annum",
+      "unit_basis": "source series treasury_real_yield_10y: Treasury real yield curve definition",
+      "form": "level",
+      "observations_required": 1,
+      "age_profile": "fred_daily",
+      "max_age_business_days": 4,
+      "carried_unchanged": "a London morning with no new print (weekend, US holiday, or a series that updates later in the day) carries the previous reading unchanged",
+      "required_by": [
+        "live.f4-real-yield-delta"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "us_2y_d5_bps",
+      "series": "h15_dgs2",
+      "unit": "percent per annum",
+      "unit_basis": "source series h15_dgs2: H.15 series definition; 'bp' in the declared transform is the change, not the level",
+      "form": "change over five sessions, basis points",
+      "observations_required": 6,
+      "age_profile": "fred_daily",
+      "max_age_business_days": 4,
+      "carried_unchanged": "a London morning with no new print (weekend, US holiday, or a series that updates later in the day) carries the previous reading unchanged",
+      "required_by": [
+        "live.f2-us-2y-delta",
+        "rates.us-front-end-delta"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "us_2y_yield",
+      "series": "h15_dgs2",
+      "unit": "percent per annum",
+      "unit_basis": "source series h15_dgs2: H.15 series definition; 'bp' in the declared transform is the change, not the level",
+      "form": "level",
+      "observations_required": 1,
+      "age_profile": "fred_daily",
+      "max_age_business_days": 4,
+      "carried_unchanged": "a London morning with no new print (weekend, US holiday, or a series that updates later in the day) carries the previous reading unchanged",
+      "required_by": [
+        "live.f2-us-2y-delta",
+        "live.f3-us-de-2y-spread-delta",
+        "rates.relative-front-end-delta"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "us_de_2y_spread_d5_bps",
+      "series": "derived_us_de_2y_spread",
+      "unit": "basis points, change over five common observation dates",
+      "unit_basis": "source series derived_us_de_2y_spread: inputs.json 'spread' transform",
+      "form": "change of the differential over five common dates, basis points",
+      "observations_required": 6,
+      "age_profile": "derived_spread",
+      "max_age_business_days": 5,
+      "carried_unchanged": "the differential inherits the older leg's age",
+      "required_by": [
+        "live.f3-us-de-2y-spread-delta",
+        "rates.relative-front-end-delta"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "usdchf_d1_pct",
+      "series": "h10_usdchf",
+      "unit": "CHF per USD",
+      "unit_basis": "source series h10_usdchf: H.10 series definition",
+      "form": "simple return, one session",
+      "observations_required": 2,
+      "age_profile": "fred_daily",
+      "max_age_business_days": 4,
+      "carried_unchanged": "a London morning with no new print (weekend, US holiday, or a series that updates later in the day) carries the previous reading unchanged",
+      "required_by": [
+        "risk.usd-safe-haven-demand"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "usdjpy_d1_pct",
+      "series": "h10_usdjpy",
+      "unit": "JPY per USD",
+      "unit_basis": "source series h10_usdjpy: H.10 series definition",
+      "form": "simple return, one session",
+      "observations_required": 2,
+      "age_profile": "fred_daily",
+      "max_age_business_days": 4,
+      "carried_unchanged": "a London morning with no new print (weekend, US holiday, or a series that updates later in the day) carries the previous reading unchanged",
+      "required_by": [
+        "risk.usd-safe-haven-demand"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "vix_d5_chg",
+      "series": "cboe_vix_close",
+      "unit": "index points",
+      "unit_basis": "source series cboe_vix_close: inputs.json 'vix' transform ('index points') and h1_acquire SOURCES.vix.required",
+      "form": "change over five sessions",
+      "observations_required": 6,
+      "age_profile": "fred_daily",
+      "max_age_business_days": 4,
+      "carried_unchanged": "a London morning with no new print (weekend, US holiday, or a series that updates later in the day) carries the previous reading unchanged",
+      "required_by": [
+        "live.f1-vix-level",
+        "risk.vix-level-and-change-at-cutoff",
+        "live.f9-dollar-smile"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    },
+    {
+      "id": "vix_level",
+      "series": "cboe_vix_close",
+      "unit": "index points",
+      "unit_basis": "source series cboe_vix_close: inputs.json 'vix' transform ('index points') and h1_acquire SOURCES.vix.required",
+      "form": "level",
+      "observations_required": 1,
+      "age_profile": "fred_daily",
+      "max_age_business_days": 4,
+      "carried_unchanged": "a London morning with no new print (weekend, US holiday, or a series that updates later in the day) carries the previous reading unchanged",
+      "required_by": [
+        "live.f1-vix-level",
+        "risk.vix-level-and-change-at-cutoff",
+        "live.f9-dollar-smile",
+        "risk.risk-on-off-cross-asset-state"
+      ],
+      "declared_by": "config/usd_l1_factor_rulebook_v1.json#input_ages"
+    }
+  ],
+  "h1_inputs": [
+    {
+      "key": "vix",
+      "order": 1,
+      "source": "Cboe",
+      "instrument": "VIX spot close",
+      "transform": "index points, latest completed close",
+      "max_age_hours": 96,
+      "min_operands": 1,
+      "series": [
+        "cboe_vix_close"
+      ],
+      "reachability": "fetchable",
+      "blocked_code": null,
+      "declared_by": "backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json"
+    },
+    {
+      "key": "front",
+      "order": 2,
+      "source": "Federal Reserve H.15",
+      "instrument": "DGS2",
+      "transform": "5 completed observation intervals, bp",
+      "max_age_hours": 96,
+      "min_operands": 6,
+      "series": [
+        "h15_dgs2"
+      ],
+      "reachability": "fetchable",
+      "blocked_code": null,
+      "declared_by": "backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json"
+    },
+    {
+      "key": "spread",
+      "order": 3,
+      "source": "H.15 + Bundesbank BBSIS",
+      "instrument": "DGS2 minus DE sovereign Svensson 2.0-year zero-coupon spot",
+      "transform": "5 common observation intervals, change of spread in bp",
+      "max_age_hours": 96,
+      "min_operands": 6,
+      "series": [
+        "derived_us_de_2y_spread"
+      ],
+      "reachability": "fetchable",
+      "blocked_code": null,
+      "declared_by": "backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json"
+    },
+    {
+      "key": "real",
+      "order": 4,
+      "source": "Federal Reserve H.15",
+      "instrument": "DFII10",
+      "transform": "5 completed observation intervals, bp",
+      "max_age_hours": 96,
+      "min_operands": 6,
+      "series": [
+        "treasury_real_yield_10y"
+      ],
+      "reachability": "fetchable",
+      "blocked_code": null,
+      "declared_by": "backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json"
+    },
+    {
+      "key": "broad",
+      "order": 5,
+      "source": "Federal Reserve H.10",
+      "instrument": "DTWEXBGS",
+      "transform": "5 observation intervals, simple return in percent",
+      "max_age_hours": 192,
+      "min_operands": 6,
+      "series": [
+        "h10_broad_dollar"
+      ],
+      "reachability": "fetchable",
+      "blocked_code": null,
+      "declared_by": "backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json"
+    },
+    {
+      "key": "ice",
+      "order": 6,
+      "source": "ICE",
+      "instrument": "US Dollar Index spot",
+      "transform": "previous eligible London 05:00 fixing to current 05:00, simple return in percent",
+      "max_age_hours": 0,
+      "min_operands": 2,
+      "series": [
+        "ice_dxy_0500_fixing"
+      ],
+      "reachability": "licensed",
+      "blocked_code": null,
+      "declared_by": "backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json"
+    },
+    {
+      "key": "gold",
+      "order": 7,
+      "source": "LBMA",
+      "instrument": "LBMA Gold Price PM USD",
+      "transform": "5 completed fixing intervals, simple return in percent",
+      "max_age_hours": 96,
+      "min_operands": 6,
+      "series": [
+        "lbma_gold_pm_usd"
+      ],
+      "reachability": "licensed",
+      "blocked_code": "http_403",
+      "declared_by": "backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json"
+    },
+    {
+      "key": "qqq",
+      "order": 8,
+      "source": "Nasdaq",
+      "instrument": "QQQ official close",
+      "transform": "5 completed close intervals, split-adjusted as known at cutoff, simple return in percent",
+      "max_age_hours": 96,
+      "min_operands": 6,
+      "series": [
+        "nasdaq_qqq_official_close"
+      ],
+      "reachability": "fetchable",
+      "blocked_code": null,
+      "declared_by": "backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json"
+    },
+    {
+      "key": "calendar",
+      "order": 9,
+      "source": "BLS + BEA + Federal Reserve",
+      "instrument": "CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions",
+      "transform": "scheduled release count in [cutoff,endpoint), complete archived schedules required",
+      "max_age_hours": 24,
+      "min_operands": 5,
+      "series": [
+        "us_release_schedule"
+      ],
+      "reachability": "partial",
+      "blocked_code": "rule_defect_freshness",
+      "declared_by": "backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json"
+    }
+  ],
+  "factors": [
+    {
+      "id": "live.f1-vix-level",
+      "name": "VIX level and risk regime",
+      "role": "direction",
+      "state": "collectable",
+      "book_inputs": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "source_note": null,
+      "h1_input": "vix",
+      "series": [
+        "cboe_vix_close"
+      ],
+      "reachability": "fetchable",
+      "age_profiles": [
+        "fred_daily"
+      ],
+      "becomes_usable": "the VIXCLS observation dated strictly before the session date, received before the cutoff",
+      "expires": "no print at or before the cutoff, or a carried print older than four business days",
+      "unresolved": []
+    },
+    {
+      "id": "risk.vix-level-and-change-at-cutoff",
+      "name": "VIX level and change at the cutoff",
+      "role": "counted_elsewhere",
+      "state": "collectable",
+      "book_inputs": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "source_note": null,
+      "h1_input": "vix",
+      "series": [
+        "cboe_vix_close"
+      ],
+      "reachability": "fetchable",
+      "age_profiles": [
+        "fred_daily"
+      ],
+      "becomes_usable": "with F1, from the same VIXCLS print",
+      "expires": "with F1",
+      "unresolved": []
+    },
+    {
+      "id": "live.f2-us-2y-delta",
+      "name": "US 2Y yield, five-session change",
+      "role": "direction",
+      "state": "collectable",
+      "book_inputs": [
+        "us_2y_d5_bps",
+        "us_2y_yield"
+      ],
+      "source_note": null,
+      "h1_input": "front",
+      "series": [
+        "h15_dgs2"
+      ],
+      "reachability": "fetchable",
+      "age_profiles": [
+        "fred_daily"
+      ],
+      "becomes_usable": "the DGS2 print at or before the cutoff, plus the five earlier sessions the change needs",
+      "expires": "no print, a newest print older than four business days, or fewer than six observations behind the change",
+      "unresolved": []
+    },
+    {
+      "id": "live.f3-us-de-2y-spread-delta",
+      "name": "US minus Germany 2Y spread, five-session change",
+      "role": "counted_elsewhere",
+      "state": "collectable",
+      "book_inputs": [
+        "us_de_2y_spread_d5_bps",
+        "us_2y_yield",
+        "de_2y_yield"
+      ],
+      "source_note": null,
+      "h1_input": "spread",
+      "series": [
+        "derived_us_de_2y_spread",
+        "h15_dgs2",
+        "bundesbank_bbsis_2y"
+      ],
+      "reachability": "fetchable",
+      "age_profiles": [
+        "bundesbank_daily",
+        "derived_spread",
+        "fred_daily"
+      ],
+      "becomes_usable": "when both legs are usable; the differential has no print of its own",
+      "expires": "when either leg expires",
+      "unresolved": []
+    },
+    {
+      "id": "live.f4-real-yield-delta",
+      "name": "US 10Y real yield, five-session change",
+      "role": "direction",
+      "state": "collectable",
+      "book_inputs": [
+        "us_10y_real_d5_bps",
+        "us_10y_real_yield"
+      ],
+      "source_note": null,
+      "h1_input": "real",
+      "series": [
+        "treasury_real_yield_10y"
+      ],
+      "reachability": "fetchable",
+      "age_profiles": [
+        "fred_daily"
+      ],
+      "becomes_usable": "the DFII10 print at or before the cutoff, plus the five earlier sessions the change needs",
+      "expires": "no print, a print older than four business days, or a change that cannot be formed",
+      "unresolved": []
+    },
+    {
+      "id": "rates.us-front-end-delta",
+      "name": "US front-end rate change",
+      "role": "counted_elsewhere",
+      "state": "collectable",
+      "book_inputs": [
+        "us_2y_d5_bps"
+      ],
+      "source_note": null,
+      "h1_input": "front",
+      "series": [
+        "h15_dgs2"
+      ],
+      "reachability": "fetchable",
+      "age_profiles": [
+        "fred_daily"
+      ],
+      "becomes_usable": "with F2, from the same DGS2 print",
+      "expires": "with F2",
+      "unresolved": []
+    },
+    {
+      "id": "rates.relative-front-end-delta",
+      "name": "US minus Germany front-end spread",
+      "role": "direction",
+      "state": "collectable",
+      "book_inputs": [
+        "us_de_2y_spread_d5_bps",
+        "us_2y_yield",
+        "de_2y_yield"
+      ],
+      "source_note": null,
+      "h1_input": "spread",
+      "series": [
+        "derived_us_de_2y_spread",
+        "h15_dgs2",
+        "bundesbank_bbsis_2y"
+      ],
+      "reachability": "fetchable",
+      "age_profiles": [
+        "bundesbank_daily",
+        "derived_spread",
+        "fred_daily"
+      ],
+      "becomes_usable": "when the US leg and the German leg are both usable at their own as-of instants",
+      "expires": "when either leg expires, or when the five-session change cannot be formed",
+      "unresolved": []
+    },
+    {
+      "id": "rates.real-yield-delta",
+      "name": "US real yield change",
+      "role": "counted_elsewhere",
+      "state": "collectable",
+      "book_inputs": [
+        "us_10y_real_d5_bps"
+      ],
+      "source_note": null,
+      "h1_input": "real",
+      "series": [
+        "treasury_real_yield_10y"
+      ],
+      "reachability": "fetchable",
+      "age_profiles": [
+        "fred_daily"
+      ],
+      "becomes_usable": "with F4, from the same DFII10 print",
+      "expires": "with F4",
+      "unresolved": []
+    },
+    {
+      "id": "rates.term-premium-and-curve",
+      "name": "Term premium and curve",
+      "role": "excluded",
+      "state": "excluded",
+      "book_inputs": [],
+      "source_note": null,
+      "h1_input": null,
+      "series": [],
+      "reachability": "no_input",
+      "age_profiles": [],
+      "becomes_usable": "not applicable: no proposed definition survived adjudication",
+      "expires": "not applicable",
+      "unresolved": []
+    },
+    {
+      "id": "rates.credit-spread-delta",
+      "name": "Credit spread change",
+      "role": "excluded",
+      "state": "excluded",
+      "book_inputs": [],
+      "source_note": null,
+      "h1_input": null,
+      "series": [],
+      "reachability": "no_input",
+      "age_profiles": [],
+      "becomes_usable": "not applicable: the credit channel was not accepted at this horizon",
+      "expires": "not applicable",
+      "unresolved": []
+    },
+    {
+      "id": "live.f5-dxy-delta",
+      "name": "Broad dollar momentum",
+      "role": "direction",
+      "state": "collectable",
+      "book_inputs": [
+        "broad_dollar_d5_pct",
+        "broad_dollar_d1_pct"
+      ],
+      "source_note": null,
+      "h1_input": "broad",
+      "series": [
+        "h10_broad_dollar"
+      ],
+      "reachability": "fetchable",
+      "age_profiles": [
+        "fred_daily"
+      ],
+      "becomes_usable": "the newest broad-dollar print at or before the cutoff",
+      "expires": "no print, or a carried print older than four business days",
+      "unresolved": []
+    },
+    {
+      "id": "live.f6-gold-delta",
+      "name": "Gold five-session change",
+      "role": "direction",
+      "state": "blocked",
+      "book_inputs": [
+        "gold_d5_pct",
+        "gold_price"
+      ],
+      "source_note": null,
+      "h1_input": "gold",
+      "series": [
+        "xauusd_h1_tape"
+      ],
+      "reachability": "cached_absent",
+      "age_profiles": [
+        "intraday_bar"
+      ],
+      "becomes_usable": "the hourly bar opening at or before the cutoff",
+      "expires": "a tape end earlier than the previous session, or a change that cannot be formed",
+      "unresolved": [
+        "U2",
+        "U5"
+      ]
+    },
+    {
+      "id": "live.f9-dollar-smile",
+      "name": "Dollar smile",
+      "role": "counted_elsewhere",
+      "state": "collectable",
+      "book_inputs": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "source_note": null,
+      "h1_input": null,
+      "series": [
+        "cboe_vix_close"
+      ],
+      "reachability": "fetchable",
+      "age_profiles": [
+        "fred_daily"
+      ],
+      "becomes_usable": "with F1's VIX print",
+      "expires": "with F1",
+      "unresolved": []
+    },
+    {
+      "id": "live.f10-equity-versus-usd",
+      "name": "Equity versus USD",
+      "role": "direction",
+      "state": "blocked",
+      "book_inputs": [
+        "nasdaq100_d5_pct",
+        "nasdaq100_price"
+      ],
+      "source_note": null,
+      "h1_input": "qqq",
+      "series": [
+        "nasdaq100_h1_tape"
+      ],
+      "reachability": "cached_absent",
+      "age_profiles": [
+        "intraday_bar"
+      ],
+      "becomes_usable": "the hourly bar opening at or before the cutoff",
+      "expires": "a tape end earlier than the previous session, or a change that cannot be formed",
+      "unresolved": [
+        "U4",
+        "U5"
+      ]
+    },
+    {
+      "id": "live.f7-economic-surprise",
+      "name": "Economic surprise / release surprise",
+      "role": "event_missing",
+      "state": "unmeasurable",
+      "book_inputs": [],
+      "source_note": null,
+      "h1_input": null,
+      "series": [],
+      "reachability": "no_input",
+      "age_profiles": [],
+      "becomes_usable": "when a release calendar with consensus and first print is staged before the cutoff",
+      "expires": "not applicable",
+      "unresolved": [
+        "U7"
+      ]
+    },
+    {
+      "id": "live.f8-fed-bias",
+      "name": "F8 Fed bias",
+      "role": "direction",
+      "state": "collectable",
+      "book_inputs": [],
+      "source_note": "config/usd_l1_decision_rules_v1.json#families[event].signals[fed_bias].source: 23 archived FOMC policy statements, release-clocked",
+      "h1_input": null,
+      "series": [
+        "fomc_statement_archive"
+      ],
+      "reachability": "archived",
+      "age_profiles": [],
+      "becomes_usable": "a policy statement whose release instant is at or before the cutoff",
+      "expires": "never by age: the label describes the last stance, and a newer statement replaces it",
+      "unresolved": []
+    },
+    {
+      "id": "macro.release-surprise-at-first-print",
+      "name": "Release surprise at first print",
+      "role": "event_missing",
+      "state": "unmeasurable",
+      "book_inputs": [],
+      "source_note": null,
+      "h1_input": null,
+      "series": [],
+      "reachability": "no_input",
+      "age_profiles": [],
+      "becomes_usable": "when a release calendar with consensus and first print is staged before the cutoff",
+      "expires": "not applicable",
+      "unresolved": [
+        "U7"
+      ]
+    },
+    {
+      "id": "fx.usd-session-momentum",
+      "name": "USD session momentum",
+      "role": "direction",
+      "state": "blocked",
+      "book_inputs": [
+        "fx_eurusd_momentum_1s_pct",
+        "fx_eurusd_momentum_5s_pct"
+      ],
+      "source_note": null,
+      "h1_input": "ice",
+      "series": [
+        "eurusd_h1_tape"
+      ],
+      "reachability": "cached_absent",
+      "age_profiles": [
+        "intraday_bar"
+      ],
+      "becomes_usable": "the EURUSD and USDJPY H1 bars behind the one-session mirrors, both opening at or before the cutoff",
+      "expires": "a tape end earlier than the previous session on either leg, because the vote averages both",
+      "unresolved": [
+        "U5"
+      ]
+    },
+    {
+      "id": "fx.usd-overnight-range-position",
+      "name": "USD overnight range position",
+      "role": "direction",
+      "state": "blocked",
+      "book_inputs": [
+        "fx_overnight_range_position",
+        "fx_overnight_range_pips"
+      ],
+      "source_note": null,
+      "h1_input": null,
+      "series": [
+        "eurusd_h1_tape"
+      ],
+      "reachability": "cached_absent",
+      "age_profiles": [
+        "intraday_bar"
+      ],
+      "becomes_usable": "the overnight window's high, low and last price, all from bars opening at or before the cutoff",
+      "expires": "a tape end earlier than the previous session, an empty or flat range",
+      "unresolved": [
+        "U5"
+      ]
+    },
+    {
+      "id": "fx.usd-session-volatility-regime",
+      "name": "USD session volatility regime",
+      "role": "inactive",
+      "state": "blocked",
+      "book_inputs": [
+        "fx_eurusd_volatility_ratio_60s",
+        "fx_eurusd_volatility_120h_pct"
+      ],
+      "source_note": null,
+      "h1_input": null,
+      "series": [
+        "eurusd_h1_tape"
+      ],
+      "reachability": "cached_absent",
+      "age_profiles": [
+        "intraday_bar"
+      ],
+      "becomes_usable": "not applicable until a signal is attached to it in a later version",
+      "expires": "not applicable",
+      "unresolved": [
+        "U5"
+      ]
+    },
+    {
+      "id": "risk.usd-safe-haven-demand",
+      "name": "Safe-haven demand",
+      "role": "direction",
+      "state": "blocked",
+      "book_inputs": [
+        "gold_d1_pct",
+        "usdjpy_d1_pct",
+        "usdchf_d1_pct"
+      ],
+      "source_note": null,
+      "h1_input": null,
+      "series": [
+        "xauusd_h1_tape",
+        "h10_usdjpy",
+        "h10_usdchf"
+      ],
+      "reachability": "not_implemented",
+      "age_profiles": [
+        "fred_daily",
+        "intraday_bar"
+      ],
+      "becomes_usable": "the gold, USDJPY and USDCHF one-session changes, each from its own series",
+      "expires": "when any leg expires, because the composite needs all three",
+      "unresolved": [
+        "U2",
+        "U5",
+        "U8"
+      ]
+    },
+    {
+      "id": "risk.risk-on-off-cross-asset-state",
+      "name": "Risk-on / risk-off cross-asset state",
+      "role": "counted_elsewhere",
+      "state": "blocked",
+      "book_inputs": [
+        "vix_level",
+        "nasdaq100_d5_pct",
+        "gold_d5_pct"
+      ],
+      "source_note": null,
+      "h1_input": "vix",
+      "series": [
+        "cboe_vix_close",
+        "nasdaq100_h1_tape",
+        "xauusd_h1_tape"
+      ],
+      "reachability": "cached_absent",
+      "age_profiles": [
+        "fred_daily",
+        "intraday_bar"
+      ],
+      "becomes_usable": "when all three component rows are usable",
+      "expires": "when any component expires",
+      "unresolved": [
+        "U2",
+        "U4",
+        "U5"
+      ]
+    },
+    {
+      "id": "calendar.known-releases-between-cutoff-and-endpoint",
+      "name": "Known releases between cutoff and endpoint",
+      "role": "calendar_window",
+      "state": "blocked",
+      "book_inputs": [],
+      "source_note": "the book names no market field for the calendar; the count comes from the release archive (data/usd-layer1-backtester/event-calendar-v1.json)",
+      "h1_input": "calendar",
+      "series": [
+        "us_release_schedule"
+      ],
+      "reachability": "partial",
+      "age_profiles": [],
+      "becomes_usable": "when the staged release clock covers the window from the cutoff to the endpoint",
+      "expires": "not applicable",
+      "unresolved": [
+        "U6"
+      ]
+    },
+    {
+      "id": "calendar.days-since-and-until-high-impact-events",
+      "name": "Days since and until high-impact events",
+      "role": "calendar_window",
+      "state": "blocked",
+      "book_inputs": [],
+      "source_note": "same archive as the release count; only FOMC is archived there (U6)",
+      "h1_input": "calendar",
+      "series": [
+        "us_release_schedule"
+      ],
+      "reachability": "partial",
+      "age_profiles": [],
+      "becomes_usable": "when the staged clock's nearest past and nearest future release can both be identified",
+      "expires": "not applicable",
+      "unresolved": [
+        "U6"
+      ]
+    },
+    {
+      "id": "data.quality-gate-for-abstention",
+      "name": "Data-quality gate for abstention",
+      "role": "gate",
+      "state": "blocked",
+      "book_inputs": [
+        "fx_eurusd_volatility_ratio_60s"
+      ],
+      "source_note": null,
+      "h1_input": null,
+      "series": [
+        "eurusd_h1_tape"
+      ],
+      "reachability": "cached_absent",
+      "age_profiles": [
+        "intraday_bar"
+      ],
+      "becomes_usable": "when the quality diagnostics for the morning can be computed at all",
+      "expires": "not applicable",
+      "unresolved": [
+        "U5"
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "id": "U1",
+      "scope": "contract",
+      "what": "The intended book declares 23 prepared fields across 25 rows; the H1 candidate declares 9 source series. The vocabularies overlap but neither contains the other, and they disagree on individual rows: the book reads fx.usd-session-momentum from the EUR/USD tape, while the H1 package names the ICE fixing for the same row.",
+      "why": "A readiness count needs one denominator. Publishing a count against the wrong contract would be a claim, not a measurement.",
+      "next_action": "Owner decides which contract is the headline denominator. Until then this workflow collects and checks the union of underlying series and reports the two contracts separately, never merged."
+    },
+    {
+      "id": "U2",
+      "scope": "series",
+      "what": "Gold is two different instruments: the book reads a cached XAU/USD hourly bar, H1 requires the LBMA Gold Price PM auction.",
+      "why": "The LBMA endpoint returned 403 and its site states an IBA licence is required, so H1 gold cannot pass the identity rung today.",
+      "next_action": "Buy the IBA licence and import the LBMA PM history for H1, and re-acquire the hourly tape into the store with retrieval clocks for the book. The two are stored under separate series keys and never interchanged."
+    },
+    {
+      "id": "U3",
+      "scope": "series",
+      "what": "The ICE US Dollar Index 05:00 London fixing is not in this checkout and is licensed.",
+      "why": "H1's ice input and the official DXY direction test both depend on it; a broker DXY.cash proxy is a declared substitute, not the instrument.",
+      "next_action": "Obtain an ICE sample and licence, or keep the input absent and every morning blocked on it."
+    },
+    {
+      "id": "U4",
+      "scope": "series",
+      "what": "The book reads the Nasdaq-100 index; H1 requires the QQQ official close.",
+      "why": "The H1 identity rung refuses the index as a substitute for the ETF, and the two series have different vendors and adjustment rules.",
+      "next_action": "Collect both and label which contract reads which. Never treat one as evidence for the other."
+    },
+    {
+      "id": "U5",
+      "scope": "collection",
+      "what": "The NAS100, XAU/USD and EUR/USD hourly tapes exist only as ignored caches under backtester/tmp, and the EURUSD volatility and range features need 120 bars.",
+      "why": "A clean checkout cannot build seven of the book's fields, which block the gold, equity, session-momentum, overnight-range and volatility rows.",
+      "next_action": "Re-acquire the tapes from the provider used for the run (scripts/acquire_oanda_h1_series.js) into historical_price_series with retrieval clocks, before any package is called ready."
+    },
+    {
+      "id": "U6",
+      "scope": "rule",
+      "what": "The H1 calendar freshness rule is measured on the observation clock, and a release schedule is published weeks before the window it describes, so a correct calendar cannot pass `fresh` as written. Only FOMC schedules are archived; CPI, Employment Situation, advance GDP and Personal Income and Outlays are absent.",
+      "why": "Without a rule decision the calendar input blocks every morning even after collection, because the rule, not the data, is wrong.",
+      "next_action": "Version a candidate that measures calendar freshness on the schedule vintage (published at or before the cutoff), then acquire the complete BLS and BEA schedules. A rule decision, recorded here and not taken."
+    },
+    {
+      "id": "U7",
+      "scope": "source",
+      "what": "US economic surprise at first print has no source reaching the 05:00 cutoff.",
+      "why": "Book rows live.f7-economic-surprise and macro.release-surprise-at-first-print declare no inputs; they must stay absent rather than be estimated.",
+      "next_action": "Identify a first-print archive with release clocks, or record those rows as permanently unmeasurable for this backtest."
+    },
+    {
+      "id": "U8",
+      "scope": "code",
+      "what": "The H.10 parser handles only the BROAD memo row, so usdjpy_d1_pct and usdchf_d1_pct cannot be built.",
+      "why": "The safe-haven row (risk.usd-safe-haven-demand) needs both, and the endpoint is free and already reachable.",
+      "next_action": "Add USD/JPY and USD/CHF row parsers to the H.10 acquisition path, with the same first-published-page rule as the broad index."
+    },
+    {
+      "id": "U9",
+      "scope": "calendar",
+      "what": "The session contract treats every weekday as eligible and applies no US or UK market holiday exclusion, so the 521-session window contains days on which some series legitimately print nothing.",
+      "why": "The book's carry rules absorb a holiday, but if the owner wants holidays excluded the denominator changes and every published count changes with it.",
+      "next_action": "Owner decision, recorded before the first package count is published. This artefact applies the declared contract and says so."
+    },
+    {
+      "id": "U10",
+      "scope": "contract",
+      "what": "The book declares an age profile per input but no unit per input, and no operand depth for the transforms.",
+      "why": "Units and operand depth are what the checker needs to reject a wrong-instrument or short-lookback record; H1 declares both, the book declares neither.",
+      "next_action": "Add `unit` and `operand_depth` to config/usd_l1_factor_rulebook_v1.json in a versioned change; inferring them from a field name is recorded here as a stopgap, not as a declaration."
+    },
+    {
+      "id": "U11",
+      "scope": "window",
+      "what": "The 30-day collection lead before the window start is derived from the deepest lookback and the H.10 weekly cadence, not copied from a committed contract.",
+      "why": "A shorter lead would leave the first sessions short of operands; a longer one costs collection time with no evidence benefit.",
+      "next_action": "Ratified in window-v1.json; revisit if a series is added whose lookback is longer than 120 hourly bars or two weekly releases."
+    },
+    {
+      "id": "U12",
+      "scope": "storage",
+      "what": "historical_macro_series and historical_price_series store an observation but no publication clock and no retrieval clock of their own (created_at is insert time, not a receipt).",
+      "why": "Without publication and retrieval columns a stored row cannot answer the 05:00 question the checker asks, so collection would succeed while every package stayed unclocked.",
+      "next_action": "Apply the additive migration supabase/migrations/20261124_usd_l1_input_observations.sql before the first collection run; it adds published_at_utc, received_at_utc, publication_basis and source_reference."
+    }
+  ],
+  "counts": {
+    "factors": 25,
+    "factors_with_inputs": 18,
+    "factors_without_inputs": 7,
+    "factors_collectable": 11,
+    "factors_blocked": 10,
+    "book_fields": 23,
+    "h1_inputs": 9,
+    "series": 17,
+    "series_fetchable": 7,
+    "series_archived": 1,
+    "series_cached_absent": 3,
+    "series_not_implemented": 2,
+    "series_licensed": 2,
+    "series_partial": 1,
+    "series_absent": 1,
+    "unresolved": 12
+  },
+  "checks": {
+    "status": "passed",
+    "failed": 0,
+    "results": [
+      {
+        "check": "book_rows_25",
+        "status": "passed",
+        "detail": "25 rows in config/usd_l1_factor_rulebook_v1.json"
+      },
+      {
+        "check": "h1_rows_match_book_rows",
+        "status": "passed",
+        "detail": "the 25 row ids are identical in the rulebook and the H1 package"
+      },
+      {
+        "check": "book_fields_declared",
+        "status": "passed",
+        "detail": "23 fields in input_ages, 0 without a series"
+      },
+      {
+        "check": "every_field_has_age_profile",
+        "status": "passed",
+        "detail": "0 fields without a max age"
+      },
+      {
+        "check": "h1_inputs_nine",
+        "status": "passed",
+        "detail": "9 H1 inputs, each resolved to exactly one series"
+      },
+      {
+        "check": "no_silent_substitution",
+        "status": "passed",
+        "detail": "gold and Nasdaq each declare two instruments that must never stand in for one another"
+      },
+      {
+        "check": "unresolved_named",
+        "status": "passed",
+        "detail": "12 unresolved items, each with what, why and the action that closes it"
+      },
+      {
+        "check": "no_unit_for_absent_source",
+        "status": "passed",
+        "detail": "the absent series declares no unit, so it cannot be read as a measured value"
+      }
+    ]
+  }
+}
