@@ -3719,10 +3719,10 @@ files now read 247,622 bytes, `33966df9…`, `MIN_BREAKEVEN_NET` five times and 
 The first ticks after the copy, 22:41:30Z on lanes 1 and 3 and 22:41:31Z on lane 2, each wrote `code.sha256 33966df9…`
 with `armed: true`, `nothing_to_place`, 0 positions and 0 of ours, at checkout heads `411d141a` (lane 1) and
 `e3406286` (lanes 2 and 3) - so each of the three tasks named above is reading the file in this record at its own
-five-minute cadence. The checkout heads were
-deliberately left where they were, so `git status` in each checkout now shows `scripts/run-live-trading-trader.js` as
-one modified file - the same one-file deploy drift the 2026-11-05 deploy recorded in §59 shows - and the rollback is the
-backup copy above, byte for byte. What that read-back does not prove: no position was open at the swap, so
-`stops.reviewed` is 0 in all three lanes and no stop has yet been moved to the floor on a live account. The first
-position that reaches 2R (or already stands behind the floor) is the observation that closes this.
+five-minute cadence. The checkout heads were deliberately left where they were, so `git status` in each checkout now
+shows `scripts/run-live-trading-trader.js` as one modified file - the same one-file deploy drift the 2026-11-05 deploy
+recorded in §59 shows - and the rollback is the backup copy above, byte for byte. What that read-back does not prove: no
+position was open at the swap, so `stops.reviewed` is 0 in all three lanes and no stop has yet been moved to the floor on
+a live account. The first position that reaches 2R (or already stands behind the floor) is the observation that closes
+this.
 
