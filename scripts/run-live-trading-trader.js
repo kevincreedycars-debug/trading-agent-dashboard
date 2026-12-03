@@ -83,7 +83,8 @@
 // Two things were added to that reading, and both are the user's own instruction rather than a loosening of it:
 //
 //   the stop's two rungs        a position that has run to twice the risk it was placed with has its stop taken
-//                               to breakeven - to the entry it was placed with - and one that has run to three
+//                               to breakeven - to the entry it was placed with, plus the floor below - and one
+//                               that has run to three
 //                               times that risk has the stop follow the market instead, kept the same distance
 //                               behind the furthest price the trade has reached since it was placed as it was
 //                               placed behind the entry: never behind the stop that already stands and never past
@@ -95,6 +96,18 @@
 //                               Nothing else about the position changes - the target is carried through
 //                               unchanged, the exit readings above are untouched, and a trade that never reaches
 //                               two times its risk never sees its stop move at all.
+//   the floor a breakeven stop has to clear
+//                               the owner's instruction of 2026-12-03: a stop taken to breakeven has to leave the
+//                               trade at least +0.25 after everything the exit costs. The level is read from the
+//                               fill the terminal reports - not the price the entry was requested at - and is set
+//                               that much past it in the trade's favour: past it by the entry and exit commission
+//                               the account books, the swap the position has already paid, the execution
+//                               allowance of slippage a stop fill can take, and the 0.25 itself, rounded away
+//                               from the entry on the symbol's own point grid so the written level can only
+//                               clear more than the floor and never less. A stop already sitting at the entry is
+//                               raised to that floor, the trail is floored by it so a step forward never gives
+//                               the floor back, and the arithmetic is one function and one pair of constants for
+//                               every lane - lane 1, the half lane and the blind lane cannot drift apart.
 //   --close-ticket <n>          a hand-run close of one ticket: this once, whatever the rule would say, and
 //                               nothing else that run. The artifacts are not read and the rule is not asked,
 //                               because the instruction is to be out of a named position rather than to judge it;
@@ -234,17 +247,32 @@ const DEFAULT_MAX_PER_DAY = null;
 // remembering that zero is the number for it. They are matched case-insensitively and nothing else is accepted.
 const NO_CAP_WORDS = Object.freeze(["unlimited", "none", "off", "no-cap", "nocap"]);
 // The rungs this loop adds to a position, and the user's own instruction for them: a trade that has run to twice the
-// risk it was placed with has its stop taken to breakeven at the entry it was placed with, and a trade that has run
-// to three times that risk has the stop follow the market rather than sit at the entry. The trail keeps the trade's
-// own risk between the furthest price it has reached and the stop - the same distance that separated the entry from
-// the stop when the trade was placed - so a trade three times its risk up is held at its entry, one four times up at
-// entry + 1R, and every further R of price carries the stop up with it. Never behind where the stop already stands
-// and never at or past the target. The level is read from the furthest price itself rather than in whole-R steps, so
-// the distance it keeps is the one the user asked for at every price, and the symbol's own digits decide where the
-// level lands. The state file remembers both kinds, so neither is asked for twice.
+// risk it was placed with has its stop taken to breakeven - the floor below, a step past the entry rather than the
+// entry itself - and a trade that has run to three times that risk has the stop follow the market rather than sit at
+// that level. The trail keeps the trade's own risk between the furthest price it has reached and the stop - the same
+// distance that separated the entry from the stop when the trade was placed - so a trade three times its risk up is
+// held at its breakeven floor, one four times up at entry + 1R, and every further R of price carries the stop up with
+// it. Never behind where the stop already stands, never behind the breakeven floor - a trade that has paid for its own
+// exit does not give that back - and never at or past the target. The level is read from the furthest price itself
+// rather than in whole-R steps, so the distance it keeps is the one the user asked for at every price, and the
+// symbol's own digits decide where the level lands. The state file remembers both kinds, so neither is asked for
+// twice.
 const BREAKEVEN_R_MULTIPLE = 2;
 const TRAIL_FROM_R_MULTIPLE = 3;
 const TRAIL_BEHIND_R = 3;
+// The floor a breakeven stop has to clear, and the owner's own instruction of 2026-12-03: a stop taken to
+// breakeven must leave the trade at least this much after everything the exit costs, on every lane. The three
+// costs are the commission the account books on the entry and the exit, the swap the position has already paid
+// when it is negative, and an execution allowance for the slippage a stop fill can take - the same points the
+// order tool allows a market order, because a stop is filled at the market rather than at the level it was sent
+// with. The level that clears all four is therefore a little past the entry in the trade's favour rather than the
+// entry itself, which is a level the trade pays to leave once a fee is in it.
+//
+// Both numbers are constants rather than flags, and deliberately the same on all three lanes: the called lanes and
+// the blind lane go through one function and one pair of numbers, so no lane can drift from another's stop rule,
+// which is the second half of the same instruction.
+const MIN_BREAKEVEN_NET = 0.25;
+const BREAKEVEN_SLIPPAGE_POINTS = 20;
 // Mirrors MAGIC in tools/mt5-bridge/live-trading-order.py: a position or a pending order carrying it is one
 // this lane placed. tests/live_trading_trader.test.js holds the two files to the same number.
 const ORDER_MAGIC = 20261004;
@@ -389,9 +417,12 @@ const USAGE = [
   "  --help                     print this text",
   "",
   "Automatic, and not a flag: a position that has run to twice the risk it was placed with has its stop moved to",
-  "its own entry, and one that has run to three times that risk has the stop follow the market instead, staying the",
+  "breakeven - to its own entry plus the floor that leaves +0.25 after the trade's own commission, swap and an",
+  "execution allowance, so the stop is a small profit rather than a small loss - and one that has run to three times",
+  "that risk has the stop follow the market instead, staying the",
   "same distance behind the furthest price the trade has reached as it was placed behind the entry - never behind the",
-  "stop that already stands and never past the target - through the tool's modify. Nothing else about an open position",
+  "stop that already stands, never below that floor and never past the target - through the tool's modify. A stop the",
+  "terminal already holds at the entry is raised to the floor. Nothing else about an open position",
   "is ever amended.",
   "",
   "Exit 0 when the run read everything and did what the rule said (which may be nothing at all), 1 when a",
@@ -1442,6 +1473,18 @@ function priceOnDigits(instrument, value) {
   return Number(numeric.toFixed(Math.max(0, Math.min(8, Math.round(-Math.log10(point))))));
 }
 
+// The smallest price step the symbol itself quotes on, which is the grid a stop has to be rounded on: a level
+// between two steps is a level the terminal reads as somewhere else. The point comes first because it is the step
+// the terminal's own stop distance is counted in; the tick size is the same fallback the digits above take, and a
+// snapshot stating neither is not a grid to guess on.
+function priceStep(instrument) {
+  const point = Number(instrument?.point);
+  if (Number.isFinite(point) && point > 0) return point;
+  const tick = Number(instrument?.tick_size);
+  if (Number.isFinite(tick) && tick > 0) return tick;
+  return null;
+}
+
 // Which way a working pending order waits, read from the order type the terminal itself reports rather than
 // from the state file: the account is the live fact, and a state file that was deleted or pruned must still
 // leave a ticket this loop can judge.
@@ -1695,6 +1738,153 @@ function placementRisk(placement) {
   return null;
 }
 
+// What one lot of a symbol costs in commission for a whole trade, read off the account's own closed trades rather
+// than assumed: the tool books the fee on the deals and the snapshot pairs each position's entry and exit deals into
+// one record, so `commission` there is the round trip. The median is taken so one unusual record cannot set the
+// number for every trade after it, and `samples` says how many records it came from - none means the account has not
+// yet shown this loop what its fee is, and the move's own reason then states that no fee was counted rather than
+// hiding it behind a number nobody read.
+function roundTripCommission(closedTrades = [], symbol, volume) {
+  const perLot = (Array.isArray(closedTrades) ? closedTrades : [])
+    .filter(row => row && symbol && String(row?.symbol || "") === String(symbol))
+    .map(row => {
+      const lots = Number(row?.volume);
+      const fee = Math.abs(Number(row?.commission));
+      if (!Number.isFinite(lots) || lots <= 0 || !Number.isFinite(fee)) return null;
+      return fee / lots;
+    })
+    .filter(value => value !== null)
+    .sort((left, right) => left - right);
+  const lots = Number(volume);
+  const per_lot = perLot.length ? perLot[Math.floor((perLot.length - 1) / 2)] : 0;
+  return {
+    per_lot,
+    samples: perLot.length,
+    observed: perLot.length > 0,
+    money: Number.isFinite(lots) && lots > 0 ? per_lot * lots : 0
+  };
+}
+
+// Whether a stop this loop means to send stands far enough behind the market for the terminal to take it, and which
+// way round that is: a long's stop has to sit below the price it would be filled at, a short's above it, and both by
+// at least the symbol's own stated stop distance. A level on the wrong side of the market is not a stop the terminal
+// accepts, and one sitting exactly at the price is a position closed the moment it is sent. A snapshot that states no
+// quote leaves the question to the tool, which checks the same distance against the terminal's own number.
+function stopClearsMarket({ side, level, exitPrice, instrument } = {}) {
+  const step = priceStep(instrument);
+  const stated = Number(instrument?.stops_level);
+  const minimum = Number.isFinite(stated) && stated > 0 && step !== null ? stated * step : 0;
+  if (!Number.isFinite(Number(level))) return { ok: false, minimum, gap: null };
+  if (exitPrice === null || exitPrice === undefined || !Number.isFinite(Number(exitPrice))) {
+    return { ok: true, minimum, gap: null, unstated: true };
+  }
+  const gap = side === "long" ? Number(exitPrice) - Number(level) : Number(level) - Number(exitPrice);
+  return { ok: gap >= minimum - 1e-9, minimum, gap, unstated: false };
+}
+
+// The level a breakeven stop has to stand at, and the money it leaves, from the costs the owner named on 2026-12-03:
+// the commission the account books on the entry and the exit, the swap the position has already paid when it is
+// negative, the slippage a stop fill can take, and the +0.25 the trade has to be left with after all three. The money
+// one price unit is worth is the symbol's own contract size at this position's size - every pair this loop trades is
+// quoted in the account's currency, so one price unit on one lot is that many of them - and it is read from the
+// snapshot rather than assumed, so a pair whose contract size the snapshot does not state is refused rather than
+// measured against a number this loop does not have.
+//
+// The distance is rounded away from the entry on the symbol's own point grid, and the written level is checked once
+// more after the digits have been applied, so the level that is sent can only leave more than the floor and never
+// less: a stop one step short is the loss this whole reading exists to rule out.
+function breakevenFloor({
+  side,
+  entry,
+  volume,
+  instrument,
+  swap = 0,
+  commission = 0,
+  commissionSource = null,
+  minNet = MIN_BREAKEVEN_NET,
+  slippagePoints = BREAKEVEN_SLIPPAGE_POINTS
+} = {}) {
+  const refusalFor = (refusal, costs = null) => ({
+    level: null,
+    offset: null,
+    net: null,
+    required: null,
+    money_per_price: null,
+    step: null,
+    costs,
+    refusal
+  });
+  if (side !== "long" && side !== "short") {
+    return refusalFor("the terminal states no side for this position, so there is no direction to measure a breakeven level in");
+  }
+  const symbol = instrument?.symbol || "this pair";
+  const numericEntry = Number(entry);
+  const numericVolume = Number(volume);
+  const contract = Number(instrument?.contract_size);
+  const step = priceStep(instrument);
+  if (!Number.isFinite(numericEntry) || numericEntry <= 0) {
+    return refusalFor(`the trade's own entry is ${entry === null || entry === undefined ? "unstated" : entry}, which is not a price a stop can be measured from`);
+  }
+  if (!Number.isFinite(numericVolume) || numericVolume <= 0) {
+    return refusalFor(`the terminal states no volume for this position (${volume === null || volume === undefined ? "unstated" : volume}), so what the trade costs cannot be turned into a price`);
+  }
+  if (!Number.isFinite(contract) || contract <= 0) {
+    return refusalFor(`the snapshot states no ${symbol} contract size, so the money one price unit is worth at this size cannot be read`);
+  }
+  if (step === null) {
+    return refusalFor(`the snapshot states neither the ${symbol} point nor its tick size, so a level on the symbol's own grid cannot be written`);
+  }
+  // The three costs, and the +0.25 the trade has to be left with after them. A swap the position has earned is not
+  // counted as income here: the floor is what the trade keeps when the account stands against it, not a projection.
+  const moneyPerPrice = contract * numericVolume;
+  const numericSwap = Number(swap);
+  const swapCost = Number.isFinite(numericSwap) && numericSwap < 0 ? Math.abs(numericSwap) : 0;
+  const numericCommission = Number(commission);
+  const commissionCost = Number.isFinite(numericCommission) && numericCommission > 0 ? numericCommission : 0;
+  const slippage = Number(slippagePoints) * step * moneyPerPrice;
+  const costs = {
+    commission: Number(commissionCost.toFixed(2)),
+    swap: Number(swapCost.toFixed(2)),
+    slippage: Number(slippage.toFixed(4)),
+    min_net: Number(minNet),
+    total: Number((commissionCost + swapCost + slippage).toFixed(4)),
+    commission_source: commissionSource
+  };
+  const required = Number(minNet) + costs.total;
+  // The first whole step that covers the requirement, then up a step at a time if snapping the level to the symbol's
+  // digits wrote something short: at most a couple of steps, and never a level that leaves less than the floor.
+  const firstStep = Math.max(1, Math.ceil(required / moneyPerPrice / step - 1e-9));
+  let level = null;
+  let net = null;
+  for (let extra = 0; extra < 4 && level === null; extra += 1) {
+    const distance = (firstStep + extra) * step;
+    const candidate = priceOnDigits(instrument, side === "long" ? numericEntry + distance : numericEntry - distance);
+    if (candidate === null) break;
+    const gain = side === "long" ? candidate - numericEntry : numericEntry - candidate;
+    const left = gain * moneyPerPrice - costs.total;
+    if (left + 1e-9 >= Number(minNet)) {
+      level = candidate;
+      net = Number(left.toFixed(2));
+    }
+  }
+  if (level === null) {
+    return refusalFor(
+      `a stop on the ${symbol} grid that still leaves +${Number(minNet)} after the ${costs.total} this exit costs cannot be written from the entry ${numericEntry} at ${numericVolume} lot`,
+      costs
+    );
+  }
+  return {
+    level,
+    offset: Number(Math.abs(level - numericEntry).toFixed(8)),
+    net,
+    required: Number(required.toFixed(4)),
+    money_per_price: moneyPerPrice,
+    step,
+    costs,
+    refusal: null
+  };
+}
+
 // The two amendments this loop makes to an open position: the stop taken to breakeven at twice the risk the trade
 // was placed with, and - from three times that risk - the stop following the market, kept the same distance behind
 // the furthest price the trade has reached as it was placed behind the entry. Read here rather than acted on, so a
@@ -1710,7 +1900,14 @@ function placementRisk(placement) {
 // against a number this loop does not have. One move per position per run: a trade that reaches its breakeven rung
 // and the trail's first step between two runs is taken to breakeven by this one and to the trail's own level by the
 // next, so a reader never sees two levels for the same rung in one run.
-function stopReview({ live, joined, state, closing = [], magic = ORDER_MAGIC } = {}) {
+//
+// The level a breakeven stop is written at is the trade's own fill plus the floor that leaves +0.25 after the
+// commission the account books, the swap the position has already paid and an execution allowance - see
+// `breakevenFloor` - so a stop called breakeven is a small profit rather than the small loss the fees make of an
+// entry-level stop. That floor also raises a stop the terminal already holds at its entry, and it is the lowest
+// level the trail may write. The closed trades the commission is read from are the snapshot's own records, so the
+// reading is the account's fee rather than a number this file assumes, and every lane reads it through here.
+function stopReview({ live, joined, state, closing = [], magic = ORDER_MAGIC, closedTrades = [], minNet = MIN_BREAKEVEN_NET } = {}) {
   const instruments = Array.isArray(joined?.instruments) ? joined.instruments : [];
   const placements = Array.isArray(state?.placements) ? state.placements : [];
   const alreadyMoved = movedTickets(state);
@@ -1736,9 +1933,15 @@ function stopReview({ live, joined, state, closing = [], magic = ORDER_MAGIC } =
       side,
       volume: Number.isFinite(Number(row?.volume)) ? Number(row.volume) : null,
       entry: level(placement?.entry),
+      fill: level(row?.price_open),
       target: level(placement?.target),
       held_stop: level(row?.stop_loss),
       risk: placementRisk(placement),
+      breakeven_stop: null,
+      breakeven_net: null,
+      breakeven_costs: null,
+      net_at_held_stop: null,
+      topped_up: false,
       trigger_price: null,
       new_stop: null,
       exit_price: null,
@@ -1792,7 +1995,49 @@ function stopReview({ live, joined, state, closing = [], magic = ORDER_MAGIC } =
     const atEntry = base.held_stop !== null
       && (side === "long" ? base.held_stop >= base.entry : base.held_stop <= base.entry);
 
-    // The first rung: twice the risk the trade was placed with, and the stop goes to the entry it was placed with.
+    // The fill this trade actually opened at: the terminal's own price_open, and the placement's entry only when the
+    // snapshot does not state one - which is the same price for a limit that filled at its level, and the best number
+    // there is when it does not.
+    const fill = base.fill === null ? base.entry : base.fill;
+    const costs = roundTripCommission(closedTrades, row?.symbol, base.volume);
+    const floor = breakevenFloor({
+      side,
+      entry: fill,
+      volume: base.volume,
+      instrument,
+      swap: row?.swap,
+      commission: costs.money,
+      commissionSource: costs.observed
+        ? `${costs.per_lot} per lot, read from ${costs.samples} closed trade(s) on this pair`
+        : "no closed trade on this pair states a commission, so none is counted",
+      minNet
+    });
+    // The money a level on this trade would leave: the gain from the fill, less the three costs. Null when the floor
+    // could not be measured at all, which is the one case a reader is told about rather than shown a number.
+    const netAt = price => (floor.money_per_price === null || floor.costs === null || price === null || price === undefined)
+      ? null
+      : Number(((side === "long" ? Number(price) - fill : fill - Number(price)) * floor.money_per_price - floor.costs.total).toFixed(2));
+    base.fill = fill;
+    base.breakeven_stop = floor.level;
+    base.breakeven_net = floor.net;
+    base.breakeven_costs = floor.costs === null ? null : { ...floor.costs, offset: floor.offset, required: floor.required };
+    base.net_at_held_stop = netAt(base.held_stop);
+    // The furthest price the trade has reached since the ticket was placed, read once: the top-up below has to know
+    // whether the trail is going to move this stop in the same run, and a run makes one amendment per position. The
+    // trail's own level is floored by this same breakeven level, so when the trail moves the stop it carries the floor
+    // forward and further, and the top-up is then not an amendment with anything left to do.
+    const best = marketExtreme(side, instrument, placedAtMs);
+    const bestR = best === null ? null : (side === "long" ? best - base.entry : base.entry - best) / base.risk;
+    const trailLevelNow = best === null
+      ? null
+      : (side === "long" ? best - TRAIL_BEHIND_R * base.risk : best + TRAIL_BEHIND_R * base.risk);
+    const trailMovingNow = trailLevelNow !== null
+      && bestR + 1e-9 >= TRAIL_FROM_R_MULTIPLE
+      && (base.held_stop === null
+        || (side === "long" ? trailLevelNow > base.held_stop + 1e-9 : trailLevelNow < base.held_stop - 1e-9));
+
+    // The first rung: twice the risk the trade was placed with, and the stop goes to the breakeven floor - the fill
+    // plus the small distance that leaves +0.25 after the trade's own costs - rather than to the entry itself.
     if (rung === null && !atEntry) {
       const distance = BREAKEVEN_R_MULTIPLE * base.risk;
       const trigger = side === "long" ? base.entry + distance : base.entry - distance;
@@ -1807,10 +2052,57 @@ function stopReview({ live, joined, state, closing = [], magic = ORDER_MAGIC } =
           `The stop stays where it was placed: the market has to reach ${trigger}, ${BREAKEVEN_R_MULTIPLE} times the ${base.risk} this trade was placed with, and ${reading}. The trade's own target is ${base.target}, and the level that reaches it is the one that moves the stop.`
         );
       }
+      // A floor that could not be measured is stated rather than guessed at: a stop written from a cost this run
+      // cannot read is the loss the floor exists to rule out, so the stop stays where it was placed until the
+      // snapshot states what it needs.
+      if (floor.level === null) {
+        return keep(
+          `The trade on ${row?.symbol} has run to ${BREAKEVEN_R_MULTIPLE} times the ${base.risk} it was placed with, at or past ${trigger}, but a breakeven stop cannot be written for it here: ${floor.refusal}. The stop stays where it was placed rather than being sent at a level whose cost cannot be measured.`
+        );
+      }
+      // The level has to stand behind the market, the way round this trade's own side needs, and far enough back for
+      // the terminal to hold it: a stop written on the wrong side of the price is a stop the terminal refuses, and one
+      // at the price is the position closed on the spot.
+      const clear = stopClearsMarket({ side, level: floor.level, exitPrice, instrument });
+      if (!clear.ok) {
+        return keep(
+          `The breakeven level for this trade is ${floor.level} - the fill of ${fill} moved ${floor.offset} in its favour, which leaves +${floor.net} after the ${floor.costs.total} the exit costs - and ${reading}, so the market has not yet run far enough past it for the terminal to hold a stop there${clear.minimum > 0 ? ` (this pair's stop distance is ${clear.minimum})` : ""}: sending it now would be a stop the terminal refuses or one the price has already gone through, so the stop stays where it was placed.`
+        );
+      }
+      if (base.target !== null && (side === "long" ? floor.level >= base.target : floor.level <= base.target)) {
+        return keep(
+          `The breakeven level for this trade is ${floor.level}, at or past the target ${base.target} it was placed with: a stop there would be the target itself, which is what answers this trade, so nothing is sent.`
+        );
+      }
       return move(
-        `The trade on ${row?.symbol} has run to ${BREAKEVEN_R_MULTIPLE} times the ${base.risk} it was placed with: ${reading}, at or past ${trigger}, so the stop is taken to breakeven at the entry this trade was placed with (${base.entry}) through the tool's modify. From ${TRAIL_FROM_R_MULTIPLE} times that risk the stop follows the market instead, so this is the first of the trade's rungs rather than the last. The target at ${base.target} is carried through unchanged.`,
-        { rung: "breakeven", trigger_price: trigger, new_stop: base.entry, exit_price: exitPrice }
+        `The trade on ${row?.symbol} has run to ${BREAKEVEN_R_MULTIPLE} times the ${base.risk} it was placed with: ${reading}, at or past ${trigger}, so the stop is taken to breakeven through the tool's modify - to ${floor.level}, the fill of ${fill} moved ${floor.offset} in its favour, which leaves +${floor.net} after the ${floor.costs.total} this exit costs (commission ${floor.costs.commission}, swap ${floor.costs.swap}, ${floor.costs.slippage} of execution allowance) rather than to the entry itself, which those costs would turn into a loss. From ${TRAIL_FROM_R_MULTIPLE} times that risk the stop follows the market instead, floored by this same level. The target at ${base.target} is carried through unchanged.`,
+        { rung: "breakeven", trigger_price: trigger, new_stop: floor.level, exit_price: exitPrice }
       );
+    }
+
+    // The breakeven rung is spent, but the stop it left does not clear this trade's floor: the state file's row was
+    // written before the floor existed, or the account books a commission the entry-level stop does not cover. The
+    // level is raised to the floor here - a step forward and never one back, with the same arithmetic the first rung
+    // uses, spending no rung - so a stop on this trade cannot sit at a level the trade pays money to leave.
+    if (floor.level !== null && base.held_stop !== null && !trailMovingNow) {
+      const behind = side === "long" ? base.held_stop + 1e-9 < floor.level : base.held_stop - 1e-9 > floor.level;
+      if (behind) {
+        const clear = stopClearsMarket({ side, level: floor.level, exitPrice, instrument });
+        if (!clear.ok) {
+          return keep(
+            `This trade's stop already stands at ${base.held_stop}, and breakeven at its own size and costs is ${floor.level} - the fill of ${fill} moved ${floor.offset} in its favour, which leaves +${floor.net} after the ${floor.costs.total} the exit costs - but ${reading}, so the market has not run far enough past that level for the terminal to hold a stop there: the stop stays where it stands and the next run asks again.`
+          );
+        }
+        if (base.target !== null && (side === "long" ? floor.level >= base.target : floor.level <= base.target)) {
+          return keep(
+            `This trade's stop stands at ${base.held_stop}, and breakeven at its own size and costs is ${floor.level}, at or past the target ${base.target} it was placed with: a stop there would be the target itself, which is what answers the trade, so nothing is sent.`
+          );
+        }
+        return move(
+          `This trade's stop is already past its breakeven rung, and the terminal holds it at ${base.held_stop}; breakeven at this trade's own size and costs is ${floor.level} - the fill of ${fill} moved ${floor.offset} in its favour, which leaves +${floor.net} after the ${floor.costs.total} the exit costs - so the stop is raised to it through the tool's modify. It is a step forward and never one back, and the target at ${base.target} is carried through unchanged.`,
+          { rung: "breakeven", new_stop: floor.level, exit_price: exitPrice, topped_up: true }
+        );
+      }
     }
 
     // The second rung: the stop follows the market. The furthest price the trade has reached since it was placed
@@ -1819,7 +2111,6 @@ function stopReview({ live, joined, state, closing = [], magic = ORDER_MAGIC } =
     // trade by itself. That distance is the user's instruction: it is the distance the trade was placed with, so the
     // stop arrives at the entry exactly as the trade becomes three times its risk up and follows one-for-one from
     // there, rather than walking up in steps of its own choosing.
-    const best = marketExtreme(side, instrument, placedAtMs);
     const trailFrom = side === "long"
       ? base.entry + TRAIL_FROM_R_MULTIPLE * base.risk
       : base.entry - TRAIL_FROM_R_MULTIPLE * base.risk;
@@ -1828,7 +2119,6 @@ function stopReview({ live, joined, state, closing = [], magic = ORDER_MAGIC } =
         `This trade's stop has already been taken to breakeven, and from ${trailFrom} - ${TRAIL_FROM_R_MULTIPLE} times the ${base.risk} it was placed with - it would follow the market, but this snapshot carries neither a quote nor a bar for ${row?.symbol} from the bar the ticket was placed in: there is no price to trail behind, so the stop stays where it stands.`
       );
     }
-    const bestR = (side === "long" ? best - base.entry : base.entry - best) / base.risk;
     const shownR = Number(bestR.toFixed(4));
     if (bestR + 1e-9 < TRAIL_FROM_R_MULTIPLE) {
       return keep(
@@ -1839,9 +2129,17 @@ function stopReview({ live, joined, state, closing = [], magic = ORDER_MAGIC } =
     // trade was placed with - so the stop sits exactly that distance behind the high (the low, on a short) at whatever
     // price the trade has reached, rather than a rung down from it.
     const atR = Number((bestR - TRAIL_BEHIND_R).toFixed(4));
+    // The trail's own level, and the floor it is never allowed to give back: a stop that follows the market keeps the
+    // breakeven level this trade has to hold, so a trade that has run three times its risk is held no worse than the
+    // level that pays for its own exit. Without a floor for this trade - a snapshot that states no contract size, or a
+    // fill it cannot measure - the entry is the floor, which is the level this rung always used.
+    const trailLevel = side === "long" ? best - TRAIL_BEHIND_R * base.risk : best + TRAIL_BEHIND_R * base.risk;
+    const keptLevel = floor.level === null ? base.entry : floor.level;
+    const floored = floor.level !== null
+      && (side === "long" ? keptLevel > trailLevel + 1e-9 : keptLevel < trailLevel - 1e-9);
     const newStop = priceOnDigits(
       instrument,
-      side === "long" ? best - TRAIL_BEHIND_R * base.risk : best + TRAIL_BEHIND_R * base.risk
+      side === "long" ? Math.max(trailLevel, keptLevel) : Math.min(trailLevel, keptLevel)
     );
     const held = base.held_stop;
     if (newStop === null) {
@@ -1860,7 +2158,7 @@ function stopReview({ live, joined, state, closing = [], magic = ORDER_MAGIC } =
       );
     }
     return move(
-      `The trade on ${row?.symbol} has run to ${shownR} times the ${base.risk} it was placed with: the furthest price since the ticket was placed is ${best} (${reading}), so the stop follows the market and stays ${TRAIL_BEHIND_R} times that risk behind it - ${newStop}, ${atR} times the risk and ${TRAIL_BEHIND_R}R below the furthest point - through the tool's modify. The stop it already holds is ${held === null ? "unstated" : held}, so this is a step forward and never one back, and the target at ${base.target} is carried through unchanged.`,
+      `The trade on ${row?.symbol} has run to ${shownR} times the ${base.risk} it was placed with: the furthest price since the ticket was placed is ${best} (${reading}), so the stop follows the market and stays ${TRAIL_BEHIND_R} times that risk behind it - ${newStop}, ${atR} times the risk and ${TRAIL_BEHIND_R}R below the furthest point - through the tool's modify.${floored ? ` The trail's own level would be ${priceOnDigits(instrument, trailLevel)}, but the stop keeps this trade's breakeven floor of ${keptLevel} rather than giving it back.` : ""} The stop it already holds is ${held === null ? "unstated" : held}, so this is a step forward and never one back, and the target at ${base.target} is carried through unchanged.`,
       { rung: "trail", trigger_price: trailFrom, new_stop: newStop, exit_price: exitPrice, best_price: best, at_r: atR }
     );
   });
@@ -3364,7 +3662,11 @@ function runOnce(options, deps = {}) {
       joined,
       state,
       closing: positionReview.filter(row => row.decision === "close").map(row => row.ticket),
-      magic: options.magic
+      magic: options.magic,
+      // The account's own closed trades, which is where the commission a round trip costs is read from: the
+      // breakeven floor is the trade's fill plus what its exit costs, and the snapshot's own records are the only
+      // place this loop can see that fee rather than assume it.
+      closedTrades: Array.isArray(feed?.closed_trades) ? feed.closed_trades : []
     });
     const moves = [];
     for (const row of stops.filter(entry => entry.decision === "move")) {
@@ -3612,7 +3914,7 @@ function runOnce(options, deps = {}) {
     }
     if (movedNow.length) {
       record.status = "stop_moved";
-      record.reason = `${movedNow.length} position(s) had their stop moved - to breakeven at twice the risk they were placed with, or to the trade's own risk behind the furthest price it has reached - and nothing was placed or taken out this run.`;
+      record.reason = `${movedNow.length} position(s) had their stop moved - to breakeven, meaning the level past their own fill that still clears +${MIN_BREAKEVEN_NET} after the commission, swap and execution allowance the exit costs, or to the trade's own risk behind the furthest price it has reached - and nothing was placed or taken out this run.`;
       return finish(0);
     }
     if (refusedMoves.length) {
@@ -3705,6 +4007,8 @@ module.exports = {
   BREAKEVEN_R_MULTIPLE,
   TRAIL_FROM_R_MULTIPLE,
   TRAIL_BEHIND_R,
+  MIN_BREAKEVEN_NET,
+  BREAKEVEN_SLIPPAGE_POINTS,
   ORDER_MAGIC,
   HALF_LANE_MAGIC,
   DEFAULT_R_MULTIPLE,
@@ -3728,6 +4032,10 @@ module.exports = {
   marketHasReached,
   marketExtreme,
   priceOnDigits,
+  priceStep,
+  roundTripCommission,
+  stopClearsMarket,
+  breakevenFloor,
   closedAtItsTarget,
   exitEnding,
   traderStatus,

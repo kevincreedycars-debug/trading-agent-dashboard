@@ -32,6 +32,9 @@ const {
   marketHasReached,
   marketExtreme,
   priceOnDigits,
+  breakevenFloor,
+  roundTripCommission,
+  stopClearsMarket,
   closedAtItsTarget,
   tradeCycles,
   reviewPendings,
@@ -42,6 +45,9 @@ const {
   BREAKEVEN_R_MULTIPLE,
   TRAIL_FROM_R_MULTIPLE,
   TRAIL_BEHIND_R,
+  MIN_BREAKEVEN_NET,
+  BREAKEVEN_SLIPPAGE_POINTS,
+  HALF_LANE_MAGIC,
   parseToolRecord,
   liveFromStatus,
   decide,
@@ -1639,21 +1645,37 @@ test("the breakeven rung is read from the trade's own placement, once, and never
   assert.equal(move[0].decision, "move");
   assert.equal(move[0].risk, 200, "the risk is the placement's own rather than the stop the terminal holds now");
   assert.equal(move[0].trigger_price, 84900);
-  assert.equal(move[0].new_stop, 84500, "breakeven is the entry this trade was placed with");
+  assert.equal(move[0].new_stop, 84525.2, "breakeven is the floor past the fill - the entry plus what the exit costs and the +0.25 the trade keeps - rather than the entry itself");
+  assert.equal(move[0].fill, 84500, "read from the fill the terminal reports, not from the level the entry was requested at");
+  assert.equal(move[0].breakeven_net, 0.25, "and the level leaves exactly the +0.25 the owner asked for after this fixture's costs");
+  assert.equal(move[0].breakeven_costs.slippage, 0.002, "which here is only the 20-point execution allowance on this pair's own point at 0.01 lot");
+  assert.equal(move[0].breakeven_costs.commission, 0, "no closed trade in this fixture states a commission, so none is counted");
   assert.equal(move[0].target, 85500, "and the target is carried through rather than restated");
   assert.equal(move[0].exit_price, 84950);
   assert.match(move[0].reason, /has run to 2 times the 200 it was placed with/);
+  assert.match(move[0].reason, /leaves \+0.25 after the 0.002 this exit costs/);
   assert.match(move[0].reason, /From 3 times that risk the stop follows the market instead/);
   assert.equal(move[0].rung, "breakeven", "and the row says which rung it asked for, so the state file can too");
 
-  // The trade whose stop the terminal already carries at the entry, and the one the state file records a move for:
-  // the first is the level itself, the second is the rung that has been spent, and neither is asked for twice.
+  // A stop the terminal already carries at the entry is raised to the floor rather than left there: the entry is a
+  // level the trade pays money to leave once a commission is in it. The rung is spent either way, so the top-up spends
+  // no rung and is asked for once - the next run reads the floor on the terminal and asks for nothing.
   const held = review({ held: { stop_loss: 84500 } });
-  assert.equal(held[0].decision, "keep");
-  assert.match(held[0].reason, /at or past the entry 84500/);
+  assert.equal(held[0].decision, "move");
+  assert.equal(held[0].topped_up, true, "the row says the breakeven rung was already taken and the stop is raised to the floor");
+  assert.equal(held[0].new_stop, 84525.2);
+  assert.equal(held[0].rung, "breakeven", "and the rung it states is the one the state file already holds");
+  assert.match(held[0].reason, /already past its breakeven rung/);
   const spent = review({ heldState: { ...state, moves: [{ ticket: 278466201, moved_at_utc: "2026-10-05T05:30:00.000Z" }] } });
-  assert.equal(spent[0].decision, "keep");
-  assert.match(spent[0].reason, /already been taken to breakeven/);
+  assert.equal(spent[0].decision, "move", "a stop still at the placement's own level is raised to the floor the rung should have left");
+  assert.equal(spent[0].topped_up, true);
+  assert.equal(spent[0].new_stop, 84525.2);
+  const atFloor = review({
+    held: { stop_loss: 84525.2 },
+    heldState: { ...state, moves: [{ ticket: 278466201, moved_at_utc: "2026-10-05T05:30:00.000Z" }] }
+  });
+  assert.equal(atFloor[0].decision, "keep", "a stop already at the floor is the one the market has to come back through");
+  assert.match(atFloor[0].reason, /already been taken to breakeven/);
 
   // Short of the level, on the same trade, nothing is sent: the market has to reach it first.
   const short = review({ at: 84800 });
@@ -1669,9 +1691,12 @@ test("the breakeven rung is read from the trade's own placement, once, and never
     ...state,
     moves: [{ ticket: 278466201, rung: "breakeven", new_stop: 84500, moved_at_utc: "2026-10-05T05:30:00.000Z" }]
   };
+  // At exactly three times its risk the trail's own level is the entry the stop already holds, so the trail asks for
+  // nothing; the stop sitting at the entry is raised to the floor instead, which is the one amendment left for it.
   const atTrailStart = review({ at: 85100, held: { stop_loss: 84500 }, heldState: spentState });
-  assert.equal(atTrailStart[0].decision, "keep", "at exactly three times its risk the trail's level is the entry the stop already holds");
-  assert.match(atTrailStart[0].reason, /the position's own stop is 84500, at or past it/);
+  assert.equal(atTrailStart[0].decision, "move");
+  assert.equal(atTrailStart[0].topped_up, true, "the trail's own level is the level the stop already holds, so the floor is what moves it");
+  assert.equal(atTrailStart[0].new_stop, 84525.2);
   const trail = review({ at: 85300, held: { stop_loss: 84500 }, heldState: spentState });
   assert.equal(trail[0].decision, "move");
   assert.equal(trail[0].rung, "trail", "the row says this is the trail's rung rather than the breakeven one");
@@ -1789,7 +1814,7 @@ test("an unarmed run states the stop it would take to breakeven and writes nothi
   assert.equal(record.stops.moves[0].planned, true);
   assert.equal(record.stops.moves[0].sent, false);
   assert.equal(record.stops.moves[0].moved, false);
-  assert.equal(record.stops.moves[0].new_stop, 84500);
+  assert.equal(record.stops.moves[0].new_stop, 84525.2);
   assert.equal(record.state.written, false);
   assert.equal(readState(path.join(dir, "trader-state.json")).moves.length, 0, "a plan is not a move");
 });
@@ -1808,12 +1833,12 @@ test("an armed run moves the stop of a trade that has run to twice its risk, and
   assert.equal(record.status, "stop_moved");
   assert.deepEqual(spawn.calls.map(call => call.args[1]), ["status", "modify"], "the terminal is read, then the stop is moved");
   assert.equal(record.stops.moves[0].moved, true);
-  assert.equal(record.stops.moves[0].new_stop, 84500);
+  assert.equal(record.stops.moves[0].new_stop, 84525.2);
   assert.equal(record.stops.moves[0].retcode_name, "TRADE_RETCODE_DONE");
   assert.equal(record.stops.moves[0].comment, "l2l-rule-btc");
   const flags = flagMap(spawn.calls[1].args);
   assert.equal(flags["--ticket"], "278466201", "the move names the position rather than a pending order");
-  assert.equal(flags["--stop-loss"], "84500", "and the level it asks for is the entry the trade was placed with");
+  assert.equal(flags["--stop-loss"], "84525.2", "and the level it asks for is the floor past the entry, not the entry itself");
   assert.equal(flags["--comment"], "l2l-rule-btc");
   assert.equal(flags["--confirm-live"], true);
   assert.equal(flags["--take-profit"], undefined, "the target is the position's own and is not restated");
@@ -1821,16 +1846,32 @@ test("an armed run moves the stop of a trade that has run to twice its risk, and
   const held = readState(path.join(dir, "trader-state.json"));
   assert.equal(held.moves.length, 1);
   assert.equal(held.moves[0].ticket, 278466201);
-  assert.equal(held.moves[0].new_stop, 84500);
+  assert.equal(held.moves[0].new_stop, 84525.2);
 
-  // The next run reads the terminal with the stop the move left there and asks for nothing at all.
+  // The next run reads the terminal with the stop the move left there - the floor, not the entry - and asks for
+  // nothing at all: the stop the trade now holds is the level that pays for its own exit.
+  const settledSpawn = fakeSpawn({
+    status: { positions: [{ ticket: 278466201, symbol: "BTCUSD", side: "buy", magic: ORDER_MAGIC, volume: 0.01, price_open: 84500, stop_loss: 84525.2, profit: 1.4 }] }
+  });
+  const settled = runOnce(optionsFor(dir, { confirmLive: true }), { spawn: settledSpawn, now: () => NOW });
+  assert.equal(settled.record.stops.rows[0].decision, "keep");
+  assert.match(settled.record.stops.rows[0].reason, /already been taken to breakeven/);
+  assert.equal(settled.record.stops.rows[0].net_at_held_stop, 0.25, "and the row states the money that stop leaves rather than only where it stands");
+  assert.equal(settledSpawn.calls.length, 1, "the trail asks for nothing until the price runs past three times the risk");
+
+  // A terminal still holding the stop at the entry - the state file says the rung is spent, the level says it was
+  // taken to the entry itself - is raised to the floor: a stop at the entry is a small loss once the fee is paid, and
+  // that is the whole reading this loop now makes. It is asked for once, and once landed the next run is quiet.
   const againSpawn = fakeSpawn({
-    status: { positions: [{ ticket: 278466201, symbol: "BTCUSD", side: "buy", magic: ORDER_MAGIC, volume: 0.01, price_open: 84500, stop_loss: 84500, profit: 1.4 }] }
+    status: { positions: [{ ticket: 278466201, symbol: "BTCUSD", side: "buy", magic: ORDER_MAGIC, volume: 0.01, price_open: 84500, stop_loss: 84500, profit: 1.4 }] },
+    send: { exitCode: 0, stdout: modifiedStdout({ stop_loss: 84525.2 }) }
   });
   const again = runOnce(optionsFor(dir, { confirmLive: true }), { spawn: againSpawn, now: () => NOW });
-  assert.equal(again.record.stops.rows[0].decision, "keep");
-  assert.match(again.record.stops.rows[0].reason, /already been taken to breakeven/);
-  assert.equal(againSpawn.calls.length, 1, "the trail asks for nothing until the price runs past three times the risk");
+  assert.equal(again.record.stops.rows[0].decision, "move");
+  assert.equal(again.record.stops.rows[0].topped_up, true, "the row says this was the floor topping up a spent rung rather than the rung being asked for again");
+  assert.equal(again.record.stops.rows[0].new_stop, 84525.2);
+  assert.equal(flagMap(againSpawn.calls[1].args)["--stop-loss"], "84525.2");
+  assert.equal(readState(path.join(dir, "trader-state.json")).moves.length, 2, "and the top-up is written down like any other move");
 });
 
 test("an armed run trails a trade that has run past three times its risk, the stop keeping the distance it was placed with", () => {
@@ -2962,5 +3003,128 @@ test("a reclaim price walked up to over several closes still counts, which the t
   assert.equal(row.trade.crossing.bar_time_utc, "2026-10-05T05:15:00Z");
   assert.equal(row.trade.crossing.previous_bar_time_utc, "2026-10-05T05:05:00Z", "the leg before the reclaim is the excursion");
   assert.equal(row.trade.crossing.since_basis, "session");
+
+test("the breakeven floor is the fill plus every cost the exit pays and the +0.25 to be kept, and it is refused rather than guessed at", () => {
+  // BTCUSD at this lane's own scale: one lot is one unit of the pair, so a 0.01 lot is worth 0.01 per price unit and
+  // the point is the cent the ladder is marked in.
+  const btc = { symbol: "BTCUSD", digits: 2, point: 0.01, contract_size: 1, stops_level: 0 };
+  assert.equal(MIN_BREAKEVEN_NET, 0.25, "the owner's own number is a constant of this file rather than a flag");
+  assert.equal(BREAKEVEN_SLIPPAGE_POINTS, 20, "and the execution allowance is the 20 points a market order can slip");
+
+  // A long's floor stands past the fill far enough that the gain covers the commission, the swap already paid and the
+  // slippage, and still leaves the +0.25: 0.2 + 0.05 + 0.002 = 0.252 to pay, 0.502 to make, 50.2 of price at 0.01 a unit.
+  const long = breakevenFloor({ side: "long", entry: 84500, volume: 0.01, instrument: btc, commission: 0.2, swap: -0.05 });
+  assert.equal(long.costs.commission, 0.2);
+  assert.equal(long.costs.swap, 0.05, "a swap the position has paid is a cost");
+  assert.equal(long.costs.slippage, 0.002);
+  assert.equal(long.costs.total, 0.252);
+  assert.equal(long.required, 0.502, "the +0.25 to keep plus the 0.252 this exit costs");
+  assert.equal(long.offset, 50.2);
+  assert.equal(long.level, 84550.2, "written on the pair's own 0.01 grid");
+  assert.equal(long.net, 0.25, "and the level it writes leaves exactly the floor, never less");
+  assert.equal(long.refusal, null);
+
+  // A short's floor is the same distance the other way round, so the mirror image is the same money.
+  const short = breakevenFloor({ side: "short", entry: 84500, volume: 0.01, instrument: btc, commission: 0.2, swap: -0.05 });
+  assert.equal(short.level, 84449.8);
+  assert.equal(short.net, 0.25);
+
+  // Rounding is away from the entry, and the level is re-checked after the digits are applied: one step short of
+  // 84508.54 would have left 0.2499, which is the loss this whole reading exists to rule out.
+  const bigger = breakevenFloor({ side: "long", entry: 84500, volume: 0.03, instrument: btc });
+  assert.equal(bigger.level, 84508.54);
+  assert.equal(bigger.net, 0.25);
+  assert.ok((8.53 * 0.03 - bigger.costs.total) < MIN_BREAKEVEN_NET, "one step short is short of the floor, which is why the step rounds up");
+
+  // A swap the position has earned is not counted as income: the floor is what the trade keeps when the account
+  // stands against it, not a projection of what the carry might be worth.
+  const earned = breakevenFloor({ side: "long", entry: 84500, volume: 0.01, instrument: btc, swap: 0.4 });
+  assert.equal(earned.costs.swap, 0);
+  assert.equal(earned.level, 84525.2);
+
+  // What cannot be measured is refused, and the refusal names the one fact that decided it, so the stop stays put
+  // rather than being sent at a level whose cost this loop cannot read.
+  const unmeasured = breakevenFloor({ side: "long", entry: 84500, volume: 0.01, instrument: { symbol: "BTCUSD", digits: 2, point: 0.01 } });
+  assert.equal(unmeasured.level, null);
+  assert.match(unmeasured.refusal, /states no BTCUSD contract size/);
+  const noVolume = breakevenFloor({ side: "long", entry: 84500, volume: null, instrument: btc });
+  assert.equal(noVolume.level, null);
+  assert.match(noVolume.refusal, /states no volume/);
+  const noGrid = breakevenFloor({ side: "long", entry: 84500, volume: 0.01, instrument: { symbol: "BTCUSD", digits: 2, contract_size: 1 } });
+  assert.equal(noGrid.level, null);
+  assert.match(noGrid.refusal, /neither the BTCUSD point nor its tick size/);
+  const noSide = breakevenFloor({ entry: 84500, volume: 0.01, instrument: btc });
+  assert.equal(noSide.level, null);
+  assert.match(noSide.refusal, /states no side/);
+
+  // The commission is the account's own, read per lot from the closed trades the snapshot carries, and taken as the
+  // median so one unusual record cannot set the fee for every trade after it.
+  const closed = [
+    { symbol: "BTCUSD", volume: 0.02, commission: -0.4 },
+    { symbol: "BTCUSD", volume: 0.01, commission: -0.25 },
+    { symbol: "XAUUSD", volume: 0.01, commission: -1 }
+  ];
+  const commission = roundTripCommission(closed, "BTCUSD", 0.01);
+  assert.equal(commission.samples, 2, "another pair's fee is not this pair's");
+  assert.equal(commission.per_lot, 20);
+  assert.equal(commission.money, 0.2);
+  assert.deepEqual(
+    roundTripCommission([], "BTCUSD", 0.01),
+    { per_lot: 0, samples: 0, observed: false, money: 0 },
+    "no history is no fee counted, and the record says so rather than showing a zero a reader would take as measured"
+  );
+
+  // A level is only worth sending where the terminal can hold it: behind the market the way round this trade needs,
+  // and at least the pair's own stated stop distance back from the price it would be filled at.
+  assert.equal(stopClearsMarket({ side: "long", level: 84525.2, exitPrice: 84950, instrument: btc }).ok, true);
+  assert.equal(stopClearsMarket({ side: "long", level: 84525.2, exitPrice: 84525, instrument: btc }).ok, false, "a long's stop above the bid would be closed on the spot");
+  assert.equal(stopClearsMarket({ side: "short", level: 84474.8, exitPrice: 84400, instrument: btc }).ok, true);
+  const wide = { ...btc, stops_level: 1000 };
+  const tight = stopClearsMarket({ side: "long", level: 84525.2, exitPrice: 84530, instrument: wide });
+  assert.equal(tight.ok, false, "a level inside the pair's own stop distance is one the terminal refuses");
+  assert.equal(tight.minimum, 10, "which is the stated points on the pair's own point");
+  assert.equal(stopClearsMarket({ side: "long", level: 84525.2, exitPrice: null, instrument: btc }).ok, true, "an unstated quote leaves the distance to the tool");
 });
 
+});
+
+
+
+test("the breakeven move a run sends writes the floor from the account's own commission and the position's own swap, on every lane", () => {
+  const dir = tempDir();
+  stateWithPlacement(dir);
+  // The account's own closed trades say what a round trip costs on this pair: 0.4 on the 0.01 lot this lane trades.
+  writeFixtures(dir, { feed: feedFixture({ close: 84950, closedTrades: [closedTrade({ commission: -0.4, net_profit: -0.3 })] }) });
+  const spawn = fakeSpawn({
+    status: {
+      positions: [{ ticket: 278466201, symbol: "BTCUSD", side: "buy", magic: ORDER_MAGIC, volume: 0.01, price_open: 84500, stop_loss: 84300, swap: -0.1 }]
+    },
+    send: { exitCode: 0, stdout: modifiedStdout({ stop_loss: 84575.2 }) }
+  });
+  const { code, record } = runOnce(optionsFor(dir, { confirmLive: true }), { spawn, now: () => NOW });
+
+  assert.equal(code, 0, `${record.status}: ${record.reason}`);
+  const row = record.stops.rows[0];
+  assert.equal(row.breakeven_costs.commission, 0.4, "the fee is the account's own record rather than a number this file assumes");
+  assert.equal(row.breakeven_costs.swap, 0.1, "and the swap this position has already paid is added to it");
+  assert.equal(row.breakeven_costs.total, 0.502);
+  assert.equal(row.breakeven_costs.required, 0.752, "the +0.25 to keep plus the 0.502 this exit costs");
+  assert.equal(row.breakeven_stop, 84575.2, "the fill plus 75.2 of price, which is 0.752 at 0.01 a unit");
+  assert.equal(row.breakeven_net, 0.25);
+  assert.equal(row.new_stop, 84575.2);
+  assert.equal(record.stops.moves[0].moved, true);
+  assert.equal(flagMap(spawn.calls[1].args)["--stop-loss"], "84575.2");
+  assert.match(row.reason, /leaves \+0.25 after the 0.502 this exit costs \(commission 0.4, swap 0.1, 0.002 of execution allowance\)/);
+
+  // The same position at the same costs gets the same level under the half lane's magic: the magic decides which
+  // positions this path is responsible for, not what a breakeven stop is worth. The blind L2L lane reaches this same
+  // review through the same run, so what this asserts is that no lane carries an arithmetic of its own.
+  const levels = [ORDER_MAGIC, HALF_LANE_MAGIC].map(magic => stopReview({
+    live: { positions: [{ ticket: 278466201, symbol: "BTCUSD", side: "buy", magic, volume: 0.01, price_open: 84500, swap: -0.1 }] },
+    joined: joinLevels(feedFixture({ close: 84950 }), levelsFixture()),
+    state: { placements: [stateWithPlacement(dir)] },
+    magic,
+    closedTrades: [closedTrade({ commission: -0.4 })]
+  })[0].breakeven_stop);
+  assert.deepEqual(levels, [84575.2, 84575.2], "one floor for lane 1 and the half lane alike");
+});

@@ -1,4 +1,34 @@
 # Changelog
+## 2026-12-03 - Breakeven is a profit, not the entry, on every live lane
+
+- Why: the 2R rung moved a stop to the entry the trade was placed with, and the account's own fee, the swap a
+  position has already paid and the slippage of a stop fill turn that level into a small loss - a winner booked as a
+  loser. The owner's instruction was one shared level that leaves at least +$0.25 after those costs, with a 20-point
+  execution allowance, on lane 1, lane 2 and the blind lane alike.
+- What changed in the loop: `scripts/run-live-trading-trader.js` gains `MIN_BREAKEVEN_NET = 0.25`,
+  `BREAKEVEN_SLIPPAGE_POINTS = 20`, `priceStep`, `roundTripCommission`, `stopClearsMarket` and `breakevenFloor`, and
+  `stopReview` takes the snapshot's `closedTrades` at its one call site. The floor is measured from the terminal's
+  own `price_open`, priced with the snapshot's `contract_size` times the position's volume, charged the median
+  `|commission| / volume` of that pair's closed trades, the swap only when negative, and the 20-point allowance;
+  it rounds away from the entry on the symbol's grid and is rechecked after the rounding. A position whose breakeven
+  rung is already spent but whose stop stands behind the floor is raised once (`topped_up: true`, no rung spent), the
+  3R trail is floored by the same level, and one amendment per position per run is unchanged.
+- What a reader sees: every `record.stops` row carries `fill`, `breakeven_stop`, `breakeven_net`,
+  `net_at_held_stop` and `breakeven_costs`, and a missing side, fill, volume, `contract_size` or price grid produces
+  a refusal in words instead of a guessed level.
+- What changed on the dashboard: the Live Trade Logic tab's stop step now states the floor - a step past the entry
+  that leaves 25 cents after the commission, the swap and a 20-point allowance, and a trail that never sits behind it
+  - and `index.html` carries `script.js?v=20261203-breakeven-floor`.
+- Boundaries: no order, size, target, ladder, session, call or feed changed, and the lane separation by magic is
+  untouched; nothing was sent to a broker. The loop on the host still runs the entry-level breakeven until the file
+  is published there, which is its own step with a hash check and a read-back.
+- Guards: `tests/live_trading_trader.test.js` 84 of 84, `tests/live_trading_lane_isolation.test.js` 13 of 13,
+  `tests/live_trade_logic_tab.browser.test.js` 5 of 5 (both numbers read out of the loop),
+  `tests/live_trading_lane2.test.js` 9 pass with the same 10 clock-and-fixture failures it has at base commit
+  `e0450dcd`, and the full local suite fails 49 of 1,315 against the base tree's 51 of 1,313 - the same failures.
+  Documented in `docs/live-trading/STRATEGY_LIVE.md` section 60 and
+  `docs/live-trading/LIVE_L2L_BLIND_RULESET.md` section 6 with both worked examples recomputed.
+
 ## 2026-11-20 - The n8n controller runs a bounded date range and a restart cannot duplicate a morning
 
 - Why: the accepted n8n integration covered four hand-picked mornings. The open milestone was a small date

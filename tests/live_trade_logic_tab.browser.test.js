@@ -197,6 +197,8 @@ test("the walkthrough states the rule's own numbers, and the module, the loop an
   let breakeven = 2;
   let trailFrom = 3;
   let trailBehind = 3;
+  let minNet = 0.25;
+  let slippagePoints = 20;
   if (hasLoop) {
     const loop = fs.readFileSync(loopPath, "utf8");
     // The owner removed the strategy-imposed daily entry limit on all three accounts on 2026-11-14. The loop states
@@ -214,8 +216,15 @@ test("the walkthrough states the rule's own numbers, and the module, the loop an
     assert.equal(breakeven, 2, "and one rung for the stop, at twice the risk the trade was placed with");
     trailFrom = Number((loop.match(/const TRAIL_FROM_R_MULTIPLE = (\d+);/) || [])[1]);
     trailBehind = Number((loop.match(/const TRAIL_BEHIND_R = (\d+);/) || [])[1]);
-    assert.equal(trailFrom, 3, "and the trail's own rung, where the stop stops sitting at the entry");
+    assert.equal(trailFrom, 3, "and the trail's own rung, where the trail takes over from the breakeven rung");
     assert.equal(trailBehind, 3, "and the distance it keeps behind the furthest price is the trade's own risk");
+    // The floor the breakeven rung actually writes, read the same way: the page states it as money after costs rather
+    // than as the entry, so the two numbers it turns on are the loop's own - the net the level must leave and the
+    // execution allowance it subtracts before that net is reached.
+    minNet = Number((loop.match(/const MIN_BREAKEVEN_NET = ([\d.]+);/) || [])[1]);
+    slippagePoints = Number((loop.match(/const BREAKEVEN_SLIPPAGE_POINTS = (\d+);/) || [])[1]);
+    assert.equal(minNet, 0.25, "and a floor under the breakeven stop: a quarter of a dollar left after the exit's costs");
+    assert.equal(slippagePoints, 20, "and the execution allowance the floor subtracts, at 20 points");
     // And the registration script's own defaults, which are what the rule asks a fresh task to be armed with: no cap
     // across markets, and an explicit `--max-per-day unlimited`, so a re-registration cannot bring four a day back.
     const register = fs.readFileSync(registerPath, "utf8");
@@ -255,7 +264,14 @@ test("the walkthrough states the rule's own numbers, and the module, the loop an
     // The distance the trail keeps is the distance the trade was placed with, so the page says so in those words and
     // then states the two levels that follow from it - both held to the loop's own numbers rather than typed in.
     assert.match(logic.stepsText, /stays the same distance behind the furthest price the trade has reached that it was placed behind the entry/);
-    assert.match(logic.stepsText, new RegExp(`${WORDS[trailFrom]} times its risk up is held at its entry`));
+    assert.match(logic.stepsText, new RegExp(`${WORDS[trailFrom]} times its risk up is held at its breakeven level`));
+    // The floor is money rather than the entry, and the page states both of its numbers in the loop's own figures:
+    // the net as cents, the execution allowance as points.
+    assert.match(
+      logic.stepsText,
+      new RegExp(`still leaves ${Math.round(minNet * 100)} cents after the round-trip commission, any swap and a ${slippagePoints}-point execution allowance`)
+    );
+    assert.match(logic.stepsText, /never sits behind that breakeven level whatever the trail says/);
     assert.match(logic.stepsText, new RegExp(`${WORDS[trailFrom + 1]} times up at entry plus ${WORDS[trailBehind - trailFrom + 1]} R`));
     assert.match(logic.stepsText, /The target is never moved|No page can change either price/);
     // The day's count, in the words the page uses, held to the loop's own state rather than to a remembered number:
