@@ -1,3 +1,40 @@
+2026-12-03, the USD Layer 1 Historical data sources panel now says where each source decision comes from, which input
+path carries each series and what the gatherer→engine adapter produced, all read from artefacts rather than typed into
+the page. `lib/layer1_backtesting/data_sources.js` derives three per-row blocks (`source_decision`, `gatherer_stored`,
+`input_path`) and four document blocks (`source_decisions`, `gatherer_runtime`, `input_paths`, `adapter`, with
+`families` inside the first), and its own checks go from 9 to 14 (status PASS): of the 17 declared series none is
+approved, 14 families are on the decision sheet with 11 mapping to at least one contract series and 3 off it, and the 32
+requirement citations resolve to 28 distinct requirements; a family class and a requirement disposition are printed
+beside the access lane they do not settle, with `approval_rule` stating why every `approved` is false. The two input
+paths are kept apart: 1 series on both (h15_dgs2), 10 on the legacy dataset path only, 0 on the gatherer package path
+only and 6 with neither; the legacy path is the 7 files the run's own provenance names, carrying 11 series, and the
+gatherer path is component `us_2y_yield` stored at package version 3 across 6 sessions (2026-11-23..2026-11-30) with
+0 dataset versions and 0 complete datasets — a package version is not a dataset version, and a stored package is never
+counted as an engine input. The manifest (`data/usd-layer1-inputs/gatherer-manifest-v1.json`) was read at
+`2026-12-03T10:33:18Z` read-only from workflow `Bt1TfA0XXUNqiysi` (13 nodes): 8 executions returned, 2 succeeded and 6
+failed, latest `7537` at `06:52:35.182Z`, and 6 stored component packages over those 6 sessions — the panel states that
+an execution does not prove a package was stored, and it prints the workflow's own name saying "disabled, manual"
+beside the API's `active: true` without choosing between them. The adapter run
+(`gatherer-adapter-dev-run-v1.json`) is not importable: 5 gates, G2-missing-inputs and G5-fixtures open,
+G1-model-definition, G3-label and G4-dataset closed; it produces a 6-row frame for h15_dgs2 across the same 6 sessions
+(6 usable, 0 labelled, so no morning is scorable), and a component it does not know is refused by name rather than
+guessed. `backtesting.html` prints one row per declared series with the source-decision cell, the requirement
+dispositions, the input-path cell, the legacy file with its digest and consumed flag, and the stored packages, behind a
+six-button scope selector that hides rows (`tr[hidden]`) instead of recomputing them, plus three new sections for the
+decision sheet, the input paths with the live manifest, and the adapter run; a guard test asserts the view prints no
+`undefined` or `NaN`, which found and fixed two long-standing generator defects (the engine-connection sentence
+interpolated `mapped.why_this_dataset`, and a publication clock printed `receipt: undefined`) and one display defect
+(the contract's literal `units: "undefined"` now reads "not declared" with its own basis). `scripts/build_backtesting_screen.js`
+hashes the three new artefacts into `provenance.inputs`. Verified: `test:usd-session` 207 of 207 (16 cases in
+`tests/data_sources.test.js`, 14 checks in the payload), the new `tests/data_sources_panel.browser.test.js` 2 of 2, 14
+browser tests across 8 backtesting files, `screen:backtesting:check` reproducing `abca3bfd…07d47`, and `input:rebuild`
+reporting the reconciliation matches a rebuild of the committed inputs after the status and reconciliation artefacts
+were restamped. Not done: the work is committed locally on `verify/main`, which is 20 ahead and 1,992 behind
+`origin/main`, so nothing is pushed or published and there is no review URL; the workflow's name/active contradiction is
+recorded on the page and still open with the gatherer's owner, as is the run manifest the earlier snapshot asked for.
+
+
+
 2026-11-24, the FTMO 1 → cTrader copier's self-sustaining freeze is fixed and released, relay-only. The 24 November audit
 found copying stopped at `2026-11-22T23:17:22.723Z` because four mappings whose destination positions the broker had
 already closed kept their budget slots forever: the copier planned a close for each, the broker refused it, and the same

@@ -1,0 +1,1513 @@
+{
+  "id": "usd-l1-source-decisions-v1",
+  "version": "1.0.0",
+  "as_of": "2026-12-03",
+  "purpose": "One record per contract series: the decision sheet family that governs it, the class the sheet gives that family, the register requirements it inherits and the disposition the review gave each one. Read by the Historical data sources panel so the page cannot print an approval the documents do not contain.",
+  "approval_rule": "A series is approved only when a document names the source and records the owner's approval of it. No document in v0.1.2 does: the sheet classes its sources FACT, PROPOSAL or OWNER, and the review outcome is ACCEPT_WITH_CORRECTIONS over requirements. So every series carries approved=false with its reason, and a requirement disposition is printed beside the access lane it does not settle.",
+  "class_legend": {
+    "FACT": "documented evidence about the instrument, publisher or release",
+    "PROPOSAL": "this sheet's recommendation, not an agreed source",
+    "OWNER": "a decision or access action the owner must supply",
+    "NOT ON THE SHEET": "the contract declares the series and no family covers it"
+  },
+  "document": {
+    "assignment": "usd-l1-london-pit-conditional/v0.1.2",
+    "source_decision_sheet": {
+      "path": "D:/trading-agent-data-gatherer/docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/07_SOURCE_DECISION_SHEET.md",
+      "sha256": "824604122d6bf0099f6d70567151bde61311d7df3b3f40b171e24f837db82361"
+    },
+    "requirements_register": {
+      "path": "D:/trading-agent-data-gatherer/docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json",
+      "sha256": "7ed23d1d9b83e1641299e29ca88aec672dbca2e28993f42e1a7c758c2b31eab2"
+    },
+    "gate": "ASTRA_CONFIRMED",
+    "review": {
+      "outcome": "ACCEPT_WITH_CORRECTIONS",
+      "date": "2026-12-01",
+      "attribution_values": [
+        "ADJUDICATOR",
+        "OWNER_INSTRUCTION",
+        "PROPOSED_IMPLEMENTATION_DECISION"
+      ]
+    },
+    "attribution_counts": {
+      "OWNER_INSTRUCTION": 20,
+      "ADJUDICATOR": 31,
+      "PROPOSED_IMPLEMENTATION_DECISION": 11
+    },
+    "disposition_counts": {
+      "PRIORITISED": 9,
+      "ACCEPTED": 28,
+      "CORRECTED": 11,
+      "OPEN": 11,
+      "OPERATIONALISED": 3
+    }
+  },
+  "cross_cutting_requirements": [
+    {
+      "id": "LED-05",
+      "register_status": "FIXED",
+      "category": "provenance",
+      "statement": "Every source and transform has a frozen maximum age-for-purpose, permitted missingness, expected calendar and required clocks; a closed-market daily observation may be valid but aged, and one universal age limit is not permitted.",
+      "disposition": "OPEN",
+      "attribution": "ADJUDICATOR",
+      "summary": "Per-source age-for-purpose rule remains open; no universal limit is introduced.",
+      "question": "Q-07"
+    },
+    {
+      "id": "X-03",
+      "register_status": "FIXED",
+      "category": "access",
+      "statement": "Source access, licence and redistribution terms must be confirmed per source before acquisition. No purchase, API-credit expenditure or overage is authorised by the document.",
+      "disposition": "CORRECTED",
+      "attribution": "OWNER_INSTRUCTION",
+      "summary": "Access checklist issued; no licence, purchase or redistribution is approved; the source plan remains proposed.",
+      "question": "Q-11"
+    },
+    {
+      "id": "X-05",
+      "register_status": "FIXED",
+      "category": "storage",
+      "statement": "Raw and derived layers are stored in Supabase with provenance and exposed through the existing Historical data interface. Storage shape is a proposal until the review confirms it; no schema or interface change happens before the gate.",
+      "disposition": "ACCEPTED",
+      "attribution": "ADJUDICATOR",
+      "summary": "Storage design accepted; no Supabase schema or Historical data interface change is authorised.",
+      "question": null
+    }
+  ],
+  "families": [
+    {
+      "id": "target_label",
+      "title": "USD target label — F5, F11, F12, F13, F15, F16",
+      "decision_class": "FACT identity; PROPOSAL source",
+      "recommended_source": "ICE Data Indices U.S. Dollar Index cash index, catalogue record NYICDX; DX futures and broker DXY.cash are not substitutes.",
+      "evidence_obtained": "ICE Currency Indices page; NYICDX catalogue row; DX settlement 14:59–15:00 ET; no 05:00 London cash stamp found.",
+      "coverage": "Unmeasured. No licensed history or sample. A 05:00 London cash value may not exist; that is a source-verification question.",
+      "remaining_access": "ICE entitlement, exact cash identifier, methodology version, stamp convention, correction record, 10-session sample and quote. ACCESS/COST UNCONFIRMED; no public price.",
+      "rights": {
+        "retrieval": "requires ICE written terms",
+        "storage": "requires ICE written terms",
+        "public_raw": "requires ICE written terms",
+        "public_derived": "requires ICE written terms"
+      },
+      "model_definition_dependency": "Target instrument and stamp are fixed by the source document. Any change requires separate agreement.",
+      "owner": "Owner (data access) with the coordinator",
+      "next_action": "Send the ICE DXY enquiry in section C.1 and record the terms it returns",
+      "series": [
+        "ice_dxy_0500_fixing"
+      ]
+    },
+    {
+      "id": "us_nominal_rates",
+      "title": "US nominal rates — F2, F18, F21",
+      "decision_class": "FACT",
+      "recommended_source": "FRED DGS2 and DGS10, H.15 release 18; U.S. Treasury daily yield curve as the official cross-check. Constant-maturity par yields, percent, daily.",
+      "evidence_obtained": "H.15 release mapping; DGS2 vintages 5,161; DGS10 5,160; five-row samples including the 2026-11-26 null; Treasury 2026 CSV.",
+      "coverage": "Covered on observation history. DGS2 from 1976-06-01, DGS10 from 1962-01-02; ALFRED vintages from 2005-06-28. Retrieval warm-up starts 2024-10-28; scored window starts 2024-12-02.",
+      "remaining_access": "FRED key is present. Historical release clock per date still needs ALFRED/official evidence. Storage rights need owner confirmation.",
+      "rights": {
+        "retrieval": "FRED terms: personal, non-commercial, attribution",
+        "storage": "unresolved: FRED terms do not settle Supabase storage",
+        "public_raw": "unresolved: non-commercial clause",
+        "public_derived": "unresolved: commercial derived publication"
+      },
+      "model_definition_dependency": "Value is a previous release still current at 05:00 London; no same-day CMT value is assumed.",
+      "owner": "Owner (storage rights) and the coordinator (release clock)",
+      "next_action": "Confirm FRED storage and derived-publication lanes, then evidence the release clock per date from ALFRED",
+      "series": [
+        "h15_dgs2"
+      ]
+    },
+    {
+      "id": "us_real_yield",
+      "title": "US real yield — F4, F20",
+      "decision_class": "FACT",
+      "recommended_source": "FRED DFII10, H.15 release 18, 10-year inflation-indexed constant-maturity yield.",
+      "evidence_obtained": "H.15 mapping; 5,142 vintages from 2005-10-12; five-row sample.",
+      "coverage": "Covered on observation history from 2003-01-02; warm-up from 2024-10-28.",
+      "remaining_access": "Same FRED clock/rights checks as the nominal series.",
+      "rights": {
+        "retrieval": "FRED terms: personal, non-commercial, attribution",
+        "storage": "unresolved",
+        "public_raw": "unresolved",
+        "public_derived": "unresolved"
+      },
+      "model_definition_dependency": "Real-yield methodology and indexation basis must be named, not inferred from the nominal series.",
+      "owner": "Owner (storage rights) and the coordinator (methodology naming)",
+      "next_action": "Name the real-yield methodology and indexation basis in the model definition, then settle the FRED lanes",
+      "series": [
+        "treasury_real_yield_10y"
+      ]
+    },
+    {
+      "id": "de_2y",
+      "title": "German/euro 2Y — F3, F19",
+      "decision_class": "PROPOSAL",
+      "recommended_source": "Pair US DGS2 with Bundesbank ZAR 2.0-year derived yield (annual coupon) for the spread. Keep the ZST Svensson zero-coupon spot as a separate series for a zero-coupon model.",
+      "evidence_obtained": "Exact ZST key and nine-row 2024-01-02 to 2024-01-10 sample, including weekend no-value rows; ZAR first value 2.41 vs ZST 2.40.",
+      "coverage": "Unmeasured for the full window. Public daily series; only a nine-row ZST sample exists. The ZAR nine-row sample is still needed.",
+      "remaining_access": "Confirm publication zone, full-history vintages, and whether ZAR is the agreed par-yield leg. No payment route established.",
+      "rights": {
+        "retrieval": "Bundesbank terms: free use subject to terms, attribution/no endorsement",
+        "storage": "Bundesbank terms apply, not separately confirmed",
+        "public_raw": "attribution/no endorsement",
+        "public_derived": "attribution/no endorsement"
+      },
+      "model_definition_dependency": "Not interchangeable. A DGS2-versus-ZST spread would mix par CMT with zero-coupon spot. The proposed pairing is DGS2 versus ZAR; the spread must carry both conventions in metadata.",
+      "owner": "Coordinator with the owner",
+      "next_action": "Decide ZAR versus ZST as the spread leg, then collect the ZAR sample",
+      "series": [
+        "bundesbank_bbsis_2y",
+        "derived_us_de_2y_spread"
+      ]
+    },
+    {
+      "id": "term_premium",
+      "title": "Term premium / curve — F21",
+      "decision_class": "OWNER/COORDINATOR",
+      "recommended_source": "No source selected. ACM or another named model must supply a versioned estimate and parameter vintage.",
+      "evidence_obtained": "None in this pass.",
+      "coverage": "Not established.",
+      "remaining_access": "Model choice, parameter export and vintage. ACCESS/COST UNCONFIRMED.",
+      "rights": {
+        "retrieval": "not assessed",
+        "storage": "not assessed",
+        "public_raw": "not assessed",
+        "public_derived": "not assessed"
+      },
+      "model_definition_dependency": "Coordinator-owned model choice; not a raw-source question.",
+      "owner": "Coordinator",
+      "next_action": "Choose a term-premium model and its parameter vintage, or drop F21 from the candidate model",
+      "series": []
+    },
+    {
+      "id": "volatility",
+      "title": "Volatility — F1, F14",
+      "decision_class": "FACT",
+      "recommended_source": "Cboe official VIX daily close for identity; FRED VIXCLS/ALFRED for vintage evidence.",
+      "evidence_obtained": "Cboe VIX_History.csv public, 1990-01-02 to 2026-11-30; 2026-11-27 close 23.81 matches FRED; 3,983 FRED vintages.",
+      "coverage": "Covered on public history; warm-up from 2024-10-28.",
+      "remaining_access": "Confirm Cboe storage and redistribution rights; record Cboe as publisher of record. ACCESS/COST UNCONFIRMED.",
+      "rights": {
+        "retrieval": "Cboe website terms",
+        "storage": "unresolved: Cboe terms",
+        "public_raw": "unresolved",
+        "public_derived": "unresolved"
+      },
+      "model_definition_dependency": "Close basis only; no intraday VIX assumption.",
+      "owner": "Owner (rights) with the coordinator",
+      "next_action": "Record Cboe as publisher of record and confirm its storage and redistribution lanes",
+      "series": [
+        "cboe_vix_close"
+      ]
+    },
+    {
+      "id": "broad_dollar",
+      "title": "Broad-dollar feature — F5",
+      "decision_class": "FACT",
+      "recommended_source": "FRED DTWEXBGS, Federal Reserve H.10 nominal broad dollar index. Explicitly not DXY.",
+      "evidence_obtained": "H.10 release 17; 409 vintages from 2019-02-04; observations from 2006-01-02; five-row sample.",
+      "coverage": "Covered; warm-up from 2024-10-28.",
+      "remaining_access": "No technical access action. Keep separate from the target label.",
+      "rights": {
+        "retrieval": "FRED terms",
+        "storage": "unresolved as for the other FRED series",
+        "public_raw": "unresolved",
+        "public_derived": "unresolved"
+      },
+      "model_definition_dependency": "Feature only; never the DXY label or a substitute.",
+      "owner": "Coordinator",
+      "next_action": "Keep the series labelled as a feature in the register and never as the label in the panel",
+      "series": [
+        "h10_broad_dollar"
+      ]
+    },
+    {
+      "id": "gold",
+      "title": "Gold — F6",
+      "decision_class": "FACT clock; PROPOSAL source",
+      "recommended_source": "LBMA Gold Price administered by IBA, 15:00 London auction as the latest pre-cutoff benchmark. CME gold futures are a separately specified alternative, not a replacement.",
+      "evidence_obtained": "LBMA/IBA pages; 10:30 and 15:00 London auctions; history behind IBA licence.",
+      "coverage": "Unmeasured. No licensed history or sample.",
+      "remaining_access": "IBA licence, exact stamp, five-session sample and terms. ACCESS/COST UNCONFIRMED.",
+      "rights": {
+        "retrieval": "IBA licence",
+        "storage": "IBA licence",
+        "public_raw": "IBA licence",
+        "public_derived": "IBA licence"
+      },
+      "model_definition_dependency": "Instrument choice must be named. No spot/auction/futures substitution.",
+      "owner": "Owner (data access)",
+      "next_action": "Request an IBA licence quote and a five-session sample, or select the futures alternative explicitly",
+      "series": [
+        "xauusd_h1_tape",
+        "lbma_gold_pm_usd"
+      ]
+    },
+    {
+      "id": "qqq",
+      "title": "QQQ — F10",
+      "decision_class": "FACT identity; PROPOSAL source",
+      "recommended_source": "Invesco QQQ official fund close/NAV because the factor names QQQ. Nasdaq-100 and CME NQ are separate alternatives, not interchangeable.",
+      "evidence_obtained": "Invesco QQQ page; 4:00 p.m. ET market-return basis; official fund data identified.",
+      "coverage": "Unmeasured. No confirmed full-history export.",
+      "remaining_access": "Official historical export and rights; choose QQQ versus Nasdaq-100 versus NQ. ACCESS/COST UNCONFIRMED.",
+      "rights": {
+        "retrieval": "fund data public",
+        "storage": "index/futures marks licensed; storage unresolved",
+        "public_raw": "unresolved",
+        "public_derived": "unresolved"
+      },
+      "model_definition_dependency": "Instrument choice; adjusted/unadjusted close convention.",
+      "owner": "Coordinator with the owner",
+      "next_action": "Choose QQQ, Nasdaq-100 or NQ and state the close convention, then obtain the official export",
+      "series": [
+        "nasdaq_qqq_official_close",
+        "nasdaq100_h1_tape"
+      ]
+    },
+    {
+      "id": "event_calendar",
+      "title": "Official event calendar — F23, F24, EV-01, EV-03",
+      "decision_class": "PROPOSAL",
+      "recommended_source": "Dated official captures plus official release/reschedule evidence for BLS, BEA, Census, ISM, Federal Reserve and ECB. A current page is not a vintage.",
+      "evidence_obtained": "BLS/BEA/Fed pages; 2013 BLS reschedule method; 2023-12-05 BEA capture; 2024-01-02 FOMC capture.",
+      "coverage": "Method established; coverage not established. No complete 2024-2026 vintage archive.",
+      "remaining_access": "Dated captures around the start and end of the window, plus every reschedule and actual release time. ACCESS/COST UNCONFIRMED for vendor alternatives.",
+      "rights": {
+        "retrieval": "official pages public government data with attribution",
+        "storage": "attribution",
+        "public_raw": "attribution",
+        "public_derived": "attribution"
+      },
+      "model_definition_dependency": "Event universe, components, importance classes and IANA offsets.",
+      "owner": "Coordinator",
+      "next_action": "Capture dated schedules at both ends of the window and every reschedule, then freeze the event universe",
+      "series": [
+        "us_release_schedule"
+      ]
+    },
+    {
+      "id": "fomc_text",
+      "title": "FOMC text — F8",
+      "decision_class": "FACT source route; PROPOSAL use",
+      "recommended_source": "Official Federal Reserve statements, projections, minutes and speeches, with a versioned extractor. The existing D-07 archive is staged but not wired.",
+      "evidence_obtained": "D-07 archive and lexicographer, frozen 2026-11-14; official release timestamps.",
+      "coverage": "Unmeasured. Needs document versions and the chosen comparator inside the window.",
+      "remaining_access": "Comparator decision, extractor version and information boundary. No payment route established.",
+      "rights": {
+        "retrieval": "Federal Reserve public data with attribution",
+        "storage": "attribution",
+        "public_raw": "attribution",
+        "public_derived": "attribution"
+      },
+      "model_definition_dependency": "Text extractor/version and model-information boundary are coordinator-owned.",
+      "owner": "Coordinator",
+      "next_action": "Choose the comparator and freeze the extractor version and information boundary",
+      "series": [
+        "fomc_statement_archive"
+      ]
+    },
+    {
+      "id": "consensus",
+      "title": "Pre-release consensus — F7, F25, EV-05",
+      "decision_class": "PROPOSAL / CANDIDATE",
+      "recommended_source": "Trading Economics only after written confirmation and sample; otherwise an alternative archived consensus with as-of timestamps.",
+      "evidence_obtained": "Point-in-time wording; fields Forecast, TEForecast, Actual, Previous, Revised, LastUpdate; no forecast_as_of; no sample.",
+      "coverage": "Unproven. No historical sample inside the window.",
+      "remaining_access": "Written confirmation that Forecast is the pre-release value; 3 releases across 2 families near the start and end of the window, with as-of timestamps; separate first print/revision. ACCESS/COST UNCONFIRMED; no public numeric price.",
+      "rights": {
+        "retrieval": "subscription contract",
+        "storage": "storage/publication terms not published",
+        "public_raw": "not published",
+        "public_derived": "not published"
+      },
+      "model_definition_dependency": "Consensus definition, component mapping and event universe are model/owner decisions.",
+      "owner": "Owner (data access) with the coordinator",
+      "next_action": "Send the Trading Economics enquiry in section C.2 and record whether Forecast is pre-release",
+      "series": [
+        "us_economic_surprise"
+      ]
+    },
+    {
+      "id": "positioning",
+      "title": "Positioning / safe-haven flow — F16, F15",
+      "decision_class": "OWNER/COORDINATOR",
+      "recommended_source": "No source selected. CFTC, CME or OCC candidates only.",
+      "evidence_obtained": "None in this pass.",
+      "coverage": "Not established.",
+      "remaining_access": "Source selection, 3 weekly reports with publication timestamps and terms. ACCESS/COST UNCONFIRMED.",
+      "rights": {
+        "retrieval": "not assessed",
+        "storage": "not assessed",
+        "public_raw": "not assessed",
+        "public_derived": "not assessed"
+      },
+      "model_definition_dependency": "Contract/tenor/delta/orientation definition; no release-distance substitute.",
+      "owner": "Coordinator",
+      "next_action": "Select a positioning source or drop F16 from the candidate model",
+      "series": []
+    },
+    {
+      "id": "quality_gate",
+      "title": "Data-quality gate — F17",
+      "decision_class": "PROPOSAL",
+      "recommended_source": "Derived from the above statuses; no separate market source.",
+      "evidence_obtained": "Four independent session fields and the missing-policy enum already enforced.",
+      "coverage": "Applies to every session.",
+      "remaining_access": "None.",
+      "rights": {
+        "retrieval": "not a source-rights question",
+        "storage": "—",
+        "public_raw": "—",
+        "public_derived": "—"
+      },
+      "model_definition_dependency": "Abstention gate design is coordinator-owned.",
+      "owner": "Coordinator",
+      "next_action": "Freeze the abstention gate design with the model definition",
+      "series": []
+    }
+  ],
+  "unused_families": [
+    "term_premium",
+    "positioning",
+    "quality_gate"
+  ],
+  "series": [
+    {
+      "series": "ice_dxy_0500_fixing",
+      "family": "target_label",
+      "family_title": "USD target label — F5, F11, F12, F13, F15, F16",
+      "decision_class": "FACT identity; PROPOSAL source",
+      "approval": {
+        "state": "not_yet_confirmed",
+        "approved": false,
+        "requirement_dispositions": [
+          {
+            "id": "TGT-01",
+            "status": "UNRESOLVED",
+            "disposition": "PRIORITISED",
+            "attribution": "OWNER_INSTRUCTION"
+          },
+          {
+            "id": "TGT-02",
+            "status": "UNRESOLVED",
+            "disposition": "PRIORITISED",
+            "attribution": "OWNER_INSTRUCTION"
+          },
+          {
+            "id": "TGT-05",
+            "status": "UNRESOLVED",
+            "disposition": "ACCEPTED",
+            "attribution": "ADJUDICATOR"
+          },
+          {
+            "id": "CH-F11",
+            "status": "UNRESOLVED",
+            "disposition": "PRIORITISED",
+            "attribution": "OWNER_INSTRUCTION"
+          },
+          {
+            "id": "CH-F12",
+            "status": "UNRESOLVED",
+            "disposition": "OPERATIONALISED",
+            "attribution": "PROPOSED_IMPLEMENTATION_DECISION"
+          },
+          {
+            "id": "CH-F13",
+            "status": "UNRESOLVED",
+            "disposition": "PRIORITISED",
+            "attribution": "OWNER_INSTRUCTION"
+          }
+        ],
+        "unresolved_requirements": [
+          "TGT-01",
+          "TGT-02",
+          "TGT-05",
+          "CH-F11",
+          "CH-F12",
+          "CH-F13"
+        ],
+        "why": "6 of 6 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source.",
+        "owner": "Owner (data access) with the coordinator",
+        "next_action": "Send the ICE DXY enquiry in section C.1 and record the terms it returns"
+      },
+      "requirements": [
+        {
+          "id": "TGT-01",
+          "register_status": "UNRESOLVED",
+          "category": "target",
+          "statement": "Label instrument is the official ICE DXY cash index. Its authorised source, effective-dated methodology/version, exact timestamped history and redistribution rights must be identified; no other dollar measure may stand in for it.",
+          "disposition": "PRIORITISED",
+          "attribution": "OWNER_INSTRUCTION",
+          "summary": "Priority 0 access evidence: ICE DXY identity, methodology version, publisher stamp convention and a timestamped sample; source remains unresolved.",
+          "question": "Q-01"
+        },
+        {
+          "id": "TGT-02",
+          "register_status": "UNRESOLVED",
+          "category": "target",
+          "statement": "Both endpoints must be actual same-source DXY observations stamped under a frozen publisher timestamp-resolution convention; quote precision must be recorded.",
+          "disposition": "PRIORITISED",
+          "attribution": "OWNER_INSTRUCTION",
+          "summary": "Same-source t0/t1 observations and quote precision remain unresolved; the DXY timestamp sample is the first access request.",
+          "question": "Q-01"
+        },
+        {
+          "id": "TGT-05",
+          "register_status": "UNRESOLVED",
+          "category": "revision",
+          "statement": "Target history must include publisher corrections and methodology changes; a correction retains the original attachment version and a declared evaluation-vintage rule.",
+          "disposition": "ACCEPTED",
+          "attribution": "ADJUDICATOR",
+          "summary": "Correction and methodology-change retention accepted; target-source evidence still blocks it.",
+          "question": "Q-01"
+        },
+        {
+          "id": "CH-F11",
+          "register_status": "UNRESOLVED",
+          "category": "series",
+          "statement": "Momentum must be measured on the same official DXY source as the label, from declared trailing endpoints with admissibility evidence. A proxy feature may be named but cannot become the label.",
+          "disposition": "PRIORITISED",
+          "attribution": "OWNER_INSTRUCTION",
+          "summary": "Same-source DXY momentum accepted; it depends on the priority DXY identity/timestamp evidence.",
+          "question": "Q-01"
+        },
+        {
+          "id": "CH-F12",
+          "register_status": "UNRESOLVED",
+          "category": "series",
+          "statement": "Same-source DXY observations in (t0-L_RANGE, t0] with an admissible cutoff quote C are required. H=max, L=min; RP=(C-L)/(H-L), RW=(H-L)/C; reject H<=L; RP outside [0,1] is bad data, never clipped; DU and DL are derived identities, not independent inputs.",
+          "disposition": "OPERATIONALISED",
+          "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+          "summary": "Range identities accepted; proposed cutoff rule is the t0-stamped observation with frozen tolerance, pending owner confirmation (A-07).",
+          "question": "Q-13"
+        },
+        {
+          "id": "CH-F13",
+          "register_status": "UNRESOLVED",
+          "category": "series",
+          "statement": "Same-source DXY log returns on a frozen sampling grid are required to compute RV = sqrt(sum r_i^2) over a frozen pre-cutoff window, unannualised as declared. This is an optional abstention-gate input, not a directional sensor.",
+          "disposition": "PRIORITISED",
+          "attribution": "OWNER_INSTRUCTION",
+          "summary": "RV definition accepted; grid feasibility depends on the priority DXY print-frequency sample (A-13).",
+          "question": "Q-01"
+        }
+      ],
+      "note": null,
+      "recommended_source": "ICE Data Indices U.S. Dollar Index cash index, catalogue record NYICDX; DX futures and broker DXY.cash are not substitutes.",
+      "decision_class_detail": {
+        "class": "FACT identity; PROPOSAL source",
+        "evidence_obtained": "ICE Currency Indices page; NYICDX catalogue row; DX settlement 14:59–15:00 ET; no 05:00 London cash stamp found.",
+        "coverage": "Unmeasured. No licensed history or sample. A 05:00 London cash value may not exist; that is a source-verification question.",
+        "remaining_access": "ICE entitlement, exact cash identifier, methodology version, stamp convention, correction record, 10-session sample and quote. ACCESS/COST UNCONFIRMED; no public price.",
+        "rights": {
+          "retrieval": "requires ICE written terms",
+          "storage": "requires ICE written terms",
+          "public_raw": "requires ICE written terms",
+          "public_derived": "requires ICE written terms"
+        },
+        "model_definition_dependency": "Target instrument and stamp are fixed by the source document. Any change requires separate agreement."
+      },
+      "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#target_label"
+    },
+    {
+      "series": "h10_broad_dollar",
+      "family": "broad_dollar",
+      "family_title": "Broad-dollar feature — F5",
+      "decision_class": "FACT",
+      "approval": {
+        "state": "not_yet_confirmed",
+        "approved": false,
+        "requirement_dispositions": [
+          {
+            "id": "CH-F5",
+            "status": "UNRESOLVED",
+            "disposition": "ACCEPTED",
+            "attribution": "ADJUDICATOR"
+          }
+        ],
+        "unresolved_requirements": [
+          "CH-F5"
+        ],
+        "why": "1 of 1 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source.",
+        "owner": "Coordinator",
+        "next_action": "Keep the series labelled as a feature in the register and never as the label in the panel"
+      },
+      "requirements": [
+        {
+          "id": "CH-F5",
+          "register_status": "UNRESOLVED",
+          "category": "series",
+          "statement": "FRED DTWEXBGS is a broad trade-weighted dollar index, explicitly not ICE DXY. It may be acquired as its own named series; its availability follows H.10 release, not the row date.",
+          "disposition": "ACCEPTED",
+          "attribution": "ADJUDICATOR",
+          "summary": "DTWEXBGS accepted as a broad dollar index, explicitly not DXY.",
+          "question": "Q-04"
+        }
+      ],
+      "note": null,
+      "recommended_source": "FRED DTWEXBGS, Federal Reserve H.10 nominal broad dollar index. Explicitly not DXY.",
+      "decision_class_detail": {
+        "class": "FACT",
+        "evidence_obtained": "H.10 release 17; 409 vintages from 2019-02-04; observations from 2006-01-02; five-row sample.",
+        "coverage": "Covered; warm-up from 2024-10-28.",
+        "remaining_access": "No technical access action. Keep separate from the target label.",
+        "rights": {
+          "retrieval": "FRED terms",
+          "storage": "unresolved as for the other FRED series",
+          "public_raw": "unresolved",
+          "public_derived": "unresolved"
+        },
+        "model_definition_dependency": "Feature only; never the DXY label or a substitute."
+      },
+      "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#broad_dollar"
+    },
+    {
+      "series": "h15_dgs2",
+      "family": "us_nominal_rates",
+      "family_title": "US nominal rates — F2, F18, F21",
+      "decision_class": "FACT",
+      "approval": {
+        "state": "not_yet_confirmed",
+        "approved": false,
+        "requirement_dispositions": [
+          {
+            "id": "CH-F2",
+            "status": "UNRESOLVED",
+            "disposition": "ACCEPTED",
+            "attribution": "ADJUDICATOR"
+          },
+          {
+            "id": "CH-F3",
+            "status": "UNRESOLVED",
+            "disposition": "ACCEPTED",
+            "attribution": "ADJUDICATOR"
+          },
+          {
+            "id": "CH-F18",
+            "status": "UNRESOLVED",
+            "disposition": "ACCEPTED",
+            "attribution": "ADJUDICATOR"
+          },
+          {
+            "id": "CH-F21",
+            "status": "UNRESOLVED",
+            "disposition": "ACCEPTED",
+            "attribution": "ADJUDICATOR"
+          }
+        ],
+        "unresolved_requirements": [
+          "CH-F2",
+          "CH-F3",
+          "CH-F18",
+          "CH-F21"
+        ],
+        "why": "4 of 4 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source.",
+        "owner": "Owner (storage rights) and the coordinator (release clock)",
+        "next_action": "Confirm FRED storage and derived-publication lanes, then evidence the release clock per date from ALFRED"
+      },
+      "requirements": [
+        {
+          "id": "CH-F2",
+          "register_status": "UNRESOLVED",
+          "category": "series",
+          "statement": "US 2Y nominal constant-maturity yield (FRED/H.15 DGS2 lineage) is required as level and delta(K) in basis points, with actual publication, receipt and vintage evidence.",
+          "disposition": "ACCEPTED",
+          "attribution": "ADJUDICATOR",
+          "summary": "DGS2 lineage accepted; publisher of record and vintage archive remain A-02.",
+          "question": "Q-04"
+        },
+        {
+          "id": "CH-F3",
+          "register_status": "UNRESOLVED",
+          "category": "series",
+          "statement": "The US-DE 2Y spread needs DGS2 and a German 2Y series with matched convention and source-calendar evidence; only a nonredundant basis (level, one leg's delta, or the spread delta) may be selected.",
+          "disposition": "ACCEPTED",
+          "attribution": "ADJUDICATOR",
+          "summary": "Spread legs and the nonredundant-basis rule accepted; level/delta coexistence remains A-11.",
+          "question": "Q-04"
+        },
+        {
+          "id": "CH-F18",
+          "register_status": "UNRESOLVED",
+          "category": "series",
+          "statement": "A named US bill/3M series is required alongside DGS2; DGS3MO and DTB3 are candidates that are not convention-equivalent, so a spread requires explicit harmonisation and evidence.",
+          "disposition": "ACCEPTED",
+          "attribution": "ADJUDICATOR",
+          "summary": "DGS2 plus a named 3M bill accepted; bill convention remains unresolved.",
+          "question": "Q-04"
+        },
+        {
+          "id": "CH-F21",
+          "register_status": "UNRESOLVED",
+          "category": "series",
+          "statement": "Matched DGS10 and DGS2 provide slope and delta. A term-premium estimate requires a named model with period-available parameters and a consistent par/zero-coupon basis; a slope is not a term premium.",
+          "disposition": "ACCEPTED",
+          "attribution": "ADJUDICATOR",
+          "summary": "Slope and optional term-premium model accepted; model vintage remains unresolved.",
+          "question": "Q-04"
+        }
+      ],
+      "note": null,
+      "recommended_source": "FRED DGS2 and DGS10, H.15 release 18; U.S. Treasury daily yield curve as the official cross-check. Constant-maturity par yields, percent, daily.",
+      "decision_class_detail": {
+        "class": "FACT",
+        "evidence_obtained": "H.15 release mapping; DGS2 vintages 5,161; DGS10 5,160; five-row samples including the 2026-11-26 null; Treasury 2026 CSV.",
+        "coverage": "Covered on observation history. DGS2 from 1976-06-01, DGS10 from 1962-01-02; ALFRED vintages from 2005-06-28. Retrieval warm-up starts 2024-10-28; scored window starts 2024-12-02.",
+        "remaining_access": "FRED key is present. Historical release clock per date still needs ALFRED/official evidence. Storage rights need owner confirmation.",
+        "rights": {
+          "retrieval": "FRED terms: personal, non-commercial, attribution",
+          "storage": "unresolved: FRED terms do not settle Supabase storage",
+          "public_raw": "unresolved: non-commercial clause",
+          "public_derived": "unresolved: commercial derived publication"
+        },
+        "model_definition_dependency": "Value is a previous release still current at 05:00 London; no same-day CMT value is assumed."
+      },
+      "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#us_nominal_rates"
+    },
+    {
+      "series": "treasury_real_yield_10y",
+      "family": "us_real_yield",
+      "family_title": "US real yield — F4, F20",
+      "decision_class": "FACT",
+      "approval": {
+        "state": "not_yet_confirmed",
+        "approved": false,
+        "requirement_dispositions": [
+          {
+            "id": "CH-F4",
+            "status": "UNRESOLVED",
+            "disposition": "ACCEPTED",
+            "attribution": "ADJUDICATOR"
+          },
+          {
+            "id": "CH-F20",
+            "status": "CONDITIONAL",
+            "disposition": "OPEN",
+            "attribution": "PROPOSED_IMPLEMENTATION_DECISION"
+          }
+        ],
+        "unresolved_requirements": [
+          "CH-F4",
+          "CH-F20"
+        ],
+        "why": "2 of 2 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source.",
+        "owner": "Owner (storage rights) and the coordinator (methodology naming)",
+        "next_action": "Name the real-yield methodology and indexation basis in the model definition, then settle the FRED lanes"
+      },
+      "requirements": [
+        {
+          "id": "CH-F4",
+          "register_status": "UNRESOLVED",
+          "category": "series",
+          "statement": "US 10Y TIPS real yield is required as level and delta(K); an optional 5Y real yield and matched nominal legs may be used only as declared, nonredundant coordinates.",
+          "disposition": "ACCEPTED",
+          "attribution": "ADJUDICATOR",
+          "summary": "DFII10 real-yield lineage accepted; the publisher correction remains A-03.",
+          "question": "Q-04"
+        },
+        {
+          "id": "CH-F20",
+          "register_status": "CONDITIONAL",
+          "category": "series",
+          "statement": "A 5Y real yield and real-curve shape are the only possible additions to F4; the same 10Y real series duplicates F4 and must not be counted twice.",
+          "disposition": "OPEN",
+          "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+          "summary": "Conditional 5Y addition retained; incremental value is a coordinator decision, not an acquisition default.",
+          "question": "Q-04"
+        }
+      ],
+      "note": null,
+      "recommended_source": "FRED DFII10, H.15 release 18, 10-year inflation-indexed constant-maturity yield.",
+      "decision_class_detail": {
+        "class": "FACT",
+        "evidence_obtained": "H.15 mapping; 5,142 vintages from 2005-10-12; five-row sample.",
+        "coverage": "Covered on observation history from 2003-01-02; warm-up from 2024-10-28.",
+        "remaining_access": "Same FRED clock/rights checks as the nominal series.",
+        "rights": {
+          "retrieval": "FRED terms: personal, non-commercial, attribution",
+          "storage": "unresolved",
+          "public_raw": "unresolved",
+          "public_derived": "unresolved"
+        },
+        "model_definition_dependency": "Real-yield methodology and indexation basis must be named, not inferred from the nominal series."
+      },
+      "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#us_real_yield"
+    },
+    {
+      "series": "bundesbank_bbsis_2y",
+      "family": "de_2y",
+      "family_title": "German/euro 2Y — F3, F19",
+      "decision_class": "PROPOSAL",
+      "approval": {
+        "state": "not_yet_confirmed",
+        "approved": false,
+        "requirement_dispositions": [
+          {
+            "id": "CH-F3",
+            "status": "UNRESOLVED",
+            "disposition": "ACCEPTED",
+            "attribution": "ADJUDICATOR"
+          },
+          {
+            "id": "CH-F19",
+            "status": "UNRESOLVED",
+            "disposition": "ACCEPTED",
+            "attribution": "ADJUDICATOR"
+          }
+        ],
+        "unresolved_requirements": [
+          "CH-F3",
+          "CH-F19"
+        ],
+        "why": "2 of 2 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source.",
+        "owner": "Coordinator with the owner",
+        "next_action": "Decide ZAR versus ZST as the spread leg, then collect the ZAR sample"
+      },
+      "requirements": [
+        {
+          "id": "CH-F3",
+          "register_status": "UNRESOLVED",
+          "category": "series",
+          "statement": "The US-DE 2Y spread needs DGS2 and a German 2Y series with matched convention and source-calendar evidence; only a nonredundant basis (level, one leg's delta, or the spread delta) may be selected.",
+          "disposition": "ACCEPTED",
+          "attribution": "ADJUDICATOR",
+          "summary": "Spread legs and the nonredundant-basis rule accepted; level/delta coexistence remains A-11.",
+          "question": "Q-04"
+        },
+        {
+          "id": "CH-F19",
+          "register_status": "UNRESOLVED",
+          "category": "series",
+          "statement": "Foreign front-end legs are required with an explicit country set, tenor and curve type (OIS or sovereign), a matched US leg, and an aggregation rule if a panel is used.",
+          "disposition": "ACCEPTED",
+          "attribution": "ADJUDICATOR",
+          "summary": "Foreign panel accepted; country set, tenor and curve type remain coordinator/source decisions.",
+          "question": "Q-04"
+        }
+      ],
+      "note": null,
+      "recommended_source": "Pair US DGS2 with Bundesbank ZAR 2.0-year derived yield (annual coupon) for the spread. Keep the ZST Svensson zero-coupon spot as a separate series for a zero-coupon model.",
+      "decision_class_detail": {
+        "class": "PROPOSAL",
+        "evidence_obtained": "Exact ZST key and nine-row 2024-01-02 to 2024-01-10 sample, including weekend no-value rows; ZAR first value 2.41 vs ZST 2.40.",
+        "coverage": "Unmeasured for the full window. Public daily series; only a nine-row ZST sample exists. The ZAR nine-row sample is still needed.",
+        "remaining_access": "Confirm publication zone, full-history vintages, and whether ZAR is the agreed par-yield leg. No payment route established.",
+        "rights": {
+          "retrieval": "Bundesbank terms: free use subject to terms, attribution/no endorsement",
+          "storage": "Bundesbank terms apply, not separately confirmed",
+          "public_raw": "attribution/no endorsement",
+          "public_derived": "attribution/no endorsement"
+        },
+        "model_definition_dependency": "Not interchangeable. A DGS2-versus-ZST spread would mix par CMT with zero-coupon spot. The proposed pairing is DGS2 versus ZAR; the spread must carry both conventions in metadata."
+      },
+      "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#de_2y"
+    },
+    {
+      "series": "derived_us_de_2y_spread",
+      "family": "de_2y",
+      "family_title": "German/euro 2Y — F3, F19",
+      "decision_class": "PROPOSAL",
+      "approval": {
+        "state": "not_yet_confirmed",
+        "approved": false,
+        "requirement_dispositions": [
+          {
+            "id": "CH-F3",
+            "status": "UNRESOLVED",
+            "disposition": "ACCEPTED",
+            "attribution": "ADJUDICATOR"
+          }
+        ],
+        "unresolved_requirements": [
+          "CH-F3"
+        ],
+        "why": "1 of 1 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source.",
+        "owner": "Coordinator with the owner",
+        "next_action": "Decide ZAR versus ZST as the spread leg, then collect the ZAR sample"
+      },
+      "requirements": [
+        {
+          "id": "CH-F3",
+          "register_status": "UNRESOLVED",
+          "category": "series",
+          "statement": "The US-DE 2Y spread needs DGS2 and a German 2Y series with matched convention and source-calendar evidence; only a nonredundant basis (level, one leg's delta, or the spread delta) may be selected.",
+          "disposition": "ACCEPTED",
+          "attribution": "ADJUDICATOR",
+          "summary": "Spread legs and the nonredundant-basis rule accepted; level/delta coexistence remains A-11.",
+          "question": "Q-04"
+        }
+      ],
+      "note": null,
+      "recommended_source": "Pair US DGS2 with Bundesbank ZAR 2.0-year derived yield (annual coupon) for the spread. Keep the ZST Svensson zero-coupon spot as a separate series for a zero-coupon model.",
+      "decision_class_detail": {
+        "class": "PROPOSAL",
+        "evidence_obtained": "Exact ZST key and nine-row 2024-01-02 to 2024-01-10 sample, including weekend no-value rows; ZAR first value 2.41 vs ZST 2.40.",
+        "coverage": "Unmeasured for the full window. Public daily series; only a nine-row ZST sample exists. The ZAR nine-row sample is still needed.",
+        "remaining_access": "Confirm publication zone, full-history vintages, and whether ZAR is the agreed par-yield leg. No payment route established.",
+        "rights": {
+          "retrieval": "Bundesbank terms: free use subject to terms, attribution/no endorsement",
+          "storage": "Bundesbank terms apply, not separately confirmed",
+          "public_raw": "attribution/no endorsement",
+          "public_derived": "attribution/no endorsement"
+        },
+        "model_definition_dependency": "Not interchangeable. A DGS2-versus-ZST spread would mix par CMT with zero-coupon spot. The proposed pairing is DGS2 versus ZAR; the spread must carry both conventions in metadata."
+      },
+      "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#de_2y"
+    },
+    {
+      "series": "cboe_vix_close",
+      "family": "volatility",
+      "family_title": "Volatility — F1, F14",
+      "decision_class": "FACT",
+      "approval": {
+        "state": "not_yet_confirmed",
+        "approved": false,
+        "requirement_dispositions": [
+          {
+            "id": "CH-F1",
+            "status": "UNRESOLVED",
+            "disposition": "ACCEPTED",
+            "attribution": "ADJUDICATOR"
+          },
+          {
+            "id": "CH-F14",
+            "status": "FIXED",
+            "disposition": "ACCEPTED",
+            "attribution": "ADJUDICATOR"
+          },
+          {
+            "id": "CH-F15",
+            "status": "UNRESOLVED",
+            "disposition": "ACCEPTED",
+            "attribution": "ADJUDICATOR"
+          }
+        ],
+        "unresolved_requirements": [
+          "CH-F1",
+          "CH-F15"
+        ],
+        "why": "2 of 3 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source.",
+        "owner": "Owner (rights) with the coordinator",
+        "next_action": "Record Cboe as publisher of record and confirm its storage and redistribution lanes"
+      },
+      "requirements": [
+        {
+          "id": "CH-F1",
+          "register_status": "UNRESOLVED",
+          "category": "series",
+          "statement": "Cboe spot VIX daily close is required for level and delta(K); a close-to-cutoff change is allowed only when both actual observations exist and qualify.",
+          "disposition": "ACCEPTED",
+          "attribution": "ADJUDICATOR",
+          "summary": "Cboe VIX lineage accepted; the Cboe versus FRED VIXCLS identity remains A-01 and is not chosen here.",
+          "question": "Q-04"
+        },
+        {
+          "id": "CH-F14",
+          "register_status": "FIXED",
+          "category": "transform",
+          "statement": "F14 adds no independent raw series: it is a level and change transform over the same VIX lineage as F1. A close-to-cutoff measure requires a genuinely obtainable observation at both times.",
+          "disposition": "ACCEPTED",
+          "attribution": "ADJUDICATOR",
+          "summary": "No independent series accepted; the transform choice remains a coordinator decision.",
+          "question": "Q-04"
+        },
+        {
+          "id": "CH-F15",
+          "register_status": "UNRESOLVED",
+          "category": "series",
+          "statement": "The risk state needs named VIX, equity, gold and credit components; an optional BTC or futures input may be added only if explicitly registered. No undocumented composite is permitted.",
+          "disposition": "ACCEPTED",
+          "attribution": "ADJUDICATOR",
+          "summary": "Named-component rule accepted; optional BTC/futures remains excluded unless explicitly registered (A-08).",
+          "question": "Q-04"
+        }
+      ],
+      "note": null,
+      "recommended_source": "Cboe official VIX daily close for identity; FRED VIXCLS/ALFRED for vintage evidence.",
+      "decision_class_detail": {
+        "class": "FACT",
+        "evidence_obtained": "Cboe VIX_History.csv public, 1990-01-02 to 2026-11-30; 2026-11-27 close 23.81 matches FRED; 3,983 FRED vintages.",
+        "coverage": "Covered on public history; warm-up from 2024-10-28.",
+        "remaining_access": "Confirm Cboe storage and redistribution rights; record Cboe as publisher of record. ACCESS/COST UNCONFIRMED.",
+        "rights": {
+          "retrieval": "Cboe website terms",
+          "storage": "unresolved: Cboe terms",
+          "public_raw": "unresolved",
+          "public_derived": "unresolved"
+        },
+        "model_definition_dependency": "Close basis only; no intraday VIX assumption."
+      },
+      "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#volatility"
+    },
+    {
+      "series": "nasdaq_qqq_official_close",
+      "family": "qqq",
+      "family_title": "QQQ — F10",
+      "decision_class": "FACT identity; PROPOSAL source",
+      "approval": {
+        "state": "not_yet_confirmed",
+        "approved": false,
+        "requirement_dispositions": [
+          {
+            "id": "CH-F10",
+            "status": "UNRESOLVED",
+            "disposition": "ACCEPTED",
+            "attribution": "ADJUDICATOR"
+          }
+        ],
+        "unresolved_requirements": [
+          "CH-F10"
+        ],
+        "why": "1 of 1 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source.",
+        "owner": "Coordinator with the owner",
+        "next_action": "Choose QQQ, Nasdaq-100 or NQ and state the close convention, then obtain the official export"
+      },
+      "requirements": [
+        {
+          "id": "CH-F10",
+          "register_status": "UNRESOLVED",
+          "category": "series",
+          "statement": "A verified QQQ ETF payload with a frozen return convention is required, or a separately registered equity/index/futures feature. QQQ, Nasdaq-100 and NQ futures are not interchangeable.",
+          "disposition": "ACCEPTED",
+          "attribution": "ADJUDICATOR",
+          "summary": "QQQ-or-registered-alternative rule accepted; instrument identity remains unresolved.",
+          "question": "Q-04"
+        }
+      ],
+      "note": null,
+      "recommended_source": "Invesco QQQ official fund close/NAV because the factor names QQQ. Nasdaq-100 and CME NQ are separate alternatives, not interchangeable.",
+      "decision_class_detail": {
+        "class": "FACT identity; PROPOSAL source",
+        "evidence_obtained": "Invesco QQQ page; 4:00 p.m. ET market-return basis; official fund data identified.",
+        "coverage": "Unmeasured. No confirmed full-history export.",
+        "remaining_access": "Official historical export and rights; choose QQQ versus Nasdaq-100 versus NQ. ACCESS/COST UNCONFIRMED.",
+        "rights": {
+          "retrieval": "fund data public",
+          "storage": "index/futures marks licensed; storage unresolved",
+          "public_raw": "unresolved",
+          "public_derived": "unresolved"
+        },
+        "model_definition_dependency": "Instrument choice; adjusted/unadjusted close convention."
+      },
+      "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#qqq"
+    },
+    {
+      "series": "nasdaq100_h1_tape",
+      "family": "qqq",
+      "family_title": "QQQ — F10",
+      "decision_class": "FACT identity; PROPOSAL source",
+      "approval": {
+        "state": "not_yet_confirmed",
+        "approved": false,
+        "requirement_dispositions": [
+          {
+            "id": "CH-F10",
+            "status": "UNRESOLVED",
+            "disposition": "ACCEPTED",
+            "attribution": "ADJUDICATOR"
+          }
+        ],
+        "unresolved_requirements": [
+          "CH-F10"
+        ],
+        "why": "1 of 1 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source.",
+        "owner": "Coordinator with the owner",
+        "next_action": "Choose QQQ, Nasdaq-100 or NQ and state the close convention, then obtain the official export"
+      },
+      "requirements": [
+        {
+          "id": "CH-F10",
+          "register_status": "UNRESOLVED",
+          "category": "series",
+          "statement": "A verified QQQ ETF payload with a frozen return convention is required, or a separately registered equity/index/futures feature. QQQ, Nasdaq-100 and NQ futures are not interchangeable.",
+          "disposition": "ACCEPTED",
+          "attribution": "ADJUDICATOR",
+          "summary": "QQQ-or-registered-alternative rule accepted; instrument identity remains unresolved.",
+          "question": "Q-04"
+        }
+      ],
+      "note": "The register names a QQQ ETF payload and keeps Nasdaq-100 a separate alternative. This contract series is the hourly outcome tape, so it inherits the requirement without satisfying it.",
+      "recommended_source": "Invesco QQQ official fund close/NAV because the factor names QQQ. Nasdaq-100 and CME NQ are separate alternatives, not interchangeable.",
+      "decision_class_detail": {
+        "class": "FACT identity; PROPOSAL source",
+        "evidence_obtained": "Invesco QQQ page; 4:00 p.m. ET market-return basis; official fund data identified.",
+        "coverage": "Unmeasured. No confirmed full-history export.",
+        "remaining_access": "Official historical export and rights; choose QQQ versus Nasdaq-100 versus NQ. ACCESS/COST UNCONFIRMED.",
+        "rights": {
+          "retrieval": "fund data public",
+          "storage": "index/futures marks licensed; storage unresolved",
+          "public_raw": "unresolved",
+          "public_derived": "unresolved"
+        },
+        "model_definition_dependency": "Instrument choice; adjusted/unadjusted close convention."
+      },
+      "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#qqq"
+    },
+    {
+      "series": "xauusd_h1_tape",
+      "family": "gold",
+      "family_title": "Gold — F6",
+      "decision_class": "FACT clock; PROPOSAL source",
+      "approval": {
+        "state": "not_yet_confirmed",
+        "approved": false,
+        "requirement_dispositions": [
+          {
+            "id": "CH-F6",
+            "status": "UNRESOLVED",
+            "disposition": "ACCEPTED",
+            "attribution": "ADJUDICATOR"
+          }
+        ],
+        "unresolved_requirements": [
+          "CH-F6"
+        ],
+        "why": "1 of 1 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source.",
+        "owner": "Owner (data access)",
+        "next_action": "Request an IBA licence quote and a five-session sample, or select the futures alternative explicitly"
+      },
+      "requirements": [
+        {
+          "id": "CH-F6",
+          "register_status": "UNRESOLVED",
+          "category": "series",
+          "statement": "A gold instrument and source must be named and verified: an XAU/USD bullion stream or a separately declared contract/auction. The claimed Coinbase XAU-USD feed is not certified.",
+          "disposition": "ACCEPTED",
+          "attribution": "ADJUDICATOR",
+          "summary": "Gold instrument remains unnamed; no derivative-for-spot substitution is allowed.",
+          "question": "Q-04"
+        }
+      ],
+      "note": "The register requires an XAU/USD bullion stream or a separately specified gold contract. This contract series is the cached hourly tape the outcome columns read.",
+      "recommended_source": "LBMA Gold Price administered by IBA, 15:00 London auction as the latest pre-cutoff benchmark. CME gold futures are a separately specified alternative, not a replacement.",
+      "decision_class_detail": {
+        "class": "FACT clock; PROPOSAL source",
+        "evidence_obtained": "LBMA/IBA pages; 10:30 and 15:00 London auctions; history behind IBA licence.",
+        "coverage": "Unmeasured. No licensed history or sample.",
+        "remaining_access": "IBA licence, exact stamp, five-session sample and terms. ACCESS/COST UNCONFIRMED.",
+        "rights": {
+          "retrieval": "IBA licence",
+          "storage": "IBA licence",
+          "public_raw": "IBA licence",
+          "public_derived": "IBA licence"
+        },
+        "model_definition_dependency": "Instrument choice must be named. No spot/auction/futures substitution."
+      },
+      "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#gold"
+    },
+    {
+      "series": "lbma_gold_pm_usd",
+      "family": "gold",
+      "family_title": "Gold — F6",
+      "decision_class": "FACT clock; PROPOSAL source",
+      "approval": {
+        "state": "not_yet_confirmed",
+        "approved": false,
+        "requirement_dispositions": [
+          {
+            "id": "CH-F6",
+            "status": "UNRESOLVED",
+            "disposition": "ACCEPTED",
+            "attribution": "ADJUDICATOR"
+          }
+        ],
+        "unresolved_requirements": [
+          "CH-F6"
+        ],
+        "why": "1 of 1 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source.",
+        "owner": "Owner (data access)",
+        "next_action": "Request an IBA licence quote and a five-session sample, or select the futures alternative explicitly"
+      },
+      "requirements": [
+        {
+          "id": "CH-F6",
+          "register_status": "UNRESOLVED",
+          "category": "series",
+          "statement": "A gold instrument and source must be named and verified: an XAU/USD bullion stream or a separately declared contract/auction. The claimed Coinbase XAU-USD feed is not certified.",
+          "disposition": "ACCEPTED",
+          "attribution": "ADJUDICATOR",
+          "summary": "Gold instrument remains unnamed; no derivative-for-spot substitution is allowed.",
+          "question": "Q-04"
+        }
+      ],
+      "note": null,
+      "recommended_source": "LBMA Gold Price administered by IBA, 15:00 London auction as the latest pre-cutoff benchmark. CME gold futures are a separately specified alternative, not a replacement.",
+      "decision_class_detail": {
+        "class": "FACT clock; PROPOSAL source",
+        "evidence_obtained": "LBMA/IBA pages; 10:30 and 15:00 London auctions; history behind IBA licence.",
+        "coverage": "Unmeasured. No licensed history or sample.",
+        "remaining_access": "IBA licence, exact stamp, five-session sample and terms. ACCESS/COST UNCONFIRMED.",
+        "rights": {
+          "retrieval": "IBA licence",
+          "storage": "IBA licence",
+          "public_raw": "IBA licence",
+          "public_derived": "IBA licence"
+        },
+        "model_definition_dependency": "Instrument choice must be named. No spot/auction/futures substitution."
+      },
+      "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#gold"
+    },
+    {
+      "series": "eurusd_h1_tape",
+      "family": null,
+      "family_title": null,
+      "decision_class": "NOT ON THE SHEET",
+      "approval": {
+        "state": "no_requirement_recorded",
+        "approved": false,
+        "requirement_dispositions": [],
+        "unresolved_requirements": [],
+        "why": "No family in the source decision sheet covers an FX leg. The contract carries the tape because the decision rules read it, and the register records no requirement for it.",
+        "owner": "Coordinator",
+        "next_action": "Decide whether the contract keeps eurusd_h1_tape, or record a requirement for it"
+      },
+      "requirements": [],
+      "note": "No family in the source decision sheet covers an FX leg. The contract carries the tape because the decision rules read it, and the register records no requirement for it.",
+      "recommended_source": null,
+      "decision_class_detail": null,
+      "sheet_anchor": null
+    },
+    {
+      "series": "h10_usdjpy",
+      "family": null,
+      "family_title": null,
+      "decision_class": "NOT ON THE SHEET",
+      "approval": {
+        "state": "no_requirement_recorded",
+        "approved": false,
+        "requirement_dispositions": [],
+        "unresolved_requirements": [],
+        "why": "The sheet's H.10 family is DTWEXBGS broad dollar only. No requirement names a bilateral H.10 FX row.",
+        "owner": "Coordinator",
+        "next_action": "Decide whether the contract keeps h10_usdjpy, or record a requirement for it"
+      },
+      "requirements": [],
+      "note": "The sheet's H.10 family is DTWEXBGS broad dollar only. No requirement names a bilateral H.10 FX row.",
+      "recommended_source": null,
+      "decision_class_detail": null,
+      "sheet_anchor": null
+    },
+    {
+      "series": "h10_usdchf",
+      "family": null,
+      "family_title": null,
+      "decision_class": "NOT ON THE SHEET",
+      "approval": {
+        "state": "no_requirement_recorded",
+        "approved": false,
+        "requirement_dispositions": [],
+        "unresolved_requirements": [],
+        "why": "As for USD/JPY: an FX leg the decision rules read, with no requirement in the register.",
+        "owner": "Coordinator",
+        "next_action": "Decide whether the contract keeps h10_usdchf, or record a requirement for it"
+      },
+      "requirements": [],
+      "note": "As for USD/JPY: an FX leg the decision rules read, with no requirement in the register.",
+      "recommended_source": null,
+      "decision_class_detail": null,
+      "sheet_anchor": null
+    },
+    {
+      "series": "us_release_schedule",
+      "family": "event_calendar",
+      "family_title": "Official event calendar — F23, F24, EV-01, EV-03",
+      "decision_class": "PROPOSAL",
+      "approval": {
+        "state": "not_yet_confirmed",
+        "approved": false,
+        "requirement_dispositions": [
+          {
+            "id": "CH-F23",
+            "status": "UNRESOLVED",
+            "disposition": "PRIORITISED",
+            "attribution": "OWNER_INSTRUCTION"
+          },
+          {
+            "id": "CH-F24",
+            "status": "UNRESOLVED",
+            "disposition": "OPERATIONALISED",
+            "attribution": "PROPOSED_IMPLEMENTATION_DECISION"
+          },
+          {
+            "id": "EV-01",
+            "status": "UNRESOLVED",
+            "disposition": "ACCEPTED",
+            "attribution": "ADJUDICATOR"
+          },
+          {
+            "id": "EV-03",
+            "status": "UNRESOLVED",
+            "disposition": "PRIORITISED",
+            "attribution": "OWNER_INSTRUCTION"
+          }
+        ],
+        "unresolved_requirements": [
+          "CH-F23",
+          "CH-F24",
+          "EV-01",
+          "EV-03"
+        ],
+        "why": "4 of 4 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source.",
+        "owner": "Coordinator",
+        "next_action": "Capture dated schedules at both ends of the window and every reschedule, then freeze the event universe"
+      },
+      "requirements": [
+        {
+          "id": "CH-F23",
+          "register_status": "UNRESOLVED",
+          "category": "calendar",
+          "statement": "A versioned official event schedule known by t0 is required, with source-universe/coverage state, event type and phases, and event_present[type] for the declared interval. A known empty universe is not absence of all shocks.",
+          "disposition": "PRIORITISED",
+          "attribution": "OWNER_INSTRUCTION",
+          "summary": "Versioned schedule accepted; a historical calendar sample is a priority access request; no arbitrary freshness limit (A-06).",
+          "question": "Q-06"
+        },
+        {
+          "id": "CH-F24",
+          "register_status": "UNRESOLVED",
+          "category": "calendar",
+          "statement": "The same schedule is required to compute signed elapsed seconds to the next known event and since the last known release, by event type, with an explicit absent/unknown state when no known event exists.",
+          "disposition": "OPERATIONALISED",
+          "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+          "summary": "Distance definition accepted; proposed tie-break is earliest instant, then importance, then lexical id; the calendar sample is priority.",
+          "question": "Q-06"
+        },
+        {
+          "id": "EV-01",
+          "register_status": "UNRESOLVED",
+          "category": "event",
+          "statement": "The release family list, its component definitions and its units are configuration for each assignment, not a built-in list. This document names eight families (CPI, PCE, NFP/Employment Situation, FOMC, GDP, retail sales, ISM, ECB); every component, definition and prior/revision treatment must be confirmed per family.",
+          "disposition": "ACCEPTED",
+          "attribution": "ADJUDICATOR",
+          "summary": "Release family list remains per-assignment configuration; the eight named families are examples, not defaults.",
+          "question": "Q-06"
+        },
+        {
+          "id": "EV-03",
+          "register_status": "UNRESOLVED",
+          "category": "calendar",
+          "statement": "Every event needs an effective-dated schedule with actual IANA/local offsets, including reschedules; EST/CET abbreviations must not be hard-coded through DST. Scheduled existence is separate from actual public or system receipt.",
+          "disposition": "PRIORITISED",
+          "attribution": "OWNER_INSTRUCTION",
+          "summary": "Effective-dated schedules accepted; a historical calendar sample is a priority access request.",
+          "question": "Q-06"
+        }
+      ],
+      "note": null,
+      "recommended_source": "Dated official captures plus official release/reschedule evidence for BLS, BEA, Census, ISM, Federal Reserve and ECB. A current page is not a vintage.",
+      "decision_class_detail": {
+        "class": "PROPOSAL",
+        "evidence_obtained": "BLS/BEA/Fed pages; 2013 BLS reschedule method; 2023-12-05 BEA capture; 2024-01-02 FOMC capture.",
+        "coverage": "Method established; coverage not established. No complete 2024-2026 vintage archive.",
+        "remaining_access": "Dated captures around the start and end of the window, plus every reschedule and actual release time. ACCESS/COST UNCONFIRMED for vendor alternatives.",
+        "rights": {
+          "retrieval": "official pages public government data with attribution",
+          "storage": "attribution",
+          "public_raw": "attribution",
+          "public_derived": "attribution"
+        },
+        "model_definition_dependency": "Event universe, components, importance classes and IANA offsets."
+      },
+      "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#event_calendar"
+    },
+    {
+      "series": "fomc_statement_archive",
+      "family": "fomc_text",
+      "family_title": "FOMC text — F8",
+      "decision_class": "FACT source route; PROPOSAL use",
+      "approval": {
+        "state": "not_yet_confirmed",
+        "approved": false,
+        "requirement_dispositions": [
+          {
+            "id": "CH-F8",
+            "status": "UNRESOLVED",
+            "disposition": "OPEN",
+            "attribution": "PROPOSED_IMPLEMENTATION_DECISION"
+          },
+          {
+            "id": "EV-02",
+            "status": "FIXED",
+            "disposition": "ACCEPTED",
+            "attribution": "ADJUDICATOR"
+          }
+        ],
+        "unresolved_requirements": [
+          "CH-F8"
+        ],
+        "why": "1 of 2 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source.",
+        "owner": "Coordinator",
+        "next_action": "Choose the comparator and freeze the extractor version and information boundary"
+      },
+      "requirements": [
+        {
+          "id": "CH-F8",
+          "register_status": "UNRESOLVED",
+          "category": "text",
+          "statement": "A dated official document archive and a prior comparator are required, plus a fully specified reproducible extractor. Only then may text_change = score(current) - score(prior) be built. The unversioned hawkish/dovish string is excluded.",
+          "disposition": "OPEN",
+          "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+          "summary": "Dated document archive and extractor remain unresolved; comparator and model boundary are coordinator-owned (A-04).",
+          "question": "Q-08"
+        },
+        {
+          "id": "EV-02",
+          "register_status": "FIXED",
+          "category": "event",
+          "statement": "Events retain a common package id across components and phases. FOMC decision/statement/projections/conference are distinct phases; GDP advance/second/third are distinct releases; ISM manufacturing/services and their components are distinct.",
+          "disposition": "ACCEPTED",
+          "attribution": "ADJUDICATOR",
+          "summary": "Package and phase identity accepted unchanged.",
+          "question": "Q-06"
+        }
+      ],
+      "note": null,
+      "recommended_source": "Official Federal Reserve statements, projections, minutes and speeches, with a versioned extractor. The existing D-07 archive is staged but not wired.",
+      "decision_class_detail": {
+        "class": "FACT source route; PROPOSAL use",
+        "evidence_obtained": "D-07 archive and lexicographer, frozen 2026-11-14; official release timestamps.",
+        "coverage": "Unmeasured. Needs document versions and the chosen comparator inside the window.",
+        "remaining_access": "Comparator decision, extractor version and information boundary. No payment route established.",
+        "rights": {
+          "retrieval": "Federal Reserve public data with attribution",
+          "storage": "attribution",
+          "public_raw": "attribution",
+          "public_derived": "attribution"
+        },
+        "model_definition_dependency": "Text extractor/version and model-information boundary are coordinator-owned."
+      },
+      "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#fomc_text"
+    },
+    {
+      "series": "us_economic_surprise",
+      "family": "consensus",
+      "family_title": "Pre-release consensus — F7, F25, EV-05",
+      "decision_class": "PROPOSAL / CANDIDATE",
+      "approval": {
+        "state": "not_yet_confirmed",
+        "approved": false,
+        "requirement_dispositions": [
+          {
+            "id": "CH-F7",
+            "status": "UNRESOLVED",
+            "disposition": "PRIORITISED",
+            "attribution": "OWNER_INSTRUCTION"
+          },
+          {
+            "id": "CH-F25",
+            "status": "UNRESOLVED",
+            "disposition": "PRIORITISED",
+            "attribution": "OWNER_INSTRUCTION"
+          },
+          {
+            "id": "EV-05",
+            "status": "FIXED",
+            "disposition": "ACCEPTED",
+            "attribution": "ADJUDICATOR"
+          }
+        ],
+        "unresolved_requirements": [
+          "CH-F7",
+          "CH-F25"
+        ],
+        "why": "2 of 3 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source.",
+        "owner": "Owner (data access) with the coordinator",
+        "next_action": "Send the Trading Economics enquiry in section C.2 and record whether Forecast is pre-release"
+      },
+      "requirements": [
+        {
+          "id": "CH-F7",
+          "register_status": "UNRESOLVED",
+          "category": "event",
+          "statement": "A surprise requires the official first actual and a genuinely earlier archived survey consensus for the same event, component, unit and period: surprise = A0 - Cpre. A separate revision_news field is required. The stored opaque usd_signal is excluded.",
+          "disposition": "PRIORITISED",
+          "attribution": "OWNER_INSTRUCTION",
+          "summary": "Surprise definition accepted; a historical pre-release consensus sample is a priority access request.",
+          "question": "Q-05"
+        },
+        {
+          "id": "CH-F25",
+          "register_status": "UNRESOLVED",
+          "category": "event",
+          "statement": "F25 tests the same surprise definition as F7 strictly at first print: the first actual minus the consensus published before the release, for the same component, unit and period. It is not a second independent dataset.",
+          "disposition": "PRIORITISED",
+          "attribution": "OWNER_INSTRUCTION",
+          "summary": "First-print surprise accepted; the historical consensus sample is a priority access request; this is not a second dataset.",
+          "question": "Q-05"
+        },
+        {
+          "id": "EV-05",
+          "register_status": "FIXED",
+          "category": "event",
+          "statement": "Surprise = first actual minus the consensus published before the release. Normalisation uses earlier observations only; the scale method, consensus aggregation and allowed component set are unresolved. No complete surprise exists when consensus is missing; upcoming actuals are prohibited.",
+          "disposition": "ACCEPTED",
+          "attribution": "ADJUDICATOR",
+          "summary": "Surprise formula accepted; consensus and scale inputs remain unresolved (A-12).",
+          "question": "Q-05"
+        }
+      ],
+      "note": null,
+      "recommended_source": "Trading Economics only after written confirmation and sample; otherwise an alternative archived consensus with as-of timestamps.",
+      "decision_class_detail": {
+        "class": "PROPOSAL / CANDIDATE",
+        "evidence_obtained": "Point-in-time wording; fields Forecast, TEForecast, Actual, Previous, Revised, LastUpdate; no forecast_as_of; no sample.",
+        "coverage": "Unproven. No historical sample inside the window.",
+        "remaining_access": "Written confirmation that Forecast is the pre-release value; 3 releases across 2 families near the start and end of the window, with as-of timestamps; separate first print/revision. ACCESS/COST UNCONFIRMED; no public numeric price.",
+        "rights": {
+          "retrieval": "subscription contract",
+          "storage": "storage/publication terms not published",
+          "public_raw": "not published",
+          "public_derived": "not published"
+        },
+        "model_definition_dependency": "Consensus definition, component mapping and event universe are model/owner decisions."
+      },
+      "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#consensus"
+    }
+  ],
+  "counts": {
+    "series": 17,
+    "approved": 0,
+    "not_yet_confirmed": 14,
+    "no_requirement_recorded": 3,
+    "requirement_fixed_source_not_approved": 0,
+    "families": 14,
+    "families_with_a_series": 11,
+    "off_the_sheet": 3,
+    "requirement_citations": 32,
+    "distinct_requirements_cited": 28
+  },
+  "checks": {
+    "status": "PASS",
+    "ok": true,
+    "results": [
+      {
+        "check": "every contract series has a source decision record",
+        "holds": true,
+        "detail": "17 record(s) for 17 contract series"
+      },
+      {
+        "check": "no series claims an approval the documents do not contain",
+        "holds": true,
+        "detail": "every approval.approved is false and the approved count is zero"
+      },
+      {
+        "check": "every series names an owner and a next action",
+        "holds": true,
+        "detail": "17 of 17"
+      },
+      {
+        "check": "every cited requirement resolves in the register",
+        "holds": true,
+        "detail": "32 citation(s) across 28 requirement(s)"
+      },
+      {
+        "check": "a series without a sheet family says so",
+        "holds": true,
+        "detail": "3 series off the sheet, each with a note"
+      }
+    ],
+    "failed": []
+  }
+}

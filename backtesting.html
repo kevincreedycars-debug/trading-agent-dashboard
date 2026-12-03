@@ -63,6 +63,12 @@ summary{cursor:pointer;font-weight:650}
 .pill.unresolved,.pill.absent,.pill.refused,.pill.not_reported,.pill.licensed,.pill.no_engine_input{background:#421f1f;border-color:#a96060}
 .ds-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0}
 .ds-note{color:#9fb6bd}
+/* The scope selector narrows the one contract-wide table; rows carry their scopes as a data attribute. */
+.scope-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 6px}
+.scope-btn{font:inherit;font-size:13px;padding:5px 10px;border-radius:999px;border:1px solid #3d515c;background:#162530;color:#c3d4d8;cursor:pointer}
+.scope-btn:hover{background:#1d3440}
+.scope-btn.on{background:#22404d;border-color:#6fb589;color:#dce8e9}
+tr[hidden]{display:none}
 tr.blocked-row td{background:rgba(169,96,96,.12)}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #2c4049;vertical-align:top;overflow-wrap:anywhere}
@@ -979,22 +985,75 @@ function renderDataSources(host,ds){
   card(grid,"Complete model inputs",cmi.ready+" of "+cmi.sessions,cmi.label+" · "+cmi.blocked+" blocked");
   card(grid,"DGS2 component",dgs2.runtime_reported.packages===null?"Not yet reported":dgs2.runtime_reported.packages+" packages",dgs2.label+" · requested "+dgs2.requested_sessions+" · checkout snapshot "+dgs2.snapshot.sessions_with_a_package+" packages · committed-panel front input "+dgs2.committed_panel_front_input.eligible+" of "+dgs2.committed_panel_front_input.sessions);
 
+  // The two new denominators: what the decision sheet records, and which of the two input paths carries a series.
+  const sd=ds.summary.source_decision, ip=ds.summary.input_path;
+  card(grid,"Source decisions recorded",sd.approved+" approved of "+sd.denominator,
+    sd.recorded+" carry a decision-sheet record · "+sd.off_the_sheet+" on no sheet family. "+sd.note);
+  card(grid,"Legacy dataset path",ip.legacy_dataset+" of "+ip.denominator,
+    ip.both+" also have a stored gatherer package · "+ip.neither+" have neither. "+ip.note);
+  card(grid,"Gatherer adapter",(ds.adapter.importable===true?"importable":"not importable"),
+    ds.adapter.label+" · "+ds.adapter.frame.rows+" frame row(s) over "+ds.adapter.frame.sessions.length+" session(s) · "+
+    ds.adapter.gates_closed.length+" of "+ds.adapter.gates.length+" gate(s) closed");
+
+  renderScopeSelector(host,ds);
+
   el("p","Why collection is partial: an input is only collected on a morning when it is present, fresh for the age its release allows, clocked, and identified to its instrument. "+coll.partial+" of "+coll.denominator+" series clear that bar on some sessions and not others; the per-input reasons are in section 6.",host,"ds-note");
   el("p","Fixtures: "+ds.fixtures.note+" Capture entries "+ds.fixtures.capture_entries+", fixtures ignored "+ds.fixtures.fixtures_ignored+".",host,"ds-note");
   renderDataSourceTable(host,ds);
+  renderSourceDecisions(host,ds);
+  renderInputPaths(host,ds);
+  renderAdapterDevRun(host,ds);
+}
+
+// A scoped view of the same rows: the panel is one contract-wide table, and these buttons narrow it without
+// recomputing anything. Each row carries the scopes it belongs to as a data attribute.
+function renderScopeSelector(host,ds){
+  const scopes=[
+    ["all","All "+ds.rows.length+" declared series",()=>true],
+    ["engine","Engine-connected only",r=>r.engine_connection.connected],
+    ["gatherer","Gatherer-stored only",r=>r.gatherer_stored.stored],
+    ["legacy","Legacy dataset path only",r=>Boolean(r.input_path.legacy)],
+    ["offsheet","Off the decision sheet",r=>!r.source_decision.family],
+    ["h1","H1 candidate inputs only",r=>r.required_for.h1_inputs.length>0]
+  ];
+  const bar=el("div",null,host,"scope-bar");
+  el("span","Scope:",bar,"caption");
+  for(const [id,label,test] of scopes){
+    const count=ds.rows.filter(test).length;
+    const b=el("button",label+" ("+count+")",bar,"scope-btn"+(id==="all"?" on":""));
+    b.type="button";b.dataset.scope=id;
+    b.addEventListener("click",()=>{
+      for(const other of bar.querySelectorAll(".scope-btn"))other.classList.toggle("on",other===b);
+      for(const tr of host.querySelectorAll("tr[data-scopes]")){
+        const has=(tr.dataset.scopes||"").split(" ");
+        tr.hidden=id!=="all"&&!has.includes(id);
+      }
+    });
+  }
 }
 
 function renderDataSourceTable(host,ds){
   const t=table(host,ds.columns,[]);
+  t.dataset.dsTable="true";
   const body=t.querySelector("tbody");
   for(const row of ds.rows){
     const tr=el("tr",null,body);
+    tr.dataset.dsRow=row.id;
+    const scopes=["all"];
+    if(row.engine_connection.connected)scopes.push("engine");
+    if(row.gatherer_stored.stored)scopes.push("gatherer");
+    if(row.input_path.legacy)scopes.push("legacy");
+    if(!row.source_decision.family)scopes.push("offsheet");
+    if(row.required_for.h1_inputs.length)scopes.push("h1");
+    tr.dataset.scopes=scopes.join(" ");
     const sc=el("td",null,tr);
     el("strong",row.label,sc);
     const d=el("details",null,sc);
     el("summary","exact series, provider, dataset version and proof",d);
     el("p","series: "+row.expand.exact_series,d,"caption");
-    el("p","provider: "+row.provider+" · instrument: "+row.instrument+" · units: "+row.units+(row.unit_basis?" ("+row.unit_basis+")":""),d,"caption");
+    const units=row.units&&row.units!=="undefined"?row.units:"not declared";
+    const basis=row.unit_basis?String(row.unit_basis).replace(/^undefined:\s*/,""):"";
+    el("p","provider: "+row.provider+" · instrument: "+row.instrument+" · units: "+units+(basis?" ("+basis+")":""),d,"caption");
     el("p","frequency: "+row.frequency+" · lookback: "+row.expand.lookback_observations+" observation(s) · reachability: "+row.reachability+" — "+(row.reachability_meaning||"—"),d,"caption");
     if(row.expand.urls.length)el("p","endpoint: "+row.expand.urls.join(" · "),d,"caption mono");
     if(row.expand.publication_clock)el("p","publication clock: "+row.expand.publication_clock.statement+" · receipt: "+row.expand.publication_clock.receipt,d,"caption");
@@ -1003,6 +1062,9 @@ function renderDataSourceTable(host,ds){
     el("p","execution evidence: "+row.expand.execution_evidence,d,"caption");
     el("p","integration proof: "+row.expand.integration_proof,d,"caption");
     el("p","evidence: "+Object.values(row.expand.evidence).join(" · "),d,"caption mono");
+    el("p","source decision: "+(row.source_decision.family?row.source_decision.family_title+" · class "+row.source_decision.decision_class+" · "+(row.source_decision.sheet_anchor||"no anchor"):"NOT ON THE SHEET · "+String(row.source_decision.note||"—")),d,"caption");
+    el("p","input path: "+row.input_path.label+" — "+row.input_path.meaning,d,"caption");
+    el("p","stored gatherer packages: "+row.gatherer_stored.detail,d,"caption mono");
 
     const rc=el("td",null,tr);
     el("small",row.required_for.contracts.join(" + ")||"—",rc);
@@ -1011,6 +1073,17 @@ function renderDataSourceTable(host,ds){
     el("small",row.required_for.factors.length+" factor(s): "+row.required_for.factors.join(", "),rc,"mono");
 
     const dc=el("td",null,tr);pill(row.approval.state,dc);el("small",row.approval.label,dc);el("small",row.approval.detail,dc,"mono");
+    const sdec=row.source_decision;
+    el("small","sheet: "+(sdec.family?sdec.family+" · "+sdec.decision_class:"NOT ON THE SHEET"),dc,"caption");
+    if(sdec.dispositions.length){
+      const counts=Object.entries(sdec.disposition_counts).map(([k,v])=>k+" "+v).join(" · ");
+      el("small",sdec.dispositions.length+" requirement disposition(s): "+counts+" · open: "+(sdec.open_requirements.join(", ")||"none"),dc,"mono");
+    }else{
+      el("small","no requirement in the register names this series",dc,"mono");
+    }
+    el("small","owner: "+sdec.owner,dc,"caption");
+    el("small","next: "+(sdec.next_action||"—"),dc,"caption");
+    if(!sdec.approved)el("small","a disposition is not an approval: no document in v0.1.2 approves this source",dc,"caption");
     const ac=el("td",null,tr);pill(row.access.state,ac);el("small",row.access.label,ac);if(row.access.detail)el("small",row.access.detail,ac,"mono");
     if(row.blocked_code)el("small","contract blocked code: "+row.blocked_code,ac,"mono");
 
@@ -1023,6 +1096,10 @@ function renderDataSourceTable(host,ds){
     const ec=el("td",null,tr);pill(row.engine_connection.state,ec);el("small",row.engine_connection.label,ec);
     el("small",row.engine_connection.detail,ec,"mono");
     if(row.engine_connection.read_mornings)el("small","read on "+row.engine_connection.read_mornings+" mornings · voting on "+row.engine_connection.voting_mornings,ec,"mono");
+    // The legacy path is what the engine reads; a stored gatherer package is reported beside it, never as it.
+    el("small","input path: "+row.input_path.label,ec,"caption");
+    if(row.input_path.legacy)el("small","legacy file: "+row.input_path.legacy.file+" ("+String(row.input_path.legacy.digest||"—").slice(0,16)+") · "+(row.input_path.legacy.consumed_by_the_engine?"consumed":"named but not consumed"),ec,"mono");
+    if(row.input_path.gatherer)el("small","gatherer package: "+row.input_path.gatherer.session_count+" session(s) at version "+(row.input_path.gatherer.package_versions.join(", ")||"—")+" · consumed by the engine: no",ec,"mono");
 
     const bc=el("td",null,tr);
     if(row.blocker){el("small",row.blocker.what,bc);el("small","Owner: "+row.blocker.owner,bc,"caption");el("small","Next: "+row.blocker.next_action,bc,"caption")}
@@ -1031,8 +1108,150 @@ function renderDataSourceTable(host,ds){
   renderDatasetVersions(host,ds);
 }
 
+function renderSourceDecisions(host,ds){
+  const sd=ds.source_decisions;
+  if(!sd){el("p","This payload carries no source-decision block. Nothing is substituted for it.",host);return}
+  el("h4","Where the source decisions come from, and what they do not decide",host);
+  el("p",sd.meaning,host,"caption");
+  const docs=(sd.documents||[]).map(d=>d.path+" (sha256 "+String(d.sha256||"—").slice(0,12)+"…)").join(" · ");
+  el("p","Gate "+sd.gate+" · review "+(sd.review?sd.review.outcome+" on "+sd.review.date:"not yet reported")+" · "+docs,host,"caption mono");
+  if(sd.disposition_counts){
+    el("p","Requirement dispositions: "+Object.entries(sd.disposition_counts).map(([k,v])=>k+" "+v).join(" · ")+". Attribution: "+
+      Object.entries(sd.attribution_counts||{}).map(([k,v])=>k+" "+v).join(" · ")+". A disposition decides a requirement; none of them approves a source.",host,"caption");
+  }
+  el("p","Class legend: "+Object.entries(sd.class_legend||{}).map(([k,v])=>k+" — "+v).join(" · "),host,"caption mono");
+  if(sd.counts)el("p",sd.counts.series+" series · "+sd.counts.approved+" approved · "+sd.counts.not_yet_confirmed+" not yet confirmed · "+
+    sd.counts.no_requirement_recorded+" with no requirement recorded · "+sd.counts.off_the_sheet+" off the sheet · "+
+    sd.counts.distinct_requirements_cited+" distinct requirements cited",host,"ds-note");
+
+  el("h5","The families, and the series the contract maps to each one",host);
+  el("p",sd.families.length+" families · "+sd.families.filter(f=>f.series_in_the_contract.length).length+
+    " map to at least one contract series · "+sd.unused_families.length+" map to none. A family is the sheet's grouping, "+
+    "not a contract series and not an approval.",host,"caption");
+  table(host,["Family","Title","Class","Series on the sheet","Series in the contract","Owner","Next action","Recommended source"],
+    (sd.families||[]).map(f=>[f.id,f.title,f.decision_class,f.series_on_the_sheet.join(", ")||"—",
+      f.series_in_the_contract.join(", ")||"no contract series",f.owner,f.next_action,f.recommended_source]));
+  if((sd.unused_families||[]).length){
+    const d=el("details",null,host);
+    el("summary","The "+sd.unused_families.length+" families no contract series maps to: "+sd.unused_families.join(", "),d);
+    el("p","Sheet families with no declared series behind them, printed so a family cannot look covered merely by being listed.",d,"caption");
+  }
+
+  el("h5","The "+sd.off_the_sheet.length+" series the decision sheet does not cover",host);
+  el("p","The contract declares these series and no sheet family covers them. The panel records that rather than borrowing another family's evidence.",host,"caption");
+  table(host,["Series","What it is","State","Owner","Next action","Why it is off the sheet"],
+    sd.off_the_sheet.map(row=>[row.series,row.label,row.state,row.owner,row.next_action||"—",row.note||"—"]));
+
+  const cc=el("details",null,host);
+  el("summary","The "+sd.cross_cutting_requirements.length+" cross-cutting requirements every series inherits",cc);
+  table(cc,["Id","Category","Register status","Disposition","Attribution","Statement","What the disposition did"],
+    sd.cross_cutting_requirements.map(entry=>[entry.id,entry.category,entry.register_status,entry.disposition,entry.attribution,entry.statement,entry.summary]));
+
+  const per=el("details",null,host);
+  el("summary","One decision record per series: "+sd.series.length+" rows, none of them approved",per);
+  table(per,["Series","Family","Class","Approval state","Approved","Open requirements","Owner","Next action"],
+    sd.series.map(entry=>[entry.series,entry.family||"NOT ON THE SHEET",entry.decision_class,entry.state,entry.approved?"yes":"no",
+      entry.open_requirements.join(", ")||"none",entry.owner,entry.next_action]));
+
+  if(sd.checks){
+    const chk=el("details",null,host);
+    el("summary","Source decision checks: "+sd.checks.results.filter(r=>r.holds).length+"/"+sd.checks.results.length+" hold",chk);
+    table(chk,["Check","Holds","Detail"],sd.checks.results.map(r=>[r.check,r.holds?"yes":"no",r.detail]));
+  }
+}
+
+function renderInputPaths(host,ds){
+  const ip=ds.input_paths, rt=ds.gatherer_runtime, ad=ds.adapter;
+  el("h4","Two input paths, and which series each one carries",host);
+  el("p",ip.meaning,host,"caption");
+  const c=ip.counts;
+  el("p",c.both+" series on both paths · "+c.legacy_only+" on the legacy dataset path only · "+c.gatherer_only+
+    " on the gatherer package path only · "+c.neither+" with neither, of "+c.denominator+" declared series.",host,"ds-note");
+  el("h5","The legacy path: the files the run's provenance names",host);
+  table(host,["Dataset file the run consumed","Role","Rows","Range","sha256","Series mapped to it"],
+    ip.legacy.files.map(entry=>[entry.file,entry.role||"—",String(entry.rows),entry.range.start+" → "+entry.range.end,
+      String(entry.digest||"—").slice(0,16),entry.series.join(", ")||"—"]));
+  el("p",ip.legacy.series_count+" series over "+ip.legacy.files.length+" file(s), "+ip.legacy.consumed_by_the_engine+
+    " of them consumed by the engine. "+ip.legacy.meaning+".",host,"caption");
+  el("p",ip.gatherer.label+": "+ip.gatherer.series_count+" series ("+(ip.gatherer.series.join(", ")||"none")+") across "+
+    ip.gatherer.sessions.length+" session(s), "+ip.gatherer.sessions[0]+" → "+ip.gatherer.sessions[ip.gatherer.sessions.length-1]+
+    ", package version(s) "+ip.gatherer.package_versions.map(v=>"v"+v).join(", ")+"; "+ip.gatherer.consumed_by_the_engine+
+    " consumed by the engine. "+ip.gatherer.meaning+".",host,"caption");
+
+  el("h5","The gatherer as it stands today, read live and written down",host);
+  if(rt.workflow){
+    el("p",rt.workflow.name+" · id "+rt.workflow.id+" · "+rt.workflow.node_count+" nodes · n8n active "+rt.workflow.active+
+      " · updated "+rt.workflow.updated_at+" · read at "+rt.observed_at+" ("+(rt.read_only?"read only":"not marked read only")+
+      ", assignment "+rt.assignment_ids.join(", ")+" "+rt.assignment_versions.join(", ")+")",host,"caption mono");
+    if(rt.workflow.active===true&&/disabled/i.test(String(rt.workflow.name||"")))
+      el("p","The workflow's own name says disabled while the read at "+rt.observed_at+" reports n8n active true. The name "+
+        "is a label its owner wrote; the flag is what the API answered. Both are printed, and neither is treated as "+
+        "authority over the other.",host,"caption");
+  }
+  const axis=table(host,["Axis","Recorded value","What the record does not prove"],[]);
+  const ab=axis.querySelector("tbody");
+  const axisRows=[
+    ["n8n executions",rt.executions.returned===null?"Not yet reported":rt.executions.returned+" returned · "+rt.executions.succeeded+
+      " succeeded · "+rt.executions.failed+" failed"+(rt.executions.latest?" · latest "+rt.executions.latest.id+" ("+
+      rt.executions.latest.status+") at "+rt.executions.latest.started_at:""),rt.executions.note],
+    ["Stored component packages",rt.stored_packages.rows===null?"Not yet reported":rt.stored_packages.rows+" rows · components "+
+      (rt.stored_packages.components.join(", ")||"none")+" · "+rt.stored_packages.sessions.length+" session(s) · version(s) "+
+      rt.stored_packages.package_versions.map(v=>"v"+v).join(", "),rt.stored_packages.note],
+    ["Complete datasets",rt.stored_packages.complete_datasets+" sessions carry every required component",String(rt.verdict&&rt.verdict.package_version_is_not_a_dataset_version||"—")],
+    ["Dataset versions",rt.stored_packages.dataset_versions.length?rt.stored_packages.dataset_versions.join(", "):
+      "None recorded","a package version is not a dataset version; no dataset version is printed that does not exist"],
+    ["Stored runs",rt.stored_runs.rows===null?"Not yet reported":rt.stored_runs.rows+" rows"+(rt.stored_runs.latest?
+      " · latest "+rt.stored_runs.latest.session_date+" ("+rt.stored_runs.latest.status+", attempt "+
+      rt.stored_runs.latest.attempt+" as recorded)":""),rt.stored_runs.note]
+  ];
+  for(const row of axisRows){const tr=el("tr",null,ab);for(const cell of row)el("td",cell,tr)}
+  if(rt.stored_packages.latest){
+    const d=el("details",null,host);
+    el("summary","The latest stored package, field by field",d);
+    table(d,["Field","Value"],Object.entries(rt.stored_packages.latest).map(([k,v])=>[k,v===null?"—":String(v)]));
+  }
+  el("p","Adapter "+ad.id+": "+ad.meaning+".",host,"caption");
+}
+
+function renderAdapterDevRun(host,ds){
+  const ad=ds.adapter;
+  if(!ad.adapter){el("p","This payload carries no adapter block. Nothing is substituted for it.",host);return}
+  el("h4","The gatherer→engine adapter, exercised as a development run",host);
+  const banner=el("div",null,host,"banner"+(ad.importable?" ok":" bad"));
+  el("strong",ad.importable?"Importable":"Not importable",banner);
+  el("p",ad.verdict,banner);
+  el("p","adapter "+ad.adapter.id+" v"+ad.adapter.version+" · label "+ad.adapter.label+" · development "+ad.adapter.development+
+    " · read only "+ad.adapter.read_only+" · observed "+ad.as_of,banner,"caption mono");
+  el("p","read from "+ad.source_manifest.path+" ("+ad.source_manifest.id+", observed "+ad.source_manifest.observed_at+")"+
+    ". "+ad.adapter.note,banner,"caption");
+
+  el("h5","The five gates, and what would open each one",host);
+  table(host,["Gate","State","Question","Measured now","What opens it"],
+    ad.gates.map(gate=>[gate.id+" "+gate.name,gate.state,gate.state==="open"?"holds":"closed",gate.what,gate.next_action]));
+  el("p",ad.gates_open.length+" open ("+ad.gates_open.join(", ")+") · "+ad.gates_closed.length+" closed ("+
+    ad.gates_closed.join(", ")+"). An importable frame needs every one of them open.",host,"caption");
+
+  el("h5","The frame the adapter produced: "+ad.frame.rows+" row(s)",host);
+  el("p","Sessions "+ad.frame.sessions.join(", ")+" · series "+ad.frame.series.join(", ")+" · "+ad.frame.usable_rows+
+    " usable · "+ad.frame.rows_with_a_label+" carry an AVAILABLE label. A morning is not scorable until its label exists.",host,"caption");
+  table(host,["Input key","Series","Units","Sessions","Usable sessions","Package versions"],
+    ad.inputs.map(entry=>[entry.input_key,entry.series,entry.units,String(entry.sessions),String(entry.usable_sessions),
+      entry.package_versions.map(v=>"v"+v).join(", ")]));
+  el("p","Components the adapter did not recognise are refused by name: "+
+    (ad.refused.length?ad.refused.map(r=>r.component_id||r.component).join(", "):"none in this run")+
+    ". A component it does not know is refused, never guessed.",host,"caption mono");
+  el("p","Consumer interface "+ad.consumer_interface.id+" keyed on "+ad.consumer_interface.session_key+". "+
+    ad.consumer_interface.missing_input_policy,host,"caption");
+  if(ad.checks){
+    const chk=el("details",null,host);
+    el("summary","Adapter run checks: "+ad.checks.results.filter(r=>r.holds).length+"/"+ad.checks.results.length+" hold",chk);
+    table(chk,["Check","Holds","Detail"],ad.checks.results.map(r=>[r.check,r.holds?"yes":"no",r.detail]));
+  }
+}
+
 function renderDatasetVersions(host,ds){
   el("h4","The dataset versions the engine actually consumes",host);
+
   el("p","A connection is claimed only when the run's provenance names the file and its digest and the factor access record shows the series was read. A deployed workflow, a Supabase view or a standalone read-back is not this evidence.",host,"caption");
   const runId=ds.dataset_versions.run_identity;
   table(host,["Run identity","Value"],[
