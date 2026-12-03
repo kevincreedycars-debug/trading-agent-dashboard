@@ -208,6 +208,7 @@
         "lib\\layer1_backtesting\\engine.js",
         "lib\\layer1_backtesting\\execution_accounting.js",
         "lib\\layer1_backtesting\\flat_bands.js",
+        "lib\\layer1_backtesting\\gatherer_adapter.js",
         "lib\\layer1_backtesting\\h1_acquire.js",
         "lib\\layer1_backtesting\\h1_candidate.js",
         "lib\\layer1_backtesting\\h1_candidate_dxy_cash.js",
@@ -3292,7 +3293,8 @@
             "id": "cboe_eod_close",
             "statement": "Cboe publishes the daily VIX close after the US cash close, usually 16:15 ET.",
             "zone": "America/New_York",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "none for history: a reconstructed publication clock is not a receipt"
           },
           "receipt": "none for history: a reconstructed publication clock is not a receipt",
           "detail": "the publication clock is known but no capture proves the value was in hand at 05:00 on a historical morning: none for history: a reconstructed publication clock is not a receipt"
@@ -3321,7 +3323,81 @@
           "state": "connected",
           "connected": true,
           "label": "connected",
-          "detail": "the run read backtester/tmp/usdsession-macro-asof-frame.json (725 rows, undefined) and the factor access record shows 725 mornings read with 707 voting"
+          "detail": "the run read backtester/tmp/usdsession-macro-asof-frame.json (725 rows, the VIX columns of the 05:00 macro as-of frame) and the factor access record shows 725 mornings read with 707 voting"
+        },
+        "source_decision": {
+          "recorded": true,
+          "family": "volatility",
+          "family_title": "Volatility — F1, F14",
+          "decision_class": "FACT",
+          "class_meaning": "documented evidence about the instrument, publisher or release",
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "label": "not yet confirmed",
+          "owner": "Owner (rights) with the coordinator",
+          "next_action": "Record Cboe as publisher of record and confirm its storage and redistribution lanes",
+          "dispositions": [
+            {
+              "id": "CH-F1",
+              "status": "UNRESOLVED",
+              "disposition": "ACCEPTED",
+              "attribution": "ADJUDICATOR"
+            },
+            {
+              "id": "CH-F14",
+              "status": "FIXED",
+              "disposition": "ACCEPTED",
+              "attribution": "ADJUDICATOR"
+            },
+            {
+              "id": "CH-F15",
+              "status": "UNRESOLVED",
+              "disposition": "ACCEPTED",
+              "attribution": "ADJUDICATOR"
+            }
+          ],
+          "disposition_counts": {
+            "ACCEPTED": 3
+          },
+          "open_requirements": [
+            "CH-F1",
+            "CH-F15"
+          ],
+          "recommended_source": "Cboe official VIX daily close for identity; FRED VIXCLS/ALFRED for vintage evidence.",
+          "family_decision_class": "FACT",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#volatility",
+          "requirements": [
+            "CH-F1",
+            "CH-F14",
+            "CH-F15"
+          ],
+          "note": null,
+          "detail": "2 of 3 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source."
+        },
+        "gatherer_stored": {
+          "stored": false,
+          "sessions": [],
+          "session_count": 0,
+          "package_versions": [],
+          "usable_sessions": 0,
+          "labels_available": 0,
+          "latest": null,
+          "dataset_version": null,
+          "detail": "the gatherer's stored component packages carry nothing for this series"
+        },
+        "input_path": {
+          "source": "legacy_dataset",
+          "legacy": {
+            "file": "backtester/tmp/usdsession-macro-asof-frame.json",
+            "why": "the VIX columns of the 05:00 macro as-of frame",
+            "consumed_by_the_engine": true,
+            "rows": 725,
+            "digest": "511583e0f3e13236f0b0f0aeb6e1e3b28392402dc733ab02d4f9dbd9ebbc2b97",
+            "read_mornings": 725
+          },
+          "gatherer": null,
+          "label": "legacy dataset only",
+          "meaning": "the run consumed a dataset file for this series; the gatherer stores no component for it"
         },
         "contradiction": null,
         "blocker": {
@@ -3343,7 +3419,8 @@
             "id": "cboe_eod_close",
             "statement": "Cboe publishes the daily VIX close after the US cash close, usually 16:15 ET.",
             "zone": "America/New_York",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "none for history: a reconstructed publication clock is not a receipt"
           },
           "dataset_version_consumed": "usd-l1-run-v2",
           "dataset_file": "backtester/tmp/usdsession-macro-asof-frame.json",
@@ -3435,7 +3512,8 @@
             "id": "h15_same_day",
             "statement": "The Federal Reserve publishes H.15 at 16:15 ET on the release day.",
             "zone": "America/New_York",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "none for history: a reconstructed publication clock is not a receipt"
           },
           "receipt": "none for history: a reconstructed publication clock is not a receipt",
           "detail": "the publication clock is known but no capture proves the value was in hand at 05:00 on a historical morning: none for history: a reconstructed publication clock is not a receipt"
@@ -3464,7 +3542,133 @@
           "state": "connected",
           "connected": true,
           "label": "connected",
-          "detail": "the run read backtester/tmp/usdsession-macro-asof-frame.json (725 rows, undefined) and the factor access record shows 725 mornings read with 661 voting"
+          "detail": "the run read backtester/tmp/usdsession-macro-asof-frame.json (725 rows, the 2-year columns of the 05:00 macro as-of frame) and the factor access record shows 725 mornings read with 661 voting"
+        },
+        "source_decision": {
+          "recorded": true,
+          "family": "us_nominal_rates",
+          "family_title": "US nominal rates — F2, F18, F21",
+          "decision_class": "FACT",
+          "class_meaning": "documented evidence about the instrument, publisher or release",
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "label": "not yet confirmed",
+          "owner": "Owner (storage rights) and the coordinator (release clock)",
+          "next_action": "Confirm FRED storage and derived-publication lanes, then evidence the release clock per date from ALFRED",
+          "dispositions": [
+            {
+              "id": "CH-F2",
+              "status": "UNRESOLVED",
+              "disposition": "ACCEPTED",
+              "attribution": "ADJUDICATOR"
+            },
+            {
+              "id": "CH-F3",
+              "status": "UNRESOLVED",
+              "disposition": "ACCEPTED",
+              "attribution": "ADJUDICATOR"
+            },
+            {
+              "id": "CH-F18",
+              "status": "UNRESOLVED",
+              "disposition": "ACCEPTED",
+              "attribution": "ADJUDICATOR"
+            },
+            {
+              "id": "CH-F21",
+              "status": "UNRESOLVED",
+              "disposition": "ACCEPTED",
+              "attribution": "ADJUDICATOR"
+            }
+          ],
+          "disposition_counts": {
+            "ACCEPTED": 4
+          },
+          "open_requirements": [
+            "CH-F2",
+            "CH-F3",
+            "CH-F18",
+            "CH-F21"
+          ],
+          "recommended_source": "FRED DGS2 and DGS10, H.15 release 18; U.S. Treasury daily yield curve as the official cross-check. Constant-maturity par yields, percent, daily.",
+          "family_decision_class": "FACT",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#us_nominal_rates",
+          "requirements": [
+            "CH-F2",
+            "CH-F3",
+            "CH-F18",
+            "CH-F21"
+          ],
+          "note": null,
+          "detail": "4 of 4 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source."
+        },
+        "gatherer_stored": {
+          "stored": true,
+          "sessions": [
+            "2026-11-23",
+            "2026-11-24",
+            "2026-11-25",
+            "2026-11-26",
+            "2026-11-27",
+            "2026-11-30"
+          ],
+          "session_count": 6,
+          "package_versions": [
+            3
+          ],
+          "usable_sessions": 6,
+          "labels_available": 0,
+          "latest": {
+            "session_date": "2026-11-30",
+            "session_cutoff_at_utc": "2026-11-30T05:00:00+00:00",
+            "input_key": "US_2Y_YIELD",
+            "series": "h15_dgs2",
+            "value": 4.69,
+            "units": "percent",
+            "unit_basis": "constant-maturity par yield",
+            "observation_date": "2026-11-27",
+            "release_at": "2026-11-30T05:00:00+00:00",
+            "source_status": "PUBLISHED_CURRENT",
+            "completeness": "COMPLETE",
+            "package_id": "us_2y_yield-61a250843de81907",
+            "package_version": 3,
+            "content_sha256": "61a250843de81907fe0482eb7e4a7c17ef6685074f0fe9e2fe5e94d644e57104",
+            "label_availability": "PENDING",
+            "usable": true,
+            "unusable_because": null
+          },
+          "dataset_version": null,
+          "detail": "6 stored component package(s) for h15_dgs2, 6 usable, 0 with a label"
+        },
+        "input_path": {
+          "source": "both",
+          "legacy": {
+            "file": "backtester/tmp/usdsession-macro-asof-frame.json",
+            "why": "the 2-year columns of the 05:00 macro as-of frame",
+            "consumed_by_the_engine": true,
+            "rows": 725,
+            "digest": "511583e0f3e13236f0b0f0aeb6e1e3b28392402dc733ab02d4f9dbd9ebbc2b97",
+            "read_mornings": 725
+          },
+          "gatherer": {
+            "sessions": [
+              "2026-11-23",
+              "2026-11-24",
+              "2026-11-25",
+              "2026-11-26",
+              "2026-11-27",
+              "2026-11-30"
+            ],
+            "session_count": 6,
+            "package_versions": [
+              3
+            ],
+            "usable_sessions": 6,
+            "labels_available": 0,
+            "consumed_by_the_engine": false
+          },
+          "label": "legacy dataset and gatherer package",
+          "meaning": "the run consumed a dataset file and the gatherer stores a component package for the same series; the same series is not the same dataset"
         },
         "contradiction": null,
         "blocker": {
@@ -3486,7 +3690,8 @@
             "id": "h15_same_day",
             "statement": "The Federal Reserve publishes H.15 at 16:15 ET on the release day.",
             "zone": "America/New_York",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "none for history: a reconstructed publication clock is not a receipt"
           },
           "dataset_version_consumed": "usd-l1-run-v2",
           "dataset_file": "backtester/tmp/usdsession-macro-asof-frame.json",
@@ -3576,7 +3781,8 @@
             "id": "treasury_eod_close",
             "statement": "The Treasury publishes the daily real yield curve after the 15:30 ET nominal curve; 16:15 ET is used as the reconstructed clock, which is the later of the two and matches the H.15 release time.",
             "zone": "America/New_York",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "none for history: a reconstructed publication clock is not a receipt"
           },
           "receipt": "none for history: a reconstructed publication clock is not a receipt",
           "detail": "the publication clock is known but no capture proves the value was in hand at 05:00 on a historical morning: none for history: a reconstructed publication clock is not a receipt"
@@ -3603,7 +3809,75 @@
           "state": "connected",
           "connected": true,
           "label": "connected",
-          "detail": "the run read backtester/tmp/usdsession-macro-asof-frame.json (725 rows, undefined) and the factor access record shows 725 mornings read with 661 voting"
+          "detail": "the run read backtester/tmp/usdsession-macro-asof-frame.json (725 rows, the 10-year real yield columns of the 05:00 macro as-of frame) and the factor access record shows 725 mornings read with 661 voting"
+        },
+        "source_decision": {
+          "recorded": true,
+          "family": "us_real_yield",
+          "family_title": "US real yield — F4, F20",
+          "decision_class": "FACT",
+          "class_meaning": "documented evidence about the instrument, publisher or release",
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "label": "not yet confirmed",
+          "owner": "Owner (storage rights) and the coordinator (methodology naming)",
+          "next_action": "Name the real-yield methodology and indexation basis in the model definition, then settle the FRED lanes",
+          "dispositions": [
+            {
+              "id": "CH-F4",
+              "status": "UNRESOLVED",
+              "disposition": "ACCEPTED",
+              "attribution": "ADJUDICATOR"
+            },
+            {
+              "id": "CH-F20",
+              "status": "CONDITIONAL",
+              "disposition": "OPEN",
+              "attribution": "PROPOSED_IMPLEMENTATION_DECISION"
+            }
+          ],
+          "disposition_counts": {
+            "ACCEPTED": 1,
+            "OPEN": 1
+          },
+          "open_requirements": [
+            "CH-F4",
+            "CH-F20"
+          ],
+          "recommended_source": "FRED DFII10, H.15 release 18, 10-year inflation-indexed constant-maturity yield.",
+          "family_decision_class": "FACT",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#us_real_yield",
+          "requirements": [
+            "CH-F4",
+            "CH-F20"
+          ],
+          "note": null,
+          "detail": "2 of 2 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source."
+        },
+        "gatherer_stored": {
+          "stored": false,
+          "sessions": [],
+          "session_count": 0,
+          "package_versions": [],
+          "usable_sessions": 0,
+          "labels_available": 0,
+          "latest": null,
+          "dataset_version": null,
+          "detail": "the gatherer's stored component packages carry nothing for this series"
+        },
+        "input_path": {
+          "source": "legacy_dataset",
+          "legacy": {
+            "file": "backtester/tmp/usdsession-macro-asof-frame.json",
+            "why": "the 10-year real yield columns of the 05:00 macro as-of frame",
+            "consumed_by_the_engine": true,
+            "rows": 725,
+            "digest": "511583e0f3e13236f0b0f0aeb6e1e3b28392402dc733ab02d4f9dbd9ebbc2b97",
+            "read_mornings": 725
+          },
+          "gatherer": null,
+          "label": "legacy dataset only",
+          "meaning": "the run consumed a dataset file for this series; the gatherer stores no component for it"
         },
         "contradiction": null,
         "blocker": {
@@ -3625,7 +3899,8 @@
             "id": "treasury_eod_close",
             "statement": "The Treasury publishes the daily real yield curve after the 15:30 ET nominal curve; 16:15 ET is used as the reconstructed clock, which is the later of the two and matches the H.15 release time.",
             "zone": "America/New_York",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "none for history: a reconstructed publication clock is not a receipt"
           },
           "dataset_version_consumed": "usd-l1-run-v2",
           "dataset_file": "backtester/tmp/usdsession-macro-asof-frame.json",
@@ -3709,7 +3984,8 @@
             "id": "bundesbank_end_of_next_day_bound",
             "statement": "The Bundesbank serves the daily Svensson curve with its own `last update` stamp: the file fetched on 2026-11-20 reads `last update,2026-11-19 12:22:17` and already carries the 2026-11-19 value, so the curve is refreshed on the observation day itself. That single stamp is not proof of how the file behaved in 2024, and no Bundesbank release-time statement can be cited, so the reconstruction assumes nothing from it: a value dated T is treated as available only at 23:59 Europe/Berlin on T+1. The assumption can never outrun a next-morning refresh, it is 35.6 hours later than the only refresh this project has observed, and the cost is one day of lag, not a missing session.",
             "zone": "Europe/Berlin",
-            "published_lag_days": 1
+            "published_lag_days": 1,
+            "receipt": "none: the bound is not a receipt"
           },
           "receipt": "none: the bound is not a receipt",
           "detail": "the publication clock is known but no capture proves the value was in hand at 05:00 on a historical morning: none: the bound is not a receipt"
@@ -3736,7 +4012,74 @@
           "state": "connected",
           "connected": true,
           "label": "connected",
-          "detail": "the run read backtester/tmp/usdsession-macro-asof-frame.json (725 rows, undefined) and the factor access record shows 725 mornings read with 661 voting"
+          "detail": "the run read backtester/tmp/usdsession-macro-asof-frame.json (725 rows, the German 2-year leg of the frame's spread columns) and the factor access record shows 725 mornings read with 661 voting"
+        },
+        "source_decision": {
+          "recorded": true,
+          "family": "de_2y",
+          "family_title": "German/euro 2Y — F3, F19",
+          "decision_class": "PROPOSAL",
+          "class_meaning": "this sheet's recommendation, not an agreed source",
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "label": "not yet confirmed",
+          "owner": "Coordinator with the owner",
+          "next_action": "Decide ZAR versus ZST as the spread leg, then collect the ZAR sample",
+          "dispositions": [
+            {
+              "id": "CH-F3",
+              "status": "UNRESOLVED",
+              "disposition": "ACCEPTED",
+              "attribution": "ADJUDICATOR"
+            },
+            {
+              "id": "CH-F19",
+              "status": "UNRESOLVED",
+              "disposition": "ACCEPTED",
+              "attribution": "ADJUDICATOR"
+            }
+          ],
+          "disposition_counts": {
+            "ACCEPTED": 2
+          },
+          "open_requirements": [
+            "CH-F3",
+            "CH-F19"
+          ],
+          "recommended_source": "Pair US DGS2 with Bundesbank ZAR 2.0-year derived yield (annual coupon) for the spread. Keep the ZST Svensson zero-coupon spot as a separate series for a zero-coupon model.",
+          "family_decision_class": "PROPOSAL",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#de_2y",
+          "requirements": [
+            "CH-F3",
+            "CH-F19"
+          ],
+          "note": null,
+          "detail": "2 of 2 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source."
+        },
+        "gatherer_stored": {
+          "stored": false,
+          "sessions": [],
+          "session_count": 0,
+          "package_versions": [],
+          "usable_sessions": 0,
+          "labels_available": 0,
+          "latest": null,
+          "dataset_version": null,
+          "detail": "the gatherer's stored component packages carry nothing for this series"
+        },
+        "input_path": {
+          "source": "legacy_dataset",
+          "legacy": {
+            "file": "backtester/tmp/usdsession-macro-asof-frame.json",
+            "why": "the German 2-year leg of the frame's spread columns",
+            "consumed_by_the_engine": true,
+            "rows": 725,
+            "digest": "511583e0f3e13236f0b0f0aeb6e1e3b28392402dc733ab02d4f9dbd9ebbc2b97",
+            "read_mornings": 725
+          },
+          "gatherer": null,
+          "label": "legacy dataset only",
+          "meaning": "the run consumed a dataset file for this series; the gatherer stores no component for it"
         },
         "contradiction": null,
         "blocker": {
@@ -3758,7 +4101,8 @@
             "id": "bundesbank_end_of_next_day_bound",
             "statement": "The Bundesbank serves the daily Svensson curve with its own `last update` stamp: the file fetched on 2026-11-20 reads `last update,2026-11-19 12:22:17` and already carries the 2026-11-19 value, so the curve is refreshed on the observation day itself. That single stamp is not proof of how the file behaved in 2024, and no Bundesbank release-time statement can be cited, so the reconstruction assumes nothing from it: a value dated T is treated as available only at 23:59 Europe/Berlin on T+1. The assumption can never outrun a next-morning refresh, it is 35.6 hours later than the only refresh this project has observed, and the cost is one day of lag, not a missing session.",
             "zone": "Europe/Berlin",
-            "published_lag_days": 1
+            "published_lag_days": 1,
+            "receipt": "none: the bound is not a receipt"
           },
           "dataset_version_consumed": "usd-l1-run-v2",
           "dataset_file": "backtester/tmp/usdsession-macro-asof-frame.json",
@@ -3848,7 +4192,8 @@
             "id": "bundesbank_end_of_next_day_bound",
             "statement": "The Bundesbank serves the daily Svensson curve with its own `last update` stamp: the file fetched on 2026-11-20 reads `last update,2026-11-19 12:22:17` and already carries the 2026-11-19 value, so the curve is refreshed on the observation day itself. That single stamp is not proof of how the file behaved in 2024, and no Bundesbank release-time statement can be cited, so the reconstruction assumes nothing from it: a value dated T is treated as available only at 23:59 Europe/Berlin on T+1. The assumption can never outrun a next-morning refresh, it is 35.6 hours later than the only refresh this project has observed, and the cost is one day of lag, not a missing session.",
             "zone": "Europe/Berlin",
-            "published_lag_days": 1
+            "published_lag_days": 1,
+            "receipt": "none for history: a reconstructed publication clock is not a receipt"
           },
           "receipt": "none for history: a reconstructed publication clock is not a receipt",
           "detail": "the publication clock is known but no capture proves the value was in hand at 05:00 on a historical morning: none for history: a reconstructed publication clock is not a receipt"
@@ -3875,7 +4220,66 @@
           "state": "connected",
           "connected": true,
           "label": "connected",
-          "detail": "the run read backtester/tmp/usdsession-macro-asof-frame.json (725 rows, undefined) and the factor access record shows 725 mornings read with 661 voting"
+          "detail": "the run read backtester/tmp/usdsession-macro-asof-frame.json (725 rows, the derived spread columns of the 05:00 macro as-of frame) and the factor access record shows 725 mornings read with 661 voting"
+        },
+        "source_decision": {
+          "recorded": true,
+          "family": "de_2y",
+          "family_title": "German/euro 2Y — F3, F19",
+          "decision_class": "PROPOSAL",
+          "class_meaning": "this sheet's recommendation, not an agreed source",
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "label": "not yet confirmed",
+          "owner": "Coordinator with the owner",
+          "next_action": "Decide ZAR versus ZST as the spread leg, then collect the ZAR sample",
+          "dispositions": [
+            {
+              "id": "CH-F3",
+              "status": "UNRESOLVED",
+              "disposition": "ACCEPTED",
+              "attribution": "ADJUDICATOR"
+            }
+          ],
+          "disposition_counts": {
+            "ACCEPTED": 1
+          },
+          "open_requirements": [
+            "CH-F3"
+          ],
+          "recommended_source": "Pair US DGS2 with Bundesbank ZAR 2.0-year derived yield (annual coupon) for the spread. Keep the ZST Svensson zero-coupon spot as a separate series for a zero-coupon model.",
+          "family_decision_class": "PROPOSAL",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#de_2y",
+          "requirements": [
+            "CH-F3"
+          ],
+          "note": null,
+          "detail": "1 of 1 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source."
+        },
+        "gatherer_stored": {
+          "stored": false,
+          "sessions": [],
+          "session_count": 0,
+          "package_versions": [],
+          "usable_sessions": 0,
+          "labels_available": 0,
+          "latest": null,
+          "dataset_version": null,
+          "detail": "the gatherer's stored component packages carry nothing for this series"
+        },
+        "input_path": {
+          "source": "legacy_dataset",
+          "legacy": {
+            "file": "backtester/tmp/usdsession-macro-asof-frame.json",
+            "why": "the derived spread columns of the 05:00 macro as-of frame",
+            "consumed_by_the_engine": true,
+            "rows": 725,
+            "digest": "511583e0f3e13236f0b0f0aeb6e1e3b28392402dc733ab02d4f9dbd9ebbc2b97",
+            "read_mornings": 725
+          },
+          "gatherer": null,
+          "label": "legacy dataset only",
+          "meaning": "the run consumed a dataset file for this series; the gatherer stores no component for it"
         },
         "contradiction": null,
         "blocker": {
@@ -3898,7 +4302,8 @@
             "id": "bundesbank_end_of_next_day_bound",
             "statement": "The Bundesbank serves the daily Svensson curve with its own `last update` stamp: the file fetched on 2026-11-20 reads `last update,2026-11-19 12:22:17` and already carries the 2026-11-19 value, so the curve is refreshed on the observation day itself. That single stamp is not proof of how the file behaved in 2024, and no Bundesbank release-time statement can be cited, so the reconstruction assumes nothing from it: a value dated T is treated as available only at 23:59 Europe/Berlin on T+1. The assumption can never outrun a next-morning refresh, it is 35.6 hours later than the only refresh this project has observed, and the cost is one day of lag, not a missing session.",
             "zone": "Europe/Berlin",
-            "published_lag_days": 1
+            "published_lag_days": 1,
+            "receipt": "none for history: a reconstructed publication clock is not a receipt"
           },
           "dataset_version_consumed": "usd-l1-run-v2",
           "dataset_file": "backtester/tmp/usdsession-macro-asof-frame.json",
@@ -3987,7 +4392,8 @@
             "id": "h10_weekly_release",
             "statement": "The Federal Reserve publishes H.10 on Monday at 16:15 ET, covering the previous business week.",
             "zone": "America/New_York",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "none for history: a reconstructed publication clock is not a receipt"
           },
           "receipt": "none for history: a reconstructed publication clock is not a receipt",
           "detail": "the publication clock is known but no capture proves the value was in hand at 05:00 on a historical morning: none for history: a reconstructed publication clock is not a receipt"
@@ -4013,7 +4419,66 @@
           "state": "connected",
           "connected": true,
           "label": "connected",
-          "detail": "the run read backtester/tmp/usdsession-macro-asof-frame.json (725 rows, undefined) and the factor access record shows 725 mornings read with 414 voting"
+          "detail": "the run read backtester/tmp/usdsession-macro-asof-frame.json (725 rows, the broad dollar columns of the 05:00 macro as-of frame) and the factor access record shows 725 mornings read with 414 voting"
+        },
+        "source_decision": {
+          "recorded": true,
+          "family": "broad_dollar",
+          "family_title": "Broad-dollar feature — F5",
+          "decision_class": "FACT",
+          "class_meaning": "documented evidence about the instrument, publisher or release",
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "label": "not yet confirmed",
+          "owner": "Coordinator",
+          "next_action": "Keep the series labelled as a feature in the register and never as the label in the panel",
+          "dispositions": [
+            {
+              "id": "CH-F5",
+              "status": "UNRESOLVED",
+              "disposition": "ACCEPTED",
+              "attribution": "ADJUDICATOR"
+            }
+          ],
+          "disposition_counts": {
+            "ACCEPTED": 1
+          },
+          "open_requirements": [
+            "CH-F5"
+          ],
+          "recommended_source": "FRED DTWEXBGS, Federal Reserve H.10 nominal broad dollar index. Explicitly not DXY.",
+          "family_decision_class": "FACT",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#broad_dollar",
+          "requirements": [
+            "CH-F5"
+          ],
+          "note": null,
+          "detail": "1 of 1 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source."
+        },
+        "gatherer_stored": {
+          "stored": false,
+          "sessions": [],
+          "session_count": 0,
+          "package_versions": [],
+          "usable_sessions": 0,
+          "labels_available": 0,
+          "latest": null,
+          "dataset_version": null,
+          "detail": "the gatherer's stored component packages carry nothing for this series"
+        },
+        "input_path": {
+          "source": "legacy_dataset",
+          "legacy": {
+            "file": "backtester/tmp/usdsession-macro-asof-frame.json",
+            "why": "the broad dollar columns of the 05:00 macro as-of frame",
+            "consumed_by_the_engine": true,
+            "rows": 725,
+            "digest": "511583e0f3e13236f0b0f0aeb6e1e3b28392402dc733ab02d4f9dbd9ebbc2b97",
+            "read_mornings": 725
+          },
+          "gatherer": null,
+          "label": "legacy dataset only",
+          "meaning": "the run consumed a dataset file for this series; the gatherer stores no component for it"
         },
         "contradiction": null,
         "blocker": {
@@ -4035,7 +4500,8 @@
             "id": "h10_weekly_release",
             "statement": "The Federal Reserve publishes H.10 on Monday at 16:15 ET, covering the previous business week.",
             "zone": "America/New_York",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "none for history: a reconstructed publication clock is not a receipt"
           },
           "dataset_version_consumed": "usd-l1-run-v2",
           "dataset_file": "backtester/tmp/usdsession-macro-asof-frame.json",
@@ -4119,7 +4585,8 @@
             "id": "h10_weekly_release",
             "statement": "The Federal Reserve publishes H.10 on Monday at 16:15 ET, covering the previous business week.",
             "zone": "America/New_York",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "none for history"
           },
           "receipt": "none for history",
           "detail": "the publication clock is known but no capture proves the value was in hand at 05:00 on a historical morning: none for history"
@@ -4145,7 +4612,53 @@
           "state": "connected",
           "connected": true,
           "label": "connected",
-          "detail": "the run read backtester/tmp/usdsession-macro-asof-frame.json (725 rows, undefined) and the factor access record shows 725 mornings read with 415 voting"
+          "detail": "the run read backtester/tmp/usdsession-macro-asof-frame.json (725 rows, the USD/JPY columns the H.10 parser cannot build (U8)) and the factor access record shows 725 mornings read with 415 voting"
+        },
+        "source_decision": {
+          "recorded": true,
+          "family": null,
+          "family_title": null,
+          "decision_class": "NOT ON THE SHEET",
+          "class_meaning": "the contract declares the series and no family covers it",
+          "state": "no_requirement_recorded",
+          "approved": false,
+          "label": "no requirement recorded",
+          "owner": "Coordinator",
+          "next_action": "Decide whether the contract keeps h10_usdjpy, or record a requirement for it",
+          "dispositions": [],
+          "disposition_counts": {},
+          "open_requirements": [],
+          "recommended_source": null,
+          "family_decision_class": null,
+          "sheet_anchor": null,
+          "requirements": [],
+          "note": "The sheet's H.10 family is DTWEXBGS broad dollar only. No requirement names a bilateral H.10 FX row.",
+          "detail": "The sheet's H.10 family is DTWEXBGS broad dollar only. No requirement names a bilateral H.10 FX row."
+        },
+        "gatherer_stored": {
+          "stored": false,
+          "sessions": [],
+          "session_count": 0,
+          "package_versions": [],
+          "usable_sessions": 0,
+          "labels_available": 0,
+          "latest": null,
+          "dataset_version": null,
+          "detail": "the gatherer's stored component packages carry nothing for this series"
+        },
+        "input_path": {
+          "source": "legacy_dataset",
+          "legacy": {
+            "file": "backtester/tmp/usdsession-macro-asof-frame.json",
+            "why": "the USD/JPY columns the H.10 parser cannot build (U8)",
+            "consumed_by_the_engine": true,
+            "rows": 725,
+            "digest": "511583e0f3e13236f0b0f0aeb6e1e3b28392402dc733ab02d4f9dbd9ebbc2b97",
+            "read_mornings": 725
+          },
+          "gatherer": null,
+          "label": "legacy dataset only",
+          "meaning": "the run consumed a dataset file for this series; the gatherer stores no component for it"
         },
         "contradiction": null,
         "blocker": {
@@ -4167,7 +4680,8 @@
             "id": "h10_weekly_release",
             "statement": "The Federal Reserve publishes H.10 on Monday at 16:15 ET, covering the previous business week.",
             "zone": "America/New_York",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "none for history"
           },
           "dataset_version_consumed": "usd-l1-run-v2",
           "dataset_file": "backtester/tmp/usdsession-macro-asof-frame.json",
@@ -4251,7 +4765,8 @@
             "id": "h10_weekly_release",
             "statement": "The Federal Reserve publishes H.10 on Monday at 16:15 ET, covering the previous business week.",
             "zone": "America/New_York",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "none for history"
           },
           "receipt": "none for history",
           "detail": "the publication clock is known but no capture proves the value was in hand at 05:00 on a historical morning: none for history"
@@ -4277,7 +4792,53 @@
           "state": "connected",
           "connected": true,
           "label": "connected",
-          "detail": "the run read backtester/tmp/usdsession-macro-asof-frame.json (725 rows, undefined) and the factor access record shows 725 mornings read with 415 voting"
+          "detail": "the run read backtester/tmp/usdsession-macro-asof-frame.json (725 rows, the USD/CHF columns the H.10 parser cannot build (U8)) and the factor access record shows 725 mornings read with 415 voting"
+        },
+        "source_decision": {
+          "recorded": true,
+          "family": null,
+          "family_title": null,
+          "decision_class": "NOT ON THE SHEET",
+          "class_meaning": "the contract declares the series and no family covers it",
+          "state": "no_requirement_recorded",
+          "approved": false,
+          "label": "no requirement recorded",
+          "owner": "Coordinator",
+          "next_action": "Decide whether the contract keeps h10_usdchf, or record a requirement for it",
+          "dispositions": [],
+          "disposition_counts": {},
+          "open_requirements": [],
+          "recommended_source": null,
+          "family_decision_class": null,
+          "sheet_anchor": null,
+          "requirements": [],
+          "note": "As for USD/JPY: an FX leg the decision rules read, with no requirement in the register.",
+          "detail": "As for USD/JPY: an FX leg the decision rules read, with no requirement in the register."
+        },
+        "gatherer_stored": {
+          "stored": false,
+          "sessions": [],
+          "session_count": 0,
+          "package_versions": [],
+          "usable_sessions": 0,
+          "labels_available": 0,
+          "latest": null,
+          "dataset_version": null,
+          "detail": "the gatherer's stored component packages carry nothing for this series"
+        },
+        "input_path": {
+          "source": "legacy_dataset",
+          "legacy": {
+            "file": "backtester/tmp/usdsession-macro-asof-frame.json",
+            "why": "the USD/CHF columns the H.10 parser cannot build (U8)",
+            "consumed_by_the_engine": true,
+            "rows": 725,
+            "digest": "511583e0f3e13236f0b0f0aeb6e1e3b28392402dc733ab02d4f9dbd9ebbc2b97",
+            "read_mornings": 725
+          },
+          "gatherer": null,
+          "label": "legacy dataset only",
+          "meaning": "the run consumed a dataset file for this series; the gatherer stores no component for it"
         },
         "contradiction": null,
         "blocker": {
@@ -4299,7 +4860,8 @@
             "id": "h10_weekly_release",
             "statement": "The Federal Reserve publishes H.10 on Monday at 16:15 ET, covering the previous business week.",
             "zone": "America/New_York",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "none for history"
           },
           "dataset_version_consumed": "usd-l1-run-v2",
           "dataset_file": "backtester/tmp/usdsession-macro-asof-frame.json",
@@ -4382,7 +4944,8 @@
             "id": "nasdaq_official_close",
             "statement": "Nasdaq publishes the official QQQ closing price after the 16:00 ET close; 16:15 ET is used.",
             "zone": "America/New_York",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "none for history: a reconstructed publication clock is not a receipt"
           },
           "receipt": "none for history: a reconstructed publication clock is not a receipt",
           "detail": "the publication clock is known but no capture proves the value was in hand at 05:00 on a historical morning: none for history: a reconstructed publication clock is not a receipt"
@@ -4405,6 +4968,58 @@
           "label": "not consumed by the engine",
           "detail": "no dataset in the published run's provenance carries this series, so the engine's input path never selected it"
         },
+        "source_decision": {
+          "recorded": true,
+          "family": "qqq",
+          "family_title": "QQQ — F10",
+          "decision_class": "FACT identity; PROPOSAL source",
+          "class_meaning": null,
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "label": "not yet confirmed",
+          "owner": "Coordinator with the owner",
+          "next_action": "Choose QQQ, Nasdaq-100 or NQ and state the close convention, then obtain the official export",
+          "dispositions": [
+            {
+              "id": "CH-F10",
+              "status": "UNRESOLVED",
+              "disposition": "ACCEPTED",
+              "attribution": "ADJUDICATOR"
+            }
+          ],
+          "disposition_counts": {
+            "ACCEPTED": 1
+          },
+          "open_requirements": [
+            "CH-F10"
+          ],
+          "recommended_source": "Invesco QQQ official fund close/NAV because the factor names QQQ. Nasdaq-100 and CME NQ are separate alternatives, not interchangeable.",
+          "family_decision_class": "FACT identity; PROPOSAL source",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#qqq",
+          "requirements": [
+            "CH-F10"
+          ],
+          "note": null,
+          "detail": "1 of 1 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source."
+        },
+        "gatherer_stored": {
+          "stored": false,
+          "sessions": [],
+          "session_count": 0,
+          "package_versions": [],
+          "usable_sessions": 0,
+          "labels_available": 0,
+          "latest": null,
+          "dataset_version": null,
+          "detail": "the gatherer's stored component packages carry nothing for this series"
+        },
+        "input_path": {
+          "source": "none",
+          "legacy": null,
+          "gatherer": null,
+          "label": "no input path",
+          "meaning": "neither a consumed dataset file nor a stored component package carries this series"
+        },
         "contradiction": null,
         "blocker": {
           "what": "The book reads the Nasdaq-100 index; H1 requires the QQQ official close.",
@@ -4425,7 +5040,8 @@
             "id": "nasdaq_official_close",
             "statement": "Nasdaq publishes the official QQQ closing price after the 16:00 ET close; 16:15 ET is used.",
             "zone": "America/New_York",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "none for history: a reconstructed publication clock is not a receipt"
           },
           "dataset_version_consumed": "usd-l1-run-v2",
           "dataset_file": null,
@@ -4509,7 +5125,8 @@
             "id": "intraday_bar_at_cutoff",
             "statement": "the hourly bar that opens at or before the 05:00 cutoff",
             "zone": "Europe/London",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "a live collector can record a receipt; a backfilled tape cannot"
           },
           "receipt": "a live collector can record a receipt; a backfilled tape cannot",
           "detail": "a receipt exists for this series: a live collector can record a receipt; a backfilled tape cannot"
@@ -4536,7 +5153,66 @@
           "state": "connected",
           "connected": true,
           "label": "connected",
-          "detail": "the run read backtester/tmp/oanda_nas100_usd_h1.csv (16396 rows, undefined) and the factor access record shows 725 mornings read with 704 voting"
+          "detail": "the run read backtester/tmp/oanda_nas100_usd_h1.csv (16396 rows, the cached NAS100 one-hour closes used for the session outcome) and the factor access record shows 725 mornings read with 704 voting"
+        },
+        "source_decision": {
+          "recorded": true,
+          "family": "qqq",
+          "family_title": "QQQ — F10",
+          "decision_class": "FACT identity; PROPOSAL source",
+          "class_meaning": null,
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "label": "not yet confirmed",
+          "owner": "Coordinator with the owner",
+          "next_action": "Choose QQQ, Nasdaq-100 or NQ and state the close convention, then obtain the official export",
+          "dispositions": [
+            {
+              "id": "CH-F10",
+              "status": "UNRESOLVED",
+              "disposition": "ACCEPTED",
+              "attribution": "ADJUDICATOR"
+            }
+          ],
+          "disposition_counts": {
+            "ACCEPTED": 1
+          },
+          "open_requirements": [
+            "CH-F10"
+          ],
+          "recommended_source": "Invesco QQQ official fund close/NAV because the factor names QQQ. Nasdaq-100 and CME NQ are separate alternatives, not interchangeable.",
+          "family_decision_class": "FACT identity; PROPOSAL source",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#qqq",
+          "requirements": [
+            "CH-F10"
+          ],
+          "note": "The register names a QQQ ETF payload and keeps Nasdaq-100 a separate alternative. This contract series is the hourly outcome tape, so it inherits the requirement without satisfying it.",
+          "detail": "1 of 1 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source."
+        },
+        "gatherer_stored": {
+          "stored": false,
+          "sessions": [],
+          "session_count": 0,
+          "package_versions": [],
+          "usable_sessions": 0,
+          "labels_available": 0,
+          "latest": null,
+          "dataset_version": null,
+          "detail": "the gatherer's stored component packages carry nothing for this series"
+        },
+        "input_path": {
+          "source": "legacy_dataset",
+          "legacy": {
+            "file": "backtester/tmp/oanda_nas100_usd_h1.csv",
+            "why": "the cached NAS100 one-hour closes used for the session outcome",
+            "consumed_by_the_engine": true,
+            "rows": 16396,
+            "digest": "b547b3b25718a7fa4c3f6a727886d80ab1464425883f7f44d35f0d73de9aa58f",
+            "read_mornings": 725
+          },
+          "gatherer": null,
+          "label": "legacy dataset only",
+          "meaning": "the run consumed a dataset file for this series; the gatherer stores no component for it"
         },
         "contradiction": null,
         "blocker": {
@@ -4556,7 +5232,8 @@
             "id": "intraday_bar_at_cutoff",
             "statement": "the hourly bar that opens at or before the 05:00 cutoff",
             "zone": "Europe/London",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "a live collector can record a receipt; a backfilled tape cannot"
           },
           "dataset_version_consumed": "usd-l1-run-v2",
           "dataset_file": "backtester/tmp/oanda_nas100_usd_h1.csv",
@@ -4642,7 +5319,8 @@
             "id": "intraday_bar_at_cutoff",
             "statement": "the hourly bar that opens at or before the 05:00 cutoff",
             "zone": "Europe/London",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "a live collector can record a receipt; a backfilled tape cannot"
           },
           "receipt": "a live collector can record a receipt; a backfilled tape cannot",
           "detail": "a receipt exists for this series: a live collector can record a receipt; a backfilled tape cannot"
@@ -4670,7 +5348,66 @@
           "state": "connected",
           "connected": true,
           "label": "connected",
-          "detail": "the run read backtester/tmp/oanda_xau_usd_h1.csv (16440 rows, undefined) and the factor access record shows 725 mornings read with 704 voting"
+          "detail": "the run read backtester/tmp/oanda_xau_usd_h1.csv (16440 rows, the cached XAU/USD one-hour closes used for the session outcome) and the factor access record shows 725 mornings read with 704 voting"
+        },
+        "source_decision": {
+          "recorded": true,
+          "family": "gold",
+          "family_title": "Gold — F6",
+          "decision_class": "FACT clock; PROPOSAL source",
+          "class_meaning": null,
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "label": "not yet confirmed",
+          "owner": "Owner (data access)",
+          "next_action": "Request an IBA licence quote and a five-session sample, or select the futures alternative explicitly",
+          "dispositions": [
+            {
+              "id": "CH-F6",
+              "status": "UNRESOLVED",
+              "disposition": "ACCEPTED",
+              "attribution": "ADJUDICATOR"
+            }
+          ],
+          "disposition_counts": {
+            "ACCEPTED": 1
+          },
+          "open_requirements": [
+            "CH-F6"
+          ],
+          "recommended_source": "LBMA Gold Price administered by IBA, 15:00 London auction as the latest pre-cutoff benchmark. CME gold futures are a separately specified alternative, not a replacement.",
+          "family_decision_class": "FACT clock; PROPOSAL source",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#gold",
+          "requirements": [
+            "CH-F6"
+          ],
+          "note": "The register requires an XAU/USD bullion stream or a separately specified gold contract. This contract series is the cached hourly tape the outcome columns read.",
+          "detail": "1 of 1 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source."
+        },
+        "gatherer_stored": {
+          "stored": false,
+          "sessions": [],
+          "session_count": 0,
+          "package_versions": [],
+          "usable_sessions": 0,
+          "labels_available": 0,
+          "latest": null,
+          "dataset_version": null,
+          "detail": "the gatherer's stored component packages carry nothing for this series"
+        },
+        "input_path": {
+          "source": "legacy_dataset",
+          "legacy": {
+            "file": "backtester/tmp/oanda_xau_usd_h1.csv",
+            "why": "the cached XAU/USD one-hour closes used for the session outcome",
+            "consumed_by_the_engine": true,
+            "rows": 16440,
+            "digest": "30584508e030bbbf49e6890b3b2325c715c4cb419395db1394ce240e6da3a02d",
+            "read_mornings": 725
+          },
+          "gatherer": null,
+          "label": "legacy dataset only",
+          "meaning": "the run consumed a dataset file for this series; the gatherer stores no component for it"
         },
         "contradiction": null,
         "blocker": {
@@ -4690,7 +5427,8 @@
             "id": "intraday_bar_at_cutoff",
             "statement": "the hourly bar that opens at or before the 05:00 cutoff",
             "zone": "Europe/London",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "a live collector can record a receipt; a backfilled tape cannot"
           },
           "dataset_version_consumed": "usd-l1-run-v2",
           "dataset_file": "backtester/tmp/oanda_xau_usd_h1.csv",
@@ -4790,6 +5528,58 @@
           "connected": false,
           "label": "not consumed by the engine",
           "detail": "no dataset in the published run's provenance carries this series, so the engine's input path never selected it"
+        },
+        "source_decision": {
+          "recorded": true,
+          "family": "gold",
+          "family_title": "Gold — F6",
+          "decision_class": "FACT clock; PROPOSAL source",
+          "class_meaning": null,
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "label": "not yet confirmed",
+          "owner": "Owner (data access)",
+          "next_action": "Request an IBA licence quote and a five-session sample, or select the futures alternative explicitly",
+          "dispositions": [
+            {
+              "id": "CH-F6",
+              "status": "UNRESOLVED",
+              "disposition": "ACCEPTED",
+              "attribution": "ADJUDICATOR"
+            }
+          ],
+          "disposition_counts": {
+            "ACCEPTED": 1
+          },
+          "open_requirements": [
+            "CH-F6"
+          ],
+          "recommended_source": "LBMA Gold Price administered by IBA, 15:00 London auction as the latest pre-cutoff benchmark. CME gold futures are a separately specified alternative, not a replacement.",
+          "family_decision_class": "FACT clock; PROPOSAL source",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#gold",
+          "requirements": [
+            "CH-F6"
+          ],
+          "note": null,
+          "detail": "1 of 1 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source."
+        },
+        "gatherer_stored": {
+          "stored": false,
+          "sessions": [],
+          "session_count": 0,
+          "package_versions": [],
+          "usable_sessions": 0,
+          "labels_available": 0,
+          "latest": null,
+          "dataset_version": null,
+          "detail": "the gatherer's stored component packages carry nothing for this series"
+        },
+        "input_path": {
+          "source": "none",
+          "legacy": null,
+          "gatherer": null,
+          "label": "no input path",
+          "meaning": "neither a consumed dataset file nor a stored component package carries this series"
         },
         "contradiction": null,
         "blocker": {
@@ -4905,6 +5695,100 @@
           "label": "not consumed by the engine",
           "detail": "no dataset in the published run's provenance carries this series, so the engine's input path never selected it"
         },
+        "source_decision": {
+          "recorded": true,
+          "family": "target_label",
+          "family_title": "USD target label — F5, F11, F12, F13, F15, F16",
+          "decision_class": "FACT identity; PROPOSAL source",
+          "class_meaning": null,
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "label": "not yet confirmed",
+          "owner": "Owner (data access) with the coordinator",
+          "next_action": "Send the ICE DXY enquiry in section C.1 and record the terms it returns",
+          "dispositions": [
+            {
+              "id": "TGT-01",
+              "status": "UNRESOLVED",
+              "disposition": "PRIORITISED",
+              "attribution": "OWNER_INSTRUCTION"
+            },
+            {
+              "id": "TGT-02",
+              "status": "UNRESOLVED",
+              "disposition": "PRIORITISED",
+              "attribution": "OWNER_INSTRUCTION"
+            },
+            {
+              "id": "TGT-05",
+              "status": "UNRESOLVED",
+              "disposition": "ACCEPTED",
+              "attribution": "ADJUDICATOR"
+            },
+            {
+              "id": "CH-F11",
+              "status": "UNRESOLVED",
+              "disposition": "PRIORITISED",
+              "attribution": "OWNER_INSTRUCTION"
+            },
+            {
+              "id": "CH-F12",
+              "status": "UNRESOLVED",
+              "disposition": "OPERATIONALISED",
+              "attribution": "PROPOSED_IMPLEMENTATION_DECISION"
+            },
+            {
+              "id": "CH-F13",
+              "status": "UNRESOLVED",
+              "disposition": "PRIORITISED",
+              "attribution": "OWNER_INSTRUCTION"
+            }
+          ],
+          "disposition_counts": {
+            "PRIORITISED": 4,
+            "ACCEPTED": 1,
+            "OPERATIONALISED": 1
+          },
+          "open_requirements": [
+            "TGT-01",
+            "TGT-02",
+            "TGT-05",
+            "CH-F11",
+            "CH-F12",
+            "CH-F13"
+          ],
+          "recommended_source": "ICE Data Indices U.S. Dollar Index cash index, catalogue record NYICDX; DX futures and broker DXY.cash are not substitutes.",
+          "family_decision_class": "FACT identity; PROPOSAL source",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#target_label",
+          "requirements": [
+            "TGT-01",
+            "TGT-02",
+            "TGT-05",
+            "CH-F11",
+            "CH-F12",
+            "CH-F13"
+          ],
+          "note": null,
+          "detail": "6 of 6 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source."
+        },
+        "gatherer_stored": {
+          "stored": false,
+          "sessions": [],
+          "session_count": 0,
+          "package_versions": [],
+          "usable_sessions": 0,
+          "labels_available": 0,
+          "latest": null,
+          "dataset_version": null,
+          "detail": "the gatherer's stored component packages carry nothing for this series"
+        },
+        "input_path": {
+          "source": "none",
+          "legacy": null,
+          "gatherer": null,
+          "label": "no input path",
+          "meaning": "neither a consumed dataset file nor a stored component package carries this series"
+        },
         "contradiction": {
           "what": "the session audit measures a value under this series on 455 of 521 sessions, but the series the contract names is not available; the measured value cannot be that series",
           "verdict": "a substitution or a mis-keyed measurement: read collection and access together, never one alone"
@@ -5010,7 +5894,8 @@
             "id": "intraday_bar_at_cutoff",
             "statement": "the hourly bar that opens at or before the 05:00 cutoff, no more than 60 minutes old",
             "zone": "Europe/London",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "a live collector can record a receipt; a backfilled tape cannot"
           },
           "receipt": "a live collector can record a receipt; a backfilled tape cannot",
           "detail": "a receipt exists for this series: a live collector can record a receipt; a backfilled tape cannot"
@@ -5039,7 +5924,53 @@
           "state": "connected",
           "connected": true,
           "label": "connected",
-          "detail": "the run read backtester/tmp/oanda_eur_usd_h1.csv (17284 rows, undefined) and the factor access record shows 725 mornings read with 719 voting"
+          "detail": "the run read backtester/tmp/oanda_eur_usd_h1.csv (17284 rows, the cached EUR/USD one-hour closes used for the session outcome) and the factor access record shows 725 mornings read with 719 voting"
+        },
+        "source_decision": {
+          "recorded": true,
+          "family": null,
+          "family_title": null,
+          "decision_class": "NOT ON THE SHEET",
+          "class_meaning": "the contract declares the series and no family covers it",
+          "state": "no_requirement_recorded",
+          "approved": false,
+          "label": "no requirement recorded",
+          "owner": "Coordinator",
+          "next_action": "Decide whether the contract keeps eurusd_h1_tape, or record a requirement for it",
+          "dispositions": [],
+          "disposition_counts": {},
+          "open_requirements": [],
+          "recommended_source": null,
+          "family_decision_class": null,
+          "sheet_anchor": null,
+          "requirements": [],
+          "note": "No family in the source decision sheet covers an FX leg. The contract carries the tape because the decision rules read it, and the register records no requirement for it.",
+          "detail": "No family in the source decision sheet covers an FX leg. The contract carries the tape because the decision rules read it, and the register records no requirement for it."
+        },
+        "gatherer_stored": {
+          "stored": false,
+          "sessions": [],
+          "session_count": 0,
+          "package_versions": [],
+          "usable_sessions": 0,
+          "labels_available": 0,
+          "latest": null,
+          "dataset_version": null,
+          "detail": "the gatherer's stored component packages carry nothing for this series"
+        },
+        "input_path": {
+          "source": "legacy_dataset",
+          "legacy": {
+            "file": "backtester/tmp/oanda_eur_usd_h1.csv",
+            "why": "the cached EUR/USD one-hour closes used for the session outcome",
+            "consumed_by_the_engine": true,
+            "rows": 17284,
+            "digest": "3becfbcb2844cfd63e4216b69f2f3568708a832b332470ddd45a43acca05d0b6",
+            "read_mornings": 725
+          },
+          "gatherer": null,
+          "label": "legacy dataset only",
+          "meaning": "the run consumed a dataset file for this series; the gatherer stores no component for it"
         },
         "contradiction": null,
         "blocker": {
@@ -5059,7 +5990,8 @@
             "id": "intraday_bar_at_cutoff",
             "statement": "the hourly bar that opens at or before the 05:00 cutoff, no more than 60 minutes old",
             "zone": "Europe/London",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "a live collector can record a receipt; a backfilled tape cannot"
           },
           "dataset_version_consumed": "usd-l1-run-v2",
           "dataset_file": "backtester/tmp/oanda_eur_usd_h1.csv",
@@ -5164,6 +6096,84 @@
           "label": "not consumed by the engine",
           "detail": "no dataset in the published run's provenance carries this series, so the engine's input path never selected it"
         },
+        "source_decision": {
+          "recorded": true,
+          "family": "event_calendar",
+          "family_title": "Official event calendar — F23, F24, EV-01, EV-03",
+          "decision_class": "PROPOSAL",
+          "class_meaning": "this sheet's recommendation, not an agreed source",
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "label": "not yet confirmed",
+          "owner": "Coordinator",
+          "next_action": "Capture dated schedules at both ends of the window and every reschedule, then freeze the event universe",
+          "dispositions": [
+            {
+              "id": "CH-F23",
+              "status": "UNRESOLVED",
+              "disposition": "PRIORITISED",
+              "attribution": "OWNER_INSTRUCTION"
+            },
+            {
+              "id": "CH-F24",
+              "status": "UNRESOLVED",
+              "disposition": "OPERATIONALISED",
+              "attribution": "PROPOSED_IMPLEMENTATION_DECISION"
+            },
+            {
+              "id": "EV-01",
+              "status": "UNRESOLVED",
+              "disposition": "ACCEPTED",
+              "attribution": "ADJUDICATOR"
+            },
+            {
+              "id": "EV-03",
+              "status": "UNRESOLVED",
+              "disposition": "PRIORITISED",
+              "attribution": "OWNER_INSTRUCTION"
+            }
+          ],
+          "disposition_counts": {
+            "PRIORITISED": 2,
+            "OPERATIONALISED": 1,
+            "ACCEPTED": 1
+          },
+          "open_requirements": [
+            "CH-F23",
+            "CH-F24",
+            "EV-01",
+            "EV-03"
+          ],
+          "recommended_source": "Dated official captures plus official release/reschedule evidence for BLS, BEA, Census, ISM, Federal Reserve and ECB. A current page is not a vintage.",
+          "family_decision_class": "PROPOSAL",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#event_calendar",
+          "requirements": [
+            "CH-F23",
+            "CH-F24",
+            "EV-01",
+            "EV-03"
+          ],
+          "note": null,
+          "detail": "4 of 4 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source."
+        },
+        "gatherer_stored": {
+          "stored": false,
+          "sessions": [],
+          "session_count": 0,
+          "package_versions": [],
+          "usable_sessions": 0,
+          "labels_available": 0,
+          "latest": null,
+          "dataset_version": null,
+          "detail": "the gatherer's stored component packages carry nothing for this series"
+        },
+        "input_path": {
+          "source": "none",
+          "legacy": null,
+          "gatherer": null,
+          "label": "no input path",
+          "meaning": "neither a consumed dataset file nor a stored component package carries this series"
+        },
         "contradiction": null,
         "blocker": {
           "what": "The H1 calendar freshness rule is measured on the observation clock, and a release schedule is published weeks before the window it describes, so a correct calendar cannot pass `fresh` as written. Only FOMC schedules are archived; CPI, Employment Situation, advance GDP and Personal Income and Outlays are absent.",
@@ -5252,7 +6262,8 @@
             "id": "fomc_statement_release",
             "statement": "the statement's own 'for release at 2:00 p.m.' time, converted to UTC",
             "zone": "America/New_York",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "the archive records the release time the Fed states, not a collector receipt"
           },
           "receipt": "the archive records the release time the Fed states, not a collector receipt",
           "detail": "a receipt exists for this series: the archive records the release time the Fed states, not a collector receipt"
@@ -5277,6 +6288,66 @@
           "label": "consumed, dataset not recorded",
           "detail": "the factor that reads this series was read on 703 mornings, but no dataset file in the run's provenance carries it, so the dataset version consumed is not evidenced"
         },
+        "source_decision": {
+          "recorded": true,
+          "family": "fomc_text",
+          "family_title": "FOMC text — F8",
+          "decision_class": "FACT source route; PROPOSAL use",
+          "class_meaning": null,
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "label": "not yet confirmed",
+          "owner": "Coordinator",
+          "next_action": "Choose the comparator and freeze the extractor version and information boundary",
+          "dispositions": [
+            {
+              "id": "CH-F8",
+              "status": "UNRESOLVED",
+              "disposition": "OPEN",
+              "attribution": "PROPOSED_IMPLEMENTATION_DECISION"
+            },
+            {
+              "id": "EV-02",
+              "status": "FIXED",
+              "disposition": "ACCEPTED",
+              "attribution": "ADJUDICATOR"
+            }
+          ],
+          "disposition_counts": {
+            "OPEN": 1,
+            "ACCEPTED": 1
+          },
+          "open_requirements": [
+            "CH-F8"
+          ],
+          "recommended_source": "Official Federal Reserve statements, projections, minutes and speeches, with a versioned extractor. The existing D-07 archive is staged but not wired.",
+          "family_decision_class": "FACT source route; PROPOSAL use",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#fomc_text",
+          "requirements": [
+            "CH-F8",
+            "EV-02"
+          ],
+          "note": null,
+          "detail": "1 of 2 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source."
+        },
+        "gatherer_stored": {
+          "stored": false,
+          "sessions": [],
+          "session_count": 0,
+          "package_versions": [],
+          "usable_sessions": 0,
+          "labels_available": 0,
+          "latest": null,
+          "dataset_version": null,
+          "detail": "the gatherer's stored component packages carry nothing for this series"
+        },
+        "input_path": {
+          "source": "none",
+          "legacy": null,
+          "gatherer": null,
+          "label": "no input path",
+          "meaning": "neither a consumed dataset file nor a stored component package carries this series"
+        },
         "contradiction": null,
         "blocker": {
           "what": "the engine's input path does not select this series from a recorded dataset version",
@@ -5295,7 +6366,8 @@
             "id": "fomc_statement_release",
             "statement": "the statement's own 'for release at 2:00 p.m.' time, converted to UTC",
             "zone": "America/New_York",
-            "published_lag_days": 0
+            "published_lag_days": 0,
+            "receipt": "the archive records the release time the Fed states, not a collector receipt"
           },
           "dataset_version_consumed": "usd-l1-run-v2",
           "dataset_file": null,
@@ -5388,6 +6460,74 @@
           "label": "not consumed by the engine",
           "detail": "no dataset in the published run's provenance carries this series, so the engine's input path never selected it"
         },
+        "source_decision": {
+          "recorded": true,
+          "family": "consensus",
+          "family_title": "Pre-release consensus — F7, F25, EV-05",
+          "decision_class": "PROPOSAL / CANDIDATE",
+          "class_meaning": null,
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "label": "not yet confirmed",
+          "owner": "Owner (data access) with the coordinator",
+          "next_action": "Send the Trading Economics enquiry in section C.2 and record whether Forecast is pre-release",
+          "dispositions": [
+            {
+              "id": "CH-F7",
+              "status": "UNRESOLVED",
+              "disposition": "PRIORITISED",
+              "attribution": "OWNER_INSTRUCTION"
+            },
+            {
+              "id": "CH-F25",
+              "status": "UNRESOLVED",
+              "disposition": "PRIORITISED",
+              "attribution": "OWNER_INSTRUCTION"
+            },
+            {
+              "id": "EV-05",
+              "status": "FIXED",
+              "disposition": "ACCEPTED",
+              "attribution": "ADJUDICATOR"
+            }
+          ],
+          "disposition_counts": {
+            "PRIORITISED": 2,
+            "ACCEPTED": 1
+          },
+          "open_requirements": [
+            "CH-F7",
+            "CH-F25"
+          ],
+          "recommended_source": "Trading Economics only after written confirmation and sample; otherwise an alternative archived consensus with as-of timestamps.",
+          "family_decision_class": "PROPOSAL / CANDIDATE",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#consensus",
+          "requirements": [
+            "CH-F7",
+            "CH-F25",
+            "EV-05"
+          ],
+          "note": null,
+          "detail": "2 of 3 inherited requirement(s) are still open in the register. The dispositions decide the requirement, and no document in v0.1.2 approves a source."
+        },
+        "gatherer_stored": {
+          "stored": false,
+          "sessions": [],
+          "session_count": 0,
+          "package_versions": [],
+          "usable_sessions": 0,
+          "labels_available": 0,
+          "latest": null,
+          "dataset_version": null,
+          "detail": "the gatherer's stored component packages carry nothing for this series"
+        },
+        "input_path": {
+          "source": "none",
+          "legacy": null,
+          "gatherer": null,
+          "label": "no input path",
+          "meaning": "neither a consumed dataset file nor a stored component package carries this series"
+        },
         "contradiction": null,
         "blocker": {
           "what": "US economic surprise at first print has no source reaching the 05:00 cutoff.",
@@ -5464,6 +6604,21 @@
       "engine_connected": {
         "connected": 11,
         "denominator": 17
+      },
+      "source_decision": {
+        "recorded": 17,
+        "approved": 0,
+        "off_the_sheet": 3,
+        "denominator": 17,
+        "note": "a decision-sheet record and a requirement disposition are not an approval; the approved count is zero"
+      },
+      "input_path": {
+        "legacy_dataset": 11,
+        "gatherer_package": 1,
+        "both": 1,
+        "neither": 6,
+        "denominator": 17,
+        "note": "the legacy path is what the engine reads; a gatherer package is an input the engine does not consume"
       }
     },
     "components": {
@@ -5503,6 +6658,1539 @@
       "capture_entries": 0,
       "fixtures_ignored": 0,
       "note": "a fixture proves plumbing; it is never counted as collected coverage"
+    },
+    "families": [
+      {
+        "id": "target_label",
+        "title": "USD target label — F5, F11, F12, F13, F15, F16",
+        "decision_class": "FACT identity; PROPOSAL source",
+        "recommended_source": "ICE Data Indices U.S. Dollar Index cash index, catalogue record NYICDX; DX futures and broker DXY.cash are not substitutes.",
+        "owner": "Owner (data access) with the coordinator",
+        "next_action": "Send the ICE DXY enquiry in section C.1 and record the terms it returns",
+        "coverage": "Unmeasured. No licensed history or sample. A 05:00 London cash value may not exist; that is a source-verification question.",
+        "remaining_access": "ICE entitlement, exact cash identifier, methodology version, stamp convention, correction record, 10-session sample and quote. ACCESS/COST UNCONFIRMED; no public price.",
+        "rights": {
+          "retrieval": "requires ICE written terms",
+          "storage": "requires ICE written terms",
+          "public_raw": "requires ICE written terms",
+          "public_derived": "requires ICE written terms"
+        },
+        "model_definition_dependency": "Target instrument and stamp are fixed by the source document. Any change requires separate agreement.",
+        "series_on_the_sheet": [
+          "ice_dxy_0500_fixing"
+        ],
+        "series_in_the_contract": [
+          "ice_dxy_0500_fixing"
+        ]
+      },
+      {
+        "id": "us_nominal_rates",
+        "title": "US nominal rates — F2, F18, F21",
+        "decision_class": "FACT",
+        "recommended_source": "FRED DGS2 and DGS10, H.15 release 18; U.S. Treasury daily yield curve as the official cross-check. Constant-maturity par yields, percent, daily.",
+        "owner": "Owner (storage rights) and the coordinator (release clock)",
+        "next_action": "Confirm FRED storage and derived-publication lanes, then evidence the release clock per date from ALFRED",
+        "coverage": "Covered on observation history. DGS2 from 1976-06-01, DGS10 from 1962-01-02; ALFRED vintages from 2005-06-28. Retrieval warm-up starts 2024-10-28; scored window starts 2024-12-02.",
+        "remaining_access": "FRED key is present. Historical release clock per date still needs ALFRED/official evidence. Storage rights need owner confirmation.",
+        "rights": {
+          "retrieval": "FRED terms: personal, non-commercial, attribution",
+          "storage": "unresolved: FRED terms do not settle Supabase storage",
+          "public_raw": "unresolved: non-commercial clause",
+          "public_derived": "unresolved: commercial derived publication"
+        },
+        "model_definition_dependency": "Value is a previous release still current at 05:00 London; no same-day CMT value is assumed.",
+        "series_on_the_sheet": [
+          "h15_dgs2"
+        ],
+        "series_in_the_contract": [
+          "h15_dgs2"
+        ]
+      },
+      {
+        "id": "us_real_yield",
+        "title": "US real yield — F4, F20",
+        "decision_class": "FACT",
+        "recommended_source": "FRED DFII10, H.15 release 18, 10-year inflation-indexed constant-maturity yield.",
+        "owner": "Owner (storage rights) and the coordinator (methodology naming)",
+        "next_action": "Name the real-yield methodology and indexation basis in the model definition, then settle the FRED lanes",
+        "coverage": "Covered on observation history from 2003-01-02; warm-up from 2024-10-28.",
+        "remaining_access": "Same FRED clock/rights checks as the nominal series.",
+        "rights": {
+          "retrieval": "FRED terms: personal, non-commercial, attribution",
+          "storage": "unresolved",
+          "public_raw": "unresolved",
+          "public_derived": "unresolved"
+        },
+        "model_definition_dependency": "Real-yield methodology and indexation basis must be named, not inferred from the nominal series.",
+        "series_on_the_sheet": [
+          "treasury_real_yield_10y"
+        ],
+        "series_in_the_contract": [
+          "treasury_real_yield_10y"
+        ]
+      },
+      {
+        "id": "de_2y",
+        "title": "German/euro 2Y — F3, F19",
+        "decision_class": "PROPOSAL",
+        "recommended_source": "Pair US DGS2 with Bundesbank ZAR 2.0-year derived yield (annual coupon) for the spread. Keep the ZST Svensson zero-coupon spot as a separate series for a zero-coupon model.",
+        "owner": "Coordinator with the owner",
+        "next_action": "Decide ZAR versus ZST as the spread leg, then collect the ZAR sample",
+        "coverage": "Unmeasured for the full window. Public daily series; only a nine-row ZST sample exists. The ZAR nine-row sample is still needed.",
+        "remaining_access": "Confirm publication zone, full-history vintages, and whether ZAR is the agreed par-yield leg. No payment route established.",
+        "rights": {
+          "retrieval": "Bundesbank terms: free use subject to terms, attribution/no endorsement",
+          "storage": "Bundesbank terms apply, not separately confirmed",
+          "public_raw": "attribution/no endorsement",
+          "public_derived": "attribution/no endorsement"
+        },
+        "model_definition_dependency": "Not interchangeable. A DGS2-versus-ZST spread would mix par CMT with zero-coupon spot. The proposed pairing is DGS2 versus ZAR; the spread must carry both conventions in metadata.",
+        "series_on_the_sheet": [
+          "bundesbank_bbsis_2y",
+          "derived_us_de_2y_spread"
+        ],
+        "series_in_the_contract": [
+          "bundesbank_bbsis_2y",
+          "derived_us_de_2y_spread"
+        ]
+      },
+      {
+        "id": "term_premium",
+        "title": "Term premium / curve — F21",
+        "decision_class": "OWNER/COORDINATOR",
+        "recommended_source": "No source selected. ACM or another named model must supply a versioned estimate and parameter vintage.",
+        "owner": "Coordinator",
+        "next_action": "Choose a term-premium model and its parameter vintage, or drop F21 from the candidate model",
+        "coverage": "Not established.",
+        "remaining_access": "Model choice, parameter export and vintage. ACCESS/COST UNCONFIRMED.",
+        "rights": {
+          "retrieval": "not assessed",
+          "storage": "not assessed",
+          "public_raw": "not assessed",
+          "public_derived": "not assessed"
+        },
+        "model_definition_dependency": "Coordinator-owned model choice; not a raw-source question.",
+        "series_on_the_sheet": [],
+        "series_in_the_contract": []
+      },
+      {
+        "id": "volatility",
+        "title": "Volatility — F1, F14",
+        "decision_class": "FACT",
+        "recommended_source": "Cboe official VIX daily close for identity; FRED VIXCLS/ALFRED for vintage evidence.",
+        "owner": "Owner (rights) with the coordinator",
+        "next_action": "Record Cboe as publisher of record and confirm its storage and redistribution lanes",
+        "coverage": "Covered on public history; warm-up from 2024-10-28.",
+        "remaining_access": "Confirm Cboe storage and redistribution rights; record Cboe as publisher of record. ACCESS/COST UNCONFIRMED.",
+        "rights": {
+          "retrieval": "Cboe website terms",
+          "storage": "unresolved: Cboe terms",
+          "public_raw": "unresolved",
+          "public_derived": "unresolved"
+        },
+        "model_definition_dependency": "Close basis only; no intraday VIX assumption.",
+        "series_on_the_sheet": [
+          "cboe_vix_close"
+        ],
+        "series_in_the_contract": [
+          "cboe_vix_close"
+        ]
+      },
+      {
+        "id": "broad_dollar",
+        "title": "Broad-dollar feature — F5",
+        "decision_class": "FACT",
+        "recommended_source": "FRED DTWEXBGS, Federal Reserve H.10 nominal broad dollar index. Explicitly not DXY.",
+        "owner": "Coordinator",
+        "next_action": "Keep the series labelled as a feature in the register and never as the label in the panel",
+        "coverage": "Covered; warm-up from 2024-10-28.",
+        "remaining_access": "No technical access action. Keep separate from the target label.",
+        "rights": {
+          "retrieval": "FRED terms",
+          "storage": "unresolved as for the other FRED series",
+          "public_raw": "unresolved",
+          "public_derived": "unresolved"
+        },
+        "model_definition_dependency": "Feature only; never the DXY label or a substitute.",
+        "series_on_the_sheet": [
+          "h10_broad_dollar"
+        ],
+        "series_in_the_contract": [
+          "h10_broad_dollar"
+        ]
+      },
+      {
+        "id": "gold",
+        "title": "Gold — F6",
+        "decision_class": "FACT clock; PROPOSAL source",
+        "recommended_source": "LBMA Gold Price administered by IBA, 15:00 London auction as the latest pre-cutoff benchmark. CME gold futures are a separately specified alternative, not a replacement.",
+        "owner": "Owner (data access)",
+        "next_action": "Request an IBA licence quote and a five-session sample, or select the futures alternative explicitly",
+        "coverage": "Unmeasured. No licensed history or sample.",
+        "remaining_access": "IBA licence, exact stamp, five-session sample and terms. ACCESS/COST UNCONFIRMED.",
+        "rights": {
+          "retrieval": "IBA licence",
+          "storage": "IBA licence",
+          "public_raw": "IBA licence",
+          "public_derived": "IBA licence"
+        },
+        "model_definition_dependency": "Instrument choice must be named. No spot/auction/futures substitution.",
+        "series_on_the_sheet": [
+          "xauusd_h1_tape",
+          "lbma_gold_pm_usd"
+        ],
+        "series_in_the_contract": [
+          "xauusd_h1_tape",
+          "lbma_gold_pm_usd"
+        ]
+      },
+      {
+        "id": "qqq",
+        "title": "QQQ — F10",
+        "decision_class": "FACT identity; PROPOSAL source",
+        "recommended_source": "Invesco QQQ official fund close/NAV because the factor names QQQ. Nasdaq-100 and CME NQ are separate alternatives, not interchangeable.",
+        "owner": "Coordinator with the owner",
+        "next_action": "Choose QQQ, Nasdaq-100 or NQ and state the close convention, then obtain the official export",
+        "coverage": "Unmeasured. No confirmed full-history export.",
+        "remaining_access": "Official historical export and rights; choose QQQ versus Nasdaq-100 versus NQ. ACCESS/COST UNCONFIRMED.",
+        "rights": {
+          "retrieval": "fund data public",
+          "storage": "index/futures marks licensed; storage unresolved",
+          "public_raw": "unresolved",
+          "public_derived": "unresolved"
+        },
+        "model_definition_dependency": "Instrument choice; adjusted/unadjusted close convention.",
+        "series_on_the_sheet": [
+          "nasdaq_qqq_official_close",
+          "nasdaq100_h1_tape"
+        ],
+        "series_in_the_contract": [
+          "nasdaq_qqq_official_close",
+          "nasdaq100_h1_tape"
+        ]
+      },
+      {
+        "id": "event_calendar",
+        "title": "Official event calendar — F23, F24, EV-01, EV-03",
+        "decision_class": "PROPOSAL",
+        "recommended_source": "Dated official captures plus official release/reschedule evidence for BLS, BEA, Census, ISM, Federal Reserve and ECB. A current page is not a vintage.",
+        "owner": "Coordinator",
+        "next_action": "Capture dated schedules at both ends of the window and every reschedule, then freeze the event universe",
+        "coverage": "Method established; coverage not established. No complete 2024-2026 vintage archive.",
+        "remaining_access": "Dated captures around the start and end of the window, plus every reschedule and actual release time. ACCESS/COST UNCONFIRMED for vendor alternatives.",
+        "rights": {
+          "retrieval": "official pages public government data with attribution",
+          "storage": "attribution",
+          "public_raw": "attribution",
+          "public_derived": "attribution"
+        },
+        "model_definition_dependency": "Event universe, components, importance classes and IANA offsets.",
+        "series_on_the_sheet": [
+          "us_release_schedule"
+        ],
+        "series_in_the_contract": [
+          "us_release_schedule"
+        ]
+      },
+      {
+        "id": "fomc_text",
+        "title": "FOMC text — F8",
+        "decision_class": "FACT source route; PROPOSAL use",
+        "recommended_source": "Official Federal Reserve statements, projections, minutes and speeches, with a versioned extractor. The existing D-07 archive is staged but not wired.",
+        "owner": "Coordinator",
+        "next_action": "Choose the comparator and freeze the extractor version and information boundary",
+        "coverage": "Unmeasured. Needs document versions and the chosen comparator inside the window.",
+        "remaining_access": "Comparator decision, extractor version and information boundary. No payment route established.",
+        "rights": {
+          "retrieval": "Federal Reserve public data with attribution",
+          "storage": "attribution",
+          "public_raw": "attribution",
+          "public_derived": "attribution"
+        },
+        "model_definition_dependency": "Text extractor/version and model-information boundary are coordinator-owned.",
+        "series_on_the_sheet": [
+          "fomc_statement_archive"
+        ],
+        "series_in_the_contract": [
+          "fomc_statement_archive"
+        ]
+      },
+      {
+        "id": "consensus",
+        "title": "Pre-release consensus — F7, F25, EV-05",
+        "decision_class": "PROPOSAL / CANDIDATE",
+        "recommended_source": "Trading Economics only after written confirmation and sample; otherwise an alternative archived consensus with as-of timestamps.",
+        "owner": "Owner (data access) with the coordinator",
+        "next_action": "Send the Trading Economics enquiry in section C.2 and record whether Forecast is pre-release",
+        "coverage": "Unproven. No historical sample inside the window.",
+        "remaining_access": "Written confirmation that Forecast is the pre-release value; 3 releases across 2 families near the start and end of the window, with as-of timestamps; separate first print/revision. ACCESS/COST UNCONFIRMED; no public numeric price.",
+        "rights": {
+          "retrieval": "subscription contract",
+          "storage": "storage/publication terms not published",
+          "public_raw": "not published",
+          "public_derived": "not published"
+        },
+        "model_definition_dependency": "Consensus definition, component mapping and event universe are model/owner decisions.",
+        "series_on_the_sheet": [
+          "us_economic_surprise"
+        ],
+        "series_in_the_contract": [
+          "us_economic_surprise"
+        ]
+      },
+      {
+        "id": "positioning",
+        "title": "Positioning / safe-haven flow — F16, F15",
+        "decision_class": "OWNER/COORDINATOR",
+        "recommended_source": "No source selected. CFTC, CME or OCC candidates only.",
+        "owner": "Coordinator",
+        "next_action": "Select a positioning source or drop F16 from the candidate model",
+        "coverage": "Not established.",
+        "remaining_access": "Source selection, 3 weekly reports with publication timestamps and terms. ACCESS/COST UNCONFIRMED.",
+        "rights": {
+          "retrieval": "not assessed",
+          "storage": "not assessed",
+          "public_raw": "not assessed",
+          "public_derived": "not assessed"
+        },
+        "model_definition_dependency": "Contract/tenor/delta/orientation definition; no release-distance substitute.",
+        "series_on_the_sheet": [],
+        "series_in_the_contract": []
+      },
+      {
+        "id": "quality_gate",
+        "title": "Data-quality gate — F17",
+        "decision_class": "PROPOSAL",
+        "recommended_source": "Derived from the above statuses; no separate market source.",
+        "owner": "Coordinator",
+        "next_action": "Freeze the abstention gate design with the model definition",
+        "coverage": "Applies to every session.",
+        "remaining_access": "None.",
+        "rights": {
+          "retrieval": "not a source-rights question",
+          "storage": "—",
+          "public_raw": "—",
+          "public_derived": "—"
+        },
+        "model_definition_dependency": "Abstention gate design is coordinator-owned.",
+        "series_on_the_sheet": [],
+        "series_in_the_contract": []
+      }
+    ],
+    "source_decisions": {
+      "label": "Where each source decision comes from, and what it does not decide",
+      "meaning": "the v0.1.2 source decision sheet read against the requirements register and the review outcome; a family class is not an approval and a requirement disposition is not an approval either",
+      "sheet_id": "usd-l1-source-decisions-v1",
+      "as_of": "2026-12-03",
+      "approval_rule": "A series is approved only when a document names the source and records the owner's approval of it. No document in v0.1.2 does: the sheet classes its sources FACT, PROPOSAL or OWNER, and the review outcome is ACCEPT_WITH_CORRECTIONS over requirements. So every series carries approved=false with its reason, and a requirement disposition is printed beside the access lane it does not settle.",
+      "class_legend": {
+        "FACT": "documented evidence about the instrument, publisher or release",
+        "PROPOSAL": "this sheet's recommendation, not an agreed source",
+        "OWNER": "a decision or access action the owner must supply",
+        "NOT ON THE SHEET": "the contract declares the series and no family covers it"
+      },
+      "counts": {
+        "series": 17,
+        "approved": 0,
+        "not_yet_confirmed": 14,
+        "no_requirement_recorded": 3,
+        "requirement_fixed_source_not_approved": 0,
+        "families": 14,
+        "families_with_a_series": 11,
+        "off_the_sheet": 3,
+        "requirement_citations": 32,
+        "distinct_requirements_cited": 28
+      },
+      "documents": [
+        {
+          "path": "D:/trading-agent-data-gatherer/docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/07_SOURCE_DECISION_SHEET.md",
+          "sha256": "824604122d6bf0099f6d70567151bde61311d7df3b3f40b171e24f837db82361"
+        },
+        {
+          "path": "D:/trading-agent-data-gatherer/docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json",
+          "sha256": "7ed23d1d9b83e1641299e29ca88aec672dbca2e28993f42e1a7c758c2b31eab2"
+        }
+      ],
+      "gate": "ASTRA_CONFIRMED",
+      "review": {
+        "outcome": "ACCEPT_WITH_CORRECTIONS",
+        "date": "2026-12-01",
+        "attribution_values": [
+          "ADJUDICATOR",
+          "OWNER_INSTRUCTION",
+          "PROPOSED_IMPLEMENTATION_DECISION"
+        ]
+      },
+      "disposition_counts": {
+        "PRIORITISED": 9,
+        "ACCEPTED": 28,
+        "CORRECTED": 11,
+        "OPEN": 11,
+        "OPERATIONALISED": 3
+      },
+      "attribution_counts": {
+        "OWNER_INSTRUCTION": 20,
+        "ADJUDICATOR": 31,
+        "PROPOSED_IMPLEMENTATION_DECISION": 11
+      },
+      "cross_cutting_requirements": [
+        {
+          "id": "LED-05",
+          "register_status": "FIXED",
+          "category": "provenance",
+          "statement": "Every source and transform has a frozen maximum age-for-purpose, permitted missingness, expected calendar and required clocks; a closed-market daily observation may be valid but aged, and one universal age limit is not permitted.",
+          "disposition": "OPEN",
+          "attribution": "ADJUDICATOR",
+          "summary": "Per-source age-for-purpose rule remains open; no universal limit is introduced.",
+          "question": "Q-07"
+        },
+        {
+          "id": "X-03",
+          "register_status": "FIXED",
+          "category": "access",
+          "statement": "Source access, licence and redistribution terms must be confirmed per source before acquisition. No purchase, API-credit expenditure or overage is authorised by the document.",
+          "disposition": "CORRECTED",
+          "attribution": "OWNER_INSTRUCTION",
+          "summary": "Access checklist issued; no licence, purchase or redistribution is approved; the source plan remains proposed.",
+          "question": "Q-11"
+        },
+        {
+          "id": "X-05",
+          "register_status": "FIXED",
+          "category": "storage",
+          "statement": "Raw and derived layers are stored in Supabase with provenance and exposed through the existing Historical data interface. Storage shape is a proposal until the review confirms it; no schema or interface change happens before the gate.",
+          "disposition": "ACCEPTED",
+          "attribution": "ADJUDICATOR",
+          "summary": "Storage design accepted; no Supabase schema or Historical data interface change is authorised.",
+          "question": null
+        }
+      ],
+      "families": [
+        {
+          "id": "target_label",
+          "title": "USD target label — F5, F11, F12, F13, F15, F16",
+          "decision_class": "FACT identity; PROPOSAL source",
+          "recommended_source": "ICE Data Indices U.S. Dollar Index cash index, catalogue record NYICDX; DX futures and broker DXY.cash are not substitutes.",
+          "owner": "Owner (data access) with the coordinator",
+          "next_action": "Send the ICE DXY enquiry in section C.1 and record the terms it returns",
+          "coverage": "Unmeasured. No licensed history or sample. A 05:00 London cash value may not exist; that is a source-verification question.",
+          "remaining_access": "ICE entitlement, exact cash identifier, methodology version, stamp convention, correction record, 10-session sample and quote. ACCESS/COST UNCONFIRMED; no public price.",
+          "rights": {
+            "retrieval": "requires ICE written terms",
+            "storage": "requires ICE written terms",
+            "public_raw": "requires ICE written terms",
+            "public_derived": "requires ICE written terms"
+          },
+          "model_definition_dependency": "Target instrument and stamp are fixed by the source document. Any change requires separate agreement.",
+          "series_on_the_sheet": [
+            "ice_dxy_0500_fixing"
+          ],
+          "series_in_the_contract": [
+            "ice_dxy_0500_fixing"
+          ]
+        },
+        {
+          "id": "us_nominal_rates",
+          "title": "US nominal rates — F2, F18, F21",
+          "decision_class": "FACT",
+          "recommended_source": "FRED DGS2 and DGS10, H.15 release 18; U.S. Treasury daily yield curve as the official cross-check. Constant-maturity par yields, percent, daily.",
+          "owner": "Owner (storage rights) and the coordinator (release clock)",
+          "next_action": "Confirm FRED storage and derived-publication lanes, then evidence the release clock per date from ALFRED",
+          "coverage": "Covered on observation history. DGS2 from 1976-06-01, DGS10 from 1962-01-02; ALFRED vintages from 2005-06-28. Retrieval warm-up starts 2024-10-28; scored window starts 2024-12-02.",
+          "remaining_access": "FRED key is present. Historical release clock per date still needs ALFRED/official evidence. Storage rights need owner confirmation.",
+          "rights": {
+            "retrieval": "FRED terms: personal, non-commercial, attribution",
+            "storage": "unresolved: FRED terms do not settle Supabase storage",
+            "public_raw": "unresolved: non-commercial clause",
+            "public_derived": "unresolved: commercial derived publication"
+          },
+          "model_definition_dependency": "Value is a previous release still current at 05:00 London; no same-day CMT value is assumed.",
+          "series_on_the_sheet": [
+            "h15_dgs2"
+          ],
+          "series_in_the_contract": [
+            "h15_dgs2"
+          ]
+        },
+        {
+          "id": "us_real_yield",
+          "title": "US real yield — F4, F20",
+          "decision_class": "FACT",
+          "recommended_source": "FRED DFII10, H.15 release 18, 10-year inflation-indexed constant-maturity yield.",
+          "owner": "Owner (storage rights) and the coordinator (methodology naming)",
+          "next_action": "Name the real-yield methodology and indexation basis in the model definition, then settle the FRED lanes",
+          "coverage": "Covered on observation history from 2003-01-02; warm-up from 2024-10-28.",
+          "remaining_access": "Same FRED clock/rights checks as the nominal series.",
+          "rights": {
+            "retrieval": "FRED terms: personal, non-commercial, attribution",
+            "storage": "unresolved",
+            "public_raw": "unresolved",
+            "public_derived": "unresolved"
+          },
+          "model_definition_dependency": "Real-yield methodology and indexation basis must be named, not inferred from the nominal series.",
+          "series_on_the_sheet": [
+            "treasury_real_yield_10y"
+          ],
+          "series_in_the_contract": [
+            "treasury_real_yield_10y"
+          ]
+        },
+        {
+          "id": "de_2y",
+          "title": "German/euro 2Y — F3, F19",
+          "decision_class": "PROPOSAL",
+          "recommended_source": "Pair US DGS2 with Bundesbank ZAR 2.0-year derived yield (annual coupon) for the spread. Keep the ZST Svensson zero-coupon spot as a separate series for a zero-coupon model.",
+          "owner": "Coordinator with the owner",
+          "next_action": "Decide ZAR versus ZST as the spread leg, then collect the ZAR sample",
+          "coverage": "Unmeasured for the full window. Public daily series; only a nine-row ZST sample exists. The ZAR nine-row sample is still needed.",
+          "remaining_access": "Confirm publication zone, full-history vintages, and whether ZAR is the agreed par-yield leg. No payment route established.",
+          "rights": {
+            "retrieval": "Bundesbank terms: free use subject to terms, attribution/no endorsement",
+            "storage": "Bundesbank terms apply, not separately confirmed",
+            "public_raw": "attribution/no endorsement",
+            "public_derived": "attribution/no endorsement"
+          },
+          "model_definition_dependency": "Not interchangeable. A DGS2-versus-ZST spread would mix par CMT with zero-coupon spot. The proposed pairing is DGS2 versus ZAR; the spread must carry both conventions in metadata.",
+          "series_on_the_sheet": [
+            "bundesbank_bbsis_2y",
+            "derived_us_de_2y_spread"
+          ],
+          "series_in_the_contract": [
+            "bundesbank_bbsis_2y",
+            "derived_us_de_2y_spread"
+          ]
+        },
+        {
+          "id": "term_premium",
+          "title": "Term premium / curve — F21",
+          "decision_class": "OWNER/COORDINATOR",
+          "recommended_source": "No source selected. ACM or another named model must supply a versioned estimate and parameter vintage.",
+          "owner": "Coordinator",
+          "next_action": "Choose a term-premium model and its parameter vintage, or drop F21 from the candidate model",
+          "coverage": "Not established.",
+          "remaining_access": "Model choice, parameter export and vintage. ACCESS/COST UNCONFIRMED.",
+          "rights": {
+            "retrieval": "not assessed",
+            "storage": "not assessed",
+            "public_raw": "not assessed",
+            "public_derived": "not assessed"
+          },
+          "model_definition_dependency": "Coordinator-owned model choice; not a raw-source question.",
+          "series_on_the_sheet": [],
+          "series_in_the_contract": []
+        },
+        {
+          "id": "volatility",
+          "title": "Volatility — F1, F14",
+          "decision_class": "FACT",
+          "recommended_source": "Cboe official VIX daily close for identity; FRED VIXCLS/ALFRED for vintage evidence.",
+          "owner": "Owner (rights) with the coordinator",
+          "next_action": "Record Cboe as publisher of record and confirm its storage and redistribution lanes",
+          "coverage": "Covered on public history; warm-up from 2024-10-28.",
+          "remaining_access": "Confirm Cboe storage and redistribution rights; record Cboe as publisher of record. ACCESS/COST UNCONFIRMED.",
+          "rights": {
+            "retrieval": "Cboe website terms",
+            "storage": "unresolved: Cboe terms",
+            "public_raw": "unresolved",
+            "public_derived": "unresolved"
+          },
+          "model_definition_dependency": "Close basis only; no intraday VIX assumption.",
+          "series_on_the_sheet": [
+            "cboe_vix_close"
+          ],
+          "series_in_the_contract": [
+            "cboe_vix_close"
+          ]
+        },
+        {
+          "id": "broad_dollar",
+          "title": "Broad-dollar feature — F5",
+          "decision_class": "FACT",
+          "recommended_source": "FRED DTWEXBGS, Federal Reserve H.10 nominal broad dollar index. Explicitly not DXY.",
+          "owner": "Coordinator",
+          "next_action": "Keep the series labelled as a feature in the register and never as the label in the panel",
+          "coverage": "Covered; warm-up from 2024-10-28.",
+          "remaining_access": "No technical access action. Keep separate from the target label.",
+          "rights": {
+            "retrieval": "FRED terms",
+            "storage": "unresolved as for the other FRED series",
+            "public_raw": "unresolved",
+            "public_derived": "unresolved"
+          },
+          "model_definition_dependency": "Feature only; never the DXY label or a substitute.",
+          "series_on_the_sheet": [
+            "h10_broad_dollar"
+          ],
+          "series_in_the_contract": [
+            "h10_broad_dollar"
+          ]
+        },
+        {
+          "id": "gold",
+          "title": "Gold — F6",
+          "decision_class": "FACT clock; PROPOSAL source",
+          "recommended_source": "LBMA Gold Price administered by IBA, 15:00 London auction as the latest pre-cutoff benchmark. CME gold futures are a separately specified alternative, not a replacement.",
+          "owner": "Owner (data access)",
+          "next_action": "Request an IBA licence quote and a five-session sample, or select the futures alternative explicitly",
+          "coverage": "Unmeasured. No licensed history or sample.",
+          "remaining_access": "IBA licence, exact stamp, five-session sample and terms. ACCESS/COST UNCONFIRMED.",
+          "rights": {
+            "retrieval": "IBA licence",
+            "storage": "IBA licence",
+            "public_raw": "IBA licence",
+            "public_derived": "IBA licence"
+          },
+          "model_definition_dependency": "Instrument choice must be named. No spot/auction/futures substitution.",
+          "series_on_the_sheet": [
+            "xauusd_h1_tape",
+            "lbma_gold_pm_usd"
+          ],
+          "series_in_the_contract": [
+            "xauusd_h1_tape",
+            "lbma_gold_pm_usd"
+          ]
+        },
+        {
+          "id": "qqq",
+          "title": "QQQ — F10",
+          "decision_class": "FACT identity; PROPOSAL source",
+          "recommended_source": "Invesco QQQ official fund close/NAV because the factor names QQQ. Nasdaq-100 and CME NQ are separate alternatives, not interchangeable.",
+          "owner": "Coordinator with the owner",
+          "next_action": "Choose QQQ, Nasdaq-100 or NQ and state the close convention, then obtain the official export",
+          "coverage": "Unmeasured. No confirmed full-history export.",
+          "remaining_access": "Official historical export and rights; choose QQQ versus Nasdaq-100 versus NQ. ACCESS/COST UNCONFIRMED.",
+          "rights": {
+            "retrieval": "fund data public",
+            "storage": "index/futures marks licensed; storage unresolved",
+            "public_raw": "unresolved",
+            "public_derived": "unresolved"
+          },
+          "model_definition_dependency": "Instrument choice; adjusted/unadjusted close convention.",
+          "series_on_the_sheet": [
+            "nasdaq_qqq_official_close",
+            "nasdaq100_h1_tape"
+          ],
+          "series_in_the_contract": [
+            "nasdaq_qqq_official_close",
+            "nasdaq100_h1_tape"
+          ]
+        },
+        {
+          "id": "event_calendar",
+          "title": "Official event calendar — F23, F24, EV-01, EV-03",
+          "decision_class": "PROPOSAL",
+          "recommended_source": "Dated official captures plus official release/reschedule evidence for BLS, BEA, Census, ISM, Federal Reserve and ECB. A current page is not a vintage.",
+          "owner": "Coordinator",
+          "next_action": "Capture dated schedules at both ends of the window and every reschedule, then freeze the event universe",
+          "coverage": "Method established; coverage not established. No complete 2024-2026 vintage archive.",
+          "remaining_access": "Dated captures around the start and end of the window, plus every reschedule and actual release time. ACCESS/COST UNCONFIRMED for vendor alternatives.",
+          "rights": {
+            "retrieval": "official pages public government data with attribution",
+            "storage": "attribution",
+            "public_raw": "attribution",
+            "public_derived": "attribution"
+          },
+          "model_definition_dependency": "Event universe, components, importance classes and IANA offsets.",
+          "series_on_the_sheet": [
+            "us_release_schedule"
+          ],
+          "series_in_the_contract": [
+            "us_release_schedule"
+          ]
+        },
+        {
+          "id": "fomc_text",
+          "title": "FOMC text — F8",
+          "decision_class": "FACT source route; PROPOSAL use",
+          "recommended_source": "Official Federal Reserve statements, projections, minutes and speeches, with a versioned extractor. The existing D-07 archive is staged but not wired.",
+          "owner": "Coordinator",
+          "next_action": "Choose the comparator and freeze the extractor version and information boundary",
+          "coverage": "Unmeasured. Needs document versions and the chosen comparator inside the window.",
+          "remaining_access": "Comparator decision, extractor version and information boundary. No payment route established.",
+          "rights": {
+            "retrieval": "Federal Reserve public data with attribution",
+            "storage": "attribution",
+            "public_raw": "attribution",
+            "public_derived": "attribution"
+          },
+          "model_definition_dependency": "Text extractor/version and model-information boundary are coordinator-owned.",
+          "series_on_the_sheet": [
+            "fomc_statement_archive"
+          ],
+          "series_in_the_contract": [
+            "fomc_statement_archive"
+          ]
+        },
+        {
+          "id": "consensus",
+          "title": "Pre-release consensus — F7, F25, EV-05",
+          "decision_class": "PROPOSAL / CANDIDATE",
+          "recommended_source": "Trading Economics only after written confirmation and sample; otherwise an alternative archived consensus with as-of timestamps.",
+          "owner": "Owner (data access) with the coordinator",
+          "next_action": "Send the Trading Economics enquiry in section C.2 and record whether Forecast is pre-release",
+          "coverage": "Unproven. No historical sample inside the window.",
+          "remaining_access": "Written confirmation that Forecast is the pre-release value; 3 releases across 2 families near the start and end of the window, with as-of timestamps; separate first print/revision. ACCESS/COST UNCONFIRMED; no public numeric price.",
+          "rights": {
+            "retrieval": "subscription contract",
+            "storage": "storage/publication terms not published",
+            "public_raw": "not published",
+            "public_derived": "not published"
+          },
+          "model_definition_dependency": "Consensus definition, component mapping and event universe are model/owner decisions.",
+          "series_on_the_sheet": [
+            "us_economic_surprise"
+          ],
+          "series_in_the_contract": [
+            "us_economic_surprise"
+          ]
+        },
+        {
+          "id": "positioning",
+          "title": "Positioning / safe-haven flow — F16, F15",
+          "decision_class": "OWNER/COORDINATOR",
+          "recommended_source": "No source selected. CFTC, CME or OCC candidates only.",
+          "owner": "Coordinator",
+          "next_action": "Select a positioning source or drop F16 from the candidate model",
+          "coverage": "Not established.",
+          "remaining_access": "Source selection, 3 weekly reports with publication timestamps and terms. ACCESS/COST UNCONFIRMED.",
+          "rights": {
+            "retrieval": "not assessed",
+            "storage": "not assessed",
+            "public_raw": "not assessed",
+            "public_derived": "not assessed"
+          },
+          "model_definition_dependency": "Contract/tenor/delta/orientation definition; no release-distance substitute.",
+          "series_on_the_sheet": [],
+          "series_in_the_contract": []
+        },
+        {
+          "id": "quality_gate",
+          "title": "Data-quality gate — F17",
+          "decision_class": "PROPOSAL",
+          "recommended_source": "Derived from the above statuses; no separate market source.",
+          "owner": "Coordinator",
+          "next_action": "Freeze the abstention gate design with the model definition",
+          "coverage": "Applies to every session.",
+          "remaining_access": "None.",
+          "rights": {
+            "retrieval": "not a source-rights question",
+            "storage": "—",
+            "public_raw": "—",
+            "public_derived": "—"
+          },
+          "model_definition_dependency": "Abstention gate design is coordinator-owned.",
+          "series_on_the_sheet": [],
+          "series_in_the_contract": []
+        }
+      ],
+      "unused_families": [
+        "term_premium",
+        "positioning",
+        "quality_gate"
+      ],
+      "off_the_sheet": [
+        {
+          "series": "h10_usdjpy",
+          "label": "US dollar against the yen",
+          "state": "no_requirement_recorded",
+          "owner": "Coordinator",
+          "next_action": "Decide whether the contract keeps h10_usdjpy, or record a requirement for it",
+          "note": "The sheet's H.10 family is DTWEXBGS broad dollar only. No requirement names a bilateral H.10 FX row."
+        },
+        {
+          "series": "h10_usdchf",
+          "label": "US dollar against the Swiss franc",
+          "state": "no_requirement_recorded",
+          "owner": "Coordinator",
+          "next_action": "Decide whether the contract keeps h10_usdchf, or record a requirement for it",
+          "note": "As for USD/JPY: an FX leg the decision rules read, with no requirement in the register."
+        },
+        {
+          "series": "eurusd_h1_tape",
+          "label": "EUR/USD one-hour tape",
+          "state": "no_requirement_recorded",
+          "owner": "Coordinator",
+          "next_action": "Decide whether the contract keeps eurusd_h1_tape, or record a requirement for it",
+          "note": "No family in the source decision sheet covers an FX leg. The contract carries the tape because the decision rules read it, and the register records no requirement for it."
+        }
+      ],
+      "series": [
+        {
+          "series": "cboe_vix_close",
+          "family": "volatility",
+          "decision_class": "FACT",
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "owner": "Owner (rights) with the coordinator",
+          "next_action": "Record Cboe as publisher of record and confirm its storage and redistribution lanes",
+          "open_requirements": [
+            "CH-F1",
+            "CH-F15"
+          ],
+          "disposition_counts": {
+            "ACCEPTED": 3
+          },
+          "recommended_source": "Cboe official VIX daily close for identity; FRED VIXCLS/ALFRED for vintage evidence.",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#volatility"
+        },
+        {
+          "series": "h15_dgs2",
+          "family": "us_nominal_rates",
+          "decision_class": "FACT",
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "owner": "Owner (storage rights) and the coordinator (release clock)",
+          "next_action": "Confirm FRED storage and derived-publication lanes, then evidence the release clock per date from ALFRED",
+          "open_requirements": [
+            "CH-F2",
+            "CH-F3",
+            "CH-F18",
+            "CH-F21"
+          ],
+          "disposition_counts": {
+            "ACCEPTED": 4
+          },
+          "recommended_source": "FRED DGS2 and DGS10, H.15 release 18; U.S. Treasury daily yield curve as the official cross-check. Constant-maturity par yields, percent, daily.",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#us_nominal_rates"
+        },
+        {
+          "series": "treasury_real_yield_10y",
+          "family": "us_real_yield",
+          "decision_class": "FACT",
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "owner": "Owner (storage rights) and the coordinator (methodology naming)",
+          "next_action": "Name the real-yield methodology and indexation basis in the model definition, then settle the FRED lanes",
+          "open_requirements": [
+            "CH-F4",
+            "CH-F20"
+          ],
+          "disposition_counts": {
+            "ACCEPTED": 1,
+            "OPEN": 1
+          },
+          "recommended_source": "FRED DFII10, H.15 release 18, 10-year inflation-indexed constant-maturity yield.",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#us_real_yield"
+        },
+        {
+          "series": "bundesbank_bbsis_2y",
+          "family": "de_2y",
+          "decision_class": "PROPOSAL",
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "owner": "Coordinator with the owner",
+          "next_action": "Decide ZAR versus ZST as the spread leg, then collect the ZAR sample",
+          "open_requirements": [
+            "CH-F3",
+            "CH-F19"
+          ],
+          "disposition_counts": {
+            "ACCEPTED": 2
+          },
+          "recommended_source": "Pair US DGS2 with Bundesbank ZAR 2.0-year derived yield (annual coupon) for the spread. Keep the ZST Svensson zero-coupon spot as a separate series for a zero-coupon model.",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#de_2y"
+        },
+        {
+          "series": "derived_us_de_2y_spread",
+          "family": "de_2y",
+          "decision_class": "PROPOSAL",
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "owner": "Coordinator with the owner",
+          "next_action": "Decide ZAR versus ZST as the spread leg, then collect the ZAR sample",
+          "open_requirements": [
+            "CH-F3"
+          ],
+          "disposition_counts": {
+            "ACCEPTED": 1
+          },
+          "recommended_source": "Pair US DGS2 with Bundesbank ZAR 2.0-year derived yield (annual coupon) for the spread. Keep the ZST Svensson zero-coupon spot as a separate series for a zero-coupon model.",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#de_2y"
+        },
+        {
+          "series": "h10_broad_dollar",
+          "family": "broad_dollar",
+          "decision_class": "FACT",
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "owner": "Coordinator",
+          "next_action": "Keep the series labelled as a feature in the register and never as the label in the panel",
+          "open_requirements": [
+            "CH-F5"
+          ],
+          "disposition_counts": {
+            "ACCEPTED": 1
+          },
+          "recommended_source": "FRED DTWEXBGS, Federal Reserve H.10 nominal broad dollar index. Explicitly not DXY.",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#broad_dollar"
+        },
+        {
+          "series": "h10_usdjpy",
+          "family": null,
+          "decision_class": "NOT ON THE SHEET",
+          "state": "no_requirement_recorded",
+          "approved": false,
+          "owner": "Coordinator",
+          "next_action": "Decide whether the contract keeps h10_usdjpy, or record a requirement for it",
+          "open_requirements": [],
+          "disposition_counts": {},
+          "recommended_source": null,
+          "sheet_anchor": null
+        },
+        {
+          "series": "h10_usdchf",
+          "family": null,
+          "decision_class": "NOT ON THE SHEET",
+          "state": "no_requirement_recorded",
+          "approved": false,
+          "owner": "Coordinator",
+          "next_action": "Decide whether the contract keeps h10_usdchf, or record a requirement for it",
+          "open_requirements": [],
+          "disposition_counts": {},
+          "recommended_source": null,
+          "sheet_anchor": null
+        },
+        {
+          "series": "nasdaq_qqq_official_close",
+          "family": "qqq",
+          "decision_class": "FACT identity; PROPOSAL source",
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "owner": "Coordinator with the owner",
+          "next_action": "Choose QQQ, Nasdaq-100 or NQ and state the close convention, then obtain the official export",
+          "open_requirements": [
+            "CH-F10"
+          ],
+          "disposition_counts": {
+            "ACCEPTED": 1
+          },
+          "recommended_source": "Invesco QQQ official fund close/NAV because the factor names QQQ. Nasdaq-100 and CME NQ are separate alternatives, not interchangeable.",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#qqq"
+        },
+        {
+          "series": "nasdaq100_h1_tape",
+          "family": "qqq",
+          "decision_class": "FACT identity; PROPOSAL source",
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "owner": "Coordinator with the owner",
+          "next_action": "Choose QQQ, Nasdaq-100 or NQ and state the close convention, then obtain the official export",
+          "open_requirements": [
+            "CH-F10"
+          ],
+          "disposition_counts": {
+            "ACCEPTED": 1
+          },
+          "recommended_source": "Invesco QQQ official fund close/NAV because the factor names QQQ. Nasdaq-100 and CME NQ are separate alternatives, not interchangeable.",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#qqq"
+        },
+        {
+          "series": "xauusd_h1_tape",
+          "family": "gold",
+          "decision_class": "FACT clock; PROPOSAL source",
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "owner": "Owner (data access)",
+          "next_action": "Request an IBA licence quote and a five-session sample, or select the futures alternative explicitly",
+          "open_requirements": [
+            "CH-F6"
+          ],
+          "disposition_counts": {
+            "ACCEPTED": 1
+          },
+          "recommended_source": "LBMA Gold Price administered by IBA, 15:00 London auction as the latest pre-cutoff benchmark. CME gold futures are a separately specified alternative, not a replacement.",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#gold"
+        },
+        {
+          "series": "lbma_gold_pm_usd",
+          "family": "gold",
+          "decision_class": "FACT clock; PROPOSAL source",
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "owner": "Owner (data access)",
+          "next_action": "Request an IBA licence quote and a five-session sample, or select the futures alternative explicitly",
+          "open_requirements": [
+            "CH-F6"
+          ],
+          "disposition_counts": {
+            "ACCEPTED": 1
+          },
+          "recommended_source": "LBMA Gold Price administered by IBA, 15:00 London auction as the latest pre-cutoff benchmark. CME gold futures are a separately specified alternative, not a replacement.",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#gold"
+        },
+        {
+          "series": "ice_dxy_0500_fixing",
+          "family": "target_label",
+          "decision_class": "FACT identity; PROPOSAL source",
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "owner": "Owner (data access) with the coordinator",
+          "next_action": "Send the ICE DXY enquiry in section C.1 and record the terms it returns",
+          "open_requirements": [
+            "TGT-01",
+            "TGT-02",
+            "TGT-05",
+            "CH-F11",
+            "CH-F12",
+            "CH-F13"
+          ],
+          "disposition_counts": {
+            "PRIORITISED": 4,
+            "ACCEPTED": 1,
+            "OPERATIONALISED": 1
+          },
+          "recommended_source": "ICE Data Indices U.S. Dollar Index cash index, catalogue record NYICDX; DX futures and broker DXY.cash are not substitutes.",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#target_label"
+        },
+        {
+          "series": "eurusd_h1_tape",
+          "family": null,
+          "decision_class": "NOT ON THE SHEET",
+          "state": "no_requirement_recorded",
+          "approved": false,
+          "owner": "Coordinator",
+          "next_action": "Decide whether the contract keeps eurusd_h1_tape, or record a requirement for it",
+          "open_requirements": [],
+          "disposition_counts": {},
+          "recommended_source": null,
+          "sheet_anchor": null
+        },
+        {
+          "series": "us_release_schedule",
+          "family": "event_calendar",
+          "decision_class": "PROPOSAL",
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "owner": "Coordinator",
+          "next_action": "Capture dated schedules at both ends of the window and every reschedule, then freeze the event universe",
+          "open_requirements": [
+            "CH-F23",
+            "CH-F24",
+            "EV-01",
+            "EV-03"
+          ],
+          "disposition_counts": {
+            "PRIORITISED": 2,
+            "OPERATIONALISED": 1,
+            "ACCEPTED": 1
+          },
+          "recommended_source": "Dated official captures plus official release/reschedule evidence for BLS, BEA, Census, ISM, Federal Reserve and ECB. A current page is not a vintage.",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#event_calendar"
+        },
+        {
+          "series": "fomc_statement_archive",
+          "family": "fomc_text",
+          "decision_class": "FACT source route; PROPOSAL use",
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "owner": "Coordinator",
+          "next_action": "Choose the comparator and freeze the extractor version and information boundary",
+          "open_requirements": [
+            "CH-F8"
+          ],
+          "disposition_counts": {
+            "OPEN": 1,
+            "ACCEPTED": 1
+          },
+          "recommended_source": "Official Federal Reserve statements, projections, minutes and speeches, with a versioned extractor. The existing D-07 archive is staged but not wired.",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#fomc_text"
+        },
+        {
+          "series": "us_economic_surprise",
+          "family": "consensus",
+          "decision_class": "PROPOSAL / CANDIDATE",
+          "state": "not_yet_confirmed",
+          "approved": false,
+          "owner": "Owner (data access) with the coordinator",
+          "next_action": "Send the Trading Economics enquiry in section C.2 and record whether Forecast is pre-release",
+          "open_requirements": [
+            "CH-F7",
+            "CH-F25"
+          ],
+          "disposition_counts": {
+            "PRIORITISED": 2,
+            "ACCEPTED": 1
+          },
+          "recommended_source": "Trading Economics only after written confirmation and sample; otherwise an alternative archived consensus with as-of timestamps.",
+          "sheet_anchor": "07_SOURCE_DECISION_SHEET.md#consensus"
+        }
+      ],
+      "checks": {
+        "status": "PASS",
+        "ok": true,
+        "results": [
+          {
+            "check": "every contract series has a source decision record",
+            "holds": true,
+            "detail": "17 record(s) for 17 contract series"
+          },
+          {
+            "check": "no series claims an approval the documents do not contain",
+            "holds": true,
+            "detail": "every approval.approved is false and the approved count is zero"
+          },
+          {
+            "check": "every series names an owner and a next action",
+            "holds": true,
+            "detail": "17 of 17"
+          },
+          {
+            "check": "every cited requirement resolves in the register",
+            "holds": true,
+            "detail": "32 citation(s) across 28 requirement(s)"
+          },
+          {
+            "check": "a series without a sheet family says so",
+            "holds": true,
+            "detail": "3 series off the sheet, each with a note"
+          }
+        ],
+        "failed": []
+      }
+    },
+    "gatherer_runtime": {
+      "label": "The gatherer as it stands: read live, written down",
+      "meaning": "an n8n execution, a stored component package and a dataset version are three different facts; this block reports each one where it is recorded, and nothing here starts, triggers or writes anything on the gatherer side",
+      "manifest_id": "usd-l1-gatherer-manifest-v1",
+      "manifest_version": "1.0.0",
+      "observed_at": "2026-12-03T10:33:18Z",
+      "assignment": "usd-l1-london-pit-conditional/v0.1.2",
+      "read_only": true,
+      "workflow": {
+        "id": "Bt1TfA0XXUNqiysi",
+        "name": "Data gatherer - DGS2 first slice (disabled, manual)",
+        "active": true,
+        "version_id": "a6f4c06f-7733-4fe2-9f3d-9b1f238de5f4",
+        "created_at": "2026-12-01T21:14:37.171Z",
+        "updated_at": "2026-12-03T06:47:30.452Z",
+        "node_count": 13,
+        "nodes": [
+          "When clicking Execute workflow",
+          "On-demand webhook (header auth)",
+          "Plan the bounded window",
+          "ALFRED vintage dates",
+          "Bind the vintage window",
+          "ALFRED initial releases",
+          "ALFRED vintage matrix",
+          "Resolve source manifest",
+          "Build and validate",
+          "Persist slice",
+          "Slice receipt",
+          "Research only",
+          "What is refused here"
+        ],
+        "http_status": 200
+      },
+      "executions": {
+        "returned": 8,
+        "status_counts": {
+          "success": 2,
+          "error": 6
+        },
+        "succeeded": 2,
+        "failed": 6,
+        "latest": {
+          "id": "7537",
+          "status": "success",
+          "mode": "webhook",
+          "started_at": "2026-12-03T06:52:35.182Z",
+          "stopped_at": "2026-12-03T06:52:36.533Z",
+          "finished": true
+        },
+        "note": "an execution that finished proves the workflow ran; it does not prove a package was stored"
+      },
+      "stored_packages": {
+        "rows": 6,
+        "package_versions": [
+          3
+        ],
+        "dataset_versions": [],
+        "components": [
+          "us_2y_yield"
+        ],
+        "sessions": [
+          "2026-11-23",
+          "2026-11-24",
+          "2026-11-25",
+          "2026-11-26",
+          "2026-11-27",
+          "2026-11-30"
+        ],
+        "complete_datasets": 0,
+        "latest": {
+          "session_date": "2026-11-30",
+          "component_id": "us_2y_yield",
+          "package_version": 3,
+          "package_id": "us_2y_yield-61a250843de81907",
+          "content_sha256": "61a250843de81907fe0482eb7e4a7c17ef6685074f0fe9e2fe5e94d644e57104",
+          "source_status": "PUBLISHED_CURRENT",
+          "input_completeness": "COMPLETE",
+          "input_verification": "PARTIALLY_VERIFIED",
+          "decision_status": "NO_CALL",
+          "label_availability": "PENDING",
+          "source_observation_date": "2026-11-27",
+          "source_value": 4.69,
+          "is_complete_dataset": false,
+          "created_at": "2026-12-03T06:52:28.693128+00:00"
+        },
+        "note": "a component package is one input for one session; a dataset would be every required component for that session"
+      },
+      "stored_runs": {
+        "rows": 6,
+        "latest": {
+          "run_id": "usd-l1-london-pit-conditional|v0.1.2|2026-11-30|us_2y_yield",
+          "session_date": "2026-11-30",
+          "component_id": "us_2y_yield",
+          "status": "COMPLETE",
+          "attempt": 14,
+          "last_error": null,
+          "updated_at": "2026-12-03T06:52:36.327+00:00"
+        },
+        "note": "the runs table records attempts; the attempt count is printed as recorded and not interpreted"
+      },
+      "assignment_versions": [
+        "v0.1.2"
+      ],
+      "assignment_ids": [
+        "usd-l1-london-pit-conditional"
+      ],
+      "verdict": {
+        "workflow_present": true,
+        "executions_finished": 2,
+        "executions_failed": 6,
+        "stored_packages": 6,
+        "stored_package_versions": [
+          3
+        ],
+        "stored_dataset_versions": [],
+        "execution_is_not_a_stored_package": null,
+        "package_version_is_not_a_dataset_version": "6 component package(s) at version 3 across 6 session(s), and none is marked a complete dataset. A package version exists; a dataset version does not.",
+        "last_successful_execution": "2026-12-03T06:52:35.182Z",
+        "last_stored_session": "2026-11-30"
+      }
+    },
+    "input_paths": {
+      "label": "Two input paths, kept apart",
+      "meaning": "the published run consumes the dataset files its provenance names — the legacy path. The gatherer stores component packages against sessions — a path the engine does not read. A series can have one, both or neither.",
+      "legacy": {
+        "label": "legacy dataset path",
+        "meaning": "the files the published run's provenance names, and the only path the engine reads",
+        "series_count": 11,
+        "series": [
+          "cboe_vix_close",
+          "h15_dgs2",
+          "treasury_real_yield_10y",
+          "bundesbank_bbsis_2y",
+          "derived_us_de_2y_spread",
+          "h10_broad_dollar",
+          "h10_usdjpy",
+          "h10_usdchf",
+          "nasdaq100_h1_tape",
+          "xauusd_h1_tape",
+          "eurusd_h1_tape"
+        ],
+        "consumed_by_the_engine": 11,
+        "files": [
+          {
+            "file": "backtester/tmp/usdsession-macro-asof-frame.json",
+            "role": "05:00 macro as-of frame (values published by the cutoff, with staleness)",
+            "rows": 725,
+            "digest": "511583e0f3e13236f0b0f0aeb6e1e3b28392402dc733ab02d4f9dbd9ebbc2b97",
+            "range": {
+              "start": "2024-01-02",
+              "end": "2026-10-12"
+            },
+            "series": [
+              "cboe_vix_close",
+              "h15_dgs2",
+              "treasury_real_yield_10y",
+              "bundesbank_bbsis_2y",
+              "derived_us_de_2y_spread",
+              "h10_broad_dollar",
+              "h10_usdjpy",
+              "h10_usdchf"
+            ]
+          },
+          {
+            "file": "backtester/tmp/ftmo_dxy_cash_h1.csv",
+            "role": "broker DXY.cash one-hour closes, used for the USD direction outcome",
+            "rows": 10052,
+            "digest": "c68757cbbfb202c35cc477e71a22cb7649b54758321cd9aa138e4231bde40d5f",
+            "range": {
+              "start": "2024-12-10T13:00:00.000Z",
+              "end": "2026-11-11T20:00:00.000Z"
+            },
+            "series": []
+          },
+          {
+            "file": "backtester/tmp/oanda_eur_usd_h1.csv",
+            "role": "EUR/USD one-hour closes, used for the session outcome",
+            "rows": 17284,
+            "digest": "3becfbcb2844cfd63e4216b69f2f3568708a832b332470ddd45a43acca05d0b6",
+            "range": {
+              "start": "2024-01-01T22:00:00.000Z",
+              "end": "2026-10-13T23:00:00.000Z"
+            },
+            "series": [
+              "eurusd_h1_tape"
+            ]
+          },
+          {
+            "file": "backtester/tmp/oanda_xau_usd_h1.csv",
+            "role": "XAU/USD one-hour closes, used for the session outcome",
+            "rows": 16440,
+            "digest": "30584508e030bbbf49e6890b3b2325c715c4cb419395db1394ce240e6da3a02d",
+            "range": {
+              "start": "2024-01-01T23:00:00.000Z",
+              "end": "2026-10-13T23:00:00.000Z"
+            },
+            "series": [
+              "xauusd_h1_tape"
+            ]
+          },
+          {
+            "file": "backtester/tmp/oanda_nas100_usd_h1.csv",
+            "role": "NAS100 one-hour closes, used for the session outcome",
+            "rows": 16396,
+            "digest": "b547b3b25718a7fa4c3f6a727886d80ab1464425883f7f44d35f0d73de9aa58f",
+            "range": {
+              "start": "2024-01-01T23:00:00.000Z",
+              "end": "2026-10-13T23:00:00.000Z"
+            },
+            "series": [
+              "nasdaq100_h1_tape"
+            ]
+          },
+          {
+            "file": "backtester/tmp/binance_btcusdt_1h.csv",
+            "role": "BTC/USDT one-hour closes, used for the session outcome",
+            "rows": 24432,
+            "digest": "0fef3133a593dd2321c28296482bf293ee31dd30661357d85b2105cd7515e91a",
+            "range": {
+              "start": "2024-01-01T00:00:00.000Z",
+              "end": "2026-10-14T23:00:00.000Z"
+            },
+            "series": []
+          },
+          {
+            "file": "data/research/usd-session/macro-data-inventory.json",
+            "role": "committed macro inventory: the declared as-of rule and provider provenance",
+            "rows": 22,
+            "digest": "c938c422128afe60807170460c6bca92b9b200dc63e1eae280d9163574cb3ad4",
+            "range": {
+              "start": null,
+              "end": null
+            },
+            "series": []
+          }
+        ]
+      },
+      "gatherer": {
+        "label": "gatherer component-package path",
+        "meaning": "per-session component packages stored by the gatherer; no consumer change has been authorised, so the engine reads none of them",
+        "series_count": 1,
+        "series": [
+          "h15_dgs2"
+        ],
+        "sessions": [
+          "2026-11-23",
+          "2026-11-24",
+          "2026-11-25",
+          "2026-11-26",
+          "2026-11-27",
+          "2026-11-30"
+        ],
+        "package_versions": [
+          3
+        ],
+        "consumed_by_the_engine": 0
+      },
+      "counts": {
+        "both": 1,
+        "legacy_only": 10,
+        "gatherer_only": 0,
+        "neither": 6,
+        "denominator": 17
+      }
+    },
+    "adapter": {
+      "label": "The gatherer→engine adapter, exercised as a development run",
+      "meaning": "a pure module that reads stored component packages and produces a session-keyed frame for inspection; it imports nothing into the engine, writes nothing to the gatherer and is never labelled a production run",
+      "id": "usd-l1-gatherer-adapter-dev-run-v1",
+      "adapter": {
+        "id": "usd-l1-gatherer-engine-adapter-v1",
+        "version": "1.0.0",
+        "label": "development run",
+        "development": true,
+        "read_only": true,
+        "note": "This adapter reads stored packages and produces a frame for inspection. It imports nothing into the engine and starts nothing in the gatherer."
+      },
+      "as_of": "2026-12-03T10:33:18Z",
+      "consumer_interface": {
+        "id": "backtest-engine-v2-session-input-frame-v1",
+        "session_key": "session_date",
+        "row_fields": [
+          "session_date",
+          "session_cutoff_at_utc",
+          "input_key",
+          "series",
+          "value",
+          "units",
+          "observation_date",
+          "release_at",
+          "source_status",
+          "completeness",
+          "package_id",
+          "package_version",
+          "content_sha256",
+          "label_availability"
+        ],
+        "missing_input_policy": "A session whose component is not complete is carried with usable=false and the reason. No value is zero-filled, interpolated, carried forward or swapped for another instrument or horizon.",
+        "model_definition_gate": "Mornings are importable only when the model definition names each input, its units, its lookback and its missing policy. A provisional specification closes this gate.",
+        "label_gate": "No morning is scorable until label_availability is AVAILABLE.",
+        "dataset_gate": "A component package is an input; a dataset is every required component for the same session. The adapter reports which of the two it received."
+      },
+      "scope": {
+        "engine_version": "usd-session-engine-v1",
+        "run_version": "usd-l1-backtester-r1",
+        "window": {},
+        "contract_series": 17,
+        "model_provisional": true,
+        "model_status": "UNRESOLVED",
+        "model_failing_gates": [],
+        "model_reads_this_input": false
+      },
+      "source": {
+        "manifest_id": "usd-l1-gatherer-manifest-v1",
+        "observed_at": "2026-12-03T10:33:18Z",
+        "workflow_id": "Bt1TfA0XXUNqiysi",
+        "workflow_active": true,
+        "assignment": "usd-l1-london-pit-conditional/v0.1.2",
+        "stored_packages": 6,
+        "stored_package_versions": [
+          3
+        ],
+        "stored_dataset_versions": []
+      },
+      "inputs": [
+        {
+          "input_key": "US_2Y_YIELD",
+          "series": "h15_dgs2",
+          "units": "percent",
+          "sessions": 6,
+          "usable_sessions": 6,
+          "package_versions": [
+            3
+          ]
+        }
+      ],
+      "frame": {
+        "rows": 6,
+        "sessions": [
+          "2026-11-23",
+          "2026-11-24",
+          "2026-11-25",
+          "2026-11-26",
+          "2026-11-27",
+          "2026-11-30"
+        ],
+        "series": [
+          "h15_dgs2"
+        ],
+        "usable_rows": 6,
+        "rows_with_a_label": 0
+      },
+      "gates": [
+        {
+          "id": "G1-model-definition",
+          "name": "The model definition names each input",
+          "state": "closed",
+          "what": "the run subject is UNRESOLVED, so no input can be called required by the model yet",
+          "next_action": "the owner agrees the candidate specification and records which F-series the model reads"
+        },
+        {
+          "id": "G2-missing-inputs",
+          "name": "A missing input is carried, never filled",
+          "state": "open",
+          "what": "0 of 6 row(s) are unusable and say why; no value was substituted",
+          "next_action": "none - the policy is enforced in the adapter and checked on every build"
+        },
+        {
+          "id": "G3-label",
+          "name": "No morning is scorable until its label exists",
+          "state": "closed",
+          "what": "0 of 6 row(s) have an AVAILABLE label",
+          "next_action": "the label endpoint is collected after the morning closes; TGT-02 resolves what the endpoint observation is"
+        },
+        {
+          "id": "G4-dataset",
+          "name": "A component package is not a dataset",
+          "state": "closed",
+          "what": "6 stored component package(s) and none marked is_complete_dataset, so the adapter hands over inputs and not a dataset",
+          "next_action": "the remaining components of the selected model are collected for the same sessions"
+        },
+        {
+          "id": "G5-fixtures",
+          "name": "Fixtures are not inputs",
+          "state": "open",
+          "what": "the engine's fixtures are excluded by construction: the adapter reads the stored package table only",
+          "next_action": "none"
+        }
+      ],
+      "gates_closed": [
+        "G1-model-definition",
+        "G3-label",
+        "G4-dataset"
+      ],
+      "gates_open": [
+        "G2-missing-inputs",
+        "G5-fixtures"
+      ],
+      "refused": [],
+      "importable": false,
+      "verdict": "not importable: 3 gate(s) closed (G1-model-definition, G3-label, G4-dataset); the frame is produced for inspection from 6 stored component package(s) across 6 session(s)",
+      "checks": {
+        "status": "PASS",
+        "ok": true,
+        "results": [
+          {
+            "check": "every produced row names a series the contract declares",
+            "holds": true,
+            "detail": "6 row(s) against 17 contract series"
+          },
+          {
+            "check": "no row carries a value when its component is incomplete",
+            "holds": true,
+            "detail": "0 unusable row(s), each with a null value"
+          },
+          {
+            "check": "every row carries the stored package digest",
+            "holds": true,
+            "detail": "the digest is the content_sha256 written by the gatherer"
+          },
+          {
+            "check": "a component the adapter does not know is refused by name",
+            "holds": true,
+            "detail": "0 refusal(s)"
+          },
+          {
+            "check": "every gate states what would open it",
+            "holds": true,
+            "detail": "5 gate(s), 3 closed"
+          },
+          {
+            "check": "the run is labelled a development run",
+            "holds": true,
+            "detail": "development run"
+          }
+        ],
+        "failed": []
+      },
+      "source_manifest": {
+        "path": "data/usd-layer1-inputs/gatherer-manifest-v1.json",
+        "id": "usd-l1-gatherer-manifest-v1",
+        "observed_at": "2026-12-03T10:33:18Z"
+      }
     },
     "open_requirements": [
       {
@@ -5761,6 +8449,18 @@
       {
         "path": "data/usd-layer1-backtester/input-retrieval-v1.json",
         "role": "the capture corpus and its fixture count"
+      },
+      {
+        "path": "data/usd-layer1-inputs/source-decisions-v1.json",
+        "role": "the decision-sheet family, its class and the review disposition per series"
+      },
+      {
+        "path": "data/usd-layer1-inputs/gatherer-manifest-v1.json",
+        "role": "the live workflow, executions, stored packages and stored runs"
+      },
+      {
+        "path": "data/usd-layer1-inputs/gatherer-adapter-dev-run-v1.json",
+        "role": "the development run's frame, gates and refusals"
       }
     ],
     "checks": {
@@ -5821,6 +8521,36 @@
           "what": "no fixture is counted as collected coverage, and the capture corpus reports its own fixture count",
           "holds": true,
           "note": "0 capture entries, 0 fixtures ignored"
+        },
+        {
+          "check": "every_series_carries_a_source_decision",
+          "what": "each row names a decision-sheet family or says the sheet does not cover it, and no row invents an approval",
+          "holds": true,
+          "note": "17 decision record(s) for 17 series, 3 off the sheet, 0 approved"
+        },
+        {
+          "check": "a_requirement_disposition_is_not_an_approval",
+          "what": "an ACCEPTED or CORRECTED requirement never turns a series' approval lane into an approval",
+          "holds": true,
+          "note": "14 series inherit a disposition, none of them approved"
+        },
+        {
+          "check": "every_source_decision_names_an_owner_and_a_next_action",
+          "what": "a row that says 'not yet confirmed' still says who moves it and what they do next",
+          "holds": true,
+          "note": "0 rows without a next action"
+        },
+        {
+          "check": "a_gatherer_package_is_not_an_engine_input",
+          "what": "a stored component package is never reported as consumed by the engine, and a legacy dataset file is named",
+          "holds": true,
+          "note": "11 series on the legacy dataset path, 1 on the gatherer package path, 0 gatherer packages consumed"
+        },
+        {
+          "check": "the_adapter_reports_its_gates_and_refuses_by_name",
+          "what": "the development run states every gate, refuses an unknown component by name, and never claims importability while a gate is closed",
+          "holds": true,
+          "note": "5 gate(s), 3 closed, 0 refusal(s), importable false"
         }
       ]
     }
@@ -245810,6 +248540,7 @@
       "lib\\layer1_backtesting\\engine.js",
       "lib\\layer1_backtesting\\execution_accounting.js",
       "lib\\layer1_backtesting\\flat_bands.js",
+      "lib\\layer1_backtesting\\gatherer_adapter.js",
       "lib\\layer1_backtesting\\h1_acquire.js",
       "lib\\layer1_backtesting\\h1_candidate.js",
       "lib\\layer1_backtesting\\h1_candidate_dxy_cash.js",
@@ -246852,6 +249583,21 @@
         "sha256": "52f596214b37e0c0e02b9cc40b1df0e7af0bf03334b700b0f5558387cab23192"
       },
       {
+        "path": "data/usd-layer1-inputs/source-decisions-v1.json",
+        "bytes": 74526,
+        "sha256": "adcd236029dc7870b6eab23958e14aad35065af6ca3cee87fa0216542920a85f"
+      },
+      {
+        "path": "data/usd-layer1-inputs/gatherer-manifest-v1.json",
+        "bytes": 22041,
+        "sha256": "4cf926c59850ff8ce9d3d38d43912b1b62a7a19fd7af44ed7ccd340155cd8a96"
+      },
+      {
+        "path": "data/usd-layer1-inputs/gatherer-adapter-dev-run-v1.json",
+        "bytes": 10576,
+        "sha256": "6a55a7d85d75a97ef2f7669ff6d0a6de93c000bbbce6b16c8ef16a2fd2e7ec5e"
+      },
+      {
         "path": "data/usd-layer1-backtester/decision-2024-01-03-challenger.json",
         "bytes": 5095,
         "sha256": "63c1ea4175474a88ba397ab57316e853b04cf130e48580bd3cc5e7d42551f88e"
@@ -246893,7 +249639,7 @@
       }
     ],
     "report_sha256": "97d04591be93af3236122194948b934e5e3a68a54156e1b5e6c0d6971891dd22",
-    "screen_sha256": "40407d6464957a6f3361de026a3e183880588f813c4b922e60bcabf91d46971e",
+    "screen_sha256": "abca3bfd5c57ab9f0679255ea175ef2f8dd7800b5ed366264e23e8013ed07d47",
     "note": "The digest is taken over the body before this block. Rebuilding the screen from the same artefacts reproduces it."
   }
 }

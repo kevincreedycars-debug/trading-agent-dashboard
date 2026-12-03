@@ -34,6 +34,11 @@ const ENGINE = readJson("data/usd-layer1-backtester/engine-v1.json");
 const RUN = readJson("data/usd-layer1-backtester/run-v1.json");
 const RETRIEVAL = readJson("data/usd-layer1-backtester/input-retrieval-v1.json");
 const SPEC = readJson("data/usd-layer1-inputs/model-candidate-spec-v1.json");
+// The three artefacts the panel reads rather than re-derives: the decision sheet read against the register, the live
+// gatherer manifest and the adapter's development run.
+const SOURCE_DECISIONS = readJson("data/usd-layer1-inputs/source-decisions-v1.json");
+const MANIFEST = readJson("data/usd-layer1-inputs/gatherer-manifest-v1.json");
+const ADAPTATION = readJson("data/usd-layer1-inputs/gatherer-adapter-dev-run-v1.json");
 
 const candidateSpec = buildCandidateSpec({ spec: SPEC, contract: CONTRACT, status: STATUS, window: WINDOW });
 const PANEL = buildDataSources({
@@ -45,6 +50,9 @@ const PANEL = buildDataSources({
   run: RUN,
   retrieval: RETRIEVAL,
   candidateSpec,
+  sourceDecisions: SOURCE_DECISIONS,
+  manifest: MANIFEST,
+  adaptation: ADAPTATION,
 });
 
 test("the rows are the contract's declared series, one each, with the panel's seven columns", () => {
@@ -114,9 +122,25 @@ test("a connection needs a dataset file the run listed and a factor read on at l
     assert.ok(row.engine_connection.read_mornings > 0);
     assert.ok(row.engine_connection.file_digest && row.engine_connection.file_digest.length === 64);
     assert.match(row.expand.integration_proof, /factor access ids/);
+    // The evidence sentence names the file, its row count and why the run reads it — never an absent field.
+    assert.match(row.engine_connection.detail, new RegExp(`${row.engine_connection.sessions} rows, \\w`), row.id);
+    assert.doesNotMatch(row.engine_connection.detail, /undefined|null|NaN/, `${row.id}: the connection detail printed an absent value`);
   }
   for (const row of PANEL.rows.filter((entry) => entry.engine_connection.state === "consumed_dataset_unrecorded")) {
     assert.equal(row.engine_connection.connected, false);
+  }
+});
+
+test("a publication clock carries its own receipt, so a clock is never read as one", () => {
+  const withClock = PANEL.rows.filter((row) => row.expand.publication_clock);
+  assert.ok(withClock.length > 0);
+  for (const row of withClock) {
+    const clock = row.expand.publication_clock;
+    assert.ok(clock.id && clock.statement && clock.zone, `${row.id}'s clock must name itself`);
+    assert.ok(typeof clock.receipt === "string" && clock.receipt.length > 0, `${row.id}'s clock must carry its receipt sentence`);
+    assert.doesNotMatch(clock.receipt, /undefined/, `${row.id}: the receipt printed an absent value`);
+    // A receipt that says "none" is a reconstruction, and the panel must not call it verified.
+    if (/^none/.test(clock.receipt)) assert.notEqual(row.verification.state, "verified", `${row.id}: a missing receipt is not verification`);
   }
 });
 
@@ -167,12 +191,108 @@ test("fixtures are excluded from every count and the panel's own checks pass", (
   assert.equal(PANEL.fixtures.excluded_from_every_count, true);
   assert.deepEqual(PANEL.checks.failed, []);
   assert.equal(PANEL.checks.status, "PASS");
-  assert.equal(PANEL.checks.results.length, 9);
+  assert.equal(PANEL.checks.results.length, 14);
   for (const result of PANEL.checks.results) {
     assert.ok(result.check && /^[a-z0-9_]+$/.test(result.check));
     assert.equal(typeof result.holds, "boolean");
     assert.ok(result.note && result.note.length > 0, `${result.check} reports no measurement`);
   }
   assert.ok(PANEL.as_of, "the panel must say when its evidence was updated");
+});
+
+
+
+test("every series carries a source decision, and no series claims an approval the documents do not contain", () => {
+  assert.equal(PANEL.rows.length, PANEL.source_decisions.series.length);
+  for (const row of PANEL.rows) {
+    const decision = row.source_decision;
+    assert.equal(decision.recorded, true, `${row.id} has no source decision record`);
+    assert.equal(decision.approved, false, `${row.id} claims an approval the sheet does not contain`);
+    assert.ok(decision.owner && decision.next_action, `${row.id} needs an owner and a next action`);
+    if (decision.family) {
+      assert.ok(decision.family_title && decision.sheet_anchor, `${row.id} needs the family title and the sheet anchor`);
+      assert.ok(decision.dispositions.length > 0, `${row.id} cites no requirement`);
+    } else {
+      assert.ok(decision.note, `${row.id} is off the sheet and must say so`);
+    }
+  }
+  assert.equal(PANEL.summary.source_decision.approved, 0);
+  assert.equal(PANEL.summary.source_decision.off_the_sheet, PANEL.source_decisions.off_the_sheet.length);
+  assert.equal(PANEL.summary.source_decision.recorded, CONTRACT.series.length);
+});
+
+
+test("a requirement disposition disposes of the requirement, and is never read as a source approval", () => {
+  const sheet = PANEL.source_decisions;
+  assert.deepEqual(Object.keys(sheet.class_legend).sort(), ["FACT", "NOT ON THE SHEET", "OWNER", "PROPOSAL"]);
+  assert.ok(sheet.cross_cutting_requirements.length > 0);
+  for (const entry of sheet.cross_cutting_requirements) {
+    assert.ok(entry.id && entry.disposition && entry.attribution, `${entry.id} needs a disposition and an attribution`);
+  }
+  // Every counted disposition is one of the register's own values, and none of them is called an approval.
+  const known = new Set(["ACCEPTED", "CORRECTED", "OPERATIONALISED", "PRIORITISED", "OPEN"]);
+  for (const [value, count] of Object.entries(sheet.disposition_counts || {})) {
+    assert.ok(known.has(value), `${value} is not a requirement disposition`);
+    assert.ok(count > 0);
+  }
+  assert.equal(sheet.counts.approved, 0, "the sheet's own count must not record an approval");
+  assert.ok(sheet.approval_rule && sheet.approval_rule.length > 10);
+});
+
+test("the legacy path is what the engine reads, and a stored gatherer package is never counted as one", () => {
+  const paths = PANEL.input_paths;
+  assert.equal(paths.counts.denominator, CONTRACT.series.length);
+  for (const row of PANEL.rows) {
+    const path = row.input_path;
+    assert.ok(["both", "legacy_dataset", "gatherer_package", "none"].includes(path.source), `${row.id} has no input path`);
+    if (path.legacy) {
+      assert.ok(path.legacy.file && path.legacy.digest, `${row.id}'s legacy file must be named with its digest`);
+      assert.equal(path.legacy.consumed_by_the_engine, row.engine_connection.connected,
+        `${row.id}: only the run's own record may call the legacy file consumed`);
+    }
+    if (path.gatherer) {
+      assert.equal(path.gatherer.consumed_by_the_engine, false, `${row.id}: a gatherer package is not an engine input`);
+      assert.ok(path.gatherer.session_count > 0 && path.gatherer.package_versions.length > 0);
+    }
+    if (path.source === "none") assert.equal(path.legacy, null, `${row.id} cannot both have and lack a legacy file`);
+  }
+  const dgs2 = PANEL.rows.find((row) => row.id === "h15_dgs2");
+  assert.equal(dgs2.input_path.source, "both");
+  assert.equal(dgs2.input_path.legacy.consumed_by_the_engine, true);
+  assert.equal(dgs2.input_path.gatherer.consumed_by_the_engine, false);
+  assert.equal(dgs2.gatherer_stored.dataset_version, null, "no dataset version may be invented from a package version");
+});
+
+test("the live manifest keeps an execution, a stored package and a dataset version apart", () => {
+  const runtime = PANEL.gatherer_runtime;
+  assert.equal(runtime.read_only, true, "the manifest is read, never written");
+  assert.equal(runtime.workflow.id, MANIFEST.workflow.id);
+  assert.equal(runtime.executions.returned, MANIFEST.executions.returned);
+  assert.equal(runtime.stored_packages.rows, MANIFEST.stored.session_packages.rows);
+  assert.deepEqual(runtime.stored_packages.dataset_versions, MANIFEST.stored.session_packages.dataset_versions);
+  assert.equal(runtime.stored_packages.complete_datasets, 0, "a component package is not a dataset");
+  assert.match(runtime.executions.note, /does not prove a package was stored/);
+  assert.match(runtime.stored_packages.note, /component package is one input/);
+  const stored = runtime.stored_packages.latest;
+  assert.ok(stored && stored.session_date && stored.content_sha256.length === 64, "the latest stored package is printed in full");
+  assert.equal(stored.is_complete_dataset, false);
+});
+
+test("the adapter reports every gate, and refuses a component it does not know instead of guessing", () => {
+  const adapter = PANEL.adapter;
+  assert.equal(adapter.adapter.development, true, "the adapter's run is a development run");
+  assert.equal(adapter.adapter.read_only, true);
+  assert.equal(adapter.gates.length, 5);
+  for (const gate of adapter.gates) {
+    assert.ok(gate.id && gate.name && gate.what && gate.next_action, `${gate.id} must say what would open it`);
+    assert.ok(["open", "closed"].includes(gate.state));
+  }
+  assert.equal(adapter.gates_open.length + adapter.gates_closed.length, adapter.gates.length);
+  assert.equal(adapter.importable, adapter.gates_closed.length === 0, "importability is the gates, not a claim");
+  assert.equal(adapter.importable, false, "three gates are closed in this run");
+  assert.equal(adapter.frame.rows, ADAPTATION.frame.length);
+  assert.equal(adapter.frame.rows_with_a_label, 0, "no morning is scorable while its label is pending");
+  for (const input of adapter.inputs) assert.ok(input.input_key && input.series && input.units);
+  assert.ok(Array.isArray(adapter.refused));
 });
 

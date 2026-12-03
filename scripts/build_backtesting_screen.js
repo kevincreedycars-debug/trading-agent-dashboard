@@ -121,7 +121,8 @@ function build() {
     throw new Error(`candidate specification checks failed: ${candidateSpec.checks.failed.join(", ")}`);
   }
   // The Historical data sources panel: one row per declared series, derived from the contract, the measured status,
-  // the gatherer's findings and the run's own provenance. Nothing on it is a separately maintained list.
+  // the gatherer's findings and the run's own provenance. Nothing on it is a separately maintained list. The source
+  // decisions, the live gatherer manifest and the adapter's development run are read as artefacts, never re-derived.
   const dataSources = buildDataSources({
     contract: readJson("data/usd-layer1-inputs/contract-v1.json"),
     window: readJson("data/usd-layer1-inputs/window-v1.json"),
@@ -131,6 +132,9 @@ function build() {
     run,
     retrieval: readJson("data/usd-layer1-backtester/input-retrieval-v1.json"),
     candidateSpec,
+    sourceDecisions: readJson("data/usd-layer1-inputs/source-decisions-v1.json"),
+    manifest: readJson("data/usd-layer1-inputs/gatherer-manifest-v1.json"),
+    adaptation: readJson("data/usd-layer1-inputs/gatherer-adapter-dev-run-v1.json"),
   });
   if (!dataSources.checks.ok) {
     throw new Error(`data source panel checks failed: ${dataSources.checks.failed.join(", ")}`);
@@ -150,6 +154,9 @@ function build() {
     "data/usd-layer1-inputs/gatherer-assignment-v1.json",
     "data/usd-layer1-inputs/gold-source-check-v1.json",
     "data/usd-layer1-inputs/model-candidate-spec-v1.json",
+    "data/usd-layer1-inputs/source-decisions-v1.json",
+    "data/usd-layer1-inputs/gatherer-manifest-v1.json",
+    "data/usd-layer1-inputs/gatherer-adapter-dev-run-v1.json",
     "data/usd-layer1-backtester/decision-2024-01-03-challenger.json",
     REACH_SUMMARY_PATH,
     `${PACKAGE_ROOT}/RULEBOOK.md`,
