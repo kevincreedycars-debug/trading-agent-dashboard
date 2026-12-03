@@ -46,14 +46,15 @@ function generatedAtOf({ screen, run, parity }) {
 
 function committedHead() {
   try {
-    // The commit that last changed this artefact, not the working tree's HEAD: HEAD moves whenever anything is
-    // committed, which would make the recorded identity unstable for a reason that is not evidence.
+    // The commit that last changed the bundle this evidence describes, not this file and not the working tree.
+    // This file's own commit would change every time it is committed, and the working tree's HEAD changes on
+    // anything at all; either makes the artefact unreproducible for a reason that is not evidence. The bundle's
+    // commit is stable between code changes, which is exactly when this summary should be rebuilt.
     const head = childProcess
-      .execSync("git log -1 --format=%H -- data/usd-layer1-backtester/n8n-execution-evidence-v1.json", {
-        cwd: ROOT,
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"]
-      })
+      .execSync(
+        "git log -1 --format=%H -- automation/n8n/usd-l1-cloud-runtime.js automation/n8n/usd-l1-cloud-workflows.manifest.json",
+        { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }
+      )
       .trim();
     return head || gitHead();
   } catch {
