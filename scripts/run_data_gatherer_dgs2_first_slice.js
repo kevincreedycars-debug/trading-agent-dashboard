@@ -63,20 +63,26 @@ function readDefinition() {
 
 
 // Builds the whole slice in memory. Nothing here writes; --persist is a separate call.
-async function buildLiveSlice({ window = WINDOW, fetchImpl = fetch, apiKey, sourceManifestId } = {}) {
+//
+// packageVersion defaults to the version the slice definition currently writes
+// (slice_build.PACKAGE_VERSION). Passing 1 rebuilds the 2026-12-01 payload as it was, which is how a
+// reader can see that version 1 is still reproducible in memory even though storage refuses to
+// overwrite it.
+async function buildLiveSlice({ window = WINDOW, fetchImpl = fetch, apiKey, sourceManifestId, packageVersion } = {}) {
   const definition = readDefinition();
   const sessions = slice.sliceSessions(definition, window);
-  const plan = sliceBuild.alfredRequestPlan({ window });
+  const plan = sliceBuild.alfredRequestPlan({ window, sessions });
   const key = apiKey || secret('FRED_API_KEY');
   const manifestId = sourceManifestId === undefined
     ? await resolveManifestId({ fetchImpl })
     : sourceManifestId;
 
   // ALFRED rejects a realtime_end that is not an existing vintage date, so the request window is
-  // closed on the most recent published DGS2 vintage instead of on the wall clock. bindVintageEnd
-  // owns that refusal so the CLI and the n8n runtime cannot disagree about it.
+  // closed on a published DGS2 vintage. Which one is decided by the last requested session's 05:00
+  // Europe/London input cutoff, not by the newest vintage in the archive: bindVintageEnd owns that
+  // rule and its refusal, so the CLI and the n8n runtime cannot disagree about it.
   const latest = await fred.fetchVintageDates({ ...plan.vintage_dates, apiKey: key, fetchImpl });
-  const { realtimeEnd } = sliceBuild.bindVintageEnd({ window, vintageDates: latest.vintage_dates });
+  const { realtimeEnd } = sliceBuild.bindVintageEnd({ window, sessions, vintageDates: latest.vintage_dates });
 
   const initialRelease = await fred.fetchInitialReleaseObservations({
     ...plan.initial_release,
@@ -106,7 +112,8 @@ async function buildLiveSlice({ window = WINDOW, fetchImpl = fetch, apiKey, sour
     sourceManifestId: manifestId,
     // Packaging only: the session packages null it before hashing, so it cannot leak look-ahead.
     generatedAtUtc: new Date().toISOString(),
-    requestCount: 3
+    requestCount: 3,
+    packageVersion: packageVersion === undefined ? sliceBuild.PACKAGE_VERSION : packageVersion
   });
 
   return { ...artifacts, retrieval, requestPlan: plan };
@@ -132,6 +139,8 @@ async function persistSlice(payload, { fetchImpl = fetch } = {}) {
 function printSlice(result) {
   const { payload, run, verdict, summary } = result;
   console.log('vintage columns:', result.vintageColumns.join(','));
+  console.log('input cutoff:', result.inputCutoffSession, result.inputCutoffAtUtc);
+  console.log('package version:', payload.packages.length ? payload.packages[0].package_version : 'none');
   console.log('initial rows:', result.initialRowCount, 'released inside the window:', result.releasedInWindow);
   console.log('run:', run.run_key);
   console.log('payload counts: obs', payload.observations.length, 'evidence', payload.evidence.length, 'packages', payload.packages.length);
@@ -150,8 +159,22 @@ function printSlice(result) {
   }
 }
 
-async function main({ persist = process.argv.includes('--persist') } = {}) {
-  const result = await buildLiveSlice();
+// --package-version N rebuilds the slice at another version. It is an explicit argument rather than an
+// environment variable: which version a run writes is part of what the run receipt has to name.
+function packageVersionFromArgv(argv = process.argv) {
+  const joined = (argv.find(argument => argument.startsWith('--package-version=')) || '').split('=')[1];
+  const index = argv.indexOf('--package-version');
+  const raw = index >= 0 ? argv[index + 1] : joined;
+  if (raw === undefined || raw === '') return sliceBuild.PACKAGE_VERSION;
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    throw new Error(`--package-version must be a positive integer, got ${JSON.stringify(raw)}`);
+  }
+  return parsed;
+}
+
+async function main({ persist = process.argv.includes('--persist'), packageVersion } = {}) {
+  const result = await buildLiveSlice({ packageVersion: packageVersion === undefined ? packageVersionFromArgv() : packageVersion });
   printSlice(result);
 
   if (!result.verdict.ok) {
@@ -181,6 +204,7 @@ module.exports = {
   WINDOW,
   buildLiveSlice,
   main,
+  packageVersionFromArgv,
   persistSlice,
   printSlice,
   readDefinition,

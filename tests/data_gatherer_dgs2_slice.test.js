@@ -696,7 +696,7 @@ function normalizedResponses(retrievedAt = RETRIEVED_AT) {
   };
 }
 
-function artifacts({ retrievedAt = RETRIEVED_AT, generatedAtUtc = GENERATED_AT, overrides = {} } = {}) {
+function artifacts({ retrievedAt = RETRIEVED_AT, generatedAtUtc = GENERATED_AT, packageVersion, overrides = {} } = {}) {
   const definition = overrides.definition || slice.sliceDefinition({ config: config(), fixture: fixture() });
   const sessions = overrides.sessions || slice.sliceSessions(definition, WINDOW);
   const responses = normalizedResponses(retrievedAt);
@@ -707,8 +707,51 @@ function artifacts({ retrievedAt = RETRIEVED_AT, generatedAtUtc = GENERATED_AT, 
     initialRelease: overrides.initialRelease || responses.initialRelease,
     vintageMatrix: overrides.vintageMatrix || responses.vintageMatrix,
     retrieval: { status: 'OK', retrieved_at_utc: retrievedAt, request_id: 'test:alfred' },
+    packageVersion,
     generatedAtUtc
   });
+}
+
+// The archive on 2026-12-02: the 2026-12-01 vintage published the observation for 2026-11-30, so the
+// same six sessions now see seven initial releases instead of the six that version 1 was built from.
+function nextVintageInitialRelease() {
+  const base = initialRelease().observations;
+  return {
+    realtime_start: WINDOW.start,
+    realtime_end: '2026-12-02',
+    observations: [...base, { date: '2026-11-30', raw_value: '4.71', release_date: '2026-12-01' }].map(row => ({
+      date: row.date,
+      value: row.raw_value,
+      realtime_start: row.release_date,
+      realtime_end: '2026-12-02'
+    }))
+  };
+}
+
+function nextVintageMatrix() {
+  const vintageDates = [...VINTAGE_DATES, '2026-12-01'];
+  const matrix = vintageMatrix({
+    observations: [...initialRelease().observations, { date: '2026-11-30', raw_value: '4.71', release_date: '2026-12-01' }],
+    vintageDates
+  });
+  return {
+    realtime_start: WINDOW.start,
+    realtime_end: '2026-12-02',
+    observations: matrix.observations.map(row => ({ date: row.date, ...row.raw_values }))
+  };
+}
+
+function normalized(rawInitial, rawMatrix) {
+  return {
+    initialRelease: fred.normalizeInitialReleasePayload(rawInitial, {
+      seriesId: 'DGS2',
+      request: { url: SOURCE_URI, retrieved_at_utc: '2026-12-02T12:00:00.000Z' }
+    }),
+    vintageMatrix: fred.normalizeVintageMatrixPayload(rawMatrix, {
+      seriesId: 'DGS2',
+      request: { url: MATRIX_URI, retrieved_at_utc: '2026-12-02T12:00:00.000Z' }
+    })
+  };
 }
 
 test('the ALFRED request plan derives a reproducible observation lead and refuses a bad window', () => {
@@ -717,7 +760,16 @@ test('the ALFRED request plan derives a reproducible observation lead and refuse
   assert.equal(plan.initial_release.seriesId, 'DGS2');
   assert.equal(plan.initial_release.observationStart, '2026-11-16');
   assert.equal(plan.initial_release.realtimeStart, WINDOW.start);
-  assert.deepEqual(plan.vintage_dates, { seriesId: 'DGS2', limit: 1, sortOrder: 'desc' });
+  // The vintage-dates read stops at the last session, not at the archive's newest vintage, and asks for
+  // enough dates that a vintage archived before that session's cutoff is still in the answer.
+  assert.deepEqual(plan.vintage_dates, {
+    seriesId: 'DGS2',
+    limit: 10,
+    sortOrder: 'desc',
+    realtimeEnd: '2026-11-30'
+  });
+  const early = sliceBuild.alfredRequestPlan({ window: WINDOW, sessions: ['2026-11-23', '2026-11-25'] });
+  assert.equal(early.vintage_dates.realtimeEnd, '2026-11-25', 'the last session owns the vintage end');
   assert.throws(() => sliceBuild.alfredRequestPlan({ window: { start: '2026-11-30', end: '2026-11-23' } }),
     /start <= end/);
   assert.throws(() => sliceBuild.alfredRequestPlan({ window: { start: '2026-13-01', end: '2026-12-02' } }),
@@ -730,28 +782,49 @@ test('the query plan asks ALFRED for both output types and leaves the vintage en
   assert.equal(queries.initial_release.query.output_type, 4);
   assert.equal(queries.vintage_matrix.query.output_type, 2);
   assert.equal(queries.initial_release.query.realtime_end, '${REALTIME_END}');
-  assert.equal(queries.vintage_dates.query.limit, 1);
+  assert.equal(queries.vintage_dates.query.limit, 10);
+  assert.equal(queries.vintage_dates.query.realtime_end, '2026-11-30');
+  assert.equal(queries.vintage_dates.query.sort_order, 'desc');
   assert.ok(!Object.values(queries).some(step => 'api_key' in step.query), 'api_key belongs to the transport');
 });
 
 
-test('the vintage end binding fills the caller placeholder and refuses a stale archive', () => {
+test('the vintage end binding stops at the last session input cutoff and refuses a stale archive', () => {
   const queries = sliceBuild.alfredRequestQueries({ window: WINDOW });
-  const bound = sliceBuild.bindVintageEnd({ window: WINDOW, vintageDates: ['2026-12-01', '2026-11-27'], queries });
-  assert.equal(bound.realtimeEnd, '2026-12-01');
-  assert.equal(bound.queries.initial_release.query.realtime_end, '2026-12-01');
-  assert.equal(bound.queries.vintage_matrix.query.realtime_end, '2026-12-01');
+  const bound = sliceBuild.bindVintageEnd({
+    window: WINDOW,
+    vintageDates: ['2026-12-02', '2026-12-01', '2026-11-30', '2026-11-27'],
+    queries
+  });
+  // The last requested session is 2026-11-30 and its input is fixed at 05:00 Europe/London, so the
+  // 2026-12-01 and 2026-12-02 vintages, published after that instant, are not part of this slice.
+  assert.equal(bound.realtimeEnd, '2026-11-30');
+  assert.equal(bound.inputCutoffAtUtc, '2026-11-30T05:00:00.000Z');
+  assert.equal(bound.inputCutoffSession, '2026-11-30');
+  assert.equal(bound.queries.initial_release.query.realtime_end, '2026-11-30');
+  assert.equal(bound.queries.vintage_matrix.query.realtime_end, '2026-11-30');
   assert.equal(bound.queries.initial_release.query.realtime_start, WINDOW.start);
-  assert.equal(bound.queries.vintage_dates.query.limit, 1);
+  assert.equal(bound.queries.vintage_dates.query.limit, 10);
+  assert.equal(bound.queries.vintage_dates.query.realtime_end, '2026-11-30', 'the vintage-dates read stays bounded');
   assert.throws(() => sliceBuild.bindVintageEnd({ window: WINDOW, vintageDates: [] }), /no DGS2 vintage dates/);
   assert.throws(
     () => sliceBuild.bindVintageEnd({ window: WINDOW, vintageDates: ['2026-11-27'] }),
     /older than the requested window/
   );
-  // The binding is a pure function of the archive: the order ALFRED returns cannot change it.
+  // An archive that only holds post-cutoff vintages cannot answer this slice at all.
+  assert.throws(
+    () => sliceBuild.bindVintageEnd({ window: WINDOW, vintageDates: ['2026-12-01', '2026-12-02'] }),
+    /no DGS2 vintage archived by the 2026-11-30 input cutoff/
+  );
+  // A post-cutoff vintage is inert: it cannot move the bound, and the order ALFRED returns cannot either.
+  const reordered = sliceBuild.bindVintageEnd({
+    window: WINDOW,
+    vintageDates: ['2026-11-27', '2026-12-02', '2026-11-30'],
+    queries
+  });
   assert.deepEqual(
-    sliceBuild.bindVintageEnd({ window: WINDOW, vintageDates: ['2026-11-27', '2026-12-01'], queries }),
-    bound
+    { realtimeEnd: reordered.realtimeEnd, queries: reordered.queries },
+    { realtimeEnd: bound.realtimeEnd, queries: bound.queries }
   );
 });
 
@@ -875,5 +948,151 @@ test('the orchestration refuses an empty window, an empty matrix and a non-parse
     () => sliceBuild.buildSliceArtifacts({ ...base, initialRelease: { ...responses.initialRelease, request: null } }),
     /request.url is required/
   );
+});
+
+
+test('the slice writes package version 3 while versions 1 and 2 stay reproducible in memory', () => {
+  const current = artifacts();
+  assert.equal(current.verdict.ok, true);
+  assert.equal(sliceBuild.PACKAGE_VERSION, 3);
+  assert.equal(current.packageVersion, 3);
+  assert.equal(current.run.metadata.package_version, 3);
+  assert.deepEqual(current.payload.packages.map(record => record.package_version), [3, 3, 3, 3, 3, 3]);
+  assert.equal(current.run.metadata.input_cutoff_at_utc, '2026-11-30T05:00:00.000Z');
+  assert.equal(current.run.metadata.input_cutoff_session, '2026-11-30');
+
+  // The earlier reads are still reproducible; storage keeps them and refuses to rewrite them.
+  const first = artifacts({ packageVersion: 1 });
+  assert.equal(first.verdict.ok, true);
+  assert.deepEqual(first.payload.packages.map(record => record.package_version), [1, 1, 1, 1, 1, 1]);
+  first.payload.packages.forEach((record, index) => {
+    assert.equal(record.natural_key, current.payload.packages[index].natural_key, 'the session is the same');
+    assert.notEqual(record.package_id, current.payload.packages[index].package_id, 'the version is part of the id');
+    assert.notEqual(record.content_sha256, current.payload.packages[index].content_sha256);
+  });
+
+  assert.throws(() => artifacts({ packageVersion: 0 }), /positive integer/);
+  assert.throws(() => artifacts({ packageVersion: 1.5 }), /positive integer/);
+});
+
+test('a vintage published after the last session input cutoff cannot move the fingerprint', () => {
+  // The archive on 2026-12-02 holds two more things than it held at the 2026-11-30 cutoff: the
+  // 2026-12-01 vintage column and the 2026-11-30 observation that vintage published.
+  const baseline = artifacts();
+  const shifted = artifacts({ overrides: normalized(nextVintageInitialRelease(), nextVintageMatrix()) });
+  assert.equal(shifted.verdict.ok, true, shifted.verdict.errors.join('; '));
+
+  assert.equal(shifted.realtimeEnd, '2026-11-30', 'the slice ends at the last session input cutoff');
+  assert.equal(shifted.inputCutoffAtUtc, '2026-11-30T05:00:00.000Z');
+  assert.deepEqual(shifted.droppedVintageDates, ['2026-12-01']);
+  assert.deepEqual(shifted.droppedReleases, [{ date: '2026-11-30', release_date: '2026-12-01' }]);
+  assert.deepEqual(shifted.droppedMatrixDates, ['2026-11-30']);
+  assert.deepEqual(shifted.vintageDates, VINTAGE_DATES);
+
+  assert.equal(shifted.payloadSha256, baseline.payloadSha256, 'a post-cutoff vintage is not part of the source');
+  assert.equal(shifted.run.run_key, baseline.run.run_key);
+  assert.equal(shifted.payload.observations.length, baseline.payload.observations.length);
+  assert.ok(!shifted.rows.some(row => row.observation_date === '2026-11-30'), 'the late observation is not read');
+  assert.ok(shifted.warnings.some(warning => warning.includes('were not acquired')));
+
+  // Regression (c): a replay of the unchanged, eligible data keeps every storage skip key, so a second
+  // ingest of the same archive inserts no duplicate package.
+  assert.deepEqual(
+    shifted.entries.map(entry => entry.record.source_fingerprint),
+    baseline.entries.map(entry => entry.record.source_fingerprint)
+  );
+  assert.deepEqual(
+    shifted.entries.map(entry => entry.record.natural_key),
+    baseline.entries.map(entry => entry.record.natural_key)
+  );
+
+  const lastSession = shifted.entries.find(entry => entry.session_date === '2026-11-30');
+  assert.equal(
+    lastSession.package.package.value.date,
+    '2026-11-27',
+    'the last session is still priced on the 2026-11-27 release it could see'
+  );
+});
+
+test('a release unavailable at a session cutoff is withheld from that session input', () => {
+  const built = artifacts();
+  assert.equal(built.verdict.ok, true, built.verdict.errors.join('; '));
+  assert.equal(built.rows.length, 6, 'the eligible archive holds six first releases');
+
+  // Regression (b): the 2026-11-27 release landed on 2026-11-30 at 05:00 Europe/London, so every
+  // session whose input was already fixed before that instant must keep the older value.
+  const late = built.rows.find(row => row.observation_date === '2026-11-27');
+  assert.equal(late.release_at_utc, '2026-11-30T05:00:00.000Z');
+
+  for (const entry of built.entries) {
+    const document = entry.package.package;
+    const cutoff = Date.parse(entry.package.session.cutoff_at_utc);
+    assert.ok(Date.parse(document.value.release_at_utc) <= cutoff, `${entry.session_date} uses an available release`);
+    assert.deepEqual(
+      (document.late_or_future_observations || []).map(row => row.date).sort(),
+      built.rows
+        .filter(row => row.release_at_utc && Date.parse(row.release_at_utc) > cutoff)
+        .map(row => row.observation_date)
+        .sort(),
+      `${entry.session_date} must name exactly the releases it could not see`
+    );
+    if (Date.parse(entry.package.session.cutoff_at_utc) < Date.parse(late.release_at_utc)) {
+      assert.notEqual(document.value.date, '2026-11-27', `${entry.session_date} is priced before the release`);
+      assert.ok(
+        document.late_or_future_observations.some(row => row.date === '2026-11-27'),
+        `${entry.session_date} has to withhold the 2026-11-27 observation`
+      );
+    }
+  }
+
+  const previousSession = built.entries.find(entry => entry.session_date === '2026-11-27');
+  assert.equal(previousSession.package.package.value.date, '2026-11-25', 'the 05:00 cutoff precedes the release');
+
+  const lastSession = built.entries.find(entry => entry.session_date === '2026-11-30');
+  assert.equal(lastSession.package.package.value.date, '2026-11-27', 'the cutoff is the release instant itself');
+  assert.ok(
+    !lastSession.package.package.late_or_future_observations.some(row => row.date === '2026-11-27'),
+    'a release stamped at the cutoff is available to that session'
+  );
+});
+
+test('a revision published after the cutoff is recorded as evidence but never used as an input', () => {
+  const revisionMatrix = matrixWithRevision();
+  const built = artifacts({
+    overrides: normalized(rawInitialRelease(), {
+      realtime_start: WINDOW.start,
+      realtime_end: '2026-12-01',
+      observations: revisionMatrix.observations.map(row => ({ date: row.date, ...row.raw_values }))
+    })
+  });
+  assert.equal(built.verdict.ok, true, built.verdict.errors.join('; '));
+
+  const revisedRow = built.rows.find(row => row.observation_date === '2026-11-20');
+  assert.equal(revisedRow.revision.is_revised, true);
+  assert.equal(revisedRow.revision.latest_vintage_date, '2026-11-30');
+
+  const firstSession = built.entries.find(entry => entry.session_date === '2026-11-23');
+  const value = firstSession.package.package.value;
+  assert.equal(value.date, '2026-11-20');
+  assert.equal(value.value, 4.63, 'the input is the value that was published, not the later revision');
+  assert.equal(value.release_at_utc, '2026-11-23T05:00:00.000Z');
+  assert.equal(value.revision_tag, 'initial+2-vintages', 'the revision is visible as a tag');
+
+  const revisionEvidence = built.payload.evidence.find(
+    record => record.observation_date === '2026-11-20' && record.evidence_kind === 'ALFRED_VINTAGE_VALUE'
+  );
+  assert.ok(revisionEvidence, 'the revised cell is stored as its own evidence row');
+  assert.equal(revisionEvidence.raw_value, '4.70');
+  assert.equal(revisionEvidence.release_at_utc, '2026-11-30T05:00:00.000Z');
+  assert.ok(
+    Date.parse(revisionEvidence.release_at_utc) > Date.parse(firstSession.package.session.cutoff_at_utc),
+    'the revision was published after the cutoff it is evidence for'
+  );
+
+  const fourSevenZero = built.entries.filter(entry => {
+    const document = entry.package.package;
+    return document.value && document.value.value === 4.7;
+  });
+  assert.deepEqual(fourSevenZero.map(entry => entry.session_date), [], 'no session is built on the revision');
 });
 

@@ -8,11 +8,13 @@
  * instant, exactly as scripts/run_data_gatherer_dgs2_first_slice.js does.
  */
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) {
-    module.exports = factory();
-    return;
-  }
-  root.DataGathererDgs2Runtime = factory();
+  // The n8n Code node sandbox defines `module` as well as the global scope. Returning early on a
+  // CommonJS export would therefore leave DataGathererDgs2Runtime unset and the appended glue would
+  // die with "DataGathererDgs2Runtime is not defined" - which is exactly what the first real webhook
+  // execution did. Assign both: node's require() reads module.exports, the Code node reads the global.
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  root.DataGathererDgs2Runtime = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
   const BUNDLE_VERSION = "__BUNDLE_VERSION__";
@@ -22,6 +24,62 @@
 __MODULES__
   };
   const __cache = {};
+
+  // The n8n Code node sandbox exposes no URL class, and the bundled FRED adapter builds request URIs
+  // with one: the "Build and validate" node died with "URL is not defined" before this shim existed.
+  // Node has the class, so node keeps it and only the sandbox gets the shim, which means both paths
+  // still print the same uri. Only what the adapters use is implemented: an absolute url and its
+  // query string. A port, a fragment or a normalisation the adapters never produce is not covered.
+  const __encodeQuery = value =>
+    encodeURIComponent(String(value))
+      .replace(/[!'()*]/g, character => "%" + character.charCodeAt(0).toString(16).toUpperCase())
+      .replace(/%20/g, "+");
+
+  class __PortableUrl {
+    constructor(input) {
+      const text = String(input);
+      const cut = text.indexOf("?");
+      const base = cut === -1 ? text : text.slice(0, cut);
+      const search = cut === -1 ? "" : text.slice(cut + 1);
+      const decode = part => decodeURIComponent(part.replace(/\+/g, " "));
+      this.base = base;
+      this.pairs = [];
+      for (const part of search ? search.split("&") : []) {
+        if (!part) continue;
+        const equals = part.indexOf("=");
+        this.pairs.push(equals === -1 ? [decode(part), ""] : [decode(part.slice(0, equals)), decode(part.slice(equals + 1))]);
+      }
+    }
+
+    // The same three members the adapters call: has, get and set, with set replacing in place so the
+    // query keeps its order exactly as the native class does.
+    get searchParams() {
+      const pairs = this.pairs;
+      const find = key => pairs.find(pair => pair[0] === String(key));
+      return {
+        has: key => Boolean(find(key)),
+        get: key => {
+          const found = find(key);
+          return found ? found[1] : null;
+        },
+        set: (key, value) => {
+          const found = find(key);
+          if (found) found[1] = String(value);
+          else pairs.push([String(key), String(value)]);
+        },
+        append: (key, value) => {
+          pairs.push([String(key), String(value)]);
+        }
+      };
+    }
+
+    toString() {
+      const search = this.pairs.map(pair => `${__encodeQuery(pair[0])}=${__encodeQuery(pair[1])}`).join("&");
+      return search ? `${this.base}?${search}` : this.base;
+    }
+  }
+
+  const URL = typeof globalThis.URL === "function" ? globalThis.URL : __PortableUrl;
 
   function __normalise(fromId, request) {
     if (request.charAt(0) !== ".") {
@@ -86,12 +144,15 @@ __MODULES__
     return slice.sliceSessions(definition, window);
   }
 
-  // The ALFRED query plan for the window, with realtime_end still unbound.
-  function queries(window) {
-    return sliceBuild.alfredRequestQueries({ window: window });
+  // The ALFRED query plan for the window, with realtime_end still unbound. The vintage-dates read is
+  // bounded on the last requested session's date, so the answer reaches back past that cutoff instead
+  // of starting at the newest vintage in the archive.
+  function queries(window, sessionDates) {
+    return sliceBuild.alfredRequestQueries({ window: window, sessions: sessionDates });
   }
 
-  // Closes the request window on the latest published vintage and names the refusal for a stale one.
+  // Closes the request window on the vintage archived by the last session's input cutoff and names the
+  // refusal for a stale one.
   function bindVintageEnd(input) {
     return sliceBuild.bindVintageEnd(input);
   }
@@ -110,12 +171,16 @@ __MODULES__
       workflow: payload.workflow || {},
       deploymentStatus: payload.deploymentStatus || "DISABLED_MANUAL",
       retrievalMode: payload.retrievalMode || "ALFRED_VINTAGE_SWEEP",
-      requestCount: payload.requestCount === undefined ? 3 : payload.requestCount
+      requestCount: payload.requestCount === undefined ? 3 : payload.requestCount,
+      // The version this run writes. The plan node decides it; a runtime that is told nothing keeps
+      // the library default instead of guessing.
+      packageVersion: payload.packageVersion
     });
     return {
       bundle_version: BUNDLE_VERSION,
       bundle_sha256: BUNDLE_SHA256,
       source_files: SOURCE_FILES,
+      package_version: artifacts.packageVersion,
       payload: artifacts.payload,
       run_key: artifacts.run.run_key,
       run: artifacts.run,
@@ -123,6 +188,8 @@ __MODULES__
       summary: artifacts.summary,
       payload_sha256: artifacts.payloadSha256,
       realtime_end: artifacts.realtimeEnd,
+      input_cutoff_at_utc: artifacts.inputCutoffAtUtc,
+      input_cutoff_session: artifacts.inputCutoffSession,
       vintage_columns: artifacts.vintageColumns,
       initial_row_count: artifacts.initialRowCount,
       released_in_window: artifacts.releasedInWindow

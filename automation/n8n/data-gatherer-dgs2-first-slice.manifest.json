@@ -5,12 +5,31 @@
     "name": "Data gatherer - DGS2 first slice (disabled, manual)",
     "workflow_id": "Bt1TfA0XXUNqiysi",
     "active": false,
-    "trigger": "manual",
+    "trigger": "manual+webhook",
+    "triggers": [
+      "manual",
+      "webhook"
+    ],
     "deployment_status": "DISABLED_MANUAL"
+  },
+  "webhook": {
+    "node": "On-demand webhook (header auth)",
+    "method": "POST",
+    "path": "data-gatherer-dgs2-first-slice",
+    "url_path": "/webhook/data-gatherer-dgs2-first-slice",
+    "authentication": "headerAuth",
+    "credential_type": "httpHeaderAuth",
+    "credential_id": "sG8ABbaxGzT3tQiL",
+    "credential_name": "DGS2 first slice webhook (data gatherer)",
+    "header_secret_stored_as": "DGS2_WEBHOOK_TOKEN",
+    "response_mode": "lastNode",
+    "request_body": "ignored: the window and the six sessions are fixed in the plan node",
+    "activation_required": true,
+    "schedule": null
   },
   "bundle": {
     "version": "data-gatherer-dgs2-first-slice-v1",
-    "sha256": "dafde87f916b8976b02802a6fe8dfad76b165c4f7d20084d6e75e9ebd849c680",
+    "sha256": "371c3ced17df7a472e6c5a7c985213245bea1779ca722064f2f006887f79ef44",
     "source_files": [
       {
         "path": "lib/data_gatherer_first_slice/sha256.js",
@@ -24,7 +43,7 @@
       },
       {
         "path": "lib/data_gatherer_first_slice/session_package.js",
-        "sha256": "6792dd38476349b39321fcb64738b071e376ecef3e8686229c8c6d256efce893",
+        "sha256": "5a37047dbca4d609d9f77c9cd2a71773b0287bdc43c12b25d010ce72e7d66db7",
         "stub": false
       },
       {
@@ -34,37 +53,37 @@
       },
       {
         "path": "lib/data_gatherer_first_slice/slice_build.js",
-        "sha256": "cb1528ef0b65a5913e9d99e8c4d7a4214d2c62e61e2d9fc84c87a0b13e8146c2",
+        "sha256": "9e2e101a71a923d0ae449156d13327d1bc6fb94dd0daab9ac97d71f996690cab",
         "stub": false
       },
       {
         "path": "lib/data_gatherer_adapters/fred.js",
-        "sha256": "0b1cbd2b297c6154c01f005ea37151af7274f1ebe056878fd3ae9a3829d2bd16",
+        "sha256": "c09ae952e925993660b18270e7c7edc9cf96a1c7f6d8f124fab50f39b25bd1bf",
         "stub": false
       },
       {
         "path": "automation/n8n/templates/data-gatherer-dgs2-runtime.tmpl",
-        "sha256": "a69c95a664342df228179f13feec5f07bc9877094be9d1d7ca90ca3917c26312",
+        "sha256": "07f62d5d71f67d45de1b0441a44e9d1cc4c135e918f1860f0a9f060737d2176d",
         "stub": false
       },
       {
         "path": "automation/n8n/templates/data-gatherer-dgs2-plan.js",
-        "sha256": "54b7f665cc51b7ecba78ad473fafffe7166f1818d5130dcec738d486d35f3eaf",
+        "sha256": "14813e1fb1c6873d1cbf56e96f87352d34573bea28876a36ac2ada9ed4ec2a41",
         "stub": false
       },
       {
         "path": "automation/n8n/templates/data-gatherer-dgs2-bind.js",
-        "sha256": "f98ab2dc4944a7188bf018ef62221d947229683549e86796e888a3da8a647b3f",
+        "sha256": "07b462595f2e3fc657e0cdb609e9e68b98dd60600db7c46f085a6a73dd09da7f",
         "stub": false
       },
       {
         "path": "automation/n8n/templates/data-gatherer-dgs2-build.js",
-        "sha256": "a4b620e1234cf9916c3f58bf778e0ea75e6f62e22a2d37948a92995d2cc4a91a",
+        "sha256": "66cedfb6bc2e478855fcea8df21a1c522b006b4582738c71349feb4505d74fa3",
         "stub": false
       },
       {
         "path": "automation/n8n/templates/data-gatherer-dgs2-receipt.js",
-        "sha256": "9d3faf952c2ed409f8513930535b0991c6a1f4619833a184cc86a2b09f134721",
+        "sha256": "9f5f35bfa36a103bbb07a32cbf620444e6a61136c6321dc20ad3d26639279043",
         "stub": false
       }
     ]
@@ -80,6 +99,7 @@
       "start": "2026-11-23",
       "end": "2026-11-30"
     },
+    "package_version": 3,
     "sessions": [
       "2026-11-23",
       "2026-11-24",
@@ -94,12 +114,17 @@
   "credentials": {
     "fred": "Pz54gOkKZUpyNTt0",
     "supabase": "62Ka5NVr9SCcb91h",
+    "webhook": "sG8ABbaxGzT3tQiL",
     "storage": "n8n credential store; the values never enter the repository"
   },
   "nodes": [
     {
       "name": "When clicking Execute workflow",
       "type": "n8n-nodes-base.manualTrigger"
+    },
+    {
+      "name": "On-demand webhook (header auth)",
+      "type": "n8n-nodes-base.webhook"
     },
     {
       "name": "Plan the bounded window",
@@ -148,8 +173,11 @@
   ],
   "notes": [
     "The Code nodes carry the same bundle as scripts/run_data_gatherer_dgs2_first_slice.js, so the two paths compute the same rows, packages and run key.",
+    "The plan node fixes package_version 3: versions 1 and 2 are stored and unchanged, and this run bounds the same six sessions on the last requested session 05:00 Europe/London input cutoff instead of on the newest ALFRED vintage.",
     "The bundle replaces node:crypto with the portable SHA-256; tests/data_gatherer_sha256_portable.test.js pins it to the native digest.",
-    "No schedule trigger, no webhook and no Execute Command node: the workflow is created inactive and its only trigger is manual.",
-    "The ALFRED api key and the Supabase service role live in n8n credentials; only the credential ids are recorded here."
+    "Two triggers only: the manual one and one header-auth webhook. No schedule, no polling and no Execute Command node, so nothing wakes itself and no run happens without an operator or a caller.",
+    "The workflow is created inactive exactly as it is built. n8n answers no webhook while a workflow is inactive, so installing this file does not create a reachable route: activation is a separate, owner-level action, and the evidence artefact records whether it happened.",
+    "The webhook responds with the slice receipt, so a caller reads the n8n execution id and the storage counts back from n8n rather than inventing them.",
+    "The ALFRED api key, the Supabase service role and the webhook header token live in n8n credentials; only the credential ids are recorded here."
   ]
 }

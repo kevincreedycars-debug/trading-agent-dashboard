@@ -61,7 +61,9 @@ const result = DataGathererDgs2Runtime.build({
   sourceManifestId: manifest.id,
   generatedAtUtc: new Date().toISOString(),
   workflow: { id: $workflow.id, name: $workflow.name, execution_id: $execution.id },
-  requestCount: 4
+  requestCount: 4,
+  // Versions 1 and 2 stay as they are stored; this run writes version 3 beside them.
+  packageVersion: plan.package_version
 });
 
 if (!result.verdict.ok) {
@@ -73,9 +75,12 @@ return [
     json: {
       bundle_version: result.bundle_version,
       bundle_sha256: result.bundle_sha256,
+      package_version: result.package_version,
       run_key: result.run_key,
       payload_sha256: result.payload_sha256,
       realtime_end: result.realtime_end,
+      input_cutoff_at_utc: result.input_cutoff_at_utc,
+      input_cutoff_session: result.input_cutoff_session,
       vintage_columns: result.vintage_columns,
       initial_row_count: result.initial_row_count,
       released_in_window: result.released_in_window,

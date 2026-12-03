@@ -8,8 +8,9 @@
 // The bundle hashes every bundled module and template into BUNDLE_SHA256, which a stored run receipt
 // can be checked against.
 //
-// The generated workflow has no schedule trigger, no Execute Command node, no webhook and no way to
-// activate itself: active is false and the only trigger is the manual one.
+// The generated workflow has no schedule trigger, no Execute Command node and no way to activate
+// itself: active is false, and the two triggers are the manual one and one header-auth webhook that
+// only answers while an owner has activated the workflow.
 //
 // tests/data_gatherer_n8n_workflow.test.js runs the generated bundle against the recorded ALFRED
 // fixture and compares the payload with the CLI's, then checks the file is not stale.
@@ -19,6 +20,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 
 const slice = require('../lib/data_gatherer_first_slice/dgs2_slice');
+const sliceBuild = require('../lib/data_gatherer_first_slice/slice_build');
 
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'automation', 'n8n');
@@ -36,6 +38,17 @@ const WINDOW = { start: '2026-11-23', end: '2026-11-30' };
 const SOURCE_MANIFEST_NAME = 'FRED macro daily USD';
 const FRED_BASE = 'https://api.stlouisfed.org/fred';
 const SUPABASE_URL = 'https://eaolqbrlywczinfordvg.supabase.co';
+
+// The on-demand trigger. It is a webhook rather than a schedule because the slice is a bounded,
+// operator-initiated read: nothing should wake itself. The activity that matters is what happens
+// after activation, and n8n answers no webhook at all while a workflow is inactive, so the deployed
+// state is only ever "installed and inert" until an owner activates it.
+const WEBHOOK_PATH = 'data-gatherer-dgs2-first-slice';
+const WEBHOOK_NODE_NAME = 'On-demand webhook (header auth)';
+const WEBHOOK_CREDENTIAL_NAME = 'DGS2 first slice webhook (data gatherer)';
+// n8n records a webhookId per webhook node. It is fixed here so repeated builds and repeated updates
+// do not churn it; a caller uses /webhook/<path>, never this id.
+const WEBHOOK_ID = 'd3f7c1a2-6b04-5e91-8c47-2a9d5e0b7f13';
 
 // The module closure of lib/data_gatherer_first_slice/slice_build.js, listed in dependency order so
 // a reader can see exactly what the Code nodes run. builtin/node-crypto.js is the portable SHA-256:
@@ -149,7 +162,8 @@ function planCode(bundle, definition) {
     .replace('__WINDOW__', JSON.stringify(WINDOW))
     .replace('__DEFINITION__', JSON.stringify(definition))
     .replace('__SOURCE_MANIFEST_NAME__', JSON.stringify(SOURCE_MANIFEST_NAME))
-    .replace('__SERIES_ID__', JSON.stringify(definition.component.series_key));
+    .replace('__SERIES_ID__', JSON.stringify(definition.component.series_key))
+    .replace('__PACKAGE_VERSION__', String(sliceBuild.PACKAGE_VERSION));
   return `${bundle}\n${glue}`;
 }
 
@@ -173,7 +187,8 @@ function credentialIds() {
   const stored = (meta && meta.credentials) || {};
   return {
     fred: process.env.DATA_GATHERER_FRED_CREDENTIAL_ID || stored.fred || null,
-    supabase: process.env.DATA_GATHERER_SUPABASE_CREDENTIAL_ID || stored.supabase || null
+    supabase: process.env.DATA_GATHERER_SUPABASE_CREDENTIAL_ID || stored.supabase || null,
+    webhook: process.env.DATA_GATHERER_WEBHOOK_CREDENTIAL_ID || stored.webhook || null
   };
 }
 
@@ -256,6 +271,14 @@ function supabaseRpcNode({ name, position, url, jsonBody, credentialId, notes })
 }
 
 function workflow({ definition, bundle, credentials }) {
+  // A webhook with no credential would be an unauthenticated write route, so the build refuses rather
+  // than emitting one. The id names a credential in the n8n store; it is not a secret.
+  if (!credentials.webhook) {
+    throw new Error(
+      'the on-demand webhook needs the DGS2 header-auth credential id: run scripts/bootstrap_data_gatherer_webhook_credential.ps1, then rebuild with DATA_GATHERER_WEBHOOK_CREDENTIAL_ID=<id>'
+    );
+  }
+
   const nodes = [
     {
       name: 'When clicking Execute workflow',
@@ -264,7 +287,24 @@ function workflow({ definition, bundle, credentials }) {
       position: [-720, 0],
       parameters: {},
       notes:
-        'Manual only. The workflow is created inactive and keeps no schedule trigger, no webhook and no Execute Command node: a green run here is an operator action, not a live deployment.'
+        'Operator trigger. The workflow is created inactive and keeps no schedule trigger and no Execute Command node: a green run here is an operator action, not a live deployment.'
+    },
+    {
+      name: WEBHOOK_NODE_NAME,
+      type: 'n8n-nodes-base.webhook',
+      typeVersion: 2,
+      position: [-720, -200],
+      webhookId: WEBHOOK_ID,
+      parameters: {
+        httpMethod: 'POST',
+        path: WEBHOOK_PATH,
+        authentication: 'headerAuth',
+        responseMode: 'lastNode',
+        options: {}
+      },
+      credentials: { httpHeaderAuth: { id: credentials.webhook, name: WEBHOOK_CREDENTIAL_NAME } },
+      notes:
+        'On demand only: no schedule and no polling. n8n answers no webhook while the workflow is inactive, so an inactive workflow returns 404 and writes nothing. The header credential is the only gate; the request body is ignored because the window and the sessions are fixed in the plan node. The response is the slice receipt.'
     },
     {
       name: 'Plan the bounded window',
@@ -278,7 +318,9 @@ function workflow({ definition, bundle, credentials }) {
     fredNode({
       name: 'ALFRED vintage dates',
       position: [-240, 0],
-      url: `${FRED_BASE}/{{ $json.vintage_dates_path }}`,
+      // The `=` is what makes this a parameter expression. Without it n8n sends the braces
+      // literally, ALFRED answers 404 "Not Found" and the first real webhook run died here.
+      url: `=${FRED_BASE}/{{ $json.vintage_dates_path }}`,
       jsonQuery: '={{ JSON.stringify($json.vintage_dates_query) }}',
       credentialId: credentials.fred,
       notes:
@@ -296,7 +338,7 @@ function workflow({ definition, bundle, credentials }) {
     fredNode({
       name: 'ALFRED initial releases',
       position: [240, 0],
-      url: `${FRED_BASE}/{{ $json.initial_release_path }}`,
+      url: `=${FRED_BASE}/{{ $json.initial_release_path }}`,
       jsonQuery: '={{ JSON.stringify($json.initial_release_query) }}',
       credentialId: credentials.fred,
       notes:
@@ -305,7 +347,7 @@ function workflow({ definition, bundle, credentials }) {
     fredNode({
       name: 'ALFRED vintage matrix',
       position: [480, 0],
-      url: `${FRED_BASE}/{{ $("Bind the vintage window").first().json.vintage_matrix_path }}`,
+      url: `=${FRED_BASE}/{{ $("Bind the vintage window").first().json.vintage_matrix_path }}`,
       jsonQuery: '={{ JSON.stringify($("Bind the vintage window").first().json.vintage_matrix_query) }}',
       credentialId: credentials.fred,
       notes:
@@ -355,7 +397,7 @@ function workflow({ definition, bundle, credentials }) {
       position: [-720, 280],
       parameters: {
         content:
-          'Research only. This workflow reads two bounded ALFRED responses for the six sessions of the DGS2 first slice and stores evidence, observations and session packages. It enables no schedule, publishes no dashboard call, places no order and claims no complete dataset. Deployment status stays DISABLED_MANUAL, and a successful manual run is not evidence of a live pipeline.'
+          'Research only. This workflow reads two bounded ALFRED responses for the six sessions of the DGS2 first slice and stores evidence, observations and session packages. It enables no schedule, publishes no dashboard call, places no order and claims no complete dataset. Deployment status stays DISABLED_MANUAL: collection is operator-initiated, and a successful run is not evidence of a live pipeline.'
       }
     },
     {
@@ -386,6 +428,8 @@ function workflow({ definition, bundle, credentials }) {
   for (let index = 0; index < chain.length - 1; index += 1) {
     connections[chain[index]] = { main: [[{ node: chain[index + 1], type: 'main', index: 0 }]] };
   }
+  // Both triggers enter the same plan node, so the webhook and the manual click run identical code.
+  connections[WEBHOOK_NODE_NAME] = { main: [[{ node: chain[1], type: 'main', index: 0 }]] };
 
   return {
     name: WORKFLOW_NAME,
@@ -428,8 +472,24 @@ function main() {
       name: WORKFLOW_NAME,
       workflow_id: workflowId,
       active: false,
-      trigger: 'manual',
+      trigger: 'manual+webhook',
+      triggers: ['manual', 'webhook'],
       deployment_status: 'DISABLED_MANUAL'
+    },
+    webhook: {
+      node: WEBHOOK_NODE_NAME,
+      method: 'POST',
+      path: WEBHOOK_PATH,
+      url_path: `/webhook/${WEBHOOK_PATH}`,
+      authentication: 'headerAuth',
+      credential_type: 'httpHeaderAuth',
+      credential_id: credentials.webhook,
+      credential_name: WEBHOOK_CREDENTIAL_NAME,
+      header_secret_stored_as: 'DGS2_WEBHOOK_TOKEN',
+      response_mode: 'lastNode',
+      request_body: 'ignored: the window and the six sessions are fixed in the plan node',
+      activation_required: true,
+      schedule: null
     },
     bundle: {
       version: BUNDLE_VERSION,
@@ -444,6 +504,7 @@ function main() {
       component_id: definition.component.id,
       series_key: definition.component.series_key,
       window: WINDOW,
+      package_version: sliceBuild.PACKAGE_VERSION,
       sessions: slice.sliceSessions(definition, WINDOW),
       source_manifest_name: SOURCE_MANIFEST_NAME,
       retrieval_mode: 'ALFRED_VINTAGE_SWEEP'
@@ -451,14 +512,18 @@ function main() {
     credentials: {
       fred: credentials.fred,
       supabase: credentials.supabase,
+      webhook: credentials.webhook,
       storage: 'n8n credential store; the values never enter the repository'
     },
     nodes: document.nodes.map(node => ({ name: node.name, type: node.type })),
     notes: [
       'The Code nodes carry the same bundle as scripts/run_data_gatherer_dgs2_first_slice.js, so the two paths compute the same rows, packages and run key.',
+      'The plan node fixes package_version 3: versions 1 and 2 are stored and unchanged, and this run bounds the same six sessions on the last requested session 05:00 Europe/London input cutoff instead of on the newest ALFRED vintage.',
       'The bundle replaces node:crypto with the portable SHA-256; tests/data_gatherer_sha256_portable.test.js pins it to the native digest.',
-      'No schedule trigger, no webhook and no Execute Command node: the workflow is created inactive and its only trigger is manual.',
-      'The ALFRED api key and the Supabase service role live in n8n credentials; only the credential ids are recorded here.'
+      'Two triggers only: the manual one and one header-auth webhook. No schedule, no polling and no Execute Command node, so nothing wakes itself and no run happens without an operator or a caller.',
+      'The workflow is created inactive exactly as it is built. n8n answers no webhook while a workflow is inactive, so installing this file does not create a reachable route: activation is a separate, owner-level action, and the evidence artefact records whether it happened.',
+      'The webhook responds with the slice receipt, so a caller reads the n8n execution id and the storage counts back from n8n rather than inventing them.',
+      'The ALFRED api key, the Supabase service role and the webhook header token live in n8n credentials; only the credential ids are recorded here.'
     ]
   });
 
@@ -473,7 +538,8 @@ function main() {
         workflow_id: workflowId,
         credentials: {
           fred: credentials.fred ? 'configured' : 'missing',
-          supabase: credentials.supabase ? 'configured' : 'missing'
+          supabase: credentials.supabase ? 'configured' : 'missing',
+          webhook: credentials.webhook ? 'configured' : 'missing'
         },
         files: [WORKFLOW_FILE, MANIFEST_FILE].map(file => path.relative(ROOT, file).replace(/\\/g, '/'))
       },
@@ -490,7 +556,12 @@ module.exports = {
   BUNDLE_SHA256,
   BUNDLE_VERSION,
   MANIFEST_FILE,
+  PACKAGE_VERSION: sliceBuild.PACKAGE_VERSION,
   SOURCE_MANIFEST_NAME,
+  WEBHOOK_CREDENTIAL_NAME,
+  WEBHOOK_ID,
+  WEBHOOK_NODE_NAME,
+  WEBHOOK_PATH,
   WINDOW,
   WORKFLOW_FILE,
   WORKFLOW_NAME,
