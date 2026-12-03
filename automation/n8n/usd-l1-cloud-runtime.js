@@ -8,7 +8,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
   const BUNDLE_VERSION = "usd-l1-cloud-runtime-v3";
-  const BUNDLE_SHA256 = "9c722a0efc8554212f5b5eae98fcd539b16c33c6b91b6f3c1e5b37092b6ad7e1";
+  const BUNDLE_SHA256 = "d55ab2122aa4cf302e11d62c2e6dc70459a29a10dcd8b1e64dfda83a9092485c";
   const SOURCE_FILES = [
   {
     "path": "backtester/lib/usd_layer1_backtester/backtest_controller.js",
@@ -42,7 +42,7 @@
   },
   {
     "path": "lib/layer1_backtesting/test_modules.js",
-    "sha256": "c663c50fb4b6634c52ec9ca946cef7b43d95eaf49caeeebc2a4af5181c596d7e",
+    "sha256": "95b91298a90fc54fb0253a2178c1b4e616250ff6f81d8f1102db4b285c6faf7d",
     "stub": false
   },
   {
@@ -2071,6 +2071,13 @@
           label: "USD-only opposite-direction mapping across the configured markets",
           markets: Object.freeze(["*"]),
           market_scope: "all_configured",
+          // The agreed test 2 is four markets, named in backtester/lib/usd_layer1_backtester/contracts.js#MARKETS. The
+          // module executes every configured market, so a run on an eight-market matrix returns more than four. Both
+          // readings are kept: the four agreed markets are the agreed test, and any further markets are the broader
+          // selection and are reported as such rather than counted into the agreed four.
+          agreed_markets: Object.freeze(["EURUSD", "XAUUSD", "BTCUSD", "NAS100"]),
+          agreed_markets_source: "backtester/lib/usd_layer1_backtester/contracts.js#MARKETS",
+          reading: "the agreed four answer the agreed question; the markets beyond them answer a broader one and are never pooled with it",
           per_record: "market_outcomes",
           requires: Object.freeze([]),
           reason: null
@@ -2217,6 +2224,12 @@
         });
       }
       
+      /** The markets the agreed question is asked about, for a module that declares them. */
+      function agreedMarketsFor(id) {
+        const module = byId(id);
+        return module && Array.isArray(module.agreed_markets) ? module.agreed_markets.slice() : [];
+      }
+      
       module.exports = {
         MODULES,
         MODULE_IDS,
@@ -2225,6 +2238,7 @@
         byId,
         resolveModules,
         marketsFor,
+        agreedMarketsFor,
         simulationsFor,
         idsOf,
         moduleRunStates

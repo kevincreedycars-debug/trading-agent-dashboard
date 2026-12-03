@@ -81,8 +81,16 @@ test("the H1 tab renders measured coverage and a clickable blocked morning witho
     );
 
     const inspector = page.locator("#view .card").filter({ hasText: "2024-01-02 · historical blocked · sealed blocked" });
-    assert.equal(await inspector.locator("tbody tr").count(), 9, "every H1 input must show its blocker");
-    assert.equal((await inspector.locator("tbody tr").first().textContent()).includes("missing_value"), true);
+    assert.equal(await inspector.locator("tbody tr").count(), 9, "every H1 input must be listed with its status");
+    // The morning carries four blockers; they are highlighted and the other five inputs are listed as eligible.
+    assert.equal(await inspector.locator("tbody tr.blocked-row").count(), 4, "four inputs block this morning");
+    assert.match(
+      await inspector.locator("tbody tr.blocked-row").allTextContents().then((rows) => rows.join(" ")),
+      /missing_value/,
+      "a blocker names its code"
+    );
+    assert.match(await inspector.textContent(), /Highlighted rows are the blockers: 4 of 9 inputs/);
+    assert.equal(await inspector.locator("tbody tr td .pill.eligible").count(), 5, "the other five inputs show their status");
 
     assert.equal(await page.getByText("5/5 supplied fixtures reproduced through the shared engine").count() >= 1, true);
     assert.equal(await page.getByText("USD-L1-25F-H1-v0.1.0").count() >= 1, true);
