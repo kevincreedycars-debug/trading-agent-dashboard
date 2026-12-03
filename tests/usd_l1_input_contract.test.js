@@ -275,3 +275,28 @@ test("the builder rejects an unknown flag and honours --help", () => {
   assert.equal(WINDOW.start, "2024-12-01");
   assert.equal(AVAILABLE_PREVIEW.end, "2026-10-12");
 });
+
+/**
+ * Both artefacts are compared byte-for-byte by `npm run input:contract:check` and hashed in the `sources` block
+ * of `data/usd-layer1-backtester/input-reconciliation-v1.json`, so a checkout that rewrites their line endings
+ * reports a drift that is not there: the contract fails its own rebuild guard and the reconciliation then fails
+ * on a `sources` hash it cannot reproduce. The `-text` rule is what keeps a Windows checkout with
+ * `core.autocrlf=true` handing back the bytes the builder wrote, so this test fails with the reason named if
+ * the rule is ever dropped or a CR reaches either file.
+ */
+test("the artefacts are held byte-exact against a checkout that rewrites line endings", () => {
+  const attributes = fs.readFileSync(path.join(ROOT, ".gitattributes"), "utf8");
+  assert.match(
+    attributes,
+    /^data\/usd-layer1-inputs\/\*\* -text$/m,
+    "`.gitattributes` has to hold data/usd-layer1-inputs/** byte-exact",
+  );
+  for (const file of [CONTRACT_FILE, WINDOW_FILE]) {
+    const bytes = fs.readFileSync(file);
+    assert.equal(
+      bytes.includes(0x0d),
+      false,
+      `${path.basename(file)} carries a CR, so a line-ending conversion reached an artefact that is compared byte-for-byte`,
+    );
+  }
+});
