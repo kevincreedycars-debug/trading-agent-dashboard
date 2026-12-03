@@ -18,7 +18,9 @@
     "row_fields": [
       "session_date",
       "session_cutoff_at_utc",
+      "session_endpoint_at_utc",
       "input_key",
+      "engine_input_key",
       "series",
       "value",
       "units",
@@ -124,13 +126,16 @@
     {
       "session_date": "2026-11-23",
       "session_cutoff_at_utc": "2026-11-23T05:00:00+00:00",
+      "session_endpoint_at_utc": null,
       "input_key": "US_2Y_YIELD",
+      "engine_input_key": "us_2y_yield",
       "series": "h15_dgs2",
       "value": 4.63,
       "units": "percent",
       "unit_basis": "constant-maturity par yield",
       "observation_date": "2026-11-20",
       "release_at": "2026-11-23T05:00:00+00:00",
+      "release_at_recorded": false,
       "source_status": "PUBLISHED_CURRENT",
       "completeness": "COMPLETE",
       "package_id": "us_2y_yield-96a35cb2374be8e5",
@@ -143,13 +148,16 @@
     {
       "session_date": "2026-11-24",
       "session_cutoff_at_utc": "2026-11-24T05:00:00+00:00",
+      "session_endpoint_at_utc": null,
       "input_key": "US_2Y_YIELD",
+      "engine_input_key": "us_2y_yield",
       "series": "h15_dgs2",
       "value": 4.63,
       "units": "percent",
       "unit_basis": "constant-maturity par yield",
       "observation_date": "2026-11-23",
       "release_at": "2026-11-24T05:00:00+00:00",
+      "release_at_recorded": false,
       "source_status": "PUBLISHED_CURRENT",
       "completeness": "COMPLETE",
       "package_id": "us_2y_yield-08193fabd0689cee",
@@ -162,13 +170,16 @@
     {
       "session_date": "2026-11-25",
       "session_cutoff_at_utc": "2026-11-25T05:00:00+00:00",
+      "session_endpoint_at_utc": null,
       "input_key": "US_2Y_YIELD",
+      "engine_input_key": "us_2y_yield",
       "series": "h15_dgs2",
       "value": 4.63,
       "units": "percent",
       "unit_basis": "constant-maturity par yield",
       "observation_date": "2026-11-24",
       "release_at": "2026-11-25T05:00:00+00:00",
+      "release_at_recorded": false,
       "source_status": "PUBLISHED_CURRENT",
       "completeness": "COMPLETE",
       "package_id": "us_2y_yield-09036924bda8af80",
@@ -181,13 +192,16 @@
     {
       "session_date": "2026-11-26",
       "session_cutoff_at_utc": "2026-11-26T05:00:00+00:00",
+      "session_endpoint_at_utc": null,
       "input_key": "US_2Y_YIELD",
+      "engine_input_key": "us_2y_yield",
       "series": "h15_dgs2",
       "value": 4.63,
       "units": "percent",
       "unit_basis": "constant-maturity par yield",
       "observation_date": "2026-11-24",
       "release_at": "2026-11-26T05:00:00+00:00",
+      "release_at_recorded": false,
       "source_status": "PREVIOUS_RELEASE_STILL_CURRENT",
       "completeness": "COMPLETE",
       "package_id": "us_2y_yield-d85fba9d25c80cd4",
@@ -200,13 +214,16 @@
     {
       "session_date": "2026-11-27",
       "session_cutoff_at_utc": "2026-11-27T05:00:00+00:00",
+      "session_endpoint_at_utc": null,
       "input_key": "US_2Y_YIELD",
+      "engine_input_key": "us_2y_yield",
       "series": "h15_dgs2",
       "value": 4.61,
       "units": "percent",
       "unit_basis": "constant-maturity par yield",
       "observation_date": "2026-11-25",
       "release_at": "2026-11-27T05:00:00+00:00",
+      "release_at_recorded": false,
       "source_status": "PREVIOUS_RELEASE_STILL_CURRENT",
       "completeness": "COMPLETE",
       "package_id": "us_2y_yield-5145c62c6420a326",
@@ -219,13 +236,16 @@
     {
       "session_date": "2026-11-30",
       "session_cutoff_at_utc": "2026-11-30T05:00:00+00:00",
+      "session_endpoint_at_utc": null,
       "input_key": "US_2Y_YIELD",
+      "engine_input_key": "us_2y_yield",
       "series": "h15_dgs2",
       "value": 4.69,
       "units": "percent",
       "unit_basis": "constant-maturity par yield",
       "observation_date": "2026-11-27",
       "release_at": "2026-11-30T05:00:00+00:00",
+      "release_at_recorded": false,
       "source_status": "PUBLISHED_CURRENT",
       "completeness": "COMPLETE",
       "package_id": "us_2y_yield-61a250843de81907",
@@ -243,39 +263,58 @@
       "name": "The model definition names each input",
       "state": "closed",
       "what": "the run subject is UNRESOLVED, so no input can be called required by the model yet",
-      "next_action": "the owner agrees the candidate specification and records which F-series the model reads"
+      "next_action": "the owner agrees the candidate specification and records which F-series the model reads",
+      "owner": "Model definition owner",
+      "evidence": "run subject UNRESOLVED"
     },
     {
       "id": "G2-missing-inputs",
       "name": "A missing input is carried, never filled",
-      "state": "open",
+      "state": "held",
       "what": "0 of 6 row(s) are unusable and say why; no value was substituted",
-      "next_action": "none - the policy is enforced in the adapter and checked on every build"
+      "next_action": "none - the policy is enforced in the adapter and checked on every build",
+      "owner": "Adapter maintainer (code)",
+      "evidence": "0 unusable row(s) carry a value; 0 unusable row(s) carry a reason"
     },
     {
       "id": "G3-label",
       "name": "No morning is scorable until its label exists",
       "state": "closed",
       "what": "0 of 6 row(s) have an AVAILABLE label",
-      "next_action": "the label endpoint is collected after the morning closes; TGT-02 resolves what the endpoint observation is"
+      "next_action": "resolve TGT-02 (what the endpoint observation is), then collect the label after the morning closes",
+      "owner": "Owner / label source",
+      "evidence": "0 labelled row(s) of 6; 6 session(s) stored"
     },
     {
       "id": "G4-dataset",
       "name": "A component package is not a dataset",
       "state": "closed",
       "what": "6 stored component package(s) and none marked is_complete_dataset, so the adapter hands over inputs and not a dataset",
-      "next_action": "the remaining components of the selected model are collected for the same sessions"
+      "next_action": "collect the remaining components of the selected model for the same sessions",
+      "owner": "Data collection",
+      "evidence": "6 stored component package(s); 0 marked complete; 9 declared H1 input(s) for a complete dataset"
     },
     {
       "id": "G5-fixtures",
       "name": "Fixtures are not inputs",
-      "state": "open",
+      "state": "held",
       "what": "the engine's fixtures are excluded by construction: the adapter reads the stored package table only",
-      "next_action": "none"
+      "next_action": "none",
+      "owner": "Adapter maintainer (code)",
+      "evidence": "0 row(s) without a stored package id and digest; 6 row(s) read from the package table"
     }
   ],
+  "gates_closed": [
+    "G1-model-definition",
+    "G3-label",
+    "G4-dataset"
+  ],
+  "gates_held": [
+    "G2-missing-inputs",
+    "G5-fixtures"
+  ],
   "importable": false,
-  "verdict": "not importable: 3 gate(s) closed (G1-model-definition, G3-label, G4-dataset); the frame is produced for inspection from 6 stored component package(s) across 6 session(s)",
+  "verdict": "not importable: 3 gate(s) closed (G1-model-definition, G3-label, G4-dataset); 2 gate(s) held on evidence (G2-missing-inputs, G5-fixtures); the frame is produced for inspection from 6 stored component package(s) across 6 session(s)",
   "source_manifest": {
     "path": "data/usd-layer1-inputs/gatherer-manifest-v1.json",
     "id": "usd-l1-gatherer-manifest-v1",
@@ -309,6 +348,11 @@
         "check": "every gate states what would open it",
         "holds": true,
         "detail": "5 gate(s), 3 closed"
+      },
+      {
+        "check": "every gate names an owner and the evidence it was judged on",
+        "holds": true,
+        "detail": "0 gate(s) without an owner; 0 without evidence"
       },
       {
         "check": "the run is labelled a development run",

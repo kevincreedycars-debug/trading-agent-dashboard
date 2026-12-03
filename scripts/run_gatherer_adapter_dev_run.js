@@ -53,6 +53,13 @@ function checksFor(result, contract) {
       detail: `${result.gates.length} gate(s), ${result.gates.filter((entry) => entry.state === "closed").length} closed`,
     },
     {
+      check: "every gate names an owner and the evidence it was judged on",
+      holds: result.gates.every((entry) => Boolean(entry.owner) && Boolean(entry.evidence)),
+      detail: `${result.gates.filter((entry) => !entry.owner).length} gate(s) without an owner; ${
+        result.gates.filter((entry) => !entry.evidence).length
+      } without evidence`,
+    },
+    {
       check: "the run is labelled a development run",
       holds: result.adapter.development === true && result.adapter.label === "development run",
       detail: result.adapter.label,
@@ -64,6 +71,15 @@ function checksFor(result, contract) {
     results,
     failed: results.filter((entry) => !entry.holds).map((entry) => entry.check),
   };
+}
+
+/**
+ * One line per gate. The three states are not two: a gate that is held is satisfied on recorded evidence, and printing
+ * it as "closed" would read as blocked.
+ */
+function gateLine(entry) {
+  const owner = entry.owner ? ` — owner ${entry.owner}` : "";
+  return `  ${String(entry.state).padEnd(7)} ${entry.id}: ${entry.what}${owner}`;
 }
 
 function main() {
@@ -106,14 +122,14 @@ function main() {
   if (printOnly) {
     console.log(`${record.adapter.id} @ ${record.adapter.version} (${record.adapter.label})`);
     console.log(record.verdict);
-    record.gates.forEach((entry) => console.log(`  ${entry.state === "open" ? "open  " : "closed"} ${entry.id}: ${entry.what}`));
+    record.gates.forEach((entry) => console.log(gateLine(entry)));
     return;
   }
 
   fs.writeFileSync(OUT_PATH, `${JSON.stringify(record, null, 2)}\n`);
   console.log(`wrote ${path.relative(ROOT, OUT_PATH).split(path.sep).join("/")}`);
   console.log(record.verdict);
-  record.gates.forEach((entry) => console.log(`  ${entry.state === "open" ? "open  " : "closed"} ${entry.id}: ${entry.what}`));
+  record.gates.forEach((entry) => console.log(gateLine(entry)));
   console.log(
     `frame: ${record.frame.length} row(s) across ${record.sessions.length} session(s); ` +
       `${record.refused.length} refusal(s); checks ${checks.status}`

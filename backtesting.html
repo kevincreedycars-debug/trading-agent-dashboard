@@ -1057,6 +1057,7 @@ function renderDataSourceTable(host,ds){
     el("p","frequency: "+row.frequency+" · lookback: "+row.expand.lookback_observations+" observation(s) · reachability: "+row.reachability+" — "+(row.reachability_meaning||"—"),d,"caption");
     if(row.expand.urls.length)el("p","endpoint: "+row.expand.urls.join(" · "),d,"caption mono");
     if(row.expand.publication_clock)el("p","publication clock: "+row.expand.publication_clock.statement+" · receipt: "+row.expand.publication_clock.receipt,d,"caption");
+    el("p","verification: "+row.verification.label+" ("+row.verification.mode_label+", receipt "+(row.verification.receipt_required?"required":"not required")+") — "+row.verification.detail,d,"caption");
     el("p","dataset version consumed: "+(row.expand.dataset_version_consumed||"Not yet reported")+" · file "+(row.expand.dataset_file||"—")+" · digest "+String(row.expand.dataset_digest||"—").slice(0,16),d,"caption mono");
     el("p","last successful collection: "+row.expand.last_successful_collection.label+" — "+row.expand.last_successful_collection.detail,d,"caption");
     el("p","execution evidence: "+row.expand.execution_evidence,d,"caption");
@@ -1180,13 +1181,15 @@ function renderInputPaths(host,ds){
 
   el("h5","The gatherer as it stands today, read live and written down",host);
   if(rt.workflow){
-    el("p",rt.workflow.name+" · id "+rt.workflow.id+" · "+rt.workflow.node_count+" nodes · n8n active "+rt.workflow.active+
-      " · updated "+rt.workflow.updated_at+" · read at "+rt.observed_at+" ("+(rt.read_only?"read only":"not marked read only")+
-      ", assignment "+rt.assignment_ids.join(", ")+" "+rt.assignment_versions.join(", ")+")",host,"caption mono");
-    if(rt.workflow.active===true&&/disabled/i.test(String(rt.workflow.name||"")))
-      el("p","The workflow's own name says disabled while the read at "+rt.observed_at+" reports n8n active true. The name "+
-        "is a label its owner wrote; the flag is what the API answered. Both are printed, and neither is treated as "+
-        "authority over the other.",host,"caption");
+    el("p","Workflow status: "+rt.workflow.status_label+", checked at "+rt.workflow.checked_at+" · id "+rt.workflow.id+" · "+
+      rt.workflow.node_count+" nodes · n8n active "+rt.workflow.active+" · updated "+rt.workflow.updated_at+
+      " ("+(rt.read_only?"read only":"not marked read only")+", assignment "+rt.assignment_ids.join(", ")+" "+
+      rt.assignment_versions.join(", ")+")",host,"caption mono");
+    el("p",rt.workflow.name+" — "+rt.workflow.status_note+".",host,"caption");
+    if(rt.workflow.name_says_disabled&&rt.workflow.active===true)
+      el("p","Its name says \"disabled\" while the schedule flag answered at "+rt.workflow.checked_at+" is active. The name "+
+        "is a label its owner wrote; the flag is what the API answered. The status above follows the flag, the name is "+
+        "printed beside it as a stale-name flag, and neither is read as an execution.",host,"caption");
   }
   const axis=table(host,["Axis","Recorded value","What the record does not prove"],[]);
   const ab=axis.querySelector("tbody");
@@ -1226,10 +1229,15 @@ function renderAdapterDevRun(host,ds){
     ". "+ad.adapter.note,banner,"caption");
 
   el("h5","The five gates, and what would open each one",host);
-  table(host,["Gate","State","Question","Measured now","What opens it"],
-    ad.gates.map(gate=>[gate.id+" "+gate.name,gate.state,gate.state==="open"?"holds":"closed",gate.what,gate.next_action]));
-  el("p",ad.gates_open.length+" open ("+ad.gates_open.join(", ")+") · "+ad.gates_closed.length+" closed ("+
-    ad.gates_closed.join(", ")+"). An importable frame needs every one of them open.",host,"caption");
+  el("p","A closed gate blocks the import; a held gate is satisfied on the evidence recorded beside it, not on an "+
+    "assertion; an open gate has nothing outstanding. Each row names the owner who would move it and the exact action "+
+    "that would move it.",host,"caption");
+  table(host,["Gate","State","Question","Measured now","Owner","Evidence recorded","What opens it"],
+    ad.gates.map(gate=>[gate.id+" "+gate.name,gate.state,gate.state==="open"?"holds":gate.state==="held"?"holds on evidence":"closed",
+      gate.what,gate.owner||"—",gate.evidence||"—",gate.next_action]));
+  el("p",ad.gates_open.length+" open ("+ad.gates_open.join(", ")+") · "+
+    (ad.gates_held||[]).length+" held on evidence ("+(ad.gates_held||[]).join(", ")+") · "+
+    ad.gates_closed.length+" closed ("+ad.gates_closed.join(", ")+"). An importable frame needs every one of them open.",host,"caption");
 
   el("h5","The frame the adapter produced: "+ad.frame.rows+" row(s)",host);
   el("p","Sessions "+ad.frame.sessions.join(", ")+" · series "+ad.frame.series.join(", ")+" · "+ad.frame.usable_rows+
@@ -1246,6 +1254,46 @@ function renderAdapterDevRun(host,ds){
     const chk=el("details",null,host);
     el("summary","Adapter run checks: "+ad.checks.results.filter(r=>r.holds).length+"/"+ad.checks.results.length+" hold",chk);
     table(chk,["Check","Holds","Detail"],ad.checks.results.map(r=>[r.check,r.holds?"yes":"no",r.detail]));
+  }
+  renderEngineConsumption(host,ds);
+}
+
+function renderEngineConsumption(host,ds){
+  const ec=ds.engine_consumption;
+  el("h5","What the engine actually consumes",host);
+  if(!ec){el("p","This payload carries no engine consumption record. Nothing is substituted for it.",host,"ds-note");return}
+  el("p",ec.meaning+". Read at "+ec.as_of+".",host,"caption");
+  el("p","Engine "+ec.engine.version+" ("+ec.engine.module+"), book "+ec.engine.book_version+", decisions "+
+    ec.engine.decision_version+", called as "+ec.engine.called_as+".",host,"caption mono");
+  const d=ec.dataset;
+  el("p","Dataset "+d.id+" v"+d.version+" — "+d.sessions.length+" session(s) "+d.sessions[0]+" → "+
+    d.sessions[d.sessions.length-1]+", input(s) "+(d.input_keys.join(", ")||"none")+", series "+(d.series.join(", ")||"none")+
+    ", package version(s) "+d.package_versions.map(v=>"v"+v).join(", ")+", "+d.content_digests.length+" stored digest(s). "+
+    "Its source manifest is "+d.source_manifest_id+" observed "+d.observed_at+".",host,"ds-note");
+  el("p",ec.model_coverage.label+". "+ec.model_coverage.rule+".",host,"caption");
+  const r=ec.run;
+  el("p",r.sessions_consumed+" of "+r.sessions_eligible+" eligible session(s) consumed ("+r.sessions_seen+" stored), "+
+    r.readings_consumed+" stored reading(s) appear in the engine's access record · outcomes: "+r.outcomes.allowed+
+    " allowed, "+r.outcomes.blocked+" blocked, "+r.outcomes.abstained+" abstained · factor states: "+
+    (Object.entries(r.factor_states).map(([k,v])=>k+" "+v).join(", ")||"none")+".",host,"ds-note");
+  table(host,["Session","Cutoff","Input","Stored value","Observation","Source status","Package","Engine outcome",
+    "Engine read it as","First rule that refused it"],
+    ec.decisions.map(x=>[x.session_date,x.cutoff_at_utc,x.input_key,String(x.stored_value),x.stored_observation_date,
+      x.stored_source_status,"v"+x.package_version+" "+String(x.package_digest||"").slice(0,12),
+      x.outcome+(x.direction?" / "+x.direction:""),
+      x.reading?x.reading.value+" on "+x.reading.print_date+" ("+x.reading.state+", "+x.reading.staleness_business_days+
+        " business day(s), max "+x.reading.max_age_business_days+"; "+(x.reading.may_vote?"may vote":"may not vote")+")":"not read",
+      x.fired_rules.length?x.fired_rules[0].rule_id+" — "+x.fired_rules[0].reason:"—"]));
+  if(ec.ineligible.length)
+    el("p","Sessions the engine did not receive, with the reason: "+ec.ineligible.map(entry=>entry.session_date+" ("+
+      entry.reasons.map(reason=>reason.input_key+": "+reason.why).join("; ")+")").join(" · ")+".",host,"caption");
+  el("p","A consumed session is not a scorable one: the engine blocked or abstained on every morning because the rest of "+
+    "the model's inputs are absent, and a development run with incomplete coverage is not evidence of an edge.",host,"caption");
+  if(ec.checks){
+    const chk=el("details",null,host);
+    el("summary","Engine consumption checks: "+ec.checks.results.filter(x=>x.holds).length+"/"+ec.checks.results.length+
+      " hold",chk);
+    table(chk,["Check","Holds","Detail"],ec.checks.results.map(x=>[x.check,x.holds?"yes":"no",x.detail]));
   }
 }
 

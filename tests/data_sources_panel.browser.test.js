@@ -153,11 +153,21 @@ test("the panel reads the decision sheet, the live manifest and the adapter run 
     assert.match(body, /does not prove a package was stored/);
     assert.match(body, /component package is one input/);
     assert.match(body, /None recorded/);
-    // A workflow whose own name contradicts the flag it reports is printed as a tension, not resolved by the page.
+    // The workflow's status is stated first, checked at a time; its own name disagreeing is a separate, stale-name
+    // flag, and activity is never read as a successful execution.
     const workflow = dataSources.gatherer_runtime.workflow;
+    assert.match(body, new RegExp(`Workflow status: ${workflow.status_label}, checked at ${workflow.checked_at}`));
+    assert.match(body, /does not prove an execution succeeded/);
     if (workflow.active === true && /disabled/i.test(workflow.name)) {
-      assert.match(body, /says disabled while the read at .* reports n8n active true/);
+      assert.match(body, /Its name says "disabled" while the schedule flag answered at .* is active/);
     }
+
+    // The engine consumption record: the real engine read the adapter's frame, and the coverage gap is stated.
+    const consumption = dataSources.engine_consumption;
+    assert.match(body, /What the engine actually consumes/);
+    assert.match(body, new RegExp(`${consumption.run.sessions_consumed} of ${consumption.run.sessions_eligible} eligible session\\(s\\) consumed`));
+    assert.match(body, /incomplete model coverage/);
+    assert.match(body, new RegExp(`Engine consumption checks: ${consumption.checks.results.filter((c) => c.holds).length}/${consumption.checks.results.length} hold`));
 
     // The adapter: five gates, three closed, and an importability that follows the gates.
     assert.match(body, /The gatherer→engine adapter, exercised as a development run/);

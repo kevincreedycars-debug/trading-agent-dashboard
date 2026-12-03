@@ -1,0 +1,734 @@
+{
+  "id": "usd-l1-gatherer-engine-consumption-dev-run-v1",
+  "version": "1.0.0",
+  "as_of": "2026-12-03T10:33:18Z",
+  "development": true,
+  "read_only": true,
+  "source_manifest": {
+    "path": "data/usd-layer1-inputs/gatherer-manifest-v1.json",
+    "id": "usd-l1-gatherer-manifest-v1",
+    "observed_at": "2026-12-03T10:33:18Z"
+  },
+  "adapter": {
+    "id": "usd-l1-gatherer-engine-adapter-v1",
+    "version": "1.0.0",
+    "label": "development run",
+    "importable": false,
+    "gates_closed": [
+      "G1-model-definition",
+      "G3-label",
+      "G4-dataset"
+    ],
+    "gates_held": [
+      "G2-missing-inputs",
+      "G5-fixtures"
+    ],
+    "verdict": "not importable: 3 gate(s) closed (G1-model-definition, G3-label, G4-dataset); 2 gate(s) held on evidence (G2-missing-inputs, G5-fixtures); the frame is produced for inspection from 6 stored component package(s) across 6 session(s)"
+  },
+  "schema_version": "usd-l1-gatherer-engine-consumption-v1",
+  "label": "the actual engine consuming the development dataset, recorded per session",
+  "engine": {
+    "module": "backtester/lib/usd_layer1_backtester/engine_v1.js",
+    "version": "usd-session-engine-v1",
+    "book_version": "usd-l1-factor-rulebook-v1.0.0",
+    "decision_version": "usd-l1-decision-rules-v1.0.0",
+    "interface_version": "usd-session-engine-interface-v2",
+    "published_artefact_version": "usd-session-engine-v1",
+    "called_as": "engine_v1.decide({ date, cutoff_at_utc, votes, gateOpen, session, source })"
+  },
+  "dataset": {
+    "id": "usd-l1-gatherer-development-dataset-v1",
+    "version": "1-input-6-session-development",
+    "label": "development dataset: stored component packages, read by the adapter, consumed by the engine",
+    "sessions": [
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-30"
+    ],
+    "input_keys": [
+      "us_2y_yield"
+    ],
+    "series": [
+      "h15_dgs2"
+    ],
+    "package_versions": [
+      3
+    ],
+    "content_digests": [
+      "08193fabd0689ceec9a1e98c000300ac8a18d83eebcc66c7a283cf9da8ee6e59",
+      "09036924bda8af808c655bf1ecfe5feebfc5fa6cc8f5026b4472bee2b1bb1bd3",
+      "5145c62c6420a3264a14a81dd33d7ff4619b4b6426b9506b61697213afdcad64",
+      "61a250843de81907fe0482eb7e4a7c17ef6685074f0fe9e2fe5e94d644e57104",
+      "96a35cb2374be8e5d0bfa6e4e03a6a12b627df551d1cd9a32d6d6b6f27369b46",
+      "d85fba9d25c80cd4f34270827bd8fb49607ba548cb42057547112cce00cc254c"
+    ],
+    "source_manifest_id": "usd-l1-gatherer-manifest-v1",
+    "observed_at": "2026-12-03T10:33:18Z"
+  },
+  "model_coverage": {
+    "inputs_declared": 9,
+    "inputs_consumed": 1,
+    "incomplete": true,
+    "label": "incomplete model coverage: 1 of 9 declared H1 inputs, no label and no score",
+    "rule": "a morning is covered by the model only when every declared input is eligible together; this run covers one input"
+  },
+  "run": {
+    "sessions_seen": 6,
+    "sessions_eligible": 6,
+    "sessions_consumed": 6,
+    "readings_consumed": 6,
+    "outcomes": {
+      "allowed": 0,
+      "blocked": 6,
+      "abstained": 0
+    },
+    "factor_states": {
+      "missing_or_stale": 6
+    },
+    "first_session": "2026-11-23",
+    "last_session": "2026-11-30"
+  },
+  "decisions": [
+    {
+      "session_date": "2026-11-23",
+      "cutoff_at_utc": "2026-11-23T05:00:00.000Z",
+      "input_key": "us_2y_yield",
+      "stored_value": 4.63,
+      "stored_observation_date": "2026-11-20",
+      "stored_source_status": "PUBLISHED_CURRENT",
+      "package_version": 3,
+      "package_digest": "96a35cb2374be8e5d0bfa6e4e03a6a12b627df551d1cd9a32d6d6b6f27369b46",
+      "engine_version": "usd-session-engine-v1",
+      "outcome": "blocked",
+      "direction": "NO_CALL",
+      "band": null,
+      "checks": {
+        "E1": true,
+        "E2": false,
+        "E3": true,
+        "E4": false,
+        "E5": false,
+        "E6": null
+      },
+      "readings": [
+        {
+          "factor_id": "live.f2-us-2y-delta",
+          "factor_state": "missing_or_stale",
+          "may_vote": false,
+          "factor_reason": "absent: us_2y_d5_bps",
+          "value": 4.63,
+          "print_date": "2026-11-20",
+          "staleness_business_days": 1,
+          "max_age_business_days": 4,
+          "state": "fresh"
+        },
+        {
+          "factor_id": "live.f3-us-de-2y-spread-delta",
+          "factor_state": "missing_or_stale",
+          "may_vote": false,
+          "factor_reason": "absent: us_de_2y_spread_d5_bps, de_2y_yield",
+          "value": 4.63,
+          "print_date": "2026-11-20",
+          "staleness_business_days": 1,
+          "max_age_business_days": 4,
+          "state": "fresh"
+        },
+        {
+          "factor_id": "rates.relative-front-end-delta",
+          "factor_state": "missing_or_stale",
+          "may_vote": false,
+          "factor_reason": "absent: us_de_2y_spread_d5_bps, de_2y_yield",
+          "value": 4.63,
+          "print_date": "2026-11-20",
+          "staleness_business_days": 1,
+          "max_age_business_days": 4,
+          "state": "fresh"
+        }
+      ],
+      "reading": {
+        "factor_id": "live.f2-us-2y-delta",
+        "factor_state": "missing_or_stale",
+        "may_vote": false,
+        "factor_reason": "absent: us_2y_d5_bps",
+        "value": 4.63,
+        "print_date": "2026-11-20",
+        "staleness_business_days": 1,
+        "max_age_business_days": 4,
+        "state": "fresh"
+      },
+      "blockers": [
+        "live.f1-vix-level",
+        "live.f2-us-2y-delta",
+        "live.f4-real-yield-delta",
+        "rates.relative-front-end-delta",
+        "live.f5-dxy-delta",
+        "live.f6-gold-delta",
+        "live.f10-equity-versus-usd",
+        "live.f8-fed-bias",
+        "fx.usd-session-momentum",
+        "fx.usd-overnight-range-position",
+        "risk.usd-safe-haven-demand"
+      ],
+      "fired_rules": [
+        {
+          "rule_id": "E2",
+          "kind": "block",
+          "reason": "the RG-4 volatility gate is closed; the gate reading fx_eurusd_volatility_ratio_60s is missing_or_stale"
+        },
+        {
+          "rule_id": "E4",
+          "kind": "block",
+          "reason": "only 0 of 12 voting signals are usable; the rule needs 6; only 0 of 6 families are usable; the rule needs 4"
+        },
+        {
+          "rule_id": "E5",
+          "kind": "abstain",
+          "reason": "the family vote nets to no direction"
+        }
+      ]
+    },
+    {
+      "session_date": "2026-11-24",
+      "cutoff_at_utc": "2026-11-24T05:00:00.000Z",
+      "input_key": "us_2y_yield",
+      "stored_value": 4.63,
+      "stored_observation_date": "2026-11-23",
+      "stored_source_status": "PUBLISHED_CURRENT",
+      "package_version": 3,
+      "package_digest": "08193fabd0689ceec9a1e98c000300ac8a18d83eebcc66c7a283cf9da8ee6e59",
+      "engine_version": "usd-session-engine-v1",
+      "outcome": "blocked",
+      "direction": "NO_CALL",
+      "band": null,
+      "checks": {
+        "E1": true,
+        "E2": false,
+        "E3": true,
+        "E4": false,
+        "E5": false,
+        "E6": null
+      },
+      "readings": [
+        {
+          "factor_id": "live.f2-us-2y-delta",
+          "factor_state": "missing_or_stale",
+          "may_vote": false,
+          "factor_reason": "absent: us_2y_d5_bps",
+          "value": 4.63,
+          "print_date": "2026-11-23",
+          "staleness_business_days": 1,
+          "max_age_business_days": 4,
+          "state": "fresh"
+        },
+        {
+          "factor_id": "live.f3-us-de-2y-spread-delta",
+          "factor_state": "missing_or_stale",
+          "may_vote": false,
+          "factor_reason": "absent: us_de_2y_spread_d5_bps, de_2y_yield",
+          "value": 4.63,
+          "print_date": "2026-11-23",
+          "staleness_business_days": 1,
+          "max_age_business_days": 4,
+          "state": "fresh"
+        },
+        {
+          "factor_id": "rates.relative-front-end-delta",
+          "factor_state": "missing_or_stale",
+          "may_vote": false,
+          "factor_reason": "absent: us_de_2y_spread_d5_bps, de_2y_yield",
+          "value": 4.63,
+          "print_date": "2026-11-23",
+          "staleness_business_days": 1,
+          "max_age_business_days": 4,
+          "state": "fresh"
+        }
+      ],
+      "reading": {
+        "factor_id": "live.f2-us-2y-delta",
+        "factor_state": "missing_or_stale",
+        "may_vote": false,
+        "factor_reason": "absent: us_2y_d5_bps",
+        "value": 4.63,
+        "print_date": "2026-11-23",
+        "staleness_business_days": 1,
+        "max_age_business_days": 4,
+        "state": "fresh"
+      },
+      "blockers": [
+        "live.f1-vix-level",
+        "live.f2-us-2y-delta",
+        "live.f4-real-yield-delta",
+        "rates.relative-front-end-delta",
+        "live.f5-dxy-delta",
+        "live.f6-gold-delta",
+        "live.f10-equity-versus-usd",
+        "live.f8-fed-bias",
+        "fx.usd-session-momentum",
+        "fx.usd-overnight-range-position",
+        "risk.usd-safe-haven-demand"
+      ],
+      "fired_rules": [
+        {
+          "rule_id": "E2",
+          "kind": "block",
+          "reason": "the RG-4 volatility gate is closed; the gate reading fx_eurusd_volatility_ratio_60s is missing_or_stale"
+        },
+        {
+          "rule_id": "E4",
+          "kind": "block",
+          "reason": "only 0 of 12 voting signals are usable; the rule needs 6; only 0 of 6 families are usable; the rule needs 4"
+        },
+        {
+          "rule_id": "E5",
+          "kind": "abstain",
+          "reason": "the family vote nets to no direction"
+        }
+      ]
+    },
+    {
+      "session_date": "2026-11-25",
+      "cutoff_at_utc": "2026-11-25T05:00:00.000Z",
+      "input_key": "us_2y_yield",
+      "stored_value": 4.63,
+      "stored_observation_date": "2026-11-24",
+      "stored_source_status": "PUBLISHED_CURRENT",
+      "package_version": 3,
+      "package_digest": "09036924bda8af808c655bf1ecfe5feebfc5fa6cc8f5026b4472bee2b1bb1bd3",
+      "engine_version": "usd-session-engine-v1",
+      "outcome": "blocked",
+      "direction": "NO_CALL",
+      "band": null,
+      "checks": {
+        "E1": true,
+        "E2": false,
+        "E3": true,
+        "E4": false,
+        "E5": false,
+        "E6": null
+      },
+      "readings": [
+        {
+          "factor_id": "live.f2-us-2y-delta",
+          "factor_state": "missing_or_stale",
+          "may_vote": false,
+          "factor_reason": "absent: us_2y_d5_bps",
+          "value": 4.63,
+          "print_date": "2026-11-24",
+          "staleness_business_days": 1,
+          "max_age_business_days": 4,
+          "state": "fresh"
+        },
+        {
+          "factor_id": "live.f3-us-de-2y-spread-delta",
+          "factor_state": "missing_or_stale",
+          "may_vote": false,
+          "factor_reason": "absent: us_de_2y_spread_d5_bps, de_2y_yield",
+          "value": 4.63,
+          "print_date": "2026-11-24",
+          "staleness_business_days": 1,
+          "max_age_business_days": 4,
+          "state": "fresh"
+        },
+        {
+          "factor_id": "rates.relative-front-end-delta",
+          "factor_state": "missing_or_stale",
+          "may_vote": false,
+          "factor_reason": "absent: us_de_2y_spread_d5_bps, de_2y_yield",
+          "value": 4.63,
+          "print_date": "2026-11-24",
+          "staleness_business_days": 1,
+          "max_age_business_days": 4,
+          "state": "fresh"
+        }
+      ],
+      "reading": {
+        "factor_id": "live.f2-us-2y-delta",
+        "factor_state": "missing_or_stale",
+        "may_vote": false,
+        "factor_reason": "absent: us_2y_d5_bps",
+        "value": 4.63,
+        "print_date": "2026-11-24",
+        "staleness_business_days": 1,
+        "max_age_business_days": 4,
+        "state": "fresh"
+      },
+      "blockers": [
+        "live.f1-vix-level",
+        "live.f2-us-2y-delta",
+        "live.f4-real-yield-delta",
+        "rates.relative-front-end-delta",
+        "live.f5-dxy-delta",
+        "live.f6-gold-delta",
+        "live.f10-equity-versus-usd",
+        "live.f8-fed-bias",
+        "fx.usd-session-momentum",
+        "fx.usd-overnight-range-position",
+        "risk.usd-safe-haven-demand"
+      ],
+      "fired_rules": [
+        {
+          "rule_id": "E2",
+          "kind": "block",
+          "reason": "the RG-4 volatility gate is closed; the gate reading fx_eurusd_volatility_ratio_60s is missing_or_stale"
+        },
+        {
+          "rule_id": "E4",
+          "kind": "block",
+          "reason": "only 0 of 12 voting signals are usable; the rule needs 6; only 0 of 6 families are usable; the rule needs 4"
+        },
+        {
+          "rule_id": "E5",
+          "kind": "abstain",
+          "reason": "the family vote nets to no direction"
+        }
+      ]
+    },
+    {
+      "session_date": "2026-11-26",
+      "cutoff_at_utc": "2026-11-26T05:00:00.000Z",
+      "input_key": "us_2y_yield",
+      "stored_value": 4.63,
+      "stored_observation_date": "2026-11-24",
+      "stored_source_status": "PREVIOUS_RELEASE_STILL_CURRENT",
+      "package_version": 3,
+      "package_digest": "d85fba9d25c80cd4f34270827bd8fb49607ba548cb42057547112cce00cc254c",
+      "engine_version": "usd-session-engine-v1",
+      "outcome": "blocked",
+      "direction": "NO_CALL",
+      "band": null,
+      "checks": {
+        "E1": true,
+        "E2": false,
+        "E3": true,
+        "E4": false,
+        "E5": false,
+        "E6": null
+      },
+      "readings": [
+        {
+          "factor_id": "live.f2-us-2y-delta",
+          "factor_state": "missing_or_stale",
+          "may_vote": false,
+          "factor_reason": "absent: us_2y_d5_bps",
+          "value": 4.63,
+          "print_date": "2026-11-24",
+          "staleness_business_days": 2,
+          "max_age_business_days": 4,
+          "state": "fresh"
+        },
+        {
+          "factor_id": "live.f3-us-de-2y-spread-delta",
+          "factor_state": "missing_or_stale",
+          "may_vote": false,
+          "factor_reason": "absent: us_de_2y_spread_d5_bps, de_2y_yield",
+          "value": 4.63,
+          "print_date": "2026-11-24",
+          "staleness_business_days": 2,
+          "max_age_business_days": 4,
+          "state": "fresh"
+        },
+        {
+          "factor_id": "rates.relative-front-end-delta",
+          "factor_state": "missing_or_stale",
+          "may_vote": false,
+          "factor_reason": "absent: us_de_2y_spread_d5_bps, de_2y_yield",
+          "value": 4.63,
+          "print_date": "2026-11-24",
+          "staleness_business_days": 2,
+          "max_age_business_days": 4,
+          "state": "fresh"
+        }
+      ],
+      "reading": {
+        "factor_id": "live.f2-us-2y-delta",
+        "factor_state": "missing_or_stale",
+        "may_vote": false,
+        "factor_reason": "absent: us_2y_d5_bps",
+        "value": 4.63,
+        "print_date": "2026-11-24",
+        "staleness_business_days": 2,
+        "max_age_business_days": 4,
+        "state": "fresh"
+      },
+      "blockers": [
+        "live.f1-vix-level",
+        "live.f2-us-2y-delta",
+        "live.f4-real-yield-delta",
+        "rates.relative-front-end-delta",
+        "live.f5-dxy-delta",
+        "live.f6-gold-delta",
+        "live.f10-equity-versus-usd",
+        "live.f8-fed-bias",
+        "fx.usd-session-momentum",
+        "fx.usd-overnight-range-position",
+        "risk.usd-safe-haven-demand"
+      ],
+      "fired_rules": [
+        {
+          "rule_id": "E2",
+          "kind": "block",
+          "reason": "the RG-4 volatility gate is closed; the gate reading fx_eurusd_volatility_ratio_60s is missing_or_stale"
+        },
+        {
+          "rule_id": "E4",
+          "kind": "block",
+          "reason": "only 0 of 12 voting signals are usable; the rule needs 6; only 0 of 6 families are usable; the rule needs 4"
+        },
+        {
+          "rule_id": "E5",
+          "kind": "abstain",
+          "reason": "the family vote nets to no direction"
+        }
+      ]
+    },
+    {
+      "session_date": "2026-11-27",
+      "cutoff_at_utc": "2026-11-27T05:00:00.000Z",
+      "input_key": "us_2y_yield",
+      "stored_value": 4.61,
+      "stored_observation_date": "2026-11-25",
+      "stored_source_status": "PREVIOUS_RELEASE_STILL_CURRENT",
+      "package_version": 3,
+      "package_digest": "5145c62c6420a3264a14a81dd33d7ff4619b4b6426b9506b61697213afdcad64",
+      "engine_version": "usd-session-engine-v1",
+      "outcome": "blocked",
+      "direction": "NO_CALL",
+      "band": null,
+      "checks": {
+        "E1": true,
+        "E2": false,
+        "E3": true,
+        "E4": false,
+        "E5": false,
+        "E6": null
+      },
+      "readings": [
+        {
+          "factor_id": "live.f2-us-2y-delta",
+          "factor_state": "missing_or_stale",
+          "may_vote": false,
+          "factor_reason": "absent: us_2y_d5_bps",
+          "value": 4.61,
+          "print_date": "2026-11-25",
+          "staleness_business_days": 2,
+          "max_age_business_days": 4,
+          "state": "fresh"
+        },
+        {
+          "factor_id": "live.f3-us-de-2y-spread-delta",
+          "factor_state": "missing_or_stale",
+          "may_vote": false,
+          "factor_reason": "absent: us_de_2y_spread_d5_bps, de_2y_yield",
+          "value": 4.61,
+          "print_date": "2026-11-25",
+          "staleness_business_days": 2,
+          "max_age_business_days": 4,
+          "state": "fresh"
+        },
+        {
+          "factor_id": "rates.relative-front-end-delta",
+          "factor_state": "missing_or_stale",
+          "may_vote": false,
+          "factor_reason": "absent: us_de_2y_spread_d5_bps, de_2y_yield",
+          "value": 4.61,
+          "print_date": "2026-11-25",
+          "staleness_business_days": 2,
+          "max_age_business_days": 4,
+          "state": "fresh"
+        }
+      ],
+      "reading": {
+        "factor_id": "live.f2-us-2y-delta",
+        "factor_state": "missing_or_stale",
+        "may_vote": false,
+        "factor_reason": "absent: us_2y_d5_bps",
+        "value": 4.61,
+        "print_date": "2026-11-25",
+        "staleness_business_days": 2,
+        "max_age_business_days": 4,
+        "state": "fresh"
+      },
+      "blockers": [
+        "live.f1-vix-level",
+        "live.f2-us-2y-delta",
+        "live.f4-real-yield-delta",
+        "rates.relative-front-end-delta",
+        "live.f5-dxy-delta",
+        "live.f6-gold-delta",
+        "live.f10-equity-versus-usd",
+        "live.f8-fed-bias",
+        "fx.usd-session-momentum",
+        "fx.usd-overnight-range-position",
+        "risk.usd-safe-haven-demand"
+      ],
+      "fired_rules": [
+        {
+          "rule_id": "E2",
+          "kind": "block",
+          "reason": "the RG-4 volatility gate is closed; the gate reading fx_eurusd_volatility_ratio_60s is missing_or_stale"
+        },
+        {
+          "rule_id": "E4",
+          "kind": "block",
+          "reason": "only 0 of 12 voting signals are usable; the rule needs 6; only 0 of 6 families are usable; the rule needs 4"
+        },
+        {
+          "rule_id": "E5",
+          "kind": "abstain",
+          "reason": "the family vote nets to no direction"
+        }
+      ]
+    },
+    {
+      "session_date": "2026-11-30",
+      "cutoff_at_utc": "2026-11-30T05:00:00.000Z",
+      "input_key": "us_2y_yield",
+      "stored_value": 4.69,
+      "stored_observation_date": "2026-11-27",
+      "stored_source_status": "PUBLISHED_CURRENT",
+      "package_version": 3,
+      "package_digest": "61a250843de81907fe0482eb7e4a7c17ef6685074f0fe9e2fe5e94d644e57104",
+      "engine_version": "usd-session-engine-v1",
+      "outcome": "blocked",
+      "direction": "NO_CALL",
+      "band": null,
+      "checks": {
+        "E1": true,
+        "E2": false,
+        "E3": true,
+        "E4": false,
+        "E5": false,
+        "E6": null
+      },
+      "readings": [
+        {
+          "factor_id": "live.f2-us-2y-delta",
+          "factor_state": "missing_or_stale",
+          "may_vote": false,
+          "factor_reason": "absent: us_2y_d5_bps",
+          "value": 4.69,
+          "print_date": "2026-11-27",
+          "staleness_business_days": 1,
+          "max_age_business_days": 4,
+          "state": "fresh"
+        },
+        {
+          "factor_id": "live.f3-us-de-2y-spread-delta",
+          "factor_state": "missing_or_stale",
+          "may_vote": false,
+          "factor_reason": "absent: us_de_2y_spread_d5_bps, de_2y_yield",
+          "value": 4.69,
+          "print_date": "2026-11-27",
+          "staleness_business_days": 1,
+          "max_age_business_days": 4,
+          "state": "fresh"
+        },
+        {
+          "factor_id": "rates.relative-front-end-delta",
+          "factor_state": "missing_or_stale",
+          "may_vote": false,
+          "factor_reason": "absent: us_de_2y_spread_d5_bps, de_2y_yield",
+          "value": 4.69,
+          "print_date": "2026-11-27",
+          "staleness_business_days": 1,
+          "max_age_business_days": 4,
+          "state": "fresh"
+        }
+      ],
+      "reading": {
+        "factor_id": "live.f2-us-2y-delta",
+        "factor_state": "missing_or_stale",
+        "may_vote": false,
+        "factor_reason": "absent: us_2y_d5_bps",
+        "value": 4.69,
+        "print_date": "2026-11-27",
+        "staleness_business_days": 1,
+        "max_age_business_days": 4,
+        "state": "fresh"
+      },
+      "blockers": [
+        "live.f1-vix-level",
+        "live.f2-us-2y-delta",
+        "live.f4-real-yield-delta",
+        "rates.relative-front-end-delta",
+        "live.f5-dxy-delta",
+        "live.f6-gold-delta",
+        "live.f10-equity-versus-usd",
+        "live.f8-fed-bias",
+        "fx.usd-session-momentum",
+        "fx.usd-overnight-range-position",
+        "risk.usd-safe-haven-demand"
+      ],
+      "fired_rules": [
+        {
+          "rule_id": "E2",
+          "kind": "block",
+          "reason": "the RG-4 volatility gate is closed; the gate reading fx_eurusd_volatility_ratio_60s is missing_or_stale"
+        },
+        {
+          "rule_id": "E4",
+          "kind": "block",
+          "reason": "only 0 of 12 voting signals are usable; the rule needs 6; only 0 of 6 families are usable; the rule needs 4"
+        },
+        {
+          "rule_id": "E5",
+          "kind": "abstain",
+          "reason": "the family vote nets to no direction"
+        }
+      ]
+    }
+  ],
+  "ineligible": [],
+  "checks": {
+    "results": [
+      {
+        "check": "every eligible session reached the engine",
+        "holds": true,
+        "detail": "6 decision(s) for 6 eligible session(s) of 6 stored session(s)"
+      },
+      {
+        "check": "the engine names its own version on every decision",
+        "holds": true,
+        "detail": "usd-session-engine-v1 · book usd-l1-factor-rulebook-v1.0.0 · decisions usd-l1-decision-rules-v1.0.0"
+      },
+      {
+        "check": "the engine's cutoff check passed on every session consumed",
+        "holds": true,
+        "detail": "no reading was stamped after its cutoff"
+      },
+      {
+        "check": "the engine read the stored value, not a substitute",
+        "holds": true,
+        "detail": "6 stored reading(s) appear in the engine's access record with their print dates"
+      },
+      {
+        "check": "the dataset is labelled a development run with incomplete model coverage",
+        "holds": true,
+        "detail": "1 of 9 declared H1 input(s) consumed; no label, no score"
+      },
+      {
+        "check": "every refusal names the rule that refused it",
+        "holds": true,
+        "detail": "6 blocked session(s), each with a fired rule"
+      }
+    ],
+    "ok": true,
+    "status": "PASS",
+    "failed": [],
+    "adapter_checks": {
+      "importable": false,
+      "gates_closed": [
+        "G1-model-definition",
+        "G3-label",
+        "G4-dataset"
+      ],
+      "gates_held": [
+        "G2-missing-inputs",
+        "G5-fixtures"
+      ]
+    }
+  }
+}

@@ -135,6 +135,7 @@ function build() {
     sourceDecisions: readJson("data/usd-layer1-inputs/source-decisions-v1.json"),
     manifest: readJson("data/usd-layer1-inputs/gatherer-manifest-v1.json"),
     adaptation: readJson("data/usd-layer1-inputs/gatherer-adapter-dev-run-v1.json"),
+    engineConsumption: readJson("data/usd-layer1-inputs/gatherer-engine-consumption-dev-run-v1.json"),
   });
   if (!dataSources.checks.ok) {
     throw new Error(`data source panel checks failed: ${dataSources.checks.failed.join(", ")}`);
@@ -157,6 +158,7 @@ function build() {
     "data/usd-layer1-inputs/source-decisions-v1.json",
     "data/usd-layer1-inputs/gatherer-manifest-v1.json",
     "data/usd-layer1-inputs/gatherer-adapter-dev-run-v1.json",
+    "data/usd-layer1-inputs/gatherer-engine-consumption-dev-run-v1.json",
     "data/usd-layer1-backtester/decision-2024-01-03-challenger.json",
     REACH_SUMMARY_PATH,
     `${PACKAGE_ROOT}/RULEBOOK.md`,
