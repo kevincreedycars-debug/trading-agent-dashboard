@@ -446,7 +446,9 @@ build now does:
   and as instants. A trade is on the review when it was opened or closed inside the window, or was still open at the
   cutoff; each appears once, inside its own lane.
 - **Realised and open money, apart.** `−58.25` realised on 21 closed tickets and `+7.23` floating on 5 positions at the
-  cutoff, on one line each, with the sentence that they are never added together.
+  cutoff, on one line each, with the sentence that they are never added together. *Superseded on 2026-12-03: the finished
+  build reads snapshots written after the cutoff and reports −56.35 and +6.72, with the three tickets that closed since
+  and the two that were revalued named in "The 2 December numbers, and why they moved" below.*
 - **Two checks, not one verdict.** Each page carries `BEFORE FILL …` and `BEFORE PLACING …` badges and a two-row table
   naming the instant and the reading of each: the sequence at the fill (what the gate reads) and the sequence at the
   instant the limit was placed (whether the order rested ahead of its evidence). `placed_early` is its own verdict, so a
@@ -460,7 +462,7 @@ trader state), on the host at `21:23Z` - a build only, no `--send`, into
 | --- | --- |
 | window | `2026-12-01 21:00Z → 2026-12-02 21:00Z` (24 h) |
 | lanes | `ftmo-1` 4 closed / 2 open, `ftmo-2` 6 / 1, `ftmo-3` 11 / 2 - all three published |
-| money | realised `−58.25` (21 closed), open `+7.23` (5 positions at the cutoff) |
+| money | realised `−58.25` (21 closed), open `+7.23` (5 positions at the cutoff) - superseded, see below |
 | pages | 28: cover, index, 26 trade pages (one per ticket) |
 | `ftmo-1` checks | every ticket read `BEFORE FILL COMPLETE` **and** `BEFORE PLACING COMPLETE`, each with its own instant (`312219391`: placed `10:41Z` reclaim `10:35`, filled `13:13Z` reclaim `13:05`) |
 | `ftmo-2` / `ftmo-3` checks | `BEFORE PLACING NOT STATED` with the reason on the page: those lanes' trader states are not on this host |
@@ -496,15 +498,114 @@ reports the row's height rather than its own, so every page in the first three-l
 the 74% floor while the text fitted easily - the measuring code was right and the box it measured was wrong.
 
 
-## What the tests hold
+## On 2026-12-03: the relay on every page, and a chart that stops at 21:00
 
-`tests/trade_review_pdf.test.js` (18 tests): which tickets the window holds (opened or closed inside it, the positions
+Commit `4c64758f` on `fix/trade-review-system-principal`: two files, `scripts/build-trade-review-pdf.js` and
+`tests/trade_review_pdf.test.js` (23 tests, all passing). The report it builds was checked against the real published
+files, not a fixture, and the build was then deployed to the host as a file copy.
+
+- **The relay is on every page that has a copy.** The copier's own document pairs a lane ticket with the destination
+  position (`source_ticket` → `target_position_id`), and each page states the copy it became: the position, the prices
+  and volume it was copied at, when it opened and closed, and its money on that account. On 2026-12-02 that is 4 copies
+  closed and 2 open at the cutoff, realised −16.66, plus −0.06 for the copy the cutoff caught, and no refusals. The
+  counts are per ticket, so a refusal is a page that says so rather than a row in a mapping store, and a refusal is
+  dated by the instant the mapping closed rather than by when the copier placed the order.
+- **Thirty candles before the fill, the whole trade, fifty after, and nothing past 21:00.** A page used to draw a 24-bar
+  lead-in and 6 bars after the exit, which cut a long position's middle out of its own chart. `windowBars()` now draws
+  30 completed bars before the fill, every bar the trade lived through, and up to 50 after the exit bar, then drops any
+  bar that opens at or after the cutoff - a catch-up build reads a snapshot written hours later, and those candles are
+  the next review's. The cutoff is drawn as a dashed line and named in the chart's footer only where it is what ended
+  the chart: 8 of the 26 trade pages on 2 December, not all 26.
+- **Stop moves stop at the cutoff, and the ones that did not are counted.** The state file read the morning after the
+  cutoff still carries the moves made the next morning - 20 rows for EURUSD `312867157`, of which 13 carry an instant
+  after 21:00. The page prints the rows inside the window and says how many it left out and why, so a 3 December trail
+  cannot read as part of the 2 December night. This also removed the page that overflowed by 198 px: the table now
+  carries shorter rule text as it grows (110 characters up to three rows, 84 up to five, 66 beyond), and the case JSON
+  keeps every word.
+- **The open figure names the instant it was read at.** Floating P/L is the snapshot's, and a catch-up build reads
+  snapshots written after the cutoff (06:06-06:10Z here, 547-550 minutes after it). The cover's Money paragraph now says
+  so and prints the latest snapshot's instant and its distance from the cutoff, instead of leaving a reader to assume
+  the open figure is a 21:00 mark.
+- **A page that still cannot fit says so where it can be read.** The 74% floor stands; the statement is now inserted at
+  the top of the facts column, because a paragraph appended under a column that is already too tall is a statement
+  printed off the page. On this build no page needs it.
+
+### The 2 December numbers, and why they moved
+
+The 21:23Z sample build on 2026-12-02 reported 21 closed tickets and realised −58.25 with 5 positions open at +7.23.
+The finished report reads snapshots written at 06:06-06:10Z on 2026-12-03 and reports 24 closed, −56.35, 2 open, +6.72.
+The window did not change and neither did any ticket's money: what changed is which column three positions were in,
+and what a snapshot says the other two are worth.
+
+| ticket | lane | at 21:10Z | at 06:10Z |
+| --- | --- | --- | --- |
+| `312628465` US100.cash | ftmo-1 | open, floating +1.42 | closed 2026-12-02T23:52:17Z, net −0.07 |
+| `205707993` US100.cash | ftmo-3 | open, floating +1.42 | closed 2026-12-02T23:52:17Z, net −0.07 |
+| `205957447` EURUSD | ftmo-2 | open, floating +1.39 | closed 2026-12-03T01:06:00Z, net +2.04 |
+| `312867157` EURUSD | ftmo-1 | open, floating +1.50 | open, floating +3.36 |
+| `205957431` EURUSD | ftmo-3 | open, floating +1.50 | open, floating +3.36 |
+
+Realised: −58.25 + (−0.07 + 2.04 − 0.07) = **−56.35**. The three that closed were carried at the cutoff and are stated
+that way, with their lane's note saying so.
+Open: 7.23 − (1.42 + 1.39 + 1.42, the three that left the open column) + (3.36 + 3.36 − 1.50 − 1.50, the revaluation of
+the two still open) = **+6.72**. Both figures are the snapshot's, and the cover now says which snapshot.
+
+### What the finished 2 December report is
+
+Built from copies of the published lane files and the copier document taken at 06:06-06:10Z on 2026-12-03, the marked
+ladder and lane 1's own trader state (`C:\live-trading\runtime\tmp\live-trading-trader-state.json`, pulled read-only),
+with `--date 2026-12-02` and no `--send`:
+
+| item | measured |
+| --- | --- |
+| pages | 28: cover, index, 26 trade pages - `ftmo-1` 6, `ftmo-2` 7, `ftmo-3` 13 |
+| money | 24 closed, realised −56.35; 2 positions open at the cutoff, floating +6.72 |
+| per lane | `ftmo-1` 5 closed / 1 open, −16.54 / +3.36; `ftmo-2` 7 / 0, −25.19 / 0.00; `ftmo-3` 12 / 1, −14.62 / +3.36 |
+| relay | `ftmo-1` → `#7348195` demo: 4 copies closed, 2 open at the cutoff, no refusals, realised −16.66, −0.06 caught by the cutoff |
+| charts | 26 drawn, each with 30 candles before its fill; 8 end at the cutoff and say so; no page draws a bar at or after 21:00 |
+| checks | `ftmo-1` reads `BEFORE FILL` and `BEFORE PLACING` from its own state; `ftmo-2` and `ftmo-3` read `NOT STATED` with the reason, because their trader states are not on this host |
+| layout | 0 pages with a chart mark past the facts column, 0 with a column taller than its box, 0 drawn past the sheet, 4 shrunk columns, no overflow statement |
+| file | 626,348 bytes, 28 PDF pages |
+
+The verification is a throwaway script in `tmp/review-20261202/` (`verify8.js`), which reads the built JSON and HTML and
+lays both out in the browser: it asserted the 30/50/cutoff window on every page, that each of the 6 copies opens inside
+its page's drawn window, that the 6 relay blocks are the 6 copies, and that the PDF's page count equals the HTML's.
+
+### Deployed, and what it did not touch
+
+The host carries these files as working-tree copies while the runtime checkout stays where it is
+(`411d141a`, detached, four files dirty - `data/live-trading.json` plus the three review scripts). On 2026-12-03:
+
+| step | result |
+| --- | --- |
+| backup | `C:\live-trading\runtime\.local\backup\trade-review-20261203\build-trade-review-pdf.js`, 104,188 bytes, sha256 `2216d548…` |
+| placed | 141,327 bytes, sha256 `6c661738…`, which is the file in `4c64758f` |
+| syntax | `node --check` exit 0 |
+| task | `TradeReviewDaily` unchanged: `SYSTEM`, `Highest`, last run 2026-12-03T10:16Z result `0`, next 10:31Z |
+| build from the placed file | into `.local\tmp\trade-review\deploy-20261203`, exit 0: 28 pages, 6 relay blocks, 8 cutoff marks, 623,477 bytes |
+| the delivered folder | untouched: `.delivered-2026-12-02` still 2026-12-02 21:01:09, `trade-review-2026-12-02.pdf` still 170,440 bytes sha256 `eb518607…`, no `.missed-*` marker |
+
+That host build reads the 10:10Z snapshots, twelve hours later again, and so reports 26 closed and 0 open with realised
+−53.41: both positions the cutoff caught have closed since. It is evidence that the placed file runs on the host with the
+host's own inputs; it is not the finished 2 December report, which is the build in the table above, whose inputs are
+fixed at 06:10Z. The 21:01Z delivery, its message id and its `.delivered-2026-12-02` marker are untouched by either.
+
+**Still open on this lane:** `ftmo-2` and `ftmo-3` placement checks are `NOT STATED` until those traders publish their
+own state files (`-State ftmo-2=<path>`, `-State ftmo-3=<path>`); the relay's document publishes no floating value, so
+the two open copies are counted but carry no P/L; and the copier document was 238 minutes old when the local report was
+built, past the 30 minutes it allows itself, which its own note states.
+
+
+
+`tests/trade_review_pdf.test.js` (23 tests): which tickets the window holds (opened or closed inside it, the positions
 still open at the cutoff, a close after the cutoff marked as caught by it, and the 23/25-hour windows across the clock
 changes), which marked line a fill can be tied to and when the line is provisional, a fill with no completed reclaim
 behind it being incomplete, a fill whose sequence completed at the fill but not at the placement being `placed_early`
 rather than valid (and the same entry placed after the reclaim passing both checks), that a placement is matched on its
 own ticket before its level, how an exit is named, that the stop columns read the trader's `held_stop`/`new_stop`, that
-a ticket with no move row is stated that way, that the document carries the window, the coverage, the two checks and no
+a ticket with no move row is stated that way, that a stop moved after the cutoff is counted on the page rather than
+printed as part of the night, that a chart draws thirty candles before its fill and fifty after its exit and none past
+the cutoff - and says the cutoff ended it only when it did - that the document carries the window, the coverage, the two checks and no
 page it cannot fill, that an unavailable lane is a row with its reason, that a position still open has its own page with
 its floating money kept out of the realised total, that a run with no relay builds the files and sends nothing, that a
 dry run without a send is a usage error, the message and dot-stuffing rules - and, for the n8n route: the two variables
