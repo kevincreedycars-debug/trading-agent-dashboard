@@ -6,8 +6,9 @@
  *
  * The script uploads the generated Cloud workflows, then posts the same morning twice to the paired
  * controller: once with test 2 selected and once with tests 3 and 4 selected. It writes both responses to
- * `data/usd-layer1-backtester/n8n/test-selection-verification-20261121.json` and checks that
- *   - the four-market selection returns four market results;
+ * `data/usd-layer1-backtester/n8n/test-selection-verification-<date>.json` and checks that
+ *   - the four agreed markets are all scored, and any market beyond them is recorded as the broader selection
+ *     rather than counted into the agreed test;
  *   - the path selection returns no market result and records both path modules as blocked on history;
  *   - the two experiment configurations name their selection and differ.
  *
@@ -19,8 +20,16 @@ const childProcess = require("child_process");
 const fs = require("fs");
 const path = require("path");
 
+const { agreedMarketsFor } = require("../lib/layer1_backtesting/test_modules");
+
 const ROOT = path.resolve(__dirname, "..");
-const OUT = path.join(ROOT, "data", "usd-layer1-backtester", "n8n", "test-selection-verification-20261121.json");
+// Each verification run is recorded under its own date, so a later run adds evidence instead of overwriting the
+// record of an earlier one. `--out <path>` overrides it.
+const TODAY = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+const OUT_ARG = process.argv.indexOf("--out");
+const OUT = OUT_ARG > 0 && process.argv[OUT_ARG + 1]
+  ? path.resolve(ROOT, process.argv[OUT_ARG + 1])
+  : path.join(ROOT, "data", "usd-layer1-backtester", "n8n", `test-selection-verification-${TODAY}.json`);
 const PARENT = path.join(ROOT, "automation", "n8n", "usd-l1-paired-controller.cloud.workflow.json");
 const MANIFEST = path.join(ROOT, "automation", "n8n", "usd-l1-cloud-workflows.manifest.json");
 const UPLOAD = process.argv.includes("--upload");
@@ -157,37 +166,102 @@ async function main() {
   return finish(results);
 }
 
-function finish(results) {
-  const [market, paths] = results.runs;
+/**
+ * Judge a pair of recorded runs against the agreed test contract.
+ *
+ * Test 2 is the agreed four markets in contracts.MARKETS. The `four_markets` module executes *every configured*
+ * market, so a dataset with a wider matrix scores more than four. Both are intended, so the check is not "the
+ * count is four": it is
+ *
+ *   1. the four agreed markets are all scored, whichever matrix is configured;
+ *   2. whatever else was scored is recorded as the broader selection, in the run's own test configuration and in
+ *      this record, rather than silently inflating the agreed test;
+ *   3. what the controller says it scored is what it returned.
+ *
+ * Pure: it reads the two recorded runs and returns the checks, so a wider matrix and the agreed four can both be
+ * tested without a workflow.
+ *
+ * @param {{runs: Array<object>}} results the recorded runs.
+ * @param {{agreedMarkets?: Array<string>}} [contract] the agreed markets; defaults to the module's declaration.
+ * @returns {object} the checks and the verdict.
+ */
+function evaluate({ runs }, contract = {}) {
+  const [market, paths] = runs || [];
+  const agreed = contract.agreedMarkets && contract.agreedMarkets.length ? contract.agreedMarkets : agreedMarketsFor("four_markets");
+  const configured = (market && market.test_configuration && Array.isArray(market.test_configuration.scored_markets))
+    ? market.test_configuration.scored_markets
+    : null;
+  const returned = (market && market.result_keys) || [];
+  const beyond = returned.filter((key) => !agreed.includes(key));
+  const missing = agreed.filter((key) => !returned.includes(key));
   const modulesOf = (run) => {
-    const configuration = run.test_configuration || {};
+    const configuration = (run && run.test_configuration) || {};
     if (Array.isArray(configuration.modules)) return configuration.modules;
     if (Array.isArray(configuration.tests)) return configuration.tests;
-    return run.requested_tests || [];
+    return (run && run.requested_tests) || [];
   };
-  results.checks = [
+  const pathRun = paths || { result_keys: [], module_states: [] };
+  const checks = [
     {
-      id: "market_selection_scores_four_markets",
-      ok: market.result_keys.length === 4,
-      detail: `tests=four_markets returned ${market.result_keys.join(", ")}`
+      id: "market_selection_scores_the_agreed_four",
+      ok: missing.length === 0 && returned.length > 0,
+      detail: missing.length
+        ? `tests=four_markets returned ${returned.join(", ")}; the agreed markets ${missing.join(", ")} are missing`
+        : `tests=four_markets scored the agreed ${agreed.length} (${agreed.join(", ")})${beyond.length ? ` and ${beyond.length} broader market(s)` : ""}`
+    },
+    {
+      id: "broader_markets_are_recorded_apart",
+      ok:
+        beyond.length === 0 ||
+        (Array.isArray(configured) && configured.length === returned.length && configured.every((key) => returned.includes(key))),
+      detail:
+        beyond.length === 0
+          ? "no market beyond the agreed four was scored, so no broader selection needs recording"
+          : `beyond the agreed four: ${beyond.join(", ")}; recorded as scored_markets ${Array.isArray(configured) ? configured.join(", ") : "(not recorded)"}`
     },
     {
       id: "path_selection_scores_no_market",
-      ok: paths.result_keys.length === 0,
-      detail: `tests=3,4 returned ${paths.result_keys.length} market result(s)`
+      ok: (pathRun.result_keys || []).length === 0,
+      detail: `tests=3,4 returned ${(pathRun.result_keys || []).length} market result(s)`
     },
     {
       id: "path_modules_are_blocked_on_history",
-      ok: paths.module_states.length === 2 && paths.module_states.every(([, state]) => state === "blocked_on_history"),
-      detail: paths.module_states.map(([id, state]) => `${id}=${state}`).join(", ")
+      ok:
+        (pathRun.module_states || []).length === 2 &&
+        (pathRun.module_states || []).every(([, state]) => state === "blocked_on_history"),
+      detail: (pathRun.module_states || []).map(([id, state]) => `${id}=${state}`).join(", ")
     },
     {
       id: "selection_is_recorded_as_the_experiment",
-      ok: modulesOf(market).join() !== modulesOf(paths).join(),
-      detail: `${modulesOf(market).join(",")} vs ${modulesOf(paths).join(",")}`
+      ok: modulesOf(market).join() !== modulesOf(pathRun).join(),
+      detail: `${modulesOf(market).join(",")} vs ${modulesOf(pathRun).join(",")}`
     }
   ];
-  results.verdict = results.checks.every((check) => check.ok) ? "pass" : "fail";
+  return {
+    agreed_markets: agreed,
+    returned_markets: returned,
+    broader_markets: beyond,
+    checks,
+    verdict: checks.every((check) => check.ok) ? "pass" : "fail"
+  };
+}
+
+function finish(results) {
+  const judged = evaluate(results);
+  if (results.runs[0]) {
+    results.runs[0].agreed_markets = judged.agreed_markets;
+    results.runs[0].broader_markets = judged.broader_markets;
+  }
+  results.agreed_contract = {
+    statement:
+      "test 2 is the agreed four markets; the module executes every configured market, so any market beyond the four " +
+      "is recorded as the broader selection and never pooled with the agreed test",
+    agreed_markets: judged.agreed_markets,
+    returned_markets: judged.returned_markets,
+    broader_markets: judged.broader_markets
+  };
+  results.checks = judged.checks;
+  results.verdict = judged.verdict;
   fs.writeFileSync(OUT, JSON.stringify(results, null, 2) + "\n", "utf8");
   console.log(JSON.stringify({
     verdict: results.verdict,
@@ -205,4 +279,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { secret, api, workflowBody, finish };
+module.exports = { secret, api, workflowBody, evaluate, finish };

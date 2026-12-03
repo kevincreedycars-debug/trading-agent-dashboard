@@ -203,13 +203,20 @@ test("gated blocked mornings contribute no direction, trade or scored outcome, w
   assert.equal(integrity.h1.scored, 0);
   for (const test of screen.tests.definitions) {
     for (const row of screen.tests.rows[test.id]) {
-      assert.equal(row.h1.model_version, "USD-L1-25F-H1-v0.1.0");
-      assert.equal(row.h1.status, "unscored");
-      assert.equal(row.h1.direction, "NO_CALL");
-      assert.equal(row.h1.trade_eligible, false);
-      assert.equal(row.h1.scored, false);
+      // The H1 cell is published once as a contract, and each row carries only its coverage state. The published
+      // H1 ledger is the authoritative per-morning record, so the row cell cannot disagree with it.
+      assert.equal(row.h1.coverage, "blocked");
+      assert.equal(
+        screen.h1.historical.rows.find((entry) => entry.decision_id === `usd_l1_25f_h1@${row.date}`).outcome,
+        "blocked"
+      );
     }
   }
+  assert.equal(screen.tests.h1_row_contract.model_version, "USD-L1-25F-H1-v0.1.0");
+  assert.equal(screen.tests.h1_row_contract.status, "unscored");
+  assert.equal(screen.tests.h1_row_contract.direction, "NO_CALL");
+  assert.equal(screen.tests.h1_row_contract.trade_eligible, false);
+  assert.equal(screen.tests.h1_row_contract.scored, false);
   assert.match(screen.model_identity.statement, /CONFIG_BLOCKED applies to usd_candidate_25f_v1/);
   assert.match(screen.model_identity.statement, /H1.*unscored/);
   assert.match(screen.model_identity.statement, /broker DXY\.cash/);

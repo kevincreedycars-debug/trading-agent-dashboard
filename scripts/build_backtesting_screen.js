@@ -33,6 +33,8 @@ const { buildH1Review } = require("../lib/layer1_backtesting/h1_review");
 const { h1ScoringContract } = require("../lib/layer1_backtesting/scoring_contract");
 const { buildMorningRun, REACH_SUMMARY_PATH } = require("../lib/layer1_backtesting/morning_run");
 const { buildInputPath } = require("../lib/layer1_backtesting/input_path");
+const { buildCandidateSpec } = require("../lib/layer1_backtesting/model_candidate_spec");
+const { buildDataSources } = require("../lib/layer1_backtesting/data_sources");
 const { canonicalText, hashTextFile, sha256, stableStringify } = require("../lib/layer1_backtesting/engine");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -106,6 +108,33 @@ function build() {
     const failed = inputPath.checks.results.filter((result) => !result.holds).map((result) => result.check);
     throw new Error(`input path checks failed: ${failed.join(", ")}`);
   }
+  // The candidate specification: the handwritten questions answered from the artefacts that own them, so a verdict
+  // is computed on every build and never typed into the page.
+  const candidateSpec = buildCandidateSpec({
+    spec: readJson("data/usd-layer1-inputs/model-candidate-spec-v1.json"),
+    contract: readJson("data/usd-layer1-inputs/contract-v1.json"),
+    status: readJson("data/usd-layer1-backtester/input-status-v1.json"),
+    window: readJson("data/usd-layer1-inputs/window-v1.json"),
+    execution: inputPath.execution,
+  });
+  if (!candidateSpec.checks.ok) {
+    throw new Error(`candidate specification checks failed: ${candidateSpec.checks.failed.join(", ")}`);
+  }
+  // The Historical data sources panel: one row per declared series, derived from the contract, the measured status,
+  // the gatherer's findings and the run's own provenance. Nothing on it is a separately maintained list.
+  const dataSources = buildDataSources({
+    contract: readJson("data/usd-layer1-inputs/contract-v1.json"),
+    window: readJson("data/usd-layer1-inputs/window-v1.json"),
+    status: readJson("data/usd-layer1-backtester/input-status-v1.json"),
+    gatherer: readJson("data/usd-layer1-inputs/gatherer-assignment-v1.json"),
+    engine,
+    run,
+    retrieval: readJson("data/usd-layer1-backtester/input-retrieval-v1.json"),
+    candidateSpec,
+  });
+  if (!dataSources.checks.ok) {
+    throw new Error(`data source panel checks failed: ${dataSources.checks.failed.join(", ")}`);
+  }
   const generatedAt = (run.run && run.run.generated_at) || run.generated_at || engine.source_generated_at || null;
   const sources = [
     RUN_PATH,
@@ -120,6 +149,7 @@ function build() {
     "data/usd-layer1-inputs/contract-v1.json",
     "data/usd-layer1-inputs/gatherer-assignment-v1.json",
     "data/usd-layer1-inputs/gold-source-check-v1.json",
+    "data/usd-layer1-inputs/model-candidate-spec-v1.json",
     "data/usd-layer1-backtester/decision-2024-01-03-challenger.json",
     REACH_SUMMARY_PATH,
     `${PACKAGE_ROOT}/RULEBOOK.md`,
@@ -248,6 +278,8 @@ function build() {
     h1,
     morningRun,
     inputPath,
+    candidateSpec,
+    dataSources,
     root: ROOT,
   });
   const digest = sha256(stableStringify(body));
@@ -299,6 +331,21 @@ function summary(screen) {
   }
   lines.push(`audit missing input: ${screen.audit.missing_input ? screen.audit.missing_input.caught : false}`);
   lines.push(`audit wrong version: ${screen.audit.wrong_version ? screen.audit.wrong_version.caught : false}`);
+  if (screen.candidate_spec) {
+    const spec = screen.candidate_spec;
+    lines.push(
+      `candidate spec: ${spec.headline.answer.holds ? "all gates hold" : `stops at ${spec.headline.answer.first_blocking_gate.id}`} · ` +
+        `${spec.gates.filter((gate) => gate.holds).length}/${spec.gates.length} gates hold · checks ${spec.checks.status}`
+    );
+  }
+  if (screen.data_sources) {
+    const sources = screen.data_sources.summary;
+    lines.push(
+      `data sources: ${sources.approval.approved}/${sources.required.denominator} approved · ` +
+        `${sources.collection.collected} collected · ${sources.engine_connected.connected}/${sources.required.denominator} engine-connected · ` +
+        `complete model inputs ${screen.data_sources.components.complete_model_input.ready}/${screen.data_sources.components.complete_model_input.sessions}`
+    );
+  }
   return `${lines.join("\n")}\n`;
 }
 

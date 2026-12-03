@@ -171,11 +171,22 @@ test("the gatherer progress names its producer and reconciles the two agents", (
   assert.equal(gatherer.provenance.it_does_not_come_from.agent, "trading-agent-data-gatherer");
   assert.equal(gatherer.provenance.it_does_not_come_from.runs_recorded, 0);
   assert.equal(gatherer.provenance.it_does_not_come_from.sessions_with_a_package, 0);
+  // The snapshot's zeroes are printed, and the gatherer's later runtime report is printed beside them. Neither is
+  // read as verified session coverage, and the snapshot never overrides the runtime report.
+  assert.equal(gatherer.runtime.snapshot.sessions_with_a_package, 0);
+  assert.equal(gatherer.runtime.packages.count, 6);
+  assert.equal(gatherer.runtime.packages.dataset_version, "v2");
+  assert.equal(gatherer.runtime.workflow.deployed, true);
+  assert.equal(gatherer.runtime.workflow.execution_evidence, null, "a deployment is not an execution");
+  assert.equal(gatherer.runtime.run_identity, null);
+  assert.match(gatherer.runtime.precedence, /takes precedence/);
+  assert.match(gatherer.runtime.do_not_recollect, /not another collection run/);
   const identities = gatherer.reconciliation.map((row) => row.identity);
   for (const identity of ["agent", "assignment", "dataset", "period", "input identity", "progress"]) {
     assert.ok(identities.includes(identity), `reconciles ${identity}`);
   }
   assert.match(gatherer.reconciliation.find((row) => row.identity === "period").verdict, /agrees/);
+  assert.match(gatherer.reconciliation.find((row) => row.identity === "progress").gatherer, /runtime reports 6 stored v2 package\(s\)/);
   assert.equal(gatherer.publication.recurring_schedule_required, false);
   assert.match(gatherer.publication.manual_run_is_enough, /manual trigger/);
   for (const row of gatherer.rows) {
