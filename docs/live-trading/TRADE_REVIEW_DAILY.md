@@ -626,3 +626,48 @@ Built from the same reading as `docs/live-trading/TRADE_REVIEW_20261130.md`, who
 invalid, valid, valid. The snapshot it was built from is a copy of the published lane file taken for that review; on the
 host, the job reads `data/live-trading.json` as published.
 
+## 2026-12-03: three page defects fixed, and the fix is on the host
+
+Commit `ead378e5` carries three corrections to the pages a reader actually looks at, and `tests/trade_review_pdf.test.js`
+now holds them:
+
+- **A five-digit axis that reads its own prices.** The chart's left gutter was measured from a fixed character budget, so
+  a price such as `27500.00` was drawn clipped - and a clipped monospace label reads as a different price rather than as a
+  clipped one, which is how a US100 pane showed `7500.00`. The gutter is now measured from the widest tick label the chart
+  will actually print, so US100 and BTCUSD carry their true five-digit axes and XAUUSD still fits.
+- **Times that fit the box.** The first and last time labels were always anchored `middle` and were cut by the pane's
+  edge; they are now anchored inward (`start` at the left edge, `end` at the right).
+- **The relay's open money, quoted from the document.** A relay page states the destination's open P/L as
+  `equity - balance` only while `account.open_positions` equals the number of copies this review holds open, marks it
+  `est`, and quotes the copier document's own `equity_basis` as `basis_text` rather than paraphrasing it. The earlier
+  sentence that the relay's document publishes no floating value was false - it publishes an account-wide estimate - and
+  is gone. Freshness is judged against the report cutoff, not the build clock: the 2 December relay read is `23` seconds
+  late and `stale false`, while its `age_seconds` is still reported.
+
+Focused suite: `26/26` pass (`node --test tests/trade_review_pdf.test.js`).
+
+**Deployed to the trading host** (`158.220.87.240`, `C:\live-trading\runtime`) on 2026-12-03 between 20:41Z and 20:43Z,
+before the 21:00 London run:
+
+- `scripts/build-trade-review-pdf.js` LF-normalised sha256 `07063828D3CB2A1...E32DA7161` (172,402 bytes) and
+  `tests/trade_review_pdf.test.js` `9E3BE7F5EB43200...17DCAE634` (58,798 bytes), both byte-identical to `ead378e5`.
+  Before the copy the host held the `7664698e` builder (`9508A49DE8A5E5A...093803A7E`), so nothing host-only was lost;
+  the previous files are backed up in `C:\live-trading\runtime\.local\backup\trade-review-deploy-20261203T204138Z`.
+- On the host: `node --test tests/trade_review_pdf.test.js` is `26` tests, `26` pass, `0` fail.
+- A real render of the 2026-12-03 window with the task's own arguments, to a scratch `--out` and with no `--send`, wrote
+  31 pages and sent nothing; the day folder `.local/tmp/trade-review/daily` was not touched.
+- The 2026-12-02 report that was emailed at 21:01Z, its `170,440`-byte PDF and its `.delivered-2026-12-02` marker are
+  untouched, and no historical report was resent. The scheduler (`TradeReviewDaily`, SYSTEM, every quarter hour) picks
+  the deployed builder up on its own next 21:00 London run.
+- What this proves: the host now builds with the fixed code. What it does not prove: that tonight's report is correct -
+  that is read from the PDF the 21:00 run delivers.
+
+**Read back from the automatic run at 21:01Z the same evening.** The task fired at 21:01:10Z, built 31 pages
+(`trade-review-2026-12-03.pdf`, 696,265 bytes, sha256 `831def3f182f3a...b83c2737`), posted it to the n8n workflow and
+delivered it to `a17@live.co.uk` as message `1a23db61c5e96340` at 21:01:15Z, attachment hash confirmed by the workflow, one
+attempt, no duplicate, and wrote `.delivered-2026-12-03`. The log carries the relay sentence only the fixed builder
+writes - `+1.96 ... the document marks that equity an estimate on its own stated basis: "broker balance plus the open
+positions marked at the broker's own reference price"` - so the emailed report was printed by `ead378e5`, not by the
+previous builder. The 2026-12-02 delivery line in `deliveries.jsonl` is unchanged (message `1a2388fade324bef`,
+170,440 bytes) and nothing historical was resent.
+
