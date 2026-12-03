@@ -28,23 +28,9 @@ Everything here is discovery and preparation. Nothing was deployed, published, a
 | `external_state_verification_20261117.md` | Read-only Supabase/n8n verification, the specific access blockers, and the recovered byte-identical `usd-24h-research-dataset.json` in two local worktrees. |
 | `../../../../backtesting.html` | The Backtesting screen. It renders `data/usd-layer1-backtester/backtesting-screen-v1.json` and nothing else: the two model identities, the 05:00 session, the date range, ready/blocked mornings, the biggest gap, the architecture map, one row per scheduled morning per test, the decision ledger, the run audit and the five resolved owner decisions. Rebuild with `npm run screen:backtesting`; check with `npm run screen:backtesting:check`; preview with `npm run preview:backtesting`. |
 | `../../../../data/usd-layer1-backtester/backtesting-screen-v1.json` | The generated screen payload. Every figure on the page comes from it, including the per-morning rows, the frozen flat bands, the coverage trace and the dated evidence for each architecture node. |
+| `../../../../data/usd-layer1-backtester/input-status-v1.json` | The V2 deterministic input path's verdict, from `scripts/build_input_status.js`: every declared input evaluated morning by morning against the 05:00 London cutoff through the published rung ladder, the factor coverage that leaves measurable, the sessions each input cannot be read on, and six checks — cutoff reproduction, no gap fill, totals reconciliation, lookback respect, evidence identity, and byte-level agreement with the H1 audit the screen republishes. Rebuild with `npm run input:status`; check with `npm run input:status:check`. |
+| `INPUT_COLLECTION_CHECKPOINT_20261124.md` | The contract and architecture checkpoint for the separate n8n input-collection workflow: the two contracts it found for the same 25 rows (23 book fields versus 9 H1 series), all 25 factor rows mapped to 17 underlying series or named as excluded or unmeasurable, the 12 unresolved items with the action that closes each, the requested period (2024-12-01 to 2026-11-30, 521 sessions from 2024-12-02, 05:00 London each, collection from 2024-11-04, outcome gap published as a collection task), the components reused, the Supabase run and package tables, and the proofs the first end-to-end slice has to produce. Its data comes from `data/usd-layer1-inputs/{contract,window}-v1.json`, rebuilt with `npm run input:contract` and checked with `npm run input:contract:check`. |
 | `research-cards/` | Card files; currently the template plus one stub, waiting on the frontier models |
-
-## Documents added after checkpoint 1
-
-The table above is the package as it was handed over on 2026-10-13 and is left as written. Everything since
-is listed here, newest first.
-
-| File | What it is |
-| --- | --- |
-| `FRESH_CALL_PROOF_20261124.md` | Proof that the deployed Cloud child derives the call rather than repeating the row: eight rehearsed cases stripped of `models` and `results` (8 of 8 calls and 4 of 4 scored results identical), 27 of 110 single-input probes moving the call across eight named inputs, and captured execution 7260 with children 7261/7262 agreeing with the recomputation. Written by `npm run prove:usd-l1-fresh-call`; `npm run check:usd-l1-fresh-call` reproduces it. |
-| `OANDA_H1_ACQUISITION_20261124.md` | The acquisition of the three missing one-hour series (XAG_USD, WTICO_USD, GBP_USD): the request, row counts, hashes, the 569/568/572 sessions holding both 05:00 London endpoints, the dates of every non-Friday gap (a session ending or opening on a market holiday), the documented download step, and the licence decision that keeps the rows out of the repository. |
-| `N8N_CLOUD_MATRIX_RUN_20261124.md` | The two Cloud executions that scored the configured matrix (7212, children 7213-7216) and a four-market cut of it (7218, children 7219-7222), the identity they ran under and what each record proves. |
-| `MARKET_MATRIX_AND_READINESS.md` | The configured market matrix and its readiness: the three tests per market, the 5 scored / 8 measured / 11 blocked breakdown of the published artefact, the Friday rule for the three additional markets and the proxy status of the DXY cell. |
-| `READINESS_RECONCILIATION_20261123.md` | Where the published readiness figures come from, cell by cell, and the later update recording that the three missing series now exist outside the repository (325/330/317 directional scores, readiness moving to 7 scored / 8 blocked locally). |
-| `TICK_SWEEP_SESSION_HORIZON_20261123.md` | The tick sweep re-priced inside each session: what moved (4 fills cancelled at the session end, 20 exits closed at the window endpoint), what did not, and why the supersession record exists. |
-| `H1_RULE_RESOLUTIONS_20261120.md` | The resolutions of the open H1 rules, D1 to D6, with D6 corrected on 2026-11-24 to ask for each release schedule plus the instant it became public. |
-| `CREDENTIAL_EXPOSURE_CHECK_20261121.md` | The credential-exposure check of 2026-11-21 and what it found. |
 
 ## What is extracted, researched, reviewed, implemented and tested
 

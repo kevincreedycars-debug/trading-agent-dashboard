@@ -1,0 +1,145 @@
+{
+  "schema_version": "usd-l1-gold-source-check-v1",
+  "label": "Which gold series each model row actually requires, what was probed on 2026-12-02, and which access decision each route implies. A 403 proves one route failed; it does not prove a licence is the only answer. Research only.",
+  "research_only": true,
+  "checked_at": "2026-12-02",
+  "checked_from": "this checkout, plain HTTPS fetch, no credentials, no purchase, no account",
+  "required_series": [
+    {
+      "model": "usd_l1_25f_h1",
+      "input": "gold",
+      "series": "lbma_gold_pm_usd",
+      "instrument": "LBMA Gold Price PM auction, 15:00 London, USD per ounce",
+      "frequency": "daily, no weekend and no UK bank holiday",
+      "lookback": 6,
+      "source": "LBMA / ICE Benchmark Administration (IBA)",
+      "used_by_rows": ["live.f6-gold-delta"],
+      "interchangeable_with": []
+    },
+    {
+      "model": "usd_candidate_25f_v1",
+      "input": "gold_d5_pct, gold_price, gold_d1_pct",
+      "series": "xauusd_h1_tape",
+      "instrument": "XAU/USD one-hour mid tape (the cached OANDA quote, labelled as the Coinbase quote in the book)",
+      "frequency": "hourly, priced at 05:00 London",
+      "lookback": 6,
+      "source": "OANDA v20 REST, api-fxtrade.oanda.com",
+      "used_by_rows": ["live.f6-gold-delta", "risk.usd-safe-haven-demand", "risk.risk-on-off-cross-asset-state"],
+      "interchangeable_with": []
+    }
+  ],
+  "rule": "the two series are different instruments and neither stands in for the other; a substitution would be a specification change, not a data acquisition",
+  "probes": [
+    {
+      "id": "lbma_price_host",
+      "url": "https://prices.lbma.org.uk/json/gold_pm.json",
+      "http_status": 403,
+      "bytes": 4546,
+      "body": "Cloudflare block page",
+      "attempted_with": "browser user agent and default agent, http and https, as recorded on 2026-11-20 in docs/research/usd-session/v1/H1_EVIDENCE_ACQUISITION_20261120.md and reproduced 2026-12-02",
+      "establishes": "this host refuses this client from this environment",
+      "does_not_establish": "that the series is unobtainable, or that a purchase is the only route"
+    },
+    {
+      "id": "lbma_prices_page",
+      "url": "https://www.lbma.org.uk/prices-and-data/precious-metal-prices",
+      "http_status": 200,
+      "bytes": 279446,
+      "quote_1": "All Tables have moved to the MyLBMA Portal. The historical tabulated data for the LBMA Precious Metals Prices has been moved to our MyLBMA Portal. In order to view this data on our Portal, you will need to have the relevant licence from IBA.",
+      "quote_2": "A licence from IBA is required in order to obtain, use or redistribute real-time or historical benchmark data from that date, including for pricing and valuation activities and in transactions and financial products.",
+      "establishes": "the publisher's own page states that historical LBMA benchmark data requires an IBA licence, and the free tables are no longer served on the public page",
+      "does_not_establish": "the price of that licence, or whether a vendor redistribution is cheaper"
+    },
+    {
+      "id": "iba_gold_page",
+      "url": "https://www.ice.com/iba/lbma-gold-price",
+      "http_status": 200,
+      "bytes": 476028,
+      "quote_1": "These LBMA Precious Metals Prices benchmark settings are available under licence from IBA (including for valuation and pricing activities and for use in transactions).",
+      "quote_2": "The auctions are run at 10:30 and 15:00 London time for gold",
+      "quote_3": "Since the benchmarks are derived from the price of the final round of the auctions, they do not have set publication times.",
+      "establishes": "the administrator confirms licensing, the auction times, and that no fixed publication instant exists, so a 05:00 availability claim depends on the auction closing the previous afternoon",
+      "does_not_establish": "a price, a trial sample or redistribution terms"
+    },
+    {
+      "id": "fred_lbma_series",
+      "url": "https://fred.stlouisfed.org/series/GOLDAMGBD228NLBM",
+      "http_status": 200,
+      "notice": "On January 31, 2022, FRED will no longer include data from ICE Benchmark Administration Limited (IBA). All series from the datasets below will be deleted from the FRED database, Excel Add-in, Mobile applications, APIs, and all other FRED services. ... LMBA Gold Price: Daily Prices",
+      "secondary_probe": {
+        "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=GOLDAMGBD228NLBM",
+        "http_status": 404
+      },
+      "establishes": "the free FRED route to the LBMA gold price ended in 2022 and cannot cover the 2024-2026 period",
+      "does_not_establish": "anything about other IBA series that remain on FRED for other publishers' data"
+    }
+  ],
+  "does_a_403_prove_a_licence_is_needed": false,
+  "why_not": "a 403 is a client-and-host access fact. The licence requirement is established separately, by the publisher's own statements (probes lbma_prices_page and iba_gold_page), not by the block page",
+  "local_evidence": {
+    "xau_usd_tape": {
+      "path": "backtester/tmp/oanda_xau_usd_h1.csv",
+      "bytes": 1754819,
+      "present_in_this_checkout": true,
+      "licence_position": "a licensed quote history held in a gitignored cache; not redistributed in this repository",
+      "covers": "the 725-morning panel; a re-acquisition would be needed for the requested period's last 35 sessions"
+    },
+    "acquisition_route": "node scripts/acquire_oanda_h1_series.js --from 2024-01-01 --to 2026-11-30 --i-understand-this-is-read-only-market-data",
+    "note": "the same route already acquired XAGUSD, WTIUSD and GBPUSD on 2026-11-24 and recorded row counts, hashes and 05:00 endpoint coverage in data/usd-layer1-backtester/h1-v1/oanda-h1-acquisition-latest.json"
+  },
+  "options": [
+    {
+      "id": "oanda_tape_for_the_book",
+      "what": "re-acquire the XAU/USD hourly tape into the warehouse and point the book's gold fields at it",
+      "covers": "live.f6-gold-delta, risk.usd-safe-haven-demand, risk.risk-on-off-cross-asset-state (the book's rows)",
+      "does_not_cover": "the H1 gold input, which requires the LBMA PM auction",
+      "access": "OANDA v20 REST with the existing read-only market-data credential",
+      "cost": "none known: the credential and the acquisition script already exist",
+      "licence_lane": "the rows stay in the gitignored cache unless the owner approves committing them, as recorded for the other OANDA series",
+      "spec_change": "none: the book already declares this series",
+      "verdict": "available now, technical work only"
+    },
+    {
+      "id": "iba_licence",
+      "what": "obtain an IBA usage licence for the LBMA Gold Price PM history",
+      "covers": "the H1 gold input exactly as declared",
+      "access": "licence from IBA; the LBMA page states historical tabulated data now sits behind the MyLBMA portal and requires one",
+      "cost": "UNCONFIRMED: no public price, no published tiers; a written quote and a five-session sample are the next evidence",
+      "licence_lane": "all four lanes require the licence; redistribution terms are separate from internal use",
+      "spec_change": "none",
+      "verdict": "the correct route for the H1 series, and a spend decision rather than an engineering one"
+    },
+    {
+      "id": "vendor_redistribution",
+      "what": "buy the same series from a vendor that already holds IBA redistribution rights",
+      "covers": "the H1 gold input, if the vendor's series is the PM auction in USD and not a spot or futures substitute",
+      "access": "vendor terms required per candidate; not probed in this pass, so nothing is claimed about price or availability",
+      "cost": "unknown; typically a vendor fee on top of the underlying licence",
+      "spec_change": "none, provided the series identity is verified field by field against the declared instrument",
+      "verdict": "worth pricing against the IBA quote, and never accepted on the vendor's marketing description alone"
+    },
+    {
+      "id": "cme_futures",
+      "what": "use COMEX gold futures settlement instead of the auction benchmark",
+      "covers": "nothing as declared: a futures settlement is a different instrument with its own contract, roll and stamp",
+      "access": "CME publishes settlement prices, with redistribution restrictions",
+      "cost": "low or none for internal use; not the constraint",
+      "spec_change": "required, and explicit: a versioned rulebook and input-contract change that renames the instrument on every row, with the panel re-run",
+      "verdict": "not a substitute. Only reachable through an owner-approved specification change"
+    },
+    {
+      "id": "leave_h1_gold_absent",
+      "what": "collect nothing for the H1 gold input and keep the morning blocked on it",
+      "covers": "nothing; it is the current state",
+      "cost": "none",
+      "spec_change": "none",
+      "verdict": "honest, and it keeps H1 at 0 of 521 ready, because gold blocks every morning on its own"
+    }
+  ],
+  "recommendation": {
+    "for_the_book": "oanda_tape_for_the_book: no licence purchase, no model change, and it closes the three book rows that actually read a gold quote",
+    "for_the_h1_model": "iba_licence, prepared as a decision rather than made as one: request a written quote and a five-session sample, verify the auction stamp and the 15:00-to-05:00 availability chain, then decide",
+    "never": "cme_futures or any spot index inside the declared series name without an explicit, versioned specification change",
+    "why_not_purchase_first": "a 403 shows that one host refused this client; the licence requirement is established by the publisher's statements, and even then the price is unknown, so the honest state is ACCESS/COST UNCONFIRMED rather than 'buy a licence'"
+  }
+}

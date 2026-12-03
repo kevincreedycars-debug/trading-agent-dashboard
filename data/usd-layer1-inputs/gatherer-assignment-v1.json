@@ -1,0 +1,276 @@
+{
+  "schema_version": "usd-l1-gatherer-assignment-v1",
+  "label": "What the dedicated data gatherer has been assigned, what it has built, and what it has published: recorded here so a dashboard can reconcile it without reading another repository at build time. Research only.",
+  "research_only": true,
+  "recorded_at": "2026-12-02",
+  "recording_method": "read-only inspection of the data gatherer repository on disk; nothing was written, deployed, triggered or purchased there",
+  "source_repository": {
+    "name": "trading-agent-data-gatherer",
+    "role": "the dedicated data gatherer agent for this asset",
+    "branch": "agent/historical-data-gatherer",
+    "head_commit": "5a03c427",
+    "head_subject": "data-gatherer: prove the DGS2 slice read-back and close the anon read path",
+    "agent_instructions": "docs/data-gatherer/DATA_GATHERER_AGENT.md",
+    "boundary": "the gatherer builds the evidence layer; it is not the forecaster, the model builder or the evaluator, and it does not decide what the analysis should be"
+  },
+  "assignment": {
+    "id": "usd-l1-london-pit-conditional",
+    "version": "v0.1.2",
+    "confirmed_at": "2026-12-01",
+    "review_outcome": "ACCEPT_WITH_CORRECTIONS",
+    "source_document": "USD_Asset_Level_Final_Adjudication_Stage3_2026-11-04.md",
+    "source_document_sha256": "7f71c76ff2f61db03be0b2ef2c4a13f4c4b1a03b496cc4a3fea73a266731ff76",
+    "requirements": 62,
+    "chains": 25,
+    "gate": {
+      "stage": 3,
+      "status": "ASTRA_CONFIRMED",
+      "next_gate": "SOURCES_RESOLVED"
+    },
+    "review_approves_sources": false,
+    "bulk_collection_authorised": false,
+    "note": "review acceptance confirms the requirements extraction and its corrections; it does not approve a source, a licence, a sample or a redistribution right"
+  },
+  "period": {
+    "mode": "FIXED_RANGE",
+    "start": "2024-12-01",
+    "end": "2026-11-30",
+    "first_session": "2024-12-02",
+    "last_session": "2026-11-30",
+    "calendar_days": 730,
+    "session_starts": 521,
+    "source": "OWNER_INSTRUCTION_2026_12_01_TWO_YEAR_SCOPE",
+    "requested_period_recorded_separately": true,
+    "achieved_coverage_recorded_separately": true,
+    "session_retention": "every requested session is retained; an UNKNOWN status or a failed retrieval changes the session's state, never its existence"
+  },
+  "dataset": {
+    "status": "PLAN_AND_FIXTURES_ONLY",
+    "status_scope": "the status is the checkout's own record of what has been delivered to this repository. runtime_evidence records what the gatherer later reported, and the two are shown side by side rather than merged",
+    "complete_dataset": false,
+    "components_delivered": 1,
+    "first_slice": {
+      "id": "dgs2-session-package-v1",
+      "component": "us_2y_yield from FRED DGS2 (H.15 release 18)",
+      "status": "PLAN_AND_FIXTURES_ONLY",
+      "component_complete": true,
+      "fixture": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/first-slice/dgs2-session-package.fixture.json",
+      "sessions_planned": 521,
+      "deployment_authorised": false,
+      "network_collection_authorised": false,
+      "supabase_write_authorised": false,
+      "consumer_change_authorised": false
+    },
+    "storage": "two additive migrations applied 2026-12-01 (data_gatherer_session_packages and the ingest hardening); no existing dashboard or consumer table redesigned"
+  },
+  "progress": {
+    "published": false,
+    "sessions_with_a_package": 0,
+    "sessions_requested": 521,
+    "runs_recorded": 0,
+    "snapshot_not_runtime": "these zeroes are this checkout's snapshot taken on 2026-12-02. runtime_evidence below carries the gatherer's own execution manifest and takes precedence; neither is verified session coverage",
+    "runtime_sessions_with_a_package": 6,
+    "run_manifest_present": true,
+    "what_is_missing": "coverage of the requested period, not a run manifest. The manifest is now in runtime_evidence: one run id, two execution ids, six identified packages under dataset version 3. It covers six of 521 requested sessions",
+    "recurring_schedule_required": false,
+    "manual_run_is_enough":
+      "the gatherer's workflow is manual-trigger only by design until the source gate clears, and a run manifest from one manual trigger is a valid progress publication; a cron is not a prerequisite for publishing progress",
+    "publication_shape":
+      "the run manifest: run id and key, contract and model versions, window and calendar hash, per-day readiness and blocked reasons, package ids and hashes, and the eligible / ready / blocked totals"
+  },
+  "runtime_evidence": {
+    "reported_at": "2026-12-03",
+    "reported_by": "the data gatherer's own execution record, read from its checkout",
+    "method": "read-only read of automation/n8n/data-gatherer-dgs2-first-slice.executions.json in the gatherer's checkout, which holds one row per trigger attempt with its execution id, its receipt and, where it refused, the node and error that refused it. Nothing was triggered, re-run, deployed or purchased to produce this block",
+    "why_it_is_here": "the snapshot above was taken in this checkout on 2026-12-02. A repository snapshot must not override runtime evidence, and runtime evidence must not be read as verified session coverage",
+    "manifest": {
+      "run_id": "e185b357-ec4c-43de-8ffb-f1ff3dc0758b",
+      "run_key": "dgs2|v0.1.2|ALFRED_VINTAGE_SWEEP|2026-11-23..2026-11-30|5c7b66d81f1a75c9ba22fec344d0e0f856e68bf3",
+      "workflow": {
+        "id": "Bt1TfA0XXUNqiysi",
+        "name": "Data gatherer - DGS2 first slice (disabled, manual)",
+        "version": "v2",
+        "deployment_status": "DISABLED_MANUAL",
+        "active_at_request": true,
+        "manifest_sha256": "ec927c46ada693b1d06f0b8c1584a7725bc3d60a81f3be2ade4969933e0e0364",
+        "workflow_file_sha256": "36546f5b022520243cb929c42a0ac8baf80e3f6bbe3b36bede4c13ad2a761ca2"
+      },
+      "executions": {
+        "attempts_recorded": 8,
+        "successful": ["7536", "7537"],
+        "refused": ["7514", "7515", "7532", "7533", "7534", "7535"],
+        "refusal_kinds": {
+          "delivery_faults": 4,
+          "version_policy": 1,
+          "ingest_hole": 1,
+          "note": "each refusal names the node that raised it and the error it raised; the six are recorded in the gatherer's execution artefact, not inferred here"
+        },
+        "idempotent_replay": "7537 re-ran the same window and wrote nothing new: six packages skipped, six checkpoints upserted. A repeat of a stored window is not a second collection"
+      },
+      "dataset_version": 3,
+      "stored_dataset_versions": ["v1", "v2", "v3"],
+      "bundle": {
+        "version": "data-gatherer-dgs2-first-slice-v1",
+        "sha256": "371c3ced17df7a472e6c5a7c985213245bea1779ca722064f2f006887f79ef44"
+      },
+      "window": {
+        "realtime_end": "2026-11-30",
+        "vintage_columns": ["DGS2_20261123", "DGS2_20261124", "DGS2_20261125", "DGS2_20261127", "DGS2_20261130"],
+        "initial_row_count": 6,
+        "released_in_window": 5,
+        "status_counts": { "PUBLISHED_CURRENT": 4, "PREVIOUS_RELEASE_STILL_CURRENT": 2 }
+      },
+      "packages": {
+        "count": 6,
+        "dataset_version": 3,
+        "identities_published": 6,
+        "sessions_covered": 6,
+        "rows": [
+          { "package_id": "us_2y_yield-831060aee41e3e39", "session_date": "2026-11-23", "dataset_version": 3, "sha256": "831060aee41e3e391e93ec3693a5357776225343a151701480f46277b4d9fded", "status": "PUBLISHED_CURRENT" },
+          { "package_id": "us_2y_yield-9211aee8aa23be28", "session_date": "2026-11-24", "dataset_version": 3, "sha256": "9211aee8aa23be28eeabdaed0cac257f0cfbfb2d52e0bdd0bc5d0999d8cde4be", "status": "PUBLISHED_CURRENT" },
+          { "package_id": "us_2y_yield-ad41aee97eab442f", "session_date": "2026-11-25", "dataset_version": 3, "sha256": "ad41aee97eab442fe9582f9cb4d009e3884185b6a3ac17dfb4b316db655df8ed", "status": "PUBLISHED_CURRENT" },
+          { "package_id": "us_2y_yield-c9d439c218b3a276", "session_date": "2026-11-26", "dataset_version": 3, "sha256": "c9d439c218b3a2768022bd6c8563f3be167a30298f8bf6ce49b3ec5aa86a7259", "status": "PREVIOUS_RELEASE_STILL_CURRENT" },
+          { "package_id": "us_2y_yield-f89d7b649e00b533", "session_date": "2026-11-27", "dataset_version": 3, "sha256": "f89d7b649e00b533fd00f885bcd95e2491fe4c1860863e2262c7394ca4bae3ed", "status": "PREVIOUS_RELEASE_STILL_CURRENT" },
+          { "package_id": "us_2y_yield-d44ae9ff07d7bfa3", "session_date": "2026-11-30", "dataset_version": 3, "sha256": "d44ae9ff07d7bfa3f96c1c67f4e180c9ad46875172993fd7cb7f0cb043f29b2c", "status": "PUBLISHED_CURRENT" }
+        ]
+      },
+      "run_identity": {
+        "run_id": "e185b357-ec4c-43de-8ffb-f1ff3dc0758b",
+        "workflow_id": "Bt1TfA0XXUNqiysi",
+        "execution_ids": ["7536", "7537"],
+        "first_started_at": "2026-12-03T06:55:12.000Z",
+        "note": "two execution ids, one run: the second execution replayed the window and skipped what the first had stored"
+      }
+    },
+    "per_session_status": [
+      { "session_date": "2026-11-23", "status": "complete", "value": 4.63, "observation_date": "2026-11-20", "input_completeness": "COMPLETE", "input_verification": "PARTIALLY_VERIFIED", "decision_status": "NO_CALL" },
+      { "session_date": "2026-11-24", "status": "complete", "value": 4.63, "observation_date": "2026-11-23", "input_completeness": "COMPLETE", "input_verification": "PARTIALLY_VERIFIED", "decision_status": "NO_CALL" },
+      { "session_date": "2026-11-25", "status": "complete", "value": 4.63, "observation_date": "2026-11-24", "input_completeness": "COMPLETE", "input_verification": "PARTIALLY_VERIFIED", "decision_status": "NO_CALL" },
+      { "session_date": "2026-11-26", "status": "complete", "value": 4.63, "observation_date": "2026-11-24", "input_completeness": "COMPLETE", "input_verification": "PARTIALLY_VERIFIED", "decision_status": "NO_CALL" },
+      { "session_date": "2026-11-27", "status": "complete", "value": 4.61, "observation_date": "2026-11-25", "input_completeness": "COMPLETE", "input_verification": "PARTIALLY_VERIFIED", "decision_status": "NO_CALL" },
+      { "session_date": "2026-11-30", "status": "complete", "value": 4.69, "observation_date": "2026-11-27", "input_completeness": "COMPLETE", "input_verification": "PARTIALLY_VERIFIED", "decision_status": "NO_CALL" }
+    ],
+    "storage": {
+      "observations_upserted": 6,
+      "evidence_upserted": 12,
+      "packages_inserted": 6,
+      "packages_skipped": 6,
+      "packages_stored": 6,
+      "checkpoints_upserted": 6,
+      "note": "the first success inserted six packages; the replay skipped the same six. These counts describe storage, not coverage"
+    },
+    "totals": { "requested": 521, "packaged": 6, "eligible": null, "ready": 0, "blocked": 515 },
+    "what_the_manifest_adds": [
+      "a run identity: one run id and two execution ids, so the stored packages are tied to an execution rather than to a deployment",
+      "six package identities with their session date and sha256, so a stored package can be matched to a requested session one by one",
+      "the dataset version the packages carry (v3) and the two earlier versions the warehouse still holds (v1, v2)"
+    ],
+    "does_not_establish": [
+      "that the requested period is covered: six packages are six of 521 requested sessions, and the remaining 515 are neither collected nor refused",
+      "that the component is verified: every packaged session says input_verification PARTIALLY_VERIFIED, and no session is receipted at 05:00",
+      "that a morning of the model is ready: the DGS2 component being COMPLETE on six sessions says nothing about the other eight H1 series",
+      "that the gatherer's output reaches this dashboard: no consumer change is authorised and the engine consumes none of its dataset versions. The adapter run records what a consumer would receive, not what the engine has received",
+      "that any source is approved: the manifest adds access and storage, not approvals"
+    ],
+    "next_action": {
+      "owner": "Data gatherer, extending the collection inside the assignment",
+      "what": "extend the same bounded run from the six packaged sessions to the 521 requested sessions, keeping the same package identity rule and the per-session status vocabulary, then republish the manifest",
+      "why": "six identified packages prove the pipeline end to end; they are not coverage of the period, and the panel must not round one into the other",
+      "does_not_require": "re-running the six stored sessions. They are already stored under dataset version 3, and a replay skips them"
+    }
+  },
+  "status_contract": {
+    "id": "usd-l1-gatherer-status-contract-v1",
+    "agreed_with": "the data gatherer VSC, 2026-12-03",
+    "consumed_by": [
+      "data/usd-layer1-backtester/backtesting-screen-v1.json#data_sources",
+      "the Historical data sources panel in backtesting.html",
+      "lib/layer1_backtesting/input_path.js#gatherer"
+    ],
+    "vocabulary": ["planned", "fetching", "partial", "complete", "missing", "blocked", "failed"],
+    "rule": "a missing field is published as \"Not yet reported\", never as zero; unresolved requirements and unfinished collection stay visible and never block the panel from rendering",
+    "fields": [
+      { "field": "assignment", "shape": "{id, version, confirmed_at, gate}", "present_today": true, "why": "the panel cannot name what it is waiting on without it" },
+      { "field": "dataset_version", "shape": "string", "present_today": true, "why": "a stored package is only comparable when its dataset version is named" },
+      { "field": "run_identity", "shape": "{run_id, workflow_id, execution_id, execution_url, started_at, finished_at}", "present_today": false, "why": "a deployed workflow is not an execution; the execution id is the proof" },
+      { "field": "packages", "shape": "[{package_id, session_date, dataset_version, sha256, bytes, status}]", "present_today": false, "why": "stored packages are matched to requested sessions one by one, not by total" },
+      { "field": "per_session_status", "shape": "[{session_date, status, blocked_by[]}]", "present_today": false, "why": "the vocabulary above, so a blocked session is never counted as collected" },
+      { "field": "totals", "shape": "{requested, packaged, eligible, ready, blocked}", "present_today": false, "why": "each count carries its denominator" }
+    ],
+    "outstanding": [
+      "run_identity: not published, so the deployment cannot be tied to an execution",
+      "packages: the count is reported, the identities are not",
+      "per_session_status: not published, so no requested session is reconciled yet",
+      "totals: not published; the checkout snapshot's zero is a snapshot, not a measurement of the runtime"
+    ]
+  },
+  "source_access_state": {
+    "official_dxy_cash": "ABSENT",
+    "historical_consensus": "ABSENT_HTTP_403",
+    "schedule_vintages": "ABSENT_OFFICIAL_CURRENT_AND_PRIOR_YEAR_PAGES_ONLY",
+    "public_macro_fred_alfred_treasury": "PRESENT",
+    "cboe_vix_public": "PRESENT",
+    "gold": "IBA_LICENCE_REQUIRED_OR_SEPARATELY_SPECIFIED_CME_FUTURES_ALTERNATIVE",
+    "qqq": "OFFICIAL_FUND_DATA_IDENTIFIED_HISTORICAL_EXPORT_AND_RIGHTS_OPEN",
+    "ism": "SCHEDULE_PUBLIC_HISTORICAL_ACCESS_AND_RIGHTS_OPEN",
+    "meaning": "these are access findings, not source approvals; 'ACCESS/COST UNCONFIRMED' means the terms are not yet known, not that a purchase is the answer"
+  },
+  "licence_lanes": {
+    "lanes": [
+      "retrieval_and_private_research",
+      "storage_in_supabase",
+      "public_raw_redistribution",
+      "public_derived_results_and_status"
+    ],
+    "public_raw_redistribution_is_not_a_prerequisite_for_private_collection": true,
+    "storage_and_derived_publication_are_separate_decisions": true,
+    "a_public_page_read_does_not_approve_a_lane": true,
+    "evidence": "data-gatherer docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/rights-lane-matrix.json"
+  },
+  "input_identities": [
+    {
+      "gatherer_component": "us_2y_yield",
+      "gatherer_series": "FRED DGS2 (H.15 release 18)",
+      "contract_series_in_this_repository": "h15_dgs2",
+      "h1_input": "front",
+      "book_fields": ["us_2y_yield", "us_2y_d5_bps"],
+      "identity_state": "one series, three names: the gatherer names the target field, this repository's contract names the series, and the H1 package names the input slot",
+      "matches": true,
+      "note": "the gatherer's first slice is 1 of the 17 underlying series; it is not a dataset and it does not make an H1 input ready on its own"
+    }
+  ],
+  "documents": [
+    {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/confirmed.spec.json",
+      "bytes": 4702,
+      "sha256": "20a68273e04557d7ccbe4279f99a4a38560f8028da4f44834598bfe2c5c2debd"
+    },
+    {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/03_CONFIRMED_SPECIFICATION.md",
+      "bytes": 6429,
+      "sha256": "d429378f3e84f52accae0b12fe9b498d48a5d6276df628bf976ce206d20df1fc"
+    },
+    {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/08_FIRST_SLICE_PLAN.md",
+      "bytes": 31347,
+      "sha256": "30d3833e70086ead0855237bff333436b92e10cf0c59a10774aa27f679aa6d22"
+    },
+    {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/rights-lane-matrix.json",
+      "bytes": 6471,
+      "sha256": "64c475c6794f9cfab310eec78d48af7412a202283c06df8f919206a4e8e2d62d"
+    },
+    {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/calendar-vintage-evidence.json",
+      "bytes": 6321,
+      "sha256": "50ae1551801d262199fabfd1aafc1023025a09efa11ab6d815194cdff459eea0"
+    }
+  ],
+  "not_established": [
+    "that any requested session is covered: the checkout snapshot records zero packages, the gatherer reports six stored v2 packages, and neither reconciles to 521 requested sessions",
+    "that the stored packages are the gatherer's published output: no run id, execution id or package identity has reached this consumer",
+    "that a source plan is confirmed: it is PROPOSED_PENDING_SAMPLE_VERIFICATION with no version",
+    "that a licence or a price is known for ICE DXY, IBA gold, Trading Economics, QQQ or ISM",
+    "that the gatherer's output is consumed by the controller: no consumer change is authorised"
+  ]
+}

@@ -5,6 +5,7 @@
  *   node scripts/acquire_h1_evidence.js --status
  *   node scripts/acquire_h1_evidence.js --keys vix,front,real,qqq --import
  *   node scripts/acquire_h1_evidence.js --keys broad --offline
+ *   node scripts/acquire_h1_evidence.js --keys vix,gold --progress data/usd-layer1-backtester/h1-progress-v1.json
  *
  * What it does, in order:
  *   1. downloads the exact source file for each requested input into `backtester/tmp/h1-raw/` (untracked)
@@ -14,6 +15,10 @@
  *   3. writes one staging bundle per input to `backtester/tmp/h1-<input>-v1.json`;
  *   4. validates the bundle with the same validator the importer uses, and, with `--import`, writes it
  *      to `data/usd-layer1-backtester/h1-v1/<input>.json` through `scripts/import_h1_evidence.js`.
+ *   5. with `--progress <path>`, rewrites a progress journal after every state change, so an input the
+ *      run has not reached yet, an input being read now, an input with partial coverage, an input whose
+ *      publisher has no value and an input this run failed on are five visible states instead of one
+ *      silence. The vocabulary and the allowed moves live in `lib/layer1_backtesting/h1_progress.js`.
  *
  * A source that cannot be read is reported and skipped. Nothing is filled, bridged or guessed, and a
  * bundle that fails validation is never written.
@@ -38,6 +43,14 @@ const {
   loadSessions,
   observationsFromRaw,
 } = require("../lib/layer1_backtesting/h1_acquire");
+const {
+  createJournal,
+  recordInput,
+  finishJournal,
+  summarize,
+  formatSummary,
+  writeJournal,
+} = require("../lib/layer1_backtesting/h1_progress");
 const { importOne } = require("./import_h1_evidence");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -47,10 +60,11 @@ const STAGE_DIR = "backtester/tmp";
 const DEFAULT_KEYS = ["vix", "front", "real", "qqq", "broad"];
 
 function parseArgs(argv) {
-  const args = { keys: null, offline: false, import: false, status: false, check: false, quiet: false };
+  const args = { keys: null, offline: false, import: false, status: false, check: false, quiet: false, progress: null };
   for (let index = 0; index < argv.length; index += 1) {
     const value = argv[index];
     if (value === "--keys") args.keys = String(argv[++index] || "").split(",").map((key) => key.trim()).filter(Boolean);
+    else if (value === "--progress") args.progress = String(argv[++index] || "");
     else if (value === "--offline") args.offline = true;
     else if (value === "--import") args.import = true;
     else if (value === "--status") args.status = true;
@@ -65,12 +79,13 @@ function parseArgs(argv) {
 function usage() {
   return [
     "node scripts/acquire_h1_evidence.js --status",
-    "node scripts/acquire_h1_evidence.js --keys <a,b> [--import] [--offline] [--check]",
+    "node scripts/acquire_h1_evidence.js --keys <a,b> [--import] [--offline] [--check] [--progress <path>]",
     "",
     `keys: ${Object.keys(SOURCES).join(", ")}`,
     `raw files: ${RAW_ROOT}/<key>/ (untracked)`,
     `manifests: ${MANIFEST_DIR}/raw-<key>.json`,
     `staging bundles: ${STAGE_DIR}/h1-<key>-v1.json`,
+    "--progress <path>: rewrite a progress journal after every state change (see lib/layer1_backtesting/h1_progress.js)",
   ].join("\n");
 }
 
@@ -138,7 +153,12 @@ async function acquire(key, { offline, quiet }) {
   if (!source) throw new Error(`unknown input ${key}`);
   if (source.blocked) {
     console.log(`${key}: blocked (${source.blocked.code}) - ${source.blocked.next_action}`);
-    return { key, blocked: source.blocked.code };
+    return {
+      key,
+      blocked: source.blocked.code,
+      blocked_evidence: source.blocked.evidence,
+      blocked_next_action: source.blocked.next_action,
+    };
   }
   const contract = CONTRACTS[key];
   const plan = fetchPlan(key);
@@ -177,7 +197,13 @@ async function acquire(key, { offline, quiet }) {
   });
   if (!raw.length) {
     console.log(`${key}: nothing readable (${files.length} file(s) failed)`);
-    return { key, failed: true };
+    return {
+      key,
+      failed: true,
+      reason: `nothing readable: ${files.filter((file) => file.error).length} file(s) failed`,
+      files_read: 0,
+      files_failed: files.filter((file) => file.error).length,
+    };
   }
   const sessions = loadSessions({ root: ROOT });
   const bundle =
@@ -201,7 +227,15 @@ async function acquire(key, { offline, quiet }) {
   if (!checked.valid) {
     console.error(`${key}: bundle REFUSED by the importer validator (${checked.errors.length} error(s))`);
     for (const error of checked.errors.slice(0, 10)) console.error(`  ${error}`);
-    return { key, invalid: checked.errors.length };
+    return {
+      key,
+      invalid: checked.errors.length,
+      sessions_expected: bundle.report.sessions,
+      sessions_with_records: bundle.records.length,
+      reason: `bundle refused by the validator (${checked.errors.length} error(s))`,
+      files_read: files.filter((file) => !file.error).length,
+      files_failed: files.filter((file) => file.error).length,
+    };
   }
   if (!quiet) {
     console.log(
@@ -213,7 +247,94 @@ async function acquire(key, { offline, quiet }) {
     );
     console.log(`  staged ${path.relative(ROOT, stageFile).replace(/\\/g, "/")}`);
   }
-  return { key, bundle, stageFile, valid: true };
+  return {
+    key,
+    bundle,
+    stageFile,
+    valid: true,
+    sessions_expected: bundle.report.sessions,
+    sessions_with_records: bundle.records.length,
+    first_observation: bundle.provenance.first_observation,
+    last_observation: bundle.provenance.last_observation,
+    files_read: files.filter((file) => !file.error).length,
+    files_failed: files.filter((file) => file.error).length,
+  };
+}
+
+/**
+ * Map one `acquire()` outcome onto the progress contract.
+ *
+ * The four outcomes are four different sentences and the journal keeps them apart: `blocked` is an
+ * access answer, `failed` is a this-run answer, and a valid bundle is `partial` or `complete` depending
+ * only on its record count.
+ */
+function progressPatch(outcome) {
+  const updated_at = new Date().toISOString();
+  if (outcome.blocked) {
+    return {
+      state: "blocked",
+      blocked_code: outcome.blocked,
+      reason: outcome.blocked_evidence,
+      next_action: outcome.blocked_next_action,
+      updated_at,
+    };
+  }
+  if (outcome.invalid) {
+    return {
+      state: "failed",
+      reason: outcome.reason,
+      sessions_expected: outcome.sessions_expected,
+      sessions_with_records: outcome.sessions_with_records,
+      files_read: outcome.files_read,
+      files_failed: outcome.files_failed,
+      updated_at,
+    };
+  }
+  if (outcome.failed) {
+    return {
+      state: "failed",
+      reason: outcome.reason,
+      sessions_with_records: 0,
+      files_read: outcome.files_read,
+      files_failed: outcome.files_failed,
+      updated_at,
+    };
+  }
+  return {
+    sessions_expected: outcome.sessions_expected,
+    sessions_with_records: outcome.sessions_with_records,
+    first_observation: outcome.first_observation,
+    last_observation: outcome.last_observation,
+    files_read: outcome.files_read,
+    files_failed: outcome.files_failed,
+    staged_file: path.relative(ROOT, outcome.stageFile).replace(/\\/g, "/"),
+    imported: outcome.imported === true,
+    updated_at,
+  };
+}
+
+function openJournal(file, keys) {
+  let sessions = null;
+  try {
+    const loaded = loadSessions({ root: ROOT });
+    if (Array.isArray(loaded)) sessions = loaded.length;
+    else if (loaded && Array.isArray(loaded.sessions)) sessions = loaded.sessions.length;
+  } catch (error) {
+    sessions = null;
+  }
+  const journal = createJournal({
+    inputs: keys,
+    sessions_expected: sessions,
+    started_at: new Date().toISOString(),
+  });
+  writeJournal(file, journal);
+  return journal;
+}
+
+function markProgress(journal, file, key, patch) {
+  if (!journal) return;
+  recordInput(journal, key, patch);
+  writeJournal(file, journal);
 }
 
 function printStatus() {
@@ -244,16 +365,27 @@ async function main(argv) {
     return 0;
   }
   const keys = args.keys && args.keys.length ? args.keys : DEFAULT_KEYS;
+  if (args.progress !== null && !args.progress) throw new Error("--progress needs a path");
+  const journal = args.progress ? openJournal(args.progress, keys) : null;
   const outcomes = [];
   for (const key of keys) {
+    markProgress(journal, args.progress, key, { state: "fetching" });
     const outcome = await acquire(key, { offline: args.offline, quiet: args.quiet });
     if (args.import && outcome.valid) {
       outcome.imported = importOne({ input: key, file: path.relative(ROOT, outcome.stageFile) });
     }
+    markProgress(journal, args.progress, key, progressPatch(outcome));
     outcomes.push(outcome);
   }
   const imported = outcomes.filter((outcome) => outcome.imported).map((outcome) => outcome.key);
   const notImported = outcomes.filter((outcome) => !outcome.imported).map((outcome) => outcome.key);
+  if (journal) {
+    finishJournal(journal);
+    writeJournal(args.progress, journal);
+    console.log("");
+    console.log(formatSummary(summarize(journal)));
+    console.log(`progress journal: ${path.relative(ROOT, path.resolve(ROOT, args.progress)).replace(/\\/g, "/")}`);
+  }
   console.log("");
   console.log(`imported: ${imported.length ? imported.join(", ") : "none"}`);
   console.log(`not imported: ${notImported.length ? notImported.join(", ") : "none"}`);
