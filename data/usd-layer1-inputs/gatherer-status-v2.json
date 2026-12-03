@@ -311,7 +311,7 @@
       "requires": "a run whose input path selected this dataset version, with the file and digest in its provenance and a factor access record for the same mornings",
       "note": "a deployed workflow, a stored package, the adapter's development run or the development consumption run is not a run of this model",
       "development_run": {
-        "label": "Engine consumption · development run. The engine module read the stored 2-year level on 6 sessions and refused every one of them. It is not the engine's run, and it produces no label, no score and no call",
+        "label": "Controller consumption · development run. usd-l1-backtest-controller-v1 ran 6 stored session(s) through its own input path and the usd_candidate_25f_v1 adapter read the stored 2-year level on 6 of them, refusing every one. It is not the engine's run, it is not H1's rule and it produces no label, no score and no call",
         "engine_version": "usd-session-engine-v1",
         "interface_version": "usd-session-engine-interface-v2",
         "sessions_consumed": 6,
@@ -325,6 +325,104 @@
         },
         "label_of_coverage": "1 input of 9 staged; 3 of 25 book factors read it, and none may vote",
         "note": "the engine module read the stored value on these sessions and refused every one of them. This is not the selected model's engine connection and it is not counted as one"
+      },
+      "controller_run": {
+        "label": "Controller consumption · development run, read-only",
+        "development_run": true,
+        "controller_version": "usd-l1-backtest-controller-v1",
+        "run_id": "run-b550280f37bb",
+        "validation_mode": "structural",
+        "model": {
+          "key": "usd_candidate_25f_v1",
+          "label": "Legacy USD 25-factor book v1.0.0 (owns the eligibility rule; not usd_l1_25f_h1)",
+          "version": "usd-l1-factor-rulebook-v1.0.0 / usd-l1-decision-rules-v1.0.0",
+          "owns_the_eligibility_rule": true
+        },
+        "selected_model": {
+          "key": "usd_l1_25f_h1",
+          "decision_rules": null
+        },
+        "dataset_versions": [
+          3
+        ],
+        "packages": [
+          "us_2y_yield-831060aee41e3e39",
+          "us_2y_yield-9211aee8aa23be28",
+          "us_2y_yield-ad41aee97eab442f",
+          "us_2y_yield-c9d439c218b3a276",
+          "us_2y_yield-f89d7b649e00b533",
+          "us_2y_yield-d44ae9ff07d7bfa3"
+        ],
+        "session_dates": [
+          "2026-11-23",
+          "2026-11-24",
+          "2026-11-25",
+          "2026-11-26",
+          "2026-11-27",
+          "2026-11-30"
+        ],
+        "sessions_offered": 6,
+        "sessions_read_by_engine": 6,
+        "calls": 0,
+        "pooled": {
+          "hit": 0,
+          "miss": 0,
+          "flat": 0,
+          "no_outcome": 0,
+          "no_call": 24,
+          "scored": 0,
+          "accuracy": null,
+          "wilson_lower_95": null
+        },
+        "proven": true,
+        "note": "the controller selected this dataset and read it through the book's adapter; that is connection evidence, not readiness and not a run of the selected model"
+      },
+      "rules_applied": {
+        "key": "usd_candidate_25f_v1",
+        "eligibility": {
+          "min_usable_signals": 6,
+          "min_usable_families": 4,
+          "volatility_gate": "RG-4 must be defined and open",
+          "note": "Six is RG-8's frozen minimum, carried unchanged. Four families is the smallest count at which a family-balanced vote can still disagree with itself."
+        },
+        "voting_signals": 12,
+        "families": 6,
+        "selected_model_rules": null,
+        "h1_validated": false,
+        "statement": "The rule this run applies - at least 6 of 12 voting signals and 4 of 6 families - belongs to usd_candidate_25f_v1, the frozen legacy book. It is not usd_l1_25f_h1's rule, and a refusal under it says nothing about H1: H1 declares 9 series and no decision rule at all."
+      }
+    },
+    "verdicts": {
+      "dgs2": {
+        "sentence": "DGS2: 6 of 521 sessions stored",
+        "stored": 6,
+        "requested": 521,
+        "dataset_version": 3,
+        "basis": "the gatherer's own run manifest, joined to the adapter run that read those packages"
+      },
+      "controller_consumption": {
+        "proven": true,
+        "sentence": "Controller consumption: proven - usd-l1-backtest-controller-v1 read 6 of 6 stored session(s) with the usd_candidate_25f_v1 adapter, run run-b550280f37bb",
+        "run_id": "run-b550280f37bb",
+        "model": "usd_candidate_25f_v1",
+        "sessions_read": 6,
+        "calls": 0,
+        "basis": "backtester/scripts/run_usd_l1_backtester#runBacktest, called by the consumption record"
+      },
+      "model_ready": {
+        "ready": false,
+        "sentence": "Model ready: no, because 0 of 521 mornings carry every declared input together, and usd_l1_25f_h1 declares no decision rule to score a morning with",
+        "ready_mornings": 0,
+        "sessions": 521,
+        "why": [
+          "9 declared series are needed together for one morning, and the gatherer has stored 6 session(s) of one of them",
+          "usd_l1_25f_h1 carries decision_rules null, so no morning can be scored even if its inputs were complete"
+        ],
+        "basis": "input-status-v1.json#totals for readiness, contract-v1.json#models for the missing rule"
+      },
+      "zero_collection": {
+        "zero": 0,
+        "explanation": "a zero in the series-collected column is not 'no data arrived'. It counts series that clear the full bar on every requested session at once - fresh, clocked and identified to the contract's instrument - and no series does. The per-series counts beside it show the partial collection those series do have, so the two columns are read together"
       }
     },
     "next_action": {
