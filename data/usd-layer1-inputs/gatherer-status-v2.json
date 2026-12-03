@@ -309,7 +309,23 @@
       "label": "a recorded run of the selected model that selected this dataset version",
       "consumed": false,
       "requires": "a run whose input path selected this dataset version, with the file and digest in its provenance and a factor access record for the same mornings",
-      "note": "a deployed workflow, a stored package or an adapter development run is not engine consumption"
+      "note": "a deployed workflow, a stored package, the adapter's development run or the development consumption run is not a run of this model",
+      "development_run": {
+        "label": "Engine consumption · development run. The engine module read the stored 2-year level on 6 sessions and refused every one of them. It is not the engine's run, and it produces no label, no score and no call",
+        "engine_version": "usd-session-engine-v1",
+        "interface_version": "usd-session-engine-interface-v2",
+        "sessions_consumed": 6,
+        "sessions_offered": 6,
+        "readings_seen": 6,
+        "calls": 0,
+        "outcomes": {
+          "allowed": 0,
+          "abstained": 0,
+          "blocked": 6
+        },
+        "label_of_coverage": "1 input of 9 staged; 3 of 25 book factors read it, and none may vote",
+        "note": "the engine module read the stored value on these sessions and refused every one of them. This is not the selected model's engine connection and it is not counted as one"
+      }
     },
     "next_action": {
       "owner": "Data gatherer, extending the collection inside the assignment",

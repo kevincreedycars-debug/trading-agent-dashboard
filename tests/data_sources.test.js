@@ -26,7 +26,8 @@ const {
   buildDataSources,
 } = require("../lib/layer1_backtesting/data_sources");
 const { buildCandidateSpec } = require("../lib/layer1_backtesting/model_candidate_spec");
-const { buildAdapterRun } = require("../lib/layer1_backtesting/gatherer_adapter");
+const { buildAdapterRun, GATE_STATES } = require("../lib/layer1_backtesting/gatherer_adapter");
+const { consumeDevelopmentDataset } = require("../lib/layer1_backtesting/gatherer_engine_consumption");
 
 const ROOT = path.resolve(__dirname, "..");
 const readJson = (relative) => JSON.parse(fs.readFileSync(path.join(ROOT, relative), "utf8"));
@@ -42,6 +43,7 @@ const SPEC = readJson("data/usd-layer1-inputs/model-candidate-spec-v1.json");
 
 const candidateSpec = buildCandidateSpec({ spec: SPEC, contract: CONTRACT, status: STATUS, window: WINDOW });
 const adapter = buildAdapterRun({ gatherer: GATHERER, contract: CONTRACT, status: STATUS, window: WINDOW, candidateSpec });
+const engineConsumption = consumeDevelopmentDataset({ adapterRun: adapter, contract: CONTRACT, engine: ENGINE });
 const PANEL = buildDataSources({
   contract: CONTRACT,
   window: WINDOW,
@@ -52,6 +54,7 @@ const PANEL = buildDataSources({
   retrieval: RETRIEVAL,
   candidateSpec,
   adapter,
+  engineConsumption,
 });
 
 test("the rows are the contract's declared series, one each, with the panel's eight columns", () => {
@@ -250,6 +253,25 @@ test("the adapter run is published as a development run that consumes packages a
   assert.equal(gate("G3_missing_inputs").holds, false, "eight of nine inputs are still missing");
   assert.equal(gate("G4_model_definition").holds, false, "the selected model still declares no rule");
   assert.equal(run.cannot_produce_a_call, true);
+  // Every gate names one of three states, and only a closed gate stops the import.
+  assert.deepEqual(Object.values(GATE_STATES).sort(), ["closed", "held", "open"]);
+  for (const entry of run.gates) {
+    assert.ok(Object.values(GATE_STATES).includes(entry.state), `${entry.id} names no state`);
+    assert.equal(entry.state === "held", entry.holds, `${entry.id} contradicts its own answer`);
+    assert.ok(entry.question && entry.evidence && entry.owner && entry.next_action, `${entry.id} is not checkable`);
+  }
+  assert.deepEqual(run.gates_held, ["G1_package_readable", "G2_refuses_out_of_time_values"]);
+  assert.deepEqual(run.gates_closed, ["G3_missing_inputs", "G4_model_definition"]);
+  assert.deepEqual(run.gates_open, []);
+  assert.equal(run.importable, false, "two closed gates stop the import");
+  assert.equal(run.importable, run.gates_closed.length === 0);
+  // The workflow record keeps n8n's answer apart from the name its owner wrote, and says so when they disagree.
+  const workflow = run.built_from.workflow;
+  assert.ok(workflow, "the workflow that produced the packages is published with them");
+  assert.equal(typeof workflow.name_says_disabled, "boolean");
+  assert.equal(typeof workflow.active_at_request, "boolean");
+  assert.equal(workflow.status_conflict, workflow.name_says_disabled && workflow.active_at_request === true);
+  assert.ok(workflow.status_label);
   // Both refusals are live: one real absence, one constructed probe dated after the cutoff.
   assert.equal(run.refusals[0].reason, "no_package");
   assert.equal(run.refusals[1].reason, "observation_after_cutoff");
@@ -258,6 +280,48 @@ test("the adapter run is published as a development run that consumes packages a
   assert.equal(PANEL.dataset_versions.gatherer_stored.consumed_by_the_adapter.packages, 6);
   assert.equal(PANEL.dataset_versions.gatherer_stored.consumed_by_the_adapter.development_run, true);
   assert.deepEqual(PANEL.dataset_versions.gatherer_stored.consumed_by_the_adapter.dataset_versions, [3]);
+});
+
+test("the consumption record shows the engine module reading the stored value and refusing every morning", () => {
+  const record = PANEL.engine_consumption;
+  assert.ok(record, "the panel publishes the consumption record beside the adapter run");
+  assert.equal(record.development_run, true);
+  assert.equal(record.read_only, true);
+  assert.match(record.label, /development run/);
+  assert.match(record.label, /not the engine's run/);
+  // The module this run calls is checked against the version the repository publishes.
+  assert.equal(record.engine.same_as_published, true);
+  assert.equal(record.engine.version, ENGINE.engine_version);
+  assert.equal(record.run.sessions_offered, adapter.reads.length);
+  assert.equal(record.run.sessions_consumed, 6);
+  assert.equal(record.run.sessions_consumed, record.sessions.length);
+  assert.equal(record.run.any_call, 0, "a development run over one input may not produce a call");
+  assert.equal(record.run.outcomes.blocked, 6);
+  assert.equal(record.ok, true);
+  for (const session of record.sessions) {
+    assert.equal(session.reading.seen, true, `${session.session_date} was not read by the engine's access layer`);
+    assert.equal(session.reading.key, "us_2y_yield");
+    assert.equal(session.reading.value, session.sent.value, "the engine must read the stored value, not a substitute");
+    assert.equal(session.reading.print_date, session.sent.print_date);
+    assert.ok(session.reading.staleness_business_days >= 1);
+    assert.ok(session.reading.staleness_business_days <= session.reading.max_age_business_days);
+    assert.ok(session.sent.print_date < session.session_date, "no reading may be carried forward from its own session");
+    assert.equal(session.outcome, "blocked");
+    assert.equal(session.direction, "NO_CALL");
+    for (const factor of session.reading.factors) assert.equal(factor.may_vote, false, `${factor.id} voted on one input`);
+  }
+  // One input of nine reaches three of the book's factors, and none of them may vote.
+  assert.equal(record.model_coverage.engine_inputs_staged, 1);
+  assert.equal(record.model_coverage.declared_inputs, CONTRACT.h1_inputs.length);
+  assert.equal(record.model_coverage.factors_reading_the_input.length, 3);
+  assert.equal(record.model_coverage.factors_reading_the_input.length === record.model_coverage.book_factors, false);
+  // A development run is not the engine's connection and is not counted as one.
+  assert.equal(PANEL.progress.engine.consumed, false);
+  assert.equal(PANEL.dataset_versions.gatherer_stored.consumed_by_the_engine, false);
+  assert.equal(PANEL.dataset_versions.gatherer_stored.consumed_by_the_engine_module.development_run, true);
+  assert.equal(PANEL.dataset_versions.gatherer_stored.consumed_by_the_engine_module.sessions_consumed, 6);
+  assert.deepEqual(PANEL.dataset_versions.gatherer_stored.consumed_by_the_engine_module.dataset_versions, [3]);
+  assert.equal(PANEL.progress.engine.development_run.calls, 0);
 });
 
 test("the twelve open decisions stay visible with an owner, and the joins they depend on are checked", () => {
@@ -283,7 +347,7 @@ test("fixtures are excluded from every count and the panel's own checks pass", (
   assert.equal(PANEL.fixtures.excluded_from_every_count, true);
   assert.deepEqual(PANEL.checks.failed, []);
   assert.equal(PANEL.checks.status, "PASS");
-  assert.equal(PANEL.checks.results.length, 22);
+  assert.equal(PANEL.checks.results.length, 24);
   for (const result of PANEL.checks.results) {
     assert.ok(result.check && /^[a-z0-9_]+$/.test(result.check));
     assert.equal(typeof result.holds, "boolean");
@@ -296,6 +360,8 @@ test("fixtures are excluded from every count and the panel's own checks pass", (
     "selected_model_scope_is_published",
     "gatherer_packages_are_identified",
     "adapter_run_is_a_development_run",
+    "adapter_gates_name_their_state",
+    "engine_consumption_is_a_development_run",
     "proxy_measurement_is_not_coverage",
     "session_denominator_is_retained",
     "future_revisions_cannot_enter_earlier_sessions",

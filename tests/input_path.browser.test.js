@@ -174,6 +174,40 @@ test("the Historical data panel is reachable under Configurable inputs and rende
     assert.match(await text(), /Gatherer-to-engine adapter/);
     assert.ok((await page.locator("#view .pill.development").count()) >= 1);
 
+    // A gate answers with one of three states. Two are held on this artefact's own evidence and two are closed, so the
+    // import is blocked and the page says which states are which rather than printing a bare yes/no.
+    const run = payload.data_sources.adapter_run;
+    assert.match(await text(), new RegExp(`The import is ${run.importable ? "" : "not "}importable`));
+    assert.match(await text(), /2 gate\(s\) held, 2 closed, 0 open/);
+    assert.equal((await page.locator("#view .pill.held").count()) >= 2, true, "held gates carry the held pill");
+    assert.equal((await page.locator("#view .pill.closed").count()) >= 2, true, "closed gates carry the closed pill");
+    assert.equal(await page.locator("#view .pill.gate_open").count(), 0, "no gate is open yet, so none is painted open");
+    assert.match(await text(), /A closed gate stops the import; it is not a warning printed beside one\./);
+    for (const gate of run.gates) assert.match(await text(), new RegExp(gate.id));
+
+    // The workflow's own answer is printed beside the name its owner wrote, and the conflict is not reconciled away.
+    assert.match(await text(), /The workflow that produced the packages/);
+    assert.match(await text(), /deployment status \(n8n's own answer\)/);
+    assert.match(await text(), /active at request time/);
+    assert.match(await text(), /the name its owner wrote/);
+    assert.match(await text(), /The name says disabled and the request-time flag says active\./);
+
+    // The engine module's development run: one input, six mornings, every one refused, and no call.
+    const consumption = payload.data_sources.engine_consumption;
+    assert.match(await text(), /Engine consumption ·/);
+    assert.match(await text(), /the version the repository publishes/);
+    assert.match(
+      await text(),
+      new RegExp(`Offered ${consumption.run.sessions_offered} session\\(s\\) · eligible ${consumption.run.sessions_eligible} · the engine read ${consumption.run.sessions_consumed} · refused ${consumption.run.outcomes.blocked} · abstained ${consumption.run.outcomes.abstained} · allowed ${consumption.run.any_call}`)
+    );
+    assert.equal(consumption.run.any_call, 0);
+    assert.match(await text(), /What the engine read, session by session/);
+    assert.equal(await page.locator("#view .pill.blocked").count(), consumption.run.outcomes.blocked);
+    // The reading state is printed as its own pill: `fresh` here, painted with the collected class.
+    assert.equal(await page.locator("#view .pill").filter({ hasText: /^fresh$/ }).count(), consumption.run.sessions_consumed);
+    for (const session of consumption.sessions) assert.match(await text(), new RegExp(session.session_date));
+    assert.match(await text(), /What it does not prove:/);
+
     // The Input path view links here instead of repeating the panel.
     await page.goto(`${base}/backtesting.html#inputpath`, { waitUntil: "networkidle", timeout: 60000 });
     await page.waitForSelector("text=Input path · the requested period", { timeout: 30000 });

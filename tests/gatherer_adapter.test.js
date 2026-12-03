@@ -14,7 +14,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const { readSession, buildAdapterRun, SERIES, H1_INPUT } = require("../lib/layer1_backtesting/gatherer_adapter");
+const { readSession, buildAdapterRun, SERIES, H1_INPUT, GATE_STATES } = require("../lib/layer1_backtesting/gatherer_adapter");
 const session = require("../backtester/lib/usd_session_engine_interface");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -92,9 +92,48 @@ test("the two gates that stop a call are reported as failing, not as footnotes",
   assert.equal(run.cannot_produce_a_call, true);
   assert.match(run.why_no_call, /G3_missing_inputs/);
   assert.match(run.why_no_call, /G4_model_definition/);
-  // It never claims the engine consumed the gatherer's data.
-  assert.ok(run.what_it_does_not_prove.some((line) => /engine consumes/.test(line)));
+  // It never claims the engine consumed the gatherer's data, and it names the development run it does record.
+  const unconsumed = run.what_it_does_not_prove.find((line) => /^that the engine's own run consumes/.test(line));
+  assert.ok(unconsumed, "the run must say that the engine's own run does not consume its sessions");
+  assert.match(unconsumed, /this is an adapter run, not the engine's input path/);
+  assert.match(unconsumed, /no consumer change has been authorised/);
+  assert.match(unconsumed, /development run recorded beside this panel/);
   assert.ok(run.what_it_does_not_prove.some((line) => /six of 521/.test(line)));
+});
+
+test("each gate publishes one of three states, and only a closed gate stops the import", () => {
+  const run = buildAdapterRun({ gatherer: GATHERER, contract: CONTRACT, status: STATUS, window: WINDOW, candidateSpec: null });
+  assert.deepEqual(Object.values(GATE_STATES).sort(), ["closed", "held", "open"]);
+  assert.equal(run.gate_states, GATE_STATES);
+  for (const gate of run.gates) {
+    assert.ok(Object.values(GATE_STATES).includes(gate.state), `${gate.id} names no state`);
+    assert.equal(gate.state === GATE_STATES.HELD, gate.holds, `${gate.id} contradicts its own answer`);
+    assert.ok(gate.question, `${gate.id} asks nothing`);
+    assert.ok(gate.evidence, `${gate.id} records no evidence`);
+    assert.ok(gate.owner, `${gate.id} names no owner`);
+    assert.ok(gate.next_action, `${gate.id} names no action that would move it`);
+  }
+  assert.deepEqual(run.gates_held, ["G1_package_readable", "G2_refuses_out_of_time_values"]);
+  assert.deepEqual(run.gates_closed, ["G3_missing_inputs", "G4_model_definition"]);
+  assert.deepEqual(run.gates_open, [], "no gate is enforced in code yet, so none is open");
+  assert.equal(run.importable, false, "two closed gates stop the import");
+  assert.equal(run.importable, run.gates_closed.length === 0);
+  assert.equal(run.gates_held.length + run.gates_closed.length + run.gates_open.length, run.gates.length);
+});
+
+test("the workflow record keeps n8n's answer apart from the name its owner wrote", () => {
+  const run = buildAdapterRun({ gatherer: GATHERER, contract: CONTRACT, status: STATUS, window: WINDOW, candidateSpec: null });
+  const reported = GATHERER.runtime_evidence.manifest.workflow;
+  const workflow = run.built_from.workflow;
+  assert.equal(workflow.id, reported.id);
+  assert.equal(workflow.name, reported.name);
+  assert.equal(workflow.deployment_status, reported.deployment_status);
+  assert.equal(workflow.active_at_request, reported.active_at_request);
+  assert.equal(workflow.name_says_disabled, /disabled/i.test(reported.name));
+  assert.equal(workflow.status_conflict, workflow.name_says_disabled && workflow.active_at_request === true);
+  assert.equal(workflow.status_conflict, true, "the name says disabled while the request-time flag says active");
+  // Neither answer is an execution, a success or a stored package.
+  assert.match(workflow.note, /None of the three is an execution/);
 });
 
 test("the adapter run is reproducible: no clock, no network, same answer twice", () => {
