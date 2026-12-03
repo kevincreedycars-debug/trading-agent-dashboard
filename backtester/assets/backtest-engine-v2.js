@@ -158,6 +158,152 @@
     return typeof value === "string" ? interpolate(value, sources) : null;
   }
 
+  // --- The five answers, first -----------------------------------------
+  // The diagram below answers "how does the backtester work". This block answers the reader's actual question -
+  // what data is needed, what is here, what is not, whether the engine has consumed it and who moves next -
+  // from the same progress block the Historical data panel publishes. Nothing is computed here and nothing is
+  // assumed: a file that does not publish a figure prints "not reported".
+  function progressSpec() {
+    return (buildSpec() && buildSpec().progress) || null;
+  }
+
+  function fill(template, values) {
+    if (typeof template !== "string") return "";
+    return template.replace(/\{(\w+)\}/g, (whole, name) =>
+      values && values[name] !== undefined && values[name] !== null ? String(values[name]) : whole);
+  }
+
+  function reportNumber(value) {
+    if (value === null || value === undefined) return "not reported";
+    const number = Number(value);
+    return Number.isFinite(number) ? COUNT.format(number) : String(value);
+  }
+
+  function renderProgress() {
+    const host = document.getElementById("crProgress");
+    const spec = progressSpec();
+    if (!host || !spec) return;
+    host.textContent = "";
+    host.hidden = false;
+    const progress = FLOW.gatherer && FLOW.gatherer.progress ? FLOW.gatherer.progress : null;
+    const head = el("div", "cr-progress-head");
+    head.append(el("h2", "cr-progress-title", spec.title));
+    const state = el("span", "cr-progress-state");
+    if (!progress) {
+      state.dataset.state = "unknown";
+      state.textContent = spec.absent;
+    } else if (progress.ready) {
+      state.dataset.state = "ready";
+      state.textContent = spec.ready;
+    } else {
+      state.dataset.state = "not-ready";
+      const blockers = (progress.ready_blockers || []).length;
+      state.textContent = fill(spec.not_ready, { blockers: COUNT.format(blockers) });
+    }
+    head.append(state);
+    if (spec.link) {
+      const anchor = el("a", "cr-link", spec.link.label);
+      anchor.href = spec.link.href;
+      anchor.dataset.kind = "page";
+      head.append(anchor);
+    }
+    host.append(head);
+    // No progress file means no state at all: the five cards are not drawn from an empty object.
+    if (!progress) return;
+
+    const period = progress.period || {};
+    const need = progress.need || {};
+    const have = progress.have || {};
+    const missing = progress.missing || {};
+    const engine = progress.engine || {};
+    const next = progress.next_action || null;
+    const grid = el("div", "cr-progress-grid");
+    const order = ["need", "have", "missing", "engine", "next"];
+    const card = (index, value, note, expandable) => {
+      const box = el("section", "cr-progress-card");
+      box.dataset.answer = index;
+      if (index === "missing" && missing.count) box.dataset.state = "not-ready";
+      box.append(el("h3", "cr-progress-question", spec.columns[order.indexOf(index)] || index));
+      box.append(el("p", "cr-progress-value", value));
+      if (note) box.append(el("p", "cr-progress-note", note));
+      if (expandable && expandable.filter(Boolean).length) {
+        const detail = el("details", "cr-progress-more");
+        detail.append(el("summary", null, spec.detail));
+        const list = el("ul");
+        expandable.filter(Boolean).forEach((line) => list.append(el("li", null, line)));
+        detail.append(list);
+        box.append(detail);
+      }
+      grid.append(box);
+    };
+    card(
+      "need",
+      `${reportNumber(need.series)} series · ${reportNumber(need.sessions)} sessions`,
+      `${period.start || "start not reported"} to ${period.end || "end not reported"} for ` +
+        `${(progress.model && progress.model.label) || "the selected model"}`,
+      [need.label]
+    );
+    card(
+      "have",
+      `${reportNumber(have.sessions_packaged)} of ${reportNumber(period.sessions)} sessions packaged`,
+      `dataset version ${reportNumber(have.sessions_dataset_version)} · ${reportNumber(have.mornings_ready)} of ` +
+        `${reportNumber(period.sessions)} mornings ready · ${reportNumber(have.series_verified)} series with a receipt`,
+      [have.label].concat(spec.have_notes || [])
+    );
+    card(
+      "missing",
+      `${reportNumber(missing.sessions)} sessions · ${reportNumber(missing.count)} of ${reportNumber(need.series)} series`,
+      missing.count ? spec.missing_note : spec.nothing_missing,
+      (missing.series || []).map((row) => `${row.label}: ${row.reason}`)
+    );
+    card(
+      "engine",
+      `${reportNumber(engine.connected)} of ${reportNumber(engine.denominator)} series connected`,
+      engine.consumed ? spec.engine_connected : spec.engine_not_connected,
+      [engine.requires, engine.note]
+    );
+    card(
+      "next",
+      next ? next.owner : spec.no_next_action,
+      next ? next.what : "",
+      next ? [next.why, next.unresolved_id ? `open decision ${next.unresolved_id}` : null] : []
+    );
+    host.append(grid);
+
+    // The three win rates a reader asks for, with the counts behind them. A rate over no scored session prints as
+    // "no scored session" rather than 0%, and the no-call and unavailable outcomes are counted apart.
+    const results = progress.results || {};
+    const outcomes = results.outcomes || {};
+    const rates = results.win_rate_pct || {};
+    const scored = results.scored || {};
+    const rate = (value) => (value === null || value === undefined ? "no scored session" : `${value}%`);
+    host.append(
+      el("p", "cr-progress-results",
+        fill(spec.results, {
+          verified: rate(rates.verified),
+          unverified: rate(rates.unverified),
+          combined: rate(rates.combined),
+          no_call: reportNumber(outcomes.no_call),
+          unavailable: reportNumber(outcomes.unavailable),
+          scored: reportNumber(scored.combined),
+        }))
+    );
+    const legacy = progress.legacy || {};
+    const legacyDetail = el("details", "cr-progress-more cr-progress-legacy");
+    legacyDetail.append(el("summary", null, spec.legacy_summary));
+    legacyDetail.append(
+      el("p", null,
+        fill(spec.legacy, {
+          consumed: reportNumber(legacy.consumed),
+          denominator: reportNumber(legacy.denominator),
+          run: legacy.run_version || "run not reported",
+        }))
+    );
+    if (legacy.note) legacyDetail.append(el("p", "cr-readiness-note", legacy.note));
+    if (results.note) legacyDetail.append(el("p", "cr-readiness-note", results.note));
+    host.append(legacyDetail);
+  }
+
   // --- Rule precedence --------------------------------------------------
   function test(rule, sources) {
     const { path, op, value } = rule.if || {};
@@ -1440,6 +1586,20 @@
     summary.append(el("p", "cr-status-line", elementSentence(report)));
     summary.append(el("p", "cr-readiness-note", phrase("green")));
     body.append(summary);
+    // The Historical data inspector is where a reader asks "what do we actually need, and where is it". The
+    // panel that answers it lives on backtesting.html, so the link is made here rather than left to the rail.
+    if (view.id === "history") {
+      const spec = progressSpec() || {};
+      const link = spec.link || { label: "View required data and progress", href: "backtesting.html#datasources" };
+      const panelBlock = block(spec.link_block || "Required data and progress");
+      const anchor = el("a", "cr-link cr-link-primary", link.label);
+      anchor.href = link.href;
+      anchor.dataset.kind = "page";
+      anchor.dataset.target = "historical-data-panel";
+      panelBlock.append(anchor);
+      if (spec.link_note) panelBlock.append(el("p", "cr-readiness-note", spec.link_note));
+      body.append(panelBlock);
+    }
     body.append(buildDependencies(report));
     const links=block("Connected workflows"); const seen=new Set();
     members(view).forEach(n=>(n.links||[]).map(linkTarget).filter(Boolean).forEach(l=>{
@@ -1701,6 +1861,7 @@
   function renderTree() {
     renderSelectors();
     renderSummary();
+    renderProgress();
     renderNodes();
     renderInspector(null);
     applyZoom();
@@ -1850,6 +2011,7 @@
     await loadGatherer();
     renderSelectors();
     renderSummary();
+    renderProgress();
     renderNodes();
     renderSources();
     renderInspector(null);

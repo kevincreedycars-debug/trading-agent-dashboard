@@ -963,6 +963,43 @@
 .cr-unregistered{padding:6px 2px 2px}
 .cr-unregistered .cr-empty{margin:0 0 8px}
 
+/* The five answers, above the diagram. Each card is one question; the number is the answer and the sentence
+   under it says where that number came from. The technical lists live behind the card's own disclosure, so the
+   simple view stays simple without hiding anything. */
+.cr-progress{padding:14px 16px 12px;border:1px solid rgba(160,214,236,.22);border-radius:12px;background:linear-gradient(180deg,rgba(18,30,43,.92),rgba(12,21,31,.92))}
+.cr-progress-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 14px;margin:0 0 12px}
+.cr-progress-title{margin:0;color:#f2f7fc;font-size:17px;letter-spacing:.01em}
+.cr-progress-state{flex:1 1 260px;min-width:0;color:#a8bed3;font-size:12.5px;line-height:1.5}
+.cr-progress-state[data-state="ready"]{color:#5bd6a8}
+.cr-progress-state[data-state="not-ready"]{color:#e8b95f}
+.cr-progress-state[data-state="unknown"]{color:#f4938f}
+.cr-progress-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.cr-progress-card{display:flex;flex-direction:column;gap:6px;min-width:0;padding:10px 12px;border:1px solid rgba(160,214,236,.18);border-radius:9px;background:rgba(255,255,255,.028)}
+.cr-progress-card[data-state="not-ready"]{border-color:rgba(232,185,95,.4)}
+.cr-progress-question{margin:0;color:#93b4cb;font:600 11px/1.3 "IBM Plex Mono",Consolas,monospace;letter-spacing:.07em;text-transform:uppercase}
+.cr-progress-value{margin:0;color:#f2f7fc;font-size:14.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.cr-progress-note{margin:0;color:#a8bed3;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.cr-progress-more{margin-top:2px;color:#93b4cb;font-size:12px}
+.cr-progress-more>summary{cursor:pointer;color:#8fc7e8}
+.cr-progress-more>summary:focus-visible{outline:2px solid #a8c8ff;outline-offset:2px}
+.cr-progress-more ul{margin:6px 0 0;padding-left:18px;display:grid;gap:3px;line-height:1.45}
+.cr-progress-results{margin:12px 0 0;color:#dbe9f6;font-size:12.5px;line-height:1.5}
+.cr-progress-legacy{margin-top:10px}
+.cr-link-primary{display:inline-block;margin:2px 0 0;padding:6px 11px;border:1px solid rgba(94,161,255,.45);border-radius:7px;background:rgba(78,113,150,.16);color:#cfe3ff;text-decoration:none;font-size:13px;font-weight:600}
+.cr-link-primary:hover,.cr-link-primary:focus-visible{border-color:rgba(148,196,255,.7);background:rgba(94,161,255,.22);color:#f2f7fc}
+
+@media(max-width:1250px) and (min-width:901px){
+  .cr-progress-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:900px){
+  .cr-progress-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:620px){
+  .cr-progress{padding:12px}
+  .cr-progress-grid{grid-template-columns:minmax(0,1fr)}
+}
+
+
 @media(max-width:1250px) and (min-width:1001px){
   .cr-summary-rows{grid-template-columns:minmax(0,1fr)}
   .cr-field{flex-basis:160px}

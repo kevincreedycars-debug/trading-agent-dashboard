@@ -22,6 +22,7 @@ const {
   SOURCE_DECISION_BY_SERIES,
   MODEL_RULE_DECISIONS,
   modelScope,
+  readinessProblems,
   buildDataSources,
 } = require("../lib/layer1_backtesting/data_sources");
 const { buildCandidateSpec } = require("../lib/layer1_backtesting/model_candidate_spec");
@@ -123,8 +124,45 @@ test("a source with no measurement reports 'Not yet reported' rather than zero",
   for (const row of unreported) {
     assert.equal(row.collection.sessions, null);
     assert.equal(row.collection.label, NOT_REPORTED);
-    assert.match(row.collection.detail, /nine H1 inputs|carries no measurement/);
+    if (row.collection.proxy_measurement) {
+      assert.match(row.collection.detail, /that is a proxy, not/);
+    } else {
+      assert.match(row.collection.detail, /nine H1 inputs|carries no measurement/);
+    }
   }
+});
+
+// The broker DXY tape is measured under the `ice` key on 455 of 521 sessions. It is not the ICE US Dollar Index
+// 05:00 London fixing the contract names, so it is published beside the row and never counted as that source.
+test("a proxy measurement is published beside the row and never counted as the required source", () => {
+  const ice = PANEL.rows.find((row) => row.id === "ice_dxy_0500_fixing");
+  assert.ok(ice, "the licensed ICE series must have a row");
+  assert.equal(ice.access.state, "absent");
+  assert.equal(ice.collection.state, "not_reported");
+  assert.equal(ice.collection.sessions, null, "the proxy's sessions must not become this row's coverage");
+  assert.equal(ice.collection.share_pct, null);
+  assert.equal(ice.collection.proxy_measurement.sessions, 455);
+  assert.equal(ice.collection.proxy_measurement.requested, 521);
+  assert.equal(ice.collection.proxy_measurement.is_the_contract_instrument, false);
+  assert.match(ice.collection.proxy_measurement.instrument, /DXY\.cash/);
+  assert.match(ice.collection.detail, /455 of 521/);
+  // The measured sessions stay visible, and the substitution warning survives the exclusion.
+  assert.ok(ice.contradiction, "the proxy measurement must still carry a substitution warning");
+  assert.equal(ice.contradiction.counted_as_coverage, false);
+  assert.match(ice.contradiction.what, /cannot be that series/);
+  // No summary may have added them: the selected model's collected count is the rows' own, and the
+  // substitution is reported as unresolved rather than as eleven of nine.
+  assert.equal(
+    PANEL.summary.selected_model.collection.denominator,
+    PANEL.rows.filter((row) => row.required_for.by_selected_model).length
+  );
+  assert.equal(
+    PANEL.summary.selected_model.collection.not_reported,
+    PANEL.rows.filter((row) => row.required_for.by_selected_model && row.collection.state === "not_reported").length
+  );
+  assert.ok(PANEL.progress.missing.series.some((row) => row.id === "ice_dxy_0500_fixing"));
+  assert.ok(PANEL.progress.ready_blockers.some((line) => line.includes("ice_dxy_0500_fixing")));
+  assert.equal(PANEL.progress.ready, false);
 });
 
 test("a licensed or absent series that still reports sessions carries a substitution warning", () => {
@@ -132,7 +170,7 @@ test("a licensed or absent series that still reports sessions carries a substitu
   assert.ok(flagged.length >= 1, "the licensed ICE series is measured under its own key, so it must say so");
   for (const row of flagged) {
     assert.ok(["absent", "licensed", "refused"].includes(row.access.state));
-    assert.ok(row.collection.sessions > 0);
+    assert.equal(row.contradiction.counted_as_coverage, false);
     assert.match(row.contradiction.verdict, /never one alone/);
   }
 });
@@ -245,7 +283,7 @@ test("fixtures are excluded from every count and the panel's own checks pass", (
   assert.equal(PANEL.fixtures.excluded_from_every_count, true);
   assert.deepEqual(PANEL.checks.failed, []);
   assert.equal(PANEL.checks.status, "PASS");
-  assert.equal(PANEL.checks.results.length, 14);
+  assert.equal(PANEL.checks.results.length, 22);
   for (const result of PANEL.checks.results) {
     assert.ok(result.check && /^[a-z0-9_]+$/.test(result.check));
     assert.equal(typeof result.holds, "boolean");
@@ -258,6 +296,14 @@ test("fixtures are excluded from every count and the panel's own checks pass", (
     "selected_model_scope_is_published",
     "gatherer_packages_are_identified",
     "adapter_run_is_a_development_run",
+    "proxy_measurement_is_not_coverage",
+    "session_denominator_is_retained",
+    "future_revisions_cannot_enter_earlier_sessions",
+    "unchanged_current_release_is_not_missing",
+    "no_invented_values_or_fallback_rule",
+    "fixtures_legacy_and_adapter_stay_out_of_results",
+    "progress_states_readiness_honestly",
+    "results_are_scored_not_fabricated",
   ]) {
     assert.ok(names.has(name), `${name} is missing`);
   }
@@ -284,3 +330,53 @@ test("every H1 input the contract declares is named by a row, and factors are no
     );
   }
 });
+
+test("the progress block answers the five questions from the rows, and is not ready", () => {
+  const progress = PANEL.progress;
+  assert.equal(progress.schema_version, "usd-l1-data-progress-v1");
+  assert.ok(progress.model && progress.model.key === "usd_l1_25f_h1");
+  assert.equal(progress.period.start, "2024-12-01");
+  assert.equal(progress.period.end, "2026-11-30");
+  assert.equal(progress.period.sessions, 521);
+  assert.equal(progress.need.series, 9);
+  assert.equal(progress.have.sessions_packaged, 6);
+  assert.equal(progress.have.sessions_dataset_version, 3);
+  assert.equal(progress.missing.sessions, 515);
+  assert.equal(progress.engine.connected, 0);
+  assert.equal(progress.engine.denominator, 9);
+  assert.equal(progress.engine.consumed, false);
+  assert.ok(progress.next_action && progress.next_action.owner && progress.next_action.what);
+  // Six of 521 sessions is progress, never Ready.
+  assert.equal(progress.ready, false);
+  assert.ok(progress.ready_blockers.length > 0);
+  assert.ok(progress.ready_blockers.some((line) => /6 of 521 requested sessions/.test(line)));
+  // The three win rates rest on zero scored sessions and are published as null, not as 0%.
+  assert.equal(progress.results.scored.combined, 0);
+  assert.deepEqual(progress.results.win_rate_pct, { verified: null, unverified: null, combined: null });
+  const outcomes = progress.results.outcomes;
+  assert.equal(outcomes.total, 521);
+  assert.equal(outcomes.no_call, 6);
+  assert.equal(outcomes.unavailable, 515);
+  assert.equal(outcomes.no_call + outcomes.unavailable + outcomes.directional_call, outcomes.total);
+  // The legacy book is carried, labelled, and never counted into the engine answer above.
+  assert.equal(progress.legacy.consumed, 11);
+  assert.equal(progress.legacy.denominator, 17);
+  assert.match(progress.legacy.label, /legacy book/);
+  assert.notEqual(progress.legacy.consumed, progress.engine.connected);
+});
+
+test("missing evidence leaves a named blocker and never reads Ready", () => {
+  const row = PANEL.rows.find((entry) => entry.id === "ice_dxy_0500_fixing");
+  const proxies = readinessProblems({ selectedRows: [row], packaged: 0, requested: 521, runtimePresent: false });
+  assert.ok(proxies.some((line) => /no gatherer run manifest/.test(line)));
+  assert.ok(proxies.some((line) => /no measurement of the source the contract names/.test(line)));
+  const absent = readinessProblems({ selectedRows: [], packaged: null, requested: 521, runtimePresent: true });
+  assert.ok(absent.some((line) => /no packaged-session count/.test(line)));
+  const short = readinessProblems({ selectedRows: [], packaged: 6, requested: 521, runtimePresent: true });
+  assert.ok(short.some((line) => /6 of 521 requested sessions/.test(line)));
+  const complete = readinessProblems({ selectedRows: [], packaged: 521, requested: 521, runtimePresent: true });
+  assert.deepEqual(complete, []);
+  // The panel's own block is never Ready while a blocker stands.
+  assert.equal(PANEL.progress.ready, PANEL.progress.ready_blockers.length === 0);
+});
+

@@ -597,7 +597,7 @@
       "kind": "core",
       "title": "Fresh-call proof",
       "role": "Does the Cloud child compute the call, or repeat the stored row?",
-      "summary": "The child is sent one morning's cutoff inputs and a model name with the stored calls and results removed. Re-running the committed parent glue and child wrapper over eight cases reproduces 8 of 8 calls and 4 of 4 per-market results, and negating one saved input at a time moves the call in 27 of 110 probes. One real Cloud execution (parent 7260, children 7261 and 7262) returned the same call. This establishes call generation only: it does not establish contemporaneous availability across the 725 mornings, and it is not accuracy or edge.",
+      "summary": "The child is sent one morning's cutoff inputs and a model name with the stored calls and results removed. Re-running the committed parent glue and child wrapper over eight cases reproduces 8 of 8 calls and 4 of 4 per-market results, and negating one saved input at a time moves the call in 27 of 110 probes. One real Cloud execution (parent 7260, children 7261 and 7262) returned the same call. This establishes call generation only: it does not establish contemporaneous availability across the legacy 725-morning panel, which is a different period from the 521 requested sessions above, and it is not accuracy or edge.",
       "io": {
         "in": [
           "One morning's cutoff inputs, a model name and a validation label",
@@ -745,7 +745,7 @@
       ],
       "limitations": [
         "One execution is one morning. It is kept because it is inspectable, not because it is a sample.",
-        "The fresh-call proof does not establish contemporaneous availability: the saved inputs are still not shown to have been known before the 05:00 cutoff on any of the 725 mornings.",
+        "The fresh-call proof does not establish contemporaneous availability: the saved inputs are still not shown to have been known before the 05:00 cutoff on any of the legacy 725-morning panel's mornings, and that panel is not the 521-session period the data panel measures.",
         "No accuracy, hit rate, edge or predictive advantage is claimed."
       ],
       "open": "freshcall.not_claimed",
@@ -840,6 +840,26 @@
     "schema_version": "backtest-engine-v2-build-tree-v1",
     "title": "Build tree",
     "intro": "The build tree for the asset and backtest chosen above. Every element is judged from the artefacts this page already reads, plus one interface the historical data gatherer publishes. An element is available only when every dependency under it is available; a dependency no artefact states is missing, never assumed.",
+    "progress": {
+      "title": "What this backtest needs, and what we have",
+      "columns": ["What data we need", "What we have", "What is missing", "Connected to engine?", "Next action"],
+      "ready": "Ready: every requested session and every required series is present for this model.",
+      "not_ready": "Not ready: {blockers} reasons, each named in the detail below and in the Historical data panel.",
+      "absent": "No data progress file is published, so this page shows no data state rather than a guessed one.",
+      "detail": "Detail and where each figure is read from",
+      "have_notes": ["A package is not a ready morning: a morning is ready only when all nine declared inputs are eligible together.", "Fixtures and legacy results are never counted here."],
+      "missing_note": "A session with no package is missing, not zero-collected.",
+      "nothing_missing": "Every required series covers the requested period.",
+      "engine_connected": "A recorded run of this model selected these dataset versions and read them on the mornings counted.",
+      "engine_not_connected": "No run of this model has consumed any of it. A deployment, a stored package or the adapter's development run is not engine consumption.",
+      "no_next_action": "No next action is published.",
+      "results": "Win rate - verified {verified}, unverified {unverified}, combined {combined}; scored {scored}, no-call {no_call}, unavailable {unavailable}.",
+      "legacy_summary": "The legacy book's own evidence, labelled and never counted above",
+      "legacy": "Legacy book consumption: {consumed} of {denominator} series, run {run}.",
+      "link": {"label": "View required data and progress", "href": "backtesting.html#datasources"},
+      "link_block": "Required data and progress",
+      "link_note": "The Historical data panel lists every required source, what it has collected, what is missing, whether the engine has consumed it, and who owns the next step. This diagram and that panel read the same published evidence."
+    },
     "fallback": "The published evidence does not state this in a form this page can read.",
     "phrases": {
       "available": "All {count} dependencies are available.",
@@ -1200,7 +1220,7 @@
                       { "if": { "path": "evidence.source_dataset.sessions", "op": "gt", "value": 0 }, "state": "complete" },
                       { "state": "unknown" }
                     ],
-                    "available": "{{evidence.source_dataset.sessions|count}} mornings are committed as one panel, from {{evidence.source_dataset.first}} to {{evidence.source_dataset.last}}.",
+                    "available": "{{evidence.source_dataset.sessions|count}} mornings are committed as the legacy saved panel, from {{evidence.source_dataset.first}} to {{evidence.source_dataset.last}}. That panel is not the 521-session requested period the data panel measures.",
                     "building": "A panel exists but does not cover the declared window.",
                     "missing": "No saved morning panel is published, so there is no history to replay."
                   },
@@ -1231,9 +1251,9 @@
                       { "if": { "path": "evidence.source_dataset.sessions", "op": "gt", "value": 0 }, "state": "blocked" },
                       { "state": "unknown" }
                     ],
-                    "available": "{{evidence.historical_validity.receipted_complete|count}} of {{evidence.source_dataset.sessions|count}} mornings carry a retrieval receipt.",
+                    "available": "{{evidence.historical_validity.receipted_complete|count}} of the legacy panel's {{evidence.source_dataset.sessions|count}} mornings carry a retrieval receipt.",
                     "building": "Receipts are being collected for part of the window.",
-                    "missing": "{{evidence.historical_validity.receipted_complete|count}} of {{evidence.source_dataset.sessions|count}} mornings are receipted while {{evidence.historical_validity.structural_accepted|count}} are structurally accepted, so the history is replayed rather than shown to have been available at the cutoff."
+                    "missing": "In the legacy saved panel, {{evidence.historical_validity.receipted_complete|count}} of {{evidence.source_dataset.sessions|count}} mornings are receipted while {{evidence.historical_validity.structural_accepted|count}} are structurally accepted, so that history is replayed rather than shown to have been available at the cutoff. The 521-session period above is measured separately, by the data panel."
                   },
                   {
                     "id": "gatherer",

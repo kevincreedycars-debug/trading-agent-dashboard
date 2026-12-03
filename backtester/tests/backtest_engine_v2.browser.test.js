@@ -106,3 +106,48 @@ test("the page keeps the dashboard's own bar and rail", async () => {
     }
   } finally { await browser.close(); server.close(); }
 });
+
+// The diagram is the entry point for "what data do we need, and where are we". The five answers must be on the
+// page before the flow, the Historical data inspector must offer the panel, and the panel must come back. The
+// click-through is the route a reader takes, so it is the route this test takes.
+test("the five answers lead, and the Historical data inspector reaches the panel and back", async () => {
+  const server = await serve();
+  const browser = await chromium.launch({ headless: true });
+  const url = file => `http://127.0.0.1:${server.address().port}/${file}`;
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(url("backtest-engine-v2.html"));
+    await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
+
+    // The summary comes first and answers the five questions, in order.
+    assert.equal(await page.locator("#crProgress").isVisible(), true);
+    assert.deepEqual(
+      await page.locator(".cr-progress-question").allTextContents(),
+      ["What data we need", "What we have", "What is missing", "Connected to engine?", "Next action"]
+    );
+    assert.match(await page.locator("[data-answer=\"have\"] .cr-progress-value").innerText(), /6 of 521 sessions packaged/);
+    assert.match(await page.locator("#crProgress .cr-progress-state").innerText(), /Not ready/);
+    assert.equal(await page.locator("#crProgress .cr-progress-grid").evaluate(node =>
+      (node.compareDocumentPosition(document.querySelector("#crBands")) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0), true);
+    // A rate with no scored session is not printed as 0%.
+    assert.match(await page.locator(".cr-progress-results").innerText(), /no scored session/);
+
+    // The Historical data inspector offers the panel, by name.
+    await page.locator("[data-node=\"history\"]").click();
+    const link = page.locator("#crInspectorBody [data-target=\"historical-data-panel\"]");
+    assert.equal(await link.count(), 1);
+    assert.equal(await link.innerText(), "View required data and progress");
+    assert.match(await link.getAttribute("href"), /backtesting\.html#datasources$/);
+
+    // Follow it: the panel opens, shows the same five answers, and offers the way back.
+    await page.goto(url("backtesting.html#datasources"));
+    await page.waitForSelector("#data-progress", { timeout: 30000 });
+    assert.equal(await page.locator("#data-progress .progress-head h3").innerText(), "What this backtest needs, and what we have");
+    assert.match(await page.locator("#data-progress").innerText(), /Not ready/);
+    assert.match(await page.locator("#data-progress").innerText(), /6 of 521 sessions packaged/);
+    assert.equal(await page.locator("#back-to-v2").getAttribute("href"), "backtest-engine-v2.html");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); server.close(); }
+});
