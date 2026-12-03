@@ -1,4 +1,34 @@
 # Changelog
+## 2026-12-03 (later) - The six stored packages are read by the engine's own loader, and the deployment stays active on demand
+
+- Why: the owner asked for the connection to be proved on the loader the dashboard actually uses rather than on an
+  adapter, for the authenticated on-demand workflow to be left deployed and described accurately, and for one
+  coverage sentence to replace the drifted ones.
+- What changed here: `scripts/export_engine_input_dataset.js` reads the six stored packages from
+  `data_gatherer_current_session_packages`, re-derives each `content_sha256` from the stored document before
+  exporting (6 of 6 reproduced) and writes `data/usd-layer1-backtester/gatherer/front.v3.json` in the dashboard
+  loader's own bundle shape. `scripts/build_data_gatherer_dgs2_workflow.js` now records the deployment as
+  `ACTIVE_ON_DEMAND` with a `deployment.verified` block, the slice vocabulary gained that third state, and the
+  committed workflow's sticky note states the deployment correctly. `09_COLLECTION_EXPANSION_DECISIONS.md` is new:
+  one row per source with the exact data, the recommended provider, what access proves, the unresolved rights and
+  the decision plus recommendation, with DGS2 approval (D1) separable from ICE (D2), consensus (D3) and the rest.
+- What is proved: the loader selected dataset version 3, read all six packages, recorded six
+  `us_2y_yield-<16 hex>` ids with 64-character digests, all six reproduced, and the panel's own validator read
+  those six records and refused the bundle with twelve named errors - the shortfall is the data, not the wiring.
+  What is not proved: any morning ready, any call, any label, or the period. **DGS2: six sessions packaged out of
+  521 requested**; complete-model coverage **0 of 521 sessions ready**; complete-model factor mapping taken from
+  `requirements.register.json` (requirement `CH-F2` on `live.f2-us-2y-delta`).
+- What is corrected: the workflow is deployed active (`GET /api/v1/workflows/Bt1TfA0XXUNqiysi` returned
+  `active: true`, `updatedAt 2026-12-03T06:47:30.452Z`, manual and webhook triggers only, zero schedule nodes,
+  header auth on credential `sG8ABbaxGzT3tQiL`), so the earlier plan to deactivate it is withdrawn at the owner's
+  instruction. Its name still says "disabled"; that conflict is published, not edited on a live workflow. And
+  dataset version 3 has held two different package sets (storage at 2026-12-03T06:52:28Z versus the published
+  status of 2026-12-02), so the next write must be version 4.
+- Guards: `npm run check:data-gatherer-dgs2` ok with bundle `5192452de48f92e67eed1669e246878929f0aa5d4349dcf0d0de7cf44607fcf8`;
+  workflow and slice tests 46/46; and in the dashboard repository `npm run verify:gatherer-input-path` (C1-C3 held,
+  C4 closed by the version-3 drift), `tests/gatherer_input_path.test.js` 6/6, related suites 71/71, and
+  `input:contract:check`, `input:status:check`, `input:reconciliation:check`, `status:gatherer:check` all byte-identical.
+
 ## 2026-12-03 - The DGS2 first slice is stored at version 3, reads back, and publishes no source value
 
 - Why: the slice had been a plan, a fixture and a disabled workflow. The open questions were whether n8n

@@ -139,10 +139,16 @@ test('the generated workflow matches its builder', () => {
   assert.match(output, /"ok": true/);
   assert.equal(manifest.workflow.file, path.relative(root, builder.WORKFLOW_FILE).replace(/\\/g, '/'));
   assert.equal(manifest.workflow.name, builder.WORKFLOW_NAME);
-  assert.equal(manifest.workflow.active, false);
+  assert.equal(manifest.workflow.active, true);
   assert.equal(manifest.workflow.trigger, 'manual+webhook');
   assert.deepEqual(manifest.workflow.triggers, ['manual', 'webhook']);
-  assert.equal(manifest.workflow.deployment_status, 'DISABLED_MANUAL');
+  // The deployment is active and on demand. The status vocabulary gained a third state for exactly this:
+  // an authenticated webhook that exists and answers, with nothing firing it on a schedule.
+  assert.equal(manifest.workflow.deployment_status, 'ACTIVE_ON_DEMAND');
+  assert.equal(manifest.deployment.verified.schedule_nodes, 0);
+  assert.equal(manifest.deployment.verified.webhook_authentication, 'headerAuth');
+  assert.equal(manifest.deployment.name_says_disabled, true);
+  assert.match(manifest.deployment.verified.method, /GET \/api\/v1\/workflows/);
 });
 
 test('the workflow file is inactive, operator-triggered and free of self-starting nodes', () => {

@@ -29,6 +29,43 @@ const MANIFEST_FILE = path.join(OUT, 'data-gatherer-dgs2-first-slice.manifest.js
 
 const BUNDLE_VERSION = 'data-gatherer-dgs2-first-slice-v1';
 const WORKFLOW_NAME = 'Data gatherer - DGS2 first slice (disabled, manual)';
+
+// The deployment state as n8n answered it, kept apart from the name its owner wrote and from the
+// `active` field in the workflow file (which is the definition's default, not the deployment).
+//
+// On 2026-12-03 the owner asked that this authenticated on-demand workflow not be deactivated when a
+// test finished: agent-operated execution was requested explicitly. A GET of
+// `/api/v1/workflows/Bt1TfA0XXUNqiysi` at that point returned `active: true`, `updatedAt`
+// 2026-12-03T06:47:30.452Z, a node list of manualTrigger + webhook + code/http/sticky nodes and no
+// schedule, cron or interval node at all. So the honest status is ACTIVE_ON_DEMAND: the webhook route
+// exists and is authenticated, nothing fires it on a timer, and every run is operator-initiated. The
+// workflow's own name still says "disabled", which is why the conflict is recorded instead of smoothed
+// over: only the owner can rename it, and renaming a live workflow is a write this lane must not make.
+const DEPLOYMENT = Object.freeze({
+  active: true,
+  status: 'ACTIVE_ON_DEMAND',
+  recurrence: 'none: no schedule, cron or interval node exists in the deployed workflow',
+  on_demand: true,
+  name_says_disabled: true,
+  name_conflict:
+    'the workflow name says "disabled"; the deployment is active. The name is a label its owner wrote and is the one thing about this deployment that is not accurate',
+  deployed_definition_matches_committed: false,
+  definition_drift:
+    'the committed workflow file now carries the correct deployment sentence in its sticky note; the deployed definition still carries the old sentence. Only the sticky note differs - the nodes, the header-auth credential and the absence of a schedule are unchanged - and no live workflow change is authorised, so the definition is not pushed here',
+  verified: {
+    at: '2026-12-03',
+    method: 'GET /api/v1/workflows/Bt1TfA0XXUNqiysi through scripts/n8n_api_call.ps1 (read-only)',
+    active: true,
+    updated_at: '2026-12-03T06:47:30.452Z',
+    trigger_nodes: ['n8n-nodes-base.manualTrigger', 'n8n-nodes-base.webhook'],
+    schedule_nodes: 0,
+    webhook_authentication: 'headerAuth',
+    webhook_credential_id: 'sG8ABbaxGzT3tQiL',
+    note:
+      'authentication and the absence of a recurring schedule were read from the deployment, not inferred from the file. The credential id is an id, not a secret'
+  }
+});
+
 const ASSIGNMENT_DIR = 'docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2';
 const FIXTURE_FILE = `${ASSIGNMENT_DIR}/first-slice/dgs2-session-package.fixture.json`;
 const CONFIG_FILE = `${ASSIGNMENT_DIR}/assignment.config.json`;
@@ -397,7 +434,7 @@ function workflow({ definition, bundle, credentials }) {
       position: [-720, 280],
       parameters: {
         content:
-          'Research only. This workflow reads two bounded ALFRED responses for the six sessions of the DGS2 first slice and stores evidence, observations and session packages. It enables no schedule, publishes no dashboard call, places no order and claims no complete dataset. Deployment status stays DISABLED_MANUAL: collection is operator-initiated, and a successful run is not evidence of a live pipeline.'
+          'Research only. This workflow reads two bounded ALFRED responses for the six sessions of the DGS2 first slice and stores evidence, observations and session packages. It enables no schedule, publishes no dashboard call, places no order and claims no complete dataset. Deployment status is ACTIVE_ON_DEMAND: the webhook route exists and is authenticated with a header credential, nothing fires it on a timer, and every run is operator-initiated. A successful run is not evidence of a live pipeline.'
       }
     },
     {
@@ -471,11 +508,12 @@ function main() {
       file: path.relative(ROOT, WORKFLOW_FILE).replace(/\\/g, '/'),
       name: WORKFLOW_NAME,
       workflow_id: workflowId,
-      active: false,
+      active: DEPLOYMENT.active,
       trigger: 'manual+webhook',
       triggers: ['manual', 'webhook'],
-      deployment_status: 'DISABLED_MANUAL'
+      deployment_status: DEPLOYMENT.status
     },
+    deployment: DEPLOYMENT,
     webhook: {
       node: WEBHOOK_NODE_NAME,
       method: 'POST',

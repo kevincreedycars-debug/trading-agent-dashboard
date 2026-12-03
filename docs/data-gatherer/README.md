@@ -8,7 +8,7 @@ asset, model, period, factor count, release family or source list is a built-in 
 
 | Assignment | Version | Asset | Target | Period mode | Gate | Review package |
 |---|---|---|---|---|---|---|
-| `usd-l1-london-pit-conditional` | v0.1.2 | USD | ICE DXY (unverified) | `FIXED_RANGE`, 2024-12-01 to 2026-11-30; 521 weekday session starts | `ASTRA_CONFIRMED` with corrections; source plan `PROPOSED_PENDING_SAMPLE_VERIFICATION`; first DGS2 slice planned, delivered at dataset version 3 for six sessions and fixture-tested | `assignments/usd-l1-london-pit-conditional/v0.1.2/07_SOURCE_DECISION_SHEET.md` |
+| `usd-l1-london-pit-conditional` | v0.1.2 | USD | ICE DXY (unverified) | `FIXED_RANGE`, 2024-12-01 to 2026-11-30; 521 weekday session starts | `ASTRA_CONFIRMED` with corrections; source plan `PROPOSED_PENDING_SAMPLE_VERIFICATION`; first DGS2 slice delivered at dataset version 3 and now read by the engine's own input loader — **DGS2: six sessions packaged out of 521 requested**; complete-model coverage 0 of 521 sessions ready | `assignments/usd-l1-london-pit-conditional/v0.1.2/07_SOURCE_DECISION_SHEET.md`, `09_COLLECTION_EXPANSION_DECISIONS.md` |
 | `usd-l1-london-pit-conditional` | v0.1.1 (superseded, preserved) | USD | ICE DXY (unverified) | `REQUESTED_RANGE_PENDING_CONFIRMATION`, bounds pending | `ASTRA_CONFIRMED` with corrections; source plan `PROPOSED_PENDING_SAMPLE_VERIFICATION` | `assignments/usd-l1-london-pit-conditional/v0.1.1/01_REQUIREMENTS_REVIEW_PACKAGE.md` |
 | `usd-l1-london-pit-conditional` | v0.1.0 (superseded, preserved) | USD | ICE DXY (unverified) | `AVAILABILITY_DRIVEN`, dates unresolved | `AWAITING_ASTRA_REVIEW` | `assignments/usd-l1-london-pit-conditional/v0.1.0/01_REQUIREMENTS_REVIEW_PACKAGE.md` |
 
@@ -20,9 +20,16 @@ is the proposed source configuration, with the ICE and Trading Economics enquiri
 the fixture suite is 8/8. The slice itself has since been delivered for the bounded window
 `2026-11-23..2026-11-30` — six sessions of one component (`us_2y_yield`, FRED `DGS2`) at dataset version 3,
 stored beside versions 1 and 2 at 18 packages under one run `e185b357-…`, from executions 7536 (six inserts)
-and 7537 (six skips, nothing inserted) — and it reads back checkably. Six sessions of one component is not
-the 521-session two-year dataset, not the 25 factors and not model readiness: the selected engine consumes
-none of it and the published panel says so. `08_FIRST_SLICE_PLAN.md` §12.7 records the eight executions and
+and 7537 (six skips, nothing inserted) — and it reads back checkably. **DGS2: six sessions packaged out of 521
+requested.** That is one component's packaging progress, not model coverage: the complete model needs nine
+declared H1 inputs and six-observation lookbacks over every one of the 521 session starts, so complete-model
+coverage is **0 of 521 sessions ready**. The requirements register maps this component to one requirement
+(`CH-F2`, unresolved) on one chain, `live.f2-us-2y-delta`, shared through the front-end chains
+`rates.us-front-end-delta` and `rates.relative-front-end-delta`: one of nine declared inputs and one of the
+25 factors. The engine's own input loader now selects dataset version 3 and reads all six packages with their
+identities and digests (`npm run verify:gatherer-input-path` in the dashboard repository), and every one of
+those six mornings is still blocked, so no value in it can produce a call. `08_FIRST_SLICE_PLAN.md` §12.7
+records the eight executions and
 §12.8 states what the delivery proves and does not prove. No source value is published from this repository:
 the trigger records each session's dates, four independent status fields and package identity plus
 `value_present`, and the twelve numbers that had reached the evidence file are recorded as redacted in that

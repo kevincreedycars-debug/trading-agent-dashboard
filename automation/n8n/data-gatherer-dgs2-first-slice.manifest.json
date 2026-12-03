@@ -4,13 +4,37 @@
     "file": "automation/n8n/data-gatherer-dgs2-first-slice.workflow.json",
     "name": "Data gatherer - DGS2 first slice (disabled, manual)",
     "workflow_id": "Bt1TfA0XXUNqiysi",
-    "active": false,
+    "active": true,
     "trigger": "manual+webhook",
     "triggers": [
       "manual",
       "webhook"
     ],
-    "deployment_status": "DISABLED_MANUAL"
+    "deployment_status": "ACTIVE_ON_DEMAND"
+  },
+  "deployment": {
+    "active": true,
+    "status": "ACTIVE_ON_DEMAND",
+    "recurrence": "none: no schedule, cron or interval node exists in the deployed workflow",
+    "on_demand": true,
+    "name_says_disabled": true,
+    "name_conflict": "the workflow name says \"disabled\"; the deployment is active. The name is a label its owner wrote and is the one thing about this deployment that is not accurate",
+    "deployed_definition_matches_committed": false,
+    "definition_drift": "the committed workflow file now carries the correct deployment sentence in its sticky note; the deployed definition still carries the old sentence. Only the sticky note differs - the nodes, the header-auth credential and the absence of a schedule are unchanged - and no live workflow change is authorised, so the definition is not pushed here",
+    "verified": {
+      "at": "2026-12-03",
+      "method": "GET /api/v1/workflows/Bt1TfA0XXUNqiysi through scripts/n8n_api_call.ps1 (read-only)",
+      "active": true,
+      "updated_at": "2026-12-03T06:47:30.452Z",
+      "trigger_nodes": [
+        "n8n-nodes-base.manualTrigger",
+        "n8n-nodes-base.webhook"
+      ],
+      "schedule_nodes": 0,
+      "webhook_authentication": "headerAuth",
+      "webhook_credential_id": "sG8ABbaxGzT3tQiL",
+      "note": "authentication and the absence of a recurring schedule were read from the deployment, not inferred from the file. The credential id is an id, not a secret"
+    }
   },
   "webhook": {
     "node": "On-demand webhook (header auth)",
@@ -29,7 +53,7 @@
   },
   "bundle": {
     "version": "data-gatherer-dgs2-first-slice-v1",
-    "sha256": "371c3ced17df7a472e6c5a7c985213245bea1779ca722064f2f006887f79ef44",
+    "sha256": "5192452de48f92e67eed1669e246878929f0aa5d4349dcf0d0de7cf44607fcf8",
     "source_files": [
       {
         "path": "lib/data_gatherer_first_slice/sha256.js",
@@ -38,7 +62,7 @@
       },
       {
         "path": "lib/data_gatherer_first_slice/dgs2_slice.js",
-        "sha256": "dbfdfe1b6b74566fb0e5caa9d16a547a07cf5802333a1107145ad1c551652af2",
+        "sha256": "150e481d447191158e820f64565ec52f988619872f67ea052f46d6c5e3f92204",
         "stub": false
       },
       {
