@@ -27,8 +27,8 @@
   check, a backup under `C:\live-trading\state\` and `node --check` clean. Lanes 2 and 3 had been running the
   2026-11-22 file `74b0cd18…` and lane 1 `ee2410f2…`; all three now hash `33966df9…` with `MIN_BREAKEVEN_NET` five
   times. The first tick after the copy (files written 22:26:41Z; the 22:41:30Z tick, 22:41:31Z on lane 2) wrote
-  `code.sha256 33966df9…` in each
-  lane's status file, `nothing_to_place`, `armed: true`, 0 positions and 0 of ours. The checkout heads were left where
+  `code.sha256 33966df9…` in each lane's status file, `nothing_to_place`, `armed: true`, 0 positions and 0 of ours,
+  at checkout heads `411d141a` (lane 1) and `e3406286` (lanes 2 and 3). The checkout heads were left where
   they were, so `scripts/run-live-trading-trader.js` reads as one modified file in each - the same one-file deploy
   drift as 2026-11-05. Not proved yet: no live position stands at this level, so `stops.reviewed` is 0 and no stop
   move at the floor has been seen on the account.
