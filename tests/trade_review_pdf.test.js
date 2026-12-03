@@ -166,6 +166,40 @@ test("the window holds a ticket opened or closed inside it, plus the positions s
   assert.equal(review.reviewDay(Date.parse("2026-12-01T23:31:01Z")), "2026-12-01");
 });
 
+test("a chart draws thirty candles before the fill, the whole trade, fifty after the exit, and none past the cutoff", () => {
+  const iso = ms => new Date(ms).toISOString();
+  const step = 5 * 60 * 1000;
+  const series = [];
+  for (let at = Date.parse("2026-12-02T08:00:00Z"); at <= Date.parse("2026-12-02T22:00:00Z"); at += step) {
+    series.push(bar(iso(at), 3600, 3599));
+  }
+  const fillMs = Date.parse("2026-12-02T12:00:00Z");
+  const exitMs = Date.parse("2026-12-02T13:00:00Z");
+  const cutoffMs = Date.parse("2026-12-02T21:00:00Z");
+  const drawn = review.windowBars(series, { fillMs, exitMs, capMs: cutoffMs });
+  const at = row => Date.parse(row.time_utc);
+  // The trade runs from 12:00 to 13:00: the chart holds thirty completed candles before the fill bar, the thirteen bars
+  // the trade lived through - all of them, not a lead-in and a lead-out - and fifty after the exit bar.
+  assert.equal(drawn.rows.filter(row => at(row) + step <= fillMs).length, 30);
+  assert.equal(drawn.rows.filter(row => at(row) > exitMs).length, 50);
+  assert.equal(drawn.rows.length, 30 + 13 + 50);
+  // The snapshot runs to 22:00 and the review's own evening ends at 21:00, so no candle that opens at or after the
+  // cutoff is drawn.
+  assert.equal(drawn.rows.some(row => at(row) >= cutoffMs), false);
+  assert.equal(drawn.capped, true);
+  // This chart, though, ends fifty candles after a 13:00 exit - the cutoff did not end it, so the page must not say it
+  // did. Only a position still live when the window closes is drawn up to the cutoff.
+  assert.equal(drawn.cut_at_cutoff, false);
+  const live = review.windowBars(series, { fillMs: Date.parse("2026-12-02T20:00:00Z"), exitMs: Number.NaN, capMs: cutoffMs });
+  assert.equal(live.cut_at_cutoff, true);
+  assert.equal(live.rows[live.rows.length - 1].time_utc, new Date(cutoffMs - step).toISOString());
+  // A series that ends with the exit is drawn whole, and says it was not cut.
+  const short = review.windowBars(series.slice(0, 61), { fillMs, exitMs, capMs: cutoffMs });
+  assert.equal(short.rows.length, 30 + 13);
+  assert.equal(short.capped, false);
+  assert.equal(short.cut_at_cutoff, false);
+});
+
 test("the level is the marked line the fill can be tied to, and a dense ladder says so instead of guessing", () => {
   const gold = levels("XAUUSD", GOLD_LADDER);
   const line = review.nearestMarkedLine(gold, "XAUUSD", 3639.72, 0.01);
@@ -291,6 +325,33 @@ test("an exit is named by the price it left at, and a stop a person did not set 
   assert.equal(live[0].at_utc, "2026-11-30T13:30:00Z");
 });
 
+test("a stop moved after the cutoff is counted on the page, not printed as part of the night", () => {
+  const state = {
+    moves: [
+      { ticket: 311628131, held_stop: 3625.85, new_stop: 3629.9, moved_at_utc: "2026-11-30T13:30:00Z", reason: "breakeven" },
+      // A catch-up build reads a state written the next morning: this row is the next window's, whatever it says.
+      { ticket: 311628131, held_stop: 3629.9, new_stop: 3632.4, moved_at_utc: "2026-12-01T09:11:00Z", reason: "the next morning's trail" }
+    ]
+  };
+  const doc = review.buildCase({
+    trade: closedTrade(),
+    instrument: feedWith([HELD], []).instruments[0],
+    levelsDoc: levels("XAUUSD", GOLD_LADDER),
+    lanesDoc: null,
+    laneId: "ftmo-1",
+    state,
+    feedPath: "feed.json",
+    levelsPath: "levels.json",
+    reviewWindow: review.reviewWindow("2026-11-30")
+  });
+  assert.equal(doc.moves.length, 2, "the case JSON keeps every row the state carried");
+  assert.equal(doc.moves_in_window.length, 1);
+  assert.equal(doc.moves_after_cutoff, 1);
+  const block = review.stopsBlock(doc);
+  assert.match(block, /1 further move row for this ticket carries an instant at or after the cutoff/);
+  assert.equal(block.includes("next morning"), false);
+});
+
 test("a placement is matched on its own ticket before its level, so a second limit at the same line is not this one", () => {
   const state = {
     placements: [
@@ -401,6 +462,207 @@ test("a position still open at the cutoff has its own page, with floating money 
   assert.match(cover, /never added together/);
 });
 
+
+// The copier's document, in the shape the copier writes: one lane on the source side, one cTrader account on the
+// destination side, and the copies it made in a mapping store beside the closed positions it read back.
+function copierDoc(over = {}) {
+  return {
+    schema_version: "live-ctrader-copier-v3",
+    generated_at_utc: "2026-11-30T20:55:00Z",
+    stale_after_seconds: 1800,
+    source: { lane: "ftmo-1", label: "Live L2L Directional" },
+    destination: { login: 7348195, broker: "ICMarketsSC", environment: "demo", demo: true },
+    mappings: [
+      {
+        source_ticket: 311628131,
+        target_position_id: 900001,
+        target_order_id: 5551,
+        copied_utc: "2026-11-30T13:24:58Z",
+        closed_utc: "2026-11-30T13:34:25Z",
+        status: "closed",
+        status_detail: "closed on the destination: destination_closed",
+        stop_price: 3625.85,
+        volume_lots: 0.01,
+        symbol: "XAUUSD",
+        side: "buy"
+      }
+    ],
+    closed_trades: [
+      {
+        position_id: 900001,
+        symbol: "XAUUSD",
+        side: "buy",
+        volume_lots: 0.01,
+        net_profit: -14.02,
+        price_open: 3639.5,
+        price_close: 3625.6,
+        digits: 2,
+        copy_kind: "mirror",
+        opened: { time_utc: "2026-11-30T13:24:58Z" },
+        closed: { time_utc: "2026-11-30T13:34:25Z" }
+      }
+    ],
+    ...over
+  };
+}
+
+function writeCopier(dir, doc) {
+  const copierPath = path.join(dir, "live-ctrader-copier.json");
+  fs.writeFileSync(copierPath, JSON.stringify(doc), "utf8");
+  return copierPath;
+}
+
+function caseFor(over = {}, relay = null) {
+  return review.buildCase({
+    trade: closedTrade(over),
+    instrument: feedWith([HELD, EXCURSION, RECLAIM], []).instruments[0],
+    levelsDoc: levels("XAUUSD", GOLD_LADDER),
+    lanesDoc: null,
+    laneId: "ftmo-1",
+    state: null,
+    feedPath: "feed.json",
+    levelsPath: "levels.json",
+    reviewWindow: review.reviewWindow("2026-11-30"),
+    relay
+  });
+}
+
+test("a ticket is paired to its copy on the copier's own source ticket, and the copy's money stays on its account", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trade-review-relay-"));
+  // A second copy on the same symbol from another night: a pairing by symbol would tie this page to it.
+  const doc = copierDoc();
+  doc.mappings.push({
+    source_ticket: 312999999,
+    target_position_id: 900009,
+    target_order_id: 5599,
+    copied_utc: "2026-11-29T10:00:00Z",
+    closed_utc: "2026-11-29T10:20:00Z",
+    status: "closed",
+    status_detail: "closed on the destination: destination_closed",
+    volume_lots: 0.01,
+    symbol: "XAUUSD",
+    side: "sell"
+  });
+  doc.closed_trades.push({
+    position_id: 900009,
+    symbol: "XAUUSD",
+    side: "sell",
+    volume_lots: 0.01,
+    net_profit: -2.5,
+    digits: 2,
+    opened: { time_utc: "2026-11-29T10:00:00Z" },
+    closed: { time_utc: "2026-11-29T10:20:00Z" }
+  });
+  const copierPath = writeCopier(dir, doc);
+  const relay = review.relayDocument({ copierPath, win: review.reviewWindow("2026-11-30"), nowMs: Date.parse("2026-12-01T21:00:00Z") });
+  assert.equal(relay.available, true, relay.notes.map(note => note.text).join("; "));
+  assert.equal(relay.source_lane, "ftmo-1");
+  assert.equal(relay.destination.login, 7348195);
+  assert.equal(relay.counts.closed, 1, "one copy closed inside the window");
+  assert.equal(relay.counts.open, 0);
+  assert.equal(relay.realised, -14.02, "the destination's own figure on the copy");
+
+  const copied = caseFor({}, relay);
+  assert.equal(copied.relay.state, "copied_closed");
+  assert.equal(copied.relay.position_id, "900001");
+  assert.equal(copied.relay.net_profit, -14.02);
+  assert.equal(copied.relay.symbol, "XAUUSD");
+  assert.equal(copied.relay.source_ticket, "311628131");
+
+  const page = review.pageHtml(copied, { index: 3, total: 3, generatedAt: "2026-12-01T21:00:00Z", window: review.reviewWindow("2026-11-30") });
+  assert.match(page, /Relay: the cTrader copy/);
+  assert.match(page, /900001/);
+  assert.match(page, /14\.02/);
+  assert.match(page, /The copier paired the two itself/, "the page says where the pairing came from");
+  assert.match(page, /live-ctrader-copier\.json/, "the page names the document it read");
+
+  // A ticket the store has never seen states that rather than borrowing another ticket's copy.
+  const stray = caseFor({ position_id: 312888888 }, relay);
+  assert.equal(stray.relay.state, "not_copied");
+  assert.equal(stray.relay.position_id, null);
+  const strayPage = review.pageHtml(stray, { index: 3, total: 3, generatedAt: "2026-12-01T21:00:00Z", window: review.reviewWindow("2026-11-30") });
+  assert.match(strayPage, /No copy of ticket 312888888 is in the relay's mapping store/);
+  assert.doesNotMatch(strayPage, /900001/, "another ticket's copy is never stated beside this one");
+
+  // A lane the document does not name as its source gets no relay line at all.
+  const other = review.buildCase({
+    trade: closedTrade(),
+    instrument: feedWith([HELD, EXCURSION, RECLAIM], []).instruments[0],
+    levelsDoc: levels("XAUUSD", GOLD_LADDER),
+    lanesDoc: null,
+    laneId: "ftmo-2",
+    state: null,
+    feedPath: "feed.json",
+    levelsPath: "levels.json",
+    reviewWindow: review.reviewWindow("2026-11-30"),
+    relay
+  });
+  assert.equal(other.relay, null);
+  assert.doesNotMatch(review.pageHtml(other, { index: 3, total: 3, generatedAt: "2026-12-01T21:00:00Z" }), /Relay:/);
+
+  // The cover carries the relay as its own row and says in words that the money is a different account's.
+  const lanes = [laneOf([copied])];
+  const html = review.documentHtml(lanes, { ...metaFor("2026-11-30", lanes), relay });
+  assert.equal(lanes[0].realised, -13.94, "the lane's own realised figure is untouched by the copy");
+  assert.match(html, /relay<\/td>/);
+  assert.match(html, /#7348195/);
+  assert.match(html, /The relay\./);
+  assert.match(html, /never added to the lanes' totals/);
+  assert.match(html, /relay: live-ctrader-copier\.json/);
+});
+
+test("a copy the destination cancelled is stated as a refusal, not as a copy", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trade-review-relay-"));
+  const doc = copierDoc({
+    mappings: [
+      {
+        source_ticket: 311628131,
+        target_position_id: null,
+        target_order_id: 5560,
+        copied_utc: "2026-11-30T13:24:58Z",
+        closed_utc: null,
+        status: "cancelled",
+        status_detail: "the destination cancelled the copied order",
+        volume_lots: 0.01,
+        symbol: "XAUUSD",
+        side: "buy"
+      }
+    ],
+    closed_trades: []
+  });
+  const relay = review.relayDocument({ copierPath: writeCopier(dir, doc), win: review.reviewWindow("2026-11-30"), nowMs: Date.parse("2026-12-01T21:00:00Z") });
+  assert.equal(relay.counts.closed, 0);
+  assert.equal(relay.counts.open, 0);
+  assert.equal(relay.realised, 0);
+  assert.equal(relay.copies.length, 0, "a cancelled attempt is not a copy in this window");
+
+  const entry = caseFor({}, relay);
+  assert.equal(entry.relay.state, "cancelled");
+  assert.equal(entry.relay.position_id, null);
+  assert.equal(entry.relay.order_id, "5560");
+  // The summary's refusal count is counted over the lane's own cases, so every copy the count names has a page that
+  // states it - a cancelled row about a ticket this review does not hold is not counted here at all.
+  assert.deepEqual(review.relayCaseCounts([entry.relay]), { tickets: 1, cancelled: 1, not_copied: 0, working: 0 });
+  const page = review.pageHtml(entry, { index: 3, total: 3, generatedAt: "2026-12-01T21:00:00Z", window: review.reviewWindow("2026-11-30") });
+  assert.match(page, /the destination refused it/);
+  assert.match(page, /cancelled/);
+  assert.match(page, /opened no position and made no money on the destination/);
+});
+
+test("with no copier document the cover says so and no page claims a copy", () => {
+  const relay = review.relayDocument({ copierPath: null, win: review.reviewWindow("2026-11-30"), nowMs: Date.parse("2026-12-01T21:00:00Z") });
+  assert.equal(relay.available, false);
+  assert.equal(relay.document, null);
+  assert.match(relay.notes[0].text, /no relay document/);
+  const entry = caseFor({}, relay);
+  assert.equal(entry.relay, null);
+  const lanes = [laneOf([entry])];
+  const html = review.documentHtml(lanes, { ...metaFor("2026-11-30", lanes), relay });
+  assert.match(html, /not supplied/);
+  assert.match(html, /is not on this review/);
+  assert.match(html, /relay: no relay document was among the files/);
+  assert.equal((html.match(/Relay: the cTrader copy/g) || []).length, 0, "no page states a copy that was never read");
+});
 
 test("the run builds the day's files and sends nothing when no relay is configured", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trade-review-"));

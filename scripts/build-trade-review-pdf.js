@@ -60,6 +60,9 @@ const USAGE = [
   "  --date <YYYY-MM-DD>   the day whose 21:00 Europe/London cutoff ends the window (default: today there)",
   "  --lanes <path>        the lanes file (default config/live-trading-lanes.json). Every lane in it is reported",
   "  --lane-root <dir>     where the lanes' published snapshots are resolved from (default: the lanes file's parent)",
+  "  --copier <path>       the cTrader relay's own document, for the account a lane is mirrored into (default:",
+  "                        <lane-root>/data/live-ctrader-copier.json when a lane root is named). Each page on the",
+  "                        lane the relay copies then states the destination position its ticket became",
   "  --levels <path>       the marked L2L ladder (default data/l2l-levels.json)",
   "  --state <path>        a trader state file, for placement instants and stop moves. Repeat it as <lane>=<path> to",
   "                        name one per lane; a bare path belongs to the lane whose root is this checkout ('.')",
@@ -78,6 +81,8 @@ const USAGE = [
   "The window is the 24 hours from 21:00 London the day before to 21:00 London on the review day. A trade is on the",
   "review when it was opened or closed inside that window, or was still open at the cutoff. The review is built from",
   "what is published: each lane's closed trades and open positions, the snapshot's M5 candles and the marked ladder.",
+  "A lane that is mirrored into the cTrader account also carries the copy of each ticket, paired by the source ticket",
+  "the copier itself wrote down; the copies' money is that account's and is never added to a lane's total.",
   "It sends nothing to the terminal and places no order."
 ].join("\n");
 
@@ -90,6 +95,7 @@ function parseArgs(argv = []) {
     levels: DEFAULT_LEVELS,
     lanes: DEFAULT_LANES,
     laneRoot: null,
+    copier: null,
     state: [],
     magic: DEFAULT_MAGIC,
     lane: "ftmo-1",
@@ -131,6 +137,9 @@ function parseArgs(argv = []) {
         break;
       case "--lane-root":
         options.laneRoot = path.resolve(REPO_ROOT, take(token, next));
+        break;
+      case "--copier":
+        options.copier = path.resolve(REPO_ROOT, take(token, next));
         break;
       case "--magic": {
         const raw = take(token, next);
@@ -325,15 +334,40 @@ function round(value, digits = 2) {
   return Math.round(number * scale) / scale;
 }
 
-// The bars a page draws: the fill's session from a lead-in before it to a few candles after the exit.
-function windowBars(bars, { fillMs, exitMs }) {
+// The bars a page draws: thirty completed candles before the fill, every candle the trade lived through, and up to
+// fifty after the exit. The trade itself is never cut short - a page that drew only a lead-in and a lead-out could not
+// show what happened in the middle of a long position.
+//
+// The series is also cut at the cutoff. A catch-up run reads a snapshot written after 21:00, and those candles belong
+// to the next review day: drawing them would put trading the window excludes inside the window's own chart.
+const BARS_BEFORE_FILL = 30;
+const BARS_AFTER_EXIT = 50;
+
+function windowBars(bars, { fillMs, exitMs, capMs = null }) {
   const rows = (Array.isArray(bars) ? bars : []).filter(row => Number.isFinite(Date.parse(row?.time_utc || "")));
-  const sorted = rows.slice().sort((a, b) => Date.parse(a.time_utc) - Date.parse(b.time_utc));
+  const cap = Number.isFinite(capMs) ? capMs : null;
+  const sorted = rows
+    .slice()
+    .sort((a, b) => Date.parse(a.time_utc) - Date.parse(b.time_utc))
+    // A bar is in the window when it opens before the cutoff: the bar that opens at 20:55 is the last one the window
+    // holds, and the one that opens at 21:00 belongs to the next day.
+    .filter(row => cap === null || Date.parse(row.time_utc) < cap);
   const fillIndex = sorted.findIndex(row => Date.parse(row.time_utc) <= fillMs && Date.parse(row.time_utc) + BAR_MS > fillMs);
   const exitIndex = sorted.findIndex(row => Date.parse(row.time_utc) <= exitMs && Date.parse(row.time_utc) + BAR_MS > exitMs);
-  const start = Math.max(0, (fillIndex === -1 ? sorted.length - 1 : fillIndex) - 24);
-  const end = Math.min(sorted.length, (exitIndex === -1 ? sorted.length - 1 : exitIndex) + 7);
-  return { rows: sorted.slice(start, end), bars: sorted, fillIndex, exitIndex };
+  const start = Math.max(0, (fillIndex === -1 ? sorted.length - 1 : fillIndex) - BARS_BEFORE_FILL);
+  const end = Math.min(sorted.length, (exitIndex === -1 ? sorted.length - 1 : exitIndex) + 1 + BARS_AFTER_EXIT);
+  return {
+    rows: sorted.slice(start, end),
+    bars: sorted,
+    fillIndex,
+    exitIndex,
+    // Whether the cutoff, rather than the exit's fifty candles, is what ended this chart. A trade that left at 04:43 is
+    // drawn to 08:50 and has nothing to do with 21:00; a position still live at the cutoff is drawn up to it, and only
+    // then does the chart state where the window ended.
+    capped: sorted.length < rows.length,
+    cut_at_cutoff: sorted.length < rows.length && end >= sorted.length,
+    cap_ms: cap
+  };
 }
 
 // Whether a closed trade left at one of the two prices it was placed with. Being *nearer* the stop than the target is
@@ -457,10 +491,283 @@ function placementFor(state, trade, level) {
 }
 
 
+// --- the relay: which cTrader position each ticket became ---------------------------------------------------------
+//
+// The fourth record on the review is not a lane. It is the cTrader account the copier mirrors lane 1 into, and its
+// document (`data/live-ctrader-copier.json`) is the only artifact that pairs a lane ticket with the destination
+// position that ticket became. A page built from the lane alone can say what the FTMO account did and nothing at all
+// about the copy, which is exactly the gap the owner asked this review to close.
+//
+// The pairing is on the source ticket the copier wrote down, never on the symbol and the minute: two lanes trade the
+// same signal at the same level, so a pairing by symbol would tie a page to another account's copy.
+//
+// The copies' money stays out of the lanes' totals. It is a different account's money, and adding the two would report
+// one night's result twice. A copy that closed after the cutoff is on the review as a copy the cutoff caught, with its
+// money named and kept apart - the same rule the lanes' own tickets get.
+
+function relayDocument({ copierPath, win, nowMs = Date.now() }) {
+  const relay = {
+    available: false,
+    document: copierPath ? path.basename(copierPath) : null,
+    path: copierPath || null,
+    source_lane: null,
+    label: null,
+    destination: null,
+    generated_utc: null,
+    age_seconds: null,
+    stale: null,
+    stale_after_seconds: null,
+    minutes_after_cutoff: null,
+    counts: { closed: 0, open: 0, cancelled: 0 },
+    realised: 0,
+    after_cutoff: 0,
+    copies: [],
+    by_ticket: new Map(),
+    notes: []
+  };
+  if (!copierPath) {
+    relay.notes.push({
+      text: "no relay document was among the files this review was built from, so no page states whether its ticket was copied to the cTrader account",
+      quiet: false
+    });
+    return relay;
+  }
+  let doc;
+  try {
+    doc = readJson(copierPath, "the relay document");
+  } catch (error) {
+    relay.notes.push({ text: `${error.message}, so no page states whether its ticket was copied`, quiet: false });
+    return relay;
+  }
+  relay.available = true;
+  const source = doc?.source || {};
+  relay.source_lane = source.lane ? String(source.lane) : null;
+  relay.label = source.label || null;
+  const destination = doc?.destination || {};
+  relay.destination = {
+    login: destination.login === undefined || destination.login === null ? null : Number(destination.login),
+    broker: destination.broker || null,
+    environment: destination.environment || null,
+    demo: destination.demo === true
+  };
+  relay.generated_utc = doc.generated_at_utc || null;
+  const generatedMs = Date.parse(relay.generated_utc || "");
+  relay.age_seconds = Number.isFinite(generatedMs) ? Math.max(0, Math.round((Number(nowMs) - generatedMs) / 1000)) : null;
+  relay.stale_after_seconds = Number.isFinite(Number(doc?.stale_after_seconds)) ? Number(doc.stale_after_seconds) : null;
+  relay.stale = relay.age_seconds !== null && relay.stale_after_seconds !== null ? relay.age_seconds > relay.stale_after_seconds : null;
+  relay.minutes_after_cutoff = Number.isFinite(generatedMs) && win ? Math.round((generatedMs - Number(win.to_ms)) / 60000) : null;
+  const closedRows = new Map();
+  for (const row of Array.isArray(doc?.closed_trades) ? doc.closed_trades : []) {
+    if (row && row.position_id !== undefined && row.position_id !== null) closedRows.set(String(row.position_id), row);
+  }
+  const from = Number(win?.from_ms);
+  const to = Number(win?.to_ms);
+  // The copier writes one mapping per attempt, so a ticket can appear more than once: ticket 312219391 was copied,
+  // cancelled by the destination and copied again on 2026-12-01. The attempt that counts is the one whose destination
+  // position exists; a cancelled attempt is stated beside it rather than mistaken for it.
+  const attemptsByTicket = new Map();
+  for (const mapping of Array.isArray(doc?.mappings) ? doc.mappings : []) {
+    const ticket = mapping?.source_ticket === undefined || mapping?.source_ticket === null ? "" : String(mapping.source_ticket);
+    if (!ticket) continue;
+    const positionId = mapping?.target_position_id === undefined || mapping?.target_position_id === null ? null : String(mapping.target_position_id);
+    const orderId = mapping?.target_order_id === undefined || mapping?.target_order_id === null ? null : String(mapping.target_order_id);
+    const copy = positionId ? closedRows.get(positionId) || null : null;
+    const openedMs = Date.parse(copy?.opened?.time_utc || mapping?.copied_utc || "");
+    const closedMs = Date.parse(copy?.closed?.time_utc || mapping?.closed_utc || "");
+    const statusDetail = mapping?.status_detail || null;
+    // A cancelled copy is not a copy: the destination refused it, no position was ever opened, and the mapping's own
+    // close instant is when the copier gave up rather than when anything closed. Its ticket gets a page that says so
+    // instead of a copy with no money in it.
+    const cancelled = /cancel|reject|refus/i.test(String(statusDetail || "")) || /^cancel/i.test(String(mapping?.status || ""));
+    // A destination position id is the copier's own statement that the order filled. Without one there is no position,
+    // so nothing closed and nothing is open, whatever instants the mapping carries.
+    const hasPosition = Boolean(positionId);
+    const closedInside = hasPosition && !cancelled && Number.isFinite(closedMs) && closedMs >= from && closedMs < to;
+    const openAtCutoff = hasPosition && !cancelled && Number.isFinite(openedMs) && openedMs < to && (!Number.isFinite(closedMs) || closedMs >= to);
+    const volume = copy?.volume_lots ?? mapping?.volume_lots;
+    const attempt = {
+      status: String(mapping?.status || "unknown"),
+      status_detail: statusDetail,
+      cancelled,
+      position_id: positionId,
+      order_id: orderId,
+      symbol: copy?.symbol || mapping?.symbol || null,
+      side: copy?.side || mapping?.side || null,
+      copied_utc: mapping?.copied_utc || null,
+      opened_utc: copy?.opened?.time_utc || mapping?.copied_utc || null,
+      closed_utc: copy?.closed?.time_utc || mapping?.closed_utc || null,
+      volume: Number.isFinite(Number(volume)) ? Number(volume) : null,
+      price_open: Number.isFinite(Number(copy?.price_open)) ? Number(copy.price_open) : null,
+      price_close: Number.isFinite(Number(copy?.price_close)) ? Number(copy.price_close) : null,
+      // The copy's money at the destination's own two places: this is the destination account's result on the copy,
+      // not the lane's, and the two differ by a few cents on every ticket (the pair's own spread and commission).
+      net_profit: copy && Number.isFinite(Number(copy.net_profit)) ? Number(copy.net_profit) : null,
+      stop: Number.isFinite(Number(mapping?.stop_price)) ? Number(mapping.stop_price) : null,
+      digits: Number.isFinite(Number(copy?.digits)) ? Number(copy.digits) : null,
+      copy_kind: copy?.copy_kind || null,
+      closed_inside_window: closedInside,
+      open_at_cutoff: openAtCutoff,
+      closed_after_cutoff: hasPosition && !cancelled && Number.isFinite(closedMs) && closedMs >= to,
+      // No position and not cancelled: the copier sent an order and the destination has not filled it (or the broker
+      // read no position for it). That is a copy still in the air, not a trade.
+      working: !cancelled && !hasPosition
+    };
+    if (!attemptsByTicket.has(ticket)) attemptsByTicket.set(ticket, []);
+    attemptsByTicket.get(ticket).push(attempt);
+  }
+  // A real copy outranks a cancelled one, and among real copies the one that closed inside the window is the one the
+  // page is about; the rest are stated as the attempts they were.
+  const rank = attempt => (attempt.cancelled ? 5 : attempt.closed_inside_window ? 0 : attempt.open_at_cutoff ? 1 : attempt.working ? 2 : 4);
+  for (const [ticket, attempts] of attemptsByTicket) {
+    attempts.sort((a, b) => rank(a) - rank(b) || Date.parse(b.copied_utc || 0) - Date.parse(a.copied_utc || 0));
+    const chosen = attempts[0];
+    relay.by_ticket.set(ticket, { chosen, others: attempts.slice(1), attempts });
+    // The summary states this window and nothing else: a copy from a November night is a row in the store, not a line
+    // on a review of 2 December.
+    if (!chosen.closed_inside_window && !chosen.open_at_cutoff) continue;
+    relay.copies.push({
+      source_ticket: ticket,
+      position_id: chosen.position_id,
+      order_id: chosen.order_id,
+      symbol: chosen.symbol,
+      side: chosen.side,
+      copied_utc: chosen.copied_utc,
+      opened_utc: chosen.opened_utc,
+      closed_utc: chosen.closed_utc,
+      volume: chosen.volume,
+      net_profit: chosen.net_profit,
+      status: chosen.status,
+      status_detail: chosen.status_detail,
+      cancelled: chosen.cancelled,
+      closed_inside_window: chosen.closed_inside_window,
+      open_at_cutoff: chosen.open_at_cutoff,
+      working: chosen.working,
+      closed_after_cutoff: chosen.open_at_cutoff && chosen.closed_after_cutoff
+    });
+    if (chosen.closed_inside_window) {
+      relay.counts.closed += 1;
+      relay.realised = round(relay.realised + (chosen.net_profit || 0), 2);
+    } else if (chosen.open_at_cutoff) {
+      relay.counts.open += 1;
+      if (chosen.closed_after_cutoff) relay.after_cutoff = round(relay.after_cutoff + (chosen.net_profit || 0), 2);
+    }
+  }
+  if (relay.counts.open) {
+    relay.notes.push({
+      text: `the relay's document publishes a copy's prices and its close but no floating value, so the ${relay.counts.open} ${relay.counts.open === 1 ? "copy" : "copies"} still open ${relay.counts.open === 1 ? "is" : "are"} in the open column with no P/L figure`,
+      quiet: true
+    });
+  }
+  const later = relay.copies.filter(copy => copy.closed_after_cutoff).length;
+  if (later) {
+    relay.notes.push({
+      text: `${later} cop${later === 1 ? "y was" : "ies were"} still open at the cutoff and closed after it, for ${money(relay.after_cutoff)}: that money is stated beside the copy and kept out of the realised figure above, the same rule the lane's own ticket gets`,
+      quiet: true
+    });
+  }
+  if (relay.stale) {
+    relay.notes.push({
+      text: `the relay's document was written ${Math.round(relay.age_seconds / 60)} minutes before this review was built, past the ${Math.round(relay.stale_after_seconds / 60)} minutes it allows itself, so its mapping store may be behind the copier`,
+      quiet: false
+    });
+  }
+  if (Number.isFinite(relay.minutes_after_cutoff) && relay.minutes_after_cutoff > 0) {
+    relay.notes.push({
+      text: `the relay's document was written ${relay.minutes_after_cutoff} minutes after the cutoff, so a copy that closed after 21:00 is on the review as one the cutoff caught, with its money kept apart from the copies that closed inside the window`,
+      quiet: true
+    });
+  }
+  if (!relay.source_lane) {
+    relay.notes.push({ text: "the relay document names no source lane, so no page states a copy: without that name a copy cannot be told from another account's trade", quiet: false });
+  }
+  return relay;
+}
+
+// The copy of one ticket, as its page states it - or null when the relay does not cover this lane, in which case the
+// page says nothing at all rather than a line about an account that never saw the trade.
+function relayCopyFor(relay, trade, laneId) {
+  if (!relay || !relay.available) return null;
+  if (!relay.source_lane || String(relay.source_lane) !== String(laneId)) return null;
+  const ticket = trade?.position_id ?? trade?.ticket;
+  const key = ticket === undefined || ticket === null ? "" : String(ticket);
+  const entry = relay.by_ticket.get(key) || null;
+  const base = {
+    document: relay.document,
+    document_generated_utc: relay.generated_utc,
+    document_stale: relay.stale,
+    source_lane: relay.source_lane,
+    destination: relay.destination,
+    source_ticket: key,
+    state: "not_copied",
+    position_id: null,
+    order_id: null,
+    symbol: null,
+    copied_utc: null,
+    opened_utc: null,
+    closed_utc: null,
+    net_profit: null,
+    volume: null,
+    price_open: null,
+    price_close: null,
+    stop: null,
+    digits: null,
+    closed_after_cutoff: false,
+    open_at_cutoff: false,
+    cancelled: [],
+    reason: null
+  };
+  if (!entry) {
+    return {
+      ...base,
+      reason: "the mapping store the copier writes holds no copy of this ticket, so this page does not state that the trade reached the cTrader account"
+    };
+  }
+  const chosen = entry.chosen;
+  const cancelled = entry.others
+    .filter(attempt => attempt.cancelled)
+    .map(attempt => ({ position_id: attempt.position_id, order_id: attempt.order_id, copied_utc: attempt.copied_utc, status_detail: attempt.status_detail }));
+  const shared = {
+    position_id: chosen.position_id,
+    order_id: chosen.order_id,
+    symbol: chosen.symbol,
+    copied_utc: chosen.copied_utc,
+    opened_utc: chosen.opened_utc,
+    closed_utc: chosen.closed_utc,
+    net_profit: chosen.net_profit,
+    volume: chosen.volume,
+    price_open: chosen.price_open,
+    price_close: chosen.price_close,
+    stop: chosen.stop,
+    digits: chosen.digits,
+    open_at_cutoff: chosen.open_at_cutoff,
+    cancelled,
+    reason: chosen.status_detail || null
+  };
+  if (chosen.closed_inside_window) return { ...base, ...shared, state: "copied_closed" };
+  if (chosen.open_at_cutoff) return { ...base, ...shared, state: chosen.closed_after_cutoff ? "copied_closed_later" : "copied_open", closed_after_cutoff: chosen.closed_after_cutoff };
+  if (chosen.cancelled) return { ...base, ...shared, state: "cancelled" };
+  if (chosen.working) return { ...base, ...shared, state: "working_order" };
+  // A copy that opened and closed before the window: the store holds it, the night does not.
+  return { ...base, ...shared, state: "copied_outside" };
+}
+
+// The relay's summary is counted over the lane's own cases, never over the copier's whole mapping store: a row about a
+// November ticket tells the owner nothing about this night, and a refusal of a ticket with no page has no page to
+// explain it. `cancelled` here is therefore the tickets whose page states a refusal, not every cancelled row on file.
+function relayCaseCounts(copies) {
+  const count = state => copies.filter(copy => copy.state === state).length;
+  return {
+    tickets: copies.length,
+    cancelled: count("cancelled"),
+    not_copied: count("not_copied"),
+    working: count("working_order")
+  };
+}
+
 // One trade as the page states it - a closed ticket or a position still open at the cutoff. Everything here is read or
 // measured; nothing is inferred silently, and every field the artifacts cannot answer is null with the reason stated
 // beside it in the page.
-function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, laneId, state, stateNote = null, feedPath, levelsPath, reviewWindow: win = null, snapshotUtc = null }) {
+function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, laneId, state, stateNote = null, feedPath, levelsPath, reviewWindow: win = null, snapshotUtc = null, relay = null }) {
   const open = status === "open";
   const point = Number(instrument?.point);
   const digits = Number.isFinite(Number(instrument?.digits)) ? Number(instrument.digits) : 2;
@@ -535,7 +842,13 @@ function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, 
   // A position that had not closed has no exit bar: the chart is drawn to the cutoff instead, so the reader sees the
   // candles the account was still living in rather than a window that stops at the fill.
   const chartEndMs = open ? (win ? win.to_ms : Date.parse(trade?.updated?.time_utc || "") || fillMs) : exitMs;
-  const window = windowBars(bars, { fillMs, exitMs: chartEndMs });
+  const window = windowBars(bars, { fillMs, exitMs: chartEndMs, capMs: win ? win.to_ms : null });
+  // The window's own arithmetic, kept as numbers so a page (and a reader of the JSON) can be told what the chart draws:
+  // the candles that finished before the fill, the ones the trade lived through, and the ones after its exit.
+  const drawnBeforeFill = window.rows.filter(row => Date.parse(row.time_utc) + BAR_MS <= fillMs).length;
+  const drawnAfterExit = Number.isFinite(exitMs)
+    ? window.rows.filter(row => Date.parse(row.time_utc) > exitMs).length
+    : 0;
   const floating = open ? (Number(trade.profit) || 0) + (Number(trade.swap) || 0) : null;
   // A position's own `updated` stamp is the instant it was last modified, not the instant it was last seen: measured
   // on the host on 2026-12-02, an open ticket's updated stamp equalled its fill. The snapshot's own written time is the
@@ -549,6 +862,14 @@ function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, 
       }
     : exitEnding(trade, point, digits);
   const moves = stopMovesFor(state, trade);
+  // A catch-up build reads a trader state written long after the cutoff, and a stop that was trailed the next morning is
+  // not part of this window. The rows carry their own instant (`moved_at_utc`), so the ones at or after the cutoff are
+  // left off the page and counted there instead of being printed as if they belonged to the night being reviewed.
+  const cutoffMs = win ? Number(win.to_ms) : null;
+  const movesInWindow = Number.isFinite(cutoffMs)
+    ? moves.filter(move => !Number.isFinite(Date.parse(move.at_utc || "")) || Date.parse(move.at_utc) < cutoffMs)
+    : moves;
+  const movesAfterCutoff = moves.length - movesInWindow.length;
   const lane = laneRecord(lanesDoc, laneId);
   const risk = Number.isFinite(Number(trade.price_open)) && Number.isFinite(Number(trade.stop_loss))
     ? Math.abs(Number(trade.price_open) - Number(trade.stop_loss))
@@ -631,6 +952,10 @@ function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, 
         }
       : null,
     moves,
+    // Stop moves written after the cutoff: counted, not printed - the state a catch-up build reads goes on being
+    // written after the window closes, and those rows are the next day's.
+    moves_after_cutoff: movesAfterCutoff,
+    moves_in_window: movesInWindow,
     exit: {
       ending: exit.ending,
       basis: exit.basis,
@@ -649,7 +974,14 @@ function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, 
       to: window.rows.length ? window.rows[window.rows.length - 1].time_utc : null,
       bars: window.rows.length,
       fill_index: window.fillIndex,
-      exit_index: window.exitIndex
+      exit_index: window.exitIndex,
+      // What the chart draws and why it stops: thirty candles before the fill, the trade, fifty after the exit, and
+      // never a candle that opens at or after the cutoff. `capped_at_cutoff` is true only where the cutoff is what
+      // ended the drawing, which is when the page states the cutoff beside the last candle it holds.
+      before_fill: drawnBeforeFill,
+      after_exit: drawnAfterExit,
+      capped_at_cutoff: Boolean(window.cut_at_cutoff),
+      cutoff_utc: win ? win.to_utc : null
     },
     // Where the trade sits in the reporting window, stated on its page so a reader is never guessing which 24 hours
     // the candles belong to.
@@ -660,6 +992,9 @@ function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, 
       closed_after_cutoff: Boolean(Number.isFinite(exitMs) && win && exitMs >= Number(win.to_ms))
     },
     bars: window.rows,
+    // The copy this ticket became on the relay's own account - null when the relay does not cover this lane, so a page
+    // on another lane carries no line about an account that never saw the trade.
+    relay: relayCopyFor(relay, trade, laneId),
     sources: {
       feed: path.basename(feedPath),
       levels: path.basename(levelsPath),
@@ -733,10 +1068,14 @@ function pointsText(value) {
 // carries is drawn, because a reader checking a reclaim against the bar before it needs both bars.
 function chartSvg(caseDoc) {
   const { bars, window: win, trade, level, sequence } = caseDoc;
-  const pane = { left: 56, right: 700, top: 96, bottom: 596 };
+  // The chart's column is 656 px wide and the facts column begins at 702, so the pane ends inside its own column: this
+  // used to be 700, which put the pane's right edge - and the `open ...` label anchored to it - under the facts column,
+  // where the column's own text covered the end of the label.
+  const pane = { left: 56, right: 656, top: 96, bottom: 596 };
   const digits = Number.isFinite(Number(trade.digits)) ? Number(trade.digits) : 2;
   if (!bars.length) {
-    return `<svg viewBox="0 0 1120 640" width="1120" height="640"><rect width="1120" height="640" fill="#ffffff"/><text x="56" y="120" font-family="Georgia, serif" font-size="18" fill="${INK.muted}">No M5 candle was published for this window, so there is nothing to draw.</text></svg>`;
+    // The empty chart is the same box as a drawn one, so a page with no candles lays out exactly like a page with them.
+    return `<svg viewBox="0 0 656 640" width="656" height="640"><rect width="656" height="640" fill="#ffffff"/><text x="56" y="120" font-family="Georgia, serif" font-size="18" fill="${INK.muted}">No M5 candle was published for this window, so there is nothing to draw.</text></svg>`;
   }
   const prices = bars.flatMap(bar => [Number(bar.high), Number(bar.low)]).filter(Number.isFinite);
   const winHigh = Math.max(...prices);
@@ -759,7 +1098,7 @@ function chartSvg(caseDoc) {
   const barWidth = innerWidth / bars.length;
   const scaleY = price => pane.bottom - ((Number(price) - yMin) / (yMax - yMin)) * (pane.bottom - pane.top);
   const scaleX = index => pane.left + (index + 0.5) * barWidth;
-  const parts = [`<rect x="0" y="0" width="1120" height="640" fill="#ffffff"/>`];
+  const parts = [`<rect x="0" y="0" width="656" height="640" fill="#ffffff"/>`];
   const stepCandidates = [0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000];
   const step = stepCandidates.find(value => (yMax - yMin) / value <= 8) || 2000;
   for (let price = Math.ceil(yMin / step) * step; price <= yMax; price += step) {
@@ -773,7 +1112,7 @@ function chartSvg(caseDoc) {
     const up = close >= open;
     const colour = up ? INK.green : INK.red;
     const x = scaleX(index);
-    const width = Math.max(2, barWidth * 0.6);
+    const width = Math.max(1, barWidth * 0.6);
     parts.push(`<line x1="${x.toFixed(1)}" y1="${scaleY(bar.high).toFixed(1)}" x2="${x.toFixed(1)}" y2="${scaleY(bar.low).toFixed(1)}" stroke="${colour}" stroke-width="1.2"/>`);
     const top = scaleY(Math.max(open, close));
     const bottom = scaleY(Math.min(open, close));
@@ -786,7 +1125,10 @@ function chartSvg(caseDoc) {
   const indexOfInstant = ms => bars.findIndex(bar => Date.parse(bar.time_utc) <= ms && Date.parse(bar.time_utc) + BAR_MS > ms);
   const fillIndex = indexOfInstant(fillMs);
   const exitIndex = indexOfInstant(exitMs);
-  const shadeTo = exitIndex !== -1 ? exitIndex : isOpen ? bars.length - 1 : -1;
+  // A trade that was open at the cutoff and has closed since is shaded to the last candle the window holds: its facts
+  // state the close after the cutoff, and a chart shaded to nothing would draw the position as if it had never been live.
+  const closedAfterCutoff = caseDoc.coverage?.closed_after_cutoff === true;
+  const shadeTo = exitIndex !== -1 ? exitIndex : isOpen || closedAfterCutoff ? bars.length - 1 : -1;
   if (fillIndex !== -1 && shadeTo >= fillIndex) {
     const x1 = scaleX(fillIndex) - barWidth / 2;
     const x2 = scaleX(shadeTo) + barWidth / 2;
@@ -846,13 +1188,30 @@ function chartSvg(caseDoc) {
     parts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="#ffffff" stroke="${INK.navy}" stroke-width="1.6"/>`);
     parts.push(`<text x="${(pane.right).toFixed(1)}" y="${(y - 12).toFixed(1)}" text-anchor="end" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="${INK.navy}">${esc(`open ${Number(trade.current_price).toFixed(digits)} at ${hhmm(trade.last_seen_utc)}`)}</text>`);
   }
+  // The cutoff, drawn only where the published series ran past it: the chart then ends where the window ends, not at
+  // whichever candle the snapshot happened to carry.
+  if (win.capped_at_cutoff && bars.length) {
+    const x = scaleX(bars.length - 1) + barWidth / 2;
+    parts.push(`<line x1="${x.toFixed(1)}" y1="${pane.top}" x2="${x.toFixed(1)}" y2="${pane.bottom}" stroke="${INK.faint}" stroke-width="1" stroke-dasharray="4 4"/>`);
+    parts.push(`<text x="${(x - 4).toFixed(1)}" y="${(pane.top - 8).toFixed(1)}" text-anchor="end" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="${INK.faint}">${esc("cutoff 21:00 London")}</text>`);
+  }
   const every = Math.max(1, Math.round(bars.length / 8));
   bars.forEach((bar, index) => {
     if (index % every !== 0) return;
     parts.push(`<text x="${scaleX(index).toFixed(1)}" y="${pane.bottom + 20}" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="${INK.faint}">${hhmm(bar.time_utc)}</text>`);
   });
-  parts.push(`<text x="${pane.left}" y="${pane.bottom + 42}" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="${INK.faint}">${esc(`${win.bars} completed M5 candles drawn, ${hhmm(win.from)} – ${hhmm(win.to)} UTC, ${dayMonth(win.from)}`)}</text>`);
-  return `<svg viewBox="0 0 1120 640" width="1120" height="640" role="img" aria-label="candles, level, stop, fill, exit and the three legs">${parts.join("")}</svg>`;
+  // What the chart holds, stated under it: the count, the instants and - where the snapshot ran past 21:00 - the fact
+  // that the series was cut at the cutoff rather than at the last candle published.
+  const footer = [
+    `${win.bars} completed M5 candles drawn`,
+    `${hhmm(win.from)} – ${hhmm(win.to)} UTC`,
+    dayMonth(win.from),
+    win.capped_at_cutoff ? "cut at 21:00 London" : null
+  ].filter(Boolean).join(", ");
+  parts.push(`<text x="${pane.left}" y="${pane.bottom + 42}" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="${INK.faint}">${esc(footer)}</text>`);
+  // The box is the chart's own column, 656 px wide, not a nominal 1120: a wider box let the drawing's right edge sit
+  // under the column the facts are set in, and every coordinate in it is 1:1 with the page either way.
+  return `<svg viewBox="0 0 656 640" width="656" height="640" role="img" aria-label="candles, level, stop, fill, exit and the three legs">${parts.join("")}</svg>`;
 }
 
 
@@ -988,13 +1347,17 @@ function entryBlock(caseDoc) {
 }
 
 function stopsBlock(caseDoc) {
-  const { moves, trade } = caseDoc;
+  // The page prints the moves inside the window; the case JSON keeps every row the state carried, including the ones
+  // written after the cutoff, which are counted on the page rather than listed.
+  const moves = Array.isArray(caseDoc.moves_in_window) ? caseDoc.moves_in_window : caseDoc.moves;
+  const afterCutoff = Number(caseDoc.moves_after_cutoff) || 0;
+  const { trade } = caseDoc;
   const digits = trade.digits ?? 2;
   if (!moves.length) {
     // A lane whose trader state was not among the files is a different absence from a lane whose state carries no row
     // for this ticket, and the page says which it is rather than blaming the ticket for its lane's missing file.
     const why = caseDoc.sources.state_supplied
-      ? `No stop-move row was delivered for this ticket, so the stop the entry was placed with, <b>${fmt(trade.initial_stop, digits)}</b>, is the only stop this review can state. The exit price does not prove a trail: a moved stop is a row in the lane's own log, and no row for this ticket is in the log this page was built from.`
+      ? `No stop-move row was delivered for this ticket${afterCutoff ? ` inside the window (${afterCutoff} row${afterCutoff === 1 ? "" : "s"} for it carr${afterCutoff === 1 ? "ies" : "y"} an instant at or after the cutoff, which is the next review's)` : ""}, so the stop the entry was placed with, <b>${fmt(trade.initial_stop, digits)}</b>, is the only stop this review can state. The exit price does not prove a trail: a moved stop is a row in the lane's own log, and no row for this ticket is in the log this page was built from.`
       : `No trader state for this lane was among the files this review was built from, so no stop move can be stated for this ticket: the stop it was placed with, <b>${fmt(trade.initial_stop, digits)}</b>, is all the record carries here. The exit price does not prove a trail.`;
     return `<section class="block">
       <h2>Stop movements</h2>
@@ -1012,11 +1375,16 @@ function stopsBlock(caseDoc) {
     const stop = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("; "), cut.lastIndexOf(", "));
     return `${(stop > 40 ? cut.slice(0, stop) : cut).trim()}…`;
   };
-  const rows = moves.map(move => `<tr><td>${esc(hhmm(move.at_utc))}Z</td><td>${move.from === null ? "—" : fmt(move.from, digits)}</td><td>${move.to === null ? "—" : fmt(move.to, digits)}</td><td>${move.at_r === null ? "" : `${move.at_r.toFixed(1)} R`}</td><td>${esc(shortRule(move.reason))}</td></tr>`).join("");
+  // A long table has to fit the same column as a short one, so the rule text each row carries is cut shorter as the
+  // table grows: seven moves at 110 characters a row is a column taller than the page, which is how the 2 December
+  // review's first trade page printed its relay block into the footer. The cut is at a clause boundary and the JSON
+  // beside the PDF carries every word.
+  const ruleLimit = moves.length >= 6 ? 66 : moves.length >= 4 ? 84 : 110;
+  const rows = moves.map(move => `<tr><td>${esc(hhmm(move.at_utc))}Z</td><td>${move.from === null ? "—" : fmt(move.from, digits)}</td><td>${move.to === null ? "—" : fmt(move.to, digits)}</td><td>${move.at_r === null ? "" : `${move.at_r.toFixed(1)} R`}</td><td>${esc(shortRule(move.reason, ruleLimit))}</td></tr>`).join("");
   return `<section class="block">
     <h2>Stop movements</h2>
     <table class="moves"><thead><tr><th>when</th><th>from</th><th>to</th><th>at</th><th>rule</th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="muted">Each rule above is cut where it stops fitting the column; the case JSON beside this PDF carries it whole.</p>
+    <p class="muted">Each rule above is cut where it stops fitting the column; the case JSON beside this PDF carries it whole.${afterCutoff ? ` ${afterCutoff} further move row${afterCutoff === 1 ? "" : "s"} for this ticket carr${afterCutoff === 1 ? "ies" : "y"} an instant at or after the cutoff and ${afterCutoff === 1 ? "is" : "are"} not on this page: this review ends at 21:00 London, and that row is the next window's.` : ""}</p>
   </section>`;
 }
 
@@ -1058,6 +1426,79 @@ function resultBlock(caseDoc) {
   </section>`;
 }
 
+// The copy of this ticket on the relay's own account, stated beside the trade it came from and never folded into the
+// lane's money: the destination is a second account, and a page that added the two would report one night twice. A
+// lane the relay does not copy carries no block at all - a line about an account that never saw the trade would be
+// noise on every page of that lane, and the cover says once which lane is copied.
+function relayBlock(caseDoc) {
+  const relay = caseDoc.relay;
+  if (!relay) return "";
+  const trade = caseDoc.trade;
+  // A digit count of null is not a digit count of zero: `Number(null)` is 0 and would print a EURUSD stop as "1".
+  const relayDigits = relay.digits === null || relay.digits === undefined || relay.digits === "" ? null : Number(relay.digits);
+  const tradeDigits = trade.digits === null || trade.digits === undefined || trade.digits === "" ? null : Number(trade.digits);
+  const digits = Number.isFinite(relayDigits) ? relayDigits : Number.isFinite(tradeDigits) ? tradeDigits : 2;
+  const account = [relay.destination?.login ? `#${relay.destination.login}` : null, relay.destination?.environment || null].filter(Boolean).join(" ");
+  const owned = `The copy is a trade on the destination account${account ? ` (${account})` : ""}, not this lane's, so its money is not in this lane's total.`;
+  const size = relay.volume === null ? "" : ` at ${relay.volume} lot`;
+  const prices = relay.price_open === null && relay.price_close === null ? "" : ` from ${fmt(relay.price_open, digits)} to ${fmt(relay.price_close, digits)}`;
+  const earlier = Array.isArray(relay.cancelled) && relay.cancelled.length
+    ? ` An earlier attempt (${relay.cancelled[0].position_id ? `#${relay.cancelled[0].position_id}` : `order #${relay.cancelled[0].order_id || "—"}`}) was cancelled before it filled.`
+    : "";
+  if (relay.state === "copied_closed") {
+    return `<section class="block">
+      <h2>Relay: the cTrader copy</h2>
+      <p class="line"><b>#${esc(relay.position_id)}</b> — copied at <b>${esc(stamp(relay.opened_utc))}</b> and closed at <b>${esc(stamp(relay.closed_utc))}</b>${esc(size)}${esc(prices)}, <b>${esc(money(relay.net_profit))}</b> after costs on the copy's own account.</p>
+      <p class="muted">The copier paired the two itself: source ticket ${esc(relay.source_ticket)} became destination position #${esc(relay.position_id)}, which is the only record of the copy that exists.${esc(earlier)} ${esc(owned)}</p>
+    </section>`;
+  }
+  if (relay.state === "copied_closed_later") {
+    return `<section class="block">
+      <h2>Relay: the cTrader copy</h2>
+      <p class="line"><b>#${esc(relay.position_id)}</b> — copied at <b>${esc(stamp(relay.opened_utc))}</b>; the copy was still open at the cutoff and closed at <b>${esc(stamp(relay.closed_utc))}</b>, after this window, <b>${esc(money(relay.net_profit))}</b> after costs.</p>
+      <p class="muted">Its close, and the money with it, falls outside this window, so the copy is on the page as one the cutoff caught - the same rule the lane's own ticket gets.${esc(earlier)} ${esc(owned)}</p>
+    </section>`;
+  }
+  if (relay.state === "copied_open") {
+    const stop = relay.stop === null ? "" : ` the stop the copier sent, ${fmt(relay.stop, digits)},`;
+    return `<section class="block">
+      <h2>Relay: the cTrader copy</h2>
+      <p class="line"><b>#${esc(relay.position_id)}</b> — copied at <b>${esc(stamp(relay.opened_utc))}</b> and still open when the relay's document was written, <b>${esc(stamp(relay.document_generated_utc))}</b>.</p>
+      <p class="muted">The document publishes no floating value for a position, so none is stated here. The copy carries${esc(stop)} at ${esc(String(relay.volume ?? "—"))} lot.${esc(earlier)} ${esc(owned)}</p>
+    </section>`;
+  }
+  if (relay.state === "cancelled") {
+    // The instant the destination refused the copy is the mapping's own close instant, which is not when the copier
+    // placed it: ticket 312219391 was placed at 10:42 and refused at 13:13, and a page that printed the first under
+    // "cancelled" would date the refusal two and a half hours early.
+    const refusedAt = relay.closed_utc || relay.copied_utc;
+    const placedAt = relay.closed_utc && relay.copied_utc ? `, where the copier had placed it at <b>${esc(stamp(relay.copied_utc))}</b>` : "";
+    return `<section class="block">
+      <h2>Relay: the cTrader copy</h2>
+      <p class="line">The copier did try this ticket and the destination refused it: the copy${relay.order_id ? ` (order <b>#${esc(relay.order_id)}</b>)` : ""} was <b>cancelled</b>, at <b>${esc(stamp(refusedAt))}</b>${placedAt}.</p>
+      <p class="muted">A cancelled copy opened no position and made no money on the destination, so nothing on this page states that the trade reached the cTrader account - it states that it did not. The copier's own words: ${esc(relay.reason || "no detail was recorded")}.</p>
+    </section>`;
+  }
+  if (relay.state === "copied_outside") {
+    return `<section class="block">
+      <h2>Relay: the cTrader copy</h2>
+      <p class="line"><b>#${esc(relay.position_id)}</b> — copied at <b>${esc(stamp(relay.copied_utc))}</b> and closed at <b>${esc(stamp(relay.closed_utc))}</b>, <b>${esc(money(relay.net_profit))}</b> after costs.</p>
+      <p class="muted">Both instants fall outside this window, so the copy is stated here for the record rather than counted in this night. ${esc(owned)}</p>
+    </section>`;
+  }
+  if (relay.state === "working_order") {
+    return `<section class="block">
+      <h2>Relay: the cTrader copy</h2>
+      <p class="line">The relay holds this ticket as a working order (<b>#${esc(relay.order_id)}</b>) and the broker read no position for it: ${esc(relay.reason || "the copier's document states no reason")}.</p>
+      <p class="muted">Nothing on this page states that the trade reached the cTrader account; it states what the copier's own document holds at ${esc(stamp(relay.document_generated_utc))}.</p>
+    </section>`;
+  }
+  return `<section class="block">
+    <h2>Relay: the cTrader copy</h2>
+    <p class="line">No copy of ticket ${esc(relay.source_ticket)} is in the relay's mapping store, so nothing on this page states that the trade reached the cTrader account.</p>
+    <p class="muted">An absent row is not proof the copier did nothing: the store is the only record it keeps, and this page reads what is in it, as at ${esc(stamp(relay.document_generated_utc))}.${esc(earlier)}</p>
+  </section>`;
+}
 
 const PAGE_CSS = `
   @page { size: A4 landscape; margin: 0; }
@@ -1149,10 +1590,11 @@ function pageHtml(caseDoc, { index, total, generatedAt, window: win = null }) {
         ${stopsBlock(caseDoc)}
         ${exitBlock(caseDoc)}
         ${resultBlock(caseDoc)}
+        ${relayBlock(caseDoc)}
       </div>
     </div>
     <footer>
-      <span>${esc(`${caseDoc.sources.feed} · ${caseDoc.sources.levels} · ${caseDoc.sources.state || "no trader state"} · generated ${stamp(generatedAt)}`)}</span>
+      <span>${esc(`${caseDoc.sources.feed} · ${caseDoc.sources.levels} · ${caseDoc.sources.state || "no trader state"}${caseDoc.relay ? ` · ${caseDoc.relay.document}` : ""} · generated ${stamp(generatedAt)}`)}</span>
       <span>${esc(`page ${index} of ${total} · read-only: nothing was sent to the terminal`)}</span>
     </footer>
   </section>`;
@@ -1162,7 +1604,7 @@ function pageHtml(caseDoc, { index, total, generatedAt, window: win = null }) {
 // The cover: exactly which window was covered and what each lane published or failed to publish. A lane with no
 // snapshot is a row on this table with the reason beside it, never a silence, and realised money is never mixed with
 // the floating profit of positions that had not closed.
-function coverHtml(lanes, { window: win, generatedAt, levelsPath, lanesPath, missedDays = [], totals }) {
+function coverHtml(lanes, { window: win, generatedAt, levelsPath, lanesPath, missedDays = [], totals, relay = null }) {
   const laneRows = lanes.map(lane => `<tr>
     <td>${esc(lane.id)}${lane.enabled === false ? " · disabled" : ""}</td>
     <td>${esc(lane.account || "—")}</td>
@@ -1172,6 +1614,22 @@ function coverHtml(lanes, { window: win, generatedAt, levelsPath, lanesPath, mis
     <td class="num">${lane.available ? esc(money(lane.realised)) : "—"}</td>
     <td class="num">${lane.available ? esc(money(lane.floating)) : "—"}</td>
   </tr>`).join("");
+  // The relay is a row on this table because it is a fourth account with money of its own, and a cover that named
+  // only the three lanes would leave the owner unable to tell whether anything reached the cTrader account at all.
+  // It is never one of the lanes: its realised figure is not in the totals above it and its open copies have no
+  // floating value to state, because the copier's document publishes prices and closes but not a position's P/L.
+  const relayDestination = relay && relay.available
+    ? [relay.source_lane ? `${relay.source_lane} →` : null, relay.destination?.login ? `#${relay.destination.login}` : null, relay.destination?.environment || null].filter(Boolean).join(" ")
+    : "—";
+  const relayRow = relay ? `<tr>
+    <td>relay</td>
+    <td>${esc(relayDestination)}</td>
+    <td>${relay.available ? esc(stamp(relay.generated_utc)) : "not supplied"}</td>
+    <td class="num">${relay.available ? relay.counts.closed : "—"}</td>
+    <td class="num">${relay.available ? relay.counts.open : "—"}</td>
+    <td class="num">${relay.available ? esc(money(relay.realised)) : "—"}</td>
+    <td class="num">—</td>
+  </tr>` : "";
   const notes = lanes
     .flatMap(lane => {
       const rows = [];
@@ -1183,9 +1641,26 @@ function coverHtml(lanes, { window: win, generatedAt, levelsPath, lanesPath, mis
     })
     .map(row => `<p class="lane-note${row.quiet ? " quiet" : ""}">${esc(row.text)}</p>`)
     .join("");
+  const relayNotes = relay
+    ? relay.notes.map(note => `<p class="lane-note${note.quiet ? " quiet" : ""}">${esc(`relay: ${note.text}`)}</p>`).join("")
+    : "";
+  // One sentence of plain arithmetic the table's relay row cannot carry: the copies' money is on that account, and the
+  // two figures are not the same night counted twice. This paragraph is set above the table, so it points down at it.
+  const relayText = !relay || !relay.available
+    ? "The cTrader account a lane is mirrored into is not on this review: no copier document was among the files it was built from, so no page states whether any ticket reached that account. Absent evidence is stated here rather than assumed either way."
+    : `Lane ${relay.source_lane || "—"} is also mirrored into a cTrader account${relay.destination?.login ? ` (#${relay.destination.login}${relay.destination.environment ? `, ${relay.destination.environment}` : ""})` : ""} by a copier that keeps its own document. The relay row below the lanes is that account's own result on the copies, paired to the lane's tickets by the source ticket the copier recorded: each page on that lane states the destination position its ticket became, and the copies' money is never added to the lanes' totals, because it is a different account's.${lanes.filter(lane => lane.id !== relay.source_lane).length ? ` ${lanes.filter(lane => lane.id !== relay.source_lane).map(lane => lane.id).join(", ")} ${lanes.filter(lane => lane.id !== relay.source_lane).length === 1 ? "is" : "are"} not copied: the document names ${relay.source_lane || "one lane"} as its only source.` : ""}`;
   const badge = totals.unavailable
     ? { label: `${totals.unavailable} LANE${totals.unavailable === 1 ? "" : "S"} UNPUBLISHED`, tone: "gold" }
     : { label: `${lanes.length} LANES IN`, tone: "green" };
+  // The open figure is a snapshot's floating value, not a 21:00 mark: a catch-up build reads snapshots written hours
+  // after the cutoff (the 2026-12-02 build read the 06:10Z one, 550 minutes after it), so the cover names the instant the
+  // money was read at instead of leaving a reader to assume the cutoff.
+  const snapshotMs = lanes.map(lane => Date.parse(lane.snapshot_utc || "")).filter(Number.isFinite);
+  const latestSnapshot = snapshotMs.length ? new Date(Math.max(...snapshotMs)).toISOString() : null;
+  const latestMinutes = latestSnapshot ? Math.round((Date.parse(latestSnapshot) - win.to_ms) / 60000) : null;
+  const valuation = latestSnapshot
+    ? ` (the latest, ${stamp(latestSnapshot)}, is ${Math.abs(latestMinutes)} minutes ${latestMinutes >= 0 ? "after" : "before"} the cutoff)`
+    : "";
   const missed = missedDays.length
     ? `<p><b>Not delivered.</b> No review left the host for ${esc(missedDays.join(", "))}: the run at 21:00 London did not happen and the same evening's catch-up did not reach the mailbox either. ${missedDays.length === 1 ? "That day has" : "Those days have"} no emailed review, and this line is the record of it rather than a claim that nothing happened on ${missedDays.length === 1 ? "it" : "them"}.</p>`
     : "";
@@ -1205,15 +1680,18 @@ function coverHtml(lanes, { window: win, generatedAt, levelsPath, lanesPath, mis
         not a calendar day: a trade is on this review when it was <b>opened or closed inside the window</b>, or was
         <b>still open at the cutoff</b>. Each trade appears once, inside its own lane.</p>
         <p><b>Money.</b> Realised ${esc(money(totals.realised))} on ${totals.closed} closed ticket${totals.closed === 1 ? "" : "s"}.
-        Open ${esc(money(totals.floating))} on ${totals.open} position${totals.open === 1 ? "" : "s"} carried at the cutoff.
-        The two are never added together here: one is money an account has taken, the other is a snapshot's floating
-        value that can still go either way.</p>
+        Open ${esc(money(totals.floating))} on ${totals.open} position${totals.open === 1 ? "" : "s"} that
+        ${totals.open === 1 ? "was" : "were"} still open at the cutoff, valued at the snapshot each lane published, not at
+        21:00 itself${esc(valuation)}. The two are never added together here: one is money an account has taken, the other
+        is a snapshot's floating value that can still go either way, and one still open at the cutoff goes on changing
+        after it.</p>
+        <p><b>The relay.</b> ${esc(relayText)}</p>
       </div>
       <table class="coverage">
         <thead><tr><th>lane</th><th>account</th><th>snapshot</th><th>closed</th><th>open</th><th>realised</th><th>open P/L</th></tr></thead>
-        <tbody>${laneRows}</tbody>
+        <tbody>${laneRows}${relayRow}</tbody>
       </table>
-      ${notes}
+      ${notes}${relayNotes}
       <div class="cover-note" style="margin-top:10px">
         <p><b>The rule, and the two checks.</b> The full M5 leave-and-reclaim sequence must be complete before entry: the
         level held by a close on the trade's side, left by a close at least one grid point beyond it, and reclaimed by a
@@ -1226,7 +1704,7 @@ function coverHtml(lanes, { window: win, generatedAt, levelsPath, lanesPath, mis
         edge, and nothing here reads the terminal, places an order or asks the broker anything.</p>
         ${missed}
         <div class="cover-facts">
-          <div>Lanes: ${esc(path.basename(lanesPath))} · ladder: ${esc(path.basename(levelsPath))}</div>
+          <div>Lanes: ${esc(path.basename(lanesPath))} · ladder: ${esc(path.basename(levelsPath))} · relay: ${esc(relay && relay.document ? relay.document : "not supplied")}</div>
           <div>Document generated: ${esc(stamp(generatedAt))}</div>
         </div>
       </div>
@@ -1296,8 +1774,10 @@ function documentHtml(lanes, meta) {
 // moves, two sequence checks and a long exit sentence is taller than the page, and `overflow: hidden` on the column
 // would then print the bottom of it - the result line - nowhere at all. Measured on 2026-12-01: page 4 of that day's
 // review put its Result block 117 px below the page edge. So the column is shrunk until it fits, by `zoom` (Chromium
-// scales layout with it), down to 0.74 and no further: below that the type stops being readable, and an honest
-// overflow is reported instead.
+// scales layout with it), down to 0.74 and no further: below that the type stops being readable.
+//
+// The statement below is inserted at the TOP of the column, because a paragraph appended under a column that is already
+// too tall is a statement printed off the page.
 async function fitFactsColumns(page) {
   return page.evaluate(() => {
     const problems = [];
@@ -1313,7 +1793,7 @@ async function fitFactsColumns(page) {
       if (facts.getBoundingClientRect().bottom > limit) {
         const over = Math.round(facts.getBoundingClientRect().bottom - limit);
         problems.push({ page: index + 1, scale, over });
-        facts.insertAdjacentHTML("beforeend", `<p class="muted">This column is ${over} px taller than the page even at ${Math.round(scale * 100)}%: the lines above are all of it, and the block below them is cut.</p>`);
+        facts.insertAdjacentHTML("afterbegin", `<p class="muted"><b>Cut.</b> This column is ${over} px taller than the page even at ${Math.round(scale * 100)}%, so the last block below is cut. The case JSON beside this PDF carries every line of it.</p>`);
       }
     }
     return problems;
@@ -1519,7 +1999,7 @@ function stateArgs(raw = []) {
 // One lane as the document reads it: its own snapshot, its own magic, its own trader state when the host has one. A lane
 // whose snapshot cannot be read is still returned, with the reason in `notes` and `available: false`, because a cover
 // that lists only the lanes that answered is exactly the omission the owner asked to stop.
-function buildLane({ def, laneRoot, levelsDoc, levelsPath, win, statePath, stateNote }) {
+function buildLane({ def, laneRoot, levelsDoc, levelsPath, win, statePath, stateNote, relay = null }) {
   const lane = {
     id: def.id,
     label: def.label || null,
@@ -1574,7 +2054,8 @@ function buildLane({ def, laneRoot, levelsDoc, levelsPath, win, statePath, state
       feedPath,
       levelsPath,
       reviewWindow: win,
-      snapshotUtc: lane.snapshot_utc
+      snapshotUtc: lane.snapshot_utc,
+      relay
     });
   });
   if (missing.size) lane.notes.push(`no M5 candles were published for ${[...missing].join(", ")}, so those tickets are on the review with no chart`);
@@ -1644,6 +2125,15 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
       return 1;
     }
   }
+  // The relay's document sits where the copier writes it, beside the lanes it copies. A single-lane run names its own
+  // snapshot and may sit anywhere, so it states a copy only when --copier names the document itself.
+  const defaultCopier = options.feed ? null : path.resolve(laneRoot, "data", "live-ctrader-copier.json");
+  let copierPath = options.copier || null;
+  if (!copierPath && defaultCopier && fs.existsSync(defaultCopier)) copierPath = defaultCopier;
+  const relay = relayDocument({ copierPath, win, nowMs });
+  if (!copierPath && defaultCopier) {
+    relay.notes.push({ text: `no copier document was named and none sits at ${relative(defaultCopier)}, so this review states no copy`, quiet: false });
+  }
   const states = stateArgs(options.state);
   const lanes = defs.map(def => {
     const explicit = states.byLane.get(def.id);
@@ -1654,8 +2144,34 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
     const stateNote = statePath
       ? null
       : `no trader state for ${def.id} was among the files this review was built from, so whether its orders rested before the sequence completed is not stated`;
-    return buildLane({ def, laneRoot, levelsDoc, levelsPath: options.levels, win, statePath, stateNote });
+    return buildLane({ def, laneRoot, levelsDoc, levelsPath: options.levels, win, statePath, stateNote, relay });
   });
+  // What the relay's own document says about this lane's tickets, counted over the lane's cases rather than over its
+  // whole mapping store: a row about a November ticket would tell the owner nothing about this night.
+  if (relay.available && relay.source_lane) {
+    const copies = lanes
+      .filter(lane => lane.id === relay.source_lane)
+      .flatMap(lane => lane.cases)
+      .map(entry => entry.relay)
+      .filter(Boolean);
+    const tally = relayCaseCounts(copies);
+    // The summary's refusal count is the pages that state one, so a reader can find every copy the count names.
+    relay.counts.cancelled = tally.cancelled;
+    const tickets = tally.tickets;
+    const plural = tickets === 1 ? "" : "s";
+    const cancelled = tally.cancelled;
+    if (cancelled) {
+      relay.notes.push({ text: `${cancelled} of the lane's ${tickets} ticket${plural} this window ${cancelled === 1 ? "has" : "have"} a copy the destination cancelled: no position opened and no money was made on that account`, quiet: false });
+    }
+    const missing = tally.not_copied;
+    if (missing) {
+      relay.notes.push({ text: `${missing} of the lane's ${tickets} ticket${plural} this window ${missing === 1 ? "has" : "have"} no row in the copier's mapping store at all, which is not proof nothing was sent: the store is the only record the copier keeps`, quiet: false });
+    }
+    const working = tally.working;
+    if (working) {
+      relay.notes.push({ text: `${working} of the lane's ${tickets} ticket${plural} this window ${working === 1 ? "is" : "are"} held by the copier as an order the broker has not read as a position`, quiet: false });
+    }
+  }
   const totals = lanes.reduce((sum, lane) => ({
     closed: sum.closed + (lane.available ? lane.counts.closed : 0),
     open: sum.open + (lane.available ? lane.counts.open : 0),
@@ -1670,7 +2186,8 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
     levelsPath: options.levels,
     lanesPath: options.lanes,
     missedDays: options.missedDays,
-    totals
+    totals,
+    relay
   });
   fs.mkdirSync(options.out, { recursive: true });
   const base = path.join(options.out, `trade-review-${day}`);
@@ -1698,7 +2215,27 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
       floating: lane.floating,
       cases: lane.cases
     })),
-    totals
+    totals,
+    // The relay's own summary, kept out of `totals` above so that nothing downstream can add the two accounts'
+    // money together by reading one object: the copies' realised figure is the destination's, not the lanes'.
+    relay: {
+      document: relay.document,
+      path: relay.path ? relative(relay.path) : null,
+      available: relay.available,
+      source_lane: relay.source_lane,
+      label: relay.label,
+      destination: relay.destination,
+      generated_at_utc: relay.generated_utc,
+      age_seconds: relay.age_seconds,
+      stale: relay.stale,
+      stale_after_seconds: relay.stale_after_seconds,
+      minutes_after_cutoff: relay.minutes_after_cutoff,
+      counts: relay.counts,
+      realised: relay.realised,
+      after_cutoff: relay.after_cutoff,
+      notes: relay.notes.map(note => note.text),
+      copies: relay.copies
+    }
   };
   fs.writeFileSync(`${base}.json`, `${JSON.stringify(casesDoc, null, 2)}\n`, "utf8");
   let pdfPath;
@@ -1718,6 +2255,12 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
     lane.cases.forEach(entry => log(`    ${entry.trade.symbol} ${entry.trade.side} ${entry.trade.ticket}: ${entry.status === "open" ? `${money(entry.trade.floating)} open` : `${money(entry.trade.net_profit)} net`}, ${entry.exit.label}, before fill ${entry.sequence.at_fill.verdict}, before placing ${entry.sequence.at_placement.assessed ? entry.sequence.at_placement.verdict : "not stated"}`));
     lane.notes.forEach(note => log(`    note: ${note}`));
   });
+  if (relay.available) {
+    log(`  relay: ${relay.source_lane || "?"} → #${relay.destination?.login ?? "?"} · ${relay.counts.closed} copies closed, ${relay.counts.open} open at the cutoff${relay.counts.cancelled ? `, ${relay.counts.cancelled} refused` : ""}, realised ${money(relay.realised)}${relay.after_cutoff ? `, ${money(relay.after_cutoff)} closed after the cutoff` : ""} · document ${stamp(relay.generated_utc)}`);
+    relay.notes.forEach(note => log(`    note: ${note.text}`));
+  } else {
+    log(`  relay: NOT SUPPLIED - ${relay.notes[0]?.text || "no copier document"}`);
+  }
   if (!options.send) return 0;
   let delivered;
   try {
@@ -1743,11 +2286,19 @@ module.exports = {
   sequenceSentence,
   checksSentence,
   checksBlock,
+  entryBlock,
+  stopsBlock,
+  exitBlock,
+  resultBlock,
   stopMovesFor,
   placementFor,
   windowBars,
   buildCase,
   buildLane,
+  relayDocument,
+  relayCopyFor,
+  relayBlock,
+  relayCaseCounts,
   stateArgs,
   chartSvg,
   pageHtml,
