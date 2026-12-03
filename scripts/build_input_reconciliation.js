@@ -1025,6 +1025,22 @@ function compareAgainstFile(built, committed) {
   return differences;
 }
 
+/**
+ * The newest timestamp among the inputs this document reconciles.
+ *
+ * The build clock was recorded here, which made the file differ after every rebuild; the screen embeds the input path
+ * built from this document and the chain that produces both is supposed to reach a fixed point. Deriving the stamp
+ * from the inputs makes a rebuild byte-identical, and `compareAgainstFile` keeps tolerating it so an older committed
+ * stamp still compares equal.
+ */
+function generatedAtOf({ status, contract, decision, parity, cloudEvidence }) {
+  const dates = [status, contract, decision, parity, cloudEvidence]
+    .map((document) => document && (document.generated_at || document.as_of || document.evidence_as_of))
+    .filter((value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value))
+    .sort();
+  return dates.length ? dates[dates.length - 1] : null;
+}
+
 function main(argv) {
   const args = new Set(argv.slice(2));
   const checkOnly = args.has("--check");
@@ -1034,8 +1050,9 @@ function main(argv) {
     decision: readJson(DECISION),
     parity: readJson(PARITY),
     cloudEvidence: readJson("data/usd-layer1-backtester/n8n-execution-evidence-v1.json"),
-    generatedAt: new Date().toISOString(),
+    generatedAt: null,
   };
+  context.generatedAt = generatedAtOf(context);
   const document = buildDocument(context);
   const target = path.join(ROOT, TARGET);
 
