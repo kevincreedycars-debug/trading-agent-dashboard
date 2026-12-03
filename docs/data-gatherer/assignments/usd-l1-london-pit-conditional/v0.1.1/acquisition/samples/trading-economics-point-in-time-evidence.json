@@ -1,0 +1,74 @@
+{
+  "source": {
+    "publisher": "Trading Economics",
+    "role": "candidate distributor of an economic calendar and historical point-in-time event values",
+    "retrieved_at_utc": "2026-12-01T15:00:00Z",
+    "access_used": "public documentation only; no account, trial, subscription, API key or paid request"
+  },
+  "documented_routes": [
+    {
+      "url": "https://docs.tradingeconomics.com/economic_calendar/point-in-time/",
+      "http_status": 200,
+      "exact_claim": "Point-in-time data lets you retrieve economic calendar events exactly as they appeared on a specific date, preserving the original values before any subsequent revisions.",
+      "endpoint_shape": "https://api.tradingeconomics.com/calendar/country/{countries}/indicator/{indicators}/{initDate}/{endDate}?c={api_key}&f=json",
+      "example": "United States initial jobless claims, 2016-12-01 to 2017-02-25",
+      "limitation": "initDate and endDate select the event date range. The page does not document querying a cut-off instant such as 2024-01-11T08:30:00Z, nor an as-of parameter for the consensus."
+    },
+    {
+      "url": "https://docs.tradingeconomics.com/economic_calendar/schema/",
+      "http_status": 200,
+      "fields": {
+        "Date": "Release date and time of the data in UTC",
+        "Forecast": "Consensus forecast from a representative group of economists",
+        "TEForecast": "Trading Economics' own projection",
+        "Actual": "Latest released value",
+        "Previous": "Value from the previous release, after revision if applicable",
+        "Revised": "Value reported in the previous release, before revision",
+        "LastUpdate": "Timestamp of the most recent update or insertion of data"
+      },
+      "limitation": "There is no field named forecast_as_of, consensus_as_of, vintage_id, schedule_vintage or first_public. LastUpdate is the latest record update, not the time the pre-release consensus was first published."
+    },
+    {
+      "url": "https://docs.tradingeconomics.com/economic_calendar/snapshot/",
+      "section": "Updates",
+      "http_status": 200,
+      "exact_claim": "This includes any modifications made to an event as well as newly created events.",
+      "fields": ["CalendarId", "Country", "Event", "LastUpdate"],
+      "limitation": "The updates route reports recent modifications. It does not return a value history, an earlier forecast value, or a complete reschedule log."
+    },
+    {
+      "url": "https://docs.tradingeconomics.com/economic_calendar/snapshot/",
+      "http_status": 200,
+      "exact_claim": "Previous values are available before an economic indicator is reported and marked as revised accordingly. Survey consensus figures are provided displaying the average forecast among a representative group of economists.",
+      "limitation": "The snapshot endpoint is explicitly a momentary view of current data, not a historical vintage."
+    }
+  ],
+  "commercial_and_rights": {
+    "pricing_page": "https://tradingeconomics.com/api/pricing.aspx",
+    "pricing_statement": "The API subscription pricing is adjusted accordingly to the features you use, to your volume of requests and to the distribution you make.",
+    "trial_limit": "Trial users are limited to 100000 data points and 100 requests for data.",
+    "public_numeric_price": "NOT_PUBLISHED_IN_THE_RETRIEVED_HTML",
+    "public_data_licence_page": "NOT_FOUND",
+    "privacy_page_only": "https://tradingeconomics.com/privacy-policy.aspx",
+    "rights_finding": "No public page was found that states storage, internal research, Supabase storage, public raw redistribution or publication of derived results. A written subscription agreement is required."
+  },
+  "can_it_supply": {
+    "historical_pre_release_consensus": "POSSIBLE_BUT_UNPROVEN",
+    "first_actuals": "POSSIBLE_BUT_UNPROVEN",
+    "revisions": "PARTIAL_ONLY_REVISED_FIELD_AND_UPDATE_LIST",
+    "schedule_versions_and_reschedules": "NOT_ESTABLISHED",
+    "as_of_timestamp_for_consensus": "NOT_EXPOSED",
+    "reason": "The point-in-time wording is the only evidence that the pre-release forecast is preserved. No sample, contract or field exposes the forecast's original publication time. The date range is an event range, not a demonstrated as-of query."
+  },
+  "required_before_use": [
+    "Written confirmation that a historical row returns the Forecast value as published before the release, not a later consensus replacement.",
+    "A sample for three releases across two families with the forecast's pre-release publication timestamp and retrieval timestamp.",
+    "A sample showing a first actual and a later revision as separate records, not only a Revised field on the current row.",
+    "A sample showing a schedule change or reschedule as a dated version, with the old and new date/time.",
+    "Written terms for internal research, Supabase storage, public raw redistribution and publication of derived results.",
+    "A numeric quote and written confirmation that no trial or subscription is started by this evidence read."
+  ],
+  "status": "CANDIDATE_PENDING_WRITTEN_CONFIRMATION_AND_SAMPLE",
+  "purchase_authorised": false,
+  "account_or_trial_created": false
+}

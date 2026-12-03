@@ -1,0 +1,99 @@
+{
+  "source": {
+    "publisher": "Official U.S. statistical and central-bank pages, plus dated Internet Archive captures of those pages",
+    "retrieved_at_utc": "2026-12-01T15:20:00Z",
+    "note": "A dated capture is evidence of what the official page displayed at that capture time. An official release archive is evidence that a release exists and when it was published. Neither is automatically the publisher's vintage API."
+  },
+  "bls_reschedule_example": {
+    "family": "BLS Employment Situation, September 2013",
+    "pre_change_capture": {
+      "url": "https://web.archive.org/web/20130831011820id_/http://www.bls.gov:80/schedule/news_release/201310_sched.htm",
+      "captured_at_utc": "2013-08-31T01:18:20Z",
+      "http_status": 200,
+      "page_last_modified": "July 31, 2013",
+      "row_text": "4 Employment Situation September 2013 08:30 AM",
+      "proves": "The official schedule displayed October 4, 2013 at 08:30 before the original date."
+    },
+    "during_original_date_capture": {
+      "url": "https://web.archive.org/web/20131006063631id_/http://bls.gov/schedule/news_release/201310_sched.htm",
+      "captured_at_utc": "2013-10-06T06:36:31Z",
+      "http_status": 200,
+      "page_last_modified": "September 12, 2013",
+      "row_text": "4 Employment Situation September 2013 08:30 AM",
+      "proves": "Two days after the original date the captured page still displayed October 4. The capture alone cannot distinguish a stale page from a still-valid schedule."
+    },
+    "post_change_capture": {
+      "url": "https://web.archive.org/web/20131018022921id_/http://www.bls.gov/schedule/news_release/201310_sched.htm",
+      "captured_at_utc": "2013-10-18T02:29:21Z",
+      "http_status": 200,
+      "page_last_modified": "October 17, 2013",
+      "row_text": "22 Employment Situation September 2013 08:30 AM",
+      "proves": "The official page was changed to October 22, 2013 at 08:30 before the release occurred."
+    },
+    "official_release_archive": {
+      "url": "https://www.bls.gov/news.release/archives/empsit_10222013.htm",
+      "http_status": 200,
+      "archive_file_date": "2013-10-22",
+      "title": "Employment Situation News Release",
+      "proves": "BLS published the September 2013 Employment Situation release on 2013-10-22, not the originally scheduled 2013-10-04."
+    },
+    "current_2013_page": {
+      "url": "https://www.bls.gov/schedule/2013/home.htm",
+      "http_status": 200,
+      "page_last_modified": "December 03, 2013",
+      "row_text": "Tuesday, October 22, 2013 08:30 AM Employment Situation for September 2013",
+      "limitation": "This is the post-hoc revised schedule. It proves the final date, not what was known before the change."
+    },
+    "conclusion": "This is a real reschedule record: the pre-change schedule says 2013-10-04, the changed schedule says 2013-10-22, and the official release archive is dated 2013-10-22."
+  },
+  "bea_normal_example": {
+    "family": "BEA Personal Income and Outlays, November 2023",
+    "pre_release_capture": {
+      "url": "https://web.archive.org/web/20231205071936id_/https://www.bea.gov/news/schedule",
+      "captured_at_utc": "2023-12-05T07:19:36Z",
+      "http_status": 200,
+      "page_last_modified": "12/4/23",
+      "row_text": "Personal Income and Outlays, November 2023 December 22 08:30 AM",
+      "proves": "The official schedule displayed December 22, 2023 at 08:30 before the release."
+    },
+    "official_release": {
+      "url": "https://www.bea.gov/news/2023/personal-income-and-outlays-november-2023",
+      "http_status": 200,
+      "quote": "EMBARGOED UNTIL RELEASE AT 8:30 a.m. EST, Friday, December 22, 2023",
+      "second_quote": "estimates released today by the Bureau of Economic Analysis",
+      "page_last_modified": "12/22/23",
+      "proves": "The release occurred at the scheduled time and date."
+    },
+    "limitation": "The public BEA 2023 schedule URL no longer shows the 2023 rows; it now shows current/upcoming tabs. The dated capture is the only retained pre-release schedule evidence in this sample."
+  },
+  "fomc_normal_example": {
+    "family": "FOMC, January 2024",
+    "pre_release_capture": {
+      "url": "https://web.archive.org/web/20240102000000id_/https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+      "captured_at_utc": "2024-01-02T00:00:00Z",
+      "http_status": 200,
+      "page_last_update": "December 13, 2023",
+      "row_text": "2024 FOMC Meetings January 30-31",
+      "tentative_note": "Each meeting date is tentative until confirmed at the meeting immediately preceding it.",
+      "proves": "The official calendar displayed January 30-31, 2024 before the meeting, with dates explicitly marked tentative."
+    },
+    "official_release": {
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240131a.htm",
+      "http_status": 200,
+      "quote": "January 31, 2024 Federal Reserve issues FOMC statement For release at 2:00 p.m. EST",
+      "proves": "The statement was released on January 31, 2024 at 2:00 p.m. EST."
+    }
+  },
+  "evidence_classification": {
+    "proof_event_occurred": "Official release archive or official statement with a dated release line, for example the BLS 2013 archive, the BEA release, or the FOMC statement.",
+    "proof_schedule_known_before_cutoff": "A dated capture of the official schedule with a page last-modified value, captured before the event, for example the BLS 2013 and BEA 2023 captures.",
+    "not_interchangeable": "A current historical calendar page proves the current rendering and often the final date. It does not prove what the calendar said before a historical cutoff."
+  },
+  "remaining_limitations": [
+    "No publisher-hosted general schedule-vintage API was found for BLS, BEA or the Federal Reserve.",
+    "The prior-schedule evidence here relies on Internet Archive captures, not a publisher-issued vintage file.",
+    "The sample covers three events; it does not establish complete component definitions, importance classes or every reschedule in the requested period.",
+    "The IANA offset for each scheduled instant and the event universe remain to be supplied."
+  ],
+  "status": "PARTIAL_EVIDENCE_DATED_CAPTURES_AND_OFFICIAL_RELEASES"
+}

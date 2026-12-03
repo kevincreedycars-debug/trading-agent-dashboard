@@ -79,8 +79,14 @@ $invoke = @{
 
 if ($BodyFile) {
   if (-not (Test-Path -LiteralPath $BodyFile)) { throw "body file not found: $BodyFile" }
-  $invoke.ContentType = "application/json"
-  $invoke.Body = Get-Content -Raw -LiteralPath $BodyFile
+  # Two encoding traps, both of which silently corrupt a character like an em dash:
+  #   - Get-Content -Raw decodes a BOM-less UTF-8 file as ANSI on PowerShell 5.1;
+  #   - Invoke-RestMethod encodes a string body with the request's default charset.
+  # The file is read as explicit UTF-8 and sent as those UTF-8 bytes.
+  $resolvedBody = (Resolve-Path -LiteralPath $BodyFile).Path
+  $bodyText = [System.IO.File]::ReadAllText($resolvedBody, [System.Text.Encoding]::UTF8)
+  $invoke.ContentType = "application/json; charset=utf-8"
+  $invoke.Body = [System.Text.Encoding]::UTF8.GetBytes($bodyText)
 } elseif ($Action -in @("ActivateWorkflow", "DeactivateWorkflow")) {
   $invoke.ContentType = "application/json"
   $invoke.Body = "{}"

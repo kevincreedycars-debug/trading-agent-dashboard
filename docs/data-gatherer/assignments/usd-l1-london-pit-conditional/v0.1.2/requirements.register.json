@@ -1,0 +1,2854 @@
+{
+  "schema_version": "data-gatherer-requirements-register-v1",
+  "assignment_id": "usd-l1-london-pit-conditional",
+  "assignment_version": "v0.1.2",
+  "status": "ASTRA_CONFIRMED",
+  "generated_at": "2026-11-30",
+  "generated_by": "data-gatherer extractor (manual, document-driven); no model API and no network acquisition used",
+  "source_document": {
+    "title": "USD asset-level final adjudication — stage 3 of 3",
+    "file_name": "USD_Asset_Level_Final_Adjudication_Stage3_2026-11-04.md",
+    "document_date": "2026-11-04",
+    "lines": 780,
+    "bytes": 140703,
+    "sha256": "7f71c76ff2f61db03be0b2ef2c4a13f4c4b1a03b496cc4a3fea73a266731ff76",
+    "chain_id": "usd-final-asset-analysis",
+    "final_analysis": {
+      "id": "00c72274-782f-4160-bd4e-19e83d028fae",
+      "version": 1,
+      "sha256": "165a14c3d1d4118a3a3efffd1fead62fed29a61651b526076c910a0e90c8708c"
+    },
+    "final_red_team": {
+      "id": "db7c791b-dc25-4bfd-ae3f-e298d51ff078",
+      "version": 1,
+      "sha256": "c58587b6377714f70b65f12b91bb3f668cf64d6e31ffb5753f5184b5ab52fc1d"
+    },
+    "supporting_adjudication_reads": 25,
+    "research_prompt_version": "Research-prompt-v3.2.0",
+    "north_star": "USD North Star v2.0",
+    "north_star_contract_sha256": "e39e13098829fd2f61e53a8430277bcbf04ba103b8ef9f93b914847c19e8369f",
+    "historical_inventory_sha256": "a886f1ddcce52d4d8a0af77069b391deb1338275380cccd2e08d41fd61f2d56a",
+    "catalogue_snapshot_sha256": "f4339d7152e7ed366a5129ad35b4ba96ba7d7334bbed32d4ea25a8a25224c491",
+    "document_status": "RESEARCH_SPECIFICATION_BLOCKED",
+    "document_statement": "insufficient exact-session and incremental evidence; conditional candidate specification, blocked from execution pending explicit requirements"
+  },
+  "extraction": {
+    "method": "Full read of the supplied Markdown; every data requirement tied to a section or table row; no numeric value invented; candidate sources kept separate from required sources.",
+    "sections_read": [
+      "§1 Corrected final conclusions",
+      "§2 Input package and process audit",
+      "§3 Finding-by-finding decisions (D01-D17)",
+      "§4 Accepted, rejected and unresolved claims",
+      "§5 Cross-factor and causal audit",
+      "§6 Macro-regime and event coverage decisions",
+      "§7 Downstream consistency, source evidence and limits",
+      "§8 Coverage checklist and nonclaims",
+      "§9 Every factor question — final disposition (25 chains, 182 probes)",
+      "§Complete candidate Layer 1 logic for isolated backtesting",
+      "§Complete input catalogue and transformations",
+      "§Exact range, event and residual definitions",
+      "§Score, signs, interactions, confidence and ties",
+      "§Missing inputs, fallbacks, immutable records and shadows",
+      "§Deterministic pseudocode",
+      "§Parameter table",
+      "§Isolated-backtest plan, metrics and pass/fail conditions",
+      "§Data requirements, blockers and handoff"
+    ],
+    "counts_read_from_document": {
+      "factor_chains": 25,
+      "catalogue_probes": 182,
+      "unordered_rates_pairs": 28,
+      "macro_regimes": 8,
+      "named_release_families": 8,
+      "supporting_adjudications": 25
+    },
+    "interpretation_warning": "This register is one careful reading of the document. Astra must check completeness and correctness against the original; omissions and misunderstandings are expected to be corrected."
+  },
+  "chains": [
+    {
+      "id": "live.f1-vix-level",
+      "label": "F1",
+      "name": "VIX level and risk regime",
+      "independent_series": true,
+      "shared_with": [
+        "risk.vix-level-and-change-at-cutoff"
+      ]
+    },
+    {
+      "id": "risk.vix-level-and-change-at-cutoff",
+      "label": "F14",
+      "name": "VIX level and change at the cutoff",
+      "independent_series": false,
+      "shared_with": [
+        "live.f1-vix-level"
+      ]
+    },
+    {
+      "id": "live.f2-us-2y-delta",
+      "label": "F2",
+      "name": "US 2Y yield delta",
+      "independent_series": true,
+      "shared_with": [
+        "rates.us-front-end-delta",
+        "rates.relative-front-end-delta"
+      ]
+    },
+    {
+      "id": "live.f3-us-de-2y-spread-delta",
+      "label": "F3",
+      "name": "US-DE 2Y spread delta",
+      "independent_series": true,
+      "shared_with": [
+        "rates.relative-front-end-delta"
+      ]
+    },
+    {
+      "id": "live.f4-real-yield-delta",
+      "label": "F4",
+      "name": "US 10Y real yield delta",
+      "independent_series": true,
+      "shared_with": [
+        "rates.real-yield-delta"
+      ]
+    },
+    {
+      "id": "rates.real-yield-delta",
+      "label": "F20",
+      "name": "Real yield delta (10Y and 5Y)",
+      "independent_series": true,
+      "shared_with": [
+        "live.f4-real-yield-delta"
+      ]
+    },
+    {
+      "id": "rates.us-front-end-delta",
+      "label": "F18",
+      "name": "US front-end delta (2Y and 3M)",
+      "independent_series": true,
+      "shared_with": [
+        "live.f2-us-2y-delta"
+      ]
+    },
+    {
+      "id": "rates.relative-front-end-delta",
+      "label": "F19",
+      "name": "Relative front-end delta",
+      "independent_series": true,
+      "shared_with": [
+        "live.f2-us-2y-delta",
+        "live.f3-us-de-2y-spread-delta"
+      ]
+    },
+    {
+      "id": "rates.term-premium-and-curve",
+      "label": "F21",
+      "name": "Term premium and curve",
+      "independent_series": true,
+      "shared_with": []
+    },
+    {
+      "id": "rates.credit-spread-delta",
+      "label": "F22",
+      "name": "Credit spread delta",
+      "independent_series": true,
+      "shared_with": []
+    },
+    {
+      "id": "live.f5-dxy-delta",
+      "label": "F5",
+      "name": "DXY / broad dollar delta",
+      "independent_series": true,
+      "shared_with": []
+    },
+    {
+      "id": "live.f6-gold-delta",
+      "label": "F6",
+      "name": "Gold delta",
+      "independent_series": true,
+      "shared_with": []
+    },
+    {
+      "id": "live.f9-dollar-smile",
+      "label": "F9",
+      "name": "Dollar smile regime",
+      "independent_series": false,
+      "shared_with": [
+        "live.f1-vix-level",
+        "live.f2-us-2y-delta"
+      ]
+    },
+    {
+      "id": "live.f10-equity-versus-usd",
+      "label": "F10",
+      "name": "Equity versus USD",
+      "independent_series": true,
+      "shared_with": []
+    },
+    {
+      "id": "live.f7-economic-surprise",
+      "label": "F7",
+      "name": "US economic surprise",
+      "independent_series": true,
+      "shared_with": [
+        "macro.release-surprise-at-first-print"
+      ]
+    },
+    {
+      "id": "live.f8-fed-bias",
+      "label": "F8",
+      "name": "Fed bias text",
+      "independent_series": true,
+      "shared_with": []
+    },
+    {
+      "id": "macro.release-surprise-at-first-print",
+      "label": "F25",
+      "name": "Release surprise at first print",
+      "independent_series": true,
+      "shared_with": [
+        "live.f7-economic-surprise"
+      ]
+    },
+    {
+      "id": "fx.usd-session-momentum",
+      "label": "F11",
+      "name": "USD session momentum",
+      "independent_series": true,
+      "shared_with": []
+    },
+    {
+      "id": "fx.usd-overnight-range-position",
+      "label": "F12",
+      "name": "USD overnight range position",
+      "independent_series": true,
+      "shared_with": []
+    },
+    {
+      "id": "fx.usd-session-volatility-regime",
+      "label": "F13",
+      "name": "USD session volatility regime",
+      "independent_series": true,
+      "shared_with": []
+    },
+    {
+      "id": "risk.usd-safe-haven-demand",
+      "label": "F16",
+      "name": "USD safe-haven demand",
+      "independent_series": true,
+      "shared_with": []
+    },
+    {
+      "id": "risk.risk-on-off-cross-asset-state",
+      "label": "F15",
+      "name": "Risk-on/off cross-asset state",
+      "independent_series": true,
+      "shared_with": [
+        "live.f1-vix-level",
+        "live.f6-gold-delta",
+        "live.f10-equity-versus-usd",
+        "rates.credit-spread-delta"
+      ]
+    },
+    {
+      "id": "calendar.known-releases-between-cutoff-and-endpoint",
+      "label": "F23",
+      "name": "Known releases inside the window",
+      "independent_series": true,
+      "shared_with": [
+        "calendar.days-since-and-until-high-impact-events"
+      ]
+    },
+    {
+      "id": "calendar.days-since-and-until-high-impact-events",
+      "label": "F24",
+      "name": "Distance from high-impact events",
+      "independent_series": false,
+      "shared_with": [
+        "calendar.known-releases-between-cutoff-and-endpoint"
+      ]
+    },
+    {
+      "id": "data.quality-gate-for-abstention",
+      "label": "F17",
+      "name": "Data quality gate for abstention",
+      "independent_series": false,
+      "shared_with": []
+    }
+  ],
+  "unresolved_questions": [
+    {
+      "id": "Q-01",
+      "question": "Which authorised source, methodology version and timestamp stamp convention define the official ICE DXY label at 05:00 Europe/London, what is the quote precision, and how are historical corrections handled? The document requires the official index and rejects every substitute, but supplies no source.",
+      "blocks": [
+        "TGT-01",
+        "TGT-02",
+        "TGT-05",
+        "CH-F11",
+        "CH-F12",
+        "CH-F13"
+      ],
+      "source_refs": [
+        "§3 D05",
+        "§4 Unresolved",
+        "§Data requirements, blockers and handoff"
+      ]
+    },
+    {
+      "id": "Q-02",
+      "question": "What is the eligible-start population and holiday policy, and what happens to a Friday session whose endpoint falls on a closed Saturday? The document requires the policy to be frozen before evaluation but does not supply it.",
+      "blocks": [
+        "TGT-04"
+      ],
+      "source_refs": [
+        "§Target and information contracts",
+        "§Parameter table › ELIGIBLE_STARTS / HOLIDAY_POLICY"
+      ]
+    },
+    {
+      "id": "Q-03",
+      "question": "What flat band EPS_LABEL should classify UP/DOWN/FLAT, and on what quote-precision or development evidence is it justified?",
+      "blocks": [
+        "TGT-03"
+      ],
+      "source_refs": [
+        "§Target and information contracts › label",
+        "§Parameter table › EPS_LABEL"
+      ]
+    },
+    {
+      "id": "Q-04",
+      "question": "For each chain, which named source and instrument should be used — German 2Y convention, 3M bill series, foreign country panel and curve type, term-premium model, gold instrument and licence, equity instrument (QQQ ETF vs index vs future), credit index and its rights?",
+      "blocks": [
+        "CH-F1",
+        "CH-F2",
+        "CH-F3",
+        "CH-F4",
+        "CH-F5",
+        "CH-F6",
+        "CH-F10",
+        "CH-F14",
+        "CH-F18",
+        "CH-F19",
+        "CH-F20",
+        "CH-F21",
+        "CH-F22"
+      ],
+      "source_refs": [
+        "§Complete input catalogue",
+        "§9 each chain Q2/Q3",
+        "§Data requirements, blockers and handoff"
+      ]
+    },
+    {
+      "id": "Q-05",
+      "question": "What are the actual publication clocks, vintage archives, consensus archives and revision sources per series, and which cohort (authentic replay, retrospective reconstruction, prospective shadow) is being built? The document fixes the requirement but not the evidence.",
+      "blocks": [
+        "LED-02",
+        "LED-04",
+        "LED-07",
+        "LED-09",
+        "CH-F7",
+        "CH-F8",
+        "CH-F25",
+        "EV-05",
+        "EV-06",
+        "X-12"
+      ],
+      "source_refs": [
+        "§Target and information contracts",
+        "§3 D01/D02/D12/D17",
+        "§7 Sources fetched"
+      ]
+    },
+    {
+      "id": "Q-06",
+      "question": "Which release families, components, importance classes, package ids, phases and reschedule records define the event universe, and at what boundary? The document names eight families as examples for this assignment but does not supply complete component definitions or archives.",
+      "blocks": [
+        "CH-F23",
+        "CH-F24",
+        "EV-01",
+        "EV-02",
+        "EV-03",
+        "EV-04"
+      ],
+      "source_refs": [
+        "§6 Macro-regime and event coverage decisions",
+        "§Exact event definitions › calendar boundary",
+        "§9 calendar chains"
+      ]
+    },
+    {
+      "id": "Q-07",
+      "question": "For each source, what age limit and calendar rule distinguishes a previous release that is still current from missing data, and how should a verified/unverified/combined split be reported over the same population?",
+      "blocks": [
+        "LED-05",
+        "LED-06",
+        "CH-F17"
+      ],
+      "source_refs": [
+        "§3 D12",
+        "§Missing inputs, fallbacks, immutable records and shadows",
+        "§Parameter table › SOURCE_AGE_LIMIT_j / COVERAGE_RULE_j"
+      ]
+    },
+    {
+      "id": "Q-08",
+      "question": "Which text corpus, prior comparator, extractor and model-information boundary would make a learned text feature admissible? The document excludes the current unversioned bias string and requires a defensible boundary.",
+      "blocks": [
+        "LED-10",
+        "CH-F8"
+      ],
+      "source_refs": [
+        "§3 D01",
+        "§9 live.f8 Q2/Q3/Q8",
+        "§Target and information contracts › MODEL_INFORMATION_BOUNDARY"
+      ]
+    },
+    {
+      "id": "Q-09",
+      "question": "Which suspected duplicate coordinates are truly identical under matched source, time, vintage and transform, and which are only correlated representations? No lineage audit has been performed.",
+      "blocks": [
+        "X-01",
+        "CH-F9"
+      ],
+      "source_refs": [
+        "§5 Cross-factor and causal audit",
+        "§3 D06"
+      ]
+    },
+    {
+      "id": "Q-10",
+      "question": "What sample dates, development/validation/holdout split, exposure registry, dependence blocks, multiplicity rule, margins and model artefacts apply? The document deliberately supplies none, and the period remains configuration.",
+      "blocks": [
+        "X-06",
+        "X-07",
+        "X-08",
+        "X-09",
+        "X-10",
+        "X-11"
+      ],
+      "source_refs": [
+        "§Isolated-backtest plan",
+        "§Parameter table › SAMPLE_DATES … DELTA_MIN",
+        "§Data requirements, blockers and handoff"
+      ]
+    },
+    {
+      "id": "Q-11",
+      "question": "What are the licence, access route, cost and redistribution terms for each source, and which rows may be committed versus kept outside Git? No purchase or credit spend is authorised.",
+      "blocks": [
+        "X-03"
+      ],
+      "source_refs": [
+        "§7 closing note",
+        "§Data requirements, blockers and handoff"
+      ]
+    },
+    {
+      "id": "Q-12",
+      "question": "Which basis, skew, flow or positioning sources (if any) should represent safe-haven demand or positioning, and how are unscheduled shocks represented? The document names no source and forbids inferring the state from future USD direction.",
+      "blocks": [
+        "CH-F16",
+        "EV-07"
+      ],
+      "source_refs": [
+        "§6 Liquidity/funding and closing note",
+        "§9 risk.usd-safe-haven-demand",
+        "§9 calendar.days-since Q4"
+      ]
+    },
+    {
+      "id": "Q-13",
+      "question": "What exactly makes the F12 cutoff quote C admissible — exact stamp, tolerance, or a declared window — and how is LEVEL_DEFINITION / CROSS_TOLERANCE fixed in index units?",
+      "blocks": [
+        "CH-F12"
+      ],
+      "source_refs": [
+        "§Exact range definitions › F12",
+        "§Parameter table › LEVEL_DEFINITION / CROSS_TOLERANCE"
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "id": "TGT-01",
+      "chains": [],
+      "category": "target",
+      "statement": "Label instrument is the official ICE DXY cash index. Its authorised source, effective-dated methodology/version, exact timestamped history and redistribution rights must be identified; no other dollar measure may stand in for it.",
+      "fields": [
+        "ICE DXY index level",
+        "methodology version",
+        "publisher",
+        "rights"
+      ],
+      "frequency": "two observations per session (t0, t1)",
+      "clock": "publisher observation stamp plus publication/dissemination time",
+      "revisions": "index corrections and methodology changes retained with effective dates",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§Complete candidate Layer 1 logic › Target and information contracts",
+        "§4 Rejected",
+        "§3 D05",
+        "§Parameter table › TARGET_SOURCE / INDEX_VERSION / STAMP_CONVENTION"
+      ],
+      "question": "Q-01",
+      "notes": "Rejected substitutes: broad-dollar indices, EUR/USD, futures, Friday close, Monday open, broker DXY.cash labelled official.",
+      "priority": "SOURCE_SAMPLE_PRIORITY_0"
+    },
+    {
+      "id": "TGT-02",
+      "chains": [],
+      "category": "target",
+      "statement": "Both endpoints must be actual same-source DXY observations stamped under a frozen publisher timestamp-resolution convention; quote precision must be recorded.",
+      "fields": [
+        "DXY at t0",
+        "DXY at t1",
+        "publisher timestamp",
+        "quote precision"
+      ],
+      "frequency": "per session",
+      "clock": "publisher stamp and first publicly obtainable time",
+      "revisions": "original quote retained even if later corrected",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§Target and information contracts",
+        "§Parameter table › TARGET_SOURCE"
+      ],
+      "question": "Q-01",
+      "notes": "D05 treats this as the binding label/source blocker.",
+      "priority": "SOURCE_SAMPLE_PRIORITY_0"
+    },
+    {
+      "id": "TGT-03",
+      "chains": [],
+      "category": "label",
+      "statement": "r = log(P1/P0); UP if r > EPS_LABEL, DOWN if r < -EPS_LABEL, otherwise FLAT. EPS_LABEL is a nonnegative band justified from quote precision and frozen before final testing.",
+      "fields": [
+        "P0",
+        "P1",
+        "EPS_LABEL"
+      ],
+      "transform": "log return with an ordered three-class band",
+      "frequency": "per session",
+      "clock": "endpoint resolution above",
+      "revisions": "a label correction creates a new attachment version; reported scores are not silently rewritten",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§Target and information contracts › label",
+        "§Parameter table › EPS_LABEL",
+        "§ATTACH_LABEL_LATER"
+      ],
+      "question": "Q-03",
+      "notes": "FLAT is an outcome class, not an automatic no-call."
+    },
+    {
+      "id": "TGT-04",
+      "chains": [],
+      "category": "universe",
+      "statement": "The eligible-start population and holiday policy must be frozen before evaluation, independently of target outcomes; Friday sessions end on Saturday, so the policy must state what happens when the market is closed.",
+      "fields": [
+        "eligible start dates",
+        "holiday calendar",
+        "Friday/Saturday endpoint treatment"
+      ],
+      "frequency": "per session",
+      "clock": "local calendar date at 05:00 Europe/London",
+      "revisions": "calendar vintage retained; reschedules recorded",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§Target and information contracts",
+        "§Parameter table › ELIGIBLE_STARTS / HOLIDAY_POLICY",
+        "§3 D05"
+      ],
+      "question": "Q-02",
+      "notes": "Eligible starts remain unresolved; every requested session is retained even when the target is excluded."
+    },
+    {
+      "id": "TGT-05",
+      "chains": [],
+      "category": "revision",
+      "statement": "Target history must include publisher corrections and methodology changes; a correction retains the original attachment version and a declared evaluation-vintage rule.",
+      "fields": [
+        "correction record",
+        "original attachment version",
+        "evaluation vintage"
+      ],
+      "frequency": "per correction",
+      "clock": "correction publication time",
+      "revisions": "immutable original plus versioned corrections",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§ATTACH_LABEL_LATER closing note",
+        "§Isolated-backtest plan › validity failure"
+      ],
+      "question": "Q-01",
+      "notes": null
+    },
+    {
+      "id": "TGT-06",
+      "chains": [],
+      "category": "missing_policy",
+      "statement": "A missing or invalid endpoint creates UNSCORABLE_LABEL after issuance with the original scheduled endpoints preserved; never forward-fill, interpolate, move endpoints or substitute another instrument.",
+      "fields": [
+        "endpoint availability state",
+        "UNSCORABLE_LABEL reason"
+      ],
+      "frequency": "per session",
+      "clock": "endpoint publication time",
+      "revisions": "no revision may repair a missing original endpoint",
+      "previous_release": "not applicable to the target; a missing endpoint is not a no-call",
+      "status": "FIXED",
+      "value": "UNSCORABLE_LABEL; session package retained",
+      "source_refs": [
+        "§Target and information contracts",
+        "§ATTACH_LABEL_LATER",
+        "§Model-selection and baseline rules"
+      ],
+      "question": null,
+      "notes": "A missing or invalid endpoint is an excludable label, not a reason to delete or block the session package. The original scheduled endpoints are preserved."
+    },
+    {
+      "id": "TGT-07",
+      "chains": [],
+      "category": "session",
+      "statement": "Resolve t0 and t1 separately as 05:00 Europe/London, t1 on the next local calendar date, with a pinned IANA timezone database; store UTC instants, offsets and elapsed hours. Never calculate t1 by adding 24 elapsed hours.",
+      "fields": [
+        "t0 UTC",
+        "t1 UTC",
+        "offsets",
+        "elapsed hours",
+        "tzdb version"
+      ],
+      "transform": "calendar resolution, not arithmetic on seconds",
+      "frequency": "per session",
+      "clock": "Europe/London wall clock",
+      "status": "FIXED",
+      "value": "05:00 Europe/London to 05:00 Europe/London on the next local calendar date",
+      "source_refs": [
+        "§Target and information contracts",
+        "§Parameter table › SESSION_LOCAL_TIME / ZONE / NEXT_DATE"
+      ],
+      "question": null,
+      "notes": "Contract-defined; not an estimated economic window."
+    },
+    {
+      "id": "TGT-08",
+      "chains": [],
+      "category": "leakage",
+      "statement": "Prediction must not inspect P1 or future availability; a starting-price feature must satisfy its own cutoff availability rule independently of the eventual target publication.",
+      "fields": [],
+      "frequency": "per feature",
+      "clock": "feature first-available time <= t0",
+      "revisions": "future revisions are not usable at t0",
+      "status": "FIXED",
+      "value": "PROHIBITED",
+      "source_refs": [
+        "§Target and information contracts",
+        "§Isolated-backtest plan › validity failure",
+        "§Deterministic pseudocode › ISSUE_FORECAST"
+      ],
+      "question": null,
+      "notes": "Any future actual, revision or model-memory observation invalidates the affected test."
+    },
+    {
+      "id": "LED-01",
+      "chains": [],
+      "category": "clock",
+      "statement": "Every input record retains instrument/series and unit, observation or reference time, timezone/offset and transformation version.",
+      "fields": [
+        "series id",
+        "unit",
+        "observation time",
+        "timezone/offset",
+        "transform version"
+      ],
+      "frequency": "per record",
+      "clock": "observation time plus offsets",
+      "status": "FIXED",
+      "value": "required fields",
+      "source_refs": [
+        "§Target and information contracts › every input record",
+        "§Complete input catalogue › common notation"
+      ],
+      "question": null,
+      "notes": null
+    },
+    {
+      "id": "LED-02",
+      "chains": [],
+      "category": "clock",
+      "statement": "The seven-clock ledger must be recorded per input: scheduled release and schedule-vintage time, actual release, first publicly obtainable, vendor dissemination, local ingestion/receipt, and revision/vintage time.",
+      "fields": [
+        "scheduled_at",
+        "schedule_vintage_at",
+        "actual_release_at",
+        "first_public_at",
+        "disseminated_at",
+        "ingested_at",
+        "revision_at"
+      ],
+      "frequency": "per record",
+      "clock": "all clocks as UTC instants with source-local offset retained",
+      "revisions": "the revision clock is separate from the first-print clock",
+      "status": "FIXED",
+      "value": "seven clocks",
+      "source_refs": [
+        "§4 Accepted › seven-clock point-in-time ledger",
+        "§Target and information contracts › every input record",
+        "§F17 row in the input catalogue"
+      ],
+      "question": "Q-05",
+      "notes": "An unavailable clock is unknown, not zero latency. For RETROSPECTIVE_RECONSTRUCTION a system receipt clock may remain UNKNOWN when public first availability is established.",
+      "retrospective_receipt_policy": "UNKNOWN permitted where public first availability is established"
+    },
+    {
+      "id": "LED-03",
+      "chains": [],
+      "category": "provenance",
+      "statement": "Each retrieval stores an immutable payload hash and the revision/vintage tag; a revised series never replaces the original snapshot inputs.",
+      "fields": [
+        "payload sha256",
+        "request/URL",
+        "retrieval time",
+        "revision tag"
+      ],
+      "frequency": "per retrieval",
+      "clock": "retrieval and revision times",
+      "revisions": "new vintage, immutable prior payload",
+      "status": "FIXED",
+      "value": "required",
+      "source_refs": [
+        "§Missing inputs, fallbacks, immutable records and shadows",
+        "§ATTACH_LABEL_LATER"
+      ],
+      "question": null,
+      "notes": null
+    },
+    {
+      "id": "LED-04",
+      "chains": [],
+      "category": "clock",
+      "statement": "Where an event surprise is used, the consensus value must carry the as-of time at which it was published before the release.",
+      "fields": [
+        "consensus value",
+        "consensus as-of time",
+        "survey identity"
+      ],
+      "frequency": "per event component",
+      "clock": "pre-release publication time",
+      "revisions": "consensus revisions retained separately",
+      "status": "FIXED",
+      "value": "required when a surprise is used",
+      "source_refs": [
+        "§Target and information contracts",
+        "§Exact event definitions",
+        "§Parameter table › CONSENSUS_AGGREGATOR"
+      ],
+      "question": "Q-05",
+      "notes": null,
+      "priority": "SOURCE_SAMPLE_PRIORITY_0"
+    },
+    {
+      "id": "LED-05",
+      "chains": [],
+      "category": "provenance",
+      "statement": "Every source and transform has a frozen maximum age-for-purpose, permitted missingness, expected calendar and required clocks; a closed-market daily observation may be valid but aged, and one universal age limit is not permitted.",
+      "fields": [
+        "age limit in seconds",
+        "permitted missingness",
+        "expected calendar",
+        "required clocks"
+      ],
+      "frequency": "per source",
+      "clock": "per source",
+      "status": "FIXED",
+      "value": "policy required; numeric limits UNRESOLVED",
+      "source_refs": [
+        "§Missing inputs, fallbacks, immutable records and shadows",
+        "§Parameter table › SOURCE_AGE_LIMIT_j / REQUIRED_CLOCKS / COVERAGE_RULE_j",
+        "§3 D12"
+      ],
+      "question": "Q-07",
+      "notes": "Elapsed time alone does not prove invalidity."
+    },
+    {
+      "id": "LED-06",
+      "chains": [],
+      "category": "missing_policy",
+      "statement": "Distinguish a previous release that is still current from genuinely missing data. Status vocabulary must separate PUBLISHED_CURRENT, NOT_YET_PUBLISHED, PREVIOUS_RELEASE_STILL_CURRENT, MISSING_AT_SOURCE, RETRIEVAL_FAILED, REVISED and UNKNOWN; UNKNOWN is never zero, NO_EVENT or 'no surprise'.",
+      "fields": [
+        "observation status",
+        "reason",
+        "previous release identity and observation time"
+      ],
+      "frequency": "per record",
+      "clock": "observation and publication times",
+      "revisions": "REVISED only with a revision identity",
+      "previous_release": "a current previous release is a valid aged observation; a pending next release is not a gap",
+      "status": "FIXED",
+      "value": "status vocabulary fixed; per-source calendar rule UNRESOLVED",
+      "source_refs": [
+        "§3 D12",
+        "§Missing inputs, fallbacks, immutable records and shadows",
+        "§Exact event definitions",
+        "§9 calendar.known-releases-between-cutoff-and-endpoint Q5"
+      ],
+      "question": "Q-07",
+      "notes": "UNKNOWN or RETRIEVAL_FAILED is a state, not a deletion: the requested session package is retained and the reason is reported."
+    },
+    {
+      "id": "LED-07",
+      "chains": [],
+      "category": "revision",
+      "statement": "First prints and revisions are separate timestamped objects; revision news is its own field with its own publication clock and never silently substitutes for the first actual.",
+      "fields": [
+        "first actual",
+        "first actual release time",
+        "prior value previously known",
+        "newly published prior value",
+        "revision release time"
+      ],
+      "frequency": "per event component",
+      "clock": "separate first-print and revision clocks",
+      "revisions": "revision identity required",
+      "previous_release": "prior value must be the one known before the revision",
+      "status": "FIXED",
+      "value": "separate fields",
+      "source_refs": [
+        "§Exact event definitions",
+        "§9 live.f7 Q8",
+        "§9 macro.release-surprise Q8",
+        "§7 H.10 evidence note"
+      ],
+      "question": "Q-05",
+      "notes": "Vintage archives are still UNRESOLVED."
+    },
+    {
+      "id": "LED-08",
+      "chains": [],
+      "category": "missing_policy",
+      "statement": "Retrieval failures and unresolved gaps are flagged for correction; incomplete days are retained and reported as verified, unverified and combined counts over the same eligible population, with target-data exclusions kept separate from model abstentions.",
+      "fields": [
+        "failure reason",
+        "attempted request",
+        "gap status",
+        "verified/unverified/combined split"
+      ],
+      "frequency": "per source/date/run",
+      "clock": "run and retrieval times",
+      "status": "FIXED",
+      "value": "retain every requested session; verified/unverified/combined and no-call/unscorable reported separately",
+      "source_refs": [
+        "§Isolated-backtest plan › metrics",
+        "§Missing inputs, fallbacks, immutable records and shadows",
+        "§data.quality-gate Q4"
+      ],
+      "question": null,
+      "notes": "Incomplete days are retained. A failed or UNKNOWN retrieval never deletes or blocks a session package. Target-data exclusions, model no-calls and unscorable labels are separate reasons."
+    },
+    {
+      "id": "LED-09",
+      "chains": [],
+      "category": "provenance",
+      "statement": "COHORT_TYPE is one frozen value — AUTHENTIC_REPLAY, RETROSPECTIVE_RECONSTRUCTION or PROSPECTIVE_SHADOW. Authentic replay requires the original issue record and system possession by t0; reconstruction requires publicly obtainable vintages by t0 and must not be called a live replay; prospective shadow preserves actual receipt and issue times.",
+      "fields": [
+        "cohort type",
+        "issue record",
+        "receipt evidence",
+        "possession evidence"
+      ],
+      "frequency": "per cohort",
+      "clock": "issue, receipt and possession times",
+      "revisions": "cohort identity immutable per record",
+      "status": "FIXED",
+      "value": "RETROSPECTIVE_RECONSTRUCTION",
+      "source_refs": [
+        "§Target and information contracts › COHORT_TYPE",
+        "§3 D02 / D17",
+        "§Parameter table › COHORT_TYPE"
+      ],
+      "question": "Q-05",
+      "notes": "Cohort fixed by owner instruction. Authentic replay and prospective shadow are never pooled into its combined results.",
+      "receipt_policy": "historical system receipt may remain UNKNOWN where public first availability is established"
+    },
+    {
+      "id": "LED-10",
+      "chains": [],
+      "category": "text",
+      "statement": "For retained learned text/state features, MODEL_INFORMATION_BOUNDARY must document admissibility relative to the evaluation cohort. A frozen current model plus an old input document is insufficient; remembered first prints, consensus or revisions are not observations.",
+      "fields": [
+        "model id/version",
+        "training-information boundary",
+        "admissibility evidence"
+      ],
+      "frequency": "per learned feature",
+      "clock": "model version date and information cutoff",
+      "revisions": "model version retained per observation",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§Target and information contracts › MODEL_INFORMATION_BOUNDARY",
+        "§3 D01",
+        "§9 live.f8 Q2/Q3/Q8"
+      ],
+      "question": "Q-08",
+      "notes": "If the boundary cannot be established, the learned feature is excluded or its model blocked."
+    },
+    {
+      "id": "CH-F1",
+      "chains": [
+        "live.f1-vix-level"
+      ],
+      "category": "series",
+      "statement": "Cboe spot VIX daily close is required for level and delta(K); a close-to-cutoff change is allowed only when both actual observations exist and qualify.",
+      "fields": [
+        "VIX index level",
+        "prior observation history"
+      ],
+      "transform": "level, delta(K), conditional close-to-cutoff change",
+      "lookback": "K unresolved; observation-count versus calendar semantics must be frozen",
+      "frequency": "daily close",
+      "clock": "Cboe end-of-day publication; FRED VIXCLS is a daily-close distribution, not a fresh intraday quote",
+      "revisions": "source vintage recorded; no later revision may replace the snapshot value",
+      "previous_release": "the prior close remains current until the next close; an aged close is valid but labelled",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§9 live.f1-vix-level Q1-Q7",
+        "§Complete input catalogue › F1/F14 row",
+        "§Parameter table › K_j"
+      ],
+      "question": "Q-04",
+      "notes": "VX futures are a separate instrument and excluded as a spot substitute."
+    },
+    {
+      "id": "CH-F14",
+      "chains": [
+        "risk.vix-level-and-change-at-cutoff"
+      ],
+      "category": "transform",
+      "statement": "F14 adds no independent raw series: it is a level and change transform over the same VIX lineage as F1. A close-to-cutoff measure requires a genuinely obtainable observation at both times.",
+      "fields": [
+        "VIX level",
+        "VIX change"
+      ],
+      "transform": "level, one/five-observation change, conditional close-to-cutoff change",
+      "lookback": "unresolved; shares F1",
+      "frequency": "daily close",
+      "clock": "as F1",
+      "status": "FIXED",
+      "value": "no independent series; shared with F1",
+      "source_refs": [
+        "§9 risk.vix-level-and-change-at-cutoff Q1-Q7",
+        "§5 Cross-factor audit › F1/F14"
+      ],
+      "question": "Q-04",
+      "notes": "Duplicate counting is prohibited; the transform choice remains an empirical question."
+    },
+    {
+      "id": "CH-F2",
+      "chains": [
+        "live.f2-us-2y-delta"
+      ],
+      "category": "series",
+      "statement": "US 2Y nominal constant-maturity yield (FRED/H.15 DGS2 lineage) is required as level and delta(K) in basis points, with actual publication, receipt and vintage evidence.",
+      "fields": [
+        "DGS2 level",
+        "prior observations"
+      ],
+      "transform": "delta(K) in bp; level",
+      "lookback": "K unresolved",
+      "frequency": "daily",
+      "clock": "H.15 release time; only the previous business day's print is usable at a 05:00 London cutoff",
+      "revisions": "ALFRED-style vintages required; a later revision cannot be used at t0",
+      "previous_release": "the most recent published print remains current until the next release",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§9 live.f2-us-2y-delta Q1-Q7",
+        "§Complete input catalogue › F2 row",
+        "§Parameter table › SOURCE_AGE_LIMIT_j"
+      ],
+      "question": "Q-04",
+      "notes": null
+    },
+    {
+      "id": "CH-F3",
+      "chains": [
+        "live.f3-us-de-2y-spread-delta"
+      ],
+      "category": "series",
+      "statement": "The US-DE 2Y spread needs DGS2 and a German 2Y series with matched convention and source-calendar evidence; only a nonredundant basis (level, one leg's delta, or the spread delta) may be selected.",
+      "fields": [
+        "DGS2",
+        "German 2Y series (unresolved instrument)",
+        "both legs' observation times"
+      ],
+      "transform": "U-G, delta(U,K), delta(G,K) or delta(U-G,K)",
+      "lookback": "K unresolved; alignment rule must be declared per leg",
+      "frequency": "daily; both legs independently timestamped",
+      "clock": "per-leg publication and receipt; asynchronous calendars retained",
+      "revisions": "per-leg vintages; a republished leg cannot silently change the spread",
+      "previous_release": "one leg may be older than the other; the age gap is recorded, not erased",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§9 live.f3-us-de-2y-spread-delta Q1-Q7",
+        "§Complete input catalogue › F3 row",
+        "§Parameter table › YIELD_BASIS / COUNTRY_SET"
+      ],
+      "question": "Q-04",
+      "notes": "Schatz, CMT and OIS definitions are not interchangeable without explicit evidence."
+    },
+    {
+      "id": "CH-F4",
+      "chains": [
+        "live.f4-real-yield-delta"
+      ],
+      "category": "series",
+      "statement": "US 10Y TIPS real yield is required as level and delta(K); an optional 5Y real yield and matched nominal legs may be used only as declared, nonredundant coordinates.",
+      "fields": [
+        "DFII10",
+        "optional DFII5",
+        "matched DGS10/DGS5"
+      ],
+      "transform": "level, delta(K), real-curve difference; matched breakeven nominal minus real as an alternative basis",
+      "lookback": "K unresolved",
+      "frequency": "daily",
+      "clock": "Treasury/H.15 publication; previous completed print only at 05:00 London",
+      "revisions": "vintages required; no full-sample reconstruction",
+      "previous_release": "latest published observation remains current; its age is recorded",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§9 live.f4-real-yield-delta Q1-Q7",
+        "§Complete input catalogue › F4/F20 row",
+        "§3 D07"
+      ],
+      "question": "Q-04",
+      "notes": "Nominal, real and breakeven are two independent coordinates, not three; survey/model real rates are a separate named source."
+    },
+    {
+      "id": "CH-F20",
+      "chains": [
+        "rates.real-yield-delta"
+      ],
+      "category": "series",
+      "statement": "A 5Y real yield and real-curve shape are the only possible additions to F4; the same 10Y real series duplicates F4 and must not be counted twice.",
+      "fields": [
+        "DFII5",
+        "DFII10",
+        "matched nominal legs"
+      ],
+      "transform": "level, delta(K), curve shape",
+      "lookback": "K unresolved",
+      "frequency": "daily",
+      "clock": "as F4",
+      "status": "CONDITIONAL",
+      "value": null,
+      "source_refs": [
+        "§9 rates.real-yield-delta Q1-Q7",
+        "§5 Cross-factor audit › F4/F20"
+      ],
+      "question": "Q-04",
+      "notes": "Incremental value of the 5Y shape is unmeasured."
+    },
+    {
+      "id": "CH-F18",
+      "chains": [
+        "rates.us-front-end-delta"
+      ],
+      "category": "series",
+      "statement": "A named US bill/3M series is required alongside DGS2; DGS3MO and DTB3 are candidates that are not convention-equivalent, so a spread requires explicit harmonisation and evidence.",
+      "fields": [
+        "DGS2",
+        "named 3M bill series",
+        "quote conventions"
+      ],
+      "transform": "level, delta(K); spread only after harmonisation",
+      "lookback": "K unresolved",
+      "frequency": "daily",
+      "clock": "per-series publication and auction/quote convention",
+      "revisions": "per-series vintages",
+      "previous_release": "prior publication remains current; conventions retained",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§9 rates.us-front-end-delta Q1-Q7",
+        "§Complete input catalogue › F18 row"
+      ],
+      "question": "Q-04",
+      "notes": "The 2Y transform shares the F2 coordinate; a bill residual needs declared controls and a fitted development artefact."
+    },
+    {
+      "id": "CH-F19",
+      "chains": [
+        "rates.relative-front-end-delta"
+      ],
+      "category": "series",
+      "statement": "Foreign front-end legs are required with an explicit country set, tenor and curve type (OIS or sovereign), a matched US leg, and an aggregation rule if a panel is used.",
+      "fields": [
+        "FOREIGN_SERIES[country,tenor,curve_type]",
+        "US leg",
+        "country weights"
+      ],
+      "transform": "levels, deltas, differentials or a declared aggregate",
+      "lookback": "unresolved",
+      "frequency": "daily; per-country publication calendars",
+      "clock": "per-country publication and receipt",
+      "revisions": "per-country vintages",
+      "previous_release": "some countries may be a release behind; the gap is explicit",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§9 rates.relative-front-end-delta Q1-Q7",
+        "§Complete input catalogue › F19 row",
+        "§6 Relative international policy"
+      ],
+      "question": "Q-04",
+      "notes": "ICE FX basket weights are not defaults for rate aggregation."
+    },
+    {
+      "id": "CH-F21",
+      "chains": [
+        "rates.term-premium-and-curve"
+      ],
+      "category": "series",
+      "statement": "Matched DGS10 and DGS2 provide slope and delta. A term-premium estimate requires a named model with period-available parameters and a consistent par/zero-coupon basis; a slope is not a term premium.",
+      "fields": [
+        "DGS10",
+        "DGS2",
+        "optional term-premium model output and parameters"
+      ],
+      "transform": "10Y-2Y slope, delta, optional model premium",
+      "lookback": "unresolved",
+      "frequency": "daily",
+      "clock": "H.15 publication; model-vintage clock for any premium estimate",
+      "revisions": "model parameters must be as-of, never full-sample",
+      "previous_release": "prior close remains current; slope is determined by its two legs",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§9 rates.term-premium-and-curve Q1-Q7",
+        "§Complete input catalogue › F21 row",
+        "§Parameter table › YIELD_BASIS"
+      ],
+      "question": "Q-04",
+      "notes": "Conditional on both legs, slope adds no raw information; representation value is an empirical question."
+    },
+    {
+      "id": "CH-F22",
+      "chains": [
+        "rates.credit-spread-delta"
+      ],
+      "category": "series",
+      "statement": "The credit series must be named with rating, maturity, index composition and rights. ICE BofA US HY OAS / FRED BAMLH0A0HYM2 is a candidate, not a confirmed source; level and delta(K) are required in basis points.",
+      "fields": [
+        "named HY OAS series",
+        "index composition/version",
+        "release age"
+      ],
+      "transform": "level, delta(K); source percent to bp is a unit identity",
+      "lookback": "K unresolved",
+      "frequency": "daily",
+      "clock": "index publication and vendor dissemination; release age recorded",
+      "revisions": "index restatements retained as vintages",
+      "previous_release": "the latest published spread remains current; its age is recorded",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§9 rates.credit-spread-delta Q1-Q7",
+        "§Complete input catalogue › F22 row"
+      ],
+      "question": "Q-04",
+      "notes": "Not EBP, CDX, funding basis or a vendor's differently constructed high-yield index."
+    },
+    {
+      "id": "CH-F5",
+      "chains": [
+        "live.f5-dxy-delta"
+      ],
+      "category": "series",
+      "statement": "FRED DTWEXBGS is a broad trade-weighted dollar index, explicitly not ICE DXY. It may be acquired as its own named series; its availability follows H.10 release, not the row date.",
+      "fields": [
+        "DTWEXBGS level",
+        "prior observations"
+      ],
+      "transform": "logret(K) or level if point-in-time obtainable",
+      "lookback": "K unresolved; d1/d5/d20 are distinct definitions",
+      "frequency": "daily (H.10 weekly release)",
+      "clock": "H.10 Monday 16:15 ET release covering the prior business week",
+      "revisions": "weekly releases retained; later revision cannot leak backwards",
+      "previous_release": "the newest release remains current for the whole week; age is recorded",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§9 live.f5-dxy-delta Q1-Q8",
+        "§Complete input catalogue › F5 row",
+        "§7 H.10 evidence"
+      ],
+      "question": "Q-04",
+      "notes": "The automatic horizon ladder is disabled; a broad-index feature is not the DXY label."
+    },
+    {
+      "id": "CH-F6",
+      "chains": [
+        "live.f6-gold-delta"
+      ],
+      "category": "series",
+      "statement": "A gold instrument and source must be named and verified: an XAU/USD bullion stream or a separately declared contract/auction. The claimed Coinbase XAU-USD feed is not certified.",
+      "fields": [
+        "GOLD_SOURCE",
+        "GOLD_INSTRUMENT",
+        "trading hours",
+        "roll/adjustment convention"
+      ],
+      "transform": "logret(K)",
+      "lookback": "K unresolved",
+      "frequency": "daily or per session as declared",
+      "clock": "venue/auction publication time; source-local offset",
+      "revisions": "source vintages where applicable",
+      "previous_release": "prior observation remains current; stale-but-valid is labelled",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§9 live.f6-gold-delta Q1-Q8",
+        "§Complete input catalogue › F6 row",
+        "§3 D11"
+      ],
+      "question": "Q-04",
+      "notes": "No derivative-for-spot substitution and no numeraire-identity alpha claim."
+    },
+    {
+      "id": "CH-F9",
+      "chains": [
+        "live.f9-dollar-smile"
+      ],
+      "category": "transform",
+      "statement": "F9 has no independent raw series. It may use registered interactions among retained VIX, policy, relative-growth or funding coordinates; no separate historical smile weight or vote exists.",
+      "fields": [],
+      "transform": "registered products of standardised coordinates",
+      "lookback": "unresolved",
+      "frequency": "per session",
+      "clock": "inherits each component's cutoff clock",
+      "status": "FIXED",
+      "value": "no independent series",
+      "source_refs": [
+        "§9 live.f9-dollar-smile Q1-Q8",
+        "§Complete input catalogue › F9 row",
+        "§3 D03"
+      ],
+      "question": "Q-09",
+      "notes": "Interaction membership and coefficients are unresolved and cannot be selected from narrative."
+    },
+    {
+      "id": "CH-F10",
+      "chains": [
+        "live.f10-equity-versus-usd"
+      ],
+      "category": "series",
+      "statement": "A verified QQQ ETF payload with a frozen return convention is required, or a separately registered equity/index/futures feature. QQQ, Nasdaq-100 and NQ futures are not interchangeable.",
+      "fields": [
+        "QQQ price/return payload",
+        "price timestamp",
+        "distribution/roll/basis convention",
+        "entitlement"
+      ],
+      "transform": "logret(K) with the declared convention",
+      "lookback": "K unresolved",
+      "frequency": "daily or per session as declared",
+      "clock": "venue close or quote timestamp; actual entitlement",
+      "revisions": "corporate actions and distributions recorded as known per cutoff",
+      "previous_release": "last official close remains current; ETF premium and gaps retained",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§9 live.f10-equity-versus-usd Q1-Q8",
+        "§Complete input catalogue › F10 row",
+        "§3 D11"
+      ],
+      "question": "Q-04",
+      "notes": null
+    },
+    {
+      "id": "CH-F7",
+      "chains": [
+        "live.f7-economic-surprise"
+      ],
+      "category": "event",
+      "statement": "A surprise requires the official first actual and a genuinely earlier archived survey consensus for the same event, component, unit and period: surprise = A0 - Cpre. A separate revision_news field is required. The stored opaque usd_signal is excluded.",
+      "fields": [
+        "first actual",
+        "pre-release consensus and as-of time",
+        "prior value known",
+        "event/component/unit/period",
+        "standardisation scale"
+      ],
+      "transform": "A0-Cpre; optional standardised surprise using earlier-only scale; revision_news = newly published prior - previously known prior",
+      "lookback": "surprise scale window unresolved",
+      "frequency": "event-based",
+      "clock": "actual release, consensus publication, first obtainable and receipt",
+      "revisions": "first print and revision news separate",
+      "previous_release": "the prior release remains the latest actual until this period's actual exists; it is not this period's surprise",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§9 live.f7-economic-surprise Q1-Q8",
+        "§Complete input catalogue › F7/F25 row",
+        "§Exact event definitions",
+        "§3 D12"
+      ],
+      "question": "Q-05",
+      "notes": "No complete surprise exists when consensus is missing; upcoming actuals are prohibited.",
+      "priority": "SOURCE_SAMPLE_PRIORITY_0"
+    },
+    {
+      "id": "CH-F8",
+      "chains": [
+        "live.f8-fed-bias"
+      ],
+      "category": "text",
+      "statement": "A dated official document archive and a prior comparator are required, plus a fully specified reproducible extractor. Only then may text_change = score(current) - score(prior) be built. The unversioned hawkish/dovish string is excluded.",
+      "fields": [
+        "official statements/projections/minutes/speeches",
+        "release timestamps",
+        "prior comparator",
+        "extractor id/version",
+        "expectation reference"
+      ],
+      "transform": "text_change between dated documents",
+      "lookback": "unresolved comparator window",
+      "frequency": "event-based",
+      "clock": "official release time; extractor version date; model-information boundary",
+      "revisions": "document versions and publication corrections retained",
+      "previous_release": "the prior document is the comparator, not a substitute current reading",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§9 live.f8-fed-bias Q1-Q8",
+        "§Complete input catalogue › F8 row",
+        "§3 D01"
+      ],
+      "question": "Q-08",
+      "notes": "A static bias word is not a measured delta; learned-information admissibility must be established."
+    },
+    {
+      "id": "CH-F25",
+      "chains": [
+        "macro.release-surprise-at-first-print"
+      ],
+      "category": "event",
+      "statement": "F25 tests the same surprise definition as F7 strictly at first print: the first actual minus the consensus published before the release, for the same component, unit and period. It is not a second independent dataset.",
+      "fields": [
+        "first actual",
+        "pre-release consensus",
+        "component/unit/period",
+        "release timestamps"
+      ],
+      "transform": "A0-Cpre at first print; separate revision_news",
+      "lookback": "normalisation window unresolved",
+      "frequency": "event-based",
+      "clock": "release and first-obtainable times",
+      "revisions": "revision news is separate and never mixed into the first print",
+      "previous_release": "a prior release remains current until the new actual is published; no surprise is computable before then",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§9 macro.release-surprise-at-first-print Q1-Q8",
+        "§Complete input catalogue › F7/F25 row",
+        "§3 D03"
+      ],
+      "question": "Q-05",
+      "notes": "Consolidate with F7 when defined identically; do not count the same innovation twice.",
+      "priority": "SOURCE_SAMPLE_PRIORITY_0"
+    },
+    {
+      "id": "CH-F11",
+      "chains": [
+        "fx.usd-session-momentum"
+      ],
+      "category": "series",
+      "statement": "Momentum must be measured on the same official DXY source as the label, from declared trailing endpoints with admissibility evidence. A proxy feature may be named but cannot become the label.",
+      "fields": [
+        "DXY observations at trailing endpoints"
+      ],
+      "transform": "logret(K) at declared endpoints",
+      "lookback": "K unresolved; calendar-day versus trading-observation semantics explicit",
+      "frequency": "per session",
+      "clock": "same clock and stamp convention as the label",
+      "revisions": "same correction rule as the label",
+      "previous_release": "trailing observations may be aged; no weekend-gap repair",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§9 fx.usd-session-momentum Q1-Q7",
+        "§Complete input catalogue › F11 row"
+      ],
+      "question": "Q-01",
+      "notes": "DXY has no verified intraday source in the repository today.",
+      "priority": "SOURCE_SAMPLE_PRIORITY_0"
+    },
+    {
+      "id": "CH-F12",
+      "chains": [
+        "fx.usd-overnight-range-position"
+      ],
+      "category": "series",
+      "statement": "Same-source DXY observations in (t0-L_RANGE, t0] with an admissible cutoff quote C are required. H=max, L=min; RP=(C-L)/(H-L), RW=(H-L)/C; reject H<=L; RP outside [0,1] is bad data, never clipped; DU and DL are derived identities, not independent inputs.",
+      "fields": [
+        "DXY observations in the frozen window",
+        "cutoff quote C"
+      ],
+      "transform": "RP, RW and an optional registered crossing/rejection state",
+      "lookback": "L_RANGE unresolved; anchor and coverage rule unresolved",
+      "frequency": "per session",
+      "clock": "every included price must be available by t0",
+      "revisions": "same correction rule as the label",
+      "previous_release": "no observation after t0 may extend the range",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§Exact range definitions › F12",
+        "§9 fx.usd-overnight-range-position Q1-Q7",
+        "§Complete input catalogue › F12 row",
+        "§3 D09"
+      ],
+      "question": "Q-13",
+      "notes": "LEVEL_DEFINITION and CROSS_TOLERANCE are unresolved; continuation and reversal remain rival hypotheses."
+    },
+    {
+      "id": "CH-F13",
+      "chains": [
+        "fx.usd-session-volatility-regime"
+      ],
+      "category": "series",
+      "statement": "Same-source DXY log returns on a frozen sampling grid are required to compute RV = sqrt(sum r_i^2) over a frozen pre-cutoff window, unannualised as declared. This is an optional abstention-gate input, not a directional sensor.",
+      "fields": [
+        "DXY observations on the frozen sampling grid"
+      ],
+      "transform": "RV = sqrt(sum(r_i^2))",
+      "lookback": "RV_WINDOW and grid unresolved",
+      "frequency": "intraday grid as declared",
+      "clock": "all returns computed from observations available by t0",
+      "revisions": "same correction rule as the label",
+      "previous_release": "no post-t0 observation may enter the window",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§9 fx.usd-session-volatility-regime Q1-Q7",
+        "§Complete input catalogue › F13 row",
+        "§Parameter table › RV_GRID / RV_WINDOW / RV_NOISE_RULE"
+      ],
+      "question": "Q-01",
+      "notes": "Dispersion evidence is not evidence of superior no-call decisions.",
+      "priority": "SOURCE_SAMPLE_PRIORITY_0"
+    },
+    {
+      "id": "CH-F16",
+      "chains": [
+        "risk.usd-safe-haven-demand"
+      ],
+      "category": "series",
+      "statement": "A named basis, skew or independently timestamped flow/positioning source is required, with tenor, convention and quote orientation. All three remain unresolved; no proxy automatically isolates signed insurance demand.",
+      "fields": [
+        "BASIS_SOURCE and tenor/convention",
+        "SKEW_SOURCE pair/tenor/delta/orientation",
+        "or timestamped flow/positioning"
+      ],
+      "transform": "level and/or delta as explicitly selected",
+      "lookback": "unresolved",
+      "frequency": "daily or as declared",
+      "clock": "source-specific publication and receipt",
+      "revisions": "source vintages where available",
+      "previous_release": "prior observation remains current; a stale proxy is labelled, not upgraded",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§9 risk.usd-safe-haven-demand Q1-Q7",
+        "§Complete input catalogue › F16 row",
+        "§6 Liquidity/funding"
+      ],
+      "question": "Q-12",
+      "notes": "An unavailable or inadmissible proxy is excluded, never inferred from USD direction."
+    },
+    {
+      "id": "CH-F15",
+      "chains": [
+        "risk.risk-on-off-cross-asset-state"
+      ],
+      "category": "series",
+      "statement": "The risk state needs named VIX, equity, gold and credit components; an optional BTC or futures input may be added only if explicitly registered. No undocumented composite is permitted.",
+      "fields": [
+        "retained VIX/equity/gold/credit components",
+        "optional venue-verified BTC or futures",
+        "component ages"
+      ],
+      "transform": "standardised coordinates and registered interactions",
+      "lookback": "unresolved",
+      "frequency": "per component",
+      "clock": "per-component observation and receipt; alignment is not synchronous observation",
+      "revisions": "per-component vintages",
+      "previous_release": "components may be closed or aged; a common availability cutoff does not make them synchronous",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§9 risk.risk-on-off-cross-asset-state Q1-Q7",
+        "§Complete input catalogue › F15 row",
+        "§3 D11"
+      ],
+      "question": "Q-04",
+      "notes": "Third-state definitions and thresholds are unresolved; shared components are not independent votes."
+    },
+    {
+      "id": "CH-F23",
+      "chains": [
+        "calendar.known-releases-between-cutoff-and-endpoint"
+      ],
+      "category": "calendar",
+      "statement": "A versioned official event schedule known by t0 is required, with source-universe/coverage state, event type and phases, and event_present[type] for the declared interval. A known empty universe is not absence of all shocks.",
+      "fields": [
+        "event identity",
+        "event type",
+        "scheduled instant with IANA offset",
+        "schedule vintage",
+        "coverage/universe state",
+        "phase/package id"
+      ],
+      "transform": "event_present[type] in (t0,t1]",
+      "lookback": null,
+      "frequency": "event-based; schedule read per session",
+      "clock": "scheduled time plus schedule publication/vintage time",
+      "revisions": "reschedules create new schedule vintages; a later corrected calendar cannot rewrite an earlier session",
+      "previous_release": "schedule coverage may be partial; missing consensus does not erase a known event",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§Exact event definitions › calendar boundary",
+        "§Complete input catalogue › F23 row",
+        "§Parameter table › EVENT_UNIVERSE / IMPORTANCE",
+        "§9 calendar.known-releases Q1-Q7"
+      ],
+      "question": "Q-06",
+      "notes": "Scheduled existence is separate from actual public or system receipt.",
+      "priority": "SOURCE_SAMPLE_PRIORITY_0"
+    },
+    {
+      "id": "CH-F24",
+      "chains": [
+        "calendar.days-since-and-until-high-impact-events"
+      ],
+      "category": "calendar",
+      "statement": "The same schedule is required to compute signed elapsed seconds to the next known event and since the last known release, by event type, with an explicit absent/unknown state when no known event exists.",
+      "fields": [
+        "next known event instant by type",
+        "last known release instant by type",
+        "importance classification"
+      ],
+      "transform": "signed elapsed seconds",
+      "lookback": null,
+      "frequency": "per session",
+      "clock": "schedule time as known at t0",
+      "revisions": "schedule vintages as F23",
+      "previous_release": "absence of a known event is an explicit state, not an infinite distance",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§9 calendar.days-since-and-until Q1-Q7",
+        "§Complete input catalogue › F24 row",
+        "§Parameter table › DISTANCE_ENCODING"
+      ],
+      "question": "Q-06",
+      "notes": "No arbitrary infinity or zero filling; calendar-only and weekday controls are required."
+    },
+    {
+      "id": "CH-F17",
+      "chains": [
+        "data.quality-gate-for-abstention"
+      ],
+      "category": "metadata",
+      "statement": "A per-source timing, identity and completeness ledger plus declared model criticality is required. It is categorical integrity metadata with no directional weight.",
+      "fields": [
+        "source identity state",
+        "clock states",
+        "completeness state",
+        "age in seconds",
+        "criticality"
+      ],
+      "transform": "categorical integrity state",
+      "lookback": null,
+      "frequency": "per record and per session",
+      "clock": "all seven clocks",
+      "revisions": "state history retained",
+      "previous_release": "aged-but-valid is distinct from missing",
+      "status": "FIXED",
+      "value": "required ledger",
+      "source_refs": [
+        "§9 data.quality-gate-for-abstention Q1-Q7",
+        "§Complete input catalogue › F17 row",
+        "§4 Accepted › seven-clock ledger"
+      ],
+      "question": "Q-07",
+      "notes": "The ledger reports session retention independently of NO_CALL and UNSCORABLE_LABEL reasons; feature-invalid, fallback, integrity-abstention and unscorable-label statuses remain distinct."
+    },
+    {
+      "id": "EV-01",
+      "chains": [],
+      "category": "event",
+      "statement": "The release family list, its component definitions and its units are configuration for each assignment, not a built-in list. This document names eight families (CPI, PCE, NFP/Employment Situation, FOMC, GDP, retail sales, ISM, ECB); every component, definition and prior/revision treatment must be confirmed per family.",
+      "fields": [
+        "release family ids",
+        "component ids and definitions",
+        "units",
+        "period label",
+        "prior/revision convention"
+      ],
+      "frequency": "event-based",
+      "clock": "per release",
+      "revisions": "component-level first print and revision history",
+      "previous_release": "the prior period release remains current until the new one is published",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§6 Macro-regime and event coverage decisions › release table",
+        "§9 live.f7 Q6",
+        "§9 live.f8 Q6",
+        "§9 macro.release-surprise Q6"
+      ],
+      "question": "Q-06",
+      "notes": "CPI and NFP are examples named by this document, not defaults for other assignments."
+    },
+    {
+      "id": "EV-02",
+      "chains": [],
+      "category": "event",
+      "statement": "Events retain a common package id across components and phases. FOMC decision/statement/projections/conference are distinct phases; GDP advance/second/third are distinct releases; ISM manufacturing/services and their components are distinct.",
+      "fields": [
+        "package id",
+        "phase id",
+        "component ids",
+        "release identity"
+      ],
+      "frequency": "event-based",
+      "clock": "per phase and per component",
+      "revisions": "phase and package identity retained across revisions",
+      "status": "FIXED",
+      "value": "required",
+      "source_refs": [
+        "§6 Event table › FOMC / GDP / ISM",
+        "§Exact event definitions › package id"
+      ],
+      "question": "Q-06",
+      "notes": "Numeric surprise formulas do not describe policy communication by themselves."
+    },
+    {
+      "id": "EV-03",
+      "chains": [],
+      "category": "calendar",
+      "statement": "Every event needs an effective-dated schedule with actual IANA/local offsets, including reschedules; EST/CET abbreviations must not be hard-coded through DST. Scheduled existence is separate from actual public or system receipt.",
+      "fields": [
+        "scheduled instant",
+        "IANA zone",
+        "effective-dated schedule",
+        "reschedule record",
+        "schedule publication time"
+      ],
+      "frequency": "event-based",
+      "clock": "scheduled and schedule-vintage times",
+      "revisions": "reschedules create new vintages",
+      "previous_release": "the newest schedule known at t0 governs; a later correction cannot be backdated",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§6 closing note",
+        "§9 calendar.known-releases Q2/Q6",
+        "§Parameter table › EVENT_UNIVERSE"
+      ],
+      "question": "Q-06",
+      "notes": "The document also states that unscheduled shocks are a separate uncertainty class.",
+      "priority": "SOURCE_SAMPLE_PRIORITY_0"
+    },
+    {
+      "id": "EV-04",
+      "chains": [],
+      "category": "calendar",
+      "statement": "The planned exposure interval is (t0,t1]; an event exactly at t0 is recorded separately and its actual is usable only if public/system availability qualifies; an event at t1 remains recorded even if precise ordering prevents its response entering the label.",
+      "fields": [
+        "event instant relative to t0/t1",
+        "ordering of release and quote",
+        "boundary flag"
+      ],
+      "frequency": "event-based",
+      "clock": "t0, t1 and event instants",
+      "status": "FIXED",
+      "value": "(t0,t1] with t0 events separately tracked",
+      "source_refs": [
+        "§Exact event definitions › calendar boundary",
+        "§Parameter table › EVENT_INTERVAL_BOUNDARY"
+      ],
+      "question": "Q-06",
+      "notes": "First-availability eligibility is not inferred from scheduled equality; boundary conventions are frozen and may not be retuned from outcomes."
+    },
+    {
+      "id": "EV-05",
+      "chains": [],
+      "category": "event",
+      "statement": "Surprise = first actual minus the consensus published before the release. Normalisation uses earlier observations only; the scale method, consensus aggregation and allowed component set are unresolved. No complete surprise exists when consensus is missing; upcoming actuals are prohibited.",
+      "fields": [
+        "first actual",
+        "consensus as-of",
+        "earlier-only scale history",
+        "component set"
+      ],
+      "transform": "A0 - Cpre; optional standardisation",
+      "lookback": "normalisation window unresolved",
+      "frequency": "event-based",
+      "clock": "release, consensus publication, first obtainable",
+      "revisions": "revisions are separate objects",
+      "previous_release": "a missing consensus is not zero and not a prior consensus",
+      "status": "FIXED",
+      "value": "formula fixed; inputs UNRESOLVED",
+      "source_refs": [
+        "§Exact event definitions › surprise",
+        "§Parameter table › CONSENSUS_AGGREGATOR / SURPRISE_SCALE / COMPONENT_SET",
+        "§9 live.f7 Q2"
+      ],
+      "question": "Q-05",
+      "notes": "The stored opaque usd_signal is excluded from a reproducible history."
+    },
+    {
+      "id": "EV-06",
+      "chains": [],
+      "category": "revision",
+      "statement": "Revision news is a separate field: newly published prior value minus previously known prior value, with its own publication clock. It is never silently substituted for the first actual, and a later revision cannot be backdated.",
+      "fields": [
+        "newly published prior value",
+        "previously known prior value",
+        "revision publication time",
+        "revision identity"
+      ],
+      "transform": "revision_news difference",
+      "frequency": "event-based",
+      "clock": "revision publication time",
+      "revisions": "revision identity required",
+      "previous_release": "the prior value previously known must be the value available at the last relevant cutoff",
+      "status": "FIXED",
+      "value": "formula fixed; archive UNRESOLVED",
+      "source_refs": [
+        "§Exact event definitions › revision news",
+        "§9 live.f7 Q8",
+        "§9 macro.release-surprise Q8"
+      ],
+      "question": "Q-05",
+      "notes": null
+    },
+    {
+      "id": "EV-07",
+      "chains": [],
+      "category": "positioning",
+      "statement": "Positioning requires independently timestamped holdings, flow or options information, not distance from a release. No source is named in the document; the candidate must be selected and its clock and history verified.",
+      "fields": [
+        "positioning/flow source",
+        "instrument",
+        "tenor",
+        "observation and publication times"
+      ],
+      "frequency": "as declared by the source",
+      "clock": "independent observation and publication times",
+      "revisions": "source vintages",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§6 closing note › positioning",
+        "§9 calendar.days-since Q4",
+        "§9 risk.usd-safe-haven-demand Q2/Q3"
+      ],
+      "question": "Q-12",
+      "notes": "Calendar distance is not a positioning measure."
+    },
+    {
+      "id": "X-01",
+      "chains": [],
+      "category": "duplicates",
+      "statement": "Before consolidation, verify source, time, vintage and transform equality for suspected duplicates. Remove duplicate coordinates only after lineage verification; retain capacity-controlled representation comparisons and grouped ablations.",
+      "fields": [
+        "source id",
+        "observation time",
+        "vintage",
+        "transform id",
+        "matched-definition evidence"
+      ],
+      "frequency": "per feature family",
+      "clock": "per component",
+      "status": "FIXED",
+      "value": "procedure required; audit UNPERFORMED",
+      "source_refs": [
+        "§5 Cross-factor and causal audit",
+        "§3 D06",
+        "§4 Accepted › I structural"
+      ],
+      "question": "Q-09",
+      "notes": "No blanket deletion of F18-F20; names or correlated narratives do not prove equal values."
+    },
+    {
+      "id": "X-02",
+      "chains": [],
+      "category": "missing_policy",
+      "statement": "An invalid selected feature is never replaced with zero, a different horizon or a different instrument. Optional failed features are quarantined and logged; an invalid required feature invalidates the feature or row and the model may fall back only through the frozen priority list.",
+      "fields": [
+        "feature validity state",
+        "invalidity reason",
+        "fallback model id"
+      ],
+      "frequency": "per feature per session",
+      "clock": "t0",
+      "status": "FIXED",
+      "value": "required; no-call and unscorable reasons separate; failed retrieval never drops the session",
+      "source_refs": [
+        "§Missing inputs, fallbacks, immutable records and shadows",
+        "§Deterministic pseudocode › ISSUE_FORECAST"
+      ],
+      "question": null,
+      "notes": "ABSTAIN_INTEGRITY, ABSTAIN_MODEL and UNSCORABLE_LABEL are distinct outcomes and carry separate reason fields."
+    },
+    {
+      "id": "X-03",
+      "chains": [],
+      "category": "access",
+      "statement": "Source access, licence and redistribution terms must be confirmed per source before acquisition. No purchase, API-credit expenditure or overage is authorised by the document.",
+      "fields": [
+        "publisher",
+        "licence",
+        "cost",
+        "redistribution terms",
+        "access route"
+      ],
+      "frequency": "per source",
+      "clock": null,
+      "status": "FIXED",
+      "value": "PROHIBITED without authorisation; access checklist issued; rights UNRESOLVED",
+      "source_refs": [
+        "§Data requirements, blockers and handoff",
+        "§7 closing note",
+        "§Parameter table › SOURCE_REGISTRY"
+      ],
+      "question": "Q-11",
+      "notes": "The proposed source plan is the access checklist in 05_SOURCE_ACCESS_CHECKLIST.md. No licence, purchase or redistribution is approved."
+    },
+    {
+      "id": "X-04",
+      "chains": [],
+      "category": "storage",
+      "statement": "Collection must be bounded, resumable and idempotent, with a manifest per run; retrospective runs get separate run ids and never overwrite an earlier vintage.",
+      "fields": [
+        "run id",
+        "checkpoint",
+        "natural key",
+        "manifest hash"
+      ],
+      "frequency": "per run",
+      "clock": "run start/end and per-batch time",
+      "revisions": "new run, immutable prior version",
+      "status": "FIXED",
+      "value": "required",
+      "source_refs": [
+        "§Missing inputs, fallbacks, immutable records and shadows",
+        "§8 handoff (versioned datasets)"
+      ],
+      "question": null,
+      "notes": null
+    },
+    {
+      "id": "X-05",
+      "chains": [],
+      "category": "storage",
+      "statement": "Raw and derived layers are stored in Supabase with provenance and exposed through the existing Historical data interface. Storage shape is a proposal until the review confirms it; no schema or interface change happens before the gate.",
+      "fields": [
+        "source manifest",
+        "observation rows",
+        "release/vintage ledger",
+        "derived feature rows",
+        "dataset version"
+      ],
+      "frequency": "per dataset version",
+      "clock": "as per record",
+      "status": "FIXED",
+      "value": "design requirement; schema change not authorised",
+      "source_refs": [
+        "§Data requirements, blockers and handoff",
+        "§ATTACH_LABEL_LATER",
+        "CODEX.md › Core Architecture Rule"
+      ],
+      "question": null,
+      "notes": "Existing tables: historical_source_manifests, historical_macro_series, historical_price_series, historical_economic_events, historical_usd_market_snapshots."
+    },
+    {
+      "id": "X-06",
+      "chains": [],
+      "category": "model_artefact",
+      "statement": "The confirmed model requires frozen centring/scaling constants, coefficients, ordered thresholds, optional gate artefact, fallback priority, extractor versions and threshold artefacts. These are build inputs, not market data, and all are unresolved.",
+      "fields": [
+        "mu_j",
+        "sigma_j>0",
+        "intercept/beta/gamma",
+        "THETA_DOWN/THETA_UP",
+        "gate artefact",
+        "FALLBACK_PRIORITY",
+        "model hashes"
+      ],
+      "frequency": "per model version",
+      "clock": "development artefact timestamp",
+      "revisions": "immutable model artefact per version",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§Score, signs, interactions",
+        "§Missing inputs and fallbacks",
+        "§Parameter table"
+      ],
+      "question": "Q-10",
+      "notes": "Out of acquisition scope; recorded so the pipeline reports CONFIG_BLOCKED rather than inventing artefacts. Unresolved model coefficients do not block preparation of independent source adapters.",
+      "blocks_data_adapters": false
+    },
+    {
+      "id": "X-07",
+      "chains": [],
+      "category": "evaluation",
+      "statement": "Sample dates, splits, untouched holdout, exposure registry and warm-up are unresolved and belong in assignment configuration. No start date, observation count or power claim may be invented.",
+      "fields": [
+        "sample dates",
+        "development/validation/holdout split",
+        "exposure registry",
+        "warm-up"
+      ],
+      "frequency": "per experiment",
+      "clock": null,
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§Isolated-backtest plan",
+        "§Parameter table › SAMPLE_DATES / SPLITS / HOLDOUT"
+      ],
+      "question": "Q-10",
+      "notes": "No start date, observation count or power claim may be invented. The requested period is not selected from source availability or from the existing warehouse.",
+      "period_policy": "requested period recorded separately from achieved coverage; exact bounds pending; no availability-driven auto-selection"
+    },
+    {
+      "id": "X-08",
+      "chains": [],
+      "category": "evaluation",
+      "statement": "Required controls: always-up, always-down, development-majority class, a separately declared flat/no-change baseline, simple same-source momentum, calendar/weekday-only, RV-only, and a complete admissible research baseline. The old live baseline may be audited only under its true information and target contract.",
+      "fields": [
+        "baseline definitions and predictions",
+        "cohort and coverage"
+      ],
+      "frequency": "per evaluation",
+      "clock": "each baseline's own as-of contract",
+      "status": "FIXED",
+      "value": "required list; definitions to be frozen",
+      "source_refs": [
+        "§Isolated-backtest plan › required controls",
+        "§3 D13/D15"
+      ],
+      "question": "Q-10",
+      "notes": "Gate comparisons include always calling and coverage-matched random/confidence/context baselines. Authentic replay and prospective shadow are never pooled into this cohort.",
+      "pooling_rule": "combined results stay within RETROSPECTIVE_RECONSTRUCTION"
+    },
+    {
+      "id": "X-09",
+      "chains": [],
+      "category": "evaluation",
+      "statement": "Purge, embargo and uncertainty blocks must follow actual dependencies: overlapping target/lookback intervals, clustered release packages and temporal dependence. A fixed day count invented in advance is not acceptable.",
+      "fields": [
+        "dependency intervals",
+        "cluster definition",
+        "uncertainty method"
+      ],
+      "frequency": "per evaluation",
+      "clock": null,
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§Isolated-backtest plan › purge/embargo",
+        "§Parameter table › PURGE / EMBARGO / uncertainty blocks"
+      ],
+      "question": "Q-10",
+      "notes": null
+    },
+    {
+      "id": "X-10",
+      "chains": [],
+      "category": "evaluation",
+      "statement": "A programme-level multiple-testing rule and family error level are required, covering failed and discarded variants, not only the 25 factors or 182 probes.",
+      "fields": [
+        "variant/exposure registry",
+        "family definition",
+        "error level",
+        "procedure"
+      ],
+      "frequency": "per programme",
+      "clock": null,
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§3 D10",
+        "§Parameter table › MULTIPLE_TESTING_RULE / FAMILY_ERROR_LEVEL"
+      ],
+      "question": "Q-10",
+      "notes": "No numeric testing budget has been measured."
+    },
+    {
+      "id": "X-11",
+      "chains": [],
+      "category": "evaluation",
+      "statement": "DELTA_MIN, equivalence margin, coverage floor and calibration criterion are unresolved and must be frozen before validation/holdout. This version reports confidence metrics as not applicable, not zero error.",
+      "fields": [
+        "DELTA_MIN",
+        "equivalence margin",
+        "coverage floor",
+        "calibration criterion"
+      ],
+      "frequency": "per evaluation",
+      "clock": null,
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§Isolated-backtest plan › pass/fail",
+        "§Parameter table › DELTA_MIN / EQUIVALENCE_MARGIN / COVERAGE_FLOOR"
+      ],
+      "question": "Q-10",
+      "notes": "An insignificant coefficient alone is not evidence of no value."
+    },
+    {
+      "id": "X-12",
+      "chains": [],
+      "category": "storage",
+      "statement": "Any shadow collection requires a separately declared issue/expiry and cohort, verified authorised n8n/API sources, event-to-snapshot-to-model behaviour, deduplication/idempotency, cooldowns, rate limits, market hours, stale-input rejection and fail-closed incomplete payloads.",
+      "fields": [
+        "shadow eligibility",
+        "issue/expiry",
+        "cooldown",
+        "rate limits",
+        "runtime verification"
+      ],
+      "frequency": "per shadow run",
+      "clock": "actual issue and receipt times",
+      "status": "UNRESOLVED",
+      "value": null,
+      "source_refs": [
+        "§Missing inputs › shadows",
+        "§3 D14",
+        "§Parameter table › SHADOW_ELIGIBILITY"
+      ],
+      "question": "Q-05",
+      "notes": "No automatic or manual-only runtime status is inferred from a local file; no shadow is executed by the source document."
+    }
+  ],
+  "ambiguities": [
+    {
+      "id": "A-01",
+      "ambiguity": "The input catalogue names Cboe spot VIX while the VIXCLS row is described as a daily-close distribution, not a fresh intraday quote. Which historical close is the authoritative observation for the level and change is not stated.",
+      "treatment": "FLAGGED, not resolved; either source must be confirmed with its publication clock.",
+      "affected_requirements": [
+        "CH-F1",
+        "CH-F14"
+      ],
+      "source_refs": [
+        "§Complete input catalogue › F1/F14 row",
+        "§9 live.f1 Q3"
+      ]
+    },
+    {
+      "id": "A-02",
+      "ambiguity": "F2 names 'FRED/H.15 DGS2'. It is not stated whether FRED is the publisher of record or a redistributor, nor which vintage archive is authoritative.",
+      "treatment": "FLAGGED; publisher and archive to be confirmed.",
+      "affected_requirements": [
+        "CH-F2",
+        "CH-F18"
+      ],
+      "source_refs": [
+        "§Complete input catalogue › F2 row",
+        "§9 live.f2 Q3"
+      ]
+    },
+    {
+      "id": "A-03",
+      "ambiguity": "F4 names DFII10 without naming its publisher. The repository's own H1 acquisition found H.15 carries no real-yield column and traced DFII10 to the Treasury real yield curve; the document does not record that distinction.",
+      "treatment": "FLAGGED; publisher-of-record correction is a review item, not an assumption.",
+      "affected_requirements": [
+        "CH-F4",
+        "CH-F20"
+      ],
+      "source_refs": [
+        "§Complete input catalogue › F4/F20 row",
+        "§9 live.f4 Q3",
+        "repository: docs/research/usd-session/v1/H1_EVIDENCE_ACQUISITION_20261120.md §3.3"
+      ]
+    },
+    {
+      "id": "A-04",
+      "ambiguity": "F8 requires 'versioned official statement/projections/minutes/speech and prior comparator' but does not define the comparator: prior statement, prior expected path, or prior projections. The scoring reference expectation is also undefined.",
+      "treatment": "FLAGGED; comparator and reference expectation must be named before any text feature is built.",
+      "affected_requirements": [
+        "CH-F8",
+        "LED-10"
+      ],
+      "source_refs": [
+        "§Complete input catalogue › F8 row",
+        "§9 live.f8 Q6"
+      ]
+    },
+    {
+      "id": "A-05",
+      "ambiguity": "F16 names no source at all for basis, skew or flow. 'BASIS_SOURCE', 'SKEW_SOURCE' and the positioning source remain placeholders with no candidate or instrument.",
+      "treatment": "FLAGGED; the chain cannot be acquired until a source is selected.",
+      "affected_requirements": [
+        "CH-F16",
+        "EV-07"
+      ],
+      "source_refs": [
+        "§Complete input catalogue › F16 row",
+        "§9 risk.usd-safe-haven-demand Q2/Q3"
+      ]
+    },
+    {
+      "id": "A-06",
+      "ambiguity": "F23/F24 require a schedule 'known by t0' but the document does not define schedule freshness. A calendar published months earlier describes a future window; a strict short-freshness rule would reject every correct calendar (the repository's own H1-C02 finding).",
+      "treatment": "FLAGGED; a schedule-specific freshness/applicability rule must be confirmed.",
+      "affected_requirements": [
+        "CH-F23",
+        "CH-F24"
+      ],
+      "source_refs": [
+        "§9 calendar.known-releases Q2",
+        "§Parameter table › SOURCE_AGE_LIMIT_j",
+        "repository: docs/research/usd-session/v1/H1_RULE_RESOLUTIONS_20261120.md H1-C02"
+      ]
+    },
+    {
+      "id": "A-07",
+      "ambiguity": "F12 requires an 'admissible cutoff quote C' but does not say whether C must be exactly at t0, within a tolerance, or the close of a bar ending at t0.",
+      "treatment": "FLAGGED; the stamp rule must be frozen with the target contract.",
+      "affected_requirements": [
+        "CH-F12"
+      ],
+      "source_refs": [
+        "§Exact range definitions › F12",
+        "§Parameter table › LEVEL_DEFINITION / CROSS_TOLERANCE"
+      ]
+    },
+    {
+      "id": "A-08",
+      "ambiguity": "F15 permits an 'optional separately verified venue BTC or futures input only if explicitly selected', without naming venue, contract or price type.",
+      "treatment": "FLAGGED; an optional instrument must be named before selection.",
+      "affected_requirements": [
+        "CH-F15"
+      ],
+      "source_refs": [
+        "§Complete input catalogue › F15 row"
+      ]
+    },
+    {
+      "id": "A-09",
+      "ambiguity": "The calendar boundary records an event at t1 but notes that precise ordering may prevent its response entering the label. The document does not state how such a session is labelled or reported.",
+      "treatment": "FLAGGED; ordering evidence and reporting rule must be frozen.",
+      "affected_requirements": [
+        "EV-04"
+      ],
+      "source_refs": [
+        "§Exact event definitions › calendar boundary"
+      ]
+    },
+    {
+      "id": "A-10",
+      "ambiguity": "F24 requires seconds to 'the next known event' and 'since the last known release' by event type, but does not say which event wins when several of the same type are known or when types overlap.",
+      "treatment": "FLAGGED; a deterministic selection rule is required.",
+      "affected_requirements": [
+        "CH-F24"
+      ],
+      "source_refs": [
+        "§Complete input catalogue › F24 row"
+      ]
+    },
+    {
+      "id": "A-11",
+      "ambiguity": "F3 lists level, one leg's delta, or the spread delta as a 'nonredundant selected basis' but does not say whether a level and a delta of the same spread may coexist.",
+      "treatment": "FLAGGED; the registered feature list must resolve membership.",
+      "affected_requirements": [
+        "CH-F3"
+      ],
+      "source_refs": [
+        "§Complete input catalogue › F3 row"
+      ]
+    },
+    {
+      "id": "A-12",
+      "ambiguity": "The standardised surprise uses an 'earlier-only scale', but the estimator, window and treatment of missing prior values are unspecified.",
+      "treatment": "FLAGGED; the normalisation artefact is a development input.",
+      "affected_requirements": [
+        "EV-05"
+      ],
+      "source_refs": [
+        "§Exact event definitions › surprise",
+        "§Parameter table › SURPRISE_SCALE"
+      ]
+    },
+    {
+      "id": "A-13",
+      "ambiguity": "F13 requires same-source DXY log returns on a frozen sampling grid, but no grid is defined and the DXY print frequency at 05:00 London may not support an intraday RV grid.",
+      "treatment": "FLAGGED; feasibility depends on the unresolved target source.",
+      "affected_requirements": [
+        "CH-F13"
+      ],
+      "source_refs": [
+        "§Complete input catalogue › F13 row",
+        "§Parameter table › RV_GRID / RV_WINDOW"
+      ]
+    },
+    {
+      "id": "A-14",
+      "ambiguity": "The seven-clock ledger is a design requirement, but the mapping from clocks to F17 integrity states and to model criticality is not specified.",
+      "treatment": "FLAGGED; the state machine must be designed and reviewed.",
+      "affected_requirements": [
+        "LED-02",
+        "CH-F17"
+      ],
+      "source_refs": [
+        "§4 Accepted › seven-clock ledger",
+        "§Complete input catalogue › F17 row"
+      ]
+    },
+    {
+      "id": "A-15",
+      "ambiguity": "F9 interactions may involve VIX, policy, relative growth or funding coordinates, but membership is not enumerated and no coefficient or sign is supplied.",
+      "treatment": "FLAGGED; interaction membership must be registered before evaluation.",
+      "affected_requirements": [
+        "CH-F9"
+      ],
+      "source_refs": [
+        "§Complete input catalogue › F9 row"
+      ]
+    },
+    {
+      "id": "A-16",
+      "ambiguity": "'Previous release that remains current' is required to be distinguished from missing data, but the document does not define, per source, when a release stops being current (for example a monthly release with no new print yet versus a suspended publication).",
+      "treatment": "FLAGGED; the per-source rule is a review item and a configuration field.",
+      "affected_requirements": [
+        "LED-05",
+        "LED-06"
+      ],
+      "source_refs": [
+        "§3 D12",
+        "§Missing inputs, fallbacks, immutable records and shadows"
+      ]
+    }
+  ],
+  "existing_data": [
+    {
+      "id": "D-01",
+      "path_or_table": "data/usd-layer1-backtester/run-v1.json",
+      "what_it_is": "725-morning reconstruction panel, 2024-01-02 to 2026-10-12, run version usd-l1-backtester-r1.",
+      "supports": [
+        "derived levels and deltas for many chains",
+        "session contract scaffold",
+        "label candidates"
+      ],
+      "limitations": "Reconstructed panel, not a receipted availability record; values are derived and some legacy fields (usd_signal, fed_bias) are the unversioned forms the document excludes; no original vintages; run sha256 recorded in audit-v1 as 20ef865c…"
+    },
+    {
+      "id": "D-02",
+      "path_or_table": "data/usd-layer1-backtester/input-retrieval-v1.json",
+      "what_it_is": "Per-key retrieval inventory over the committed panel: current model 30 keys, challenger and challenger_v1 9 keys each, fixture_constant 1 key.",
+      "supports": [
+        "requirement-to-key mapping",
+        "capture harness contract"
+      ],
+      "limitations": "capture_corpus is empty and availability_claim is not_established; values are reconstructed_panel, not contemporaneous receipts"
+    },
+    {
+      "id": "D-03",
+      "path_or_table": "data/usd-layer1-backtester/h1-v1/ (vix, front, real, spread, broad, ice, qqq bundles)",
+      "what_it_is": "Nine-input H1 evidence bundles with reconstructed clocks and per-input coverage.",
+      "supports": [
+        "VIX, DGS2, real yield, spread, broad dollar and QQQ daily history for 2024-01 to 2026-10",
+        "clock and freshness machinery"
+      ],
+      "limitations": "coverage is 725/725 vix, front, real, qqq; 697 spread; 564 broad; 455 ice; gold and calendar 0 original. Every record has received_at_utc null (4,805 records), so no receipt; publisher-of-record amendment H1-A02 is proposed_pending_owner; gold and QQQ are identity mismatches in the legacy archive."
+    },
+    {
+      "id": "D-04",
+      "path_or_table": "data/usd-layer1-backtester/audit-v1.json + gitignored backtester/tmp/*.csv",
+      "what_it_is": "Records the DXY.cash broker CFD tape (10,052 hourly bars, 2024-12-10 to 2026-11-11) and the OANDA H1 tapes (EURUSD, XAUUSD, NAS100, XAGUSD, WTIUSD, GBPUSD).",
+      "supports": [
+        "session endpoint mechanics",
+        "labelled non-official DXY proxy experiments"
+      ],
+      "limitations": "The CSV files are absent from this checkout (gitignored, licensed); the record attests sha256/rows/window only. DXY.cash is a broker CFD, not the official ICE index, and cannot satisfy TGT-01. OANDA tapes are not DXY and cover 569/568/572 of 725 sessions at both endpoints."
+    },
+    {
+      "id": "D-05",
+      "path_or_table": "Supabase historical_macro_series / historical_price_series / historical_economic_events / historical_usd_market_snapshots",
+      "what_it_is": "The existing generic historical warehouse and USD snapshot table.",
+      "supports": [
+        "storage shape and provenance pattern",
+        "warehouse-completeness reporting"
+      ],
+      "limitations": "docs/HISTORICAL_DATA_INVENTORY.md (dated 2026-06-22) reports January 2024 only for most FRED series (21-22 rows), de_2y complete to 2024-12-30 (1,798 rows), GLD proxy rejected for gold, QQQ January 2024 only, 107 event rows to 2024-01-31, 22 snapshots, fed_bias 0. The inventory predates the H1 bundles, so live coverage must be re-measured before use."
+    },
+    {
+      "id": "D-06",
+      "path_or_table": "data/usd-layer1-backtester/event-calendar-v1.json",
+      "what_it_is": "Frozen partial calendar, status partial_staged, 23 FOMC statement events.",
+      "supports": [
+        "FOMC schedule skeleton",
+        "boundary and clock design"
+      ],
+      "limitations": "CPI, employment situation, PCE, retail sales, ISM and GDP are explicitly not staged; complete=False. Cannot satisfy CH-F23/F24 or EV-01."
+    },
+    {
+      "id": "D-07",
+      "path_or_table": "data/usd-layer1-backtester/f8-fomc-statements-v1.json",
+      "what_it_is": "F8 FOMC statement archive and lexicographer, frozen 2026-11-14, status staged_not_wired.",
+      "supports": [
+        "candidate text corpus",
+        "dated official document structure"
+      ],
+      "limitations": "Not wired; extractor, prior comparator and model-information boundary remain unresolved, so it cannot satisfy CH-F8 by itself."
+    },
+    {
+      "id": "D-08",
+      "path_or_table": "data/usd-layer1-backtester/decision-rules-v1.json, morning-run-v1.json, run-v1.json factor blocks",
+      "what_it_is": "Legacy derived factor values and the stored usd_signal / fed_bias / latest_us_event fields.",
+      "supports": [
+        "historical context and gap diagnosis"
+      ],
+      "limitations": "Explicitly excluded by the source document: unversioned usd_signal, static bias words and model-memory completion are not observations (D01, F7 Q2, F8 Q5)."
+    },
+    {
+      "id": "D-09",
+      "path_or_table": "docs/research/usd-session/v1/session_contract_v1.json",
+      "what_it_is": "Declared research session contract: 05:00 Europe/London to next local date, weekdays, UNVERIFIED DXY outcome instrument.",
+      "supports": [
+        "TGT-07 session resolution",
+        "eligibility scaffold"
+      ],
+      "limitations": "outcome_instrument.verification_state is UNVERIFIED; flat band UNDECIDED; holiday and missing-quote policy UNDECIDED. It is a contract scaffold, not a target source."
+    },
+    {
+      "id": "D-10",
+      "path_or_table": "data/usd-layer1-backtester/l2l-tick-sweep-v2.json and related L2L artefacts",
+      "what_it_is": "Execution-level L2L tick sweep and account simulation records.",
+      "supports": [
+        "downstream profitability work if separately authorised"
+      ],
+      "limitations": "Out of scope for this Layer 1 data assignment; requires its own execution/outcome/cost/risk contract and cannot inform the directional dataset."
+    },
+    {
+      "id": "D-11",
+      "path_or_table": "docs/research-library documents + the 25 supporting adjudications",
+      "what_it_is": "Registered research evidence, including A and R and the factor adjudications.",
+      "supports": [
+        "requirement provenance",
+        "review context"
+      ],
+      "limitations": "Evidence documents, not time series; they do not supply any observation, clock or vintage."
+    }
+  ],
+  "not_authorised": [
+    "Bulk data collection before Astra's review is confirmed",
+    "Finalising or promoting a source plan",
+    "Purchasing data, spending API credits or incurring overage",
+    "Changing a live n8n workflow, feed or credential",
+    "Changing the Supabase schema or the existing Historical data interface",
+    "Substituting a proxy instrument for the declared target",
+    "Filling any unresolved numeric parameter, weight, threshold or lookback",
+    "Treating a retrospective reconstruction as an authentic issued forecast",
+    "Claiming complete source approval before access and sample verification",
+    "Pooling authentic replay or prospective shadow into retrospective reconstruction results",
+    "Dropping a requested session because a retrieval failed or a status is UNKNOWN"
+  ],
+  "updated_at": "2026-12-01",
+  "review_resolution": {
+    "outcome": "ACCEPT_WITH_CORRECTIONS",
+    "date": "2026-12-01",
+    "review_return": "02_ASTRA_REVIEW_RETURN.md",
+    "confirmed_spec": "03_CONFIRMED_SPECIFICATION.md",
+    "long_form_log": "04_RESOLUTION_LOG.md",
+    "attribution_values": [
+      "ADJUDICATOR",
+      "OWNER_INSTRUCTION",
+      "PROPOSED_IMPLEMENTATION_DECISION"
+    ],
+    "requirements": {
+      "TGT-01": {
+        "disposition": "PRIORITISED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Priority 0 access evidence: ICE DXY identity, methodology version, publisher stamp convention and a timestamped sample; source remains unresolved."
+      },
+      "TGT-02": {
+        "disposition": "PRIORITISED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Same-source t0/t1 observations and quote precision remain unresolved; the DXY timestamp sample is the first access request."
+      },
+      "TGT-03": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "Label formula accepted; EPS_LABEL remains a label/coordinator decision and is not a data-acquisition value."
+      },
+      "TGT-04": {
+        "disposition": "CORRECTED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Eligible starts remain unresolved, but every requested session is retained; a target exclusion may not delete the session package."
+      },
+      "TGT-05": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "Correction and methodology-change retention accepted; target-source evidence still blocks it."
+      },
+      "TGT-06": {
+        "disposition": "CORRECTED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "A missing endpoint sets label_availability=UNSCORABLE and retains the session package; input completeness, input verification and decision status remain independent fields."
+      },
+      "TGT-07": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "05:00 Europe/London session contract accepted unchanged; the tzdb version remains a configuration value."
+      },
+      "TGT-08": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "No-lookahead rule accepted unchanged."
+      },
+      "LED-01": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "Per-record identity, unit, observation time and transform version accepted unchanged."
+      },
+      "LED-02": {
+        "disposition": "CORRECTED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Seven clocks retained; for retrospective reconstruction a system receipt clock may remain UNKNOWN where public first availability is established; unknown is not zero."
+      },
+      "LED-03": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "Immutable payload hash and vintage tag accepted unchanged."
+      },
+      "LED-04": {
+        "disposition": "PRIORITISED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Consensus as-of evidence remains required; a historical consensus sample is a priority access request."
+      },
+      "LED-05": {
+        "disposition": "OPEN",
+        "attribution": "ADJUDICATOR",
+        "summary": "Per-source age-for-purpose rule remains open; no universal limit is introduced."
+      },
+      "LED-06": {
+        "disposition": "CORRECTED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Status vocabulary retained; UNKNOWN or RETRIEVAL_FAILED may not delete a session package or become zero/no-event."
+      },
+      "LED-07": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "First-print and revision objects accepted unchanged."
+      },
+      "LED-08": {
+        "disposition": "CORRECTED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Every requested session is retained; verified/unverified/combined counts and no-call/unscorable reasons are reported separately across four independent status fields."
+      },
+      "LED-09": {
+        "disposition": "CORRECTED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Cohort fixed to RETROSPECTIVE_RECONSTRUCTION; authentic replay and prospective shadow are never pooled into its combined results."
+      },
+      "LED-10": {
+        "disposition": "OPEN",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Learned-text admissibility remains open and is routed to the coordinator; no learned feature is acquired as data."
+      },
+      "CH-F1": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "Cboe VIX lineage accepted; the Cboe versus FRED VIXCLS identity remains A-01 and is not chosen here."
+      },
+      "CH-F14": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "No independent series accepted; the transform choice remains a coordinator decision."
+      },
+      "CH-F2": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "DGS2 lineage accepted; publisher of record and vintage archive remain A-02."
+      },
+      "CH-F3": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "Spread legs and the nonredundant-basis rule accepted; level/delta coexistence remains A-11."
+      },
+      "CH-F4": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "DFII10 real-yield lineage accepted; the publisher correction remains A-03."
+      },
+      "CH-F20": {
+        "disposition": "OPEN",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Conditional 5Y addition retained; incremental value is a coordinator decision, not an acquisition default."
+      },
+      "CH-F18": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "DGS2 plus a named 3M bill accepted; bill convention remains unresolved."
+      },
+      "CH-F19": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "Foreign panel accepted; country set, tenor and curve type remain coordinator/source decisions."
+      },
+      "CH-F21": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "Slope and optional term-premium model accepted; model vintage remains unresolved."
+      },
+      "CH-F22": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "HY OAS candidate accepted; rights and index composition remain unresolved."
+      },
+      "CH-F5": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "DTWEXBGS accepted as a broad dollar index, explicitly not DXY."
+      },
+      "CH-F6": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "Gold instrument remains unnamed; no derivative-for-spot substitution is allowed."
+      },
+      "CH-F9": {
+        "disposition": "OPEN",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "No independent series accepted; interaction membership, signs and coefficients remain coordinator-owned (A-15)."
+      },
+      "CH-F10": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "QQQ-or-registered-alternative rule accepted; instrument identity remains unresolved."
+      },
+      "CH-F7": {
+        "disposition": "PRIORITISED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Surprise definition accepted; a historical pre-release consensus sample is a priority access request."
+      },
+      "CH-F8": {
+        "disposition": "OPEN",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Dated document archive and extractor remain unresolved; comparator and model boundary are coordinator-owned (A-04)."
+      },
+      "CH-F25": {
+        "disposition": "PRIORITISED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "First-print surprise accepted; the historical consensus sample is a priority access request; this is not a second dataset."
+      },
+      "CH-F11": {
+        "disposition": "PRIORITISED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Same-source DXY momentum accepted; it depends on the priority DXY identity/timestamp evidence."
+      },
+      "CH-F12": {
+        "disposition": "OPERATIONALISED",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Range identities accepted; proposed cutoff rule is the t0-stamped observation with frozen tolerance, pending owner confirmation (A-07)."
+      },
+      "CH-F13": {
+        "disposition": "PRIORITISED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "RV definition accepted; grid feasibility depends on the priority DXY print-frequency sample (A-13)."
+      },
+      "CH-F16": {
+        "disposition": "OPEN",
+        "attribution": "ADJUDICATOR",
+        "summary": "No basis, skew or flow source is named; the chain cannot be acquired until one is selected (A-05)."
+      },
+      "CH-F15": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "Named-component rule accepted; optional BTC/futures remains excluded unless explicitly registered (A-08)."
+      },
+      "CH-F23": {
+        "disposition": "PRIORITISED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Versioned schedule accepted; a historical calendar sample is a priority access request; no arbitrary freshness limit (A-06)."
+      },
+      "CH-F24": {
+        "disposition": "OPERATIONALISED",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Distance definition accepted; proposed tie-break is earliest instant, then importance, then lexical id; the calendar sample is priority."
+      },
+      "CH-F17": {
+        "disposition": "CORRECTED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Integrity ledger accepted; it exposes the four independent session-status fields so retention is never inferred from a no-call or unscorable reason; clock mapping remains A-14."
+      },
+      "EV-01": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "Release family list remains per-assignment configuration; the eight named families are examples, not defaults."
+      },
+      "EV-02": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "Package and phase identity accepted unchanged."
+      },
+      "EV-03": {
+        "disposition": "PRIORITISED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Effective-dated schedules accepted; a historical calendar sample is a priority access request."
+      },
+      "EV-04": {
+        "disposition": "OPERATIONALISED",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Boundary accepted; a t1 event is recorded and reported separately without relabelling (A-09)."
+      },
+      "EV-05": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "Surprise formula accepted; consensus and scale inputs remain unresolved (A-12)."
+      },
+      "EV-06": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "Revision-news formula accepted; the archive remains unresolved."
+      },
+      "EV-07": {
+        "disposition": "OPEN",
+        "attribution": "ADJUDICATOR",
+        "summary": "Positioning needs an independently timestamped source; none is named."
+      },
+      "X-01": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "Lineage audit procedure accepted; the audit remains unperformed until sources are confirmed."
+      },
+      "X-02": {
+        "disposition": "CORRECTED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "No substitution retained; the four session-status fields are independent, a failed retrieval never drops the session, and no-call and unscorable reasons are separate."
+      },
+      "X-03": {
+        "disposition": "CORRECTED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Access checklist issued; no licence, purchase or redistribution is approved; the source plan remains proposed."
+      },
+      "X-04": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "Bounded, resumable, idempotent collection accepted unchanged."
+      },
+      "X-05": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "Storage design accepted; no Supabase schema or Historical data interface change is authorised."
+      },
+      "X-06": {
+        "disposition": "CORRECTED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Model artefacts remain unresolved but are not a universal collection blocker; source adapters may be prepared independently."
+      },
+      "X-07": {
+        "disposition": "CORRECTED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "No availability-driven auto-selection; the requested period is recorded separately from achieved coverage and exact bounds remain pending."
+      },
+      "X-08": {
+        "disposition": "OPEN",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Baseline list accepted; definitions and cohort-matched comparisons are evaluation-owner decisions; combined results stay within the retrospective cohort."
+      },
+      "X-09": {
+        "disposition": "OPEN",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Dependence-based purge/embargo retained; exact blocks are evaluation-owner decisions."
+      },
+      "X-10": {
+        "disposition": "OPEN",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Programme-level multiplicity rule retained; family and error level are evaluation-owner decisions."
+      },
+      "X-11": {
+        "disposition": "OPEN",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Margins, coverage floor and calibration criterion retained; values are evaluation-owner decisions."
+      },
+      "X-12": {
+        "disposition": "ACCEPTED",
+        "attribution": "ADJUDICATOR",
+        "summary": "Shadow requirements accepted; prospective shadow remains a separate cohort and is never pooled."
+      }
+    },
+    "questions": {
+      "Q-01": {
+        "disposition": "OPEN_PRIORITY",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Prioritised; DXY identity, methodology, stamp convention and a timestamped sample are requested from the owner and are not answered."
+      },
+      "Q-02": {
+        "disposition": "OPEN",
+        "attribution": "ADJUDICATOR",
+        "summary": "Eligible starts and holiday policy remain open; the session-retention rule is fixed independently."
+      },
+      "Q-03": {
+        "disposition": "OPEN",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "EPS_LABEL is a label/coordinator decision; the data gatherer proposes no value."
+      },
+      "Q-04": {
+        "disposition": "OPEN_PRIORITY",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Per-chain source selection is converted into the access checklist; sample verification is outstanding."
+      },
+      "Q-05": {
+        "disposition": "PARTIALLY_RESOLVED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Cohort answered as RETROSPECTIVE_RECONSTRUCTION with optional unknown system receipt; clocks, consensus and revision archives remain open."
+      },
+      "Q-06": {
+        "disposition": "OPEN_PRIORITY",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Event universe remains open; a historical calendar sample is a priority access request."
+      },
+      "Q-07": {
+        "disposition": "PARTIALLY_RESOLVED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Verified/unverified/combined and no-call/unscorable separation is fixed; the per-source age rule remains open."
+      },
+      "Q-08": {
+        "disposition": "OPEN",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Text corpus, comparator, extractor and model boundary remain coordinator-owned; no learned feature is acquired."
+      },
+      "Q-09": {
+        "disposition": "OPEN",
+        "attribution": "ADJUDICATOR",
+        "summary": "The duplicate lineage audit remains unperformed; no blanket deletion is authorised."
+      },
+      "Q-10": {
+        "disposition": "PARTIALLY_RESOLVED",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Availability-driven auto-selection is rejected and requested versus achieved period is recorded; splits, holdout, multiplicity and artefacts remain open."
+      },
+      "Q-11": {
+        "disposition": "OPEN",
+        "attribution": "OWNER_INSTRUCTION",
+        "summary": "Access checklist issued; licence, cost and redistribution remain unconfirmed and no purchase is authorised."
+      },
+      "Q-12": {
+        "disposition": "OPEN",
+        "attribution": "ADJUDICATOR",
+        "summary": "No basis, skew, flow or positioning source is selected; the chain remains blocked."
+      },
+      "Q-13": {
+        "disposition": "OPEN",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "A t0-stamp rule with zero tolerance is proposed unless a registered tolerance variant is confirmed; owner decision outstanding."
+      }
+    },
+    "ambiguities": {
+      "A-01": {
+        "disposition": "OPEN",
+        "attribution": "ADJUDICATOR",
+        "summary": "Cboe spot close versus FRED VIXCLS remains unresolved; the source must be named with its publication clock."
+      },
+      "A-02": {
+        "disposition": "PROPOSED_PENDING_CONFIRMATION",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Proposed reading: Treasury H.15 is publisher of record; FRED/ALFRED is the redistributor and vintage archive; owner confirmation required."
+      },
+      "A-03": {
+        "disposition": "PROPOSED_PENDING_CONFIRMATION",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Proposed reading: DFII10 comes from the Treasury real yield curve, with FRED/ALFRED as redistributor; H.15 does not carry it."
+      },
+      "A-04": {
+        "disposition": "OPEN",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "The prior comparator (statement, expected path or projections) and reference expectation remain coordinator decisions."
+      },
+      "A-05": {
+        "disposition": "OPEN",
+        "attribution": "ADJUDICATOR",
+        "summary": "No basis, skew or flow source exists; the chain is blocked until one is named."
+      },
+      "A-06": {
+        "disposition": "PROPOSED_PENDING_CONFIRMATION",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Proposed rule: use the newest schedule vintage known at t0 with explicit coverage and no short-freshness cut-off; owner confirmation required."
+      },
+      "A-07": {
+        "disposition": "PROPOSED_PENDING_CONFIRMATION",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Proposed rule: C is the observation stamped at t0 under the frozen convention, tolerance zero unless a registered variant; bar-close substitution is not allowed."
+      },
+      "A-08": {
+        "disposition": "RESOLVED_BY_SCOPE",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Optional BTC/futures is excluded unless a venue, contract and price type are explicitly registered; no default."
+      },
+      "A-09": {
+        "disposition": "PROPOSED_PENDING_CONFIRMATION",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Proposed rule: record the t1 event and report it separately; the label remains defined by the frozen endpoints."
+      },
+      "A-10": {
+        "disposition": "PROPOSED_PENDING_CONFIRMATION",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Proposed tie-break: earliest instant, then higher importance, then lexical event id; per-type outputs are retained."
+      },
+      "A-11": {
+        "disposition": "PROPOSED_PENDING_CONFIRMATION",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Proposed rule: one nonredundant basis per spread in a selected feature set; the coordinator registers the choice."
+      },
+      "A-12": {
+        "disposition": "OPEN",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Estimator, window and missing-prior treatment are model-development decisions, not acquisition decisions."
+      },
+      "A-13": {
+        "disposition": "OPEN",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "RV grid feasibility is tested against the priority DXY print-frequency sample; no grid is assumed."
+      },
+      "A-14": {
+        "disposition": "PROPOSED_PENDING_CONFIRMATION",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Proposed explicit seven-clock to F17 state mapping; the integrity state machine requires review."
+      },
+      "A-15": {
+        "disposition": "OPEN",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "F9 membership, signs and coefficients are coordinator-owned and remain unregistered."
+      },
+      "A-16": {
+        "disposition": "PROPOSED_PENDING_CONFIRMATION",
+        "attribution": "PROPOSED_IMPLEMENTATION_DECISION",
+        "summary": "Proposed per-source rule: cadence plus next scheduled release plus suspension state decides still-current; owner confirmation required."
+      }
+    },
+    "counts": {
+      "requirements": 62,
+      "questions": 13,
+      "ambiguities": 16
+    },
+    "note": "Every v0.1.0 requirement, question and ambiguity has exactly one disposition and one attribution. The readable log is 04_RESOLUTION_LOG.md; source approval is not claimed."
+  }
+}

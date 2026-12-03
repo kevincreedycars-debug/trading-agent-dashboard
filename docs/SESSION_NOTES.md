@@ -1,4 +1,217 @@
+2026-12-03 (later, engine input path and deployment status), historical data gatherer lane - the connection question is now answered on the loader that the dashboard actually uses, and the answer is narrower than "the engine consumes the dataset". `scripts/export_engine_input_dataset.js` reads the six stored packages from storage, reproduces each package digest from the stored document (6/6), and writes `data/usd-layer1-backtester/gatherer/front.v3.json`; `lib/layer1_backtesting/input_preparation.js` gained a `datasets` selection so that `front` is read from that file through the same `validateBundle` as every H1 bundle, while every input that names no version keeps reading `h1-v1`. The real run reports: version 3 selected, six of six package ids and 64-character digests recorded, the panel's own validator read those six records and refused the bundle with twelve named errors, and nothing was produced - no morning ready, no call, no label.
+
+Two things this run found that a description would have missed. First, storage holds six packages under dataset version 3 whose ids are not the six the published gatherer status of 2026-12-02 names, and the stored rows were written at 2026-12-03T06:52:28Z with a fresh retrieval instant inside the package hash: version 3 has held two different package sets, so a version number is not an identity and the next write must be version 4. Second, the workflow is deployed **active** - read-only `GET /api/v1/workflows/Bt1TfA0XXUNqiysi` returned `active: true`, manual and webhook triggers only, zero schedule nodes, header auth on credential `sG8ABbaxGzT3tQiL` - so the previous note's plan to deactivate it is withdrawn at the owner's instruction and the manifest now records `ACTIVE_ON_DEMAND`. The workflow name still says "disabled"; that label and the deployment disagree, and the disagreement is published as `name_says_conflict` rather than fixed by editing a live workflow without authorisation.
+
+Coverage wording, once, everywhere: **DGS2: six sessions packaged out of 521 requested**; complete-model coverage **0 of 521 sessions ready**; derived from `requirements.register.json` this is requirement `CH-F2` on chain `live.f2-us-2y-delta`, shared through `rates.us-front-end-delta` and `rates.relative-front-end-delta` - 1 of 9 declared H1 inputs and 1 of 25 factors. `09_COLLECTION_EXPANSION_DECISIONS.md` is the source-by-source expansion sheet: D1 (DGS2/FRED/ALFRED) is a standalone approval, D5 extends it to the other FRED series, and ICE (D2), consensus (D3) and the rest stay separate enquiries that were drafted, not sent.
+
+
+2026-12-03 (document-driven data gatherer, DGS2 first slice delivered and read back, source gate still open), historical data gatherer lane - the first slice is no longer a plan and a fixture. The bounded window 2026-11-23 to 2026-11-30 of one component (`us_2y_yield`, FRED `DGS2`) is stored at dataset version 3 beside versions 1 and 2: 18 packages under one run `e185b357-…`, written by execution `7536` (six inserts) and left untouched by `7537` (six skips, nothing inserted). Eight webhook attempts are recorded in `automation/n8n/data-gatherer-dgs2-first-slice.executions.json`; six were refused with their node, status and body named, and the manifest and workflow sha256 on every attempt are the ones the committed artefacts still hash to.
+
+The delivery answers three questions that this lane had been treating as one, and the answers differ. Ingestion is proven: n8n ran the workflow and Supabase stored a new version. Storage and read-back are proven for six sessions of one component: `npm run verify:data-gatherer-dgs2` passes 14/14 on the six version-3 documents and `npm run verify:data-gatherer-dgs2-execution` passes 23/23 against `7537`, including the replay that inserts nothing and leaves the row counts identical. Consumption is not proven at all: the selected engine reads none of the stored dataset versions, the published panel says so in its own words, and no consumer is wired beyond the read-back verifier. A passing verifier, a stored package or a deployment is not a consumer.
+
+Six packages are not six sessions of the assignment. The window is six sessions of one component out of 521 requested weekday session starts and one of 25 factor inputs; `is_complete_dataset` is `false` on every package. No two-year claim, no coverage claim and no readiness claim follows from this delivery, and the 521-session backfill has not been run.
+
+One correction was made after the evidence had been recorded, and it was a real leak rather than a tidy-up. The operator-side trigger copied `receipt.sessions` wholesale into the evidence file, so twelve numeric DGS2 values reached a file that is committed and published, one line below a comment saying "counts only", in a repository whose read-back path deliberately prints no value while the public raw redistribution lane is unsettled. `scripts/trigger_data_gatherer_dgs2_first_slice.js` now records each session through `sessionSummary()`: the thirteen decision-bearing fields - session date, cutoff, source status, observation date, release instant, staleness, the four independent status fields, package version, package id, content sha256 - plus `value_present`. The numbers already in the file were replaced and the replacement is recorded in that file's own `redactions` block with date, count, reason and the forward fix, so the file states what was removed instead of quietly lacking it. Nothing else in the file moved: the same eight attempts, receipts, counts, refusal nodes and bodies, so no number in §12.7 changed. `tests/data_gatherer_trigger_evidence.test.js` now reads the committed file and fails on any `source_value` key or value after it.
+
+The published backtesting panel already consumes this delivery read-only: its gatherer block carries the run id, the run key, the workflow with `active_at_request: true`, the eight attempts split into successful and refused with refusal kinds, and a `run_identity` naming both execution ids with the note that the second replayed what the first stored; its stored-versions card reads "the engine consumes none of them". That is the dashboard lane's work, observed here from the downloaded page and its screen data, not reimplemented. What is left in this lane is operational rather than evidential: the workflow is deployed active while the committed artefact builds inactive, and deactivating is one call and the recommendation, because an active webhook is a write-capable route nothing needs. Validation: `npm run data-gatherer:check` passes v0.1.0/v0.1.1/v0.1.2, `npm run check:data-gatherer-dgs2` ok with bundle `371c3ced…`, `npm run test:data-gatherer-dgs2` 81/81 and the trigger-evidence suite 8/8. The source plan remains `PROPOSED_PENDING_SAMPLE_VERIFICATION`; no source, licence, sample or redistribution right is confirmed; the ICE and Trading Economics enquiries are still unsent. Next immediate action: the owner reads §12.7 and §12.8 and decides the source-gate items, and the workflow is deactivated.
+
+
+2026-12-01 (document-driven data gatherer, v0.1.2 two-year scope and DGS2 first slice), historical data gatherer lane - the assignment now records the owner's two-year scope as `FIXED_RANGE`: 2024-12-01 to 2026-11-30, first eligible session 2024-12-02, last completed session 2026-11-30, 730 calendar days and 521 weekday session starts. The new v0.1.2 package preserves v0.1.1 and adds `07_SOURCE_DECISION_SHEET.md`, `08_FIRST_SLICE_PLAN.md`, a bounded DGS2 fixture and the first-slice component builder/tests.
+
+The five source corrections are recorded. Direct ICE BofA history is not required on coverage grounds because FRED `BAMLH0A0HYM2` observations start 2023-12-01 and cover 2024-12-01 plus the 20-business-day warm-up; rights and terms remain open. DXY timestamp availability is a source-verification question, not a model decision; changing the target or stamp convention needs separate agreement. The German 2Y spread proposal pairs US `DGS2` constant-maturity par yield with Bundesbank `ZAR` 2.0-year derived yield, not `ZST` zero-coupon spot. IBA gold is primary and CME futures are a separately specified alternative, not a replacement. The 2013 BLS reschedule is a method proof only and does not establish 2024-2026 calendar coverage.
+
+The decision sheet covers every required family, the requested-versus-achieved period split, per-source warm-up (2024-10-28 for 20-business-day lookbacks; 2024-09-03 for the 90-day event lookback), four rights lanes, and copyable ICE/Trading Economics enquiries that were not sent. ICE contact route is the public contact page (Licensing & MFT Enquiries, U.K. +44 (0)20 3540 7200 / U.S. +1 347 252 6465); Trading Economics route is its public contact and API pricing pages. No email address was inferred.
+
+The first slice is intentionally component-only: `lib/data_gatherer_first_slice/session_package.js` builds a versioned session package for one DGS2 session, with the four independent status fields, previous-release ageing, null preservation, future-release exclusion, deterministic package identity and a `toEngineSnapshot` projection accepted by the existing `buildAsOfSnapshot` consumer. The fixture uses only the bounded 2026-11-23 to 2026-11-27 DGS2 sample. The plan proposes additive `data_gatherer_session_packages` and `data_gatherer_runs` tables, an n8n workflow that remains disabled, and no change to the existing dashboard or Historical data consumer. A passing component is not a 25-factor dataset, not deployment and not model readiness.
+
+Validation: `npm run data-gatherer:check` passes v0.1.0, v0.1.1 and v0.1.2; package tests 23/23, adapter tests 6/6, first-slice tests 8/8. No purchase, account, trial, subscription, enquiry, external message, deployment, Supabase write or collection was made. The source plan remains `PROPOSED_PENDING_SAMPLE_VERIFICATION`. Next immediate action: owner review of the two-year bounds, the source decision sheet, the unsent enquiries and the instrument/rights decisions.
+
+
+2026-12-01 (document-driven data gatherer, source-verification follow-up, stage 3 still open), historical data gatherer lane - the v0.1.1 evidence record was extended read-only. Trading Economics documents a point-in-time calendar route and a consensus `Forecast`, but exposes no `forecast_as_of` field and no sample; it is `CANDIDATE_PENDING_WRITTEN_CONFIRMATION_AND_SAMPLE`, not an approved source. ICE’s Currency Indices page lists `DXY` and the public catalogue carries `NYICDX | ICE US Dollar Index | FX | ICE FX Index Family`; direct ICE Data Indices licensing, the ICE Index Platform and ICE Consolidated History are identified, but no public price, entitlement, authorised redistributor or 05:00 Europe/London cash stamp exists. The exact product enquiry is drafted in `acquisition/samples/ice-dxy-acquisition-options.json` and was not sent.
+
+Calendar evidence now separates proof of occurrence from proof of the pre-cutoff schedule. Dated captures of the BLS October 2013 schedule show 2013-10-04 in a 2013-08-31 capture and 2013-10-22 in a 2013-10-18 capture, and the official `empsit_10222013.htm` archive is dated 2013-10-22. BEA’s 2023-12-05 capture shows the 2023-12-22 08:30 release that the official release later confirms; the 2024-01-02 FOMC capture shows January 30–31 before the official 2024-01-31 2:00 p.m. statement. A current calendar page is recorded as post-hoc, not as a vintage.
+
+Rights are now tracked in four lanes: retrieval/private research, Supabase storage, public raw redistribution and public derived results/status. Public raw redistribution is explicitly not a blanket prerequisite for private collection. ICE DXY and IBA gold require licences; ICE BofA reproduction requires permission; FRED is personal/non-commercial and its third-party series need owner permission; Cboe, Invesco QQQ and ISM storage/publication rights remain unresolved. The detailed matrix is `acquisition/samples/rights-lane-matrix.json`.
+
+The remaining source checks were filled: the Bundesbank exact `BBSIS.D.I.ZST.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A` 2.0-year Svensson spot series is public and a nine-row 2024-01-02 to 2024-01-10 sample (including weekend no-value rows) is stored; the `ZAR` derived yield is about 1 bp higher and is not interchangeable. Gold is the LBMA Gold Price administered by IBA (10:30/15:00 London) with history behind an IBA licence, or CME futures; QQQ is Invesco QQQ with Nasdaq-100/NQ as separate licensed instruments; ISM Manufacturing/Services release on the first/third business day at 10:00 a.m. EST, with historical access and rights unresolved. FRED `BAMLH0A0HYM2` was found to start only at 2023-12-01, so direct ICE BofA history is required.
+
+No account, trial, subscription, enquiry, purchase or collection was made. The source plan remains `PROPOSED_PENDING_SAMPLE_VERIFICATION`, the requested period remains pending, every requested session remains retained, and the four independent session-status fields are unchanged. Validation: `npm run data-gatherer:check` passes v0.1.0 and v0.1.1; `node --test tests/data_gatherer_package.test.js tests/data_gatherer_source_adapters.test.js` is 26/26 (package 20/20, adapters 6/6). Package hashes after the edit: access checklist `e2536ca4…9d0c37` (18,341 bytes), source evidence `047ee27b…ad362` (27,599 bytes), config `8afd8af2…70adc` (12,140 bytes), confirmed spec `5ee12956…9d897` (3,598 bytes). Next immediate action: deliver the source decision table and request the ICE entitlement/sample, the Trading Economics written confirmation/sample or an alternative archived consensus, a complete schedule-vintage archive or approval of the dated-capture method, and the gold/QQQ/ISM choices and rights.
+
+
+2026-12-01 (document-driven data gatherer, stage 2 review gate passed, stage 3 source confirmation open), historical data gatherer lane - the
+assignment `usd-l1-london-pit-conditional` v0.1.1 exists as the corrected review package, and v0.1.0
+is preserved byte for byte (register `ff4b78ec…52e3a`, config `5fdbb3b0…935a7c`, package
+`127690b0…ba906`). The review outcome is `ACCEPT_WITH_CORRECTIONS`; the gate is `ASTRA_CONFIRMED` with
+the corrections applied, and the next gate is `SOURCES_RESOLVED`. The source plan is
+`PROPOSED_PENDING_SAMPLE_VERIFICATION`, no source is approved and no dataset build has started.
+
+The v0.1.1 folder adds `02_ASTRA_REVIEW_RETURN.md` (the owner-relayed outcome and correction text, with
+a provenance note because the full Astra document was not supplied), `03_CONFIRMED_SPECIFICATION.md`,
+`04_RESOLUTION_LOG.md`, `05_SOURCE_ACCESS_CHECKLIST.md` and `confirmed.spec.json`, plus a corrected
+`assignment.config.json` and `requirements.register.json`. The resolution log covers all 62
+requirements, 13 questions and 16 ambiguities with exactly one disposition and one attribution each:
+adjudicator, owner instruction or proposed implementation decision. The register carries the same
+records in `review_resolution`, and the validator fails if any id is missing or any attribution is
+unknown.
+
+The corrections encoded are: every requested session retained and never deleted or blocked by an
+`UNKNOWN` status or failed retrieval; four independent session-status fields (`input_completeness`,
+`input_verification`, `decision_status`, `label_availability`) so incomplete inputs can coexist with a
+directional call and a scorable label, or complete inputs with no call and an unscorable label;
+verified, unverified and combined counts separate over the same population; no-call and unscorable-label
+reasons separate from each other and from retrieval status; `RETROSPECTIVE_RECONSTRUCTION` as the
+proposed historical cohort with an optional `UNKNOWN` system receipt where public first availability is
+established; no pooling of authentic replay or prospective shadow into its combined results; period mode
+`REQUESTED_RANGE_PENDING_CONFIRMATION` with the requested period recorded separately from achieved
+coverage and exact bounds pending; no automatic availability-driven window; and source adapters
+independent of unresolved model coefficients. Review acceptance remains separate from source approval:
+`review.source_approval` is false and `ACCEPT_WITH_CORRECTIONS` does not confirm open questions or
+proposed operational rules. The access checklist is practical: publisher/distributor and series,
+existing access, sample needed, publication/vintage evidence, coverage and warm-up, owner-supplied
+inputs, and the remaining decision with its owner. Priority 0 is ICE DXY identity/timestamp evidence and
+historical consensus/calendar samples.
+
+Enforcement changed with the package: `lib/data_gatherer_package.js` accepts the fourth period mode,
+requires `requested` and `achieved_coverage` records, rejects selected bounds in that mode, checks
+complete resolution coverage and attribution, and validates the four independent session-status fields
+plus every one of their 36 combinations. It also rejects a combined session status enum, a review that
+claims source approval, and a review that includes open questions or proposed operational rules in what
+it confirms. `node scripts/check_data_gatherer_package.js` passes both versions - v0.1.0 at
+`AWAITING_ASTRA_REVIEW` and v0.1.1 at `ASTRA_CONFIRMED` with `ACCEPT_WITH_CORRECTIONS`, 62/62
+requirements, 13/13 questions and 16/16 ambiguities - and
+`node --test tests/data_gatherer_package.test.js` is 19/19, including the byte-preservation test and
+negative cases for a missing resolution, an unknown attribution, a requested-range period carrying
+bounds, a requested-range period missing its requested/achieved records, a combined session enum,
+review source approval, and a review claiming open questions as confirmed.
+
+Source-access evidence was then read under the same boundary and recorded in
+`06_SOURCE_ACCESS_EVIDENCE.md` with sample hashes. It establishes that official ICE DXY cash access is
+absent (the public page confirms ICE Data Indices and proprietary rights; `DX` is futures), the configured
+Forex Factory consensus path returns HTTP 403 “not subscribed”, and official BLS/BEA/Fed pages are
+readable but have no schedule vintages. It also establishes that FRED/ALFRED, Treasury and Cboe public
+series are readable: FRED maps `DGS2`/`DGS10`/`DFII10` to H.15 release 18 and `DTWEXBGS` to H.10;
+ALFRED has 5,160 vintage dates for `DGS10`; H.15 posts daily at 4:15pm and H.10 Mondays at 4:15 p.m.; the
+official Cboe VIX close for 2026-11-27 (23.81) matches FRED `VIXCLS`. The read-only adapters are under
+`lib/data_gatherer_adapters/` and their fixture suite is 6/6. These are access findings, not source
+approval.
+
+Nothing was collected, purchased, licensed, uploaded, deployed or scored. No workflow, credential,
+Supabase schema, live call or Historical data interface changed; the reads were bounded samples and
+official-page reads. `DATA_GATHERER_AGENT.md` now documents the fourth period mode, the Stage 3
+resolution log, access checklist and evidence record, and the revised folder contract. Next immediate
+action for this lane: the owner supplies the ICE cash entitlement/export, an archived pre-release
+consensus source, schedule-vintage snapshots and the relevant redistribution terms; only then can the
+source plan be confirmed and the `SOURCES_RESOLVED` gate approached. The requested period remains
+pending and is not shortened to match any sample.
+
+Package hashes measured after the final edit: `01_REQUIREMENTS_REVIEW_PACKAGE.md` `46e50419…fdd4ba`
+(54,411 bytes), register `8ec4f6dd…8cd2dc`, config `b09c49e5…a9cd33`, resolution log `7448614a…684f44c`,
+access checklist `1a084439…92bbff`, source evidence `580bf12c…5312e`, confirmed spec `60a2dc7f…3e2481`.
+The sample files have their own hashes in `06_SOURCE_ACCESS_EVIDENCE.md`. The v0.1.0 hashes above remain
+unchanged.
+
+
 # Session Notes
+
+2026-11-30 (document-driven data gatherer, stage 2 gate), historical data gatherer lane - the
+assignment `usd-l1-london-pit-conditional` v0.1.0 now exists as a review-gated data job, and it is
+stopped at `AWAITING_ASTRA_REVIEW` with no collection, no source plan and no live change. The source
+is `USD_Asset_Level_Final_Adjudication_Stage3_2026-11-04.md` (780 lines, 140,703 bytes, sha256
+`7f71c76f…1ff76`), the USD asset-level stage-3 adjudication for candidate
+`USD-L1-LONDON-PIT-CONDITIONAL` spec `0.1.0`; its own status is `RESEARCH_SPECIFICATION_BLOCKED` and
+its target is an unverified ICE DXY. The extraction is deliberately configuration-first: the reusable
+instructions forbid any built-in asset, model, period, factor count, release list or source list, and
+the assignment keeps every unresolved value null rather than borrowing a historical setting.
+
+Deliverables (committed in `7e247e9e`, with the gate-wording fix on top): `docs/data-gatherer/DATA_GATHERER_AGENT.md` (16,474 bytes,
+sha256 `267c0be…5b1c6`) carries the five-stage workflow, the two gates, the configuration contract,
+the safeguard-to-implementation table, the validation list, the assignment folder contract and the
+new-asset checklist. `docs/data-gatherer/README.md` indexes the assignment and its state.
+`docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.0/` holds the review package
+(`01_REQUIREMENTS_REVIEW_PACKAGE.md`, sha256 `127690b…ba906`), the machine register
+(`requirements.register.json`, 89,193 bytes, 25 chains, 62 requirements, 13 questions, 16 flagged
+ambiguities, 11 existing-data entries, sha256 `ff4b78e…52e3a`) and the configuration
+(`assignment.config.json`, sha256 `5fdbb3b…935a7c`, period mode `AVAILABILITY_DRIVEN` with null
+dates, source plan `NOT_PROPOSED_PENDING_ASTRA_REVIEW`, every gate lock false). Enforcement is code:
+`lib/data_gatherer_package.js` plus `npm run data-gatherer:check` validate required files, period
+mode, gate locks, unique ids, chain coverage, question and ambiguity references, the rule that an
+`UNRESOLVED` requirement carries no value, and that the markdown names every register entry; the
+checker passes on the committed package (25 chains, 62 requirements, 13 questions, 16 ambiguities,
+11 existing-data entries) and `tests/data_gatherer_package.test.js` is 5/5, including negative cases
+for bulk-collection authorisation, a value on an unresolved requirement, an uncovered chain and a
+`FIXED_RANGE` with null dates.
+
+What the extraction found, in brief. The document fixes the session contract (05:00 Europe/London to
+05:00 Europe/London on the next local date, resolved separately, never +24h), the label formula, the
+seven-clock ledger, the first-print/revision split, the `(t0,t1]` event boundary, the F12 range
+identities (`RP=(C-L)/(H-L)`, `RW=(H-L)/C`, `H<=L` rejected, no clipping, `DU`/`DL` derived only) and
+the surprise/revision formulas. It resolves almost nothing else: the DXY source, methodology, stamp
+convention, quote precision, eligible starts, flat band, every per-chain source, all clocks and
+vintage archives, the event universe beyond eight example families, positioning, the text extractor
+and model-information boundary, the sample, the multiplicity rule and every model artefact are
+unresolved. Sixteen ambiguities are flagged rather than resolved - among them Cboe VIX versus FRED
+VIXCLS, the DGS2/DFII10 publisher of record, the undefined F8 prior comparator, the absent F16
+source, calendar freshness for a schedule published months ahead, F12's admissibility of the cutoff
+quote, and the per-source rule that decides when a previous release stops being current. Existing
+data is inventoried but not promoted: `run-v1.json` is a 725-morning reconstruction over
+2024-01-02..2026-10-12, not a receipted sample; the H1 bundles cover VIX/DGS2/real/QQQ 725/725,
+spread 697, broad dollar 564 and DXY.cash 455, all with `received_at_utc: null`; the broker
+`DXY.cash` tape is not the official index and its CSVs are absent here; the Supabase warehouse
+inventory is dated 2026-06-22 and still reports January 2024 for most FRED series. None of it may be
+used as the source plan.
+
+Nothing was collected, purchased, licensed, uploaded, deployed or scored. No workflow, credential,
+Supabase schema, live call or Historical data interface was changed. `CODEX.md`, `CODEX_STARTUP.md`
+and `docs/DECISIONS.md` now carry the workflow and the configuration-first decision; the assignment is
+also indexed in `docs/data-gatherer/README.md`. Next immediate action for this lane: hand the review
+package to the owner for Astra, and on return store the answer verbatim as
+`02_ASTRA_REVIEW_RETURN.md` and issue `v0.1.1` with a per-requirement resolution log - do not start
+collection before that gate.
+
+2026-11-30 (startup harness checks), historical data gatherer lane - the checkout is `agent/historical-data-gatherer`
+at `eaea3282`, equal to `origin/main`, with zero commits ahead and a clean tree; the capture harness is green and one
+missing local tape, not a code defect, is the only failure in the reading lane. The local `main` ref is a retired
+September baseline (`6c43cbb4`) that is not an ancestor of this commit, so diffs and `merge-base` answers must be taken
+against `origin/main` rather than local `main`.
+
+Measured on a clean tree, Node `v22.19.0`, no `node_modules` (the `playwright` devDependency is not installed, so the
+`.browser.` suites and therefore a full `npm test` cannot run here). `test:refresh-harness` fails before any test runs:
+`package.json` still names `tests/refresh_workflow_harness.test.js`, which is not in this tree; that file lives only on
+the retired 2026-09 `main` baseline (`bdc025bf`), which is not an ancestor of this branch, so the script is dead here
+rather than broken by this lane. The capture harness itself passes: `input_retrieval` 7/7 and
+`h1_oanda_acquisition` 4/4, i.e. a receipt is issued only for a capture at or before the cutoff that matches the panel
+and carries a receipt id, late/conflicting/fixture captures are reported as their own states, and an empty corpus
+reports 0 receipts rather than a claim. The USD session selection is 70 tests with 69 pass and 1 fail: `h1_candidate`
+`tests/h1_candidate_dxy_cash.test.js:149` cannot reproduce because `backtester/tmp/ftmo_dxy_cash_h1.csv` is absent from
+this worktree - it is the licensed broker tape that `.gitignore:18` excludes with the rest of `backtester/tmp/`, and
+`data/usd-layer1-backtester/audit-v1.json` is the only record of it (sha256 `c68757cb…`, 10,052 rows); the exporter
+that record names, `backtester/scripts/export_ftmo_dxy_cash.py`, is not in this checkout either, so the failure is the
+missing local input, not the candidate. Platform 49/49 and n8n 41/41. The full non-browser bucket (`test:unit`, which is
+`scripts/test-local.js unit`) reads 1,212 tests, 1,204 pass, 3 fail, 5 skipped; the other two failures are
+`live_trading_publication_monitor` cases 886 and 892 under `--test-concurrency=4`, and that file alone passes 10/10, so
+they are the known parallel/clock flake. Reproducing checks: `check:usd-l1-platform` exit 0 (four artefacts, verdict
+pass), `check:usd-l1-market-readiness` `d3e3778b…`, `screen:backtesting:check` `9591f0d7…`, `report:morning:check`
+`89a6a82b…`, `h1:evidence:check` (qqq 725 records, calendar no file), `check:usd-l1-ledger` "ledger reproduces",
+`check:usd-l1-fresh-call` 27/110 probes, and `report:layer1` builder plus `--check` at `97d04591…` (its JSON is written
+to the ignored `backtester/tmp/usd-session-research/`, so `report:layer1:check` only passes after a build).
+`check:l2l-tick-sweep` cannot run without the local tapes under `.local/tmp/l2l-ticks-sweep/`. The `report:layer1`
+build wrote `backtester/tmp/usd-session-research/layer1-backtest-report.json` and rewrote the committed markdown with
+identical bytes (restored with `git checkout`); the ignored JSON was left in place so the check stays reproducible.
+
+One finding beyond the tests. `verify:usd-l1-test-selection` is not read-only: it reads the encrypted n8n credentials,
+activates the parent webhook, posts two mornings and deactivates it again. Run as it stands it now returns `fail`,
+because the first selection scores 7 markets since the matrix expanded to eight markets and 24 combinations while the
+script's `market_selection_scores_four_markets` check still requires `result_keys.length === 4` (`four_markets`
+returned EURUSD, XAUUSD, XAGUSD, NAS100, BTCUSD, WTIUSD, GBPUSD); the second selection behaved as intended (0 market
+results, both path modules `blocked_on_history`). The two calls are executions 7388/7390 and 7392/7394. The run rewrote
+`data/usd-layer1-backtester/n8n/test-selection-verification-20261121.json` with `verdict: fail`; that file was restored
+to the committed record and no workflow was uploaded (`--upload` was not passed), with
+`webhook_deactivated_after_run: true`.
+
+Next for this lane: make the H1 candidate reproduce by restoring the licensed `ftmo_dxy_cash_h1.csv` (or record that
+this checkout has no tape, as the acquisition record already does for the OANDA series), then decide separately
+whether `test:refresh-harness` and the four-market assertion in `verify:usd-l1-test-selection` should be corrected. No
+rule, weight, threshold, workflow, feed or published artefact was changed by this check pass.
 
 2026-11-24 (publication close), coordinator lane - deployment is a visible dimension, the design
 lane's accessibility pass is published, and one baseline is recorded for both lanes.

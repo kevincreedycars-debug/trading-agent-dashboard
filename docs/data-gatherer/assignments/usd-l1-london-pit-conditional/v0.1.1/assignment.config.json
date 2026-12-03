@@ -1,0 +1,272 @@
+{
+  "schema_version": "data-gatherer-assignment-config-v1",
+  "assignment_id": "usd-l1-london-pit-conditional",
+  "assignment_version": "v0.1.1",
+  "created_at": "2026-11-30",
+  "updated_at": "2026-12-01",
+  "asset": "USD",
+  "model": {
+    "id": "USD-L1-LONDON-PIT-CONDITIONAL",
+    "spec_version": "0.1.0",
+    "status": "RESEARCH_SPECIFICATION_BLOCKED",
+    "source_document": "USD_Asset_Level_Final_Adjudication_Stage3_2026-11-04.md"
+  },
+  "review": {
+    "outcome": "ACCEPT_WITH_CORRECTIONS",
+    "date": "2026-12-01",
+    "return_file": "02_ASTRA_REVIEW_RETURN.md",
+    "confirmed_spec": "03_CONFIRMED_SPECIFICATION.md",
+    "resolution_log": "04_RESOLUTION_LOG.md",
+    "source_access_checklist": "05_SOURCE_ACCESS_CHECKLIST.md",
+    "source_approval": false,
+    "confirmation_scope": {
+      "confirms": [
+        "REQUIREMENTS_EXTRACTION",
+        "CORRECTIONS_LISTED_IN_RESOLUTION_LOG"
+      ],
+      "does_not_confirm": [
+        "SOURCE_PLAN",
+        "SOURCE_ACCESS",
+        "OPEN_QUESTIONS",
+        "PROPOSED_OPERATIONAL_RULES",
+        "MODEL_ARTEFACTS",
+        "EVALUATION_DESIGN"
+      ]
+    },
+    "attribution_values": [
+      "ADJUDICATOR",
+      "OWNER_INSTRUCTION",
+      "PROPOSED_IMPLEMENTATION_DECISION"
+    ]
+  },
+  "target": {
+    "instrument": "official ICE DXY cash index",
+    "source": null,
+    "index_version": null,
+    "stamp_convention": null,
+    "quote_precision": null,
+    "status": "UNRESOLVED",
+    "priority": "SOURCE_SAMPLE_PRIORITY_0",
+    "prohibited_substitutes": [
+      "FRED DTWEXBGS broad trade-weighted dollar index labelled as DXY",
+      "EUR/USD or a bilateral pair as a DXY proxy",
+      "DXY futures as a spot index substitute",
+      "Friday close or Monday open as the declared endpoint",
+      "broker DXY.cash CFD presented as the official index"
+    ]
+  },
+  "session": {
+    "cutoff_local": "05:00",
+    "cutoff_zone": "Europe/London",
+    "endpoint_rule": "next local calendar date at 05:00 Europe/London, resolved separately from the cutoff",
+    "endpoint_day_offset": 1,
+    "nominal_hours": 24,
+    "tzdb": null,
+    "utc_instants_and_offsets_recorded": true,
+    "eligible_starts": null,
+    "holiday_policy": null,
+    "status": "CONTRACT_FIXED_TIMEZONE_DATABASE_AND_ELIGIBILITY_UNRESOLVED"
+  },
+  "period": {
+    "mode": "REQUESTED_RANGE_PENDING_CONFIRMATION",
+    "start": null,
+    "end": null,
+    "min_sessions": null,
+    "requested": {
+      "start": null,
+      "end": null,
+      "min_sessions": null,
+      "recorded": true,
+      "recorded_at": "2026-12-01",
+      "source": "OWNER_REQUEST_PENDING_EXACT_BOUNDS",
+      "note": "The requested period is recorded independently of what the sources turn out to cover. Exact bounds are pending owner confirmation and are not inferred from existing warehouse coverage."
+    },
+    "achieved_coverage": {
+      "measured": false,
+      "start": null,
+      "end": null,
+      "sessions": null,
+      "per_source": {},
+      "note": "Measured after source confirmation and reported beside the requested period. It never selects or rewrites the requested period."
+    },
+    "warmup_policy": "per-source lookback plus declared warm-up; no global constant",
+    "frozen_before_evaluation": true,
+    "rationale": "The review rejected automatic selection of an availability-driven window. The requested period and the achieved coverage are separate records, and the exact bounds remain pending. No start date, end date or power claim is invented."
+  },
+  "sources": {
+    "plan_version": null,
+    "status": "PROPOSED_PENDING_SAMPLE_VERIFICATION",
+    "plan_file": "05_SOURCE_ACCESS_CHECKLIST.md",
+    "evidence_file": "06_SOURCE_ACCESS_EVIDENCE.md",
+    "evidence_checked_at": "2026-12-01",
+    "access_evidence_updated_at": "2026-12-01T15:40:00Z",
+    "access_evidence": {
+      "official_dxy_cash": "ABSENT",
+      "historical_consensus": "ABSENT_HTTP_403",
+      "schedule_vintages": "ABSENT_OFFICIAL_CURRENT_AND_PRIOR_YEAR_PAGES_ONLY",
+      "schedule_vintages_detail": "PARTIAL_DATED_CAPTURES_AND_OFFICIAL_RELEASES_BLS_2013_RESCHEDULE",
+      "historical_consensus_route": "TRADING_ECONOMICS_POINT_IN_TIME_DOCUMENTED_PENDING_WRITTEN_CONFIRMATION",
+      "official_dxy_cash_route": "DIRECT_ICE_LICENCE_ROUTE_AND_NYICDX_RECORD_IDENTIFIED_NO_ENTITLEMENT",
+      "ice_bofa_history": "FRED_OBSERVATION_START_2023_12_01_DIRECT_ICE_LICENCE_REQUIRED",
+      "german_2y": "PUBLIC_SERIES_AND_SAMPLE_PRESENT_CONVENTION_DECISION_OPEN",
+      "gold": "IBA_LICENCE_REQUIRED_OR_CME_ALTERNATIVE",
+      "qqq": "OFFICIAL_FUND_DATA_IDENTIFIED_HISTORICAL_EXPORT_AND_RIGHTS_OPEN",
+      "ism": "SCHEDULE_PUBLIC_HISTORICAL_ACCESS_AND_RIGHTS_OPEN",
+      "fred_alfred_third_party_rights": "PERSONAL_NON_COMMERCIAL_TERMS_OWNER_PERMISSION_REQUIRED",
+      "public_macro_fred_alfred_treasury": "PRESENT",
+      "cboe_vix_public": "PRESENT",
+      "source_approval": false
+    },
+    "access_checklist_issued": true,
+    "sample_verification_outstanding": true,
+    "approval_claimed": false,
+    "selection_rule": "one confirmed source per requirement, with publisher, series, clock, vintage archive, licence and redistribution terms",
+    "candidate_sources_may_not_be_promoted_without_review": true,
+    "priority_0_samples": [
+      "ICE DXY identity, methodology version, stamp convention and a 05:00 London timestamped sample",
+      "Historical pre-release consensus sample for the named release families; Trading Economics written confirmation that Forecast is the pre-release value",
+      "Historical official release-calendar sample with schedule vintages and at least one reschedule"
+    ]
+  },
+  "feature_set": null,
+  "cohort_type": "RETROSPECTIVE_RECONSTRUCTION",
+  "cohort": {
+    "type": "RETROSPECTIVE_RECONSTRUCTION",
+    "status": "FIXED_BY_OWNER_INSTRUCTION",
+    "historical_system_receipt": "MAY_REMAIN_UNKNOWN_WHERE_PUBLIC_FIRST_AVAILABILITY_IS_ESTABLISHED",
+    "pool_authentic_replay_into_combined_results": false,
+    "pool_prospective_shadow_into_combined_results": false,
+    "combined_results_scope": "RETROSPECTIVE_RECONSTRUCTION_ONLY",
+    "claim": "PROPOSED_HISTORICAL_COHORT_NOT_AN_AUTHENTIC_ISSUED_FORECAST"
+  },
+  "model_information_boundary": null,
+  "session_retention": {
+    "retain_every_requested_session": true,
+    "unknown_or_failed_retrieval_may_not_delete_or_block_session_package": true,
+    "delete_on_unknown_or_failure": false,
+    "block_on_unknown_or_failure": false,
+    "session_status": {
+      "schema_version": "data-gatherer-session-status-v1",
+      "independent": true,
+      "no_field_may_imply_another": true,
+      "every_combination_valid": true,
+      "independent_fields": [
+        "input_completeness",
+        "input_verification",
+        "decision_status",
+        "label_availability"
+      ],
+      "fields": {
+        "input_completeness": {
+          "values": [
+            "COMPLETE",
+            "INCOMPLETE"
+          ],
+          "meaning": "Whether every input required by the selected feature set is present for this session. It says nothing about whether those inputs are verified, whether a call was issued or whether an outcome label exists."
+        },
+        "input_verification": {
+          "values": [
+            "VERIFIED",
+            "PARTIALLY_VERIFIED",
+            "UNVERIFIED"
+          ],
+          "meaning": "How much of the present input record has passed identity, clock, revision and as-of checks. It says nothing about completeness, a call or a label."
+        },
+        "decision_status": {
+          "values": [
+            "DIRECTIONAL_CALL",
+            "NO_CALL"
+          ],
+          "meaning": "The model's own output state at the cutoff. It is not a data-quality state and it does not decide whether the target can be scored."
+        },
+        "label_availability": {
+          "values": [
+            "SCORABLE",
+            "UNSCORABLE",
+            "PENDING"
+          ],
+          "meaning": "Whether the declared target endpoints exist and pass label validation. It is not a model abstention and it is not an input-retrieval status."
+        }
+      },
+      "examples": [
+        {
+          "input_completeness": "INCOMPLETE",
+          "input_verification": "UNVERIFIED",
+          "decision_status": "DIRECTIONAL_CALL",
+          "label_availability": "SCORABLE"
+        },
+        {
+          "input_completeness": "COMPLETE",
+          "input_verification": "VERIFIED",
+          "decision_status": "NO_CALL",
+          "label_availability": "UNSCORABLE"
+        }
+      ]
+    },
+    "verified_unverified_combined_reported_separately": true,
+    "no_call_reason_field": true,
+    "unscorable_reason_field": true,
+    "no_call_and_unscorable_are_distinct": true
+  },
+  "missing_policy": {
+    "status_enum": [
+      "PUBLISHED_CURRENT",
+      "NOT_YET_PUBLISHED",
+      "PREVIOUS_RELEASE_STILL_CURRENT",
+      "MISSING_AT_SOURCE",
+      "RETRIEVAL_FAILED",
+      "REVISED",
+      "UNKNOWN"
+    ],
+    "unknown_is_not_zero_or_no_event": true,
+    "never_substitute_proxy_or_instrument": true,
+    "retain_incomplete_days": true,
+    "retain_every_requested_session": true,
+    "unknown_or_failed_retrieval_may_not_delete_or_block_session_package": true,
+    "report_verified_unverified_combined_separately": true,
+    "report_no_call_and_unscorable_reasons_separately": true
+  },
+  "adapter_readiness": {
+    "source_adapters_may_be_prepared_without_model_coefficients": true,
+    "model_coefficients_are_not_a_universal_collection_blocker": true,
+    "adapters_must_not_use_unconfirmed_sources_or_invent_values": true
+  },
+  "licence_policy": {
+    "purchase_authorised": false,
+    "api_credit_spend_authorised": false,
+    "licensed_rows_may_stay_outside_git": true,
+    "redistribution_status": "UNRESOLVED",
+    "use_lanes": {
+      "retrieval_and_private_research": "UNRESOLVED_PER_SOURCE",
+      "storage_in_supabase": "UNRESOLVED_PER_SOURCE",
+      "public_raw_redistribution": "UNRESOLVED_PER_SOURCE",
+      "public_derived_results_and_status": "UNRESOLVED_PER_SOURCE"
+    },
+    "public_raw_redistribution_required_for_private_collection": false,
+    "rights_matrix_file": "acquisition/samples/rights-lane-matrix.json"
+  },
+  "gate": {
+    "stage": 3,
+    "status": "ASTRA_CONFIRMED",
+    "review_outcome": "ACCEPT_WITH_CORRECTIONS",
+    "review_package": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.1/01_REQUIREMENTS_REVIEW_PACKAGE.md",
+    "review_return": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.1/02_ASTRA_REVIEW_RETURN.md",
+    "confirmed_spec": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.1/03_CONFIRMED_SPECIFICATION.md",
+    "resolution_log": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.1/04_RESOLUTION_LOG.md",
+    "source_access_checklist": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.1/05_SOURCE_ACCESS_CHECKLIST.md",
+    "bulk_collection_authorised": false,
+    "source_plan_finalisation_authorised": false,
+    "live_workflow_change_authorised": false,
+    "supabase_schema_change_authorised": false,
+    "historical_data_interface_change_authorised": false,
+    "source_confirmation_required_before_collection": true,
+    "next_gate": "SOURCES_RESOLVED"
+  },
+  "notes": [
+    "This configuration is one assignment instance. No value here is a default for another asset or document.",
+    "A null means unresolved and must block the pipeline, not fall back to a repository example.",
+    "The 05:00 Europe/London window is a contract value from the source document, not an estimated parameter.",
+    "The review outcome ACCEPT_WITH_CORRECTIONS confirms the requirements extraction, not the source plan or any source access.",
+    "RETROSPECTIVE_RECONSTRUCTION is the cohort fixed by the owner instruction; it is not an authentic issued forecast and is never pooled with another cohort."
+  ]
+}

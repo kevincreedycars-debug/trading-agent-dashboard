@@ -1,0 +1,113 @@
+{
+  "source": {
+    "publisher": "Intercontinental Exchange, Inc. / ICE Data Indices, LLC",
+    "retrieved_at_utc": "2026-12-01T15:10:00Z",
+    "access_used": "public product, index, catalogue, delivery and contact pages only; no enquiry sent, no account, no entitlement, no purchase"
+  },
+  "official_identity": {
+    "currency_indices_page": "https://www.ice.com/fixed-income-data-services/index-solutions/currency-indices",
+    "http_status": 200,
+    "quote": "The ICE U.S. Dollar Index is a leading benchmark for the international value of the US dollar and the world's most widely-recognized traded currency index.",
+    "index_table": [
+      {"index_name": "ICE U.S. Dollar Index", "symbol": "DXY"},
+      {"index_name": "ICE Euro FX Index", "symbol": "ICEEX"},
+      {"index_name": "ICE Euro FX Index Official 3 PM NY Close", "symbol": "ICEEXC"},
+      {"index_name": "ICE Euro FX Index Official 4 PM London Close", "symbol": "ICEEXCL"}
+    ],
+    "catalogue": {
+      "url": "https://www.ice.com/publicdocs/data/Index_Catalogue.xlsx",
+      "row": {
+        "index_ticker": "NYICDX",
+        "index_name": "ICE US Dollar Index",
+        "asset_class": "FX",
+        "family": "ICE FX Index Family"
+      }
+    },
+    "futures_page": "https://www.ice.com/products/194/US-Dollar-Index-Futures",
+    "futures_settlement": "volume-weighted average of all electronic trades transacted in the closing session (14:59 to 15:00 Eastern time)",
+    "cash_stamp_convention": null
+  },
+  "acquisition_options": [
+    {
+      "option": "ICE Data Indices direct licence",
+      "route": "ICE Data Services / Index Solutions; ICE licensing and market-data enquiries",
+      "evidence": "https://www.ice.com/fixed-income-data-services/index-solutions/agreements",
+      "agreements_listed": [
+        "Terms and Conditions for iNAV Calculation Services",
+        "Terms and Conditions for the Index Data and Custom Index Services",
+        "Terms and Conditions for the Receipt and Use of Global Index Feed Data",
+        "Snowflake Trial Agreement for Sample IDI Data"
+      ],
+      "documented_coverage": "The public catalogue identifies the cash-index record as NYICDX / ICE US Dollar Index. The public product pages do not state the historical start date, intraday frequency or a 05:00 Europe/London stamp.",
+      "public_cost": "NOT_PUBLISHED",
+      "suitability": "DIRECT_ROUTE_IDENTIFIED_NOT_ENTITLED"
+    },
+    {
+      "option": "ICE Index Platform",
+      "route": "ICE Index Platform, described on ICE Index Solutions as full access to top-level and constituent index data for the ICE Data Indices universe",
+      "evidence": "https://www.ice.com/fixed-income-data-services/index-solutions",
+      "documented_coverage": "The public page describes platform access but does not list DXY history, export formats, intraday frequency or a 05:00 London value.",
+      "public_cost": "NOT_PUBLISHED",
+      "suitability": "COVERAGE_AND_EXPORT_MUST_BE_CONFIRMED"
+    },
+    {
+      "option": "ICE Consolidated History / ICE Connect Enterprise API",
+      "route": "Historical end-of-day and intraday OHLC bars, intervals as granular as one minute, up to 30+ years across hundreds of exchanges",
+      "evidence": "https://www.ice.com/fixed-income-data-services/access-and-delivery/connectivity-and-feeds/ice-consolidated-history",
+      "documented_coverage": "The page describes market-data history, not specifically the cash DXY index. Index coverage, stamp convention and entitlement must be confirmed in writing.",
+      "public_cost": "NOT_PUBLISHED",
+      "suitability": "COVERAGE_AND_INDEX_ENTITLEMENT_MUST_BE_CONFIRMED"
+    },
+    {
+      "option": "Authorised redistributor",
+      "route": "ICE must name any authorised redistributor. Bloomberg, LSEG and FactSet terminal displays are not evidence of a bulk historical export right.",
+      "evidence": "No authorised redistributor for the cash index is named on the retrieved public ICE pages.",
+      "public_cost": "NOT_PUBLISHED",
+      "suitability": "NOT_ESTABLISHED"
+    }
+  ],
+  "exact_product_enquiry": {
+    "status": "DRAFT_ONLY_NOT_SENT",
+    "subject": "DXY cash index - historical daily and intraday licence plus 05:00 Europe/London sample",
+    "body": [
+      "Please confirm the exact licensed product and identifier for the ICE U.S. Dollar Index cash index: DXY, NYICDX, or another ICE Data Indices identifier. Confirm that it is the cash index and not the DX futures contract.",
+      "State the historical coverage start and end, available frequency, fields, quote precision, observation stamp convention, calculation and dissemination clock, and whether values are restated or corrected.",
+      "Provide the methodology and index-version history with effective dates, including any change to the basket, weights, calculation method or publication time.",
+      "State whether an official value or snapshot stamped at 05:00 Europe/London exists. If it does not, state the official stamp times and the finest available intraday frequency.",
+      "Quote a licence that permits retrieval for private research, storage in our Supabase project, publication of derived results and status, and state separately whether public redistribution of raw values is available.",
+      "Provide a bounded sample export for ten consecutive sessions with both session endpoints at 05:00 Europe/London, one correction notice and one methodology version, plus a data dictionary, row count, retrieval time and sha256.",
+      "Provide the commercial quote, contract route and named contact. Do not begin a trial, subscription or paid delivery without a separate written instruction."
+    ]
+  },
+  "sample_requirements": {
+    "sessions": 10,
+    "consecutive": true,
+    "endpoint_time": "05:00 Europe/London",
+    "endpoint_rule": "each session has a start and an end value at the stated local time, with UTC instants and offsets",
+    "must_include": [
+      "one correction notice with before and after values",
+      "one methodology version with an effective date",
+      "the cash-index identifier and quote precision",
+      "the observation stamp convention and publication clock",
+      "row count, bytes and sha256"
+    ],
+    "must_not_substitute": [
+      "DX futures settlement",
+      "broker DXY.cash CFD",
+      "FRED DTWEXBGS",
+      "a 3 PM New York or 4 PM London close presented as 05:00 London"
+    ]
+  },
+  "what_this_proves": [
+    "ICE publicly identifies DXY and the catalogue record NYICDX as the ICE US Dollar Index cash index.",
+    "ICE offers direct index licensing, an index platform and historical market-data delivery, but no public page states DXY cash coverage, a 05:00 London stamp or a price.",
+    "No authorised redistributor is named on the retrieved public pages."
+  ],
+  "remaining_limitations": [
+    "No entitlement, contract, cost, historical export, methodology version or correction record.",
+    "No evidence of an official 05:00 Europe/London cash-index value.",
+    "Public display by a terminal vendor would not establish a bulk export or redistribution right."
+  ],
+  "enquiry_sent": false,
+  "purchase_authorised": false
+}

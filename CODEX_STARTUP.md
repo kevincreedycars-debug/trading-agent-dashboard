@@ -50,6 +50,10 @@ Examples:
   - `workflows/WORKFLOW_INVENTORY.md`
 - planning work:
   - `docs/NEXT_STEPS.md`
+- data-gathering, import or historical-warehouse work:
+  - `docs/data-gatherer/DATA_GATHERER_AGENT.md`
+  - `docs/data-gatherer/README.md`
+  - the active assignment under `docs/data-gatherer/assignments/`
 - architecture review:
   - `docs/DECISIONS.md`
 - project history:

@@ -1,0 +1,207 @@
+{
+  "schema_version": "data-gatherer-dgs2-n8n-workflow-v1",
+  "workflow": {
+    "file": "automation/n8n/data-gatherer-dgs2-first-slice.workflow.json",
+    "name": "Data gatherer - DGS2 first slice (disabled, manual)",
+    "workflow_id": "Bt1TfA0XXUNqiysi",
+    "active": true,
+    "trigger": "manual+webhook",
+    "triggers": [
+      "manual",
+      "webhook"
+    ],
+    "deployment_status": "ACTIVE_ON_DEMAND"
+  },
+  "deployment": {
+    "active": true,
+    "status": "ACTIVE_ON_DEMAND",
+    "recurrence": "none: no schedule, cron or interval node exists in the deployed workflow",
+    "on_demand": true,
+    "name_says_disabled": true,
+    "name_conflict": "the workflow name says \"disabled\"; the deployment is active. The name is a label its owner wrote and is the one thing about this deployment that is not accurate",
+    "deployed_definition_matches_committed": false,
+    "definition_drift": "the committed workflow file now carries the correct deployment sentence in its sticky note; the deployed definition still carries the old sentence. Only the sticky note differs - the nodes, the header-auth credential and the absence of a schedule are unchanged - and no live workflow change is authorised, so the definition is not pushed here",
+    "verified": {
+      "at": "2026-12-03",
+      "method": "GET /api/v1/workflows/Bt1TfA0XXUNqiysi through scripts/n8n_api_call.ps1 (read-only)",
+      "active": true,
+      "updated_at": "2026-12-03T06:47:30.452Z",
+      "trigger_nodes": [
+        "n8n-nodes-base.manualTrigger",
+        "n8n-nodes-base.webhook"
+      ],
+      "schedule_nodes": 0,
+      "webhook_authentication": "headerAuth",
+      "webhook_credential_id": "sG8ABbaxGzT3tQiL",
+      "note": "authentication and the absence of a recurring schedule were read from the deployment, not inferred from the file. The credential id is an id, not a secret"
+    }
+  },
+  "webhook": {
+    "node": "On-demand webhook (header auth)",
+    "method": "POST",
+    "path": "data-gatherer-dgs2-first-slice",
+    "url_path": "/webhook/data-gatherer-dgs2-first-slice",
+    "authentication": "headerAuth",
+    "credential_type": "httpHeaderAuth",
+    "credential_id": "sG8ABbaxGzT3tQiL",
+    "credential_name": "DGS2 first slice webhook (data gatherer)",
+    "header_secret_stored_as": "DGS2_WEBHOOK_TOKEN",
+    "response_mode": "lastNode",
+    "request_body": "ignored: the window and the six sessions are fixed in the plan node",
+    "activation_required": true,
+    "schedule": null
+  },
+  "bundle": {
+    "version": "data-gatherer-dgs2-first-slice-v1",
+    "sha256": "5192452de48f92e67eed1669e246878929f0aa5d4349dcf0d0de7cf44607fcf8",
+    "source_files": [
+      {
+        "path": "lib/data_gatherer_first_slice/sha256.js",
+        "sha256": "304b5138dac96ea6dc665c811731c5f5ff81a290b785eecfb112d63c2d945068",
+        "stub": true
+      },
+      {
+        "path": "lib/data_gatherer_first_slice/dgs2_slice.js",
+        "sha256": "150e481d447191158e820f64565ec52f988619872f67ea052f46d6c5e3f92204",
+        "stub": false
+      },
+      {
+        "path": "lib/data_gatherer_first_slice/session_package.js",
+        "sha256": "5a37047dbca4d609d9f77c9cd2a71773b0287bdc43c12b25d010ce72e7d66db7",
+        "stub": false
+      },
+      {
+        "path": "backtester/lib/usd_session_engine_interface.js",
+        "sha256": "ef7bc7a7ecd92728d4908a79f7365952a4736845268df247d5f2c41091ac718c",
+        "stub": false
+      },
+      {
+        "path": "lib/data_gatherer_first_slice/slice_build.js",
+        "sha256": "9e2e101a71a923d0ae449156d13327d1bc6fb94dd0daab9ac97d71f996690cab",
+        "stub": false
+      },
+      {
+        "path": "lib/data_gatherer_adapters/fred.js",
+        "sha256": "c09ae952e925993660b18270e7c7edc9cf96a1c7f6d8f124fab50f39b25bd1bf",
+        "stub": false
+      },
+      {
+        "path": "automation/n8n/templates/data-gatherer-dgs2-runtime.tmpl",
+        "sha256": "07f62d5d71f67d45de1b0441a44e9d1cc4c135e918f1860f0a9f060737d2176d",
+        "stub": false
+      },
+      {
+        "path": "automation/n8n/templates/data-gatherer-dgs2-plan.js",
+        "sha256": "14813e1fb1c6873d1cbf56e96f87352d34573bea28876a36ac2ada9ed4ec2a41",
+        "stub": false
+      },
+      {
+        "path": "automation/n8n/templates/data-gatherer-dgs2-bind.js",
+        "sha256": "07b462595f2e3fc657e0cdb609e9e68b98dd60600db7c46f085a6a73dd09da7f",
+        "stub": false
+      },
+      {
+        "path": "automation/n8n/templates/data-gatherer-dgs2-build.js",
+        "sha256": "66cedfb6bc2e478855fcea8df21a1c522b006b4582738c71349feb4505d74fa3",
+        "stub": false
+      },
+      {
+        "path": "automation/n8n/templates/data-gatherer-dgs2-receipt.js",
+        "sha256": "9f5f35bfa36a103bbb07a32cbf620444e6a61136c6321dc20ad3d26639279043",
+        "stub": false
+      }
+    ]
+  },
+  "slice": {
+    "assignment_id": "usd-l1-london-pit-conditional",
+    "assignment_version": "v0.1.2",
+    "assignment_config_sha256": null,
+    "first_slice_id": "dgs2-session-package-v1",
+    "component_id": "us_2y_yield",
+    "series_key": "DGS2",
+    "window": {
+      "start": "2026-11-23",
+      "end": "2026-11-30"
+    },
+    "package_version": 3,
+    "sessions": [
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-30"
+    ],
+    "source_manifest_name": "FRED macro daily USD",
+    "retrieval_mode": "ALFRED_VINTAGE_SWEEP"
+  },
+  "credentials": {
+    "fred": "Pz54gOkKZUpyNTt0",
+    "supabase": "62Ka5NVr9SCcb91h",
+    "webhook": "sG8ABbaxGzT3tQiL",
+    "storage": "n8n credential store; the values never enter the repository"
+  },
+  "nodes": [
+    {
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger"
+    },
+    {
+      "name": "On-demand webhook (header auth)",
+      "type": "n8n-nodes-base.webhook"
+    },
+    {
+      "name": "Plan the bounded window",
+      "type": "n8n-nodes-base.code"
+    },
+    {
+      "name": "ALFRED vintage dates",
+      "type": "n8n-nodes-base.httpRequest"
+    },
+    {
+      "name": "Bind the vintage window",
+      "type": "n8n-nodes-base.code"
+    },
+    {
+      "name": "ALFRED initial releases",
+      "type": "n8n-nodes-base.httpRequest"
+    },
+    {
+      "name": "ALFRED vintage matrix",
+      "type": "n8n-nodes-base.httpRequest"
+    },
+    {
+      "name": "Resolve source manifest",
+      "type": "n8n-nodes-base.httpRequest"
+    },
+    {
+      "name": "Build and validate",
+      "type": "n8n-nodes-base.code"
+    },
+    {
+      "name": "Persist slice",
+      "type": "n8n-nodes-base.httpRequest"
+    },
+    {
+      "name": "Slice receipt",
+      "type": "n8n-nodes-base.code"
+    },
+    {
+      "name": "Research only",
+      "type": "n8n-nodes-base.stickyNote"
+    },
+    {
+      "name": "What is refused here",
+      "type": "n8n-nodes-base.stickyNote"
+    }
+  ],
+  "notes": [
+    "The Code nodes carry the same bundle as scripts/run_data_gatherer_dgs2_first_slice.js, so the two paths compute the same rows, packages and run key.",
+    "The plan node fixes package_version 3: versions 1 and 2 are stored and unchanged, and this run bounds the same six sessions on the last requested session 05:00 Europe/London input cutoff instead of on the newest ALFRED vintage.",
+    "The bundle replaces node:crypto with the portable SHA-256; tests/data_gatherer_sha256_portable.test.js pins it to the native digest.",
+    "Two triggers only: the manual one and one header-auth webhook. No schedule, no polling and no Execute Command node, so nothing wakes itself and no run happens without an operator or a caller.",
+    "The workflow is created inactive exactly as it is built. n8n answers no webhook while a workflow is inactive, so installing this file does not create a reachable route: activation is a separate, owner-level action, and the evidence artefact records whether it happened.",
+    "The webhook responds with the slice receipt, so a caller reads the n8n execution id and the storage counts back from n8n rather than inventing them.",
+    "The ALFRED api key, the Supabase service role and the webhook header token live in n8n credentials; only the credential ids are recorded here."
+  ]
+}
