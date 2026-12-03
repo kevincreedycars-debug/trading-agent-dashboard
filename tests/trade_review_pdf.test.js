@@ -118,7 +118,11 @@ function metaFor(day, lanes) {
       closed: lanes.reduce((sum, lane) => sum + (lane.available ? lane.counts.closed : 0), 0),
       open: lanes.reduce((sum, lane) => sum + (lane.available ? lane.counts.open : 0), 0),
       realised: Math.round(lanes.reduce((sum, lane) => sum + (lane.available ? lane.realised : 0), 0) * 100) / 100,
-      floating: Math.round(lanes.reduce((sum, lane) => sum + (lane.available ? lane.floating : 0), 0) * 100) / 100,
+      // An open total is null where a lane holding a position stated no valuation for it, the same rule the builder
+      // applies: a sum that silently leaves a position out is the number a reader would take and be wrong about.
+      floating: lanes.some(lane => lane.available && lane.counts.open > 0 && lane.floating === null)
+        ? null
+        : Math.round(lanes.reduce((sum, lane) => sum + (lane.available ? lane.floating : 0), 0) * 100) / 100,
       unavailable: lanes.filter(lane => !lane.available).length
     }
   };
@@ -150,13 +154,15 @@ test("the window holds a ticket opened or closed inside it, plus the positions s
   const window = review.reviewWindow("2026-12-01");
   assert.equal(window.from_utc, "2026-11-30T21:00:00.000Z", "the window opens at 21:00 London the day before");
   assert.equal(window.to_utc, "2026-12-01T21:00:00.000Z", "and closes at the fixed 21:00 midnight-zone cutoff");
+  // A ticket that was open at the cutoff and closed since is a position the cutoff caught, not a window close: the 22:10
+  // close happened after 21:00, so its money belongs to the next review and it is grouped with the open positions.
   const selected = review.selectWindowTrades(feed, { window, magic: MAGIC });
-  assert.deepEqual(selected.closed.map(entry => entry.row.position_id), [1, 2, 4]);
-  assert.deepEqual(selected.open.map(entry => entry.row.ticket), [7]);
+  assert.deepEqual(selected.closed.map(entry => entry.row.position_id), [1, 2]);
+  assert.deepEqual(selected.open.map(entry => entry.row.ticket ?? entry.row.position_id), [7, 4]);
   // The ticket opened before the window and closed inside it is carried in, and the one that closed after the cutoff is
   // marked as a position the cutoff caught rather than dropped or counted as an ordinary close.
   assert.equal(selected.closed[0].opened_before_window, true);
-  assert.equal(selected.closed[2].closed_after_cutoff, true);
+  assert.equal(selected.open[1].closed_after_cutoff, true);
   assert.equal(selected.closed[1].closed_after_cutoff, false);
   // A window that crosses the March clock change is 23 hours and the October one 25, and the cover says so rather than
   // printing 24: the window is instants, not a day count.
@@ -417,9 +423,9 @@ test("the document states the window, the coverage, the two checks and keeps rea
   assert.equal((empty.match(/class="page"/g) || []).length, 1, "a cover with no trades and no index");
 });
 
-test("a position still open at the cutoff has its own page, with floating money kept out of the realised total", () => {
-  const bars = [HELD, EXCURSION, RECLAIM];
-  const position = {
+// The position shape these cases start from: filled 15:20, still carried by the snapshot, never closed.
+function openPosition(over = {}) {
+  return {
     ticket: 7,
     symbol: "XAUUSD",
     side: "buy",
@@ -433,11 +439,16 @@ test("a position still open at the cutoff has its own page, with floating money 
     magic: MAGIC,
     comment: "l2l-rule-gold",
     opened: { time_utc: "2026-11-30T15:20:00+00:00" },
-    updated: { time_utc: "2026-11-30T20:45:00+00:00" }
+    updated: { time_utc: "2026-11-30T20:45:00+00:00" },
+    ...over
   };
-  const openCase = review.buildCase({
-    trade: position,
-    status: "open",
+}
+
+// Named apart from the copier suite's own `caseFor`, which fills a different default shape.
+function openCaseFor({ trade, status = "open", snapshotUtc = null, day = "2026-11-30", bars = [HELD, EXCURSION, RECLAIM] }) {
+  return review.buildCase({
+    trade,
+    status,
     instrument: feedWith(bars, []).instruments[0],
     levelsDoc: levels("XAUUSD", GOLD_LADDER),
     lanesDoc: null,
@@ -445,25 +456,89 @@ test("a position still open at the cutoff has its own page, with floating money 
     state: null,
     feedPath: "feed.json",
     levelsPath: "levels.json",
-    reviewWindow: review.reviewWindow("2026-11-30")
+    reviewWindow: review.reviewWindow(day),
+    snapshotUtc
   });
+}
+
+test("a position still open at the cutoff has its own page, with floating money kept out of the realised total", () => {
+  // The snapshot carrying this position was written at 21:00 itself, which is the one shape where the floating figure
+  // is the cutoff's own valuation and may be called "open".
+  const openCase = openCaseFor({ trade: openPosition(), snapshotUtc: "2026-11-30T21:00:20Z" });
   assert.equal(openCase.status, "open");
   assert.equal(openCase.trade.net_profit, null, "nothing has been realised on a position that is still open");
   assert.equal(openCase.trade.floating, 12.36);
+  assert.equal(openCase.valuation.available_at_cutoff, true, "a snapshot written at the cutoff values the position there");
+  assert.equal(openCase.valuation.read_utc, "2026-11-30T21:00:20Z");
   assert.equal(openCase.exit.label, "still open at the cutoff");
   const page = review.pageHtml(openCase, { index: 3, total: 3, generatedAt: "2026-12-01T21:00:00Z", window: review.reviewWindow("2026-11-30") });
   assert.match(page, /still open at the cutoff/);
   assert.match(page, /12\.36 open/);
   assert.match(page, /Not realised/);
-  const lanes = [laneOf([openCase])];
+  const lanes = [laneOf([openCase], { snapshot_utc: "2026-11-30T21:00:20Z" })];
   const cover = review.coverHtml(lanes, metaFor("2026-11-30", lanes));
   assert.match(cover, /Realised 0\.00/, "the realised figure does not carry the open position");
   assert.match(cover, /Open \+12\.36/, "and the floating figure is stated on its own");
   assert.match(cover, /never added together/);
 });
+test("a snapshot read hours after the cutoff is stated as that read, and the night's open P/L is not stated", () => {
+  // The 2026-12-02 shape: the only snapshot was written 06:10 the next morning, 550 minutes after the cutoff. Its 12.36
+  // is a reading of that instant, and a document that printed it as "open" reported it as the night's P/L.
+  const catchUp = openCaseFor({ trade: openPosition(), snapshotUtc: "2026-12-01T06:10:00Z" });
+  assert.equal(catchUp.valuation.available_at_cutoff, false);
+  assert.equal(catchUp.valuation.minutes_after_cutoff, 550);
+  assert.equal(catchUp.trade.floating, 12.36, "the read is still stated, as itself");
+  const page = review.pageHtml(catchUp, { index: 3, total: 3, generatedAt: "2026-12-02T22:00:00Z", window: review.reviewWindow("2026-11-30") });
+  assert.match(page, /12\.36 after the cutoff/);
+  assert.match(page, /550 minutes after the cutoff/);
+  assert.match(page, /Not the night's open P\/L/);
+  // A lane whose only read is that one states no open total, and both the cover and its gap paragraph say so in words.
+  const lanes = [laneOf([catchUp], {
+    snapshot_utc: "2026-12-01T06:10:00Z",
+    floating: null,
+    later_observation: { read_utc: "2026-12-01T06:10:00Z", minutes_after_cutoff: 550, value: 12.36, positions: 1, lanes: ["ftmo-1"] }
+  })];
+  const cover = review.coverHtml(lanes, metaFor("2026-11-30", lanes));
+  assert.match(cover, /OPEN P\/L NOT STATED/);
+  assert.match(cover, /NOT STATED<\/b> on 1 position/);
+  assert.match(cover, /Evidence gaps\./);
+  assert.match(cover, /written 550 minutes after it/);
+  assert.match(cover, /P\/L not stated/, "the cover's own summary line carries no open figure");
+  assert.match(cover, /never added together/);
+  // The mail skims the same facts, and says which instant the only reading belongs to.
+  const mail = review.emailText(lanes, { window: review.reviewWindow("2026-11-30"), pdfName: "review.pdf" });
+  assert.match(mail, /open P\/L is NOT STATED/);
+  assert.match(mail, /550 minutes after the cutoff/);
+  assert.match(mail, /not the night's open P\/L/);
+});
+
 
 
 // The copier's document, in the shape the copier writes: one lane on the source side, one cTrader account on the
+test("a position the cutoff caught that closed since states its close outside the window and not in the realised total", () => {
+  // Ticket 4 of the 2026-12-01 window: opened 20:00, still open at 21:00, closed 06:10 the next morning for -13.94. The
+  // close is real, is stated, and belongs to the next review.
+  const lateRow = closedTrade({
+    position_id: 4,
+    opened: { time_utc: "2026-12-01T20:00:00+00:00" },
+    closed: { time_utc: "2026-12-02T06:10:00+00:00" },
+    net_profit: -13.94
+  });
+  const lateCase = openCaseFor({ trade: lateRow, status: "open", snapshotUtc: "2026-12-02T07:00:00Z", day: "2026-12-01" });
+  assert.equal(lateCase.trade.net_profit, null, "a close after the cutoff is not this window's realised money");
+  assert.equal(lateCase.trade.later_close.net_profit, -13.94);
+  assert.equal(lateCase.trade.later_close.minutes_after_cutoff, 550);
+  assert.equal(lateCase.valuation.available_at_cutoff, false);
+  const page = review.pageHtml(lateCase, { index: 3, total: 3, generatedAt: "2026-12-02T22:00:00Z", window: review.reviewWindow("2026-12-01") });
+  assert.match(page, /13\.94 after the cutoff/);
+  assert.match(page, /Not in this night's result/);
+  const lanes = [laneOf([lateCase], { snapshot_utc: "2026-12-02T22:00:00Z", counts: { closed: 0, open: 1 }, floating: null })];
+  const cover = review.coverHtml(lanes, metaFor("2026-12-01", lanes));
+  assert.match(cover, /Realised 0\.00/);
+  assert.match(cover, /has closed since/);
+  assert.match(cover, /not in the realised total/);
+});
+
 // destination side, and the copies it made in a mapping store beside the closed positions it read back.
 function copierDoc(over = {}) {
   return {
@@ -609,6 +684,89 @@ test("a ticket is paired to its copy on the copier's own source ticket, and the 
   assert.match(html, /The relay\./);
   assert.match(html, /never added to the lanes' totals/);
   assert.match(html, /relay: live-ctrader-copier\.json/);
+});
+
+// The copier's page never carried a floating value, and the review used to say so and stop. Its document does publish the
+// destination account's balance and equity at the read, and equity minus balance is the open book's value at that
+// instant - the only cutoff-time valuation any lane on this review has. It is used only where the account holds exactly
+// the copies this review holds open, so no other position's money can be inside it, and it is quoted as the document's
+// own estimate rather than stated as a mark.
+test("a copy open at the cutoff is valued from the destination's own balance and equity, and only when the account holds exactly those copies", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trade-review-relay-open-"));
+  const openDoc = (over = {}) => copierDoc({
+    generated_at_utc: "2026-11-30T21:00:23Z",
+    mappings: [
+      {
+        source_ticket: 311628131,
+        target_position_id: 900001,
+        target_order_id: 5551,
+        copied_utc: "2026-11-30T20:30:00Z",
+        closed_utc: null,
+        status: "open",
+        status_detail: "the destination holds the copied position",
+        stop_price: 3625.85,
+        volume_lots: 0.01,
+        symbol: "XAUUSD",
+        side: "buy"
+      }
+    ],
+    closed_trades: [
+      {
+        position_id: 900001,
+        symbol: "XAUUSD",
+        side: "buy",
+        volume_lots: 0.01,
+        price_open: 3630.5,
+        digits: 2,
+        copy_kind: "mirror",
+        opened: { time_utc: "2026-11-30T20:30:00Z" },
+        closed: null
+      }
+    ],
+    account: {
+      balance: 23593.33,
+      equity: 23596.5,
+      equity_basis: "broker balance plus the open positions marked at the broker's own reference price",
+      equity_estimated: true,
+      open_positions: 1,
+      read_at_utc: "2026-11-30T21:00:23Z"
+    },
+    ...over
+  });
+  // Read back a day after the window it covers, which is how the 2026-12-02 review was rebuilt: freshness belongs to the
+  // cutoff, so a document written 23 seconds after 21:00 is late, not stale.
+  const relay = review.relayDocument({ copierPath: writeCopier(dir, openDoc()), win: review.reviewWindow("2026-11-30"), nowMs: Date.parse("2026-12-01T21:00:00Z") });
+  assert.equal(relay.counts.open, 1);
+  assert.equal(relay.late_seconds, 23);
+  assert.equal(relay.stale, false, "a document written 23 seconds after the cutoff is not a stale mapping store");
+  assert.ok(relay.age_seconds > 86000, "and its age against the build clock is stated, not used as the verdict");
+  assert.equal(relay.floating, 3.17, "equity minus balance is the account's open money at the read");
+  assert.deepEqual(
+    { ...relay.floating_basis, read_utc: undefined },
+    { balance: 23593.33, equity: 23596.5, open_positions: 1, read_utc: undefined, estimated: true, basis_text: "broker balance plus the open positions marked at the broker's own reference price" }
+  );
+  assert.match(relay.notes.map(note => note.text).join("; "), /the account's open money as a whole/, "the figure is the account's, never one copy's share");
+  assert.match(relay.notes.map(note => note.text).join("; "), /its own stated basis/, "and the document's own words for it are quoted");
+
+  const entry = caseFor({}, relay);
+  assert.equal(entry.relay.state, "copied_open");
+  assert.equal(entry.relay.floating, 3.17);
+  const page = review.pageHtml(entry, { index: 3, total: 3, generatedAt: "2026-12-01T21:00:00Z", window: review.reviewWindow("2026-11-30") });
+  assert.match(page, /every copy the cutoff caught/);
+  assert.match(page, /no single copy's share of that is stated/);
+  assert.doesNotMatch(page, /publishes no floating value/, "a real account-wide reading is not talked out of existence");
+
+  // One position more on the account than the review holds open: the figure would then carry a stranger's money, so it
+  // is not stated and the page says why.
+  const crowded = review.relayDocument({
+    copierPath: writeCopier(fs.mkdtempSync(path.join(os.tmpdir(), "trade-review-relay-crowded-")), openDoc({ account: { ...openDoc().account, open_positions: 2 } })),
+    win: review.reviewWindow("2026-11-30"),
+    nowMs: Date.parse("2026-12-01T21:00:00Z")
+  });
+  assert.equal(crowded.counts.open, 1);
+  assert.equal(crowded.floating, null, "an account holding more than these copies states no value for them");
+  const crowdedPage = review.pageHtml(caseFor({}, crowded), { index: 3, total: 3, generatedAt: "2026-12-01T21:00:00Z", window: review.reviewWindow("2026-11-30") });
+  assert.match(crowdedPage, /publishes no floating value/);
 });
 
 test("a copy the destination cancelled is stated as a refusal, not as a copy", () => {
