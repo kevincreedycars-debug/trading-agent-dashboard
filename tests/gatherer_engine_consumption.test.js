@@ -1,0 +1,153 @@
+"use strict";
+
+/**
+ * The engine module, read over the gatherer's stored sessions.
+ *
+ * This is a development run, not the engine's run: one input of nine, over the six sessions the gatherer has stored,
+ * with no label, no score, no backtest and no call. These tests pin that boundary, pin that the value the panel prints
+ * is read back out of the engine's own access record rather than out of what this module sent, and pin that an
+ * unreadable or late-stamped package never reaches the engine at all.
+ */
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const { buildAdapterRun } = require("../lib/layer1_backtesting/gatherer_adapter");
+const { buildCandidateSpec } = require("../lib/layer1_backtesting/model_candidate_spec");
+const {
+  SCHEMA_VERSION,
+  ENGINE_INPUT_KEY,
+  ENGINE_MODULE,
+  PUBLISH_STATES,
+  businessDaysAfter,
+  eligibilityOf,
+  consumeDevelopmentDataset,
+} = require("../lib/layer1_backtesting/gatherer_engine_consumption");
+const engineV1 = require("../backtester/lib/usd_layer1_backtester/engine_v1");
+
+const ROOT = path.resolve(__dirname, "..");
+const readJson = (relative) => JSON.parse(fs.readFileSync(path.join(ROOT, relative), "utf8"));
+
+const CONTRACT = readJson("data/usd-layer1-inputs/contract-v1.json");
+const WINDOW = readJson("data/usd-layer1-inputs/window-v1.json");
+const STATUS = readJson("data/usd-layer1-backtester/input-status-v1.json");
+const GATHERER = readJson("data/usd-layer1-inputs/gatherer-assignment-v1.json");
+const ENGINE = readJson("data/usd-layer1-backtester/engine-v1.json");
+const SPEC = readJson("data/usd-layer1-inputs/model-candidate-spec-v1.json");
+
+const candidateSpec = buildCandidateSpec({ spec: SPEC, contract: CONTRACT, status: STATUS, window: WINDOW });
+const ADAPTER = buildAdapterRun({ gatherer: GATHERER, contract: CONTRACT, status: STATUS, window: WINDOW, candidateSpec });
+const RECORD = consumeDevelopmentDataset({ adapterRun: ADAPTER, contract: CONTRACT, engine: ENGINE });
+
+test("the record is published as a development run in the artefact itself", () => {
+  assert.equal(RECORD.schema_version, SCHEMA_VERSION);
+  assert.equal(RECORD.development_run, true);
+  assert.equal(RECORD.read_only, true);
+  assert.match(RECORD.label, /development run/);
+  assert.match(RECORD.label, /not the engine's run/);
+  assert.match(RECORD.label, /no label, no score and no call/);
+  assert.equal(RECORD.ok, true, RECORD.checks.filter((entry) => entry.state !== "held").map((entry) => entry.id).join(", "));
+  const states = RECORD.checks.map((entry) => [entry.id, entry.state]);
+  assert.deepEqual(states, [
+    ["C1_the_engine_read_the_stored_value", "held"],
+    ["C2_no_value_was_carried_forward", "held"],
+    ["C3_the_run_cannot_be_scored", "held"],
+    ["C4_the_run_is_labelled_a_development_run", "held"],
+  ]);
+  for (const entry of RECORD.checks) assert.ok(entry.question && entry.evidence && entry.owner);
+});
+
+test("the module this run calls is the module the repository publishes", () => {
+  assert.equal(RECORD.engine.module, ENGINE_MODULE);
+  assert.equal(RECORD.engine.version, engineV1.VERSION);
+  assert.equal(RECORD.engine.version, ENGINE.engine_version);
+  assert.equal(RECORD.engine.book_version, engineV1.BOOK_VERSION);
+  assert.equal(RECORD.engine.decision_version, engineV1.DECISION_VERSION);
+  assert.equal(RECORD.engine.same_as_published, true);
+  // A different published version is reported as a difference, not quietly accepted.
+  const drifted = consumeDevelopmentDataset({ adapterRun: ADAPTER, contract: CONTRACT, engine: { engine_version: "some-other-build" } });
+  assert.equal(drifted.engine.same_as_published, false);
+  assert.equal(drifted.engine.published_artefact_version, "some-other-build");
+});
+
+test("the engine reads the stored value out of its own access record, session by session", () => {
+  assert.equal(RECORD.dataset.engine_input_key, ENGINE_INPUT_KEY);
+  assert.equal(RECORD.dataset.engine_input_key, "us_2y_yield");
+  assert.equal(RECORD.dataset.series, ADAPTER.series.id);
+  assert.equal(RECORD.run.sessions_offered, ADAPTER.reads.length);
+  assert.equal(RECORD.run.sessions_offered, 6);
+  assert.equal(RECORD.run.sessions_consumed, 6);
+  assert.equal(RECORD.run.sessions_ineligible, 0);
+  assert.deepEqual(RECORD.run.reading_states, { fresh: 6 });
+  assert.deepEqual(RECORD.dataset.dataset_versions, [3]);
+  assert.equal(RECORD.dataset.packages.length, 6);
+  for (const session of RECORD.sessions) {
+    const read = ADAPTER.reads.find((entry) => entry.session_date === session.session_date);
+    assert.ok(read, `${session.session_date} is not a session the adapter read`);
+    assert.equal(session.reading.seen, true, `${session.session_date} was not read by the engine's access layer`);
+    assert.equal(session.reading.value, read.value, "the engine must read the stored value, not a substitute");
+    assert.equal(session.reading.print_date, read.observation_date);
+    assert.equal(session.sent.value, read.value);
+    assert.equal(session.sent.print_date, read.observation_date);
+    assert.equal(session.package_id, read.package_id);
+    assert.equal(session.dataset_version, read.dataset_version);
+    assert.ok(session.reading.staleness_business_days <= session.reading.max_age_business_days);
+    assert.equal(session.reading.staleness_business_days, businessDaysAfter(read.observation_date, read.session_date));
+  }
+});
+
+test("every consumed morning is refused, with the refusal recorded reason by reason", () => {
+  assert.deepEqual(RECORD.run.outcomes, { allowed: 0, abstained: 0, blocked: 6 });
+  assert.equal(RECORD.run.any_call, 0);
+  assert.equal(RECORD.run.errors, 0);
+  for (const session of RECORD.sessions) {
+    assert.equal(session.outcome, "blocked");
+    assert.equal(session.direction, "NO_CALL");
+    assert.match(session.verdict, /refused the morning/);
+    assert.ok(session.blocked_factors > 0, `${session.session_date} reports no blocked factor`);
+    assert.ok(session.checks.length > 0, `${session.session_date} records no engine check`);
+    assert.ok(session.fired_rules.length > 0, `${session.session_date} names no fired rule`);
+    for (const factor of session.reading.factors) assert.equal(factor.may_vote, false, `${factor.id} voted on one input`);
+    // No label, no score and no backtest is carried on a session.
+    assert.equal(session.label, undefined);
+    assert.equal(session.score, undefined);
+    assert.equal(session.backtest, undefined);
+  }
+});
+
+test("one input of nine reaches a minority of the book's factors and cannot carry the book", () => {
+  const coverage = RECORD.model_coverage;
+  assert.equal(coverage.engine_inputs_staged, 1);
+  assert.equal(coverage.declared_inputs, CONTRACT.h1_inputs.length);
+  assert.equal(coverage.factors_reading_the_input.length, 3);
+  assert.ok(coverage.book_factors > coverage.factors_reading_the_input.length);
+  assert.equal(coverage.incomplete, true);
+  for (const id of coverage.factors_reading_the_input) {
+    assert.ok(RECORD.sessions[0].reading.factors.some((factor) => factor.id === id), `${id} is not on the access record`);
+  }
+});
+
+test("business days are the weekdays strictly after the print, and never negative", () => {
+  assert.equal(businessDaysAfter("2026-11-20", "2026-11-23"), 1, "Friday to Monday is one business day");
+  assert.equal(businessDaysAfter("2026-11-24", "2026-11-26"), 2);
+  assert.equal(businessDaysAfter("2026-11-27", "2026-11-27"), 0, "a print dated on the session is not a gap");
+  assert.equal(businessDaysAfter("2026-11-27", "2026-11-26"), 0, "a later print cannot be carried back");
+  assert.equal(businessDaysAfter("2026-11-20", "2026-11-30"), 6);
+});
+
+test("a session the engine must not read is refused before it is called", () => {
+  assert.deepEqual([...PUBLISH_STATES], ["PUBLISHED_CURRENT", "PREVIOUS_RELEASE_STILL_CURRENT"]);
+  const good = { available: true, observation_date: "2026-11-20", session_date: "2026-11-23", value: 4.63, source_status: "PUBLISHED_CURRENT" };
+  assert.deepEqual(eligibilityOf(good), { eligible: true, reasons: [] });
+  assert.equal(eligibilityOf(undefined).eligible, false);
+  assert.equal(eligibilityOf({ ...good, available: false }).eligible, false);
+  const late = eligibilityOf({ ...good, observation_date: "2026-11-23" });
+  assert.equal(late.eligible, false);
+  assert.match(late.reasons[0], /did not exist at the cutoff/);
+  assert.equal(eligibilityOf({ ...good, value: null }).eligible, false);
+  const stale = eligibilityOf({ ...good, source_status: "SUPERSEDED" });
+  assert.equal(stale.eligible, false);
+  assert.match(stale.reasons[0], /was not current at that morning/);
+});

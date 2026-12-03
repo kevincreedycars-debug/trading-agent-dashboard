@@ -36,6 +36,7 @@ const { buildInputPath } = require("../lib/layer1_backtesting/input_path");
 const { buildCandidateSpec } = require("../lib/layer1_backtesting/model_candidate_spec");
 const { buildDataSources } = require("../lib/layer1_backtesting/data_sources");
 const { buildAdapterRun } = require("../lib/layer1_backtesting/gatherer_adapter");
+const { consumeDevelopmentDataset } = require("../lib/layer1_backtesting/gatherer_engine_consumption");
 const { canonicalText, hashTextFile, sha256, stableStringify } = require("../lib/layer1_backtesting/engine");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -130,6 +131,9 @@ function build() {
   const statusArtefact = readJson("data/usd-layer1-backtester/input-status-v1.json");
   const gatherer = readJson("data/usd-layer1-inputs/gatherer-assignment-v1.json");
   const adapterRun = buildAdapterRun({ gatherer, contract, status: statusArtefact, window: windowArtefact, candidateSpec });
+  // The consumption record is built beside the adapter run: the engine module reads the sessions the adapter read and
+  // records what it decided. It is read-only and labelled a development run, so no label, score or call can appear.
+  const engineConsumption = consumeDevelopmentDataset({ adapterRun, contract, engine });
   const dataSources = buildDataSources({
     contract,
     window: windowArtefact,
@@ -140,6 +144,7 @@ function build() {
     retrieval: readJson("data/usd-layer1-backtester/input-retrieval-v1.json"),
     candidateSpec,
     adapter: adapterRun,
+    engineConsumption,
   });
   if (!dataSources.checks.ok) {
     throw new Error(`data source panel checks failed: ${dataSources.checks.failed.join(", ")}`);
@@ -359,6 +364,10 @@ function summary(screen) {
         `complete model inputs ${screen.data_sources.components.complete_model_input.ready}/${screen.data_sources.components.complete_model_input.sessions}` +
         (screen.data_sources.adapter_run
           ? ` · adapter development run read ${screen.data_sources.adapter_run.coverage.sessions_read} package(s)`
+          : "") +
+        (screen.data_sources.engine_consumption
+          ? ` · engine consumption (development run) read ${screen.data_sources.engine_consumption.run.sessions_consumed} session(s), ` +
+            `${screen.data_sources.engine_consumption.run.outcomes.blocked} refused, ${screen.data_sources.engine_consumption.run.any_call} call(s)`
           : "")
     );
   }

@@ -209,6 +209,7 @@
         "lib\\layer1_backtesting\\execution_accounting.js",
         "lib\\layer1_backtesting\\flat_bands.js",
         "lib\\layer1_backtesting\\gatherer_adapter.js",
+        "lib\\layer1_backtesting\\gatherer_engine_consumption.js",
         "lib\\layer1_backtesting\\gatherer_status.js",
         "lib\\layer1_backtesting\\h1_acquire.js",
         "lib\\layer1_backtesting\\h1_candidate.js",
@@ -3744,7 +3745,17 @@
             3
           ]
         },
-        "verdict": "the engine consumes the run's own panel and the files in its provenance; it consumes no gatherer dataset version, because no consumer change has been authorised. The adapter run below records what a consumer would receive, and it is a development run, not the engine's input path"
+        "consumed_by_the_engine_module": {
+          "run_version": "usd-l1-gatherer-engine-consumption-v1",
+          "development_run": true,
+          "sessions_consumed": 6,
+          "packages": 6,
+          "dataset_versions": [
+            3
+          ],
+          "engine_version": "usd-session-engine-v1"
+        },
+        "verdict": "the engine consumes the run's own panel and the files in its provenance; it consumes no gatherer dataset version, because no consumer change has been authorised. The adapter run records what a consumer would receive, and the consumption record beside it shows the engine module reading those sessions and refusing them; both are development runs, neither is the engine's input path"
       }
     },
     "rows": [
@@ -7269,7 +7280,23 @@
         "label": "a recorded run of the selected model that selected this dataset version",
         "consumed": false,
         "requires": "a run whose input path selected this dataset version, with the file and digest in its provenance and a factor access record for the same mornings",
-        "note": "a deployed workflow, a stored package or an adapter development run is not engine consumption"
+        "note": "a deployed workflow, a stored package, the adapter's development run or the development consumption run is not a run of this model",
+        "development_run": {
+          "label": "Engine consumption · development run. The engine module read the stored 2-year level on 6 sessions and refused every one of them. It is not the engine's run, and it produces no label, no score and no call",
+          "engine_version": "usd-session-engine-v1",
+          "interface_version": "usd-session-engine-interface-v2",
+          "sessions_consumed": 6,
+          "sessions_offered": 6,
+          "readings_seen": 6,
+          "calls": 0,
+          "outcomes": {
+            "allowed": 0,
+            "abstained": 0,
+            "blocked": 6
+          },
+          "label_of_coverage": "1 input of 9 staged; 3 of 25 book factors read it, and none may vote",
+          "note": "the engine module read the stored value on these sessions and refused every one of them. This is not the selected model's engine connection and it is not counted as one"
+        }
       },
       "next_action": {
         "owner": "Data gatherer, extending the collection inside the assignment",
@@ -7384,6 +7411,18 @@
       "built_from": {
         "manifest_run_id": "e185b357-ec4c-43de-8ffb-f1ff3dc0758b",
         "workflow_id": "Bt1TfA0XXUNqiysi",
+        "workflow": {
+          "id": "Bt1TfA0XXUNqiysi",
+          "name": "Data gatherer - DGS2 first slice (disabled, manual)",
+          "version": "v2",
+          "deployment_status": "DISABLED_MANUAL",
+          "status_label": "DISABLED_MANUAL",
+          "active_at_request": true,
+          "checked_at": "2026-12-03",
+          "name_says_disabled": true,
+          "status_conflict": true,
+          "note": "the deployment status and the request-time flag are what n8n answered; the name is a label its owner wrote. None of the three is an execution, a success or a stored package"
+        },
         "dataset_version": 3,
         "bundle_sha256": "371c3ced17df7a472e6c5a7c985213245bea1779ca722064f2f006887f79ef44",
         "reported_at": "2026-12-03"
@@ -7466,7 +7505,8 @@
           "dataset_version": 3,
           "package_id": "us_2y_yield-831060aee41e3e39",
           "sha256": "831060aee41e3e391e93ec3693a5357776225343a151701480f46277b4d9fded",
-          "verification": "PARTIALLY_VERIFIED"
+          "verification": "PARTIALLY_VERIFIED",
+          "source_status": "PUBLISHED_CURRENT"
         },
         {
           "session_date": "2026-11-24",
@@ -7478,7 +7518,8 @@
           "dataset_version": 3,
           "package_id": "us_2y_yield-9211aee8aa23be28",
           "sha256": "9211aee8aa23be28eeabdaed0cac257f0cfbfb2d52e0bdd0bc5d0999d8cde4be",
-          "verification": "PARTIALLY_VERIFIED"
+          "verification": "PARTIALLY_VERIFIED",
+          "source_status": "PUBLISHED_CURRENT"
         },
         {
           "session_date": "2026-11-25",
@@ -7490,7 +7531,8 @@
           "dataset_version": 3,
           "package_id": "us_2y_yield-ad41aee97eab442f",
           "sha256": "ad41aee97eab442fe9582f9cb4d009e3884185b6a3ac17dfb4b316db655df8ed",
-          "verification": "PARTIALLY_VERIFIED"
+          "verification": "PARTIALLY_VERIFIED",
+          "source_status": "PUBLISHED_CURRENT"
         },
         {
           "session_date": "2026-11-26",
@@ -7502,7 +7544,8 @@
           "dataset_version": 3,
           "package_id": "us_2y_yield-c9d439c218b3a276",
           "sha256": "c9d439c218b3a2768022bd6c8563f3be167a30298f8bf6ce49b3ec5aa86a7259",
-          "verification": "PARTIALLY_VERIFIED"
+          "verification": "PARTIALLY_VERIFIED",
+          "source_status": "PREVIOUS_RELEASE_STILL_CURRENT"
         },
         {
           "session_date": "2026-11-27",
@@ -7514,7 +7557,8 @@
           "dataset_version": 3,
           "package_id": "us_2y_yield-f89d7b649e00b533",
           "sha256": "f89d7b649e00b533fd00f885bcd95e2491fe4c1860863e2262c7394ca4bae3ed",
-          "verification": "PARTIALLY_VERIFIED"
+          "verification": "PARTIALLY_VERIFIED",
+          "source_status": "PREVIOUS_RELEASE_STILL_CURRENT"
         },
         {
           "session_date": "2026-11-30",
@@ -7526,7 +7570,8 @@
           "dataset_version": 3,
           "package_id": "us_2y_yield-d44ae9ff07d7bfa3",
           "sha256": "d44ae9ff07d7bfa3f96c1c67f4e180c9ad46875172993fd7cb7f0cb043f29b2c",
-          "verification": "PARTIALLY_VERIFIED"
+          "verification": "PARTIALLY_VERIFIED",
+          "source_status": "PUBLISHED_CURRENT"
         }
       ],
       "refusals": [
@@ -7557,43 +7602,715 @@
           "id": "G1_package_readable",
           "question": "Can a stored package be read for the session it names, with its identity and its cutoff?",
           "holds": true,
+          "state": "held",
           "evidence": "6 of 6 packages read, each with a package id, a digest and the cutoff it was checked against",
-          "owner": "Data gatherer, with the backtest controller"
+          "owner": "Data gatherer, with the backtest controller",
+          "next_action": "nothing on the packaged sessions: this gate is satisfied by the record above"
         },
         {
           "id": "G2_refuses_out_of_time_values",
           "question": "Does the adapter refuse a value that did not exist at the session's cutoff?",
           "holds": true,
+          "state": "held",
           "evidence": "a probe observation dated 2026-12-01 against the 2026-11-30 session was refused: observation_after_cutoff",
-          "owner": "Backtest controller"
+          "owner": "Backtest controller",
+          "next_action": "nothing: the refusal is reproduced by each build and read back here"
         },
         {
           "id": "G3_missing_inputs",
           "question": "Does every requested session carry all nine declared inputs?",
           "holds": false,
+          "state": "closed",
           "evidence": "0 of 521 mornings ready; the adapter supplies h15_dgs2 on 6 sessions and nothing on the rest",
-          "owner": "Data collection"
+          "owner": "Data collection",
+          "next_action": "store the other eight of the nine declared inputs so that h15_dgs2 is not the only reading a morning has"
         },
         {
           "id": "G4_model_definition",
           "question": "Does the selected model declare a decision rule that can produce a call?",
           "holds": false,
+          "state": "closed",
           "evidence": "usd_l1_25f_h1 (USD-L1-25F-H1-v0.1.0) declares decision_rules null, so no call can be produced from any input",
-          "owner": "Model definition"
+          "owner": "Model definition",
+          "next_action": "decide U1 and record the model's decision rule; until then every morning is blocked before any input is read"
         }
       ],
+      "gate_states": {
+        "CLOSED": "closed",
+        "HELD": "held",
+        "OPEN": "open"
+      },
+      "gates_held": [
+        "G1_package_readable",
+        "G2_refuses_out_of_time_values"
+      ],
+      "gates_closed": [
+        "G3_missing_inputs",
+        "G4_model_definition"
+      ],
+      "gates_open": [],
+      "importable": false,
       "cannot_produce_a_call": true,
-      "why_no_call": "the adapter has no model: G3_missing_inputs and G4_model_definition fail, and a run needs a decision rule and a complete input set before a direction exists",
+      "why_no_call": "the adapter has no model: G3_missing_inputs and G4_model_definition are closed, and a run needs a decision rule and a complete input set before a direction exists",
       "what_it_proves": [
         "a stored package can be matched to one session and read with its package id, dataset version and digest",
         "the adapter refuses a value dated after the cutoff, so the point-in-time rule survives the handover",
-        "the stored packages under dataset version 3 are reachable from this repository's own code"
+        "the stored packages under dataset version 3 are reachable from this repository's own code",
+        "each gate names its own state: 2 held on recorded evidence and 2 closed, so the import is not importable"
       ],
       "what_it_does_not_prove": [
-        "that the engine consumes the gatherer's dataset versions: this is an adapter run, not the engine's input path, and no consumer change has been authorised",
+        "that the engine's own run consumes the gatherer's dataset versions: this is an adapter run, not the engine's input path, and no consumer change has been authorised. The development run recorded beside this panel calls the engine module over these sessions and is labelled as such",
         "that the requested period is collected: six of 521 sessions are packaged",
         "that a morning is ready: eight of the nine declared inputs are still missing",
         "that the model can call: the selected model declares no decision rule"
+      ]
+    },
+    "engine_consumption": {
+      "schema_version": "usd-l1-gatherer-engine-consumption-v1",
+      "label": "Engine consumption · development run. The engine module read the stored 2-year level on 6 sessions and refused every one of them. It is not the engine's run, and it produces no label, no score and no call",
+      "development_run": true,
+      "read_only": true,
+      "as_of": "2026-12-03",
+      "engine": {
+        "module": "backtester/lib/usd_layer1_backtester/engine_v1.js",
+        "version": "usd-session-engine-v1",
+        "book_version": "usd-l1-factor-rulebook-v1.0.0",
+        "decision_version": "usd-l1-decision-rules-v1.0.0",
+        "interface_version": "usd-session-engine-interface-v2",
+        "published_artefact_version": "usd-session-engine-v1",
+        "same_as_published": true,
+        "note": "the published artefact is read to check that the module this run calls is the one the repository publishes"
+      },
+      "dataset": {
+        "series": "h15_dgs2",
+        "h1_input": "front",
+        "engine_input_key": "us_2y_yield",
+        "dataset_versions": [
+          3
+        ],
+        "packages": [
+          "us_2y_yield-831060aee41e3e39",
+          "us_2y_yield-9211aee8aa23be28",
+          "us_2y_yield-ad41aee97eab442f",
+          "us_2y_yield-c9d439c218b3a276",
+          "us_2y_yield-f89d7b649e00b533",
+          "us_2y_yield-d44ae9ff07d7bfa3"
+        ],
+        "note": "the gatherer stores the DGS2 level and the engine's book reads it as us_2y_yield. The five-interval change the H1 contract asks of front is not applied, so the engine sees a level where its factors want a delta: a fresh reading still cannot vote"
+      },
+      "run": {
+        "sessions_offered": 6,
+        "sessions_eligible": 6,
+        "sessions_consumed": 6,
+        "sessions_ineligible": 0,
+        "errors": 0,
+        "reading_states": {
+          "fresh": 6
+        },
+        "outcomes": {
+          "allowed": 0,
+          "abstained": 0,
+          "blocked": 6
+        },
+        "any_call": 0,
+        "note": "a consumed session is one the engine read, not one it could score. None of these sessions is a labelled morning and none is a result"
+      },
+      "model_coverage": {
+        "engine_inputs_staged": 1,
+        "declared_inputs": 9,
+        "book_factors": 25,
+        "factors_reading_the_input": [
+          "live.f2-us-2y-delta",
+          "live.f3-us-de-2y-spread-delta",
+          "rates.relative-front-end-delta"
+        ],
+        "share_of_book_factors_read_pct": 12,
+        "incomplete": true,
+        "note": "one input of nine is staged and it reaches three of the book's factors; none of the three may vote, because each needs the rest of its own legs"
+      },
+      "sessions": [
+        {
+          "session_date": "2026-11-23",
+          "cutoff_at_utc": "2026-11-23T05:00:00.000Z",
+          "endpoint_at_utc": "2026-11-24T05:00:00.000Z",
+          "dataset_version": 3,
+          "package_id": "us_2y_yield-831060aee41e3e39",
+          "source_status": "PUBLISHED_CURRENT",
+          "sent": {
+            "key": "us_2y_yield",
+            "value": 4.63,
+            "print_date": "2026-11-20"
+          },
+          "reading": {
+            "key": "us_2y_yield",
+            "seen": true,
+            "value": 4.63,
+            "print_date": "2026-11-20",
+            "state": "fresh",
+            "staleness_business_days": 1,
+            "max_age_business_days": 4,
+            "clock": "stored",
+            "factors": [
+              {
+                "id": "live.f2-us-2y-delta",
+                "state": "missing_or_stale",
+                "may_vote": false
+              },
+              {
+                "id": "live.f3-us-de-2y-spread-delta",
+                "state": "missing_or_stale",
+                "may_vote": false
+              },
+              {
+                "id": "rates.relative-front-end-delta",
+                "state": "missing_or_stale",
+                "may_vote": false
+              }
+            ]
+          },
+          "book_factors": 25,
+          "outcome": "blocked",
+          "direction": "NO_CALL",
+          "band": null,
+          "checks": [
+            {
+              "id": "E1",
+              "passed": true
+            },
+            {
+              "id": "E2",
+              "passed": false
+            },
+            {
+              "id": "E3",
+              "passed": true
+            },
+            {
+              "id": "E4",
+              "passed": false
+            },
+            {
+              "id": "E5",
+              "passed": false
+            },
+            {
+              "id": "E6",
+              "passed": null
+            }
+          ],
+          "fired_rules": [
+            {
+              "rule": "E2",
+              "kind": "block",
+              "reason": "the RG-4 volatility gate is undefined at the cutoff; the gate reading fx_eurusd_volatility_ratio_60s is missing_or_stale"
+            },
+            {
+              "rule": "E4",
+              "kind": "block",
+              "reason": "only 0 of 12 voting signals are usable; the rule needs 6; only 0 of 6 families are usable; the rule needs 4"
+            },
+            {
+              "rule": "E5",
+              "kind": "abstain",
+              "reason": "the family vote nets to no direction"
+            }
+          ],
+          "blocked_factors": 11,
+          "verdict": "the engine read us_2y_yield = 4.63 printed 2026-11-20 (fresh at 1 business day, maximum 4) and refused the morning: blocked"
+        },
+        {
+          "session_date": "2026-11-24",
+          "cutoff_at_utc": "2026-11-24T05:00:00.000Z",
+          "endpoint_at_utc": "2026-11-25T05:00:00.000Z",
+          "dataset_version": 3,
+          "package_id": "us_2y_yield-9211aee8aa23be28",
+          "source_status": "PUBLISHED_CURRENT",
+          "sent": {
+            "key": "us_2y_yield",
+            "value": 4.63,
+            "print_date": "2026-11-23"
+          },
+          "reading": {
+            "key": "us_2y_yield",
+            "seen": true,
+            "value": 4.63,
+            "print_date": "2026-11-23",
+            "state": "fresh",
+            "staleness_business_days": 1,
+            "max_age_business_days": 4,
+            "clock": "stored",
+            "factors": [
+              {
+                "id": "live.f2-us-2y-delta",
+                "state": "missing_or_stale",
+                "may_vote": false
+              },
+              {
+                "id": "live.f3-us-de-2y-spread-delta",
+                "state": "missing_or_stale",
+                "may_vote": false
+              },
+              {
+                "id": "rates.relative-front-end-delta",
+                "state": "missing_or_stale",
+                "may_vote": false
+              }
+            ]
+          },
+          "book_factors": 25,
+          "outcome": "blocked",
+          "direction": "NO_CALL",
+          "band": null,
+          "checks": [
+            {
+              "id": "E1",
+              "passed": true
+            },
+            {
+              "id": "E2",
+              "passed": false
+            },
+            {
+              "id": "E3",
+              "passed": true
+            },
+            {
+              "id": "E4",
+              "passed": false
+            },
+            {
+              "id": "E5",
+              "passed": false
+            },
+            {
+              "id": "E6",
+              "passed": null
+            }
+          ],
+          "fired_rules": [
+            {
+              "rule": "E2",
+              "kind": "block",
+              "reason": "the RG-4 volatility gate is undefined at the cutoff; the gate reading fx_eurusd_volatility_ratio_60s is missing_or_stale"
+            },
+            {
+              "rule": "E4",
+              "kind": "block",
+              "reason": "only 0 of 12 voting signals are usable; the rule needs 6; only 0 of 6 families are usable; the rule needs 4"
+            },
+            {
+              "rule": "E5",
+              "kind": "abstain",
+              "reason": "the family vote nets to no direction"
+            }
+          ],
+          "blocked_factors": 11,
+          "verdict": "the engine read us_2y_yield = 4.63 printed 2026-11-23 (fresh at 1 business day, maximum 4) and refused the morning: blocked"
+        },
+        {
+          "session_date": "2026-11-25",
+          "cutoff_at_utc": "2026-11-25T05:00:00.000Z",
+          "endpoint_at_utc": "2026-11-26T05:00:00.000Z",
+          "dataset_version": 3,
+          "package_id": "us_2y_yield-ad41aee97eab442f",
+          "source_status": "PUBLISHED_CURRENT",
+          "sent": {
+            "key": "us_2y_yield",
+            "value": 4.63,
+            "print_date": "2026-11-24"
+          },
+          "reading": {
+            "key": "us_2y_yield",
+            "seen": true,
+            "value": 4.63,
+            "print_date": "2026-11-24",
+            "state": "fresh",
+            "staleness_business_days": 1,
+            "max_age_business_days": 4,
+            "clock": "stored",
+            "factors": [
+              {
+                "id": "live.f2-us-2y-delta",
+                "state": "missing_or_stale",
+                "may_vote": false
+              },
+              {
+                "id": "live.f3-us-de-2y-spread-delta",
+                "state": "missing_or_stale",
+                "may_vote": false
+              },
+              {
+                "id": "rates.relative-front-end-delta",
+                "state": "missing_or_stale",
+                "may_vote": false
+              }
+            ]
+          },
+          "book_factors": 25,
+          "outcome": "blocked",
+          "direction": "NO_CALL",
+          "band": null,
+          "checks": [
+            {
+              "id": "E1",
+              "passed": true
+            },
+            {
+              "id": "E2",
+              "passed": false
+            },
+            {
+              "id": "E3",
+              "passed": true
+            },
+            {
+              "id": "E4",
+              "passed": false
+            },
+            {
+              "id": "E5",
+              "passed": false
+            },
+            {
+              "id": "E6",
+              "passed": null
+            }
+          ],
+          "fired_rules": [
+            {
+              "rule": "E2",
+              "kind": "block",
+              "reason": "the RG-4 volatility gate is undefined at the cutoff; the gate reading fx_eurusd_volatility_ratio_60s is missing_or_stale"
+            },
+            {
+              "rule": "E4",
+              "kind": "block",
+              "reason": "only 0 of 12 voting signals are usable; the rule needs 6; only 0 of 6 families are usable; the rule needs 4"
+            },
+            {
+              "rule": "E5",
+              "kind": "abstain",
+              "reason": "the family vote nets to no direction"
+            }
+          ],
+          "blocked_factors": 11,
+          "verdict": "the engine read us_2y_yield = 4.63 printed 2026-11-24 (fresh at 1 business day, maximum 4) and refused the morning: blocked"
+        },
+        {
+          "session_date": "2026-11-26",
+          "cutoff_at_utc": "2026-11-26T05:00:00.000Z",
+          "endpoint_at_utc": "2026-11-27T05:00:00.000Z",
+          "dataset_version": 3,
+          "package_id": "us_2y_yield-c9d439c218b3a276",
+          "source_status": "PREVIOUS_RELEASE_STILL_CURRENT",
+          "sent": {
+            "key": "us_2y_yield",
+            "value": 4.63,
+            "print_date": "2026-11-24"
+          },
+          "reading": {
+            "key": "us_2y_yield",
+            "seen": true,
+            "value": 4.63,
+            "print_date": "2026-11-24",
+            "state": "fresh",
+            "staleness_business_days": 2,
+            "max_age_business_days": 4,
+            "clock": "stored",
+            "factors": [
+              {
+                "id": "live.f2-us-2y-delta",
+                "state": "missing_or_stale",
+                "may_vote": false
+              },
+              {
+                "id": "live.f3-us-de-2y-spread-delta",
+                "state": "missing_or_stale",
+                "may_vote": false
+              },
+              {
+                "id": "rates.relative-front-end-delta",
+                "state": "missing_or_stale",
+                "may_vote": false
+              }
+            ]
+          },
+          "book_factors": 25,
+          "outcome": "blocked",
+          "direction": "NO_CALL",
+          "band": null,
+          "checks": [
+            {
+              "id": "E1",
+              "passed": true
+            },
+            {
+              "id": "E2",
+              "passed": false
+            },
+            {
+              "id": "E3",
+              "passed": true
+            },
+            {
+              "id": "E4",
+              "passed": false
+            },
+            {
+              "id": "E5",
+              "passed": false
+            },
+            {
+              "id": "E6",
+              "passed": null
+            }
+          ],
+          "fired_rules": [
+            {
+              "rule": "E2",
+              "kind": "block",
+              "reason": "the RG-4 volatility gate is undefined at the cutoff; the gate reading fx_eurusd_volatility_ratio_60s is missing_or_stale"
+            },
+            {
+              "rule": "E4",
+              "kind": "block",
+              "reason": "only 0 of 12 voting signals are usable; the rule needs 6; only 0 of 6 families are usable; the rule needs 4"
+            },
+            {
+              "rule": "E5",
+              "kind": "abstain",
+              "reason": "the family vote nets to no direction"
+            }
+          ],
+          "blocked_factors": 11,
+          "verdict": "the engine read us_2y_yield = 4.63 printed 2026-11-24 (fresh at 2 business days, maximum 4) and refused the morning: blocked"
+        },
+        {
+          "session_date": "2026-11-27",
+          "cutoff_at_utc": "2026-11-27T05:00:00.000Z",
+          "endpoint_at_utc": "2026-11-28T05:00:00.000Z",
+          "dataset_version": 3,
+          "package_id": "us_2y_yield-f89d7b649e00b533",
+          "source_status": "PREVIOUS_RELEASE_STILL_CURRENT",
+          "sent": {
+            "key": "us_2y_yield",
+            "value": 4.61,
+            "print_date": "2026-11-25"
+          },
+          "reading": {
+            "key": "us_2y_yield",
+            "seen": true,
+            "value": 4.61,
+            "print_date": "2026-11-25",
+            "state": "fresh",
+            "staleness_business_days": 2,
+            "max_age_business_days": 4,
+            "clock": "stored",
+            "factors": [
+              {
+                "id": "live.f2-us-2y-delta",
+                "state": "missing_or_stale",
+                "may_vote": false
+              },
+              {
+                "id": "live.f3-us-de-2y-spread-delta",
+                "state": "missing_or_stale",
+                "may_vote": false
+              },
+              {
+                "id": "rates.relative-front-end-delta",
+                "state": "missing_or_stale",
+                "may_vote": false
+              }
+            ]
+          },
+          "book_factors": 25,
+          "outcome": "blocked",
+          "direction": "NO_CALL",
+          "band": null,
+          "checks": [
+            {
+              "id": "E1",
+              "passed": true
+            },
+            {
+              "id": "E2",
+              "passed": false
+            },
+            {
+              "id": "E3",
+              "passed": true
+            },
+            {
+              "id": "E4",
+              "passed": false
+            },
+            {
+              "id": "E5",
+              "passed": false
+            },
+            {
+              "id": "E6",
+              "passed": null
+            }
+          ],
+          "fired_rules": [
+            {
+              "rule": "E2",
+              "kind": "block",
+              "reason": "the RG-4 volatility gate is undefined at the cutoff; the gate reading fx_eurusd_volatility_ratio_60s is missing_or_stale"
+            },
+            {
+              "rule": "E4",
+              "kind": "block",
+              "reason": "only 0 of 12 voting signals are usable; the rule needs 6; only 0 of 6 families are usable; the rule needs 4"
+            },
+            {
+              "rule": "E5",
+              "kind": "abstain",
+              "reason": "the family vote nets to no direction"
+            }
+          ],
+          "blocked_factors": 11,
+          "verdict": "the engine read us_2y_yield = 4.61 printed 2026-11-25 (fresh at 2 business days, maximum 4) and refused the morning: blocked"
+        },
+        {
+          "session_date": "2026-11-30",
+          "cutoff_at_utc": "2026-11-30T05:00:00.000Z",
+          "endpoint_at_utc": "2026-12-01T05:00:00.000Z",
+          "dataset_version": 3,
+          "package_id": "us_2y_yield-d44ae9ff07d7bfa3",
+          "source_status": "PUBLISHED_CURRENT",
+          "sent": {
+            "key": "us_2y_yield",
+            "value": 4.69,
+            "print_date": "2026-11-27"
+          },
+          "reading": {
+            "key": "us_2y_yield",
+            "seen": true,
+            "value": 4.69,
+            "print_date": "2026-11-27",
+            "state": "fresh",
+            "staleness_business_days": 1,
+            "max_age_business_days": 4,
+            "clock": "stored",
+            "factors": [
+              {
+                "id": "live.f2-us-2y-delta",
+                "state": "missing_or_stale",
+                "may_vote": false
+              },
+              {
+                "id": "live.f3-us-de-2y-spread-delta",
+                "state": "missing_or_stale",
+                "may_vote": false
+              },
+              {
+                "id": "rates.relative-front-end-delta",
+                "state": "missing_or_stale",
+                "may_vote": false
+              }
+            ]
+          },
+          "book_factors": 25,
+          "outcome": "blocked",
+          "direction": "NO_CALL",
+          "band": null,
+          "checks": [
+            {
+              "id": "E1",
+              "passed": true
+            },
+            {
+              "id": "E2",
+              "passed": false
+            },
+            {
+              "id": "E3",
+              "passed": true
+            },
+            {
+              "id": "E4",
+              "passed": false
+            },
+            {
+              "id": "E5",
+              "passed": false
+            },
+            {
+              "id": "E6",
+              "passed": null
+            }
+          ],
+          "fired_rules": [
+            {
+              "rule": "E2",
+              "kind": "block",
+              "reason": "the RG-4 volatility gate is undefined at the cutoff; the gate reading fx_eurusd_volatility_ratio_60s is missing_or_stale"
+            },
+            {
+              "rule": "E4",
+              "kind": "block",
+              "reason": "only 0 of 12 voting signals are usable; the rule needs 6; only 0 of 6 families are usable; the rule needs 4"
+            },
+            {
+              "rule": "E5",
+              "kind": "abstain",
+              "reason": "the family vote nets to no direction"
+            }
+          ],
+          "blocked_factors": 11,
+          "verdict": "the engine read us_2y_yield = 4.69 printed 2026-11-27 (fresh at 1 business day, maximum 4) and refused the morning: blocked"
+        }
+      ],
+      "ineligible": [],
+      "errors": [],
+      "checks": [
+        {
+          "id": "C1_the_engine_read_the_stored_value",
+          "question": "Did the engine's access record read the value the gatherer stored, rather than a substitute?",
+          "holds": true,
+          "state": "held",
+          "evidence": "6 of 6 consumed sessions read back from the engine's access record, each carrying the stored value and the stored print date",
+          "owner": "Data gatherer, with the backtest controller"
+        },
+        {
+          "id": "C2_no_value_was_carried_forward",
+          "question": "Was every value printed before its own session, with the gap recorded?",
+          "holds": true,
+          "state": "held",
+          "evidence": "6 of 6 sessions were eligible (0 refused before the engine was called); the 6 consumed readings were printed 1 business day and 2 business days before their session",
+          "owner": "Backtest controller"
+        },
+        {
+          "id": "C3_the_run_cannot_be_scored",
+          "question": "Did the engine refuse every consumed morning rather than produce a call from one input?",
+          "holds": true,
+          "state": "held",
+          "evidence": "6 blocked, 0 abstained and 0 allowed across 6 consumed sessions; the engine needs 6 of 12 signals and 4 of 6 families, and this run stages one input of 9",
+          "owner": "Model definition"
+        },
+        {
+          "id": "C4_the_run_is_labelled_a_development_run",
+          "question": "Is the record labelled a development run in the artefact itself, not only on the panel?",
+          "holds": true,
+          "state": "held",
+          "evidence": "every decision was asked for with source \"development\", the record carries development_run: true and read_only: true, and it publishes no label, no score and no backtest",
+          "owner": "Backtest controller"
+        }
+      ],
+      "ok": true,
+      "what_it_proves": [
+        "the engine's own access layer accepts a stored gatherer package: the value is read under us_2y_yield with the package's own print date",
+        "the engine refuses a morning holding one input of nine, and its refusal is recorded rule by rule rather than summarised",
+        "freshness is decided against the factor's own maximum age, not against a constant in this module"
+      ],
+      "what_it_does_not_prove": [
+        "that the engine's own run consumes gatherer data: this is a development run over one series on the sessions the gatherer has stored, and no consumer change has been authorised",
+        "that any morning is scorable: every consumed session is blocked by the missing inputs and by the absent decision rule",
+        "that the gatherer's period is collected: the same six packaged sessions the adapter reports",
+        "that this record is a result: it carries no label, no score and no backtest"
       ]
     },
     "fixtures": {
@@ -7863,6 +8580,14 @@
       {
         "path": "data/usd-layer1-backtester/input-retrieval-v1.json",
         "role": "the capture corpus and its fixture count"
+      },
+      {
+        "path": "lib/layer1_backtesting/gatherer_adapter.js",
+        "role": "the development run that reads the gatherer's stored packages into morning reads"
+      },
+      {
+        "path": "lib/layer1_backtesting/gatherer_engine_consumption.js",
+        "role": "the development run that calls the engine module over those sessions and records what it decided"
       }
     ],
     "checks": {
@@ -7989,6 +8714,18 @@
           "what": "the adapter's run is labelled a development run, names the dataset versions it consumed, and produces no call",
           "holds": true,
           "note": "6 package(s) consumed by gatherer-adapter-development-run-v1; 2 of 4 gates hold"
+        },
+        {
+          "check": "adapter_gates_name_their_state",
+          "what": "every adapter gate names a state — held on recorded evidence or closed — with its evidence, its owner and the action that would move it, and the import is importable only when no gate is closed",
+          "holds": true,
+          "note": "2 held, 2 closed, 0 open; importable false"
+        },
+        {
+          "check": "engine_consumption_is_a_development_run",
+          "what": "the consumption record is labelled a development run and read-only, its checks all hold, and the engine module is shown reading the stored value rather than a substitute",
+          "holds": true,
+          "note": "6 of 6 session(s) read by usd-session-engine-v1; 6 refused and 0 call(s); 4 of 4 checks hold"
         },
         {
           "check": "component_coverage_is_not_model_coverage",
@@ -247991,6 +248728,7 @@
       "lib\\layer1_backtesting\\execution_accounting.js",
       "lib\\layer1_backtesting\\flat_bands.js",
       "lib\\layer1_backtesting\\gatherer_adapter.js",
+      "lib\\layer1_backtesting\\gatherer_engine_consumption.js",
       "lib\\layer1_backtesting\\gatherer_status.js",
       "lib\\layer1_backtesting\\h1_acquire.js",
       "lib\\layer1_backtesting\\h1_candidate.js",
@@ -249074,7 +249812,7 @@
       }
     ],
     "report_sha256": "97d04591be93af3236122194948b934e5e3a68a54156e1b5e6c0d6971891dd22",
-    "screen_sha256": "240822eb4324b04e7a217c77935f01074349346a8cdcc76b4806b48139769e6a",
+    "screen_sha256": "d4e220ee2383c3242c99d046540c25db074cd122a09d510a6a82aafcf74463bf",
     "note": "The digest is taken over the body before this block. Rebuilding the screen from the same artefacts reproduces it."
   }
 }

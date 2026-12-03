@@ -65,6 +65,9 @@ summary{cursor:pointer;font-weight:650}
 .pill.legacy_consumed{background:#2b2b3a;border-color:#8d8db5}
 .pill.not_required{background:#162530;border-color:#4b6470;color:#8095aa}
 .pill.selected,.pill.development{background:#1d3a3a;border-color:#6fb1ad}
+.pill.held{background:#1b3a2b;border-color:#6fb589}
+.pill.closed{background:#421f1f;border-color:#a96060}
+.pill.gate_open{background:#1d3a3a;border-color:#6fb1ad}
 .tab-group{align-self:center;margin:4px 2px 0 10px;color:#697f96;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
 .tab-group:first-child{margin-left:0}
 .ds-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0}
@@ -1077,6 +1080,7 @@ function renderDataSources(host,ds,headingTag){
   el("p","Why collection is partial: an input is only collected on a morning when it is present, fresh for the age its release allows, clocked, and identified to its instrument. "+coll.partial+" of "+coll.denominator+" series clear that bar on some sessions and not others; the per-input reasons are in section 6.",host,"ds-note");
   el("p","Two connections are kept apart: a selected-model connection needs a run of that model whose provenance names the dataset and whose factor access record shows the mornings. The legacy book's consumption is evidence about a different contract and is never counted as the first.",host,"ds-note");
   renderAdapterRun(host,ds.adapter_run);
+  renderEngineConsumption(host,ds.engine_consumption);
   el("p","Fixtures: "+ds.fixtures.note+" Capture entries "+ds.fixtures.capture_entries+", fixtures ignored "+ds.fixtures.fixtures_ignored+".",host,"ds-note");
   renderDataSourceTable(host,ds);
 }
@@ -1090,7 +1094,36 @@ function renderAdapterRun(host,run){
   el("p",run.label,box);
   el("p","Run "+run.run_id+" · manifest "+(run.built_from.manifest_run_id||"not reported")+" · dataset version "+(run.built_from.dataset_version||"not reported")+" · series "+run.series.id+" ("+run.series.h1_input+")",box,"caption mono");
   el("p","Consumed "+run.coverage.sessions_read+" of "+run.coverage.packaged_sessions+" packaged session(s) of "+run.coverage.requested_sessions+" requested ("+run.coverage.share_pct+"%). "+run.coverage.note,box,"caption");
-  table(box,["Gate","Holds","Evidence","Owner"],run.gates.map(g=>[g.id,g.holds?"yes":"no",g.evidence,g.owner]));
+  // A gate answers with one of three states, never a bare yes/no: `held` was answered on the evidence recorded beside
+  // it in this same artefact, `closed` blocks the import and names its owner and the action that would move it, and
+  // `open` is a policy enforced in code with nothing left to record. Only `closed` stops the import.
+  const stateOf=(gate)=>gate.state||(gate.holds?"held":"closed");
+  const gatePill=(state,parent)=>el("span",state,parent,"pill "+(state==="open"?"gate_open":state));
+  const importable=run.importable===undefined?run.gates.every(g=>g.holds):run.importable;
+  el("p","The import is "+(importable?"importable":"not importable")+" · "+(run.gates_held||[]).length+" gate(s) held, "+(run.gates_closed||[]).length+" closed, "+(run.gates_open||[]).length+" open. A closed gate stops the import; it is not a warning printed beside one.",box,"ds-note");
+  const gt=table(box,["Gate","Question","State","Evidence","Owner","Action that would move it"],[]);
+  const gb=gt.querySelector("tbody");
+  for(const gate of run.gates){
+    const tr=el("tr",null,gb);
+    el("td",gate.id,tr,"mono");
+    el("td",gate.question||"—",tr);
+    gatePill(stateOf(gate),el("td",null,tr));
+    el("td",gate.evidence,tr);
+    el("td",gate.owner,tr);
+    el("td",gate.next_action||"—",tr);
+  }
+  const workflow=run.built_from&&run.built_from.workflow;
+  if(workflow){
+    el("h5","The workflow that produced the packages",box);
+    table(box,["What is recorded","The recorded answer"],[[
+      "deployment status (n8n's own answer)",workflow.status_label||"not reported"],[
+      "active at request time",workflow.active_at_request===null||workflow.active_at_request===undefined?"not reported":String(workflow.active_at_request)],[
+      "the name its owner wrote",workflow.name||"not reported"],[
+      "checked at",workflow.checked_at||"not reported"],[
+      "workflow id / version",(workflow.id||"not reported")+" / "+(workflow.version||"not reported")]]);
+    if(workflow.status_conflict)el("p","The name says disabled and the request-time flag says active. Both answers are printed instead of reconciled, because neither is an execution: no run of either kind is claimed here.",box,"ds-note");
+    if(workflow.note)el("p",workflow.note,box,"caption");
+  }
   const t=table(box,["Package","Session","Dataset version","sha256","Read"],[]);
   const tb=t.querySelector("tbody");
   for(const entry of run.consumed_packages){
@@ -1107,6 +1140,52 @@ function renderAdapterRun(host,run){
   el("p",run.why_no_call,box,"caption");
   el("p","What it proves: "+run.what_it_proves.join("; ")+".",box,"caption");
   el("p","What it does not prove: "+run.what_it_does_not_prove.join("; ")+".",box,"caption");
+}
+
+function renderEngineConsumption(host,record){
+  if(!record){el("p","No engine consumption record is published in this payload. Nothing is substituted for it.",host,"ds-note");return}
+  const box=el("div",null,host,"card");
+  const h=el("h4",null,box);
+  h.append(document.createTextNode("Engine consumption · "));
+  pill("development",h);
+  el("p",record.label,box);
+  el("p","Module "+record.engine.module+" · version "+record.engine.version+" ("+(record.engine.same_as_published?"the version the repository publishes":"a different build from the published "+record.engine.published_artefact_version)+") · book "+record.engine.book_version+" · decisions "+record.engine.decision_version,box,"caption mono");
+  el("p","Offered "+record.run.sessions_offered+" session(s) · eligible "+record.run.sessions_eligible+" · the engine read "+record.run.sessions_consumed+" · refused "+record.run.outcomes.blocked+" · abstained "+record.run.outcomes.abstained+" · allowed "+record.run.any_call+". "+record.run.note,box,"caption");
+  const cov=record.model_coverage;
+  el("p","Coverage of this record: "+cov.engine_inputs_staged+" of "+cov.declared_inputs+" declared input(s) staged · "+cov.factors_reading_the_input.join(", ")+" read it out of "+cov.book_factors+" book factor(s)"+(cov.share_of_book_factors_read_pct===null?"":" ("+cov.share_of_book_factors_read_pct+"%)")+". "+cov.note,box,"caption");
+  const ct=table(box,["Check","Question","State","Evidence","Owner"],[]);
+  const cb=ct.querySelector("tbody");
+  for(const entry of record.checks){
+    const tr=el("tr",null,cb);
+    el("td",entry.id,tr,"mono");
+    el("td",entry.question,tr);
+    el("span",entry.state,el("td",null,tr),"pill "+(entry.state==="held"?"held":"closed"));
+    el("td",entry.evidence,tr);
+    el("td",entry.owner,tr);
+  }
+  el("h5","What the engine read, session by session",box);
+  const st=table(box,["Session","Cutoff","The engine read","Business days after the print","State","Outcome","Why"],[]);
+  const sb=st.querySelector("tbody");
+  for(const session of record.sessions){
+    const tr=el("tr",null,sb);
+    el("td",session.session_date,tr);
+    el("td",session.cutoff_at_utc,tr,"mono");
+    el("td",session.reading.seen?String(session.reading.value)+" (printed "+session.reading.print_date+")":"not read",tr);
+    el("td",session.reading.staleness_business_days===null?"—":String(session.reading.staleness_business_days)+" of "+session.reading.max_age_business_days+" allowed",tr);
+    el("span",session.reading.state||"not read",el("td",null,tr),"pill "+(session.reading.state==="fresh"?"collected":"refused"));
+    el("span",session.outcome,el("td",null,tr),"pill "+session.outcome);
+    el("td",session.verdict,tr);
+  }
+  if(record.ineligible.length){
+    const r=el("ul",null,box);
+    for(const entry of record.ineligible)el("li","Refused before the engine was called, "+entry.session_date+": "+entry.reasons.join("; "),r);
+  }
+  if(record.errors.length){
+    const r=el("ul",null,box);
+    for(const entry of record.errors)el("li","Errored, "+entry.session_date+": "+entry.message,r);
+  }
+  el("p","What it proves: "+record.what_it_proves.join("; ")+".",box,"caption");
+  el("p","What it does not prove: "+record.what_it_does_not_prove.join("; ")+".",box,"caption");
 }
 
 function renderDataSourceTable(host,ds){
