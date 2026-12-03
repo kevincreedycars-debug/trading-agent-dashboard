@@ -6,18 +6,25 @@
  * reconciliation artefacts, so a single ordered pass cannot be stable: the screen has to be rebuilt after the status
  * file that describes it. Two or three passes reach a fixed point; this stops at six and fails loudly rather than
  * looping.
+ *
+ * `n8n-execution-evidence-v1.json` belongs in the chain as well: it reads the screen's H1 identity and test
+ * definitions, and the reconciliation artefact records its digest. It runs first in every pass, because it reads only
+ * fields the screen does not get from the reconciliation, so its own output is stable within a pass and the chain
+ * closes instead of oscillating.
  */
 const { execFileSync } = require("node:child_process");
 const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
 const STEPS = [
+  ["node", ["scripts/build_usd_l1_n8n_evidence.js"]],
   ["node", ["scripts/build_input_status.js"]],
   ["node", ["scripts/build_input_reconciliation.js"]],
   ["node", ["scripts/build_backtesting_screen.js"]],
 ];
 const CHECKS = [
   ["node", ["scripts/build_usd_l1_input_contract.js", "--check"]],
+  ["node", ["scripts/build_usd_l1_n8n_evidence.js", "--check"]],
   ["node", ["scripts/build_input_status.js", "--check"]],
   ["node", ["scripts/build_input_reconciliation.js", "--check"]],
   ["node", ["scripts/build_backtesting_screen.js", "--check"]],

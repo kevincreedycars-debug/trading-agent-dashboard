@@ -46,6 +46,7 @@
   },
   "dataset": {
     "status": "PLAN_AND_FIXTURES_ONLY",
+    "status_scope": "the status is the checkout's own record of what has been delivered to this repository. runtime_evidence records what the gatherer later reported, and the two are shown side by side rather than merged",
     "complete_dataset": false,
     "components_delivered": 1,
     "first_slice": {
@@ -67,12 +68,71 @@
     "sessions_with_a_package": 0,
     "sessions_requested": 521,
     "runs_recorded": 0,
-    "what_is_missing": "a run. The DGS2 component is built and fixture-tested; no workflow has executed against the warehouse, so there is no per-session package to publish progress from",
+    "snapshot_not_runtime": "these zeroes are this checkout's snapshot taken on 2026-12-02. runtime_evidence below carries the gatherer's own later report and takes precedence; neither is verified session coverage",
+    "what_is_missing": "a run manifest from the gatherer, not a run. The DGS2 component is built and fixture-tested, and the gatherer reports six stored v2 packages with a deployed v2 workflow, but no run id, execution id or package identity has been published into this consumer's status contract",
     "recurring_schedule_required": false,
     "manual_run_is_enough":
       "the gatherer's workflow is manual-trigger only by design until the source gate clears, and a run manifest from one manual trigger is a valid progress publication; a cron is not a prerequisite for publishing progress",
     "publication_shape":
       "the run manifest: run id and key, contract and model versions, window and calendar hash, per-day readiness and blocked reasons, package ids and hashes, and the eligible / ready / blocked totals"
+  },
+  "runtime_evidence": {
+    "reported_at": "2026-12-03",
+    "reported_by": "the data gatherer's own status report, carried to this dashboard with the work",
+    "method": "recorded as reported runtime evidence. It is not re-queried from this repository, which holds no credential for the gatherer's warehouse; the block below therefore repeats the report at the resolution it was given and lists what it did not say",
+    "why_it_is_here": "the snapshot above was taken in this checkout on 2026-12-02. A repository snapshot must not override runtime evidence, and runtime evidence must not be read as verified session coverage",
+    "workflow": {
+      "version": "v2",
+      "deployed": true,
+      "execution_evidence": null,
+      "what_is_missing": "an execution id, its payload and the run manifest it wrote. A deployed workflow is a deployment, not an execution"
+    },
+    "stored_dataset_versions": ["v1", "v2"],
+    "packages": {
+      "count": 6,
+      "dataset_version": "v2",
+      "identities_published": 0,
+      "sessions_covered": null,
+      "what_is_missing": "the six package ids, their session dates and their hashes. Without them a stored package cannot be matched to a requested session, so six stored packages are not six covered sessions"
+    },
+    "run_identity": null,
+    "does_not_establish": [
+      "that any requested session is covered: six stored packages cannot cover 521 sessions",
+      "that the stored packages were produced by the deployed v2 workflow, because no execution id is quoted",
+      "that the gatherer's output reaches this dashboard: no consumer change is authorised and the engine consumes none of its dataset versions",
+      "that any source is approved: the report adds access and storage, not approvals"
+    ],
+    "next_action": {
+      "owner": "Data gatherer, publishing into this consumer's status contract",
+      "what": "publish the run manifest for the six v2 packages: run id and key, workflow id and execution id, one row per package with its session date, dataset version and sha256, and the per-session status under the agreed vocabulary",
+      "why": "that is the difference between a deployment that stored six rows and a collection this dashboard can reconcile against 521 requested sessions",
+      "does_not_require": "re-running collection. The six stored packages are reused; a new run is only needed if the manifest cannot be produced from what has already been stored"
+    }
+  },
+  "status_contract": {
+    "id": "usd-l1-gatherer-status-contract-v1",
+    "agreed_with": "the data gatherer VSC, 2026-12-03",
+    "consumed_by": [
+      "data/usd-layer1-backtester/backtesting-screen-v1.json#data_sources",
+      "the Historical data sources panel in backtesting.html",
+      "lib/layer1_backtesting/input_path.js#gatherer"
+    ],
+    "vocabulary": ["planned", "fetching", "partial", "complete", "missing", "blocked", "failed"],
+    "rule": "a missing field is published as \"Not yet reported\", never as zero; unresolved requirements and unfinished collection stay visible and never block the panel from rendering",
+    "fields": [
+      { "field": "assignment", "shape": "{id, version, confirmed_at, gate}", "present_today": true, "why": "the panel cannot name what it is waiting on without it" },
+      { "field": "dataset_version", "shape": "string", "present_today": true, "why": "a stored package is only comparable when its dataset version is named" },
+      { "field": "run_identity", "shape": "{run_id, workflow_id, execution_id, execution_url, started_at, finished_at}", "present_today": false, "why": "a deployed workflow is not an execution; the execution id is the proof" },
+      { "field": "packages", "shape": "[{package_id, session_date, dataset_version, sha256, bytes, status}]", "present_today": false, "why": "stored packages are matched to requested sessions one by one, not by total" },
+      { "field": "per_session_status", "shape": "[{session_date, status, blocked_by[]}]", "present_today": false, "why": "the vocabulary above, so a blocked session is never counted as collected" },
+      { "field": "totals", "shape": "{requested, packaged, eligible, ready, blocked}", "present_today": false, "why": "each count carries its denominator" }
+    ],
+    "outstanding": [
+      "run_identity: not published, so the deployment cannot be tied to an execution",
+      "packages: the count is reported, the identities are not",
+      "per_session_status: not published, so no requested session is reconciled yet",
+      "totals: not published; the checkout snapshot's zero is a snapshot, not a measurement of the runtime"
+    ]
   },
   "source_access_state": {
     "official_dxy_cash": "ABSENT",
@@ -137,7 +197,8 @@
     }
   ],
   "not_established": [
-    "that any session package exists: zero have been written",
+    "that any requested session is covered: the checkout snapshot records zero packages, the gatherer reports six stored v2 packages, and neither reconciles to 521 requested sessions",
+    "that the stored packages are the gatherer's published output: no run id, execution id or package identity has reached this consumer",
     "that a source plan is confirmed: it is PROPOSED_PENDING_SAMPLE_VERIFICATION with no version",
     "that a licence or a price is known for ICE DXY, IBA gold, Trading Economics, QQQ or ISM",
     "that the gatherer's output is consumed by the controller: no consumer change is authorised"

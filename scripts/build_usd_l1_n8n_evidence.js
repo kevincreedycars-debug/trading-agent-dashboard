@@ -28,6 +28,39 @@ function gitHead() {
   }
 }
 
+/**
+ * The assembler's clock and the commit it records.
+ *
+ * Both are provenance, not evidence, and both move on their own: the clock moves every second and the working tree's
+ * HEAD moves on every commit. Recording either made this artefact reproduce differently on every build, and because
+ * the input reconciliation records this file's digest, that churn propagated into the reconciliation and the screen.
+ * They are therefore derived from committed inputs, so a rebuild is byte-identical and the chain reaches a fixed
+ * point.
+ */
+function generatedAtOf({ screen, run, parity }) {
+  const dates = [screen && screen.generated_at, run && run.generated_at, parity && parity.generated_at]
+    .filter((value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value))
+    .sort();
+  return dates.length ? dates[dates.length - 1] : null;
+}
+
+function committedHead() {
+  try {
+    // The commit that last changed this artefact, not the working tree's HEAD: HEAD moves whenever anything is
+    // committed, which would make the recorded identity unstable for a reason that is not evidence.
+    const head = childProcess
+      .execSync("git log -1 --format=%H -- data/usd-layer1-backtester/n8n-execution-evidence-v1.json", {
+        cwd: ROOT,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"]
+      })
+      .trim();
+    return head || gitHead();
+  } catch {
+    return gitHead();
+  }
+}
+
 const manifest = readJson(path.join(ROOT, "automation", "n8n", "usd-l1-cloud-workflows.manifest.json"));
 const screen = readJson(path.join(DATA, "backtesting-screen-v1.json"));
 const run = readJson(path.join(DATA, "run-v1.json"));
@@ -283,10 +316,10 @@ function ledgerClaims() {
 
 const evidence = {
   schema_version: "usd-l1-n8n-execution-evidence-v1",
-  generated_at: new Date().toISOString(),
+  generated_at: generatedAtOf({ screen, run, parity }),
   research_only: true,
   repository: {
-    head: gitHead(),
+    head: committedHead(),
     manifest: "automation/n8n/usd-l1-cloud-workflows.manifest.json"
   },
   instance: { base_url: BASE_URL, project_url: PROJECT_URL },
@@ -453,7 +486,26 @@ const evidence = {
   ]
 };
 
-fs.writeFileSync(OUT, JSON.stringify(evidence, null, 2) + "\n", "utf8");
+const CHECK = process.argv.includes("--check");
+const text = JSON.stringify(evidence, null, 2) + "\n";
+
+if (CHECK) {
+  // A rebuild that writes on every invocation cannot be part of a reproducible chain: the reconciliation artefact
+  // records this file's digest, so a rewrite changes the digest of an artefact nobody meant to change.
+  const committed = fs.existsSync(OUT) ? fs.readFileSync(OUT, "utf8") : null;
+  if (committed === null) {
+    console.error(`${path.relative(ROOT, OUT).replace(/\\/g, "/")} is missing; run without --check to write it`);
+    process.exit(1);
+  }
+  if (committed !== text) {
+    console.error(`${path.relative(ROOT, OUT).replace(/\\/g, "/")} differs from a fresh build; rerun without --check`);
+    process.exit(1);
+  }
+  console.log(`${path.relative(ROOT, OUT).replace(/\\/g, "/")} reproduces from the committed artefacts`);
+  process.exit(0);
+}
+
+fs.writeFileSync(OUT, text, "utf8");
 console.log(JSON.stringify({
   out: path.relative(ROOT, OUT).replace(/\\/g, "/"),
   cases: evidence.execution_cases.map((entry) => ({ id: entry.id, outcome: entry.outcome, parent: entry.parent_execution.id })),
