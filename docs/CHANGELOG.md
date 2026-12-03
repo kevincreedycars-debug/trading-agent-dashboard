@@ -20,12 +20,22 @@
   that leaves 25 cents after the commission, the swap and a 20-point allowance, and a trail that never sits behind it
   - and `index.html` carries `script.js?v=20261203-breakeven-floor`.
 - Boundaries: no order, size, target, ladder, session, call or feed changed, and the lane separation by magic is
-  untouched; nothing was sent to a broker. The loop on the host still runs the entry-level breakeven until the file
-  is published there, which is its own step with a hash check and a read-back.
+  untouched; nothing was sent to a broker.
+- Deployed and read back, as its own step: the committed file (sha256 `33966df9…58`, 247,622 bytes) was copied into
+  the three checkouts the three lane tasks actually run in - `C:\live-trading\runtime` (lane 1,
+  `LiveTradingTraderTick019`), `C:\ftmo2` (lane 2) and `C:\ftmo3` (the blind lane) - each with a byte-identity hash
+  check, a backup under `C:\live-trading\state\` and `node --check` clean. Lanes 2 and 3 had been running the
+  2026-11-22 file `74b0cd18…` and lane 1 `ee2410f2…`; all three now hash `33966df9…` with `MIN_BREAKEVEN_NET` five
+  times. The first tick after the copy (22:36:30Z and 22:36:31Z on 2026-12-03) wrote `code.sha256 33966df9…` in each
+  lane's status file, `nothing_to_place`, `armed: true`, 0 positions and 0 of ours. The checkout heads were left where
+  they were, so `scripts/run-live-trading-trader.js` reads as one modified file in each - the same one-file deploy
+  drift as 2026-11-05. Not proved yet: no live position stands at this level, so `stops.reviewed` is 0 and no stop
+  move at the floor has been seen on the account.
 - Guards: `tests/live_trading_trader.test.js` 84 of 84, `tests/live_trading_lane_isolation.test.js` 13 of 13,
   `tests/live_trade_logic_tab.browser.test.js` 5 of 5 (both numbers read out of the loop),
   `tests/live_trading_lane2.test.js` 9 pass with the same 10 clock-and-fixture failures it has at base commit
-  `e0450dcd`, and the full local suite fails 49 of 1,315 against the base tree's 51 of 1,313 - the same failures.
+  `e0450dcd`, and the full local suite fails the same 49 of 1,315 that the base tree fails of its 1,313 - the two
+  extra cases are the new ones here, and the failing names match one for one.
   Documented in `docs/live-trading/STRATEGY_LIVE.md` section 60 and
   `docs/live-trading/LIVE_L2L_BLIND_RULESET.md` section 6 with both worked examples recomputed.
 

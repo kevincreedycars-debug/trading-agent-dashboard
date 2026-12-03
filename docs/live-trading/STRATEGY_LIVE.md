@@ -3693,9 +3693,8 @@ the same level, and one armed run whose `modify` carries `--stop-loss 84525.2`. 
 13 of 13 with the fixtures stating each pair's real `contract_size`, and `tests/live_trading_lane2.test.js` reads 9 pass
 with the same 10 failures it has on this branch's base commit, which are clock-and-fixture cases rather than this
 change. The full local suite fails 49 of its 1,315 tests, and a second worktree checked out at the base commit
-`e0450dcd` fails 51 of its 1,313: the failures are the same ones on both trees apart from two browser cases (a stale
-loop's clock and two tabs coordinating through `localStorage`) that fail on the base tree's run and pass on this one, so
-nothing in this change adds a failure. `index.html` carries `script.js?v=20261203-breakeven-floor`, and the page's own
+`e0450dcd` fails 49 of its 1,313: the failing names match one for one, and the two extra cases are the ones added
+here, so nothing in this change adds a failure. `index.html` carries `script.js?v=20261203-breakeven-floor`, and the page's own
 step now says the stop goes past the entry to a level that leaves 25 cents after the commission, the swap and a
 20-point allowance - read out of the loop's `MIN_BREAKEVEN_NET` and `BREAKEVEN_SLIPPAGE_POINTS` by
 `tests/live_trade_logic_tab.browser.test.js`, so the tab and the loop cannot drift without a test saying so.
@@ -3706,9 +3705,21 @@ allowance and the +$0.25 alone until the account shows its fee - the number impr
 that carries one. And this is not evidence of edge: entries, targets, exits, the one-trade-per-market hold and the daily
 count are all untouched, and what moves is only a stopped-out winner's worst case, from a small loss to a small gain.
 
-**Deployment.** The change is committed on `live-trading/breakeven-cost-20261203` and not yet on the host: the three
-lane checkouts each take the single-file copy of `scripts/run-live-trading-trader.js` the §59 record describes, and
-until that copy is made each lane keeps running the entry-level breakeven it was armed with. Making it is a live change
-to the stop the account would send, so it is its own step with its own hash check and tick read-back rather than part of
-this commit.
+**Deployment.** Done, as its own step, after this record was first written: the committed file (sha256
+`33966df9cd86ee9a80b3d8c52a41167d11666e9645a838b32239d7067be77958`, 247,622 bytes) was copied into the three
+checkouts the three lane tasks actually run in - `C:\live-trading\runtime` for lane 1 (`LiveTradingTraderTick019`),
+`C:\ftmo2` for lane 2 (`LiveTradingTraderTick-ftmo2`) and `C:\ftmo3` for the blind lane
+(`LiveTradingTraderTick-ftmo3`); the lanes config names those roots `../ftmo2` and `../ftmo3` from `publisher`, so the
+running folders are the two beside `C:\live-trading`, not inside it. Each copy was hash-checked byte-identical to the
+commit, `node --check` came back clean, `MIN_BREAKEVEN_NET` reads five times in each file, and the files being replaced
+were kept first: `C:\live-trading\state\run-live-trading-trader.pre-breakeven-floor-20261203.{runtime,ftmo2,ftmo3}.js`,
+holding `ee2410f2…` for lane 1 and `74b0cd18…` for lanes 2 and 3 - so this also lifted the two half lanes off the
+2026-11-22 file they had been running since. The first tick after the copy, 22:36:30Z on 2026-12-03 (22:36:31Z on lane
+2), wrote `code.sha256 33966df9…` in every lane's status file with `armed: true`, `nothing_to_place` and 0 positions,
+which is the read-back: each lane's scheduled task is now executing the file in this record. The checkout heads were
+deliberately left where they were, so `git status` in each checkout now shows `scripts/run-live-trading-trader.js` as
+one modified file - the same one-file deploy drift the 2026-11-05 deploy recorded in §59 shows - and the rollback is the
+backup copy above, byte for byte. What that read-back does not prove: no position was open at the swap, so
+`stops.reviewed` is 0 in all three lanes and no stop has yet been moved to the floor on a live account. The first
+position that reaches 2R (or already stands behind the floor) is the observation that closes this.
 
