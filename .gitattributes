@@ -20,6 +20,13 @@ data/research-library/** -text
 # The USD Layer 1 backtester artefact, added 2026-11-10 with the standalone page. The research docs quote its
 # size and sha256, and the page reads it as saved, so line-ending conversion is disabled in both directions.
 data/usd-layer1-backtester/** -text
+# The generated USD Layer 1 input contract and market window, added 2026-12-03 with the data-route
+# verification. `npm run input:contract:check` compares the committed bytes of both files with a rebuild, and
+# `scripts/build_input_reconciliation.js` records their sha256 in the `sources` block of
+# `data/usd-layer1-backtester/input-reconciliation-v1.json`, so a Windows checkout with
+# `core.autocrlf=true` reported a drifted contract and then a drifted reconciliation of a tree that had not
+# changed. `-text` keeps a checkout from converting those bytes in either direction.
+data/usd-layer1-inputs/** -text
 # The slim half-distance reach summary is generated from a byte-pinned 35.3 MB source and verified by
 # `npm run reach:summary:check`; line-ending conversion must not alter its bytes.
 data/half-l2l-reach-summary.json -text
