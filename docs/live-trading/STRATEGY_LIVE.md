@@ -3713,10 +3713,13 @@ checkouts the three lane tasks actually run in - `C:\live-trading\runtime` for l
 running folders are the two beside `C:\live-trading`, not inside it. Each copy was hash-checked byte-identical to the
 commit, `node --check` came back clean, `MIN_BREAKEVEN_NET` reads five times in each file, and the files being replaced
 were kept first: `C:\live-trading\state\run-live-trading-trader.pre-breakeven-floor-20261203.{runtime,ftmo2,ftmo3}.js`,
-holding `ee2410f2…` for lane 1 and `74b0cd18…` for lanes 2 and 3 - so this also lifted the two half lanes off the
-2026-11-22 file they had been running since. The first tick after the copy, 22:36:30Z on 2026-12-03 (22:36:31Z on lane
-2), wrote `code.sha256 33966df9…` in every lane's status file with `armed: true`, `nothing_to_place` and 0 positions,
-which is the read-back: each lane's scheduled task is now executing the file in this record. The checkout heads were
+holding `ee2410f2…` for lane 1 (written 2026-12-01T19:26:37Z) and `74b0cd18…` for lanes 2 and 3 (2026-11-22T18:11:47Z
+and 18:12:03Z) - so this also lifted the two half lanes off the 2026-11-22 file they had been running since. The three
+files now read 247,622 bytes, `33966df9…`, `MIN_BREAKEVEN_NET` five times and a write time of 22:26:41Z on 2026-12-03.
+The first ticks after the copy, 22:41:30Z on lanes 1 and 3 and 22:41:31Z on lane 2, each wrote `code.sha256 33966df9…`
+with `armed: true`, `nothing_to_place`, 0 positions and 0 of ours, at checkout heads `411d141a` (lane 1) and
+`e3406286` (lanes 2 and 3) - so each of the three tasks named above is reading the file in this record at its own
+five-minute cadence. The checkout heads were
 deliberately left where they were, so `git status` in each checkout now shows `scripts/run-live-trading-trader.js` as
 one modified file - the same one-file deploy drift the 2026-11-05 deploy recorded in §59 shows - and the rollback is the
 backup copy above, byte for byte. What that read-back does not prove: no position was open at the swap, so
