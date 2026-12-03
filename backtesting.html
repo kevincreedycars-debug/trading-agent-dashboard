@@ -1057,6 +1057,18 @@ function renderDataSources(host,ds,headingTag){
   if(!ds){el("p","This payload carries no data-source block. Nothing is substituted for it.",host);return}
   el("p",ds.label,host,"caption");
   el("p","Evidence updated "+ds.as_of+" · requested period "+ds.period.start+" → "+ds.period.end+" ("+ds.period.sessions+" sessions, "+ds.period.calendar_days+" calendar days) · "+ds.period.source,host,"caption mono");
+  // Three answers, one line each, derived in the payload rather than typed here: what is stored, whether the
+  // controller read it, and whether the model can call. Connection and readiness are printed apart because a
+  // controller can consume a partial dataset while the model stays blocked.
+  const verdicts=ds.progress&&ds.progress.verdicts;
+  if(verdicts){
+    const vb=el("div",null,host,"card");
+    el("h4","Three answers",vb);
+    const vl=el("ul",null,vb);
+    for(const key of ["dgs2","controller_consumption","model_ready"])if(verdicts[key])el("li",verdicts[key].sentence,vl,"mono");
+    if(verdicts.model_ready&&verdicts.model_ready.why)for(const why of verdicts.model_ready.why)el("li","because "+why,vl,"caption");
+    if(verdicts.zero_collection)el("p","What a zero collection count means: "+verdicts.zero_collection.explanation+".",vb,"caption");
+  }
 
   const req=ds.summary.required, appr=ds.summary.approval, acc=ds.summary.access, coll=ds.summary.collection, eng=ds.summary.engine_connected, cmi=ds.components.complete_model_input, dgs2=ds.components.dgs2;
   const sel=ds.summary.selected_model;
@@ -1153,6 +1165,15 @@ function renderEngineConsumption(host,record){
   el("p","Offered "+record.run.sessions_offered+" session(s) · eligible "+record.run.sessions_eligible+" · the engine read "+record.run.sessions_consumed+" · refused "+record.run.outcomes.blocked+" · abstained "+record.run.outcomes.abstained+" · allowed "+record.run.any_call+". "+record.run.note,box,"caption");
   const cov=record.model_coverage;
   el("p","Coverage of this record: "+cov.engine_inputs_staged+" of "+cov.declared_inputs+" declared input(s) staged · "+cov.factors_reading_the_input.join(", ")+" read it out of "+cov.book_factors+" book factor(s)"+(cov.share_of_book_factors_read_pct===null?"":" ("+cov.share_of_book_factors_read_pct+"%)")+". "+cov.note,box,"caption");
+  // Which model owns the rule is printed before the decisions it produced, so a refusal cannot be read as the
+  // selected model's verdict. The statement comes from the payload, not from this file.
+  if(record.model_identity)el("p",record.model_identity.statement,box,"ds-note");
+  const crun=record.controller_run;
+  if(crun){
+    el("h5","The controller's own input path",box);
+    el("p","Run "+crun.run_id+" · "+crun.controller_version+" · validation "+crun.validation_mode+" · adapter "+crun.model.key+" ("+crun.model.version+") · selected model "+crun.selected_model.key+" (decision_rules "+(crun.selected_model.decision_rules===null?"null":JSON.stringify(crun.selected_model.decision_rules))+")",box,"caption mono");
+    el("p","The controller offered "+crun.consumption.sessions_offered+" stored session(s) and the adapter read "+crun.consumption.sessions_read_by_engine+" of them, making "+crun.consumption.calls+" call(s). Dataset version(s) "+(crun.dataset.dataset_versions.join(", ")||"not reported")+" · "+crun.dataset.packages.length+" package(s) · sessions "+(crun.dataset.session_dates.join(", ")||"—")+". "+crun.note,box,"caption");
+  }
   const ct=table(box,["Check","Question","State","Evidence","Owner"],[]);
   const cb=ct.querySelector("tbody");
   for(const entry of record.checks){

@@ -55,8 +55,72 @@ test("the record is published as a development run in the artefact itself", () =
     ["C2_no_value_was_carried_forward", "held"],
     ["C3_the_run_cannot_be_scored", "held"],
     ["C4_the_run_is_labelled_a_development_run", "held"],
+    ["C5_the_controller_path_read_the_stored_dataset", "held"],
+    ["C6_the_refusal_belongs_to_the_book_not_to_h1", "held"],
   ]);
   for (const entry of RECORD.checks) assert.ok(entry.question && entry.evidence && entry.owner);
+});
+
+test("the refusal is the book's rule, and H1's own rule is recorded as absent rather than borrowed", () => {
+  const identity = RECORD.model_identity;
+  assert.equal(identity.rules_applied.key, "usd_candidate_25f_v1");
+  assert.equal(identity.rules_applied.rules_file, "config/usd_l1_decision_rules_v1.json");
+  assert.equal(identity.rules_applied.voting_signals, 12);
+  assert.equal(identity.rules_applied.families, 6);
+  assert.equal(identity.rules_applied.eligibility.min_usable_signals, 6);
+  assert.equal(identity.rules_applied.eligibility.min_usable_families, 4);
+  // The numbers the record prints are the numbers the frozen file holds, not a copy typed into the module.
+  const frozen = readJson("config/usd_l1_decision_rules_v1.json");
+  assert.equal(identity.rules_applied.eligibility.min_usable_signals, frozen.eligibility.min_usable_signals);
+  assert.equal(identity.rules_applied.eligibility.min_usable_families, frozen.eligibility.min_usable_families);
+  assert.equal(identity.rules_applied.voting_signals, frozen.families.reduce((n, f) => n + f.signals.length, 0));
+
+  // The selected model declares no decision rule at all, and the record says so instead of borrowing the book's.
+  assert.equal(identity.selected_model.key, "usd_l1_25f_h1");
+  assert.equal(identity.selected_model.decision_rules, null);
+  assert.equal(identity.selected_model.decision_rules_declared_null, true);
+  assert.equal(identity.h1_validated, false);
+  assert.match(identity.h1_validation_reason, /no frozen decision rule/);
+  assert.match(identity.statement, /belongs to usd_candidate_25f_v1/);
+  assert.match(identity.statement, /says nothing about H1/);
+  // The refusal is never reported as an H1 verdict, on the check or in the claim lists.
+  const c3 = RECORD.checks.find((entry) => entry.id === "C3_the_run_cannot_be_scored");
+  assert.match(c3.evidence, /usd_candidate_25f_v1/);
+  assert.match(c3.owner, /not usd_l1_25f_h1/);
+  for (const claim of RECORD.what_it_does_not_prove) {
+    if (/H1/.test(claim)) assert.match(claim, /cannot produce an H1 verdict|absent H1 decision rule/);
+  }
+});
+
+test("the six stored sessions reach the engine through the controller's own input path", () => {
+  const run = RECORD.controller_run;
+  assert.ok(run, "no controller run was recorded");
+  assert.equal(run.development_run, true);
+  assert.match(run.label, /development run/);
+  assert.match(run.controller_version, /^usd-l1-backtest-controller-v1$/);
+  assert.match(run.run_id, /^run-[0-9a-f]{12}$/);
+  assert.equal(run.run_id_basis.includes("sha256"), true);
+  assert.equal(run.validation_mode, "structural");
+  // The model the controller resolved is the book that owns the rule, and the run says so.
+  assert.equal(run.model.key, "usd_candidate_25f_v1");
+  assert.equal(run.model.owns_the_eligibility_rule, true);
+  assert.equal(run.selected_model.key, "usd_l1_25f_h1");
+  // Dataset versions, package ids and session dates are the stored ones.
+  assert.deepEqual(run.dataset.dataset_versions, [3]);
+  assert.equal(run.dataset.packages.length, 6);
+  assert.deepEqual(run.dataset.packages, ADAPTER.reads.map((read) => read.package_id));
+  assert.deepEqual(run.dataset.session_dates, ADAPTER.reads.map((read) => read.session_date));
+  assert.equal(run.dataset.sessions, 6);
+  // Consumption evidence: the controller offered six, the engine read six, and no call was made.
+  assert.equal(run.consumption.sessions_offered, 6);
+  assert.equal(run.consumption.sessions_read_by_engine, 6);
+  assert.equal(run.consumption.sessions_blocked_by_controller, 0);
+  assert.equal(run.consumption.calls, 0);
+  assert.equal(run.consumption.pooled.no_call, 24, "four markets x six mornings, every one a no-call");
+  assert.equal(run.consumption.pooled.scored, 0);
+  // The run id is derived, not assigned: the same inputs reproduce it.
+  const again = consumeDevelopmentDataset({ adapterRun: ADAPTER, contract: CONTRACT, engine: ENGINE });
+  assert.equal(again.controller_run.run_id, run.run_id);
 });
 
 test("the module this run calls is the module the repository publishes", () => {

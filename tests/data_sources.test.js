@@ -347,7 +347,7 @@ test("fixtures are excluded from every count and the panel's own checks pass", (
   assert.equal(PANEL.fixtures.excluded_from_every_count, true);
   assert.deepEqual(PANEL.checks.failed, []);
   assert.equal(PANEL.checks.status, "PASS");
-  assert.equal(PANEL.checks.results.length, 24);
+  assert.equal(PANEL.checks.results.length, 25);
   for (const result of PANEL.checks.results) {
     assert.ok(result.check && /^[a-z0-9_]+$/.test(result.check));
     assert.equal(typeof result.holds, "boolean");

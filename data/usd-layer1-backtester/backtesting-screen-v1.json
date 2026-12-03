@@ -209,6 +209,7 @@
         "lib\\layer1_backtesting\\execution_accounting.js",
         "lib\\layer1_backtesting\\flat_bands.js",
         "lib\\layer1_backtesting\\gatherer_adapter.js",
+        "lib\\layer1_backtesting\\gatherer_dataset.js",
         "lib\\layer1_backtesting\\gatherer_engine_consumption.js",
         "lib\\layer1_backtesting\\gatherer_status.js",
         "lib\\layer1_backtesting\\h1_acquire.js",
@@ -247,6 +248,7 @@
         "docs\\research\\usd-session\\v1\\ACCEPTANCE_LAYER1_N8N.md",
         "docs\\research\\usd-session\\v1\\H1_RULE_RESOLUTIONS_20261120.md",
         "docs\\research\\usd-session\\v1\\layer1_morning_run_2024-03-26.md",
+        "lib\\layer1_backtesting\\gatherer_engine_consumption.js",
         "lib\\layer1_backtesting\\h1_candidate.js",
         "lib\\layer1_backtesting\\h1_candidate_dxy_cash.js",
         "lib\\layer1_backtesting\\h1_coverage.js",
@@ -7282,7 +7284,7 @@
         "requires": "a run whose input path selected this dataset version, with the file and digest in its provenance and a factor access record for the same mornings",
         "note": "a deployed workflow, a stored package, the adapter's development run or the development consumption run is not a run of this model",
         "development_run": {
-          "label": "Engine consumption · development run. The engine module read the stored 2-year level on 6 sessions and refused every one of them. It is not the engine's run, and it produces no label, no score and no call",
+          "label": "Controller consumption · development run. usd-l1-backtest-controller-v1 ran 6 stored session(s) through its own input path and the usd_candidate_25f_v1 adapter read the stored 2-year level on 6 of them, refusing every one. It is not the engine's run, it is not H1's rule and it produces no label, no score and no call",
           "engine_version": "usd-session-engine-v1",
           "interface_version": "usd-session-engine-interface-v2",
           "sessions_consumed": 6,
@@ -7296,6 +7298,104 @@
           },
           "label_of_coverage": "1 input of 9 staged; 3 of 25 book factors read it, and none may vote",
           "note": "the engine module read the stored value on these sessions and refused every one of them. This is not the selected model's engine connection and it is not counted as one"
+        },
+        "controller_run": {
+          "label": "Controller consumption · development run, read-only",
+          "development_run": true,
+          "controller_version": "usd-l1-backtest-controller-v1",
+          "run_id": "run-b550280f37bb",
+          "validation_mode": "structural",
+          "model": {
+            "key": "usd_candidate_25f_v1",
+            "label": "Legacy USD 25-factor book v1.0.0 (owns the eligibility rule; not usd_l1_25f_h1)",
+            "version": "usd-l1-factor-rulebook-v1.0.0 / usd-l1-decision-rules-v1.0.0",
+            "owns_the_eligibility_rule": true
+          },
+          "selected_model": {
+            "key": "usd_l1_25f_h1",
+            "decision_rules": null
+          },
+          "dataset_versions": [
+            3
+          ],
+          "packages": [
+            "us_2y_yield-831060aee41e3e39",
+            "us_2y_yield-9211aee8aa23be28",
+            "us_2y_yield-ad41aee97eab442f",
+            "us_2y_yield-c9d439c218b3a276",
+            "us_2y_yield-f89d7b649e00b533",
+            "us_2y_yield-d44ae9ff07d7bfa3"
+          ],
+          "session_dates": [
+            "2026-11-23",
+            "2026-11-24",
+            "2026-11-25",
+            "2026-11-26",
+            "2026-11-27",
+            "2026-11-30"
+          ],
+          "sessions_offered": 6,
+          "sessions_read_by_engine": 6,
+          "calls": 0,
+          "pooled": {
+            "hit": 0,
+            "miss": 0,
+            "flat": 0,
+            "no_outcome": 0,
+            "no_call": 24,
+            "scored": 0,
+            "accuracy": null,
+            "wilson_lower_95": null
+          },
+          "proven": true,
+          "note": "the controller selected this dataset and read it through the book's adapter; that is connection evidence, not readiness and not a run of the selected model"
+        },
+        "rules_applied": {
+          "key": "usd_candidate_25f_v1",
+          "eligibility": {
+            "min_usable_signals": 6,
+            "min_usable_families": 4,
+            "volatility_gate": "RG-4 must be defined and open",
+            "note": "Six is RG-8's frozen minimum, carried unchanged. Four families is the smallest count at which a family-balanced vote can still disagree with itself."
+          },
+          "voting_signals": 12,
+          "families": 6,
+          "selected_model_rules": null,
+          "h1_validated": false,
+          "statement": "The rule this run applies - at least 6 of 12 voting signals and 4 of 6 families - belongs to usd_candidate_25f_v1, the frozen legacy book. It is not usd_l1_25f_h1's rule, and a refusal under it says nothing about H1: H1 declares 9 series and no decision rule at all."
+        }
+      },
+      "verdicts": {
+        "dgs2": {
+          "sentence": "DGS2: 6 of 521 sessions stored",
+          "stored": 6,
+          "requested": 521,
+          "dataset_version": 3,
+          "basis": "the gatherer's own run manifest, joined to the adapter run that read those packages"
+        },
+        "controller_consumption": {
+          "proven": true,
+          "sentence": "Controller consumption: proven - usd-l1-backtest-controller-v1 read 6 of 6 stored session(s) with the usd_candidate_25f_v1 adapter, run run-b550280f37bb",
+          "run_id": "run-b550280f37bb",
+          "model": "usd_candidate_25f_v1",
+          "sessions_read": 6,
+          "calls": 0,
+          "basis": "backtester/scripts/run_usd_l1_backtester#runBacktest, called by the consumption record"
+        },
+        "model_ready": {
+          "ready": false,
+          "sentence": "Model ready: no, because 0 of 521 mornings carry every declared input together, and usd_l1_25f_h1 declares no decision rule to score a morning with",
+          "ready_mornings": 0,
+          "sessions": 521,
+          "why": [
+            "9 declared series are needed together for one morning, and the gatherer has stored 6 session(s) of one of them",
+            "usd_l1_25f_h1 carries decision_rules null, so no morning can be scored even if its inputs were complete"
+          ],
+          "basis": "input-status-v1.json#totals for readiness, contract-v1.json#models for the missing rule"
+        },
+        "zero_collection": {
+          "zero": 0,
+          "explanation": "a zero in the series-collected column is not 'no data arrived'. It counts series that clear the full bar on every requested session at once - fresh, clocked and identified to the contract's instrument - and no series does. The per-series counts beside it show the partial collection those series do have, so the two columns are read together"
         }
       },
       "next_action": {
@@ -7667,10 +7767,62 @@
     },
     "engine_consumption": {
       "schema_version": "usd-l1-gatherer-engine-consumption-v1",
-      "label": "Engine consumption · development run. The engine module read the stored 2-year level on 6 sessions and refused every one of them. It is not the engine's run, and it produces no label, no score and no call",
+      "label": "Controller consumption · development run. usd-l1-backtest-controller-v1 ran 6 stored session(s) through its own input path and the usd_candidate_25f_v1 adapter read the stored 2-year level on 6 of them, refusing every one. It is not the engine's run, it is not H1's rule and it produces no label, no score and no call",
       "development_run": true,
       "read_only": true,
       "as_of": "2026-12-03",
+      "model_identity": {
+        "statement": "The rule this run applies - at least 6 of 12 voting signals and 4 of 6 families - belongs to usd_candidate_25f_v1, the frozen legacy book. It is not usd_l1_25f_h1's rule, and a refusal under it says nothing about H1: H1 declares 9 series and no decision rule at all.",
+        "rules_applied": {
+          "key": "usd_candidate_25f_v1",
+          "label": "Legacy USD 25-factor book v1.0.0",
+          "role": "intended_book",
+          "book_version": "usd-l1-factor-rulebook-v1.0.0",
+          "decision_version": "usd-l1-decision-rules-v1.0.0",
+          "rules_file": "config/usd_l1_decision_rules_v1.json",
+          "frozen_on": "2026-11-14",
+          "voting_signals": 12,
+          "families": 6,
+          "eligibility": {
+            "min_usable_signals": 6,
+            "min_usable_families": 4,
+            "volatility_gate": "RG-4 must be defined and open",
+            "note": "Six is RG-8's frozen minimum, carried unchanged. Four families is the smallest count at which a family-balanced vote can still disagree with itself."
+          }
+        },
+        "selected_model": {
+          "key": "usd_l1_25f_h1",
+          "version": "USD-L1-25F-H1-v0.1.0",
+          "declared_series": 9,
+          "decision_rules": null,
+          "decision_rules_declared_null": true,
+          "source": "data/usd-layer1-inputs/contract-v1.json#models[]"
+        },
+        "ownership": [
+          {
+            "rule": "at least 6 usable voting signals of 12",
+            "owner": "usd_candidate_25f_v1",
+            "source": "config/usd_l1_decision_rules_v1.json#eligibility.min_usable_signals"
+          },
+          {
+            "rule": "at least 4 usable families of 6",
+            "owner": "usd_candidate_25f_v1",
+            "source": "config/usd_l1_decision_rules_v1.json#eligibility.min_usable_families"
+          },
+          {
+            "rule": "the volatility gate must be defined and open before a direction may be issued",
+            "owner": "usd_candidate_25f_v1",
+            "source": "config/usd_l1_decision_rules_v1.json#eligibility.volatility_gate"
+          },
+          {
+            "rule": "any decision rule at all",
+            "owner": "usd_l1_25f_h1 declares none",
+            "source": "data/usd-layer1-inputs/contract-v1.json#models[usd_l1_25f_h1].decision_rules"
+          }
+        ],
+        "h1_validated": false,
+        "h1_validation_reason": "usd_l1_25f_h1 has no frozen decision rule in this tree, so no run can score, refuse or validate it. A refusal produced by another contract's rules is recorded as that contract's, never as H1's eligibility."
+      },
       "engine": {
         "module": "backtester/lib/usd_layer1_backtester/engine_v1.js",
         "version": "usd-session-engine-v1",
@@ -8266,6 +8418,79 @@
       ],
       "ineligible": [],
       "errors": [],
+      "controller_run": {
+        "label": "Controller consumption · development run, read-only",
+        "development_run": true,
+        "counts_as_evidence": "connection only: it proves the controller selected this dataset and the adapter read it",
+        "controller_version": "usd-l1-backtest-controller-v1",
+        "run_id": "run-b550280f37bb",
+        "run_id_basis": "sha256 over dataset run_version + model identity + session count + validation mode, first 12 hex characters",
+        "validation_mode": "structural",
+        "model": {
+          "key": "usd_candidate_25f_v1",
+          "identity": "usd-l1-factor-rulebook-v1.0.0 + usd-l1-decision-rules-v1.0.0",
+          "label": "Legacy USD 25-factor book v1.0.0 (owns the eligibility rule; not usd_l1_25f_h1)",
+          "version": "usd-l1-factor-rulebook-v1.0.0 / usd-l1-decision-rules-v1.0.0",
+          "role": "intended_book",
+          "owns_the_eligibility_rule": true
+        },
+        "selected_model": {
+          "key": "usd_l1_25f_h1",
+          "version": "USD-L1-25F-H1-v0.1.0",
+          "declared_series": 9,
+          "decision_rules": null,
+          "decision_rules_declared_null": true,
+          "source": "data/usd-layer1-inputs/contract-v1.json#models[]"
+        },
+        "dataset": {
+          "source": "data/usd-layer1-inputs/gatherer-assignment-v1.json#runtime_evidence.manifest.packages.rows, read through the adapter run",
+          "run_version": "gatherer-development-v3",
+          "schema_version": "usd-l1-backtester-run-v1",
+          "sessions": 6,
+          "generated_at": "2026-12-03",
+          "session_dates": [
+            "2026-11-23",
+            "2026-11-24",
+            "2026-11-25",
+            "2026-11-26",
+            "2026-11-27",
+            "2026-11-30"
+          ],
+          "dataset_versions": [
+            3
+          ],
+          "packages": [
+            "us_2y_yield-831060aee41e3e39",
+            "us_2y_yield-9211aee8aa23be28",
+            "us_2y_yield-ad41aee97eab442f",
+            "us_2y_yield-c9d439c218b3a276",
+            "us_2y_yield-f89d7b649e00b533",
+            "us_2y_yield-d44ae9ff07d7bfa3"
+          ]
+        },
+        "consumption": {
+          "sessions_offered": 6,
+          "sessions_read_by_engine": 6,
+          "sessions_blocked_by_controller": 0,
+          "calls": 0,
+          "outcomes": {
+            "allowed": 0,
+            "abstained": 0,
+            "blocked": 6
+          },
+          "pooled": {
+            "hit": 0,
+            "miss": 0,
+            "flat": 0,
+            "no_outcome": 0,
+            "no_call": 24,
+            "scored": 0,
+            "accuracy": null,
+            "wilson_lower_95": null
+          }
+        },
+        "note": "the controller returned a decision for every session it accepted; each decision is NO_CALL because the adapter records the engine's refusal rather than inventing a direction from one input"
+      },
       "checks": [
         {
           "id": "C1_the_engine_read_the_stored_value",
@@ -8288,8 +8513,8 @@
           "question": "Did the engine refuse every consumed morning rather than produce a call from one input?",
           "holds": true,
           "state": "held",
-          "evidence": "6 blocked, 0 abstained and 0 allowed across 6 consumed sessions; the engine needs 6 of 12 signals and 4 of 6 families, and this run stages one input of 9",
-          "owner": "Model definition"
+          "evidence": "6 blocked, 0 abstained and 0 allowed across 6 consumed sessions; the eligibility rule is usd_candidate_25f_v1's (config/usd_l1_decision_rules_v1.json: 6 of 12 voting signals and 4 of 6 families), and this run stages one input of 9",
+          "owner": "Model definition - usd_candidate_25f_v1, not usd_l1_25f_h1"
         },
         {
           "id": "C4_the_run_is_labelled_a_development_run",
@@ -8298,17 +8523,35 @@
           "state": "held",
           "evidence": "every decision was asked for with source \"development\", the record carries development_run: true and read_only: true, and it publishes no label, no score and no backtest",
           "owner": "Backtest controller"
+        },
+        {
+          "id": "C5_the_controller_path_read_the_stored_dataset",
+          "question": "Did the controller's own input path select and read the stored sessions, rather than this module calling the engine directly?",
+          "holds": true,
+          "state": "held",
+          "evidence": "usd-l1-backtest-controller-v1 ran 6 session(s) with validation structural; the engine read 6 of them and made 0 call(s). Run id run-b550280f37bb",
+          "owner": "Backtest controller"
+        },
+        {
+          "id": "C6_the_refusal_belongs_to_the_book_not_to_h1",
+          "question": "Is the eligibility rule attributed to the contract that owns it, with H1's own rules recorded as absent rather than borrowed?",
+          "holds": true,
+          "state": "held",
+          "evidence": "usd_candidate_25f_v1 owns the 6-of-12 / 4-of-6 rule; usd_l1_25f_h1 declares decision_rules null, so this run is recorded as H1 not validated",
+          "owner": "Model definition"
         }
       ],
       "ok": true,
       "what_it_proves": [
-        "the engine's own access layer accepts a stored gatherer package: the value is read under us_2y_yield with the package's own print date",
-        "the engine refuses a morning holding one input of nine, and its refusal is recorded rule by rule rather than summarised",
+        "the controller's own input path - runBacktest, the same entry point the screenshots and CLI use - accepts a dataset assembled from the gatherer's stored packages: it validates each morning, calls the registered adapter, and scores the returned call",
+        "the engine's own access layer accepts a stored gatherer package inside a controller run: the value is read under us_2y_yield with the package's own print date",
+        "the refusal recorded here is usd_candidate_25f_v1's, produced by its frozen eligibility rule, and it is recorded rule by rule rather than summarised",
         "freshness is decided against the factor's own maximum age, not against a constant in this module"
       ],
       "what_it_does_not_prove": [
         "that the engine's own run consumes gatherer data: this is a development run over one series on the sessions the gatherer has stored, and no consumer change has been authorised",
-        "that any morning is scorable: every consumed session is blocked by the missing inputs and by the absent decision rule",
+        "that usd_l1_25f_h1 is eligible, validated or refusable: H1 declares no decision rule, so this run cannot produce an H1 verdict either way",
+        "that any morning is scorable: every consumed session is blocked by the missing inputs and by the absent H1 decision rule",
         "that the gatherer's period is collected: the same six packaged sessions the adapter reports",
         "that this record is a result: it carries no label, no score and no backtest"
       ]
@@ -8725,13 +8968,19 @@
           "check": "engine_consumption_is_a_development_run",
           "what": "the consumption record is labelled a development run and read-only, its checks all hold, and the engine module is shown reading the stored value rather than a substitute",
           "holds": true,
-          "note": "6 of 6 session(s) read by usd-session-engine-v1; 6 refused and 0 call(s); 4 of 4 checks hold"
+          "note": "6 of 6 session(s) read by usd-session-engine-v1; 6 refused and 0 call(s); 6 of 6 checks hold"
         },
         {
           "check": "component_coverage_is_not_model_coverage",
           "what": "the DGS2 component and the complete model-input coverage keep separate counts and denominators",
           "holds": true,
           "note": "6 reported DGS2 packages vs 0 of 521 ready mornings"
+        },
+        {
+          "check": "the_three_verdicts_agree_with_the_blocks_they_summarise",
+          "what": "the plain sentences on the panel are derived from the same counts the panel renders, and the controller's connection is printed apart from the selected model's readiness",
+          "holds": true,
+          "note": "DGS2: 6 of 521 sessions stored; Controller consumption: proven - usd-l1-backtest-controller-v1 read 6 of 6 stored session(s) with the usd_candidate_25f_v1 adapter, run run-b550280f37bb; Model ready: no, because 0 of 521 mornings carry every declared input together, and usd_l1_25f_h1 declares no decision rule to score a morning with"
         },
         {
           "check": "fixtures_are_excluded",
@@ -248728,6 +248977,7 @@
       "lib\\layer1_backtesting\\execution_accounting.js",
       "lib\\layer1_backtesting\\flat_bands.js",
       "lib\\layer1_backtesting\\gatherer_adapter.js",
+      "lib\\layer1_backtesting\\gatherer_dataset.js",
       "lib\\layer1_backtesting\\gatherer_engine_consumption.js",
       "lib\\layer1_backtesting\\gatherer_status.js",
       "lib\\layer1_backtesting\\h1_acquire.js",
@@ -248766,6 +249016,7 @@
       "docs\\research\\usd-session\\v1\\ACCEPTANCE_LAYER1_N8N.md",
       "docs\\research\\usd-session\\v1\\H1_RULE_RESOLUTIONS_20261120.md",
       "docs\\research\\usd-session\\v1\\layer1_morning_run_2024-03-26.md",
+      "lib\\layer1_backtesting\\gatherer_engine_consumption.js",
       "lib\\layer1_backtesting\\h1_candidate.js",
       "lib\\layer1_backtesting\\h1_candidate_dxy_cash.js",
       "lib\\layer1_backtesting\\h1_coverage.js",
@@ -249812,7 +250063,7 @@
       }
     ],
     "report_sha256": "97d04591be93af3236122194948b934e5e3a68a54156e1b5e6c0d6971891dd22",
-    "screen_sha256": "d4e220ee2383c3242c99d046540c25db074cd122a09d510a6a82aafcf74463bf",
+    "screen_sha256": "c87acdd38cac568b320287e430b5cdcff8c475b3f65c89079ee13d8c7aa3f881",
     "note": "The digest is taken over the body before this block. Rebuilding the screen from the same artefacts reproduces it."
   }
 }
