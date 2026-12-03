@@ -1,3 +1,6 @@
+2026-12-03, DGS2 first slice delivered through its own webhook (source lane), prepended without changing the objective below: the six-session bounded window 2026-11-23 to 2026-11-30 of one component (`us_2y_yield`, FRED `DGS2`) is now stored at dataset version 3 beside versions 1 and 2 - 18 packages under one run `e185b357-…`, from executions 7536 (six inserts) and 7537 (six skips, nothing inserted) - after eight webhook attempts, six of them refusals recorded with their node, status and body. The three questions are answered separately rather than as one: n8n is proven to have run the workflow and stored a version; storage and read-back are proven for six sessions of one component (`npm run verify:data-gatherer-dgs2` 14/14 on the six version-3 documents, `npm run verify:data-gatherer-dgs2-execution` 23/23 against 7537 including the row counts unchanged across the replay); and consumption by the selected engine is not proven at all - the published panel reports that the engine consumes none of the stored dataset versions. Six packages are therefore not six sessions of the assignment: 6 of 521 requested session starts, 1 of 25 factor inputs, `is_complete_dataset: false` everywhere, and no two-year, coverage or readiness claim. `08_FIRST_SLICE_PLAN.md` §12.7 records the eight executions, the two deliberate divergences (the workflow is deployed active while the committed artefact builds inactive; the run row keeps `execution_id 7535`, the refused attempt that created it) and the database counts (18 packages, 19 observations, 38 evidence rows, 3 runs); §12.8 states what the delivery proves, why six packages are not six sessions, and what changed after the evidence was written. That last change is a correction: the trigger copied `receipt.sessions` wholesale, so twelve numeric DGS2 values reached a committed, published file although this repository's read-back path deliberately prints no value while the public raw redistribution lane is unsettled. `sessionSummary()` now records the thirteen decision-bearing fields plus `value_present`, the numbers already in the file were replaced and the replacement is recorded in the file's own `redactions` block (count 12, reason, forward fix), and `tests/data_gatherer_trigger_evidence.test.js` fails if a value returns. Validation: `npm run data-gatherer:check` passes v0.1.0/v0.1.1/v0.1.2, `npm run check:data-gatherer-dgs2` ok with bundle `371c3ced…`, `npm run test:data-gatherer-dgs2` 81/81, trigger-evidence tests 8/8. Scope unchanged: the source gate is still open, the source plan stays `PROPOSED_PENDING_SAMPLE_VERIFICATION`, the 521-session backfill has not been run, nothing is scheduled and no source value was published. Next immediate action: the owner reads the delivery and decides the source-gate items; the one operational item left in this lane is to deactivate the webhook that nothing needs active.
+
+
 2026-12-01, data gatherer two-year scope and DGS2 first slice (source lane), prepended without changing the objective below: the owner fixed a two-year period, superseding the three-year request. v0.1.2 now records `FIXED_RANGE` 2024-12-01 to 2026-11-30, first eligible session 2024-12-02, last completed session 2026-11-30, 730 calendar days and 521 weekday session starts, with achieved coverage still separate and unmeasured. `07_SOURCE_DECISION_SHEET.md` is the final proposed source configuration: ICE DXY remains entitlement- and stamp-unverified; FRED DGS2/DGS10/DFII10, Cboe VIX and DTWEXBGS are accessible; FRED BAMLH0A0HYM2 starts 2023-12-01 and therefore covers the two-year window plus warm-up, so direct ICE BofA history is no longer recommended on coverage grounds; the German 2Y spread is proposed as DGS2 versus Bundesbank ZAR, not ZST spot versus DGS2; IBA gold is primary with CME futures as a separately specified alternative; QQQ and ISM remain instrument/rights decisions; the 2013 BLS case is a method proof only. The ICE and Trading Economics enquiries are drafted as copyable text but not sent. `08_FIRST_SLICE_PLAN.md` defines the n8n -> Supabase -> versioned session package -> existing Historical data consumer path. A pure DGS2 component builder, bounded fixture and 8/8 tests are committed; they make no network call, Supabase write or deployment. The four independent session-status fields are preserved. Next immediate action: owner review of the decision sheet, the two-year bounds, the ICE/TE enquiries and the listed instrument/rights decisions.
 
 
@@ -36,7 +39,7 @@ USD two-year source selection and the independent DGS2 first slice; source-confi
 
 ## Status
 
-In Progress — v0.1.2 records the two-year period; source plan proposed; DGS2 component fixture-tested; no collection
+In Progress — v0.1.2 records the two-year period; source plan proposed; the DGS2 first slice is stored at dataset version 3 for six sessions of one component and reads back checkably; nothing consumes it, the 521-session backfill is not run and the source gate is open
 
 ## Completed Work
 
@@ -60,6 +63,10 @@ In Progress — v0.1.2 records the two-year period; source plan proposed; DGS2 c
 - `08_FIRST_SLICE_PLAN.md` records the n8n -> Supabase -> versioned session package -> existing Historical data consumer plan, with storage changes, availability rules, previous-release and missing-data examples, duplicate prevention and restart recovery.
 - `lib/data_gatherer_first_slice/session_package.js`, the bounded DGS2 fixture and `tests/data_gatherer_first_slice.test.js` (8/8) implement one component with no network, Supabase or workflow deployment.
 - Checker passes v0.1.0, v0.1.1 and v0.1.2; package tests 23/23, adapter tests 6/6, first-slice tests 8/8.
+- DGS2 first slice delivered through the header-authenticated webhook and recorded in `automation/n8n/data-gatherer-dgs2-first-slice.executions.json`: eight attempts, six refused with node/status/body, `7536` inserting six packages at dataset version 3 and `7537` skipping the same six and inserting nothing, both on run `e185b357-…`; versions 1 and 2 preserved.
+- The ingest is version-aware (`supabase/migrations/20261203120000_data_gatherer_dgs2_ingest_version_aware_skip.sql`): a deliberate version bump over unchanged evidence is stored instead of silently skipped, and a changed document at an existing version is still refused.
+- Read-back is a command, not a claim: `npm run verify:data-gatherer-dgs2` (14/14 on the six version-3 documents) and `npm run verify:data-gatherer-dgs2-execution` (23/23 against `7537`, including the replay inserting nothing); `npm run check:data-gatherer-dgs2` ok with bundle `371c3ced…` and `npm run test:data-gatherer-dgs2` 81/81.
+- No source value is recorded in committed evidence: `sessionSummary()` keeps the thirteen decision fields plus `value_present`, and the twelve values that had reached the evidence file are recorded as redacted in that file's own `redactions` block.
 
 ## Remaining Work
 
@@ -68,28 +75,35 @@ In Progress — v0.1.2 records the two-year period; source plan proposed; DGS2 c
 - Owner supplies a complete schedule-vintage archive or approves the dated-capture method for 2024-2026.
 - Confirm the Bundesbank `ZAR` pairing (or a separate zero-coupon model); choose gold, QQQ and ISM instruments and obtain their samples/terms.
 - Confirm the source plan and rights by lane; replace `PROPOSED_PENDING_SAMPLE_VERIFICATION` with a confirmed version.
-- Only after source confirmation: apply the additive schema, deploy the disabled workflow, run the bounded DGS2 smoke run, then the 521-session backfill; validate, store and expose the dataset.
+- Only after source confirmation: extend the slice to the remaining 515 requested sessions (the 521-session backfill), validate, store and expose the dataset through the Historical data interface; no engine consumer change is authorised until then.
+- Deactivate the n8n workflow once the delivery has been read. It has to be active to answer a webhook, no schedule or polling exists, and an active webhook is a write-capable route that nothing currently needs; `DeactivateWorkflow` is one call.
 - Model artefacts and evaluation design remain out of scope for the data gatherer.
 
 ## Current Files Being Modified
 
-- `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/`
+- `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/` (including `08_FIRST_SLICE_PLAN.md` §12)
 - `docs/data-gatherer/README.md`
+- `automation/n8n/data-gatherer-dgs2-first-slice.manifest.json`, `.workflow.json` and `.executions.json`
+- `supabase/migrations/20261203120000_data_gatherer_dgs2_ingest_version_aware_skip.sql`
 - `lib/data_gatherer_package.js`
-- `lib/data_gatherer_first_slice/session_package.js`
-- `scripts/check_data_gatherer_package.js`
+- `lib/data_gatherer_first_slice/session_package.js`, `slice_build.js`
+- `scripts/build_data_gatherer_dgs2_workflow.js` (`npm run build:data-gatherer-dgs2`), `npm run run:data-gatherer-dgs2`
+- `scripts/run_data_gatherer_dgs2_first_slice.js`, `scripts/trigger_data_gatherer_dgs2_first_slice.js`
+- `scripts/verify_data_gatherer_dgs2_readback.js`, `scripts/verify_data_gatherer_dgs2_execution.js`
 - `tests/data_gatherer_package.test.js`
-- `tests/data_gatherer_first_slice.test.js`
+- `tests/data_gatherer_first_slice.test.js`, `tests/data_gatherer_dgs2_slice.test.js`
+- `tests/data_gatherer_n8n_workflow.test.js`, `tests/data_gatherer_sha256_portable.test.js`
+- `tests/data_gatherer_readback.test.js`, `tests/data_gatherer_trigger_evidence.test.js`, `tests/data_gatherer_execution_verifier.test.js`
 - `docs/DECISIONS.md`, `docs/CURRENT_TASK.md`, `docs/ACTIVE_MILESTONE.md`, `docs/SESSION_NOTES.md`
 
 ## Blockers
 
-The review gate is passed with corrections, but the source gate is open. The official DXY source, consensus archive, calendar vintages, instrument choices and rights remain unresolved. Bulk collection, source-plan finalisation, schema change, workflow deployment and interface change are disabled until the source plan is confirmed. The DGS2 component plan and fixture tests are independent of those blockers.
+The review gate is passed with corrections, but the source gate is open. The official DXY source, consensus archive, calendar vintages, instrument choices and rights remain unresolved. Bulk collection, source-plan finalisation and interface change are disabled until the source plan is confirmed. Storage is no longer one of these blockers for one component: the first DGS2 slice is written, versioned and reads back. What remains blocked is consumption — the selected engine reads none of the stored dataset versions — and the source gate that would authorise the other 515 requested sessions. The DGS2 component plan, fixture tests and the six-session delivery are independent of the remaining source decisions.
 
 ## Next Immediate Action
 
-Deliver `07_SOURCE_DECISION_SHEET.md` and `08_FIRST_SLICE_PLAN.md` to the owner for the two-year bounds, the ICE and Trading Economics decisions/samples, the German 2Y/gold/QQQ/ISM choices and the four-lane rights decisions. Do not send the drafted enquiries or start collection.
+The owner reads the delivery: §12.7 and §12.8 of `08_FIRST_SLICE_PLAN.md` for what the eight executions stored and what they do and do not prove, then decides the source-gate items in `07_SOURCE_DECISION_SHEET.md` — the ICE DXY entitlement, series and 05:00 London sample, the Trading Economics written confirmation or an alternative archived consensus, the calendar-vintage method, the German 2Y/gold/QQQ/ISM choices and the four-lane rights. Do not send the drafted enquiries, do not start the 521-session backfill and do not wire a consumer. The only operational item in this lane is to deactivate the n8n workflow, which nothing needs active.
 
 ## Last Updated
 
-2026-12-01 (Europe/London)
+2026-12-03 (Europe/London)

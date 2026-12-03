@@ -9,6 +9,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 
 const trigger = require('../scripts/trigger_data_gatherer_dgs2_first_slice');
 
@@ -83,4 +84,77 @@ test('an unreadable execution is noted, not thrown', async () => {
 
 test('no execution id yields no failure block', async () => {
   assert.equal(await trigger.failureOf('https://n8n.invalid', 'key', null, fetchStub(execution({}))), null);
+});
+
+// The evidence file is committed, and this repository is published. A session is recorded as the
+// decision it carries - dates, the four independent status fields and the package identity - while the
+// numeric source value stays in the database, because the public raw redistribution lane is not settled.
+test('a receipt is recorded as counts and decisions, not as source values', () => {
+  const summary = trigger.receiptSummary({
+    ok: true,
+    run_id: 'e185b357-ec4c-43de-8ffb-f1ff3dc0758b',
+    package_version: 3,
+    sessions: [{
+      session_date: '2026-11-23',
+      cutoff_at_utc: '2026-11-23T05:00:00.000Z',
+      source_status: 'PUBLISHED_CURRENT',
+      source_observation_date: '2026-11-20',
+      source_value: 4.63,
+      source_release_at_utc: '2026-11-23T05:00:00.000Z',
+      staleness_business_days: 1,
+      input_completeness: 'COMPLETE',
+      input_verification: 'PARTIALLY_VERIFIED',
+      decision_status: 'NO_CALL',
+      label_availability: 'PENDING',
+      package_version: 3,
+      package_id: 'us_2y_yield-96a35cb2374be8e5',
+      content_sha256: '96a35cb2374be8e5d0bfa6e4e03a6a12b627df551d1cd9a32d6d6b6f27369b46'
+    }],
+    storage: { packages_inserted: 6 }
+  });
+  const session = summary.sessions[0];
+  assert.equal(Object.prototype.hasOwnProperty.call(session, 'source_value'), false,
+    'the numeric value never enters the evidence file');
+  assert.equal(session.value_present, true);
+  assert.equal(session.session_date, '2026-11-23');
+  assert.equal(session.source_status, 'PUBLISHED_CURRENT');
+  assert.equal(session.input_completeness, 'COMPLETE');
+  assert.equal(session.input_verification, 'PARTIALLY_VERIFIED');
+  assert.equal(session.decision_status, 'NO_CALL');
+  assert.equal(session.label_availability, 'PENDING');
+  assert.equal(session.package_id, 'us_2y_yield-96a35cb2374be8e5');
+  assert.equal(session.content_sha256, '96a35cb2374be8e5d0bfa6e4e03a6a12b627df551d1cd9a32d6d6b6f27369b46');
+  assert.equal(summary.storage.packages_inserted, 6);
+  assert.equal(trigger.sessionSummary({ session_date: '2026-11-26', source_value: null }).value_present, false,
+    'a null source row is recorded as absent, not as zero');
+  assert.equal(trigger.receiptSummary({ sessions: null }).sessions, null);
+});
+
+test('the committed evidence is the eight attempts and publishes no source value', () => {
+  const text = fs.readFileSync(trigger.EVIDENCE_FILE, 'utf8');
+  const evidence = JSON.parse(text);
+  const hasKey = (value, key) => {
+    if (Array.isArray(value)) return value.some(entry => hasKey(entry, key));
+    if (!value || typeof value !== 'object') return false;
+    return Object.keys(value).some(name => name === key || hasKey(value[name], key));
+  };
+  assert.equal(hasKey(evidence.attempts, 'source_value'), false,
+    'the numeric value stays in the database; a committed file may only carry its presence');
+  assert.equal(/"source_value":\s*-?\d/.test(text), false, 'no number follows the key anywhere in the file');
+  assert.equal(evidence.schema_version, trigger.SCHEMA_VERSION);
+  assert.equal(evidence.attempts.length, 8);
+  assert.equal(evidence.attempts.every(attempt => attempt.workflow_active_at_request === true), true);
+  const byId = id => evidence.attempts.find(attempt => attempt.execution_id === id);
+  assert.equal(byId('7536').receipt.storage.packages_inserted, 6);
+  assert.equal(byId('7536').receipt.storage.packages_skipped, 0);
+  assert.equal(byId('7537').receipt.storage.packages_inserted, 0);
+  assert.equal(byId('7537').receipt.storage.packages_skipped, 6);
+  assert.equal(byId('7537').receipt.run_id, byId('7536').receipt.run_id, 'the replay is the same run');
+  assert.equal(byId('7536').receipt.sessions.length, 6);
+  assert.equal(byId('7536').receipt.sessions.every(session => session.value_present === true), true);
+  for (const attempt of evidence.attempts.filter(entry => !entry.ok)) {
+    assert.ok(attempt.failure && attempt.failure.node, `refusal ${attempt.execution_id} names the node it stopped in`);
+  }
+  assert.equal(evidence.redactions.length, 1);
+  assert.equal(evidence.redactions[0].replaced_with, 'value_present');
 });

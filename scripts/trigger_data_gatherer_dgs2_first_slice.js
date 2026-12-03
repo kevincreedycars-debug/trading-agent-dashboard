@@ -131,6 +131,25 @@ function writeEvidence(file, evidence) {
   fs.renameSync(temp, file);
 }
 
+// A session is recorded as the decision it carries: the date, the cutoff it was judged at, the four
+// independent status fields, the release instant and the package identity. The source value itself
+// stays in the database - this file is published, the rights lane for public raw redistribution is
+// unsettled (07_SOURCE_DECISION_SHEET.md), and the plan's read-back path already refuses to print a
+// value. So the value is recorded as present or absent, never as a number.
+const SESSION_FIELDS = [
+  'session_date', 'cutoff_at_utc', 'source_status', 'source_observation_date',
+  'source_release_at_utc', 'staleness_business_days', 'input_completeness', 'input_verification',
+  'decision_status', 'label_availability', 'package_version', 'package_id', 'content_sha256'
+];
+
+function sessionSummary(session) {
+  if (!session || typeof session !== 'object') return null;
+  const kept = {};
+  for (const field of SESSION_FIELDS) kept[field] = session[field] === undefined ? null : session[field];
+  kept.value_present = session.source_value !== null && session.source_value !== undefined;
+  return kept;
+}
+
 function receiptSummary(receipt) {
   if (!receipt || typeof receipt !== 'object') return null;
   const storage = receipt.storage && typeof receipt.storage === 'object' ? receipt.storage : {};
@@ -148,8 +167,8 @@ function receiptSummary(receipt) {
     initial_row_count: count(receipt.initial_row_count),
     released_in_window: count(receipt.released_in_window),
     status_counts: receipt.status_counts || null,
-    sessions: receipt.sessions || null,
-    // Counts only. A source value never leaves the database through this script.
+    sessions: Array.isArray(receipt.sessions) ? receipt.sessions.map(sessionSummary) : null,
+    // Counts and decisions only. A source value never leaves the database through this script.
     storage: {
       observations_upserted: count(storage.observations_upserted),
       evidence_upserted: count(storage.evidence_upserted),
@@ -374,8 +393,8 @@ if (require.main === module) {
 }
 
 module.exports = {
-  DEFAULT_TIMEOUT_MS, EVIDENCE_FILE, HEADER_NAME, MANIFEST_FILE, SCHEMA_VERSION, WORKFLOW_FILE,
-  failureOf, main, parseArgs, readEvidence, receiptSummary, refusalText
+  DEFAULT_TIMEOUT_MS, EVIDENCE_FILE, HEADER_NAME, MANIFEST_FILE, SCHEMA_VERSION, SESSION_FIELDS, WORKFLOW_FILE,
+  failureOf, main, parseArgs, readEvidence, receiptSummary, refusalText, sessionSummary
 };
 
 

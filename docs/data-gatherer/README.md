@@ -8,7 +8,7 @@ asset, model, period, factor count, release family or source list is a built-in 
 
 | Assignment | Version | Asset | Target | Period mode | Gate | Review package |
 |---|---|---|---|---|---|---|
-| `usd-l1-london-pit-conditional` | v0.1.2 | USD | ICE DXY (unverified) | `FIXED_RANGE`, 2024-12-01 to 2026-11-30; 521 weekday session starts | `ASTRA_CONFIRMED` with corrections; source plan `PROPOSED_PENDING_SAMPLE_VERIFICATION`; first DGS2 slice planned and fixture-tested | `assignments/usd-l1-london-pit-conditional/v0.1.2/07_SOURCE_DECISION_SHEET.md` |
+| `usd-l1-london-pit-conditional` | v0.1.2 | USD | ICE DXY (unverified) | `FIXED_RANGE`, 2024-12-01 to 2026-11-30; 521 weekday session starts | `ASTRA_CONFIRMED` with corrections; source plan `PROPOSED_PENDING_SAMPLE_VERIFICATION`; first DGS2 slice planned, delivered at dataset version 3 for six sessions and fixture-tested | `assignments/usd-l1-london-pit-conditional/v0.1.2/07_SOURCE_DECISION_SHEET.md` |
 | `usd-l1-london-pit-conditional` | v0.1.1 (superseded, preserved) | USD | ICE DXY (unverified) | `REQUESTED_RANGE_PENDING_CONFIRMATION`, bounds pending | `ASTRA_CONFIRMED` with corrections; source plan `PROPOSED_PENDING_SAMPLE_VERIFICATION` | `assignments/usd-l1-london-pit-conditional/v0.1.1/01_REQUIREMENTS_REVIEW_PACKAGE.md` |
 | `usd-l1-london-pit-conditional` | v0.1.0 (superseded, preserved) | USD | ICE DXY (unverified) | `AVAILABILITY_DRIVEN`, dates unresolved | `AWAITING_ASTRA_REVIEW` | `assignments/usd-l1-london-pit-conditional/v0.1.0/01_REQUIREMENTS_REVIEW_PACKAGE.md` |
 
@@ -17,7 +17,16 @@ v0.1.2 records the owner's two-year instruction: **2024-12-01 to 2026-11-30**, f
 proposed and no source, licence, sample or redistribution right is confirmed. `07_SOURCE_DECISION_SHEET.md`
 is the proposed source configuration, with the ICE and Trading Economics enquiries as unsent drafts.
 `08_FIRST_SLICE_PLAN.md` and `lib/data_gatherer_first_slice/session_package.js` prepare one DGS2 component;
-the fixture suite is 8/8. A passing component is not a 25-factor dataset, a deployment or model readiness.
+the fixture suite is 8/8. The slice itself has since been delivered for the bounded window
+`2026-11-23..2026-11-30` — six sessions of one component (`us_2y_yield`, FRED `DGS2`) at dataset version 3,
+stored beside versions 1 and 2 at 18 packages under one run `e185b357-…`, from executions 7536 (six inserts)
+and 7537 (six skips, nothing inserted) — and it reads back checkably. Six sessions of one component is not
+the 521-session two-year dataset, not the 25 factors and not model readiness: the selected engine consumes
+none of it and the published panel says so. `08_FIRST_SLICE_PLAN.md` §12.7 records the eight executions and
+§12.8 states what the delivery proves and does not prove. No source value is published from this repository:
+the trigger records each session's dates, four independent status fields and package identity plus
+`value_present`, and the twelve numbers that had reached the evidence file are recorded as redacted in that
+file's own `redactions` block.
 
 v0.1.1 and v0.1.0 are preserved byte for byte. No bulk collection, live workflow change, schema change or
 Historical data interface change is authorised.
@@ -38,8 +47,17 @@ Historical data interface change is authorised.
 
 ```powershell
 npm run data-gatherer:check
+npm run check:data-gatherer-dgs2      # the generated workflow matches the committed bundle, 371c3ced…
+npm run test:data-gatherer-dgs2       # offline: fixture, workflow, adapters, read-back and verifier units
 node --test tests/data_gatherer_package.test.js tests/data_gatherer_source_adapters.test.js tests/data_gatherer_first_slice.test.js
 ```
+
+**Two commands in this lane are not read-only**, and they are the only two: `npm run
+verify:data-gatherer-dgs2` reads the stored version-3 documents back, and `npm run
+verify:data-gatherer-dgs2-execution` reads one execution and then replays the stored run inside the verifier
+(it inserts nothing and proves that by comparing row counts before and after). Neither needs to be run to
+answer a question about this repository: the recorded attempts and their receipts are in
+`automation/n8n/data-gatherer-dgs2-first-slice.executions.json`.
 
 The check validates every assignment under `assignments/`: required files, configuration consistency,
 period mode, gate locks, requirement ids, chain coverage, question and ambiguity references, the

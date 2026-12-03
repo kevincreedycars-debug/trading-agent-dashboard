@@ -1,4 +1,35 @@
 # Changelog
+## 2026-12-03 - The DGS2 first slice is stored at version 3, reads back, and publishes no source value
+
+- Why: the slice had been a plan, a fixture and a disabled workflow. The open questions were whether n8n
+  actually executes this workflow, whether Supabase stores what it returns, whether that can be read back
+  independently, and whether anything consumes it. The evidence file also carried raw source values.
+- What was delivered: six sessions of one component (`us_2y_yield`, FRED `DGS2`) for 2026-11-23 to
+  2026-11-30, stored at dataset version 3 beside versions 1 and 2 - 18 packages, one run
+  `e185b357-ec4c-43de-8ffb-f1ff3dc0758b`, executions 7536 (six inserts) and 7537 (six skips, nothing
+  inserted). Eight webhook attempts are recorded in
+  `automation/n8n/data-gatherer-dgs2-first-slice.executions.json`; the six refusals name the node, the HTTP
+  status and the body, and every attempt records `workflow_active_at_request: true`, so the deployment
+  tested is the deployment that exists.
+- Two deliberate divergences, both recorded rather than smoothed over: the workflow is deployed active
+  while the committed artefact still builds inactive and the manifest records `DISABLED_MANUAL`; and the run
+  row keeps `execution_id 7535`, the refused attempt that created it, because the ingest upserts a run by
+  `run_key` and never rewrites that column.
+- The version-aware ingest
+  (`supabase/migrations/20261203120000_data_gatherer_dgs2_ingest_version_aware_skip.sql`) stores a
+  deliberate version bump over unchanged evidence instead of silently skipping it, and still refuses a
+  changed document at an existing version - which is why 7537 inserted nothing and skipped six.
+- No source value is published: `sessionSummary()` in `scripts/trigger_data_gatherer_dgs2_first_slice.js`
+  records thirteen decision fields plus `value_present`, the twelve numbers already written were replaced,
+  and the replacement is logged in the evidence file's own `redactions` block. `npm run
+  test:data-gatherer-dgs2` reads the committed file and fails if a `source_value` key or a value returns.
+- Measured: read-back 14/14 on the six version-3 documents, execution verifier 23/23 against 7537
+  (including the replay inserting nothing and the row counts unchanged), workflow bundle `371c3ced…`,
+  offline suite 81/81, package checker green on v0.1.0, v0.1.1 and v0.1.2.
+- Not established: the selected engine consumes none of the stored dataset versions; 6 of 521 requested
+  session starts and 1 of 25 factor inputs are covered; `is_complete_dataset` is `false` on every package;
+  the source plan remains `PROPOSED_PENDING_SAMPLE_VERIFICATION` with the ICE and Trading Economics
+  enquiries unsent; nothing is scheduled; the 521-session backfill has not been run.
 ## 2026-11-20 - The n8n controller runs a bounded date range and a restart cannot duplicate a morning
 
 - Why: the accepted n8n integration covered four hand-picked mornings. The open milestone was a small date

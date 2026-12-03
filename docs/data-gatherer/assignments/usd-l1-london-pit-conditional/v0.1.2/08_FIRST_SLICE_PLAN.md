@@ -803,7 +803,7 @@ version-aware clause and preserved contract.
 ```powershell
 node scripts/build_data_gatherer_dgs2_workflow.js --check   # ok, bundle 371c3ced…
 node tmp/compare-deployed.js                                # 13/13 nodes, 0 code mismatches, active=true
-npm run test:data-gatherer-dgs2                             # 79/79 pass
+npm run test:data-gatherer-dgs2                             # 81/81 pass (79 before the two tests added in §12.8)
 npm run verify:data-gatherer-dgs2                           # 14/14, reading the six v3 documents
 npm run verify:data-gatherer-dgs2-execution                 # 23/23 against execution 7537
 ```
@@ -827,4 +827,67 @@ webhook whose credential id the manifest records; deactivating is a single `Deac
 the view beyond the read-back verifier, and nothing is scheduled. What changed is that a deliberate version
 bump over unchanged evidence is now stored instead of silently skipped, and a changed document at an
 existing version is still refused.
+
+### 12.8 What the delivery proves, what it does not, and the one thing that changed after it was recorded — 2026-12-03
+
+Three questions were open when §12.7 was written. They have three different answers, and only the first
+two are settled by evidence in this repository.
+
+| question | answer | where the proof is |
+|---|---|---|
+| did n8n run this workflow and store a new dataset version? | **yes** | eight attempts in `data-gatherer-dgs2-first-slice.executions.json`, all with `workflow_active_at_request: true`; `7536` HTTP 200 with `packages_inserted 6`, `7537` HTTP 200 with `packages_inserted 0` and `packages_skipped 6` on the same `run_id`; every refusal names its node, status and body |
+| can what was stored be read back and checked independently? | **yes, for six sessions of one component** | `npm run verify:data-gatherer-dgs2` 14/14 reading the six v3 documents; `npm run verify:data-gatherer-dgs2-execution` 23/23 against `7537`, including the row counts unchanged across the replay; three versions side by side at 18 packages |
+| does the selected engine consume the gathered dataset? | **no — not one session** | the published panel's own gatherer block reports the six packages at dataset version 3, the run and both execution ids, and states that the engine consumes none of the stored dataset versions; no consumer is wired to the view beyond the read-back verifier (§12.7, Scope) |
+
+The third row is the one worth being blunt about: this delivery makes a dataset exist and be checkable. It
+does not make the model read it, and nothing in this lane may claim otherwise on the strength of a stored
+package, a Supabase view or a passing verifier.
+
+**Six packages are not six sessions of the assignment.** The window is `2026-11-23..2026-11-30`: six
+sessions, one component (`us_2y_yield`, FRED `DGS2`), `is_complete_dataset: false` on every package. Of the
+521 requested weekday session starts the delivery covers **6**; of the 25 factor chains it covers the input
+of **1**. No two-year claim, no coverage claim and no readiness claim is made.
+
+**One correction to this file's own evidence, made after it was written.** The operator-side trigger copied
+`receipt.sessions` into the evidence file wholesale, and each session carries `source_value`, so twelve
+numeric DGS2 values (4.63, 4.61, 4.69) reached a committed, published file — one line below a comment that
+said "counts only", and in a repository whose own read-back path deliberately prints no value because the
+public raw redistribution lane for the source is not settled (`07_SOURCE_DECISION_SHEET.md`, four rights
+lanes). Two changes, neither of which touches the database:
+
+- `scripts/trigger_data_gatherer_dgs2_first_slice.js` now records a session through `sessionSummary()`:
+  the thirteen decision-bearing fields (session date, cutoff, source status, observation date, release
+  instant, staleness, the four independent status fields, package version, package id, content sha256) plus
+  `value_present`. The value stays where it was read.
+- The twelve numbers already in `automation/n8n/data-gatherer-dgs2-first-slice.executions.json` were
+  replaced by `value_present: true` and the replacement is recorded in that file's own `redactions` block,
+  with date, count, reason and the forward fix. Nothing else in the file moved: the same eight attempts,
+  the same receipts, the same counts, the same refusal nodes and bodies, so every number quoted in §12.7 is
+  unchanged. `tests/data_gatherer_trigger_evidence.test.js` now reads the committed file and fails if a
+  `source_value` key or a number after it returns, so the next attempt cannot reintroduce it silently.
+
+**The dashboard already reads this delivery.** The published backtesting panel carries a machine-readable
+gatherer block (`input_path.gatherer.runtime`) holding `run_id e185b357-…`, the `run_key` quoted in §12.7,
+the workflow `Bt1TfA0XXUNqiysi` with `active_at_request: true` and `deployment_status: DISABLED_MANUAL`,
+the eight recorded attempts split into `successful: [7536, 7537]` and `refused: [7514, 7515, 7532, 7533,
+7534, 7535]` with refusal kinds, and a `run_identity` of two execution ids carrying the note that the
+second execution replayed what the first stored. Its stored-versions card reads "the engine consumes none
+of them: no consumer change is authorised". That block is the dashboard lane's work, read here from the
+downloaded page and its screen data, not reimplemented and not claimed as this lane's: this lane supplies
+the facts and the artefacts a reader can check, and does not duplicate the panel.
+
+**Two divergences and one recommendation.** The deployed workflow is `active: true` with `triggerCount: 1`
+while the committed artefact still builds inactive and the manifest still records `DISABLED_MANUAL` —
+deployment state versus artefact state, as §12.7 says. There is no schedule and no polling, so no run can
+start without a call; deactivating is still one API call and the recommendation is to deactivate once the
+owner has finished reading, because an active webhook is a write-capable route that nothing currently
+needs. The second divergence is recorded in §12.7 and left as it is: the run row `e185b357-…` carries
+`execution_id 7535`, the refused attempt that created it, because the ingest upserts the run by `run_key`
+and never rewrites that column.
+
+**What is still not done in this lane, in order.** The source gate remains open — no source, licence,
+sample or redistribution right is confirmed, `PROPOSED_PENDING_SAMPLE_VERIFICATION` stands, and the ICE and
+Trading Economics enquiries are still unsent drafts. The 521-session backfill has not been run and must not
+be run before that gate. Nothing consumes these packages, so a completed dataset is the next thing that
+would add information, not another version of the same six sessions.
 
