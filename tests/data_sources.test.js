@@ -1,13 +1,14 @@
 "use strict";
 
 /**
- * The Historical data sources panel.
+ * The Historical data panel.
  *
  * The panel is generated, not maintained: its rows are the contract's declared series, its required-for column is
  * the contract's own joins, its access column is the gatherer's findings, its collection column is the measured
- * session audit and its connection column is the run's own provenance. These tests pin the five distinctions that
- * make it readable — approval is not access, collected is not covered, a missing measurement is not a zero, a
- * component is not the model, and a connection needs a recorded dataset the engine actually read.
+ * session audit, and its two connection columns are the recorded run's provenance, split by the contract that did the
+ * consuming. These tests pin the distinctions that make it readable — approval is not access and not a model rule, a
+ * selected-model count is not the cross-model inventory, a legacy consumption is not a connection to the selected
+ * model, a component is not the model, a missing measurement is not a zero, and the adapter run is a development run.
  */
 
 const test = require("node:test");
@@ -18,10 +19,13 @@ const path = require("node:path");
 const {
   NOT_REPORTED,
   ACCESS_FINDING_BY_SERIES,
-  UNRESOLVED_BY_SERIES,
+  SOURCE_DECISION_BY_SERIES,
+  MODEL_RULE_DECISIONS,
+  modelScope,
   buildDataSources,
 } = require("../lib/layer1_backtesting/data_sources");
 const { buildCandidateSpec } = require("../lib/layer1_backtesting/model_candidate_spec");
+const { buildAdapterRun } = require("../lib/layer1_backtesting/gatherer_adapter");
 
 const ROOT = path.resolve(__dirname, "..");
 const readJson = (relative) => JSON.parse(fs.readFileSync(path.join(ROOT, relative), "utf8"));
@@ -36,6 +40,7 @@ const RETRIEVAL = readJson("data/usd-layer1-backtester/input-retrieval-v1.json")
 const SPEC = readJson("data/usd-layer1-inputs/model-candidate-spec-v1.json");
 
 const candidateSpec = buildCandidateSpec({ spec: SPEC, contract: CONTRACT, status: STATUS, window: WINDOW });
+const adapter = buildAdapterRun({ gatherer: GATHERER, contract: CONTRACT, status: STATUS, window: WINDOW, candidateSpec });
 const PANEL = buildDataSources({
   contract: CONTRACT,
   window: WINDOW,
@@ -45,15 +50,22 @@ const PANEL = buildDataSources({
   run: RUN,
   retrieval: RETRIEVAL,
   candidateSpec,
+  adapter,
 });
 
-test("the rows are the contract's declared series, one each, with the panel's seven columns", () => {
+test("the rows are the contract's declared series, one each, with the panel's eight columns", () => {
   assert.equal(PANEL.rows.length, CONTRACT.series.length);
   assert.equal(new Set(PANEL.rows.map((row) => row.id)).size, PANEL.rows.length);
-  assert.deepEqual(
-    PANEL.columns,
-    ["Source", "Required for", "Source decision", "Access", "Collected coverage", "Engine connection", "Blocker / next action"]
-  );
+  assert.deepEqual(PANEL.columns, [
+    "Source",
+    "Required for",
+    "Source approval",
+    "Access",
+    "Collected coverage",
+    "Engine connection (selected model)",
+    "Legacy run consumption",
+    "Blocker / next action",
+  ]);
   for (const row of PANEL.rows) {
     assert.ok(row.label && row.provider && row.instrument, `${row.id} needs a label, a provider and an instrument`);
     assert.ok(row.expand.exact_series.includes("→"), `${row.id} needs its exact series`);
@@ -61,27 +73,48 @@ test("the rows are the contract's declared series, one each, with the panel's se
   }
 });
 
-test("every H1 input the contract declares is named by a row, and factors are not counted as sources", () => {
-  const named = new Set(PANEL.rows.flatMap((row) => row.required_for.h1_inputs));
-  for (const input of CONTRACT.h1_inputs) assert.ok(named.has(input.key), `${input.key} is not named by any row`);
-  assert.equal(PANEL.summary.required.series, PANEL.rows.length);
-  assert.equal(PANEL.summary.required.denominator, PANEL.rows.length);
-  assert.equal(PANEL.summary.required.factors, CONTRACT.factors.length);
-  assert.notEqual(PANEL.summary.required.series, CONTRACT.factors.length);
+test("the selected model is scoped apart from the cross-model inventory", () => {
+  const scope = modelScope(CONTRACT, candidateSpec);
+  assert.equal(scope.selected.key, "usd_l1_25f_h1");
+  assert.equal(scope.selected.series, 9);
+  assert.equal(scope.selected.provisional, true, "U1 is open, so the selection is a proposal");
+  assert.equal(scope.union.length, 17);
+  assert.equal(PANEL.scope.selected_series.length, 9);
+  assert.equal(PANEL.scope.inventory_series.length, 17);
+  assert.equal(PANEL.summary.required.series, 17, "the inventory keeps its own denominator");
+  assert.equal(PANEL.summary.selected_model.series, 9);
+  assert.equal(PANEL.summary.selected_model.collection.denominator, 9);
+  assert.equal(PANEL.summary.approval.denominator, 17);
+  assert.match(PANEL.summary.required.note, /cross-model inventory/);
+  assert.match(PANEL.summary.selected_model.note, /provisional/);
+  // The inventory exists so a source stays visible; it is never described as the selected model's requirements.
+  assert.match(PANEL.summary.required.scope, /not the selected model/);
 });
 
-test("approval, access, collection, verification and connection stay separate, each with a text label", () => {
+test("approval is a decision, never an access finding and never a model rule", () => {
+  const modelRuleIds = Object.keys(MODEL_RULE_DECISIONS);
   for (const row of PANEL.rows) {
-    for (const key of ["approval", "access", "collection", "verification", "engine_connection"]) {
-      assert.ok(row[key] && typeof row[key].state === "string", `${row.id} has no ${key} state`);
-      assert.ok(typeof row[key].label === "string" && row[key].label.length > 0, `${row.id} ${key} has no text label`);
-    }
-    // An access finding is never an approval.
     assert.equal(row.access.is_an_approval, false);
+    assert.ok(["approved", "not_confirmed"].includes(row.approval.state), `${row.id} has an unexpected approval state`);
+    assert.equal(row.approval.label, "Not yet confirmed");
+    assert.equal(row.approval.evidence.review_approves_sources, false);
+    assert.equal(row.approval.evidence.approval_evidence_present, false);
+    assert.ok(row.approval.owner && row.approval.next_action.length > 30, `${row.id} needs an owner and a next action`);
+    for (const id of row.approval.source_decisions) {
+      assert.ok(!modelRuleIds.includes(id), `${row.id} files ${id} as a source question`);
+    }
   }
   assert.equal(PANEL.summary.approval.approved, 0);
-  assert.equal(PANEL.summary.approval.denominator, PANEL.rows.length);
-  assert.match(PANEL.rows[0].approval.detail, /review_approves_sources=false/);
+  assert.equal(PANEL.summary.approval.not_confirmed, PANEL.rows.length);
+  // U10 is one model-rule decision with one meaning, carried on the rows that feed a book field.
+  const withU10 = PANEL.rows.filter((row) => row.model_decisions.some((decision) => decision.id === "U10"));
+  assert.ok(withU10.length > 0, "the book's fields carry U10");
+  for (const row of withU10) {
+    assert.equal(row.model_decisions.find((decision) => decision.id === "U10").owner, "Model definition");
+  }
+  // It is not in the source-decision table at all, so it cannot be joined as one.
+  assert.ok(!Object.values(SOURCE_DECISION_BY_SERIES).some((ids) => ids.includes("U10")));
+  assert.ok(!Object.values(SOURCE_DECISION_BY_SERIES).some((ids) => ids.includes("U6")));
 });
 
 test("a source with no measurement reports 'Not yet reported' rather than zero", () => {
@@ -104,56 +137,101 @@ test("a licensed or absent series that still reports sessions carries a substitu
   }
 });
 
-test("a connection needs a dataset file the run listed and a factor read on at least one morning", () => {
+test("the legacy run's consumption is reported as evidence, and never as the selected model's connection", () => {
   const provenance = RUN.provenance.inputs.map((entry) => entry.path);
-  const connected = PANEL.rows.filter((row) => row.engine_connection.connected);
-  assert.ok(connected.length > 0);
-  for (const row of connected) {
-    assert.equal(row.engine_connection.state, "connected");
-    assert.ok(provenance.includes(row.engine_connection.dataset), `${row.id} names a dataset the run did not list`);
-    assert.ok(row.engine_connection.read_mornings > 0);
-    assert.ok(row.engine_connection.file_digest && row.engine_connection.file_digest.length === 64);
-    assert.match(row.expand.integration_proof, /factor access ids/);
+  const legacy = PANEL.rows.filter((row) => row.legacy_connection.connected);
+  assert.equal(legacy.length, 11, "the recorded run consumed eleven of the seventeen series");
+  for (const row of legacy) {
+    assert.equal(row.legacy_connection.state, "legacy_consumed");
+    assert.match(row.legacy_connection.contract, /legacy book/);
+    assert.ok(provenance.includes(row.legacy_connection.dataset), `${row.id} names a dataset the run did not list`);
+    assert.ok(row.legacy_connection.read_mornings > 0);
+    assert.ok(row.legacy_connection.file_digest && row.legacy_connection.file_digest.length === 64);
   }
-  for (const row of PANEL.rows.filter((entry) => entry.engine_connection.state === "consumed_dataset_unrecorded")) {
-    assert.equal(row.engine_connection.connected, false);
+  assert.equal(PANEL.summary.engine_connected.legacy_run.consumed, 11);
+  assert.equal(PANEL.summary.engine_connected.legacy_run.denominator, 17);
+  // The selected model has consumed nothing: no run of it exists, so no row may claim a connection.
+  const selected = PANEL.rows.filter((row) => row.required_for.by_selected_model);
+  assert.equal(selected.length, 9);
+  for (const row of selected) {
+    assert.equal(row.engine_connection.connected, false, `${row.id} claims a selected-model connection`);
+    assert.equal(row.engine_connection.state, "not_yet_consumed");
+    assert.equal(row.engine_connection.label, "Not yet consumed");
+    assert.ok(row.engine_connection.requires && row.engine_connection.requires.length > 20, `${row.id} must say what a claim needs`);
+  }
+  assert.equal(PANEL.summary.engine_connected.selected_model.connected, 0);
+  assert.equal(PANEL.summary.engine_connected.selected_model.denominator, 9);
+  for (const row of PANEL.rows.filter((entry) => !entry.required_for.by_selected_model)) {
+    assert.equal(row.engine_connection.state, "not_required");
   }
 });
 
-test("the DGS2 component and the complete model-input coverage keep their own denominators", () => {
+test("the gatherer's package count is matched by identified packages, never rounded into coverage", () => {
+  const manifest = GATHERER.runtime_evidence.manifest;
+  assert.equal(manifest.packages.count, 6);
+  assert.equal(manifest.packages.rows.length, manifest.packages.count);
+  for (const pkg of manifest.packages.rows) {
+    assert.ok(pkg.package_id && pkg.package_id.startsWith("us_2y_yield-"), `${pkg.session_date} has no package id`);
+    assert.equal(pkg.sha256.length, 64);
+    assert.equal(pkg.dataset_version, 3);
+  }
+  assert.equal(manifest.dataset_version, 3);
+  assert.deepEqual(manifest.stored_dataset_versions, ["v1", "v2", "v3"]);
+  assert.equal(manifest.executions.attempts_recorded, 8);
+  assert.equal(manifest.executions.refused.length, 6, "six refusals stay beside two successes");
   const dgs2 = PANEL.components.dgs2;
-  const complete = PANEL.components.complete_model_input;
-  assert.equal(dgs2.series, "h15_dgs2");
+  assert.equal(dgs2.runtime_reported.packages, 6);
+  assert.equal(dgs2.runtime_reported.identities_published, 6);
+  assert.equal(dgs2.runtime_reported.sessions_covered, 6);
+  assert.equal(dgs2.runtime_reported.dataset_version, 3);
   assert.equal(dgs2.requested_sessions, 521);
-  assert.equal(complete.sessions, 521);
-  assert.equal(complete.ready, 0);
-  assert.equal(dgs2.snapshot.sessions_with_a_package, 0, "the checkout snapshot is printed, not hidden");
-  assert.equal(dgs2.runtime_reported.packages, 6, "the gatherer's runtime report is printed beside it");
+  // Six identified packages are not six ready mornings.
+  assert.equal(PANEL.components.complete_model_input.ready, 0);
+  assert.equal(PANEL.components.complete_model_input.sessions, 521);
   assert.match(dgs2.label, /not model-input coverage/);
 });
 
-test("the dataset versions the engine consumes are named with their digests, and none is the gatherer's", () => {
-  const consumed = PANEL.dataset_versions.consumed_by_the_engine;
-  assert.ok(consumed.length > 0);
-  for (const entry of consumed) {
-    assert.ok(entry.file && entry.digest && entry.digest.length === 64, `${entry.file} needs a digest`);
-    assert.ok(entry.role, `${entry.file} needs its role`);
+test("the adapter run is published as a development run that consumes packages and cannot call", () => {
+  const run = PANEL.adapter_run;
+  assert.equal(run.run_id, "gatherer-adapter-development-run-v1");
+  assert.equal(run.development_run, true);
+  assert.match(run.label, /development run/);
+  assert.match(run.label, /not the engine's input path/);
+  assert.equal(run.consumed_packages.length, 6);
+  for (const entry of run.consumed_packages) {
+    assert.equal(entry.dataset_version, 3);
+    assert.ok(entry.package_id && entry.sha256.length === 64);
+    assert.equal(entry.series, "h15_dgs2");
+    assert.equal(entry.h1_input, "front");
   }
+  assert.equal(run.coverage.sessions_read, 6);
+  assert.equal(run.coverage.requested_sessions, 521);
+  const gate = (id) => run.gates.find((entry) => entry.id === id);
+  assert.equal(gate("G1_package_readable").holds, true);
+  assert.equal(gate("G2_refuses_out_of_time_values").holds, true);
+  assert.equal(gate("G3_missing_inputs").holds, false, "eight of nine inputs are still missing");
+  assert.equal(gate("G4_model_definition").holds, false, "the selected model still declares no rule");
+  assert.equal(run.cannot_produce_a_call, true);
+  // Both refusals are live: one real absence, one constructed probe dated after the cutoff.
+  assert.equal(run.refusals[0].reason, "no_package");
+  assert.equal(run.refusals[1].reason, "observation_after_cutoff");
+  // The engine's own record still says it consumed no gatherer dataset version.
   assert.equal(PANEL.dataset_versions.gatherer_stored.consumed_by_the_engine, false);
-  assert.deepEqual(PANEL.dataset_versions.gatherer_stored.reported_dataset_versions, ["v1", "v2"]);
-  assert.match(PANEL.dataset_versions.gatherer_stored.verdict, /no consumer change has been authorised/);
+  assert.equal(PANEL.dataset_versions.gatherer_stored.consumed_by_the_adapter.packages, 6);
+  assert.equal(PANEL.dataset_versions.gatherer_stored.consumed_by_the_adapter.development_run, true);
+  assert.deepEqual(PANEL.dataset_versions.gatherer_stored.consumed_by_the_adapter.dataset_versions, [3]);
 });
 
-test("the twelve open decisions stay visible with an owner and the series each one affects", () => {
+test("the twelve open decisions stay visible with an owner, and the joins they depend on are checked", () => {
   assert.equal(PANEL.open_requirements.length, CONTRACT.unresolved.length);
+  const contractIds = new Set(CONTRACT.unresolved.map((entry) => entry.id));
   for (const entry of PANEL.open_requirements) {
     assert.ok(entry.owner && entry.next_action.length > 10, `${entry.id} needs an owner and a next action`);
     assert.ok(Array.isArray(entry.affects_series));
   }
-  const ids = new Set(CONTRACT.unresolved.map((entry) => entry.id));
-  for (const [series, decisions] of Object.entries(UNRESOLVED_BY_SERIES)) {
+  for (const [series, decisions] of Object.entries(SOURCE_DECISION_BY_SERIES)) {
     assert.ok(CONTRACT.series.some((entry) => entry.id === series), `${series} is not a contract series`);
-    for (const id of decisions) assert.ok(ids.has(id), `${id} is not a contract decision`);
+    for (const id of decisions) assert.ok(contractIds.has(id), `${id} is not a contract decision`);
   }
   for (const [series, key] of Object.entries(ACCESS_FINDING_BY_SERIES)) {
     assert.ok(GATHERER.source_access_state[key], `${key} is not a gatherer finding`);
@@ -167,12 +245,42 @@ test("fixtures are excluded from every count and the panel's own checks pass", (
   assert.equal(PANEL.fixtures.excluded_from_every_count, true);
   assert.deepEqual(PANEL.checks.failed, []);
   assert.equal(PANEL.checks.status, "PASS");
-  assert.equal(PANEL.checks.results.length, 9);
+  assert.equal(PANEL.checks.results.length, 14);
   for (const result of PANEL.checks.results) {
     assert.ok(result.check && /^[a-z0-9_]+$/.test(result.check));
     assert.equal(typeof result.holds, "boolean");
     assert.ok(result.note && result.note.length > 0, `${result.check} reports no measurement`);
   }
+  const names = new Set(PANEL.checks.results.map((result) => result.check));
+  for (const name of [
+    "approval_is_not_a_model_rule",
+    "selected_model_connection_is_unclaimed",
+    "selected_model_scope_is_published",
+    "gatherer_packages_are_identified",
+    "adapter_run_is_a_development_run",
+  ]) {
+    assert.ok(names.has(name), `${name} is missing`);
+  }
   assert.ok(PANEL.as_of, "the panel must say when its evidence was updated");
 });
 
+test("every H1 input the contract declares is named by a row, and factors are not counted as sources", () => {
+  const named = new Set(PANEL.rows.flatMap((row) => row.required_for.h1_inputs));
+  for (const input of CONTRACT.h1_inputs) assert.ok(named.has(input.key), `${input.key} is not named by any row`);
+  assert.equal(PANEL.summary.required.factors, CONTRACT.factors.length);
+  assert.notEqual(PANEL.summary.required.series, CONTRACT.factors.length);
+  assert.equal(PANEL.rows.filter((row) => row.required_for.by_selected_model).length, 9);
+  // A row can be required by both contracts, read by a factor alone (the outcome tapes), or declared with an open
+  // source decision. The panel says which, rather than implying the inventory is one model's requirement list.
+  for (const row of PANEL.rows) {
+    assert.equal(typeof row.required_for.by_h1_candidate, "boolean");
+    assert.equal(typeof row.required_for.by_the_book, "boolean");
+    assert.ok(
+      row.required_for.by_h1_candidate ||
+        row.required_for.by_the_book ||
+        row.required_for.factors.length > 0 ||
+        row.approval.source_decisions.length > 0,
+      `${row.id} is declared by the contract but nothing reads it`
+    );
+  }
+});

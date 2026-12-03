@@ -68,8 +68,10 @@
     "sessions_with_a_package": 0,
     "sessions_requested": 521,
     "runs_recorded": 0,
-    "snapshot_not_runtime": "these zeroes are this checkout's snapshot taken on 2026-12-02. runtime_evidence below carries the gatherer's own later report and takes precedence; neither is verified session coverage",
-    "what_is_missing": "a run manifest from the gatherer, not a run. The DGS2 component is built and fixture-tested, and the gatherer reports six stored v2 packages with a deployed v2 workflow, but no run id, execution id or package identity has been published into this consumer's status contract",
+    "snapshot_not_runtime": "these zeroes are this checkout's snapshot taken on 2026-12-02. runtime_evidence below carries the gatherer's own execution manifest and takes precedence; neither is verified session coverage",
+    "runtime_sessions_with_a_package": 6,
+    "run_manifest_present": true,
+    "what_is_missing": "coverage of the requested period, not a run manifest. The manifest is now in runtime_evidence: one run id, two execution ids, six identified packages under dataset version 3. It covers six of 521 requested sessions",
     "recurring_schedule_required": false,
     "manual_run_is_enough":
       "the gatherer's workflow is manual-trigger only by design until the source gate clears, and a run manifest from one manual trigger is a valid progress publication; a cron is not a prerequisite for publishing progress",
@@ -78,35 +80,103 @@
   },
   "runtime_evidence": {
     "reported_at": "2026-12-03",
-    "reported_by": "the data gatherer's own status report, carried to this dashboard with the work",
-    "method": "recorded as reported runtime evidence. It is not re-queried from this repository, which holds no credential for the gatherer's warehouse; the block below therefore repeats the report at the resolution it was given and lists what it did not say",
+    "reported_by": "the data gatherer's own execution record, read from its checkout",
+    "method": "read-only read of automation/n8n/data-gatherer-dgs2-first-slice.executions.json in the gatherer's checkout, which holds one row per trigger attempt with its execution id, its receipt and, where it refused, the node and error that refused it. Nothing was triggered, re-run, deployed or purchased to produce this block",
     "why_it_is_here": "the snapshot above was taken in this checkout on 2026-12-02. A repository snapshot must not override runtime evidence, and runtime evidence must not be read as verified session coverage",
-    "workflow": {
-      "version": "v2",
-      "deployed": true,
-      "execution_evidence": null,
-      "what_is_missing": "an execution id, its payload and the run manifest it wrote. A deployed workflow is a deployment, not an execution"
+    "manifest": {
+      "run_id": "e185b357-ec4c-43de-8ffb-f1ff3dc0758b",
+      "run_key": "dgs2|v0.1.2|ALFRED_VINTAGE_SWEEP|2026-11-23..2026-11-30|5c7b66d81f1a75c9ba22fec344d0e0f856e68bf3",
+      "workflow": {
+        "id": "Bt1TfA0XXUNqiysi",
+        "name": "Data gatherer - DGS2 first slice (disabled, manual)",
+        "version": "v2",
+        "deployment_status": "DISABLED_MANUAL",
+        "active_at_request": true,
+        "manifest_sha256": "ec927c46ada693b1d06f0b8c1584a7725bc3d60a81f3be2ade4969933e0e0364",
+        "workflow_file_sha256": "36546f5b022520243cb929c42a0ac8baf80e3f6bbe3b36bede4c13ad2a761ca2"
+      },
+      "executions": {
+        "attempts_recorded": 8,
+        "successful": ["7536", "7537"],
+        "refused": ["7514", "7515", "7532", "7533", "7534", "7535"],
+        "refusal_kinds": {
+          "delivery_faults": 4,
+          "version_policy": 1,
+          "ingest_hole": 1,
+          "note": "each refusal names the node that raised it and the error it raised; the six are recorded in the gatherer's execution artefact, not inferred here"
+        },
+        "idempotent_replay": "7537 re-ran the same window and wrote nothing new: six packages skipped, six checkpoints upserted. A repeat of a stored window is not a second collection"
+      },
+      "dataset_version": 3,
+      "stored_dataset_versions": ["v1", "v2", "v3"],
+      "bundle": {
+        "version": "data-gatherer-dgs2-first-slice-v1",
+        "sha256": "371c3ced17df7a472e6c5a7c985213245bea1779ca722064f2f006887f79ef44"
+      },
+      "window": {
+        "realtime_end": "2026-11-30",
+        "vintage_columns": ["DGS2_20261123", "DGS2_20261124", "DGS2_20261125", "DGS2_20261127", "DGS2_20261130"],
+        "initial_row_count": 6,
+        "released_in_window": 5,
+        "status_counts": { "PUBLISHED_CURRENT": 4, "PREVIOUS_RELEASE_STILL_CURRENT": 2 }
+      },
+      "packages": {
+        "count": 6,
+        "dataset_version": 3,
+        "identities_published": 6,
+        "sessions_covered": 6,
+        "rows": [
+          { "package_id": "us_2y_yield-831060aee41e3e39", "session_date": "2026-11-23", "dataset_version": 3, "sha256": "831060aee41e3e391e93ec3693a5357776225343a151701480f46277b4d9fded", "status": "PUBLISHED_CURRENT" },
+          { "package_id": "us_2y_yield-9211aee8aa23be28", "session_date": "2026-11-24", "dataset_version": 3, "sha256": "9211aee8aa23be28eeabdaed0cac257f0cfbfb2d52e0bdd0bc5d0999d8cde4be", "status": "PUBLISHED_CURRENT" },
+          { "package_id": "us_2y_yield-ad41aee97eab442f", "session_date": "2026-11-25", "dataset_version": 3, "sha256": "ad41aee97eab442fe9582f9cb4d009e3884185b6a3ac17dfb4b316db655df8ed", "status": "PUBLISHED_CURRENT" },
+          { "package_id": "us_2y_yield-c9d439c218b3a276", "session_date": "2026-11-26", "dataset_version": 3, "sha256": "c9d439c218b3a2768022bd6c8563f3be167a30298f8bf6ce49b3ec5aa86a7259", "status": "PREVIOUS_RELEASE_STILL_CURRENT" },
+          { "package_id": "us_2y_yield-f89d7b649e00b533", "session_date": "2026-11-27", "dataset_version": 3, "sha256": "f89d7b649e00b533fd00f885bcd95e2491fe4c1860863e2262c7394ca4bae3ed", "status": "PREVIOUS_RELEASE_STILL_CURRENT" },
+          { "package_id": "us_2y_yield-d44ae9ff07d7bfa3", "session_date": "2026-11-30", "dataset_version": 3, "sha256": "d44ae9ff07d7bfa3f96c1c67f4e180c9ad46875172993fd7cb7f0cb043f29b2c", "status": "PUBLISHED_CURRENT" }
+        ]
+      },
+      "run_identity": {
+        "run_id": "e185b357-ec4c-43de-8ffb-f1ff3dc0758b",
+        "workflow_id": "Bt1TfA0XXUNqiysi",
+        "execution_ids": ["7536", "7537"],
+        "first_started_at": "2026-12-03T06:55:12.000Z",
+        "note": "two execution ids, one run: the second execution replayed the window and skipped what the first had stored"
+      }
     },
-    "stored_dataset_versions": ["v1", "v2"],
-    "packages": {
-      "count": 6,
-      "dataset_version": "v2",
-      "identities_published": 0,
-      "sessions_covered": null,
-      "what_is_missing": "the six package ids, their session dates and their hashes. Without them a stored package cannot be matched to a requested session, so six stored packages are not six covered sessions"
+    "per_session_status": [
+      { "session_date": "2026-11-23", "status": "complete", "value": 4.63, "observation_date": "2026-11-20", "input_completeness": "COMPLETE", "input_verification": "PARTIALLY_VERIFIED", "decision_status": "NO_CALL" },
+      { "session_date": "2026-11-24", "status": "complete", "value": 4.63, "observation_date": "2026-11-23", "input_completeness": "COMPLETE", "input_verification": "PARTIALLY_VERIFIED", "decision_status": "NO_CALL" },
+      { "session_date": "2026-11-25", "status": "complete", "value": 4.63, "observation_date": "2026-11-24", "input_completeness": "COMPLETE", "input_verification": "PARTIALLY_VERIFIED", "decision_status": "NO_CALL" },
+      { "session_date": "2026-11-26", "status": "complete", "value": 4.63, "observation_date": "2026-11-24", "input_completeness": "COMPLETE", "input_verification": "PARTIALLY_VERIFIED", "decision_status": "NO_CALL" },
+      { "session_date": "2026-11-27", "status": "complete", "value": 4.61, "observation_date": "2026-11-25", "input_completeness": "COMPLETE", "input_verification": "PARTIALLY_VERIFIED", "decision_status": "NO_CALL" },
+      { "session_date": "2026-11-30", "status": "complete", "value": 4.69, "observation_date": "2026-11-27", "input_completeness": "COMPLETE", "input_verification": "PARTIALLY_VERIFIED", "decision_status": "NO_CALL" }
+    ],
+    "storage": {
+      "observations_upserted": 6,
+      "evidence_upserted": 12,
+      "packages_inserted": 6,
+      "packages_skipped": 6,
+      "packages_stored": 6,
+      "checkpoints_upserted": 6,
+      "note": "the first success inserted six packages; the replay skipped the same six. These counts describe storage, not coverage"
     },
-    "run_identity": null,
+    "totals": { "requested": 521, "packaged": 6, "eligible": null, "ready": 0, "blocked": 515 },
+    "what_the_manifest_adds": [
+      "a run identity: one run id and two execution ids, so the stored packages are tied to an execution rather than to a deployment",
+      "six package identities with their session date and sha256, so a stored package can be matched to a requested session one by one",
+      "the dataset version the packages carry (v3) and the two earlier versions the warehouse still holds (v1, v2)"
+    ],
     "does_not_establish": [
-      "that any requested session is covered: six stored packages cannot cover 521 sessions",
-      "that the stored packages were produced by the deployed v2 workflow, because no execution id is quoted",
-      "that the gatherer's output reaches this dashboard: no consumer change is authorised and the engine consumes none of its dataset versions",
-      "that any source is approved: the report adds access and storage, not approvals"
+      "that the requested period is covered: six packages are six of 521 requested sessions, and the remaining 515 are neither collected nor refused",
+      "that the component is verified: every packaged session says input_verification PARTIALLY_VERIFIED, and no session is receipted at 05:00",
+      "that a morning of the model is ready: the DGS2 component being COMPLETE on six sessions says nothing about the other eight H1 series",
+      "that the gatherer's output reaches this dashboard: no consumer change is authorised and the engine consumes none of its dataset versions. The adapter run records what a consumer would receive, not what the engine has received",
+      "that any source is approved: the manifest adds access and storage, not approvals"
     ],
     "next_action": {
-      "owner": "Data gatherer, publishing into this consumer's status contract",
-      "what": "publish the run manifest for the six v2 packages: run id and key, workflow id and execution id, one row per package with its session date, dataset version and sha256, and the per-session status under the agreed vocabulary",
-      "why": "that is the difference between a deployment that stored six rows and a collection this dashboard can reconcile against 521 requested sessions",
-      "does_not_require": "re-running collection. The six stored packages are reused; a new run is only needed if the manifest cannot be produced from what has already been stored"
+      "owner": "Data gatherer, extending the collection inside the assignment",
+      "what": "extend the same bounded run from the six packaged sessions to the 521 requested sessions, keeping the same package identity rule and the per-session status vocabulary, then republish the manifest",
+      "why": "six identified packages prove the pipeline end to end; they are not coverage of the period, and the panel must not round one into the other",
+      "does_not_require": "re-running the six stored sessions. They are already stored under dataset version 3, and a replay skips them"
     }
   },
   "status_contract": {

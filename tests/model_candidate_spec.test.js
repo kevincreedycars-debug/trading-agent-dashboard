@@ -186,7 +186,7 @@ test("every join the specification depends on is checked and passes", () => {
   assert.deepEqual(BUILT.checks.failed, []);
   assert.equal(BUILT.checks.status, "PASS");
   assert.equal(BUILT.checks.ok, true);
-  assert.equal(BUILT.checks.results.length, 10);
+  assert.equal(BUILT.checks.results.length, 14);
   // Every check names itself, says what it joins and reports the number it measured, like the input path's own block.
   for (const result of BUILT.checks.results) {
     assert.ok(result.check && /^[a-z0-9_]+$/.test(result.check), `${result.check} is not a slug`);
@@ -194,7 +194,7 @@ test("every join the specification depends on is checked and passes", () => {
     assert.equal(typeof result.holds, "boolean");
     assert.ok(result.note && result.note.length > 0, `${result.check} reports no measurement`);
   }
-  assert.equal(new Set(BUILT.checks.results.map((result) => result.check)).size, 10);
+  assert.equal(new Set(BUILT.checks.results.map((result) => result.check)).size, 14);
   // The outcome task is the measured gap, not a shorter period.
   assert.equal(BUILT.outcome_collection.sessions, WINDOW.outcome_coverage.sessions_without_outcome);
   assert.equal(BUILT.outcome_collection.last_committed_outcome, WINDOW.outcome_coverage.last_committed_session);

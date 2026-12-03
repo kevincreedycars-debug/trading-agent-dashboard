@@ -35,6 +35,7 @@ const { buildMorningRun, REACH_SUMMARY_PATH } = require("../lib/layer1_backtesti
 const { buildInputPath } = require("../lib/layer1_backtesting/input_path");
 const { buildCandidateSpec } = require("../lib/layer1_backtesting/model_candidate_spec");
 const { buildDataSources } = require("../lib/layer1_backtesting/data_sources");
+const { buildAdapterRun } = require("../lib/layer1_backtesting/gatherer_adapter");
 const { canonicalText, hashTextFile, sha256, stableStringify } = require("../lib/layer1_backtesting/engine");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -121,16 +122,24 @@ function build() {
     throw new Error(`candidate specification checks failed: ${candidateSpec.checks.failed.join(", ")}`);
   }
   // The Historical data sources panel: one row per declared series, derived from the contract, the measured status,
-  // the gatherer's findings and the run's own provenance. Nothing on it is a separately maintained list.
+  // the gatherer's findings and the run's own provenance. Nothing on it is a separately maintained list. The adapter
+  // run is passed in beside them: it consumes the gatherer's stored packages as the engine would, and it is labelled
+  // as a development run so it cannot be mistaken for the engine's own input path.
+  const contract = readJson("data/usd-layer1-inputs/contract-v1.json");
+  const windowArtefact = readJson("data/usd-layer1-inputs/window-v1.json");
+  const statusArtefact = readJson("data/usd-layer1-backtester/input-status-v1.json");
+  const gatherer = readJson("data/usd-layer1-inputs/gatherer-assignment-v1.json");
+  const adapterRun = buildAdapterRun({ gatherer, contract, status: statusArtefact, window: windowArtefact, candidateSpec });
   const dataSources = buildDataSources({
-    contract: readJson("data/usd-layer1-inputs/contract-v1.json"),
-    window: readJson("data/usd-layer1-inputs/window-v1.json"),
-    status: readJson("data/usd-layer1-backtester/input-status-v1.json"),
-    gatherer: readJson("data/usd-layer1-inputs/gatherer-assignment-v1.json"),
+    contract,
+    window: windowArtefact,
+    status: statusArtefact,
+    gatherer,
     engine,
     run,
     retrieval: readJson("data/usd-layer1-backtester/input-retrieval-v1.json"),
     candidateSpec,
+    adapter: adapterRun,
   });
   if (!dataSources.checks.ok) {
     throw new Error(`data source panel checks failed: ${dataSources.checks.failed.join(", ")}`);
@@ -340,10 +349,17 @@ function summary(screen) {
   }
   if (screen.data_sources) {
     const sources = screen.data_sources.summary;
+    const selected = sources.selected_model;
     lines.push(
-      `data sources: ${sources.approval.approved}/${sources.required.denominator} approved · ` +
-        `${sources.collection.collected} collected · ${sources.engine_connected.connected}/${sources.required.denominator} engine-connected · ` +
-        `complete model inputs ${screen.data_sources.components.complete_model_input.ready}/${screen.data_sources.components.complete_model_input.sessions}`
+      `data sources: ${sources.approval.approved}/${sources.required.denominator} approved across the inventory · ` +
+        `${sources.collection.collected} collected · ` +
+        `${sources.engine_connected.selected_model.connected}/${sources.engine_connected.selected_model.denominator} connected for ` +
+        `${selected ? selected.key : "no selected model"} · ` +
+        `${sources.engine_connected.legacy_run.consumed}/${sources.engine_connected.legacy_run.denominator} consumed by the legacy run · ` +
+        `complete model inputs ${screen.data_sources.components.complete_model_input.ready}/${screen.data_sources.components.complete_model_input.sessions}` +
+        (screen.data_sources.adapter_run
+          ? ` · adapter development run read ${screen.data_sources.adapter_run.coverage.sessions_read} package(s)`
+          : "")
     );
   }
   return `${lines.join("\n")}\n`;

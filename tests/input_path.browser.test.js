@@ -140,3 +140,51 @@ test("the Input path tab renders the period, the workstreams, the blockers and b
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test("the Historical data panel is reachable under Configurable inputs and renders as its own view", async () => {
+  const server = serveRepo();
+  await listenSafe(server);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage({ viewport: { width: 1600, height: 1200 } });
+  const pageErrors = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") pageErrors.push(message.text());
+  });
+
+  try {
+    await page.goto(`${base}/backtesting.html#datasources`, { waitUntil: "networkidle", timeout: 60000 });
+    await page.waitForSelector("text=Historical data · what the selected model needs", { timeout: 30000 });
+
+    // The tab is a real link in the navigation, in its own group, not a heading inside another view.
+    assert.ok((await page.locator("#tabs .tab-group", { hasText: "Configurable inputs" }).count()) === 1);
+    assert.equal(await page.locator('#tabs a[href="#datasources"]').count(), 1);
+    assert.equal(await page.locator('#tabs a[href="#datasources"]').textContent(), "Historical data");
+
+    const text = () => page.locator("#view").textContent();
+    assert.match(await text(), /usd_l1_25f_h1/);
+    assert.match(await text(), /9 series/);
+    assert.match(await text(), /Cross-model inventory/);
+    assert.match(await text(), /17 series/);
+    assert.match(await text(), /Not yet confirmed/);
+    assert.match(await text(), /Not yet consumed/);
+    assert.match(await text(), /consumed by the legacy run/);
+    // The adapter is on the page and is labelled a development run.
+    assert.match(await text(), /Gatherer-to-engine adapter/);
+    assert.ok((await page.locator("#view .pill.development").count()) >= 1);
+
+    // The Input path view links here instead of repeating the panel.
+    await page.goto(`${base}/backtesting.html#inputpath`, { waitUntil: "networkidle", timeout: 60000 });
+    await page.waitForSelector("text=Input path · the requested period", { timeout: 30000 });
+    assert.equal(await page.locator('#view a[href="#datasources"]').count(), 1);
+    // Following the link opens the panel.
+    await page.locator('#view a[href="#datasources"]').click();
+    await page.waitForSelector("text=Historical data · what the selected model needs", { timeout: 30000 });
+
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

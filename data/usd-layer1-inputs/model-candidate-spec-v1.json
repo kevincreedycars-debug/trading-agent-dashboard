@@ -13,6 +13,11 @@
       "a licence, purchase or deployment decision"
     ],
     "answer_is_derived": "the answer is computed from the committed artefacts on every build, never written by hand",
+    "principles": {
+      "readiness": "readiness is counted in gates, never in a percentage. A percentage can read as complete while no model exists to run, and it cannot say which gate stopped the run. The headline answers one question with a yes or a no, names the first failing gate and gives that gate's owner",
+      "calendar_vintage": "a release count is read from the schedule as it stood before the cutoff. The time an archive was captured is not the time the schedule was published, so a calendar read from today's pages leaks the future into a morning that could not have known it",
+      "settled_decisions_are_not_re_asked": "a decision recorded as settled is cited, not put back to the owner. Only the genuinely open choices appear below, each with the specific choice and a recommendation"
+    },
     "h1_coverage_is_reported_separately": "the nine H1 source series carry their own coverage table (eligible sessions per series) and are never the headline denominator: the headline counts gates, not inputs"
   },
   "run_subject": {
@@ -45,6 +50,10 @@
       "plain": "No model has been chosen as the subject of the run, so every count on this page currently belongs to a model nobody has selected.",
       "owner": "Owner",
       "closes_with": "a named run subject in this artefact (run_subject.state decided), recorded against U1",
+      "decision_state": "open",
+      "kind": "open_decision",
+      "choice": "which contract is the subject of the run: usd_l1_25f_h1 (nine audited source series) or usd_candidate_25f_v1 (the frozen 23-field book)",
+      "recommendation": "usd_l1_25f_h1, because it is the stricter contract: if the run question cannot be answered for nine audited series it cannot be answered for 23 unaudited fields",
       "next_action": {
         "work": "name the run subject",
         "implementation": "the switch is already built: contract.models[] carries both candidates, run_subject answers on one key, and every panel reports the union of both contracts until the key is set",
@@ -58,6 +67,10 @@
       "plain": "The model that would run cannot yet produce a call: the H1 candidate declares no vote rule of its own, and the frozen book's rules stay config-blocked until each field carries a unit and an operand depth.",
       "owner": "Model definition",
       "closes_with": "either H1 gains a versioned vote rule of its own, or the book's CONFIG_BLOCKED gate is resolved (U10: a unit and an operand depth per field)",
+      "decision_state": "open",
+      "kind": "open_decision",
+      "choice": "give the subject a versioned vote rule: add one to the H1 package, or add unit and operand_depth to config/usd_l1_factor_rulebook_v1.json so the book's CONFIG_BLOCKED gate can clear",
+      "recommendation": "resolve U10 first. It is one versioned change to the book's rulebook, it is the only candidate that can produce a call, and the panels keep showing that no call exists until it lands",
       "next_action": {
         "work": "give the run subject a versioned vote rule",
         "implementation": "either add a frozen vote rule to the H1 package, or add unit and operand_depth to config/usd_l1_factor_rulebook_v1.json (U10) so the book's CONFIG_BLOCKED gate can clear; the engine reads either through the same interface",
@@ -71,6 +84,8 @@
       "plain": "Not one of the 521 requested sessions has all nine declared inputs present, fresh, clocked and identified at 05:00, so no morning can be evaluated on a complete input set.",
       "owner": "Data collection, then the source gate",
       "closes_with": "the nine series present, fresh, clocked and identified on all 521 sessions; 0 of 521 mornings are ready today",
+      "decision_state": "open",
+      "kind": "collection_task",
       "next_action": {
         "work": "close the per-input gaps, input by input",
         "implementation": "gold and the release calendar carry no usable value on any session; the broad dollar index is short on its own sessions and the spread on its own. Each gap is a row in the data-source panel with its owner, its series and its next action",
@@ -84,6 +99,8 @@
       "plain": "Every requested session resolves on its own two London boundaries, including both clock changes inside the period. This gate holds.",
       "owner": "Session contract",
       "closes_with": "nothing: this gate holds, and its daylight-saving tests are re-run on every build",
+      "decision_state": "settled",
+      "kind": "research_conclusion",
       "next_action": {
         "work": "nothing; the daylight-saving tests re-run on every build",
         "implementation": "backtester/lib/usd_session_engine_interface.js#resolveSession resolves each date independently and never adds 24 hours to a cutoff",
@@ -97,6 +114,8 @@
       "plain": "Thirty-five requested sessions have no stored outcome, so a call made on them could not be scored: the run's outcomes stop at 2026-10-12 and the period runs to 2026-11-30.",
       "owner": "Data collection, for the tapes; backtest controller, for the scoring",
       "closes_with": "an outcome artefact covering 2026-10-13..2026-11-30 on the same 05:00-to-05:00 session and the same flat bands",
+      "decision_state": "open",
+      "kind": "collection_task",
       "next_action": {
         "work": "extend the outcome tapes to the end of the period, then score them",
         "implementation": "the cached tapes stop on the same date as the run, so extending them is a collection task and scoring them is one controller run once they reach 2026-11-30",
@@ -110,6 +129,8 @@
       "plain": "A run has executed and left a run id, both model and dataset versions, the controller's output digest and the saved results. This gate holds.",
       "owner": "Backtest controller",
       "closes_with": "nothing: this gate holds for the recorded run and for the labelled synthetic run",
+      "decision_state": "settled",
+      "kind": "research_conclusion",
       "next_action": {
         "work": "nothing; the five required run fields are re-checked on every build",
         "implementation": "lib/layer1_backtesting/input_path.js#buildExecution reads them from the recorded run and the labelled synthetic run",
@@ -133,6 +154,50 @@
     ],
     "tested_at": "both boundaries of the four clock changes inside the period, the Friday and Monday straddling each one, and the chain invariant over every calendar date of the period"
   },
+  "settled_decisions": [
+    {
+      "id": "S1",
+      "decision": "a session opens at 05:00 Europe/London on its local date and closes at 05:00 Europe/London on the next local date, with each boundary resolved independently from the declared transitions",
+      "settled_on": "2026-11-24",
+      "evidence": "backtester/lib/usd_session_engine_interface.js#SESSION_CONTRACT; M4 holds on every build",
+      "not_re_asked": "the boundary rule is enforced by code and tested on every build, so it is not a question for the owner"
+    },
+    {
+      "id": "S2",
+      "decision": "only Monday-to-Friday starts are sessions; Saturday starts are excluded, including the four that contain a clock change",
+      "settled_on": "2026-11-24",
+      "evidence": "SESSION_CONTRACT.session_start_rule; window-v1.json#window.eligibility_rule",
+      "not_re_asked": "changing it would add 104 sessions and put 23- and 25-hour windows into the scored set; that is a different question, not a re-run"
+    },
+    {
+      "id": "S3",
+      "decision": "the run is point in time: an observation dated after the session cutoff is refused, and no value is read early",
+      "settled_on": "2026-11-24",
+      "evidence": "backtester/lib/usd_session_engine_interface.js#assertAsOf; the adapter's refusal probe refuses a value dated after the cutoff",
+      "not_re_asked": "rule R3 enforces it and the adapter re-proves it on the gatherer's own packages"
+    },
+    {
+      "id": "S4",
+      "decision": "the requested period is 2024-12-01 to 2026-11-30, 521 sessions, and every requested session is retained whatever its state",
+      "settled_on": "2026-12-01",
+      "evidence": "data/usd-layer1-inputs/window-v1.json#window; the owner's two-year scope instruction",
+      "not_re_asked": "the period is not shortened to make coverage look better; a blocked session stays in the denominator"
+    },
+    {
+      "id": "S5",
+      "decision": "gold is two instruments: the LBMA Gold Price PM benchmark is the H1 input and OANDA XAU/USD is the priced outcome, and neither is substituted for the other",
+      "settled_on": "2026-12-01",
+      "evidence": "data/usd-layer1-inputs/gold-source-check-v1.json; rule R6",
+      "not_re_asked": "the split is recorded with its licence scope; the open question is access, not identity"
+    },
+    {
+      "id": "S6",
+      "decision": "a historical run needs a run id, its versions, the controller output and the saved results; a broker receipt belongs to live trading and never gates a historical run",
+      "settled_on": "2026-11-30",
+      "evidence": "lib/layer1_backtesting/input_path.js#buildExecution; M6 holds",
+      "not_re_asked": "no historical gate asks for an order, a fill or a broker receipt"
+    }
+  ],
   "rules": [
     {
       "id": "R1",
