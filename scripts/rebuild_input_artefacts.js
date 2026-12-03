@@ -21,6 +21,11 @@ const STEPS = [
   ["node", ["scripts/build_input_status.js"]],
   ["node", ["scripts/build_input_reconciliation.js"]],
   ["node", ["scripts/build_backtesting_screen.js"]],
+  // Readiness records the screen's digest, so it follows the screen in the same pass.
+  ["node", ["scripts/build_usd_l1_market_readiness.js"]],
+  // The gatherer status the Backtest Engine v2 tree reads is a projection of the screen's own progress block, so it
+  // is written after the screen and checked in the same fixed-point loop.
+  ["node", ["lib/layer1_backtesting/gatherer_status.js"]],
 ];
 const CHECKS = [
   ["node", ["scripts/build_usd_l1_input_contract.js", "--check"]],
@@ -28,6 +33,8 @@ const CHECKS = [
   ["node", ["scripts/build_input_status.js", "--check"]],
   ["node", ["scripts/build_input_reconciliation.js", "--check"]],
   ["node", ["scripts/build_backtesting_screen.js", "--check"]],
+  ["node", ["scripts/build_usd_l1_market_readiness.js", "--check"]],
+  ["node", ["lib/layer1_backtesting/gatherer_status.js", "--check"]],
 ];
 
 function run(args) {

@@ -122,6 +122,16 @@ pre{white-space:pre-wrap;word-break:break-word;background:#0d1922;border:1px sol
 .map-files{color:#8fb7d6;font-size:11px;word-break:break-word}
 .n8n-warning{border:1px solid #e0a35c;background:#2a2114;border-radius:8px;padding:10px 12px;margin:12px 0;color:#f7d49a;font-size:13px}
 .n8n-excluded{border:1px dashed #8d8db5;background:#171726;border-radius:8px;padding:10px 12px;margin:12px 0;color:#c9c9e2;font-size:13px}
+.progress-summary{margin:12px 0 16px;padding:14px 16px 12px;border:1px solid #344c58;border-left:4px solid #e0a35c;border-radius:8px;background:#101e27}
+.progress-summary .progress-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 14px;margin:0 0 10px}
+.progress-summary h3{margin:0;font-size:15px;letter-spacing:.01em}
+.progress-summary .grid{margin:0 0 6px;grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:1250px){.progress-summary .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.progress-summary .grid{grid-template-columns:minmax(0,1fr)}}
+.progress-summary .card{background:#0d1a22}
+.progress-summary .pill.ready{color:#0d1a22;background:#69b8a3;border-color:#69b8a3}
+.progress-summary .pill.not_ready{color:#0d1a22;background:#e0a35c;border-color:#e0a35c}
+.progress-summary .ds-note{margin:8px 0 0}
 </style></head><body>
 <header class="topbar site-nav">
   <div class="topbar-brand">Asset Directional Movement Dashboard</div>
@@ -981,12 +991,62 @@ function renderCandidateSpecRules(v,d){
   table(chk,["Check","Holds","Note"],d.checks.results.map(r=>[r.check,r.holds?"yes":"no",r.note]));
 }
 
+function renderProgressSummary(host,ds){
+  const p=ds&&ds.progress;
+  const box=el("section",null,host,"progress-summary");
+  box.id="data-progress";
+  const head=el("div",null,box,"progress-head");
+  el("h3","What this backtest needs, and what we have",head);
+  const state=el("span",null,head,"pill "+(p&&p.ready?"ready":"not_ready"));
+  state.textContent=!p?"No progress block is published":(p.ready?"Ready":"Not ready");
+  if(!p){
+    el("p","This payload carries no progress block, so no data state is shown. Nothing is assumed in its place.",box,"caption");
+    return box;
+  }
+  const period=p.period||{},need=p.need||{},have=p.have||{},missing=p.missing||{},engine=p.engine||{};
+  const num=v=>v===null||v===undefined?"Not yet reported":String(v);
+  const grid=el("div",null,box,"grid");
+  const c1=card(grid,"What data we need",num(need.series)+" series · "+num(need.sessions)+" sessions",period.start+" → "+period.end+" for "+((p.model&&p.model.label)||"the selected model"));
+  el("small",need.label,c1);
+  const c2=card(grid,"What we have",num(have.sessions_packaged)+" of "+num(period.sessions)+" sessions packaged","dataset version "+num(have.sessions_dataset_version)+" · "+num(have.mornings_ready)+" of "+num(period.sessions)+" mornings ready · "+num(have.series_verified)+" series with a receipt");
+  el("small",have.label,c2);
+  const c3=card(grid,"What is missing",num(missing.sessions)+" sessions · "+num(missing.count)+" of "+num(need.series)+" series",missing.count?"A session with no package is missing, not zero-collected.":"Every required series covers the requested period.");
+  if(missing.count){
+    const d=el("details",null,c3);el("summary","The "+missing.count+" series and why",d);
+    const ul=el("ul",null,d);
+    for(const row of missing.series)el("li",row.label+": "+row.reason,ul,"caption");
+  }
+  const c4=card(grid,"Connected to engine?",num(engine.connected)+" of "+num(engine.denominator)+" series",engine.consumed?"A recorded run of this model selected these dataset versions.":"No run of this model has consumed any of it. A deployment, a stored package or the adapter's development run is not engine consumption.");
+  el("small","requires: "+engine.requires,c4,"caption");
+  const next=p.next_action;
+  const c5=card(grid,"Next action",next?next.owner:"No next action is published",next?next.what:"");
+  if(next&&next.unresolved_id)el("small","open decision "+next.unresolved_id,c5,"mono");
+  // The rates rest on their scored counts; a rate with no scored session is not printed as 0%.
+  const r=p.results||{},o=r.outcomes||{},rates=r.win_rate_pct||{},scored=r.scored||{};
+  const rate=v=>v===null||v===undefined?"no scored session":v+"%";
+  el("p","Win rate — verified "+rate(rates.verified)+", unverified "+rate(rates.unverified)+", combined "+rate(rates.combined)+". Scored "+num(scored.combined)+"; no-call "+num(o.no_call)+"; unavailable "+num(o.unavailable)+". The no-call and unavailable outcomes are kept apart from a win or a loss.",box,"ds-note");
+  const legacy=p.legacy||{};
+  const ld=el("details",null,box);el("summary",legacy.label||"The legacy book's own evidence, labelled",ld);
+  el("p","Legacy consumption: "+num(legacy.consumed)+" of "+num(legacy.denominator)+" series, run "+(legacy.run_version||"not reported")+". "+(legacy.note||"")+" "+(p.results&&p.results.note?p.results.note:""),ld,"caption");
+  return box;
+}
+
 function renderHistoricalData(host,s){
   const ds=s.data_sources;
   el("h2","Historical data · what the selected model needs, and what the legacy book consumed",host);
+  // The diagram is the entry point; this panel is one click from it and one click back.
+  const backLine=el("p",null,host,"caption");
+  const back=el("a","← Back to the Backtest Engine v2 diagram",backLine);
+  back.href="backtest-engine-v2.html";
+  back.id="back-to-v2";
+  back.rel="prev";
   if(!ds){el("p","This payload carries no data-source block. Nothing is substituted for it.",host);return}
-  el("p","Reached from Configurable inputs → Historical data. The table is the cross-model inventory, so every source either contract names stays visible; the selected model's own counts sit beside it and are never added to it.",host,"caption");
-  renderDataSources(host,ds,"h3");
+  el("p","Reached from Configurable inputs → Historical data, and from the Historical data step in the Backtest Engine v2 diagram. The five answers below are the same block the diagram reads.",host,"caption");
+  renderProgressSummary(host,ds);
+  const tech=el("details",null,host,"progress-detail");
+  el("summary","Technical detail: every source, its approval, access, measured coverage and connection",tech);
+  el("p","The table is the cross-model inventory, so every source either contract names stays visible; the selected model's own counts sit beside it and are never added to it.",tech,"caption");
+  renderDataSources(tech,ds,"h3");
 }
 
 function renderDataSources(host,ds,headingTag){
@@ -1090,6 +1150,10 @@ function renderDataSourceTable(host,ds){
     pill(row.collection.state,cc);
     el("small",row.collection.sessions===null?"Not yet reported":row.collection.sessions+" of "+row.collection.requested+" sessions"+(row.collection.share_pct===null?"":" ("+row.collection.share_pct+"%)"),cc);
     el("small",row.collection.detail,cc,"mono");
+    if(row.collection.proxy_measurement){
+      const proxy=row.collection.proxy_measurement;
+      el("small","Proxy published beside this row, not counted as its coverage: "+proxy.instrument+" on "+proxy.sessions+" of "+proxy.requested+" sessions",cc);
+    }
     if(row.contradiction){el("small","⚠ "+row.contradiction.what,cc);el("small",row.contradiction.verdict,cc,"mono")}
 
     const ec=el("td",null,tr);pill(row.engine_connection.state,ec);el("small",row.engine_connection.label,ec);

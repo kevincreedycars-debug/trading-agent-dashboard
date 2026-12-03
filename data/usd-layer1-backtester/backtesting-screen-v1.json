@@ -209,6 +209,7 @@
         "lib\\layer1_backtesting\\execution_accounting.js",
         "lib\\layer1_backtesting\\flat_bands.js",
         "lib\\layer1_backtesting\\gatherer_adapter.js",
+        "lib\\layer1_backtesting\\gatherer_status.js",
         "lib\\layer1_backtesting\\h1_acquire.js",
         "lib\\layer1_backtesting\\h1_candidate.js",
         "lib\\layer1_backtesting\\h1_candidate_dxy_cash.js",
@@ -6166,18 +6167,26 @@
           "detail": "these are access findings, not source approvals; 'ACCESS/COST UNCONFIRMED' means the terms are not yet known, not that a purchase is the answer"
         },
         "collection": {
-          "state": "partial",
-          "label": "partial 455/521",
-          "sessions": 455,
+          "state": "not_reported",
+          "label": "Not yet reported",
+          "sessions": null,
           "requested": 521,
-          "share_pct": 87.33,
-          "code": "partial_evidence",
+          "share_pct": null,
+          "code": null,
           "first_blocked": "2024-12-02",
           "last_blocked": "2026-11-30",
           "measured_inputs": [
             "ice"
           ],
-          "detail": "455 of 521 requested sessions carry a value; 66 session-inputs are blocked (partial_evidence)"
+          "proxy_measurement": {
+            "instrument": "DXY.cash",
+            "sessions": 455,
+            "requested": 521,
+            "share_pct": 87.33,
+            "is_the_contract_instrument": false,
+            "why": "the session audit measures a broker DXY.cash one-hour tape under the ice key; the contract names the ICE US Dollar Index 05:00 London fixing"
+          },
+          "detail": "the audit measures DXY.cash on 455 of 521 sessions under the ice key; that is a proxy, not US Dollar Index spot, so none of it is counted here"
         },
         "verification": {
           "state": "not_reported",
@@ -6221,7 +6230,8 @@
         },
         "model_decisions": [],
         "contradiction": {
-          "what": "the session audit measures a value under this series on 455 of 521 sessions, but the series the contract names is not available; the measured value cannot be that series",
+          "what": "the session audit measures DXY.cash on 455 of 521 sessions under this key, but the series the contract names (US Dollar Index spot) is not available; the measured value cannot be that series",
+          "counted_as_coverage": false,
           "verdict": "a substitution or a mis-keyed measurement: read collection and access together, never one alone"
         },
         "blocker": {
@@ -7080,9 +7090,9 @@
         },
         "collection": {
           "collected": 0,
-          "partial": 7,
+          "partial": 6,
           "none": 2,
-          "not_reported": 0,
+          "not_reported": 1,
           "denominator": 9
         },
         "verification": {
@@ -7116,9 +7126,9 @@
       },
       "collection": {
         "collected": 0,
-        "partial": 7,
+        "partial": 6,
         "none": 2,
-        "not_reported": 8,
+        "not_reported": 9,
         "denominator": 17,
         "scope": "inventory"
       },
@@ -7141,6 +7151,182 @@
           "run_version": "usd-l1-backtester-r1",
           "label": "the legacy book's recorded run, shown for evidence and never counted as the selected model's connection"
         }
+      }
+    },
+    "progress": {
+      "schema_version": "usd-l1-data-progress-v1",
+      "as_of": "2026-12-03",
+      "model": {
+        "key": "usd_l1_25f_h1",
+        "version": "USD-L1-25F-H1-v0.1.0",
+        "provisional": true,
+        "subject_state": "UNRESOLVED",
+        "label": "usd_l1_25f_h1 (proposed subject; the run subject is still UNRESOLVED)"
+      },
+      "period": {
+        "start": "2024-12-01",
+        "end": "2026-11-30",
+        "sessions": 521,
+        "source": "data/usd-layer1-inputs/window-v1.json"
+      },
+      "need": {
+        "series": 9,
+        "h1_inputs": 9,
+        "sessions": 521,
+        "label": "the selected model's 9 declared source series, resolved for each of 521 sessions"
+      },
+      "have": {
+        "sessions_packaged": 6,
+        "sessions_dataset_version": 3,
+        "series_packaged": 1,
+        "series_collected": 0,
+        "series_verified": 0,
+        "mornings_ready": 0,
+        "label": "packaged sessions come from the gatherer's own run manifest; ready mornings require every declared input together"
+      },
+      "missing": {
+        "sessions": 515,
+        "series": [
+          {
+            "id": "cboe_vix_close",
+            "label": "VIX official close",
+            "access": "present",
+            "collection": "partial",
+            "sessions": 486,
+            "reason": "486 of 521 requested sessions carry a value; 35 session-inputs are blocked (partial_evidence)"
+          },
+          {
+            "id": "h15_dgs2",
+            "label": "2-year Treasury constant maturity",
+            "access": "present",
+            "collection": "partial",
+            "sessions": 486,
+            "reason": "486 of 521 requested sessions carry a value; 35 session-inputs are blocked (partial_evidence)"
+          },
+          {
+            "id": "treasury_real_yield_10y",
+            "label": "10-year Treasury real yield",
+            "access": "present",
+            "collection": "partial",
+            "sessions": 486,
+            "reason": "486 of 521 requested sessions carry a value; 35 session-inputs are blocked (partial_evidence)"
+          },
+          {
+            "id": "derived_us_de_2y_spread",
+            "label": "US minus Germany 2-year spread",
+            "access": "present",
+            "collection": "partial",
+            "sessions": 467,
+            "reason": "467 of 521 requested sessions carry a value; 54 session-inputs are blocked (partial_evidence)"
+          },
+          {
+            "id": "h10_broad_dollar",
+            "label": "Broad trade-weighted dollar index",
+            "access": "present",
+            "collection": "partial",
+            "sessions": 379,
+            "reason": "379 of 521 requested sessions carry a value; 142 session-inputs are blocked (partial_evidence)"
+          },
+          {
+            "id": "nasdaq_qqq_official_close",
+            "label": "QQQ official close",
+            "access": "open",
+            "collection": "partial",
+            "sessions": 486,
+            "reason": "486 of 521 requested sessions carry a value; 35 session-inputs are blocked (partial_evidence)"
+          },
+          {
+            "id": "lbma_gold_pm_usd",
+            "label": "LBMA Gold Price PM auction, USD",
+            "access": "licensed",
+            "collection": "none",
+            "sessions": 0,
+            "reason": "0 of 521 requested sessions carry a usable value"
+          },
+          {
+            "id": "ice_dxy_0500_fixing",
+            "label": "ICE US Dollar Index 05:00 London fixing",
+            "access": "absent",
+            "collection": "not_reported",
+            "sessions": null,
+            "reason": "the audit measures DXY.cash, not US Dollar Index spot"
+          },
+          {
+            "id": "us_release_schedule",
+            "label": "US macro release schedule",
+            "access": "absent",
+            "collection": "none",
+            "sessions": 0,
+            "reason": "0 of 521 requested sessions carry a usable value"
+          }
+        ],
+        "count": 9,
+        "label": "a session with no package is missing, not zero-collected; a series measured by a proxy has no measurement of the source the contract names"
+      },
+      "engine": {
+        "connected": 0,
+        "denominator": 9,
+        "label": "a recorded run of the selected model that selected this dataset version",
+        "consumed": false,
+        "requires": "a run whose input path selected this dataset version, with the file and digest in its provenance and a factor access record for the same mornings",
+        "note": "a deployed workflow, a stored package or an adapter development run is not engine consumption"
+      },
+      "next_action": {
+        "owner": "Data gatherer, extending the collection inside the assignment",
+        "what": "extend the same bounded run from the six packaged sessions to the 521 requested sessions, keeping the same package identity rule and the per-session status vocabulary, then republish the manifest",
+        "why": "six identified packages prove the pipeline end to end; they are not coverage of the period, and the panel must not round one into the other",
+        "unresolved_id": null
+      },
+      "results": {
+        "model": "usd_l1_25f_h1",
+        "scored": {
+          "verified": 0,
+          "unverified": 0,
+          "combined": 0,
+          "known": true
+        },
+        "win_rate_pct": {
+          "verified": null,
+          "unverified": null,
+          "combined": null
+        },
+        "outcomes": {
+          "directional_call": 0,
+          "no_call": 6,
+          "unavailable": 515,
+          "pending_label": 6,
+          "total": 521
+        },
+        "note": "no run of the selected model has scored a session, so each rate is null over a zero denominator; the no-call and unavailable outcomes are counted apart from a win or a loss",
+        "source": "data/usd-layer1-inputs/gatherer-assignment-v1.json#runtime_evidence.per_session_status and the panel's engine-connection column"
+      },
+      "ready": false,
+      "ready_blockers": [
+        "6 of 521 requested sessions carry a package; the remaining 515 do not",
+        "cboe_vix_close carries a value on 486 of 521 requested sessions",
+        "h15_dgs2 carries a value on 486 of 521 requested sessions",
+        "treasury_real_yield_10y carries a value on 486 of 521 requested sessions",
+        "derived_us_de_2y_spread carries a value on 467 of 521 requested sessions",
+        "h10_broad_dollar carries a value on 379 of 521 requested sessions",
+        "nasdaq_qqq_official_close carries a value on 486 of 521 requested sessions",
+        "lbma_gold_pm_usd carries a value on 0 of 521 requested sessions",
+        "lbma_gold_pm_usd is licensed in this checkout, so it cannot be collected from here",
+        "ice_dxy_0500_fixing has no measurement of the source the contract names",
+        "us_release_schedule carries a value on 0 of 521 requested sessions",
+        "us_release_schedule is absent in this checkout, so it cannot be collected from here"
+      ],
+      "legacy": {
+        "label": "the legacy book (usd_candidate_25f_v1), a different contract, shown for evidence and never counted here",
+        "consumed": 11,
+        "denominator": 17,
+        "run_version": "usd-l1-backtester-r1",
+        "note": "the legacy run's scored results are its own; no figure from it becomes a result for the selected model"
+      },
+      "source": {
+        "rows": "the panel's own rows, one per declared series",
+        "sessions": "data/usd-layer1-inputs/gatherer-assignment-v1.json#runtime_evidence",
+        "period": "data/usd-layer1-inputs/window-v1.json",
+        "connection": "the engine-connection column, which needs a recorded run rather than a deployment"
       }
     },
     "components": {
@@ -7721,10 +7907,58 @@
           "note": "1 rows carry a substitution warning"
         },
         {
+          "check": "proxy_measurement_is_not_coverage",
+          "what": "a value measured under an input with an instrument other than the contract's is published beside the row, never as its collected coverage, and the model's collected count excludes it",
+          "holds": true,
+          "note": "1 row(s) carry a proxy measurement; 455 proxy observations are published and none is counted as the source"
+        },
+        {
+          "check": "session_denominator_is_retained",
+          "what": "every requested session stays in the denominator, including the ones with no package, so collection cannot shrink the period",
+          "holds": true,
+          "note": "6 packaged + 515 missing = 521 requested sessions"
+        },
+        {
+          "check": "future_revisions_cannot_enter_earlier_sessions",
+          "what": "no packaged session carries an observation dated after the session it feeds",
+          "holds": true,
+          "note": "6 packaged session(s) checked against their own observation dates"
+        },
+        {
+          "check": "unchanged_current_release_is_not_missing",
+          "what": "a session whose release did not change is still a complete session: the window's current and still-current statuses account for every package, and no packaged session is recorded as missing",
+          "holds": true,
+          "note": "4 published-current and 2 previous-release-still-current packages, all complete"
+        },
+        {
+          "check": "no_invented_values_or_fallback_rule",
+          "what": "a packaged value is only published beside the observation it came from, a session without a value says so, and no fallback decision rule is published anywhere in the evidence",
+          "holds": true,
+          "note": "6 valued session(s); no fallback rule is published"
+        },
+        {
+          "check": "fixtures_legacy_and_adapter_stay_out_of_results",
+          "what": "the selected model's scored count comes from a recorded run of that model; fixtures, the legacy book and the adapter's development run contribute nothing to it",
+          "holds": true,
+          "note": "0 scored session(s) with 0 connected series; fixtures excluded, adapter labelled a development run, legacy kept as 11/17"
+        },
+        {
+          "check": "progress_states_readiness_honestly",
+          "what": "Ready is true only when every blocker is cleared, and a missing series or session always leaves a blocker",
+          "holds": true,
+          "note": "12 readiness blocker(s); ready false"
+        },
+        {
+          "check": "results_are_scored_not_fabricated",
+          "what": "each win rate is null unless a scored count stands behind it, the three scored counts reconcile, and the no-call and unavailable outcomes are counted apart from a win or a loss",
+          "holds": true,
+          "note": "0 scored session(s); 6 no-call and 515 unavailable outcomes counted separately"
+        },
+        {
           "check": "missing_is_not_zero",
           "what": "a source with no measurement reports no count, rather than a zero that reads as a measured failure",
           "holds": true,
-          "note": "8 rows report Not yet reported"
+          "note": "9 rows report Not yet reported"
         },
         {
           "check": "legacy_connection_requires_a_recorded_dataset",
@@ -247757,6 +247991,7 @@
       "lib\\layer1_backtesting\\execution_accounting.js",
       "lib\\layer1_backtesting\\flat_bands.js",
       "lib\\layer1_backtesting\\gatherer_adapter.js",
+      "lib\\layer1_backtesting\\gatherer_status.js",
       "lib\\layer1_backtesting\\h1_acquire.js",
       "lib\\layer1_backtesting\\h1_candidate.js",
       "lib\\layer1_backtesting\\h1_candidate_dxy_cash.js",
@@ -248839,7 +249074,7 @@
       }
     ],
     "report_sha256": "97d04591be93af3236122194948b934e5e3a68a54156e1b5e6c0d6971891dd22",
-    "screen_sha256": "ae05eeda0add7b297c95f9496eb3abe1e980f92f1b69b4330743de340d757d9c",
+    "screen_sha256": "240822eb4324b04e7a217c77935f01074349346a8cdcc76b4806b48139769e6a",
     "note": "The digest is taken over the body before this block. Rebuilding the screen from the same artefacts reproduces it."
   }
 }

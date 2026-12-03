@@ -6,10 +6,12 @@ identity blocks, four independent session fields, and the rules that decide what
 about each of them.
 
 The gatherer is a separate lane with its own implementation, its own tests and its own data. This page does
-not run it, call it, or guess at its progress. No status file is published in this repository today, so the
-page says **not connected** and both gatherer dependencies - **deployment availability** and **dataset
-completeness** - stay missing, leaving `Required inputs` and `Historical data` at **Element missing** (red).
-Neither element can turn green while either dependency is unresolved.
+not run it, call it, or guess at its progress. A status file is published at the declared path, generated from the
+gatherer's own recorded run manifest by `npm run status:gatherer` (`lib/layer1_backtesting/gatherer_status.js`),
+and it reports `building`: six packaged sessions of 521 requested. `Required inputs` and `Historical data`
+therefore sit at **Element missing** or **In progress**, never green: the deployment is verified by named
+execution ids, and the dataset is not complete. Neither element can turn green while either dependency is
+unresolved.
 
 The page asks two questions of one file and keeps the answers apart:
 
@@ -256,6 +258,20 @@ identities `READY` across warm-up and period, and a valid session record can tur
 unreadable, contradictory or wrongly-identified artefact never produces a green dependency, and no element is
 greener than its worst dependency.
 
+## 7a. The `progress` block: the five answers the page shows first
+
+The status also carries `progress`, a copy of the Historical data panel's own block
+(`data/usd-layer1-backtester/backtesting-screen-v1.json#data_sources.progress`). It answers the five questions the
+page now puts above the diagram - what data we need, what we have, what is missing, whether the engine has
+consumed it, and who moves next - and it carries the scored counts behind the verified, unverified and combined
+win rates. The block is copied, never recomputed: `tests/gatherer_status.test.js` fails if the status and the
+panel disagree, and `npm run status:gatherer:check` fails if a rebuild changes the file.
+
+`progress.ready` is true only when every blocker list is empty. It is false today, and one blocker names the
+515 sessions that carry no package. A rate with no scored session is `null`, never `0%`; the no-call and
+unavailable outcomes are counted apart from a win or a loss; the legacy book's consumption is published on its
+own `legacy` block and never enters the engine answer.
+
 ## 7. A payload, marked synthetic
 
 The following is invented to show the shape. It is **not** a real status and must not be published. The
@@ -385,9 +401,11 @@ The source document itself is not copied into this repository. Pinning the diges
 records, is the local corroboration; a wrong expectation still produces a red dependency and a named mismatch,
 never a false green.
 
-No `data/usd-layer1-inputs/gatherer-status-v2.json` is published in this repository today. The connection is
-therefore missing, and the page states exactly that rather than filling the gap. The file required to close
-it, at the path above, is:
+`data/usd-layer1-inputs/gatherer-status-v2.json` is published, and it is generated rather than typed: the identity
+comes from `spec-check-v1.json`, the gatherer assignment and the executable module's own `VERSION`/`FROZEN_ON`
+constants; the coverage comes from the six package identities in the run manifest; the deployment evidence is the
+workflow id plus executions 7536 and 7537; the period and the four session fields come from the assignment. It
+reports `state: building`. The file required to close the connection, at the path above, is:
 
 - `schema_version`: `usd-l1-input-gatherer-status-v2`;
 - `state`: `building`, `blocked` or `available`;
