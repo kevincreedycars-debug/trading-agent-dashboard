@@ -55,9 +55,35 @@ Historical data interface change is authorised.
 ```powershell
 npm run data-gatherer:check
 npm run check:data-gatherer-dgs2      # the generated workflow matches the committed bundle, 371c3ced…
-npm run test:data-gatherer-dgs2       # offline: fixture, workflow, adapters, read-back and verifier units
+npm run test:data-gatherer-dgs2       # offline: fixture, workflow, adapters, read-back, verifier and seal units
+npm run verify:dataset-identity       # storage still reproduces datasets/front.v3.seal.json
+npm run check:data-gatherer-dgs2-status
 node --test tests/data_gatherer_package.test.js tests/data_gatherer_source_adapters.test.js tests/data_gatherer_first_slice.test.js
 ```
+
+## Dataset identity: one version, one manifest
+
+A dataset version names one package set, and the seal is what makes that true rather than asserted.
+
+| Artefact | What it holds | Written by |
+|---|---|---|
+| `datasets/front.v3.seal.json` | the manifest (`manifest_sha256`), the content identity (`identity_sha256`), each package's id and digest, and the ingestion run that wrote them | `npm run seal:dataset-identity -- --write`, once |
+| `datasets/front.retrieval-attempts.json` | every retrieval attempt that left a receipt: refused, wrote, or built-and-not-stored, with the package ids each returned | `npm run record:dataset-attempts` |
+| `automation/n8n/data-gatherer-dgs2-status-export.v1.json` | the published status: sealed identity, run, packages, the four session fields and `value_present` - **no source value** | `npm run status:data-gatherer-dgs2` |
+
+Two digests are kept apart because they answer different questions. `manifest_sha256` covers the package
+ids and digests: it is the identity, and it is the same number the dashboard's consumer seal carries.
+`identity_sha256` covers what the packages say - release state, the four session fields, the observation
+date and the level each selected - with the retrieval receipt and the version stamp removed, so a rebuild
+of unchanged data reproduces it while the package ids move. `retrieval.retrieved_at_utc` sits inside the
+document the package digest covers, which is why a second retrieval of unchanged data produces new ids;
+that is the defect the seal closes, and `datasets/front.retrieval-attempts.json` records the case that
+exposed it (execution 7537: six documents built, none stored).
+
+`npm run verify:dataset-identity` reproduces the seal from storage and exits non-zero on any difference.
+`node scripts/seal_dataset_version.js --compare-seal <other seal>` checks that two repositories publish
+one identity; on 2026-12-03 the producer seal and the dashboard's consumer seal both read
+`manifest_sha256 c5fa3588…` and `identity_sha256 b5ebda2f…`.
 
 **Two commands in this lane are not read-only**, and they are the only two: `npm run
 verify:data-gatherer-dgs2` reads the stored version-3 documents back, and `npm run

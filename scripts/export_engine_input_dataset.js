@@ -23,11 +23,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const sessionPackage = require('../lib/data_gatherer_first_slice/session_package');
+const datasetSeal = require('../lib/data_gatherer_first_slice/dataset_seal');
 const { ASSIGNMENT_DIR, WINDOW, readDefinition, secret } = require('./run_data_gatherer_dgs2_first_slice');
 
 const TABLE = 'data_gatherer_current_session_packages';
 const SCHEMA_VERSION = 'data-gatherer-engine-input-dataset-v1';
 const ENGINE_INPUT = 'front';
+const SEAL_DIR = 'datasets';
+const SEAL_FILE = (input, version) => `${SEAL_DIR}/${input}.v${version}.seal.json`;
 const ENGINE_DECLARED = Object.freeze({
   source: 'Federal Reserve H.15',
   instrument: 'DGS2',
@@ -156,7 +159,7 @@ function recordFor(row, version) {
   };
 }
 
-function buildDataset({ rows, definition, window, readAt }) {
+function buildDataset({ rows, definition, window, readAt, seal = null, sealFile = null }) {
   if (!Array.isArray(rows) || !rows.length) throw new Error('no stored package rows were returned');
   // Storage names the field `package_version`; the dashboard's published gatherer status calls the same
   // number `dataset_version`. One number, read from the row and never assigned here.
@@ -174,6 +177,23 @@ function buildDataset({ rows, definition, window, readAt }) {
   }
   const records = rows.map((row) => recordFor(row, version));
   const reproduced = records.filter((record) => record.package.sha256_reproduced).length;
+  // The sealed identity is what makes this file a dataset rather than a snapshot of whatever storage
+  // returned at read time. A sealed version whose stored packages differ from the seal is refused by
+  // name here, so a changed package set cannot be exported under a version that was sealed to another.
+  const identity = datasetSeal.identityOf({
+    input: ENGINE_INPUT,
+    componentId: definition.component.id,
+    datasetVersion: version,
+    rows
+  });
+  const sealComparison = seal ? datasetSeal.compareSeal(seal, identity) : null;
+  if (sealComparison && !sealComparison.identity_reproduced) {
+    throw new Error(
+      `dataset version ${version} is sealed as ${sealComparison.sealed_identity_sha256}, but storage reproduces ` +
+        `${identity.identity_sha256}: ${sealComparison.status} (${sealComparison.decision}). ` +
+        `${sealComparison.problems.join('; ')}`
+    );
+  }
   return {
     schema_version: SCHEMA_VERSION,
     input: ENGINE_INPUT,
@@ -197,6 +217,16 @@ function buildDataset({ rows, definition, window, readAt }) {
         session_status: record.package.session_status
       })),
       hashes_reproduced: reproduced,
+      identity: {
+        schema_version: identity.schema_version,
+        identity_sha256: identity.identity_sha256,
+        manifest_sha256: identity.manifest_sha256,
+        package_count: identity.package_count,
+        sealed: Boolean(seal),
+        sealed_at_utc: seal ? seal.sealed_at_utc : null,
+        seal_file: sealFile
+      },
+      seal_status: sealComparison ? sealComparison.status : datasetSeal.COMPARISON.NO_SEAL,
       records_with_a_value: records.filter((record) => typeof record.value === 'number').length,
       blocked: [
         'redistribution: the ALFRED archival terms are not established, so this file is engine input evidence and not a published data product',
@@ -214,6 +244,9 @@ function summarise(dataset, file) {
   const lines = [
     `dataset ${dataset.dataset.provider} v${dataset.dataset.dataset_version} for input ${dataset.input} -> ${file}`,
     `packages read: ${dataset.records.length}; hashes reproduced: ${dataset.dataset.hashes_reproduced}`,
+    `identity ${dataset.dataset.identity.identity_sha256} (${dataset.dataset.seal_status}, sealed ${
+      dataset.dataset.identity.sealed ? 'yes' : 'no'
+    }${dataset.dataset.identity.seal_file ? ` as ${dataset.dataset.identity.seal_file}` : ''})`,
     `records carrying a value: ${dataset.dataset.records_with_a_value}`
   ];
   for (const record of dataset.records) {
@@ -225,13 +258,48 @@ function summarise(dataset, file) {
   return lines.join('\n');
 }
 
-async function main({ window = WINDOW, fetchImpl = fetch, out = null } = {}) {
+async function main({ window = WINDOW, fetchImpl = fetch, out = null, check = false } = {}) {
   const definition = readDefinition();
   const config = readConfig();
   const rows = await fetchStoredPackages({ fetchImpl, window, definition, component: definition.component });
-  const dataset = buildDataset({ rows, definition, window, readAt: new Date().toISOString() });
+  const versions = [...new Set(rows.map((row) => row.dataset_version || row.package_version))];
+  if (versions.length !== 1) {
+    throw new Error(`the window holds ${versions.length} dataset versions; an export is one sealed version`);
+  }
+  const sealFile = SEAL_FILE(ENGINE_INPUT, versions[0]);
+  const sealed = datasetSeal.readSealFile(path.join(path.resolve(__dirname, '..'), sealFile));
+  if (!sealed.present) {
+    throw new Error(`no seal at ${sealFile}; run npm run seal:dataset-identity -- --write first, so the export names one package set`);
+  }
+  if (sealed.error) throw new Error(`${sealFile} cannot be read: ${sealed.error}`);
+  const dataset = buildDataset({
+    rows,
+    definition,
+    window,
+    readAt: new Date().toISOString(),
+    seal: sealed.seal,
+    sealFile
+  });
   if (config.first_slice && config.first_slice.sessions !== undefined) {
     dataset.dataset.plan_sessions = config.first_slice.sessions;
+  }
+  if (check) {
+    if (!out) throw new Error('--check needs --out, so the written file can be compared with the seal');
+    const written = JSON.parse(fs.readFileSync(out, 'utf8'));
+    const writtenIdentity = (written.dataset && written.dataset.identity) || {};
+    const writtenIds = (written.records || []).map((record) => (record.package || {}).package_id);
+    const expectedIds = dataset.records.map((record) => record.package.package_id);
+    const reproduced =
+      writtenIdentity.identity_sha256 === dataset.dataset.identity.identity_sha256 &&
+      writtenIdentity.manifest_sha256 === dataset.dataset.identity.manifest_sha256;
+    const sameIds = writtenIds.length === expectedIds.length && writtenIds.every((id, index) => id === expectedIds[index]);
+    process.stdout.write(
+      `${out}: ${reproduced && sameIds ? 'reproduces the sealed identity' : 'does not reproduce the sealed identity'}\n` +
+        `identity ${dataset.dataset.identity.identity_sha256}\nwritten ${writtenIdentity.identity_sha256 || 'none'}\n` +
+        `manifest ${dataset.dataset.identity.manifest_sha256}\nwritten ${writtenIdentity.manifest_sha256 || 'none'}\n` +
+        `packages ${expectedIds.length}; identical ids: ${sameIds}\n`
+    );
+    return { dataset, reproduced: reproduced && sameIds };
   }
   if (!out) {
     process.stdout.write(summarise(dataset, '(not written)') + '\n');
@@ -244,6 +312,20 @@ async function main({ window = WINDOW, fetchImpl = fetch, out = null } = {}) {
     throw new Error('a stored package hash did not reproduce; the export must not be committed');
   }
   return dataset;
+}
+
+if (require.main === module) {
+  const args = process.argv.slice(2);
+  const outIndex = args.indexOf('--out');
+  const out = outIndex >= 0 ? path.resolve(args[outIndex + 1]) : null;
+  main({ out, check: args.includes('--check') })
+    .then((result) => {
+      if (result && result.reproduced === false) process.exitCode = 1;
+    })
+    .catch((error) => {
+      process.stderr.write(`export_engine_input_dataset: ${error.message}\n`);
+      process.exitCode = 1;
+    });
 }
 
 if (require.main === module) {
@@ -260,6 +342,8 @@ module.exports = {
   SCHEMA_VERSION,
   ENGINE_INPUT,
   ENGINE_DECLARED,
+  SEAL_DIR,
+  SEAL_FILE,
   fetchStoredPackages,
   operandsFor,
   transformOf,

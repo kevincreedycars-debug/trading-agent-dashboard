@@ -73,7 +73,13 @@
     "run:data-gatherer-dgs2": "node scripts/run_data_gatherer_dgs2_first_slice.js",
     "verify:data-gatherer-dgs2": "node scripts/verify_data_gatherer_dgs2_readback.js",
     "verify:data-gatherer-dgs2-execution": "node scripts/verify_data_gatherer_dgs2_execution.js",
-    "test:data-gatherer-dgs2": "node --test tests/data_gatherer_dgs2_slice.test.js tests/data_gatherer_n8n_workflow.test.js tests/data_gatherer_sha256_portable.test.js tests/data_gatherer_source_adapters.test.js tests/data_gatherer_readback.test.js tests/data_gatherer_execution_verifier.test.js tests/data_gatherer_trigger_evidence.test.js"
+    "seal:dataset-identity": "node scripts/seal_dataset_version.js",
+    "verify:dataset-identity": "node scripts/seal_dataset_version.js --check",
+    "record:dataset-attempts": "node scripts/record_dataset_retrieval_attempts.js",
+    "status:data-gatherer-dgs2": "node scripts/build_data_gatherer_status_export.js",
+    "check:data-gatherer-dgs2-status": "node scripts/build_data_gatherer_status_export.js --check",
+    "export:engine-input-dataset": "node scripts/export_engine_input_dataset.js",
+    "test:data-gatherer-dgs2": "node --test tests/data_gatherer_dgs2_slice.test.js tests/data_gatherer_n8n_workflow.test.js tests/data_gatherer_sha256_portable.test.js tests/data_gatherer_source_adapters.test.js tests/data_gatherer_readback.test.js tests/data_gatherer_execution_verifier.test.js tests/data_gatherer_trigger_evidence.test.js tests/data_gatherer_dataset_seal.test.js"
   },
   "devDependencies": {
     "playwright": "^1.62.1"

@@ -19,8 +19,8 @@ nine H1 inputs and six-observation lookbacks, and one component over six session
 | **Recommended provider** | Federal Reserve Bank of St. Louis — FRED for the value, ALFRED for the vintage (`series/observations`, `output_type=4`). No paid route is needed. |
 | **What is already proved** | Eight authenticated attempts reached the workflow; six session packages were written and read back out of storage with their digests reproduced; dataset version 3 exists; the engine's input loader selects it and reads all six with their package ids. Nothing about this is waiting on any other source. |
 | **Unresolved rights** | Personal, non-commercial FRED/ALFRED terms. Internal research use is covered by the existing account; **storage is in place, public redistribution of the raw series is not established**. Each package already records `is_complete_dataset: false`. |
-| **Decision needed (D1)** | Approve the DGS2 component to collect the full 521-session window, independent of every other source, with raw values held as engine input evidence and not republished. |
-| **Recommendation** | **Approve D1 now.** One correction must ride with it: dataset version 3 has held two different package sets (storage at 2026-12-03T06:52:28Z names six ids the published status of 2026-12-02 does not), so a version number is not an identity and the next write must go to version 4. |
+| **Decision needed (D1)** | Approve the DGS2 component to collect the full 521-session window, independent of every other source, with raw values held as engine input evidence and not republished. The window is the 521 session starts of 2024-12-02 to 2026-11-30 **plus** the preceding observations each session needs for its declared lookback: a six-observation lookback requires at least six observations released before the 05:00 London cutoff of the first session, so warm-up is collected from before 2024-12-02. **Warm-up observations are operands, never scored sessions**: they are retained, they are not counted in the 521, and they do not appear as sessions in any dataset version. |
+| **Recommendation** | **Approve D1 now.** The correction that rode with the earlier draft is now closed from stored evidence, not restated: dataset version 3 has held exactly one stored package set (six packages, sealed as `manifest_sha256 c5fa3588…`), and the second set of ids that the published status carried was built by execution `7537`, which inserted nothing and skipped six, so those ids were never stored. Nothing renumbered, nothing overwritten: version 3 is sealed and re-exporting it reproduces the same identity, and a changed package set would need version 4. |
 
 D1 is deliberately not coupled to anything below: no other source decision can improve it, and waiting for
 ICE or consensus would stop a component that is already approved to prepare and already proved end to end.
@@ -52,12 +52,40 @@ ICE or consensus would stop a component that is already approved to prepare and 
 
 ## 3. What happens the moment D1 is approved
 
-1. Write dataset **version 4** from storage: six packages already exist under version 3, and version 3 must
-   not be overwritten again.
-2. Re-publish the gatherer status from storage so one version names one set of packages.
-3. Continue the 521-session collection for `DGS2` only, keeping every session the assignment asks for and
+1. Collect the warm-up observations the first session needs, then the 521 session starts. The warm-up is
+   operand evidence: it is retained beside the dataset, it is not a scored session and it does not enter
+   the session count.
+2. Keep dataset **version 3** exactly as it is sealed (`datasets/front.v3.seal.json`, six packages,
+   `manifest_sha256 c5fa3588…`). A changed package set is written as **version 4** with its own seal;
+   version 3 is never rewritten, and the two ids that were published on 2026-12-02 stay recorded as an
+   attempt in `datasets/front.retrieval-attempts.json`, not as a second dataset.
+3. Re-publish the gatherer status from storage so one version names one set of packages - the status
+   export now carries the sealed identity, the ingestion run and each package's id and digest, and it
+   carries no raw source value.
+4. Continue the 521-session collection for `DGS2` only, keeping every session the assignment asks for and
    keeping `is_complete_dataset: false` until the other eight inputs exist.
-4. Leave ICE, consensus, calendar vintages and everything else exactly where they are: proposed, unproved,
+5. Leave ICE, consensus, calendar vintages and everything else exactly where they are: proposed, unproved,
    unsent.
+
+## 4. The version-3 identity question, answered from stored evidence
+
+The earlier draft recorded that dataset version 3 had "held two different package sets". That was the
+right thing to publish at the time - two sets of ids existed, and no evidence in the checkout said which
+was stored - and it is now answered. Comparing the three recorded ingestion runs, the eight webhook
+executions and the append-only package table:
+
+| Question | Answer from storage |
+|---|---|
+| How many writes did version 3 receive? | One. Run `e185b357` wrote six packages at `2026-12-03T06:52:28Z`; the table holds exactly those six ids and no others. |
+| Where did the other six ids come from? | Execution `7537`, ten seconds later: it rebuilt all six documents, **inserted 0 and skipped 6** because the ingest policy refuses to replace a stored key at the same version. Its ids were never stored, and the status of 2026-12-02 published them as if they were. |
+| Did the source change? | No. Every observation date carries identical value bytes across the three runs (7 of 7 compared by digest), and versions 1 and 3 carry the same content identity on all six sessions; only version 2 differs, because it was the run that saw the 2026-11-30 release. |
+| Was anything overwritten? | No. Version 1, version 2 and version 3 each have their own six stored rows; version 3's row set was written once. |
+
+So the finding is a **status export that named an un-stored rebuild**, not an overwrite and not a content
+change. The mechanism that allowed it is real and is now closed: the retrieval receipt
+(`retrieval.retrieved_at_utc`) sits inside the document the package digest covers, so a second retrieval
+of unchanged data hashes differently and produces different package ids. A version number therefore could
+not be read as an identity. It can now: `datasets/front.v3.seal.json` fixes the manifest, and
+`datasets/front.retrieval-attempts.json` records every attempt beside it.
 
 

@@ -891,3 +891,38 @@ Trading Economics enquiries are still unsent drafts. The 521-session backfill ha
 be run before that gate. Nothing consumes these packages, so a completed dataset is the next thing that
 would add information, not another version of the same six sessions.
 
+
+### 12.9 Version 3 is sealed to one manifest, and the two id sets are explained — 2026-12-03 (evening)
+
+Version 3 was published with two different sets of package ids. The stored evidence separates the four
+explanations that a version number hides:
+
+| Explanation | Verdict | Evidence |
+|---|---|---|
+| A stale status export | **Yes** - the status named a set that was never stored | execution `7537` returned six ids with `packages_inserted: 0`, `packages_skipped: 6`; the current table holds only the six ids execution `7536` inserted |
+| A different retrieval receipt | **Yes, as the mechanism** | `retrieval.retrieved_at_utc` is inside the hashed document, so 7537's rebuild of unchanged data hashed differently; the same effect separates versions 1 and 3, whose content identity is identical on all six sessions |
+| Different source content | **No** for this pair | the run's stored observation receipts carry identical value bytes on all seven observation dates; version 2 is the only version whose content differs, because its vintage window reached the 2026-11-30 release |
+| An actual overwrite | **No** | each version has its own six stored rows (18 in `data_gatherer_session_packages`); version 3's rows were created once, at `2026-12-03T06:52:28Z` |
+
+The rule that follows, and the files that enforce it:
+
+- `datasets/front.v3.seal.json` - the manifest (`manifest_sha256 c5fa3588…`), the content identity
+  (`identity_sha256 b5ebda2f…`), the six package ids and digests, and the run that wrote them
+  (`e185b357`, bundle `5c7b66d8…`, executions 7536 and 7537). Written once by
+  `npm run seal:dataset-identity -- --write`; `npm run verify:dataset-identity` reproduces it from storage.
+- `datasets/front.retrieval-attempts.json` - eight attempts (six refused, one that wrote, one that was
+  built and not stored) kept beside the seal, with the never-stored ids recorded as an attempt rather
+  than published as the dataset.
+- `automation/n8n/data-gatherer-dgs2-status-export.v1.json` - the corrected status: the sealed identity,
+  the run, each package's id and digest, the four session fields and `value_present`, and no source value.
+- `scripts/export_engine_input_dataset.js` - refuses to export a version that is not sealed and embeds the
+  identity it verified, so a bundle cannot describe a package set other than the sealed one.
+
+A change to what the source says is therefore not a repair to version 3: it is version 4, sealed on its
+own. The warm-up observations that the first session of the two-year window needs are operands before
+2024-12-02; they are retained, they are not scored sessions and they are not counted among the 521.
+
+The dashboard's consumer seal (`data/usd-layer1-backtester/gatherer/front.v3.seal.json`) carries the same
+two digests, checked with `node scripts/seal_dataset_version.js --compare-seal <path>`; the producer and
+the consumer no longer describe one version two ways.
+
