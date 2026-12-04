@@ -1,7 +1,7 @@
 {
   "schema_version": "live-trading-feed-v4",
-  "generated_at_utc": "2026-12-04T12:10:22.187087+00:00",
-  "time_server": "2026-12-04T14:10:22.187087+00:00",
+  "generated_at_utc": "2026-12-04T12:30:21.862908+00:00",
+  "time_server": "2026-12-04T14:30:21.862908+00:00",
   "server_offset_seconds": 7200,
   "server_offset_source_symbol": "EURUSD",
   "clock_note": "MT5 returns server-clock timestamps. Every time is written twice: time_server is the broker wall clock, time_utc is the same instant corrected by server_offset_seconds. FTMO's trading day boundary is CE(S)T midnight, not either of these.",
@@ -25,14 +25,33 @@
     "company": "FTMO Global Markets Ltd",
     "currency": "USD",
     "leverage": 30,
-    "balance": 9825.93,
-    "equity": 9828.58,
-    "margin_free": 9296.89,
-    "positions_open": 2,
-    "orders_open": 0
+    "balance": 9822.79,
+    "equity": 9825.22,
+    "margin_free": 9804.84,
+    "positions_open": 1,
+    "orders_open": 1
   },
   "execution_note": "This snapshot places nothing. Anything in `orders`, `positions` or `closed_trades` was executed outside it, by tools/mt5-bridge/live-trading-order.py run deliberately from the terminal session, or by hand in the terminal.",
-  "orders": [],
+  "orders": [
+    {
+      "ticket": 206789723,
+      "symbol": "BTCUSD",
+      "dashboard_asset": "BTC",
+      "type": "ORDER_TYPE_BUY_LIMIT",
+      "side": "buy",
+      "volume": 0.01,
+      "price_open": 51106.52,
+      "stop_loss": 50815.55,
+      "take_profit": 52561.39,
+      "magic": 20261006,
+      "comment": "l2l-rule-btc",
+      "placed": {
+        "time_server": "2026-12-04T14:16:36+00:00",
+        "time_utc": "2026-12-04T12:16:36+00:00"
+      },
+      "expiration": null
+    }
+  ],
   "positions": [
     {
       "ticket": 206681697,
@@ -41,12 +60,12 @@
       "side": "buy",
       "volume": 0.01,
       "price_open": 26924.68,
-      "price_current": 27161.53,
-      "stop_loss": 26982.94,
+      "price_current": 27167.73,
+      "stop_loss": 27011.14,
       "take_profit": 27201.95,
-      "profit": 2.37,
+      "profit": 2.43,
       "swap": 0.0,
-      "floating_pct": 0.8797,
+      "floating_pct": 0.9027,
       "magic": 20261006,
       "comment": "l2l-rule-nq",
       "opened": {
@@ -57,33 +76,38 @@
         "time_server": "2026-12-04T10:00:30+00:00",
         "time_utc": "2026-12-04T08:00:30+00:00"
       }
-    },
+    }
+  ],
+  "closed_trades": [
     {
-      "ticket": 206778516,
+      "position_id": 206778516,
       "symbol": "BTCUSD",
       "dashboard_asset": "BTC",
       "side": "sell",
       "volume": 0.01,
       "price_open": 51108.5,
-      "price_current": 51080.85,
+      "price_close": 51405.87,
       "stop_loss": 51397.49,
       "take_profit": 49651.65,
-      "profit": 0.28,
+      "profit": -2.97,
+      "commission": -0.34,
       "swap": 0.0,
-      "floating_pct": 0.0541,
+      "net_profit": -3.31,
       "magic": 20261006,
       "comment": "l2l-rule-btc",
+      "deal_count": 2,
+      "entry_deal": 193034512,
+      "exit_deal": 193042248,
       "opened": {
         "time_server": "2026-12-04T13:35:14+00:00",
         "time_utc": "2026-12-04T11:35:14+00:00"
       },
-      "updated": {
-        "time_server": "2026-12-04T13:35:14+00:00",
-        "time_utc": "2026-12-04T11:35:14+00:00"
-      }
-    }
-  ],
-  "closed_trades": [
+      "closed": {
+        "time_server": "2026-12-04T14:12:52+00:00",
+        "time_utc": "2026-12-04T12:12:52+00:00"
+      },
+      "duration_seconds": 2258
+    },
     {
       "position_id": 206762335,
       "symbol": "BTCUSD",
@@ -3567,11 +3591,11 @@
   ],
   "history": {
     "window_days": 14,
-    "from_server": "2026-11-20T14:10:22.187087+00:00",
-    "from_utc": "2026-11-20T12:10:22.187087+00:00",
-    "to_utc": "2026-12-04T12:10:22.187087+00:00",
-    "deal_count": 243,
-    "closed_positions": 120,
+    "from_server": "2026-11-20T14:30:21.862908+00:00",
+    "from_utc": "2026-11-20T12:30:21.862908+00:00",
+    "to_utc": "2026-12-04T12:30:21.862908+00:00",
+    "deal_count": 244,
+    "closed_positions": 121,
     "source": "history_deals_get",
     "note": "Deals, not trades: the entry and exit deals of one position are paired here by position_id. A trade that closed before this window is not in the list, and a position with an entry deal and no exit deal inside it is still open, so it appears in positions instead."
   },
@@ -3591,58 +3615,18 @@
       "stops_level": 0,
       "trade_mode": 4,
       "quote": {
-        "bid": 1.0804,
-        "ask": 1.08041,
+        "bid": 1.08028,
+        "ask": 1.08029,
         "spread_price": 1e-05,
         "spread_points": 1,
-        "tick_age_seconds": 0.2,
+        "tick_age_seconds": 0.9,
         "market_state": "quoting",
-        "time_server": "2026-12-04T14:10:22+00:00",
-        "time_utc": "2026-12-04T12:10:22+00:00"
+        "time_server": "2026-12-04T14:30:21+00:00",
+        "time_utc": "2026-12-04T12:30:21+00:00"
       },
       "m5": {
         "candle_count": 576,
         "bars": [
-          {
-            "time_server": "2026-12-02T13:50:00+00:00",
-            "time_utc": "2026-12-02T11:50:00+00:00",
-            "open": 1.08685,
-            "high": 1.08691,
-            "low": 1.08673,
-            "close": 1.08677,
-            "tick_volume": 237,
-            "spread_points": 0
-          },
-          {
-            "time_server": "2026-12-02T13:55:00+00:00",
-            "time_utc": "2026-12-02T11:55:00+00:00",
-            "open": 1.08678,
-            "high": 1.08698,
-            "low": 1.0867,
-            "close": 1.08679,
-            "tick_volume": 249,
-            "spread_points": 0
-          },
-          {
-            "time_server": "2026-12-02T14:00:00+00:00",
-            "time_utc": "2026-12-02T12:00:00+00:00",
-            "open": 1.08678,
-            "high": 1.08701,
-            "low": 1.08672,
-            "close": 1.08672,
-            "tick_volume": 243,
-            "spread_points": 0
-          },
-          {
-            "time_server": "2026-12-02T14:05:00+00:00",
-            "time_utc": "2026-12-02T12:05:00+00:00",
-            "open": 1.08673,
-            "high": 1.08687,
-            "low": 1.08657,
-            "close": 1.08661,
-            "tick_volume": 221,
-            "spread_points": 0
-          },
           {
             "time_server": "2026-12-02T14:10:00+00:00",
             "time_utc": "2026-12-02T12:10:00+00:00",
@@ -9357,38 +9341,54 @@
             "time_server": "2026-12-04T14:10:00+00:00",
             "time_utc": "2026-12-04T12:10:00+00:00",
             "open": 1.08039,
-            "high": 1.08042,
-            "low": 1.08036,
-            "close": 1.0804,
-            "tick_volume": 23,
+            "high": 1.08051,
+            "low": 1.08023,
+            "close": 1.08047,
+            "tick_volume": 209,
+            "spread_points": 0
+          },
+          {
+            "time_server": "2026-12-04T14:15:00+00:00",
+            "time_utc": "2026-12-04T12:15:00+00:00",
+            "open": 1.08048,
+            "high": 1.08048,
+            "low": 1.08007,
+            "close": 1.08011,
+            "tick_volume": 236,
+            "spread_points": 0
+          },
+          {
+            "time_server": "2026-12-04T14:20:00+00:00",
+            "time_utc": "2026-12-04T12:20:00+00:00",
+            "open": 1.08011,
+            "high": 1.08026,
+            "low": 1.07996,
+            "close": 1.08025,
+            "tick_volume": 258,
+            "spread_points": 0
+          },
+          {
+            "time_server": "2026-12-04T14:25:00+00:00",
+            "time_utc": "2026-12-04T12:25:00+00:00",
+            "open": 1.08025,
+            "high": 1.08038,
+            "low": 1.0802,
+            "close": 1.08025,
+            "tick_volume": 231,
+            "spread_points": 0
+          },
+          {
+            "time_server": "2026-12-04T14:30:00+00:00",
+            "time_utc": "2026-12-04T12:30:00+00:00",
+            "open": 1.08026,
+            "high": 1.08031,
+            "low": 1.08024,
+            "close": 1.08028,
+            "tick_volume": 20,
             "spread_points": 0
           }
         ],
         "close_series": [
-          {
-            "time_server": "2026-12-02T13:50:00+00:00",
-            "time_utc": "2026-12-02T11:50:00+00:00",
-            "close": 1.08677,
-            "direction": "down"
-          },
-          {
-            "time_server": "2026-12-02T13:55:00+00:00",
-            "time_utc": "2026-12-02T11:55:00+00:00",
-            "close": 1.08679,
-            "direction": "up"
-          },
-          {
-            "time_server": "2026-12-02T14:00:00+00:00",
-            "time_utc": "2026-12-02T12:00:00+00:00",
-            "close": 1.08672,
-            "direction": "down"
-          },
-          {
-            "time_server": "2026-12-02T14:05:00+00:00",
-            "time_utc": "2026-12-02T12:05:00+00:00",
-            "close": 1.08661,
-            "direction": "down"
-          },
           {
             "time_server": "2026-12-02T14:10:00+00:00",
             "time_utc": "2026-12-02T12:10:00+00:00",
@@ -12818,36 +12818,60 @@
           {
             "time_server": "2026-12-04T14:10:00+00:00",
             "time_utc": "2026-12-04T12:10:00+00:00",
-            "close": 1.0804,
+            "close": 1.08047,
+            "direction": "up"
+          },
+          {
+            "time_server": "2026-12-04T14:15:00+00:00",
+            "time_utc": "2026-12-04T12:15:00+00:00",
+            "close": 1.08011,
+            "direction": "down"
+          },
+          {
+            "time_server": "2026-12-04T14:20:00+00:00",
+            "time_utc": "2026-12-04T12:20:00+00:00",
+            "close": 1.08025,
+            "direction": "up"
+          },
+          {
+            "time_server": "2026-12-04T14:25:00+00:00",
+            "time_utc": "2026-12-04T12:25:00+00:00",
+            "close": 1.08025,
+            "direction": "flat"
+          },
+          {
+            "time_server": "2026-12-04T14:30:00+00:00",
+            "time_utc": "2026-12-04T12:30:00+00:00",
+            "close": 1.08028,
             "direction": "up"
           }
         ],
         "last_close": {
-          "time_server": "2026-12-04T14:10:00+00:00",
-          "time_utc": "2026-12-04T12:10:00+00:00",
-          "open": 1.08039,
-          "high": 1.08042,
-          "low": 1.08036,
-          "close": 1.0804,
-          "tick_volume": 23,
+          "time_server": "2026-12-04T14:30:00+00:00",
+          "time_utc": "2026-12-04T12:30:00+00:00",
+          "open": 1.08026,
+          "high": 1.08031,
+          "low": 1.08024,
+          "close": 1.08028,
+          "tick_volume": 20,
           "spread_points": 0
         },
         "previous_close": {
-          "time_server": "2026-12-04T14:05:00+00:00",
-          "time_utc": "2026-12-04T12:05:00+00:00",
-          "open": 1.08051,
-          "high": 1.08061,
-          "low": 1.08032,
-          "close": 1.08038,
-          "tick_volume": 219,
+          "time_server": "2026-12-04T14:25:00+00:00",
+          "time_utc": "2026-12-04T12:25:00+00:00",
+          "open": 1.08025,
+          "high": 1.08038,
+          "low": 1.0802,
+          "close": 1.08025,
+          "tick_volume": 231,
           "spread_points": 0
         },
-        "range_high": 1.08701,
+        "range_high": 1.0867499999999999,
         "range_low": 1.07897,
-        "change_points": 2.0000000000131024e-05,
-        "change_pct": 0.0018512005035386647,
+        "change_points": 2.999999999997449e-05,
+        "change_pct": 0.0027771349224692886,
         "direction": "up",
-        "bar_age_seconds": 22,
+        "bar_age_seconds": 21,
         "refresh_attempts": 1,
         "stale": false
       },
@@ -16209,9 +16233,9 @@
             "time_utc": "2026-12-04T12:00:00+00:00",
             "open": 1.08063,
             "high": 1.08079,
-            "low": 1.08032,
-            "close": 1.0804,
-            "tick_volume": 512,
+            "low": 1.07996,
+            "close": 1.08029,
+            "tick_volume": 1444,
             "spread_points": 0
           }
         ],
@@ -18229,7 +18253,7 @@
           {
             "time_server": "2026-12-04T14:00:00+00:00",
             "time_utc": "2026-12-04T12:00:00+00:00",
-            "close": 1.0804,
+            "close": 1.08029,
             "direction": "down"
           }
         ],
@@ -18238,9 +18262,9 @@
           "time_utc": "2026-12-04T12:00:00+00:00",
           "open": 1.08063,
           "high": 1.08079,
-          "low": 1.08032,
-          "close": 1.0804,
-          "tick_volume": 512,
+          "low": 1.07996,
+          "close": 1.08029,
+          "tick_volume": 1444,
           "spread_points": 0
         },
         "previous_close": {
@@ -18255,10 +18279,10 @@
         },
         "range_high": 1.10234,
         "range_low": 1.07897,
-        "change_points": -0.00022999999999995246,
-        "change_pct": -0.021283880699217352,
+        "change_points": -0.00034000000000000696,
+        "change_pct": -0.031463127990154535,
         "direction": "down",
-        "bar_age_seconds": 622,
+        "bar_age_seconds": 1821,
         "refresh_attempts": 1,
         "stale": false
       },
@@ -20661,8 +20685,8 @@
             "open": 1.0805,
             "high": 1.08085,
             "low": 1.07897,
-            "close": 1.0804,
-            "tick_volume": 7181,
+            "close": 1.08029,
+            "tick_volume": 8113,
             "spread_points": 0
           }
         ],
@@ -22104,7 +22128,7 @@
           {
             "time_server": "2026-12-04T12:00:00+00:00",
             "time_utc": "2026-12-04T10:00:00+00:00",
-            "close": 1.0804,
+            "close": 1.08029,
             "direction": "down"
           }
         ],
@@ -22114,8 +22138,8 @@
           "open": 1.0805,
           "high": 1.08085,
           "low": 1.07897,
-          "close": 1.0804,
-          "tick_volume": 7181,
+          "close": 1.08029,
+          "tick_volume": 8113,
           "spread_points": 0
         },
         "previous_close": {
@@ -22130,10 +22154,10 @@
         },
         "range_high": 1.12731,
         "range_low": 1.07897,
-        "change_points": -9.999999999998899e-05,
-        "change_pct": -0.009254974548818972,
+        "change_points": -0.00021000000000004349,
+        "change_pct": -0.019435446552526003,
         "direction": "down",
-        "bar_age_seconds": 7822,
+        "bar_age_seconds": 9021,
         "refresh_attempts": 1,
         "stale": false
       }
@@ -22152,58 +22176,18 @@
       "stops_level": 0,
       "trade_mode": 4,
       "quote": {
-        "bid": 3654.74,
-        "ask": 3655.21,
+        "bid": 3645.87,
+        "ask": 3646.34,
         "spread_price": 0.47,
         "spread_points": 47,
-        "tick_age_seconds": 0.2,
+        "tick_age_seconds": 0.9,
         "market_state": "quoting",
-        "time_server": "2026-12-04T14:10:22+00:00",
-        "time_utc": "2026-12-04T12:10:22+00:00"
+        "time_server": "2026-12-04T14:30:21+00:00",
+        "time_utc": "2026-12-04T12:30:21+00:00"
       },
       "m5": {
         "candle_count": 576,
         "bars": [
-          {
-            "time_server": "2026-12-02T11:45:00+00:00",
-            "time_utc": "2026-12-02T09:45:00+00:00",
-            "open": 3624.73,
-            "high": 3624.98,
-            "low": 3622.83,
-            "close": 3623.44,
-            "tick_volume": 707,
-            "spread_points": 39
-          },
-          {
-            "time_server": "2026-12-02T11:50:00+00:00",
-            "time_utc": "2026-12-02T09:50:00+00:00",
-            "open": 3623.42,
-            "high": 3624.19,
-            "low": 3621.59,
-            "close": 3622.05,
-            "tick_volume": 647,
-            "spread_points": 39
-          },
-          {
-            "time_server": "2026-12-02T11:55:00+00:00",
-            "time_utc": "2026-12-02T09:55:00+00:00",
-            "open": 3622.0,
-            "high": 3623.44,
-            "low": 3620.85,
-            "close": 3623.25,
-            "tick_volume": 685,
-            "spread_points": 42
-          },
-          {
-            "time_server": "2026-12-02T12:00:00+00:00",
-            "time_utc": "2026-12-02T10:00:00+00:00",
-            "open": 3623.24,
-            "high": 3625.48,
-            "low": 3623.0,
-            "close": 3624.89,
-            "tick_volume": 748,
-            "spread_points": 40
-          },
           {
             "time_server": "2026-12-02T12:05:00+00:00",
             "time_utc": "2026-12-02T10:05:00+00:00",
@@ -27918,38 +27902,54 @@
             "time_server": "2026-12-04T14:10:00+00:00",
             "time_utc": "2026-12-04T12:10:00+00:00",
             "open": 3654.35,
-            "high": 3654.74,
-            "low": 3654.07,
-            "close": 3654.74,
-            "tick_volume": 49,
+            "high": 3655.07,
+            "low": 3650.29,
+            "close": 3650.29,
+            "tick_volume": 606,
+            "spread_points": 39
+          },
+          {
+            "time_server": "2026-12-04T14:15:00+00:00",
+            "time_utc": "2026-12-04T12:15:00+00:00",
+            "open": 3650.31,
+            "high": 3652.46,
+            "low": 3648.89,
+            "close": 3649.68,
+            "tick_volume": 708,
+            "spread_points": 41
+          },
+          {
+            "time_server": "2026-12-04T14:20:00+00:00",
+            "time_utc": "2026-12-04T12:20:00+00:00",
+            "open": 3649.72,
+            "high": 3650.29,
+            "low": 3646.02,
+            "close": 3646.02,
+            "tick_volume": 670,
+            "spread_points": 40
+          },
+          {
+            "time_server": "2026-12-04T14:25:00+00:00",
+            "time_utc": "2026-12-04T12:25:00+00:00",
+            "open": 3645.95,
+            "high": 3646.61,
+            "low": 3643.62,
+            "close": 3645.76,
+            "tick_volume": 770,
+            "spread_points": 39
+          },
+          {
+            "time_server": "2026-12-04T14:30:00+00:00",
+            "time_utc": "2026-12-04T12:30:00+00:00",
+            "open": 3645.77,
+            "high": 3646.2,
+            "low": 3645.54,
+            "close": 3645.87,
+            "tick_volume": 63,
             "spread_points": 47
           }
         ],
         "close_series": [
-          {
-            "time_server": "2026-12-02T11:45:00+00:00",
-            "time_utc": "2026-12-02T09:45:00+00:00",
-            "close": 3623.44,
-            "direction": "down"
-          },
-          {
-            "time_server": "2026-12-02T11:50:00+00:00",
-            "time_utc": "2026-12-02T09:50:00+00:00",
-            "close": 3622.05,
-            "direction": "down"
-          },
-          {
-            "time_server": "2026-12-02T11:55:00+00:00",
-            "time_utc": "2026-12-02T09:55:00+00:00",
-            "close": 3623.25,
-            "direction": "up"
-          },
-          {
-            "time_server": "2026-12-02T12:00:00+00:00",
-            "time_utc": "2026-12-02T10:00:00+00:00",
-            "close": 3624.89,
-            "direction": "up"
-          },
           {
             "time_server": "2026-12-02T12:05:00+00:00",
             "time_utc": "2026-12-02T10:05:00+00:00",
@@ -31379,36 +31379,60 @@
           {
             "time_server": "2026-12-04T14:10:00+00:00",
             "time_utc": "2026-12-04T12:10:00+00:00",
-            "close": 3654.74,
+            "close": 3650.29,
+            "direction": "down"
+          },
+          {
+            "time_server": "2026-12-04T14:15:00+00:00",
+            "time_utc": "2026-12-04T12:15:00+00:00",
+            "close": 3649.68,
+            "direction": "down"
+          },
+          {
+            "time_server": "2026-12-04T14:20:00+00:00",
+            "time_utc": "2026-12-04T12:20:00+00:00",
+            "close": 3646.02,
+            "direction": "down"
+          },
+          {
+            "time_server": "2026-12-04T14:25:00+00:00",
+            "time_utc": "2026-12-04T12:25:00+00:00",
+            "close": 3645.76,
+            "direction": "down"
+          },
+          {
+            "time_server": "2026-12-04T14:30:00+00:00",
+            "time_utc": "2026-12-04T12:30:00+00:00",
+            "close": 3645.87,
             "direction": "up"
           }
         ],
         "last_close": {
-          "time_server": "2026-12-04T14:10:00+00:00",
-          "time_utc": "2026-12-04T12:10:00+00:00",
-          "open": 3654.35,
-          "high": 3654.74,
-          "low": 3654.07,
-          "close": 3654.74,
-          "tick_volume": 49,
+          "time_server": "2026-12-04T14:30:00+00:00",
+          "time_utc": "2026-12-04T12:30:00+00:00",
+          "open": 3645.77,
+          "high": 3646.2,
+          "low": 3645.54,
+          "close": 3645.87,
+          "tick_volume": 63,
           "spread_points": 47
         },
         "previous_close": {
-          "time_server": "2026-12-04T14:05:00+00:00",
-          "time_utc": "2026-12-04T12:05:00+00:00",
-          "open": 3657.31,
-          "high": 3657.85,
-          "low": 3653.78,
-          "close": 3654.23,
-          "tick_volume": 614,
+          "time_server": "2026-12-04T14:25:00+00:00",
+          "time_utc": "2026-12-04T12:25:00+00:00",
+          "open": 3645.95,
+          "high": 3646.61,
+          "low": 3643.62,
+          "close": 3645.76,
+          "tick_volume": 770,
           "spread_points": 39
         },
         "range_high": 3777.85,
-        "range_low": 3620.85,
-        "change_points": 0.5099999999997635,
-        "change_pct": 0.013956428577286146,
+        "range_low": 3622.15,
+        "change_points": 0.10999999999967258,
+        "change_pct": 0.0030172035460280596,
         "direction": "up",
-        "bar_age_seconds": 22,
+        "bar_age_seconds": 21,
         "refresh_attempts": 1,
         "stale": false
       },
@@ -34770,9 +34794,9 @@
             "time_utc": "2026-12-04T12:00:00+00:00",
             "open": 3655.69,
             "high": 3658.16,
-            "low": 3653.78,
-            "close": 3654.74,
-            "tick_volume": 1376,
+            "low": 3643.62,
+            "close": 3645.87,
+            "tick_volume": 4144,
             "spread_points": 39
           }
         ],
@@ -36790,7 +36814,7 @@
           {
             "time_server": "2026-12-04T14:00:00+00:00",
             "time_utc": "2026-12-04T12:00:00+00:00",
-            "close": 3654.74,
+            "close": 3645.87,
             "direction": "down"
           }
         ],
@@ -36799,9 +36823,9 @@
           "time_utc": "2026-12-04T12:00:00+00:00",
           "open": 3655.69,
           "high": 3658.16,
-          "low": 3653.78,
-          "close": 3654.74,
-          "tick_volume": 1376,
+          "low": 3643.62,
+          "close": 3645.87,
+          "tick_volume": 4144,
           "spread_points": 39
         },
         "previous_close": {
@@ -36816,10 +36840,10 @@
         },
         "range_high": 3900.93,
         "range_low": 3426.49,
-        "change_points": -0.8600000000001273,
-        "change_pct": -0.023525549841342797,
+        "change_points": -9.730000000000018,
+        "change_pct": -0.266166976693293,
         "direction": "down",
-        "bar_age_seconds": 622,
+        "bar_age_seconds": 1821,
         "refresh_attempts": 1,
         "stale": false
       },
@@ -39222,8 +39246,8 @@
             "open": 3640.53,
             "high": 3658.19,
             "low": 3635.66,
-            "close": 3654.74,
-            "tick_volume": 17352,
+            "close": 3645.87,
+            "tick_volume": 20120,
             "spread_points": 39
           }
         ],
@@ -40665,7 +40689,7 @@
           {
             "time_server": "2026-12-04T12:00:00+00:00",
             "time_utc": "2026-12-04T10:00:00+00:00",
-            "close": 3654.74,
+            "close": 3645.87,
             "direction": "up"
           }
         ],
@@ -40675,8 +40699,8 @@
           "open": 3640.53,
           "high": 3658.19,
           "low": 3635.66,
-          "close": 3654.74,
-          "tick_volume": 17352,
+          "close": 3645.87,
+          "tick_volume": 20120,
           "spread_points": 39
         },
         "previous_close": {
@@ -40691,10 +40715,10 @@
         },
         "range_high": 4217.03,
         "range_low": 3426.49,
-        "change_points": 14.11999999999989,
-        "change_pct": 0.3878460262262991,
+        "change_points": 5.25,
+        "change_pct": 0.14420620663513356,
         "direction": "up",
-        "bar_age_seconds": 7822,
+        "bar_age_seconds": 9021,
         "refresh_attempts": 1,
         "stale": false
       }
@@ -40713,58 +40737,18 @@
       "stops_level": 0,
       "trade_mode": 4,
       "quote": {
-        "bid": 27160.83,
-        "ask": 27162.68,
-        "spread_price": 1.85,
-        "spread_points": 185,
-        "tick_age_seconds": 0.2,
+        "bid": 27167.73,
+        "ask": 27169.68,
+        "spread_price": 1.95,
+        "spread_points": 195,
+        "tick_age_seconds": 0.9,
         "market_state": "quoting",
-        "time_server": "2026-12-04T14:10:22+00:00",
-        "time_utc": "2026-12-04T12:10:22+00:00"
+        "time_server": "2026-12-04T14:30:21+00:00",
+        "time_utc": "2026-12-04T12:30:21+00:00"
       },
       "m5": {
         "candle_count": 576,
         "bars": [
-          {
-            "time_server": "2026-12-02T11:45:00+00:00",
-            "time_utc": "2026-12-02T09:45:00+00:00",
-            "open": 27237.73,
-            "high": 27246.73,
-            "low": 27226.73,
-            "close": 27230.33,
-            "tick_volume": 1549,
-            "spread_points": 175
-          },
-          {
-            "time_server": "2026-12-02T11:50:00+00:00",
-            "time_utc": "2026-12-02T09:50:00+00:00",
-            "open": 27230.03,
-            "high": 27235.73,
-            "low": 27220.53,
-            "close": 27222.03,
-            "tick_volume": 1575,
-            "spread_points": 185
-          },
-          {
-            "time_server": "2026-12-02T11:55:00+00:00",
-            "time_utc": "2026-12-02T09:55:00+00:00",
-            "open": 27221.93,
-            "high": 27241.83,
-            "low": 27221.93,
-            "close": 27238.43,
-            "tick_volume": 1374,
-            "spread_points": 165
-          },
-          {
-            "time_server": "2026-12-02T12:00:00+00:00",
-            "time_utc": "2026-12-02T10:00:00+00:00",
-            "open": 27238.13,
-            "high": 27245.03,
-            "low": 27220.53,
-            "close": 27243.53,
-            "tick_volume": 1683,
-            "spread_points": 165
-          },
           {
             "time_server": "2026-12-02T12:05:00+00:00",
             "time_utc": "2026-12-02T10:05:00+00:00",
@@ -46479,38 +46463,54 @@
             "time_server": "2026-12-04T14:10:00+00:00",
             "time_utc": "2026-12-04T12:10:00+00:00",
             "open": 27145.13,
-            "high": 27161.63,
+            "high": 27173.53,
             "low": 27144.53,
-            "close": 27160.83,
-            "tick_volume": 125,
+            "close": 27163.03,
+            "tick_volume": 1346,
             "spread_points": 185
+          },
+          {
+            "time_server": "2026-12-04T14:15:00+00:00",
+            "time_utc": "2026-12-04T12:15:00+00:00",
+            "open": 27163.33,
+            "high": 27174.83,
+            "low": 27152.23,
+            "close": 27173.23,
+            "tick_volume": 1542,
+            "spread_points": 185
+          },
+          {
+            "time_server": "2026-12-04T14:20:00+00:00",
+            "time_utc": "2026-12-04T12:20:00+00:00",
+            "open": 27173.53,
+            "high": 27176.03,
+            "low": 27160.43,
+            "close": 27162.23,
+            "tick_volume": 1322,
+            "spread_points": 185
+          },
+          {
+            "time_server": "2026-12-04T14:25:00+00:00",
+            "time_utc": "2026-12-04T12:25:00+00:00",
+            "open": 27163.03,
+            "high": 27179.03,
+            "low": 27145.73,
+            "close": 27174.73,
+            "tick_volume": 1532,
+            "spread_points": 175
+          },
+          {
+            "time_server": "2026-12-04T14:30:00+00:00",
+            "time_utc": "2026-12-04T12:30:00+00:00",
+            "open": 27174.83,
+            "high": 27174.83,
+            "low": 27161.93,
+            "close": 27167.73,
+            "tick_volume": 148,
+            "spread_points": 195
           }
         ],
         "close_series": [
-          {
-            "time_server": "2026-12-02T11:45:00+00:00",
-            "time_utc": "2026-12-02T09:45:00+00:00",
-            "close": 27230.33,
-            "direction": "down"
-          },
-          {
-            "time_server": "2026-12-02T11:50:00+00:00",
-            "time_utc": "2026-12-02T09:50:00+00:00",
-            "close": 27222.03,
-            "direction": "down"
-          },
-          {
-            "time_server": "2026-12-02T11:55:00+00:00",
-            "time_utc": "2026-12-02T09:55:00+00:00",
-            "close": 27238.43,
-            "direction": "up"
-          },
-          {
-            "time_server": "2026-12-02T12:00:00+00:00",
-            "time_utc": "2026-12-02T10:00:00+00:00",
-            "close": 27243.53,
-            "direction": "up"
-          },
           {
             "time_server": "2026-12-02T12:05:00+00:00",
             "time_utc": "2026-12-02T10:05:00+00:00",
@@ -49940,36 +49940,60 @@
           {
             "time_server": "2026-12-04T14:10:00+00:00",
             "time_utc": "2026-12-04T12:10:00+00:00",
-            "close": 27160.83,
+            "close": 27163.03,
             "direction": "up"
+          },
+          {
+            "time_server": "2026-12-04T14:15:00+00:00",
+            "time_utc": "2026-12-04T12:15:00+00:00",
+            "close": 27173.23,
+            "direction": "up"
+          },
+          {
+            "time_server": "2026-12-04T14:20:00+00:00",
+            "time_utc": "2026-12-04T12:20:00+00:00",
+            "close": 27162.23,
+            "direction": "down"
+          },
+          {
+            "time_server": "2026-12-04T14:25:00+00:00",
+            "time_utc": "2026-12-04T12:25:00+00:00",
+            "close": 27174.73,
+            "direction": "up"
+          },
+          {
+            "time_server": "2026-12-04T14:30:00+00:00",
+            "time_utc": "2026-12-04T12:30:00+00:00",
+            "close": 27167.73,
+            "direction": "down"
           }
         ],
         "last_close": {
-          "time_server": "2026-12-04T14:10:00+00:00",
-          "time_utc": "2026-12-04T12:10:00+00:00",
-          "open": 27145.13,
-          "high": 27161.63,
-          "low": 27144.53,
-          "close": 27160.83,
-          "tick_volume": 125,
-          "spread_points": 185
+          "time_server": "2026-12-04T14:30:00+00:00",
+          "time_utc": "2026-12-04T12:30:00+00:00",
+          "open": 27174.83,
+          "high": 27174.83,
+          "low": 27161.93,
+          "close": 27167.73,
+          "tick_volume": 148,
+          "spread_points": 195
         },
         "previous_close": {
-          "time_server": "2026-12-04T14:05:00+00:00",
-          "time_utc": "2026-12-04T12:05:00+00:00",
-          "open": 27126.03,
-          "high": 27146.83,
-          "low": 27125.23,
-          "close": 27144.83,
-          "tick_volume": 1323,
-          "spread_points": 185
+          "time_server": "2026-12-04T14:25:00+00:00",
+          "time_utc": "2026-12-04T12:25:00+00:00",
+          "open": 27163.03,
+          "high": 27179.03,
+          "low": 27145.73,
+          "close": 27174.73,
+          "tick_volume": 1532,
+          "spread_points": 175
         },
         "range_high": 27751.93,
         "range_low": 26892.53,
-        "change_points": 16.0,
-        "change_pct": 0.05894308418951232,
-        "direction": "up",
-        "bar_age_seconds": 22,
+        "change_points": -7.0,
+        "change_pct": -0.025759225574642323,
+        "direction": "down",
+        "bar_age_seconds": 21,
         "refresh_attempts": 1,
         "stale": false
       },
@@ -53330,10 +53354,10 @@
             "time_server": "2026-12-04T14:00:00+00:00",
             "time_utc": "2026-12-04T12:00:00+00:00",
             "open": 27112.83,
-            "high": 27161.63,
+            "high": 27179.03,
             "low": 27108.93,
-            "close": 27160.83,
-            "tick_volume": 3142,
+            "close": 27167.73,
+            "tick_volume": 8907,
             "spread_points": 175
           }
         ],
@@ -55351,7 +55375,7 @@
           {
             "time_server": "2026-12-04T14:00:00+00:00",
             "time_utc": "2026-12-04T12:00:00+00:00",
-            "close": 27160.83,
+            "close": 27167.73,
             "direction": "up"
           }
         ],
@@ -55359,10 +55383,10 @@
           "time_server": "2026-12-04T14:00:00+00:00",
           "time_utc": "2026-12-04T12:00:00+00:00",
           "open": 27112.83,
-          "high": 27161.63,
+          "high": 27179.03,
           "low": 27108.93,
-          "close": 27160.83,
-          "tick_volume": 3142,
+          "close": 27167.73,
+          "tick_volume": 8907,
           "spread_points": 175
         },
         "previous_close": {
@@ -55377,10 +55401,10 @@
         },
         "range_high": 28191.44,
         "range_low": 24898.33,
-        "change_points": 47.5,
-        "change_pct": 0.17519057968903118,
+        "change_points": 54.39999999999782,
+        "change_pct": 0.20063931652806133,
         "direction": "up",
-        "bar_age_seconds": 622,
+        "bar_age_seconds": 1821,
         "refresh_attempts": 1,
         "stale": false
       },
@@ -57781,10 +57805,10 @@
             "time_server": "2026-12-04T12:00:00+00:00",
             "time_utc": "2026-12-04T10:00:00+00:00",
             "open": 27015.03,
-            "high": 27161.63,
+            "high": 27179.03,
             "low": 27011.83,
-            "close": 27160.83,
-            "tick_volume": 36529,
+            "close": 27167.73,
+            "tick_volume": 42294,
             "spread_points": 155
           }
         ],
@@ -59226,7 +59250,7 @@
           {
             "time_server": "2026-12-04T12:00:00+00:00",
             "time_utc": "2026-12-04T10:00:00+00:00",
-            "close": 27160.83,
+            "close": 27167.73,
             "direction": "up"
           }
         ],
@@ -59234,10 +59258,10 @@
           "time_server": "2026-12-04T12:00:00+00:00",
           "time_utc": "2026-12-04T10:00:00+00:00",
           "open": 27015.03,
-          "high": 27161.63,
+          "high": 27179.03,
           "low": 27011.83,
-          "close": 27160.83,
-          "tick_volume": 36529,
+          "close": 27167.73,
+          "tick_volume": 42294,
           "spread_points": 155
         },
         "previous_close": {
@@ -59252,10 +59276,10 @@
         },
         "range_high": 31063.83,
         "range_low": 24898.33,
-        "change_points": 145.5,
-        "change_pct": 0.5385830933769825,
+        "change_points": 152.39999999999782,
+        "change_pct": 0.5641241472896974,
         "direction": "up",
-        "bar_age_seconds": 7822,
+        "bar_age_seconds": 9021,
         "refresh_attempts": 1,
         "stale": false
       }
@@ -59274,58 +59298,18 @@
       "stops_level": 0,
       "trade_mode": 4,
       "quote": {
-        "bid": 51080.44,
-        "ask": 51082.1,
-        "spread_price": 1.66,
-        "spread_points": 166,
-        "tick_age_seconds": 0.2,
+        "bid": 52269.25,
+        "ask": 52270.25,
+        "spread_price": 1.0,
+        "spread_points": 100,
+        "tick_age_seconds": 0.9,
         "market_state": "quoting",
-        "time_server": "2026-12-04T14:10:22+00:00",
-        "time_utc": "2026-12-04T12:10:22+00:00"
+        "time_server": "2026-12-04T14:30:21+00:00",
+        "time_utc": "2026-12-04T12:30:21+00:00"
       },
       "m5": {
         "candle_count": 576,
         "bars": [
-          {
-            "time_server": "2026-12-02T13:55:00+00:00",
-            "time_utc": "2026-12-02T11:55:00+00:00",
-            "open": 60037.58,
-            "high": 60083.1,
-            "low": 60001.81,
-            "close": 60007.52,
-            "tick_volume": 1360,
-            "spread_points": 100
-          },
-          {
-            "time_server": "2026-12-02T14:00:00+00:00",
-            "time_utc": "2026-12-02T12:00:00+00:00",
-            "open": 60007.52,
-            "high": 60016.45,
-            "low": 59952.81,
-            "close": 59997.43,
-            "tick_volume": 1256,
-            "spread_points": 100
-          },
-          {
-            "time_server": "2026-12-02T14:05:00+00:00",
-            "time_utc": "2026-12-02T12:05:00+00:00",
-            "open": 59997.43,
-            "high": 60046.7,
-            "low": 59982.98,
-            "close": 60013.13,
-            "tick_volume": 1394,
-            "spread_points": 100
-          },
-          {
-            "time_server": "2026-12-02T14:10:00+00:00",
-            "time_utc": "2026-12-02T12:10:00+00:00",
-            "open": 60013.49,
-            "high": 60069.37,
-            "low": 59991.02,
-            "close": 60041.21,
-            "tick_volume": 1663,
-            "spread_points": 100
-          },
           {
             "time_server": "2026-12-02T14:15:00+00:00",
             "time_utc": "2026-12-02T12:15:00+00:00",
@@ -65040,38 +65024,54 @@
             "time_server": "2026-12-04T14:10:00+00:00",
             "time_utc": "2026-12-04T12:10:00+00:00",
             "open": 51095.13,
-            "high": 51096.16,
+            "high": 51404.87,
             "low": 51045.74,
-            "close": 51080.44,
-            "tick_volume": 169,
+            "close": 51308.3,
+            "tick_volume": 2316,
+            "spread_points": 100
+          },
+          {
+            "time_server": "2026-12-04T14:15:00+00:00",
+            "time_utc": "2026-12-04T12:15:00+00:00",
+            "open": 51308.3,
+            "high": 51670.6,
+            "low": 51279.19,
+            "close": 51633.14,
+            "tick_volume": 2345,
+            "spread_points": 100
+          },
+          {
+            "time_server": "2026-12-04T14:20:00+00:00",
+            "time_utc": "2026-12-04T12:20:00+00:00",
+            "open": 51632.8,
+            "high": 52262.46,
+            "low": 51620.55,
+            "close": 52094.6,
+            "tick_volume": 2397,
+            "spread_points": 100
+          },
+          {
+            "time_server": "2026-12-04T14:25:00+00:00",
+            "time_utc": "2026-12-04T12:25:00+00:00",
+            "open": 52097.72,
+            "high": 52440.64,
+            "low": 51849.47,
+            "close": 52302.81,
+            "tick_volume": 2465,
+            "spread_points": 100
+          },
+          {
+            "time_server": "2026-12-04T14:30:00+00:00",
+            "time_utc": "2026-12-04T12:30:00+00:00",
+            "open": 52299.44,
+            "high": 52299.66,
+            "low": 52229.55,
+            "close": 52269.25,
+            "tick_volume": 166,
             "spread_points": 100
           }
         ],
         "close_series": [
-          {
-            "time_server": "2026-12-02T13:55:00+00:00",
-            "time_utc": "2026-12-02T11:55:00+00:00",
-            "close": 60007.52,
-            "direction": "down"
-          },
-          {
-            "time_server": "2026-12-02T14:00:00+00:00",
-            "time_utc": "2026-12-02T12:00:00+00:00",
-            "close": 59997.43,
-            "direction": "down"
-          },
-          {
-            "time_server": "2026-12-02T14:05:00+00:00",
-            "time_utc": "2026-12-02T12:05:00+00:00",
-            "close": 60013.13,
-            "direction": "up"
-          },
-          {
-            "time_server": "2026-12-02T14:10:00+00:00",
-            "time_utc": "2026-12-02T12:10:00+00:00",
-            "close": 60041.21,
-            "direction": "up"
-          },
           {
             "time_server": "2026-12-02T14:15:00+00:00",
             "time_utc": "2026-12-02T12:15:00+00:00",
@@ -68501,36 +68501,60 @@
           {
             "time_server": "2026-12-04T14:10:00+00:00",
             "time_utc": "2026-12-04T12:10:00+00:00",
-            "close": 51080.44,
+            "close": 51308.3,
+            "direction": "up"
+          },
+          {
+            "time_server": "2026-12-04T14:15:00+00:00",
+            "time_utc": "2026-12-04T12:15:00+00:00",
+            "close": 51633.14,
+            "direction": "up"
+          },
+          {
+            "time_server": "2026-12-04T14:20:00+00:00",
+            "time_utc": "2026-12-04T12:20:00+00:00",
+            "close": 52094.6,
+            "direction": "up"
+          },
+          {
+            "time_server": "2026-12-04T14:25:00+00:00",
+            "time_utc": "2026-12-04T12:25:00+00:00",
+            "close": 52302.81,
+            "direction": "up"
+          },
+          {
+            "time_server": "2026-12-04T14:30:00+00:00",
+            "time_utc": "2026-12-04T12:30:00+00:00",
+            "close": 52269.25,
             "direction": "down"
           }
         ],
         "last_close": {
-          "time_server": "2026-12-04T14:10:00+00:00",
-          "time_utc": "2026-12-04T12:10:00+00:00",
-          "open": 51095.13,
-          "high": 51096.16,
-          "low": 51045.74,
-          "close": 51080.44,
-          "tick_volume": 169,
+          "time_server": "2026-12-04T14:30:00+00:00",
+          "time_utc": "2026-12-04T12:30:00+00:00",
+          "open": 52299.44,
+          "high": 52299.66,
+          "low": 52229.55,
+          "close": 52269.25,
+          "tick_volume": 166,
           "spread_points": 100
         },
         "previous_close": {
-          "time_server": "2026-12-04T14:05:00+00:00",
-          "time_utc": "2026-12-04T12:05:00+00:00",
-          "open": 51073.11,
-          "high": 51202.1,
-          "low": 51042.11,
-          "close": 51095.22,
-          "tick_volume": 2080,
+          "time_server": "2026-12-04T14:25:00+00:00",
+          "time_utc": "2026-12-04T12:25:00+00:00",
+          "open": 52097.72,
+          "high": 52440.64,
+          "low": 51849.47,
+          "close": 52302.81,
+          "tick_volume": 2465,
           "spread_points": 100
         },
         "range_high": 60175.13,
         "range_low": 50091.68,
-        "change_points": -14.779999999998836,
-        "change_pct": -0.028926384894709986,
+        "change_points": -33.55999999999767,
+        "change_pct": -0.06416481255977963,
         "direction": "down",
-        "bar_age_seconds": 22,
+        "bar_age_seconds": 21,
         "refresh_attempts": 1,
         "stale": false
       },
@@ -71891,10 +71915,10 @@
             "time_server": "2026-12-04T14:00:00+00:00",
             "time_utc": "2026-12-04T12:00:00+00:00",
             "open": 51100.0,
-            "high": 51202.1,
+            "high": 52440.64,
             "low": 51042.11,
-            "close": 51080.44,
-            "tick_volume": 4490,
+            "close": 52269.25,
+            "tick_volume": 14010,
             "spread_points": 100
           }
         ],
@@ -73912,18 +73936,18 @@
           {
             "time_server": "2026-12-04T14:00:00+00:00",
             "time_utc": "2026-12-04T12:00:00+00:00",
-            "close": 51080.44,
-            "direction": "down"
+            "close": 52269.25,
+            "direction": "up"
           }
         ],
         "last_close": {
           "time_server": "2026-12-04T14:00:00+00:00",
           "time_utc": "2026-12-04T12:00:00+00:00",
           "open": 51100.0,
-          "high": 51202.1,
+          "high": 52440.64,
           "low": 51042.11,
-          "close": 51080.44,
-          "tick_volume": 4490,
+          "close": 52269.25,
+          "tick_volume": 14010,
           "spread_points": 100
         },
         "previous_close": {
@@ -73938,10 +73962,10 @@
         },
         "range_high": 64555.64,
         "range_low": 50091.68,
-        "change_points": -19.55999999999767,
-        "change_pct": -0.03827788649706002,
-        "direction": "down",
-        "bar_age_seconds": 622,
+        "change_points": 1169.25,
+        "change_pct": 2.2881604696673192,
+        "direction": "up",
+        "bar_age_seconds": 1821,
         "refresh_attempts": 1,
         "stale": false
       },
@@ -76342,10 +76366,10 @@
             "time_server": "2026-12-04T12:00:00+00:00",
             "time_utc": "2026-12-04T10:00:00+00:00",
             "open": 50471.04,
-            "high": 51873.54,
+            "high": 52440.64,
             "low": 50357.93,
-            "close": 51080.44,
-            "tick_volume": 55788,
+            "close": 52269.25,
+            "tick_volume": 65308,
             "spread_points": 100
           }
         ],
@@ -77787,7 +77811,7 @@
           {
             "time_server": "2026-12-04T12:00:00+00:00",
             "time_utc": "2026-12-04T10:00:00+00:00",
-            "close": 51080.44,
+            "close": 52269.25,
             "direction": "up"
           }
         ],
@@ -77795,10 +77819,10 @@
           "time_server": "2026-12-04T12:00:00+00:00",
           "time_utc": "2026-12-04T10:00:00+00:00",
           "open": 50471.04,
-          "high": 51873.54,
+          "high": 52440.64,
           "low": 50357.93,
-          "close": 51080.44,
-          "tick_volume": 55788,
+          "close": 52269.25,
+          "tick_volume": 65308,
           "spread_points": 100
         },
         "previous_close": {
@@ -77813,10 +77837,10 @@
         },
         "range_high": 81948.05,
         "range_low": 50091.68,
-        "change_points": 606.1399999999994,
-        "change_pct": 1.2008883728947195,
+        "change_points": 1794.949999999997,
+        "change_pct": 3.5561662073570055,
         "direction": "up",
-        "bar_age_seconds": 7822,
+        "bar_age_seconds": 9021,
         "refresh_attempts": 1,
         "stale": false
       }
