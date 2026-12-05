@@ -19,7 +19,9 @@
   the evidence is the served assets rather than a build record.
 - Not proved: no live position has stood at the floor, so `stops.reviewed` is still 0 and no `modify` carrying the
   floor has been sent; no test trade was opened; nothing was deployed by this merge (the 2026-12-03 host copies at
-  sha256 `33966df9…58` are what run); and no suite was rerun, because no executable line was resolved by hand.
+  sha256 `33966df9…58` are what run). The one check rerun on the merged tree is the tab's own browser test, which
+  passes 5 of 5 and is the artefact this merge changed; no executable line was resolved by hand, so the rest of the
+  branch's evidence stands rather than being restated.
   Record: `docs/live-trading/BREAKEVEN_MERGE_AND_PUBLISH_20261205.md` - the merge, the read-back, the lane-by-lane
   stop-rule table, the blind-lane divergence diagnosis and the capture plan for the first eligible position.
 

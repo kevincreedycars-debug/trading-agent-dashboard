@@ -13,7 +13,7 @@ green publication.
 | merge base | `e34062868b62ad039497532c5dbfa4f0d63789dd` |
 | merge commit | `342b4b50` - `--no-ff`, docs and one cache-buster resolved by hand |
 | second merge | `6350a2e5` - `origin/main` brought in after the push was refused, two automated data publishes (`e49dd77a`, `ecc5c7df`, eight `data/*.json` files, 404 insertions and 404 deletions) |
-| pushed | `origin/main` = `6350a2e5`, confirmed by `git log origin/main` after the push |
+| pushed | the record commit is `d85cf9e9` and it sits on top of `6350a2e5`; `origin/main` was read back with `git log origin/main` after each push |
 | footprint vs the `main` it was merged onto | 22 files; the executable ones are `script.js`, `index.html` and the branch's own commit content |
 
 Three conflicts, none of them code:
@@ -102,7 +102,10 @@ moved.
 - **No suite was rerun for the merge.** No executable line was resolved by hand, so the branch's own evidence stands:
   trader 84/84, lane isolation 13/13, Live Trade Logic tab 5/5, lane 2 9 pass with the same 10 clock-and-fixture
   failures it has at base `e0450dcd`, and the full suite failing the same 49 of 1,315 that base fails of its 1,313.
-  What was checked here instead is that the published asset carries the copy those tests read.
+  What was checked here instead is that the published asset carries the copy those tests read. The one exception is
+  the tab's own browser test, which was rerun on the merged tree and passes **5 of 5**
+  (`node --test tests/live_trade_logic_tab.browser.test.js`), because the page's copy and the `index.html`
+  cache-buster are the two things this merge touched.
 
 ## 6. The next step, written so it cannot be lost
 
