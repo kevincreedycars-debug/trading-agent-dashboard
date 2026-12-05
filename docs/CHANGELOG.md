@@ -60,6 +60,48 @@
   session starts and 1 of 25 factor inputs are covered; `is_complete_dataset` is `false` on every package;
   the source plan remains `PROPOSED_PENDING_SAMPLE_VERIFICATION` with the ICE and Trading Economics
   enquiries unsent; nothing is scheduled; the 521-session backfill has not been run.
+
+## 2026-12-03 - Breakeven is a profit, not the entry, on every live lane
+
+- Why: the 2R rung moved a stop to the entry the trade was placed with, and the account's own fee, the swap a
+  position has already paid and the slippage of a stop fill turn that level into a small loss - a winner booked as a
+  loser. The owner's instruction was one shared level that leaves at least +$0.25 after those costs, with a 20-point
+  execution allowance, on lane 1, lane 2 and the blind lane alike.
+- What changed in the loop: `scripts/run-live-trading-trader.js` gains `MIN_BREAKEVEN_NET = 0.25`,
+  `BREAKEVEN_SLIPPAGE_POINTS = 20`, `priceStep`, `roundTripCommission`, `stopClearsMarket` and `breakevenFloor`, and
+  `stopReview` takes the snapshot's `closedTrades` at its one call site. The floor is measured from the terminal's
+  own `price_open`, priced with the snapshot's `contract_size` times the position's volume, charged the median
+  `|commission| / volume` of that pair's closed trades, the swap only when negative, and the 20-point allowance;
+  it rounds away from the entry on the symbol's grid and is rechecked after the rounding. A position whose breakeven
+  rung is already spent but whose stop stands behind the floor is raised once (`topped_up: true`, no rung spent), the
+  3R trail is floored by the same level, and one amendment per position per run is unchanged.
+- What a reader sees: every `record.stops` row carries `fill`, `breakeven_stop`, `breakeven_net`,
+  `net_at_held_stop` and `breakeven_costs`, and a missing side, fill, volume, `contract_size` or price grid produces
+  a refusal in words instead of a guessed level.
+- What changed on the dashboard: the Live Trade Logic tab's stop step now states the floor - a step past the entry
+  that leaves 25 cents after the commission, the swap and a 20-point allowance, and a trail that never sits behind it
+  - and `index.html` carries `script.js?v=20261203-breakeven-floor`.
+- Boundaries: no order, size, target, ladder, session, call or feed changed, and the lane separation by magic is
+  untouched; nothing was sent to a broker.
+- Deployed and read back, as its own step: the committed file (sha256 `33966df9…58`, 247,622 bytes) was copied into
+  the three checkouts the three lane tasks actually run in - `C:\live-trading\runtime` (lane 1,
+  `LiveTradingTraderTick019`), `C:\ftmo2` (lane 2) and `C:\ftmo3` (the blind lane) - each with a byte-identity hash
+  check, a backup under `C:\live-trading\state\` and `node --check` clean. Lanes 2 and 3 had been running the
+  2026-11-22 file `74b0cd18…` and lane 1 `ee2410f2…`; all three now hash `33966df9…` with `MIN_BREAKEVEN_NET` five
+  times. The first tick after the copy (files written 22:26:41Z; the 22:41:30Z tick, 22:41:31Z on lane 2) wrote
+  `code.sha256 33966df9…` in each lane's status file, `nothing_to_place`, `armed: true`, 0 positions and 0 of ours,
+  at checkout heads `411d141a` (lane 1) and `e3406286` (lanes 2 and 3). The checkout heads were left where
+  they were, so `scripts/run-live-trading-trader.js` reads as one modified file in each - the same one-file deploy
+  drift as 2026-11-05. Not proved yet: no live position stands at this level, so `stops.reviewed` is 0 and no stop
+  move at the floor has been seen on the account.
+- Guards: `tests/live_trading_trader.test.js` 84 of 84, `tests/live_trading_lane_isolation.test.js` 13 of 13,
+  `tests/live_trade_logic_tab.browser.test.js` 5 of 5 (both numbers read out of the loop),
+  `tests/live_trading_lane2.test.js` 9 pass with the same 10 clock-and-fixture failures it has at base commit
+  `e0450dcd`, and the full local suite fails the same 49 of 1,315 that the base tree fails of its 1,313 - the two
+  extra cases are the new ones here, and the failing names match one for one.
+  Documented in `docs/live-trading/STRATEGY_LIVE.md` section 60 and
+  `docs/live-trading/LIVE_L2L_BLIND_RULESET.md` section 6 with both worked examples recomputed.
+
 ## 2026-11-20 - The n8n controller runs a bounded date range and a restart cannot duplicate a morning
 
 - Why: the accepted n8n integration covered four hand-picked mornings. The open milestone was a small date

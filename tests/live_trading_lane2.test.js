@@ -78,8 +78,12 @@ function feedFixture({ bars = crossingBars(), positions = [] } = {}) {
       available: true,
       digits: 2,
       point: 0.01,
+      // One lot of the index is worth a cent a point, which is what turns a stop level into the money a trade makes
+      // or loses on the way out - the breakeven floor is read from it rather than assumed.
+      contract_size: 1,
       min_lot: 0.1,
       lot_step: 0.1,
+      stops_level: 0,
       quote: { bid: 100.9, ask: 101.1, spread_points: 2, market_state: "full" },
       m5: { candle_count: bars.length, bars, stale: false }
     }],
@@ -275,15 +279,23 @@ test("a paused lane still manages what it already holds: the 2R breakeven is sti
     closes: [],
     moves: []
   };
+  // The snapshot's quote has to be where its own bars say the market is - the trade ran to 104.2 - because a level is
+  // only worth sending where the terminal can hold it: a breakeven stop above the current bid is a position closed on
+  // the spot, and the review refuses it rather than sending it.
+  const feed = feedFixture({ bars, positions: [position] });
+  feed.instruments[0].quote = { bid: 104.2, ask: 104.4, spread_points: 2, market_state: "full" };
   const run = runLane2({
     extraArgs: ["--pause-entries"],
-    feed: feedFixture({ bars, positions: [position] }),
+    feed,
     state,
     statusPositions: [position]
   });
   const move = run.spawns.find(spawn => spawn.action === "modify");
   assert.ok(move, "the breakeven move was still sent while entries are paused");
-  assert.equal(run.record.stops.moves[0].new_stop, 100);
+  // The stop goes to the floor rather than to the entry: 0.25 to keep plus the 0.02 the 20-point allowance costs at
+  // 0.1 lot is 0.27 of money, which is 2.7 of price at a cent a point - the level that leaves +0.25 after the exit.
+  assert.equal(run.record.stops.moves[0].new_stop, 102.7);
+  assert.equal(run.record.stops.moves[0].breakeven_net, 0.25);
   assert.equal(run.record.status, "stop_moved");
 });
 

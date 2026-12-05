@@ -56,6 +56,7 @@ function instruments() {
       asset: "NQ",
       digits: 2,
       point: 0.01,
+      contract_size: 1,
       levels: [110, 100, 90],
       bid: 99.4,
       ask: 99.6,
@@ -71,6 +72,7 @@ function instruments() {
       asset: "EUR",
       digits: 5,
       point: 0.00001,
+      contract_size: 100000,
       levels: [1.12, 1.1, 1.08],
       bid: 1.0949,
       ask: 1.0951,
@@ -86,6 +88,7 @@ function instruments() {
       asset: "GBP",
       digits: 5,
       point: 0.00001,
+      contract_size: 100000,
       levels: [1.28, 1.26, 1.24],
       bid: 1.2679,
       ask: 1.2681,
@@ -150,7 +153,9 @@ function feedFixture() {
       point: entry.point,
       min_lot: 0.01,
       lot_step: 0.01,
-      contract_size: 1,
+      // What one lot of the pair is worth a point, which is what turns the level the stop needs into money: a real
+      // account's own number, so the breakeven floor is read rather than assumed.
+      contract_size: entry.contract_size,
       stops_level: 0,
       quote: { bid: entry.bid, ask: entry.ask, spread_points: 2, time_utc: new Date(Date.now() - 30000).toISOString(), market_state: "open" },
       m5: { candle_count: entry.bars.length, bars: entry.bars, stale: false }
@@ -296,7 +301,10 @@ test("lane 1's own command line on this fixture reaches a cancel, a close and a 
   assert.deepEqual(decisions.closes, [{ ticket: 500002, planned: true, sent: false }], "the position whose call turned is exited");
   assert.equal(decisions.moves.length, 1, "the position at twice its risk has its stop moved");
   assert.equal(decisions.moves[0].ticket, 500003);
-  assert.equal(decisions.moves[0].new_stop, 1.25);
+  // The stop goes to the floor past the fill rather than to the entry: 0.25 to keep plus the 0.2 the 20-point
+  // allowance costs at 0.01 lot is 0.45 of money, which is 45 points on this pair - 1.25045, and not the 1.25 the
+  // trade was placed at, which the fee would turn into a loss.
+  assert.equal(decisions.moves[0].new_stop, 1.25045);
   assert.equal(decisions.moves[0].planned, true);
   assert.equal(run.sends().length, 0, "an unarmed run states them and sends nothing");
   assert.ok(Number(run.counter()) > 0, "the terminal was read, so the fixture is a live read rather than a refusal");

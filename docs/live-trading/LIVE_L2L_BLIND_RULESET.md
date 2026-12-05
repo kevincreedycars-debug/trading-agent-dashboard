@@ -235,13 +235,17 @@ The two amendments are inherited from `origin/main` unchanged — they are the o
 (`STRATEGY_LIVE.md` §54, 2026-10-15, and its §59, 2026-11-04, which is on `origin/main` and not yet in this
 checkout), and neither has anything to do with which way a call points:
 
-- **At 2R**, where R is the risk the ticket was placed with, the stop goes to the entry it was placed with —
-  breakeven, one move.
+- **At 2R**, where R is the risk the ticket was placed with, the stop goes to **breakeven, which is a small profit
+  rather than the entry**: the level past the fill that still leaves **+$0.25** after the account's own round-trip
+  commission, any swap the position has already paid and a 20-point execution allowance. One move.
 - **From 3R** the stop follows the market instead, keeping **3R behind the most favourable price the trade has
   reached** since the bar its ticket was placed in: 3R up holds the entry, 4R up holds entry + 1R, and every further
-  R of price carries the stop with it. Never behind where the stop already stands, never at or past the target.
+  R of price carries the stop with it. Never behind where the stop already stands, never behind the breakeven level
+  above - a trade that has paid for its own exit does not give that back - and never at or past the target.
 - **One amendment per position per run**, so a trade that reaches both rungs between two ticks is taken to
-  breakeven by this run and onto the trail by the next. Neither rung is ever asked for twice.
+  breakeven by this run and onto the trail by the next. Neither rung is ever asked for twice; the one exception is a
+  stop that a later reading shows standing behind this trade's own breakeven level, which is raised to it in one move
+  without spending a rung.
 - **The target is never moved.** It is the rung the ticket was placed for, and it is carried through every stop
   amendment unchanged.
 - A position whose placement row is gone, or whose row states no risk, is left alone rather than moved against a
@@ -252,9 +256,11 @@ turn. A blind position therefore leaves only on its own stop or its own target. 
 in management, and it is deliberate: inventing a substitute exit trigger would reintroduce a vote by the back door.
 
 The platform is the MT5 route (section 2), so both amendments are the runner's existing behaviour rather than new code:
-`BREAKEVEN_R_MULTIPLE` and `TRAIL_FROM_R_MULTIPLE` in `scripts/run-live-trading-trader.js` already implement them, and
-the pair changes neither. The cBot on `origin/main` places an absolute stop and an absolute target and never touches
-either again, which is one more reason it is not the vehicle for this lane.
+`BREAKEVEN_R_MULTIPLE`, `TRAIL_FROM_R_MULTIPLE` and the breakeven floor (`MIN_BREAKEVEN_NET = 0.25` over
+`BREAKEVEN_SLIPPAGE_POINTS = 20` plus the account's own commission and any negative swap) in
+`scripts/run-live-trading-trader.js` already implement them, and the pair changes neither. The cBot on `origin/main`
+places an absolute stop and an absolute target and never touches either again, which is one more reason it is not the
+vehicle for this lane.
 
 ## 7. When an unfilled entry comes out
 
@@ -402,8 +408,8 @@ that = **84.2 points**, stop **1.11803**. Then, in order:
 | Step | Price | What the loop does |
 | --- | --- | --- |
 | Fill | ask trades 1.11887 | position open, placement row holds entry 1.11887, stop 1.11803, target 1.12308, risk 0.000842 |
-| 2R | 1.11887 + 2 × 84.2 = 1.12055 | one amendment: stop to **1.11887** (breakeven). The target is not touched |
-| 3R | 1.12140 | the trail begins: the stop holds 3R behind the furthest price, which at 3R is still the entry |
+| 2R | 1.11887 + 2 × 84.2 = 1.12055 | one amendment: stop to **1.11932** — breakeven, not the entry. 0.01 lot is a cent a point, so the 20-point allowance costs 0.20 and the floor is 0.25 + 0.20 = 45 points past the fill; a commission the account's closed trades state adds its own points, a dollar a hundred of them. The round-trip this level leaves is +0.25 or more; the entry-level stop it replaces would have left −0.20. The target is not touched |
+| 3R | 1.12140 | the trail begins: the stop holds 3R behind the furthest price, which at 3R is still the entry — below the breakeven floor, so the stop stays at **1.11932** |
 | 4R | 1.12224 | 3R behind 1.12224 is 1.11971, a step forward, so the stop goes to **1.11971** |
 | Target | 1.12308 | the position closes on its own target: **+421 points, $4.21 on 0.01 lot** |
 
@@ -416,9 +422,11 @@ that = **84.2 points**, stop **1.11803**. Then, in order:
 | 10:15 | 1.12690 | 39 points back **below** — the reclaim |
 
 Ticket on the 10:15 close: sell limit **1.12729**, target **1.12308** (421 points below), risk **84.2 points**, stop
-**1.12813** (the module states 1.128132). Fill at the bid. 2R is 1.12561, where the stop goes to 1.12729; 3R is
-1.12476, where the trail takes over; 4R is 1.12392, where the stop sits 3R back at 1.12645; the target at 1.12308
-pays the same 421 points.
+**1.12813** (the module states 1.128132). Fill at the bid. The breakeven floor is 45 points below the fill at
+**1.12684** — the same 20-point allowance and +0.25 as the buy above, and again past the entry rather than at it — and
+2R is 1.12561, where the stop goes there. 3R is 1.12476, where the trail takes over: its own level at 3R is still the
+entry, worse than the floor, so the stop stays at 1.12684. 4R is 1.12392, where the stop sits 3R back at 1.12645, a
+step forward; the target at 1.12308 pays the same 421 points.
 
 ### A reclaim at a line nobody is watching
 

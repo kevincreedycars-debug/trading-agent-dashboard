@@ -73,6 +73,13 @@ param(
   # beyond that level since the previous attempt on it ended, because a put-back after a stop-out that no candle has
   # re-crossed is new exposure rather than the same trade put back.
   [switch] $ReentryCrossing,
+  # The owner's gate of 2026-12-01, and lane 1's from that day: no ticket goes back at a level until the full M5
+  # leave-and-reclaim sequence has completed in the candles available at that moment - the level held, a close left
+  # it, and a later close came back across it, all inside one session, with the reclaim as the newest completed close.
+  # The dip may begin before the previous exit ended: "its dip need not start after the previous exit". That is what
+  # --reentry-sequence reads and what --reentry-crossing does not, which is why the 13:24Z fill of 2026-11-30 is
+  # refused by this switch while the 15:10Z and 18:01Z fills on the same day stand.
+  [switch] $ReentrySequence,
   # The blind lane's rule: no Layer 1 call is read, each pair watches the nearest original L2L above price and the
   # nearest below, either line may arm either side, and the target is the next original line in the trade's
   # direction. Written into the task so which rule an account trades is a registration rather than a hand edit, and
@@ -290,6 +297,15 @@ if (-not $declaredBlind -and $Blind) {
   throw ("Lane $laneId trades a rule built on the Layer 1 call in $lanesConfigPath, and -Blind reads no call at " +
     "all. Register the lane whose row carries strategy.blind. Nothing is registered.")
 }
+# The loop refuses these pairs itself, with a usage error at the first tick; refusing them here means a lane is never
+# left with a command line it cannot run. --blind re-arms a level on the three-leg deviation by itself, so a second
+# gate would be a second reading of the same bars, and the two crossing gates open their windows differently.
+if ($ReentrySequence -and $ReentryCrossing) {
+  throw "-ReentrySequence and -ReentryCrossing open the put-back window differently (the session, or the previous exit); pass one. Nothing is registered."
+}
+if ($ReentrySequence -and $Blind) {
+  throw "-Blind already re-arms a level on the three-leg deviation after every exit, so -ReentrySequence states a second gate for the same read. Nothing is registered."
+}
 
 
 # The hidden launcher takes the command to run as one argument, and Task Scheduler doubles every quote inside
@@ -342,6 +358,7 @@ function Get-WrapperLines($extraFlags, $paths = $null) {
   }
   if ($PauseEntries) { $laneStyleArgument += "--pause-entries " }
   if ($ReentryCrossing) { $laneStyleArgument += "--reentry-crossing " }
+  if ($ReentrySequence) { $laneStyleArgument += "--reentry-sequence " }
   if ($Blind) { $laneStyleArgument += "--blind " }
   $command = "`"$Node`" `"$runner`" --once $extraFlags --quiet --python `"$Python`" " +
     "--state `"$($paths.state)`" --log `"$($paths.log)`" --lock `"$($paths.lock)`" --journal `"$($paths.journal)`" " +
@@ -468,6 +485,7 @@ $plan = [ordered]@{
   max_open           = $(if ($MaxOpen -gt 0) { $MaxOpen } else { "none (the rule's own one ticket per pair)" })
   max_per_day        = $(if ($MaxPerDay -gt 0) { $MaxPerDay } else { "unlimited (no strategy cap, owner 2026-11-14)" })
   rule               = $(if ($Blind) { "blind: two watched lines, no Layer 1 call" } else { "Layer 1 call" })
+  put_back_gate      = $(if ($ReentrySequence) { "sequence: the level held, a close left it and a later close reclaimed it, all in one session, read from the completed candles at that moment" } elseif ($ReentryCrossing) { "crossing: the newest two completed candles straddle the level since the previous attempt ended" } elseif ($laneRecord.strategy -and $laneRecord.strategy.reentry) { "lane file says $($laneRecord.strategy.reentry)" } else { "the level is put back whatever the candles are doing" })
 }
 
 if ($Show) {
