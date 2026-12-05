@@ -1,4 +1,28 @@
 # Changelog
+## 2026-12-05 - The breakeven floor is merged into `main`, and the page that states it is published
+
+- Why: the live-trading lane's breakeven work (`live-trading/breakeven-cost-20261203`, head `34a401b0`) was complete
+  and tested on its own branch but not on `main`, and the wording the owner asked for could not be read by anyone
+  until the page that serves it was rebuilt.
+- What was merged: merge commit `342b4b50` on base `e3406286`, then `6350a2e5` to bring in two automated data
+  publishes that had landed under the push (eight `data/*.json` files, 404 insertions and 404 deletions); `origin/main`
+  is `6350a2e5`. Footprint 22 files, of which the executable ones are `script.js`, `index.html` and the branch's own
+  commit content.
+- Conflicts, all documentary or one cache-buster: the three docs keep `main`'s newest entry first, then the branch's
+  2026-12-03 breakeven entry, then the history below it; `index.html` takes `script.js?v=20261203-breakeven-floor`;
+  `script.js` had no conflict and differs from the `main` it was merged onto by 2 insertions and 2 deletions - the two
+  Live Trade Logic strings the branch rewrote - so `main`'s own work in that file survived.
+- Published and read back from the live page, cache-busted: `index.html` serves the new cache-buster (the first poll
+  still served `?v=20261123-ladder-coverage-row`, the second served the new one), and the served `script.js` (200,
+  1,215,792 bytes) carries `still leaves 25 cents after the round-trip commission`, `never sits behind that breakeven
+  level` and `a small profit rather than the entry` once each. The Pages builds API answers 404 for this repository, so
+  the evidence is the served assets rather than a build record.
+- Not proved: no live position has stood at the floor, so `stops.reviewed` is still 0 and no `modify` carrying the
+  floor has been sent; no test trade was opened; nothing was deployed by this merge (the 2026-12-03 host copies at
+  sha256 `33966df9…58` are what run); and no suite was rerun, because no executable line was resolved by hand.
+  Record: `docs/live-trading/BREAKEVEN_MERGE_AND_PUBLISH_20261205.md` - the merge, the read-back, the lane-by-lane
+  stop-rule table, the blind-lane divergence diagnosis and the capture plan for the first eligible position.
+
 ## 2026-12-03 (later) - The six stored packages are read by the engine's own loader, and the deployment stays active on demand
 
 - Why: the owner asked for the connection to be proved on the loader the dashboard actually uses rather than on an
