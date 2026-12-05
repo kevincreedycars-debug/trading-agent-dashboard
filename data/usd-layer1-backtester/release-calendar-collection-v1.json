@@ -1,0 +1,99 @@
+{
+  "schema_version": "usd-l1-release-calendar-collection-v1",
+  "label": "What the authorised release-calendar sources served on 2026-12-05, what that establishes about what was known before each cutoff, and what is still uncollected. Research only: no row is staged unless its own source states a date.",
+  "research_only": true,
+  "status": "PROBED_NO_ROWS_STAGED",
+  "checked_at": "2026-12-05",
+  "checked_from": "this checkout, plain HTTPS fetch, no credentials, no purchase, no account",
+  "collection_authorised_by": "owner decision D-3: proceed with historical release-calendar collection through the existing authorised sources and preserve evidence of what was known before each cutoff, including schedule changes",
+  "sources": [
+    {
+      "id": "bls_cpi",
+      "authority": "U.S. Bureau of Labor Statistics",
+      "series": ["CPI", "core CPI"],
+      "url": "https://www.bls.gov/schedule/news_release/cpi.htm",
+      "http_status": 200,
+      "bytes": 55415,
+      "years_on_page": ["2026", "2027"],
+      "machine_readable_rows": 0,
+      "establishes": "the publisher serves a forward schedule from this host, and the page carries the 2026 and 2027 schedule years",
+      "does_not_establish": "any 2024 or 2025 release date, and no 2026 date in a machine-readable form: the page carries neither an ISO date nor a month-day-year date this client can extract, so no row is staged from it"
+    },
+    {
+      "id": "bls_employment_situation",
+      "authority": "U.S. Bureau of Labor Statistics",
+      "series": ["employment situation (non-farm payrolls, unemployment rate)"],
+      "url": "https://www.bls.gov/schedule/news_release/empsit.htm",
+      "http_status": 200,
+      "bytes": 55421,
+      "years_on_page": ["2026", "2027"],
+      "machine_readable_rows": 0,
+      "establishes": "the same forward schedule host answers for the employment situation release",
+      "does_not_establish": "any historical release date, and no extractable date for any year"
+    },
+    {
+      "id": "bea_schedule",
+      "authority": "U.S. Bureau of Economic Analysis",
+      "series": ["PCE price index", "GDP", "personal income"],
+      "url": "https://www.bea.gov/news/schedule",
+      "http_status": 200,
+      "bytes": 65737,
+      "years_on_page": [],
+      "machine_readable_rows": 0,
+      "establishes": "the publisher answers, and the schedule page is served",
+      "does_not_establish": "that the page holds any dated release row in the served HTML: no ISO date and no month-day-year date is present, so no row is staged from it"
+    },
+    {
+      "id": "fed_fomc_calendar",
+      "authority": "Board of Governors of the Federal Reserve System",
+      "series": ["FOMC statement"],
+      "url": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+      "http_status": 200,
+      "bytes": 166354,
+      "years_on_page": [],
+      "machine_readable_rows": 0,
+      "establishes": "the meeting calendar is served; the FOMC rows already staged in data/usd-layer1-backtester/event-calendar-v1.json come from the archived statements themselves, not from this page",
+      "does_not_establish": "a pre-cutoff vintage for any meeting: the live calendar is today's rendering, not the schedule as it stood before a 2024 or 2025 cutoff"
+    }
+  ],
+  "already_staged": {
+    "file": "data/usd-layer1-backtester/event-calendar-v1.json",
+    "staged_types": ["fomc_statement"],
+    "known_before_cutoff": true,
+    "why": "each archived statement prints its own release time and zone, and the FOMC publishes its meeting calendar a year ahead, so the instant is evidenced by the release itself rather than by today's schedule page"
+  },
+  "what_was_known_before_the_cutoff": {
+    "rule": "a release is usable as a known release for a session only when a record written before that session's 05:00 London cutoff states its date, or when the publisher printed the release's own timestamp on an archived document that a pre-cutoff record cites. A schedule page read after the cutoff proves the schedule now, never the schedule then.",
+    "evidence_classes": {
+      "pre_cutoff_record": "a record dated before the cutoff states the date: usable as known",
+      "release_archive_timestamp": "the release's own archived document prints its date and time: usable, as the FOMC rows are",
+      "forward_read_only": "the schedule was read after the cutoff: the date may be true and is still not evidence of what was known then, so it cannot close the event gap"
+    },
+    "schedule_changes": "a date that moved is recorded twice, once under the schedule that named it and once under the schedule that replaced it, each with its own evidence instant. A changed date is never overwritten, because the question is what was known then and not what is true now."
+  },
+  "findings": [
+    "All four authorised sources answer: the gap is not access.",
+    "The two BLS schedule pages carry only the 2026 and 2027 schedule years, so they cannot supply a 2024 or 2025 release date at all.",
+    "None of the four pages exposes a dated row this client can extract, so no release row is staged from a live page.",
+    "The historical pre-cutoff calendar therefore remains uncollected for CPI, PCE, GDP, retail sales, ISM and Treasury auctions, exactly as event-calendar-v1.json records.",
+    "Band 5 of the direction rule stays unreachable until a pre-cutoff calendar exists; no band, floor or threshold is changed to compensate."
+  ],
+  "next_collection_milestone": {
+    "id": "release-calendar-vintage-archive",
+    "what": "collect an archived copy of each authorised schedule page dated before the first session it must cover, then one archived copy before each schedule change, and stage rows only from those copies",
+    "routes": [
+      "the Internet Archive's snapshots of the four URLs above, captured before the session whose knowledge is being reconstructed",
+      "the publishers' own archived schedule PDFs, which print a publication date on the document",
+      "for the FOMC rows already staged, no new work: the statement archive is the vintage record"
+    ],
+    "first_session_to_cover": "2024-12-02",
+    "last_session_to_cover": "2026-11-30",
+    "acceptance": "each staged row names the snapshot's capture instant and that instant is before the session's cutoff, or the row stays unstaged and the session's event state stays unknown rather than assumed empty",
+    "not_authorised_here": "no purchase, no account and no vendor subscription is implied by this milestone; a paid route would be flagged for the owner before any spend"
+  },
+  "what_this_does_not_establish": [
+    "that any release was or was not due on a given morning: no row is staged",
+    "that the forward schedule equals the schedule as it stood before a cutoff",
+    "that the event gap is priced: no factor, band or threshold is fitted to it"
+  ]
+}

@@ -1,0 +1,303 @@
+{
+  "schema_version": "usd-l1-gatherer-collection-request-v1",
+  "research_only": true,
+  "status": "AUTHORISED_NOT_STARTED",
+  "status_note": "the owner's recorded instruction of 2026-12-05 authorises the four flags a full-window collection needs; the collection itself has still not been run from this repository",
+  "question": "Dataset version 3 holds 6 of 521 requested sessions of DGS2. What does collecting the remaining 515 sessions require, and what will be checked when the set lands?",
+  "collected": false,
+  "collected_note": "this request performs no retrieval and no write: no FRED or ALFRED call is made, no storage row is written and no package is re-derived",
+  "addressed_to": {
+    "owner": "the data gatherer",
+    "assignment": {
+      "id": "usd-l1-london-pit-conditional",
+      "version": "v0.1.2"
+    },
+    "dataset": {
+      "id": "dgs2-session-package-v1",
+      "version": "3"
+    },
+    "write_path": "supabase rpc data_gatherer_ingest_slice",
+    "deployment": {
+      "verified": true,
+      "evidence": [
+        "n8n workflow Bt1TfA0XXUNqiysi v2 (DISABLED_MANUAL), manifest sha256 ec927c46ada693b1d06f0b8c1584a7725bc3d60a81f3be2ade4969933e0e0364",
+        "n8n executions 7536 and 7537",
+        "run e185b357-ec4c-43de-8ffb-f1ff3dc0758b"
+      ],
+      "note": "the workflow is recorded as DISABLED_MANUAL; a verified execution is not a claim that it runs on a schedule"
+    }
+  },
+  "component": {
+    "component_id": "us_2y_yield",
+    "series_key": "DGS2",
+    "source": "FRED DGS2 (H.15 release 18), with ALFRED vintage evidence for the as-of bound",
+    "transform": "5 completed observation intervals, bp"
+  },
+  "window": {
+    "requested_start": "2024-12-01",
+    "requested_end": "2026-11-30",
+    "first_session": "2024-12-02",
+    "last_session": "2026-11-30",
+    "total_sessions": 521,
+    "calendar_days": 730,
+    "cutoff_local": "05:00",
+    "cutoff_zone": "Europe/London",
+    "cutoff_offsets": {
+      "GMT": 221,
+      "BST": 300
+    }
+  },
+  "held": {
+    "dataset_version": 3,
+    "sessions": 6,
+    "start": "2026-11-23",
+    "end": "2026-11-30",
+    "session_dates": [
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-30"
+    ],
+    "package_ids": [
+      "us_2y_yield-08193fabd0689cee",
+      "us_2y_yield-09036924bda8af80",
+      "us_2y_yield-5145c62c6420a326",
+      "us_2y_yield-61a250843de81907",
+      "us_2y_yield-96a35cb2374be8e5",
+      "us_2y_yield-d85fba9d25c80cd4"
+    ],
+    "package_ids_source": "storage_read",
+    "set_sha256": "24f6fc13835a4fcbb20a9ebf00daff7a6cd60aebdf1365f3e972dbaab00f9fed",
+    "read_at_utc": "2026-12-03T20:42:24.988Z",
+    "superseded_package_ids": [
+      "us_2y_yield-831060aee41e3e39",
+      "us_2y_yield-9211aee8aa23be28",
+      "us_2y_yield-ad41aee97eab442f",
+      "us_2y_yield-c9d439c218b3a276",
+      "us_2y_yield-d44ae9ff07d7bfa3",
+      "us_2y_yield-f89d7b649e00b533"
+    ]
+  },
+  "gap": {
+    "sessions": 515,
+    "first_missing": "2024-12-02",
+    "last_missing": "2026-11-20",
+    "by_year": {
+      "2024": 22,
+      "2025": 261,
+      "2026": 232
+    },
+    "held_sessions_are_sessions": true,
+    "held_plus_missing": 521,
+    "total_sessions": 521
+  },
+  "target": {
+    "dataset_version": 4,
+    "package_version": 4,
+    "reason": "version 3 is stored and its 6 identities keep their meaning; a stored version is not overwritten, so the new set is written as version 4",
+    "versions_kept_readable": [
+      1,
+      2,
+      3
+    ]
+  },
+  "authority": {
+    "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/assignment.config.json",
+    "authorisation_record": "data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json",
+    "authorisation_recorded_at": "2026-12-05",
+    "authorisation_attribution": "OWNER_INSTRUCTION",
+    "authorisation_text": "Full-window DGS2 collection, using existing access and keeping raw values private, was already authorised.",
+    "slice": "dgs2-session-package-v1",
+    "slice_status": "PLAN_AND_FIXTURES_ONLY",
+    "flags": {
+      "deployment_authorised": true,
+      "network_collection_authorised": true,
+      "bulk_collection_authorised": true,
+      "supabase_write_authorised": true
+    },
+    "flags_from_config": {
+      "deployment_authorised": false,
+      "network_collection_authorised": false,
+      "bulk_collection_authorised": false,
+      "supabase_write_authorised": false
+    },
+    "flags_from_instruction": {
+      "deployment_authorised": true,
+      "network_collection_authorised": true,
+      "bulk_collection_authorised": true,
+      "supabase_write_authorised": true
+    },
+    "blocked_by": [],
+    "authorises_bulk_collection": true,
+    "conditions": [
+      "raw values stay private: they are stored as engine input evidence and are not republished in raw form; this record does not move the redistribution lane, which stays UNRESOLVED_PER_SOURCE",
+      "existing access only: no purchase, no subscription, no trial, no credit spend and no message to a provider is authorised by this record",
+      "one dataset: version 4 holds all 521 sessions from one run under one vintage bound; the 515 missing sessions are the increment, not the dataset, and a 515-session export is refused as incomplete",
+      "versions 1, 2 and 3 stay readable; the six version 3 identities keep their meaning and are not overwritten or deleted",
+      "one component is not a dataset: is_complete_dataset stays false, because DGS2 is one of the nine declared H1 inputs and the other eight are not in this component",
+      "packaging is not readiness: 521 packaged sessions are still 0 of 521 ready mornings until every declared input exists and is verified",
+      "the source plan stays PROPOSED_PENDING_SAMPLE_VERIFICATION: being authorised to collect is not source approval, and no candidate source is promoted by collection"
+    ],
+    "does_not_authorise": [
+      "purchase_authorised and api_credit_spend_authorised stay false: nothing is bought, trialled or subscribed",
+      "public raw redistribution of any series: the redistribution lane stays UNRESOLVED_PER_SOURCE",
+      "a Supabase schema change, a migration or a new table",
+      "a change to the Historical data interface or to the engine's existing consumer contract",
+      "collection of any series other than DGS2 (the FRED/ALFRED extension, ICE DXY, consensus, calendar vintages, gold, QQQ, FOMC text and positioning remain where their own decisions left them)",
+      "any accuracy, readiness or 'sources approved' claim",
+      "a ratification of the 23-row units table, the draft v2 rulebook or any model decision"
+    ],
+    "note": "the reviewed configuration of this assignment withholds deployment_authorised, network_collection_authorised, bulk_collection_authorised, supabase_write_authorised and the owner's recorded instruction of 2026-12-05 grants deployment_authorised, network_collection_authorised, bulk_collection_authorised, supabase_write_authorised for this window on existing access with raw values kept private; the instruction authorises a collection, and no collection has been run from here"
+  },
+  "coverage_today": {
+    "state": "building",
+    "state_note": "6 of 521 requested sessions are packaged; the dataset is building, not complete",
+    "sessions_packaged": 6,
+    "sessions_requested": 521,
+    "required_series": 8,
+    "ready_series": 0
+  },
+  "sources": [
+    "data/usd-layer1-inputs/window-v1.json",
+    "data/usd-layer1-backtester/gatherer/front.v3.json",
+    "data/usd-layer1-backtester/gatherer/front.v3.seal.json",
+    "data/usd-layer1-inputs/gatherer-status-v2.json",
+    "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/assignment.config.json",
+    "data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json",
+    "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/first-slice/dgs2-session-package.fixture.json"
+  ],
+  "alfred": {
+    "series_id": "DGS2",
+    "observation_start": "2024-11-25",
+    "observation_end": "2026-11-30",
+    "realtime_start": "2024-12-02",
+    "vintage_limit": 10,
+    "vintage_sort": "desc",
+    "realtime_bound_rule": "the vintage window closes on the last requested session's 05:00 Europe/London input cutoff, never on the newest published vintage",
+    "requests": 1,
+    "requests_note": "one request for the whole window, so every session is packaged against the same vintage bound"
+  },
+  "union": {
+    "dataset_version": 4,
+    "expected_sessions": 521,
+    "held_sessions": 6,
+    "sessions_to_collect": 515,
+    "held_plus_to_collect": 521,
+    "held_session_dates": [
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-30"
+    ],
+    "rule": "version 4 is one dataset of 521 sessions: the 6 stored sessions and the 515 missing ones are derived together in one run under one vintage bound, so a 515-session export is the increment and is refused as a complete dataset",
+    "re_derived_not_copied": true,
+    "why_re_derived": "copying the 6 stored packages into version 4 beside 515 newly collected ones would put two ALFRED bounds inside one dataset, so the stored sessions are derived again with the rest while version 3 stays readable and unmodified",
+    "warmup": {
+      "alfred_observation_start": "2024-11-25",
+      "first_session": "2024-12-02",
+      "prior_observations_before_first_session": 5,
+      "observations_the_five_interval_transform_needs": 6,
+      "assignment_warmup_start": "2024-10-28",
+      "assignment_warmup_business_days": 20,
+      "note": "the observation lead exists so the first session has the five prior observations its five-interval transform needs; the assignment's own warm-up is retained beside it and is not scored"
+    }
+  },
+  "declared_leads": {
+    "slice_observation_lead_days": 7,
+    "slice_observation_start": "2024-11-25",
+    "window_collection_lead_days": 30,
+    "window_collection_lead_start": "2024-11-04",
+    "assignment_warmup_start": "2024-10-28",
+    "assignment_warmup_business_days": 20,
+    "note": "three leads already exist in the repository and none is widened here: the slice's observation lead, the window's collection lead and the assignment's warm-up. The request names all three so a collection can satisfy the widest one instead of the request quietly redefining one of them"
+  },
+  "command": "node scripts/run_data_gatherer_dgs2_first_slice.js --window-start 2024-12-02 --window-end 2026-11-30 --package-version 4 --persist",
+  "command_note": "printed, not run: the command needs live FRED and Supabase credentials, and the authorisation it cites is the owner's recorded instruction of 2026-12-05; this module never executes it",
+  "acceptance": [
+    {
+      "id": "A1",
+      "check": "every requested session is packaged",
+      "detail": "one package per session date for all 521 sessions of 2024-12-02..2026-11-30; a session with no value keeps its package and states why, and no session is dropped to raise the count"
+    },
+    {
+      "id": "A2",
+      "check": "the stored level is present, not the derived transform",
+      "detail": "`stored_level.value` is a number and `value_present` is true per record; `records_with_a_value` counts the derived transform and is not a data-presence figure"
+    },
+    {
+      "id": "A3",
+      "check": "the five-interval transform is computed or null with a reason",
+      "detail": "null where the observations the transform needs are absent, never zero-filled and never carried forward; the declared unit is basis points"
+    },
+    {
+      "id": "A4",
+      "check": "availability is declared, not printed as verified",
+      "detail": "`clock_verified` stays false unless the H.15 publication instant itself is recorded; the ALFRED first-vintage date bounds availability, it does not prove the cutoff"
+    },
+    {
+      "id": "A5",
+      "check": "one component is not a dataset",
+      "detail": "`is_complete_dataset` stays false: DGS2 is one of the nine declared H1 inputs and the other eight are not in this component"
+    },
+    {
+      "id": "A6",
+      "check": "dataset version 4 names the new set and version 3 stays readable",
+      "detail": "the write goes to version 4; the six version 3 identities remain resolvable, so the earlier set keeps its meaning"
+    },
+    {
+      "id": "A7",
+      "check": "the seal reproduces from a fresh storage read",
+      "detail": "`node scripts/build_gatherer_seal.js` then `--check`: the sealed set digest must be recomputable from what storage returns, and the identities must include every session the run claims"
+    },
+    {
+      "id": "A8",
+      "check": "the status is republished from the seal, and packaging is not readiness",
+      "detail": "`package_ids_source: storage_read` per packaged series; the state stays `building` until all 521 sessions and the other seven series exist, whatever the package count says"
+    },
+    {
+      "id": "A9",
+      "check": "the cutoff is honoured per session",
+      "detail": "the ALFRED bound is the last requested session's 05:00 Europe/London cutoff, so a publication after that instant cannot enter the payload"
+    }
+  ],
+  "refusals": [
+    "version 3 is not overwritten, and neither are versions 1 and 2: a new set writes version 4",
+    "the identity source is the storage read, not the run record: the run record's six ids are named and marked superseded, never sealed as current",
+    "a package is not a ready morning, and six packaged sessions are not six scorable ones",
+    "the 3 sessions already stored are not copied into version 4 beside newly collected ones: two ALFRED bounds inside one dataset is not one dataset, so all 521 are derived in one run and version 3 stays readable and unmodified beside it",
+    "authorisation is not execution: the command is printed, never run by a builder, and running it needs live FRED and Supabase credentials this repository does not hold",
+    "`data/usd-layer1-backtester/gatherer/front.v3.json` is not rewritten by hand: it is the evidence the seal certifies",
+    "no value is invented for a session the source does not cover: an absent print stays absent, with its reason"
+  ],
+  "open_questions": [
+    {
+      "id": "Q1",
+      "question": "Does `data_gatherer_ingest_slice` accept one payload of 521 packages, or must the packages be sent in chunks while a single run receipt is kept?",
+      "owner": "the data gatherer (n8n workflow Bt1TfA0XXUNqiysi)",
+      "why_it_matters": "a chunked write that opens one run per chunk would make the run count, not the session count, the thing a reader has to reconcile"
+    },
+    {
+      "id": "Q2",
+      "question": "If the payload is chunked, does each chunk keep the whole window's vintage bound, or its own?",
+      "owner": "the data gatherer",
+      "why_it_matters": "a per-chunk bound changes the source fingerprint per chunk, so the same session could be packaged from a different vintage depending on the chunking"
+    },
+    {
+      "id": "Q3",
+      "question": "Can the H.15 publication instant be captured for each release, so `clock_verified` stops being false everywhere?",
+      "owner": "the data gatherer, with the source-access work",
+      "why_it_matters": "it is the difference between availability bounded by a first-vintage date and availability proved before the 05:00 cutoff"
+    }
+  ],
+  "what_this_does_not_establish": [
+    "that the collection has happened, is scheduled or is cheap: it records what is authorised, what would be asked and what would be checked, and `collected` stays false",
+    "that a 515-session export is the dataset: the increment and the whole window are different objects, and version 4 is refused unless all 521 sessions are in it",
+    "that 521 packaged sessions are 521 ready mornings: one component of nine declared inputs, with `is_complete_dataset: false`",
+    "that the sealed six are final: the seal binds them until a fresh storage read is sealed, and version 4 is where the next set lands"
+  ],
+  "request_sha256": "774a72332f0e990ea78e26a4314d83b834ef006084ec4749e108b332b9511d7f"
+}

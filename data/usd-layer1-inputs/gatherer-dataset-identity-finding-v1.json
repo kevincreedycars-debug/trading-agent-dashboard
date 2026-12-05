@@ -1,0 +1,76 @@
+{
+  "schema_version": "data-gatherer-dataset-identity-finding-v1",
+  "status": "SETTLED_AGAINST_STORAGE",
+  "question": "Which package identities does dataset version 3 name: the six the published status and execution manifest carry, or the six the controller read from storage?",
+  "answer": "Storage. A read of `supabase:data_gatherer_current_session_packages` for 2026-11-23..2026-11-30 returned six identities, and the controller artefact reproduces all six with their digests. The run record names six different identities that storage has never held.",
+  "records": [
+    {
+      "record": "storage read",
+      "file": "supabase:data_gatherer_current_session_packages",
+      "read_at_utc": "2026-12-03T20:42:24.988Z",
+      "packages": 6,
+      "names_the_storage_set": true
+    },
+    {
+      "record": "controller artefact",
+      "file": "data/usd-layer1-backtester/gatherer/front.v3.json",
+      "read_at_utc": "2026-12-03T20:42:24.988Z",
+      "packages": 6,
+      "names_the_storage_set": true,
+      "note": "the same read, written to the file the loader selects; it is current, not stale"
+    },
+    {
+      "record": "execution manifest",
+      "file": "data/usd-layer1-inputs/gatherer-assignment-v1.json#runtime_evidence.manifest.packages.rows",
+      "run_id": "e185b357-ec4c-43de-8ffb-f1ff3dc0758b",
+      "packages": 6,
+      "names_the_storage_set": false,
+      "note": "what the run wrote down, kept and marked superseded"
+    },
+    {
+      "record": "published status",
+      "file": "data/usd-layer1-inputs/gatherer-status-v2.json",
+      "packages": 6,
+      "names_the_storage_set": true,
+      "note": "republished from the seal, so it names the storage set and keeps the run record's set named beside it as superseded"
+    }
+  ],
+  "comparison": {
+    "storage_against_controller": {
+      "matched": 6,
+      "of": 6
+    },
+    "storage_against_run_record": {
+      "matched": 0,
+      "of": 6
+    },
+    "run_record_status": "SUPERSEDED_NOT_STORAGE"
+  },
+  "seal": {
+    "file": "data/usd-layer1-backtester/gatherer/front.v3.seal.json",
+    "point_at": "storage",
+    "dataset_version": "3",
+    "storage_set_sha256": "24f6fc13835a4fcbb20a9ebf00daff7a6cd60aebdf1365f3e972dbaab00f9fed",
+    "run_record_set_sha256": "abb357c95929042f29dc2a8cb817ee915ebb1465333aa6d425c552b9e487b1af"
+  },
+  "the_earlier_fix": {
+    "commits": [
+      "317b3e70",
+      "a2fac051"
+    ],
+    "branch": "agent/gatherer-input-path-v3",
+    "on_this_branch": false,
+    "why_it_was_not_applied_unchanged": "it seals the run record's identities, which storage has never held, so merging it as-is would have made the wrong set official",
+    "what_was_brought_forward": "the seal itself, the finding record and the status republishing, all pointed at the storage read"
+  },
+  "does_not_overwrite": [
+    "data/usd-layer1-backtester/gatherer/front.v3.json is read for its identities and left byte for byte as committed",
+    "`data/usd-layer1-inputs/gatherer-assignment-v1.json` keeps every identity the run published; none is deleted or rewritten",
+    "no row in `data_gatherer_current_session_packages` is written, and no package is re-derived"
+  ],
+  "what_this_does_not_establish": [
+    "that the dataset is complete: six sessions of 521 are packaged and `is_complete_dataset` is false on every package",
+    "that the release clock is verified: `clock_verified` is false on all six and availability rests on the ALFRED first-vintage boundary",
+    "that six package identities are a readiness claim: `records_with_a_value: 0` counts an uncomputable derived transform over 2-5 observations, not missing data"
+  ]
+}

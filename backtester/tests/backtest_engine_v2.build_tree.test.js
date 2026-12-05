@@ -536,7 +536,39 @@ test('the tree states today what the published evidence says',()=>{
   assert.match(sentences.matrix,/11 of 24 cells are blocked/);
   assert.match(sentences.prices,/bid and ask for 0 of 4 instruments/);
   assert.match(sentences.results,/no completed backtest exists to publish/);
-  assert.match(sentences.required,/0 captures/);
+  // The required card's own availability row is green on reconstruction evidence, and the card is still
+  // held back by the gatherer connection this harness does not load. Both facts are asserted rather than
+  // one standing in for the other.
+  const requiredDeps=Object.fromEntries(p.elementReport('required').deps.map(dep=>[dep.id,dep]));
+  assert.equal(requiredDeps.captures.status,'available');
+  assert.equal(requiredDeps.captures.state,'complete');
+  assert.match(requiredDeps.captures.sentence,/places it before the cutoff/);
+  assert.equal(requiredDeps.gatherer.status,'missing');
+  assert.match(sentences.required,/Status connection missing/);
+});
+
+// The distinction the page must never collapse: a historical reconstruction is admissible on its source's
+// declared publication clock, while a capture taken after the cutoff is a recent download and evidences
+// nothing. Each case is driven through the committed manifest and the committed retrieval artefact.
+test('the required card tells a reconstruction and a recent download apart',()=>{
+  const cases={
+    historical_availability_supported:'available',
+    contemporaneous_availability_established:'available',
+    recent_download_only:'missing',
+    not_established:'missing'
+  };
+  for(const [state,expected] of Object.entries(cases)){
+    const p=harness();
+    p.FLOW.sources.retrieval.models.challenger_v1.availability.state=state;
+    const captures=p.elementReport('required').deps.find(dep=>dep.id==='captures');
+    assert.equal(captures.status,expected,`${state} should read ${expected}`);
+    assert.equal(captures.evidence.path,'models.challenger_v1.availability.state');
+  }
+  const p=harness();
+  const captures=p.elementReport('required').deps.find(dep=>dep.id==='captures');
+  assert.equal(captures.evidence.value,'historical_availability_supported');
+  assert.match(captures.sentence,/A reconstruction owes no receipt/);
+  assert.match(captures.sentence,/recent downloads, not as evidence/);
 });
 
 test('missing or unreadable evidence never produces a green element or a green summary',()=>{

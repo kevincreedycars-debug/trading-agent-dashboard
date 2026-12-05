@@ -84,11 +84,12 @@
         },
         "data": {
           "rules": [
-            { "if": { "path": "retrieval.capture_corpus.entries", "op": "eq", "value": 0 }, "state": "blocked" },
-            { "if": { "path": "retrieval.capture_corpus.entries", "op": "gt", "value": 0 }, "state": "complete" },
+            { "if": { "path": "retrieval.models.challenger_v1.availability.state", "op": "eq", "value": "contemporaneous_availability_established" }, "state": "complete" },
+            { "if": { "path": "retrieval.models.challenger_v1.availability.state", "op": "eq", "value": "historical_availability_supported" }, "state": "complete" },
+            { "if": { "path": "retrieval.models.challenger_v1.availability.state", "op": "exists" }, "state": "blocked" },
             { "state": "unknown" }
           ],
-          "note": "{{retrieval.capture_corpus.entries|count}} captures are held, so every value in the panel is a reconstruction rather than something captured before the cutoff."
+          "note": "{{retrieval.models.challenger_v1.availability.keys.published_before_cutoff|count}} values are shown by their source's declared publication clock to have been published before the 05:00 cutoff and {{retrieval.models.challenger_v1.availability.keys.contemporaneous_capture|count}} carry a capture receipt; {{retrieval.models.challenger_v1.availability.keys.recent_download_only|count}} captures taken after the cutoff are recorded as recent downloads and count for nothing."
         },
         "research": {
           "rules": [
@@ -101,6 +102,8 @@
       },
       "metrics": [
         { "label": "Captures held", "value": "{{retrieval.capture_corpus.entries}}", "format": "count" },
+        { "label": "Published before cutoff", "value": "{{retrieval.models.challenger_v1.availability.keys.published_before_cutoff}}", "format": "count" },
+        { "label": "Recent downloads ignored", "value": "{{retrieval.models.challenger_v1.availability.keys.recent_download_only}}", "format": "count" },
         { "label": "Receipted rows", "value": "{{evidence.claims.historical_availability.receipted_rows}}", "format": "count" }
       ],
       "links": [
@@ -1214,19 +1217,21 @@
                   },
                   {
                     "id": "captures",
-                    "label": "Captures taken before the cutoff",
-                    "short": "Captures",
+                    "label": "Availability at the 05:00 cutoff",
+                    "short": "Availability",
                     "source": "retrieval",
-                    "path": "capture_corpus.entries",
+                    "path": "models.challenger_v1.availability.state",
                     "stamp": "generated_at",
                     "rules": [
-                      { "if": { "path": "retrieval.capture_corpus.entries", "op": "gt", "value": 0 }, "state": "complete" },
-                      { "if": { "path": "retrieval.capture_corpus.entries", "op": "eq", "value": 0 }, "state": "blocked" },
+                      { "if": { "path": "retrieval.models.challenger_v1.availability.state", "op": "eq", "value": "contemporaneous_availability_established" }, "state": "complete" },
+                      { "if": { "path": "retrieval.models.challenger_v1.availability.state", "op": "eq", "value": "historical_availability_supported" }, "state": "complete" },
+                      { "if": { "path": "retrieval.models.challenger_v1.availability.state", "op": "eq", "value": "recent_download_only" }, "state": "blocked" },
+                      { "if": { "path": "retrieval.models.challenger_v1.availability.state", "op": "exists" }, "state": "blocked" },
                       { "state": "unknown" }
                     ],
-                    "available": "{{retrieval.capture_corpus.entries|count}} captures carry a receipt, so a required value can be shown to have been known before the cutoff.",
-                    "building": "Captures are being collected but none is complete enough to count.",
-                    "missing": "input-retrieval-v1.json holds {{retrieval.capture_corpus.entries|count}} captures, so no required input is shown to have been known at the 05:00 cutoff. The gatherer is the dependency that fills this."
+                    "available": "Every declared input is either receipted by a capture taken at or before the cutoff ({{retrieval.models.challenger_v1.availability.keys.contemporaneous_capture|count}}) or reconstructed from a source whose declared publication clock places it before the cutoff ({{retrieval.models.challenger_v1.availability.keys.published_before_cutoff|count}}). A reconstruction owes no receipt, and {{retrieval.models.challenger_v1.availability.keys.recent_download_only|count}} capture(s) taken after the cutoff are recorded as recent downloads, not as evidence.",
+                    "building": "Availability is established for part of the declared set: some values carry a receipt and others rest on a declared publication clock.",
+                    "missing": "{{retrieval.models.challenger_v1.availability.keys.undetermined|count}} required value(s) are neither receipted nor shown by a declared publication clock to have been published before the cutoff, so availability at 05:00 is not established. A capture taken after the cutoff is a recent download and never stands in for it."
                   },
                   {
                     "id": "gatherer",

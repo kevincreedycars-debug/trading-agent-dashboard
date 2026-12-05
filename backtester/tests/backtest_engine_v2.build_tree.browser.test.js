@@ -50,15 +50,22 @@ for(const width of [1440,390]){
       assert.equal(await page.locator(".cr-node").count(),10);
       const seen=await statuses(page);
       assert.deepEqual(seen,{
-        strategy:"Element missing",required:"Element missing",history:"Element missing",validate:"Element missing",
+        strategy:"Element missing",required:"In progress",history:"Element missing",validate:"Element missing",
         blocked:"Available",call:"Available",matrix:"Element missing",prices:"Element missing",
         baseline:"Available",results:"Element missing"
       },`the ${width}px tree must state what the evidence says`);
       assert.equal(await page.locator(".cr-status[data-status='missing'] .cr-status-mark").first().isVisible(),true);
       // Each card shows its own dependencies, so a partly finished element is visible without the panel.
+      // The history card's own rows are pinned by id: the panel and the cutoff are available, the receipts
+      // are missing, and the gatherer pair is available/build in progress. A count alone would let one row
+      // change state without the page saying so.
       assert.ok(await page.locator('[data-node="history"] .cr-dep').count()>=5);
-      assert.equal(await page.locator('[data-node="history"] .cr-dep[data-status="in_progress"]').count(),0);
-      assert.equal(await page.locator('[data-node="history"] .cr-dep[data-status="missing"]').count(),3);
+      const historyDeps=await page.$$eval('[data-node="history"] .cr-dep',
+        rows=>Object.fromEntries(rows.map(row=>[row.dataset.dependency,row.dataset.status])));
+      assert.deepEqual(historyDeps,{
+        panel:"available",cutoff:"available",receipts:"missing",
+        gatherer:"available","gatherer-data":"in_progress"
+      },`the ${width}px history card must show the current dependency contract`);
       // The strategy card names its candidate, version and model, and keeps the candidate's own
       // adjudication red: identity is not validation.
       assert.equal(await page.locator('[data-node="strategy"] .cr-dep').count(),8);
@@ -82,12 +89,12 @@ for(const width of [1440,390]){
       await page.locator('[data-node="history"]').click();
       assert.equal(await page.locator("#crInspectorTitle").innerText(),"Historical data");
       assert.match(await page.textContent("#crInspectorBody"),/0 of 725 mornings are receipted/);
-      // Both gatherer dependencies are red: no status is published, so neither deployment nor dataset is
-      // established. They are still reported separately, each against the same unconnected artefact.
-      assert.equal(await page.getAttribute('#crInspectorBody .cr-dep-row[data-dependency="gatherer"]',"data-status"),"missing");
-      assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer"]'),/Status connection missing/);
-      assert.equal(await page.getAttribute('#crInspectorBody .cr-dep-row[data-dependency="gatherer-data"]',"data-status"),"missing");
-      assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer-data"]'),/Status connection missing/);
+      // Both gatherer dependencies are reported separately against the same published status: the
+      // deployment is verified, and the dataset it feeds is explicitly still building.
+      assert.equal(await page.getAttribute('#crInspectorBody .cr-dep-row[data-dependency="gatherer"]',"data-status"),"available");
+      assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer"]'),/The status verifies a deployment and names the evidence for it/);
+      assert.equal(await page.getAttribute('#crInspectorBody .cr-dep-row[data-dependency="gatherer-data"]',"data-status"),"in_progress");
+      assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer-data"]'),/explicitly reports the dataset as building/);
       await page.keyboard.press("Escape");
 
       // 6. Keyboard focus shows the same card, and the node describes itself.

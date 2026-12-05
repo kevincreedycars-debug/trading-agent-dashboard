@@ -1,0 +1,82 @@
+{
+  "schema_version": "usd-l1-gatherer-collection-authorisation-v1",
+  "research_only": true,
+  "assignment": {
+    "id": "usd-l1-london-pit-conditional",
+    "version": "v0.1.2",
+    "configuration": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/assignment.config.json"
+  },
+  "component": {
+    "component_id": "dgs2-session-package-v1",
+    "series_id": "DGS2",
+    "source": "FRED DGS2 (H.15 release 18), with ALFRED vintage evidence for the as-of bound",
+    "window": {
+      "requested_start": "2024-12-01",
+      "requested_end": "2026-11-30",
+      "first_session": "2024-12-02",
+      "last_session": "2026-11-30",
+      "sessions": 521,
+      "target_dataset_version": 4
+    }
+  },
+  "instruction": {
+    "attribution": "OWNER_INSTRUCTION",
+    "recorded_at": "2026-12-05",
+    "recorded_in": "the owner's direction in the working session of 2026-12-05, relayed to this repository; not a review outcome, not an Astra confirmation and not a source approval",
+    "text": "Full-window DGS2 collection, using existing access and keeping raw values private, was already authorised.",
+    "what_was_asked_for": "the remaining 515 sessions of the 521-session window, collected for the DGS2 component only, through the access already in use for the six stored sessions, with raw values held privately as engine input evidence"
+  },
+  "grants": {
+    "deployment_authorised": {
+      "authorised": true,
+      "plain_english": "the collection may be deployed: the scheduled workflow that would run it may be created and enabled",
+      "basis": "owner instruction of 2026-12-05, within the existing installation; no new host, account or subscription is created",
+      "still_a_technical_requirement": "the n8n workflow and its trigger credential have to exist and be reachable; this record does not build them"
+    },
+    "network_collection_authorised": {
+      "authorised": true,
+      "plain_english": "the collection may call FRED and ALFRED over the network for the whole window",
+      "basis": "the same account and endpoints the six stored sessions were collected through; the request bound is one ALFRED request over 2024-11-25..2026-11-30",
+      "still_a_technical_requirement": "a live FRED API key has to be readable from the local credential store at run time"
+    },
+    "bulk_collection_authorised": {
+      "authorised": true,
+      "plain_english": "the collection may cover the full requested window rather than only the six-session preparation slice",
+      "basis": "owner instruction of 2026-12-05; the window is the assignment's own frozen 521-session period",
+      "still_a_technical_requirement": "the ingest path must accept the whole payload, or chunk it while keeping one run receipt; that is question Q1 to the owning gatherer, not a permission question"
+    },
+    "supabase_write_authorised": {
+      "authorised": true,
+      "plain_english": "the collected sessions may be written to the existing dataset as version 4",
+      "basis": "owner instruction of 2026-12-05; the write path is the existing data_gatherer_ingest_slice RPC and the existing table",
+      "still_a_technical_requirement": "a service-role key has to be readable at run time, and the write has to land as version 4 because versions 1 to 3 are stored and are never overwritten"
+    }
+  },
+  "conditions": [
+    "raw values stay private: they are stored as engine input evidence and are not republished in raw form; this record does not move the redistribution lane, which stays UNRESOLVED_PER_SOURCE",
+    "existing access only: no purchase, no subscription, no trial, no credit spend and no message to a provider is authorised by this record",
+    "one dataset: version 4 holds all 521 sessions from one run under one vintage bound; the 515 missing sessions are the increment, not the dataset, and a 515-session export is refused as incomplete",
+    "versions 1, 2 and 3 stay readable; the six version 3 identities keep their meaning and are not overwritten or deleted",
+    "one component is not a dataset: is_complete_dataset stays false, because DGS2 is one of the nine declared H1 inputs and the other eight are not in this component",
+    "packaging is not readiness: 521 packaged sessions are still 0 of 521 ready mornings until every declared input exists and is verified",
+    "the source plan stays PROPOSED_PENDING_SAMPLE_VERIFICATION: being authorised to collect is not source approval, and no candidate source is promoted by collection"
+  ],
+  "does_not_authorise": [
+    "purchase_authorised and api_credit_spend_authorised stay false: nothing is bought, trialled or subscribed",
+    "public raw redistribution of any series: the redistribution lane stays UNRESOLVED_PER_SOURCE",
+    "a Supabase schema change, a migration or a new table",
+    "a change to the Historical data interface or to the engine's existing consumer contract",
+    "collection of any series other than DGS2 (the FRED/ALFRED extension, ICE DXY, consensus, calendar vintages, gold, QQQ, FOMC text and positioning remain where their own decisions left them)",
+    "any accuracy, readiness or 'sources approved' claim",
+    "a ratification of the 23-row units table, the draft v2 rulebook or any model decision"
+  ],
+  "why_this_is_a_record_and_not_a_configuration_edit": {
+    "reviewed_state_kept": "assignment.config.json is the reviewed state of 2026-12-01 and its first_slice flags record what was authorised then; rewriting them would erase that review record",
+    "later_instruction_recorded_separately": "this file is dated 2026-12-05 and is read beside the configuration, so the two states are both visible: the configuration withholds the four flags, and the owner's later instruction grants them",
+    "not_a_permission_request": "it records an instruction already given; it asks for nothing and it changes no reviewed value"
+  },
+  "reproduces": {
+    "builder": "node scripts/build_gatherer_collection_request.js [--check]",
+    "status_rule": "the request's status is computed: a flag is effective when the configuration sets it or this record grants it, and the request stays STAGED_NOT_AUTHORISED if either this record is absent or any single flag is missing"
+  }
+}
