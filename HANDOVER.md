@@ -193,3 +193,22 @@ Not done, on purpose: no change to any ticket, count, result or evidence verdict
 change to any other worktree or checkout; no new schedule and no change to the existing one; nothing sent or deployed
 except the revision recorded in the next section.
 
+## The revision: where it went, and what it left behind
+
+| step | what | proof |
+| --- | --- | --- |
+| committed | `97d7fcb1` - *trade-review: fifty candles of lead-in, the stop as the path it held, and one R for a re-entry* | `git status` clean except the untracked `package-lock.json` |
+| tested | `node --test tests/trade_review_pdf.test.js` | 35 pass, 0 fail |
+| guarded | `_tools/compare-cases.js` against the delivered document and against the baseline | 0 failures on both: only the 8 provenance fields and the blocks the revision adds |
+| deployed | `scripts/build-trade-review-pdf.js` copied to `C:\live-trading\runtime\` | host blob `db6cea21` = this branch's blob; sha256 `bc3ddceb...`; `node --check` exit 0; the previous file kept as `build-trade-review-pdf.pre-97d7fcb1.js` (sha256 `07063828...`) |
+| inputs | the seven frozen files copied to `C:\live-trading\revision-2026-12-04\inputs\` | every sha256 re-verified on the host before the run: 7 OK |
+| built and sent | the revision, from those inputs, with `--revised --name trade-review-2026-12-04-revised --mail-key 2026-12-04-rev1 --subject "Revised daily trade review: 4 December 2026" --send` | message id `1a247385a9393628`, delivered `2026-12-05T17:20:05.565Z` to a17@live.co.uk after one attempt, attachment sha256 confirmed by the workflow |
+| the artefact | `C:\live-trading\revision-2026-12-04\out\trade-review-2026-12-04-revised.pdf`, 1,397,422 bytes, sha256 `6a0f3b2e587747a5c358f891aeaa14d3cb55dcd4d85e2be2c6a8d31be73ff89f` | pulled back to `reports\trade-review\2026-12-04\delivered-revision\` and hashed again here: identical |
+| the day's own record | untouched | the revision posted under its own slot and wrote its own `deliveries.jsonl` beside its PDF; `.delivered-2026-12-04` and the daily folder were not written to |
+| tonight's run | unchanged | the `TradeReviewDaily` task still runs `run-trade-review-daily.ps1` at the same quarter-hourly cadence and the same arguments; it will use the deployed builder on the 2026-12-05 window |
+
+The revised PDF is open on this PC at
+`D:\trading-agent-trade-reports\reports\trade-review\2026-12-04\delivered-revision\trade-review-2026-12-04-revised.pdf`,
+and `reports\trade-review\2026-12-04\inputs\MANIFEST.md` §8 carries the full record: the commands, the hashes, the guard
+output, the evidence the revision draws and the layout checks.
+
