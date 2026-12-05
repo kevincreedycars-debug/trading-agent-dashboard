@@ -8,7 +8,7 @@ worktrees.
 | fact | value |
 | --- | --- |
 | worktree | `D:\trading-agent-trade-reports` |
-| branch | `agent/daily-trade-reports` (new, local only, not pushed) |
+| branch | `agent/daily-trade-reports` - local, and pushed to `origin`; `main` is untouched and nothing is merged into it |
 | base commit | `49b6c6cb` - *trade-review: record the three page fixes and their deploy on the host*, 2026-12-03 20:43:11 +0000 |
 | parent repository | `D:\trading-agent-dashboard-codex` |
 | toolchain | node v22.19.0, npm 10.9.3, `playwright ^1.62.1`, `core.autocrlf=true` |
@@ -35,8 +35,8 @@ exits `1`: `main` is not an ancestor, and merging it in is a later decision rath
 
 | file | on disk | what it is |
 | --- | --- | --- |
-| `scripts/build-trade-review-pdf.js` | 213,231 bytes (CRLF working tree) | the builder: one annotated page per trade, printed to PDF by a browser. Reads fifty candles before the fill, draws the stop's own path, marks a verified later re-entry, and paginates its index |
-| `tests/trade_review_pdf.test.js` | 77,356 bytes | 35 unit tests over the window, the level pairing, the two sequence checks, the chart window, the stop's path, the re-entry markers, the coverage rows and the two mail routes |
+| `scripts/build-trade-review-pdf.js` | 217,052 bytes (CRLF working tree) | the builder: one annotated page per trade, printed to PDF by a browser. Reads fifty candles before the fill, draws the stop's own path, marks a verified later re-entry, keeps a label off every mark, and paginates its index |
+| `tests/trade_review_pdf.test.js` | 85,524 bytes | 37 unit tests over the window, the level pairing, the two sequence checks, the chart window, the stop's path, the re-entry markers, the label-on-mark rule, the coverage rows and the two mail routes |
 | `docs/live-trading/TRADE_REVIEW_DAILY.md` | 55,514 bytes | the record: what each day's review said, what was fixed, what was deployed and what is still open |
 | `scripts/run-trade-review-daily.ps1` | | the scheduled wrapper: 21:00 Europe/London through the clock changes, with a same-evening catch-up and a missed-day sweep |
 | `scripts/register-trade-review-task.ps1` | | registers/refreshes `TradeReviewDaily` on the host |
@@ -50,7 +50,7 @@ There is no `npm` script for the review: `package.json` carries none, and the su
 | --- | --- | --- |
 | install | `npm install --no-audit --no-fund` | `added 2 packages in 6s`, exit 0 |
 | browsers | (already present) | `%LOCALAPPDATA%\ms-playwright` holds `chromium-1228`, `chromium-1234`, `chromium-1255` - no download needed |
-| tests | `node --test tests/trade_review_pdf.test.js` | **26 tests, 26 pass, 0 fail**, 495 ms |
+| tests | `node --test tests/trade_review_pdf.test.js` | **37 tests, 37 pass, 0 fail** (26 at the base commit, in 495 ms; 35 after the revision, 37 after the marker fix) |
 | a real build, no send | `node scripts/build-trade-review-pdf.js --date 2026-11-22 --out .local/tmp/trade-review/local-check` | exit 0: PDF 282,698 bytes, HTML 206,132, case JSON 244,058; cover read 7 closed / 1 open at the cutoff, realised −17.65; all three lanes and the relay block rendered |
 
 So local report generation is ready end to end, including the browser print. What it cannot do here is **send** (below),
@@ -191,7 +191,7 @@ tests/trade_review_pdf.test.js` gives **35 pass, 0 fail**.
 
 Not done, on purpose: no change to any ticket, count, result or evidence verdict; no merge or rebase onto `main`; no
 change to any other worktree or checkout; no new schedule and no change to the existing one; nothing sent or deployed
-except the revision recorded in the next section.
+except the revision recorded in the next section, and the marker fix recorded in the section after it.
 
 ## The revision: where it went, and what it left behind
 
@@ -211,4 +211,37 @@ The revised PDF is open on this PC at
 `D:\trading-agent-trade-reports\reports\trade-review\2026-12-04\delivered-revision\trade-review-2026-12-04-revised.pdf`,
 and `reports\trade-review\2026-12-04\inputs\MANIFEST.md` §8 carries the full record: the commands, the hashes, the guard
 output, the evidence the revision draws and the layout checks.
+
+
+## The marker fix (2026-12-05), and where this branch stands
+
+The revised presentation left two collisions between marks: on one page a leg's number printed into the neighbouring
+leg's circle (1 x 11 px), and on another a stop label printed over a later re-entry's dot (6 x 6 px). Both are fixed in
+the builder on this branch, and the fix **is deployed to the host but is not merged into `main`**.
+
+| step | what | proof |
+| --- | --- | --- |
+| the defect | held and left close on consecutive candles, so their numbered circles overlapped; and a re-entry's dot was reserved only after the stop's labels had been placed | mark-aware scan of the delivered revision: 7 text/mark overlaps and dozens of overlapping leg circles |
+| the fix | every mark is reserved before the first label is placed, and a leg's numbered circle is placed as a label - on its own close while that spot is free, beside it with a dot and a hairline when it is not | no price, instant, bar, verdict, count or case field moved |
+| committed | `ce0d96c2` - *trade-review: keep a label off every mark, and give a crowded leg badge a hairline to its close* | `git status` clean except the untracked `package-lock.json` |
+| tested | `node --test tests/trade_review_pdf.test.js` | **37 pass, 0 fail**; both new tests fail against the pre-fix builder |
+| guarded | `_tools/compare-cases.js` against the delivered revision | 9 differences - 8 provenance, 1 presentation (`revision.send_key`) - **0 FAILED** |
+| rebuilt | the 4 December revision again, from the same seven frozen inputs | 63 pages, 1,424,465 bytes, sha256 `cc1339d1...`; pages 6 and 10 rendered and inspected at print scale |
+| pushed | `agent/daily-trade-reports` -> `origin` | `ce0d96c2` on both sides (`git ls-remote` agrees) |
+| deployed | `scripts\build-trade-review-pdf.js` copied to `C:\live-trading\runtime\scripts\` | host sha256 **`9861098c340fc3e86a250378c6132f81933166ec473a1df11cf7fafb36b1d9b5`**, identical to this commit's file; `node --check` exit 0; the file it replaced (the revised builder, `bc3ddceb...`) kept beside it as `build-trade-review-pdf.pre-ce0d96c2.js`, and the older one as `build-trade-review-pdf.pre-97d7fcb1.js` |
+| not sent | no mail, no new delivery record | `reports\trade-review\2026-12-04\delivered-revision\` and the day's own `deliveries.jsonl` are as they were; the PDF a reader was sent is not this rebuild |
+| not merged | `agent/daily-trade-reports` is pushed; `main` (`7e2a8992`) is untouched | `git merge-base --is-ancestor main agent/daily-trade-reports` exits 1 |
+| tonight's run | unchanged | `TradeReviewDaily` still runs the same wrapper, the same quarter-hourly cadence and the same arguments (last run 2026-12-05 17:46, result 0; next 18:01 host time), and will print with the deployed builder |
+
+Two things a reader should not have to infer:
+
+1. **The branch is deployed but not merged.** The host runs `agent/daily-trade-reports`' file as a plain copy, so the
+   reporting line reaches the host without any merge into `main`, and `main` still does not contain the reporting line
+   at all.
+2. **The delivered revision was not re-sent.** The fix reaches a reader for the first time in the 2026-12-05 review at
+   21:00 London; the 4 December revised PDF that was emailed keeps the two collisions it was sent with.
+
+`reports\trade-review\2026-12-04\inputs\MANIFEST.md` §9 carries the long form: what was wrong, what changed, the
+counts (172 leg badges, 68 of them callouts), every scan and the PDF's own hash. `/reports/` is gitignored by design,
+so that record lives on this PC rather than in a commit.
 
