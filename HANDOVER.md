@@ -127,6 +127,7 @@ A review names real accounts, real ticket numbers and real fills, so none of it 
 | --- | --- | --- |
 | a build | `.local/tmp/trade-review/` | `.gitignore:31` - `.local/` |
 | a delivery, kept for the reader | `reports/trade-review/<day>/` | `/reports/` - **added by this workspace**; `main` carries the same rule, this base predates it |
+| a night's frozen inputs, the baseline render, and the case-document comparison | `reports/trade-review/<day>/inputs/`, `.../baseline/`, `.../after/`, `reports/trade-review/_tools/` | the same `/reports/` rule; the manifest beside the inputs carries every hash and every gap |
 | a PDF, HTML, case JSON, audit line or page render saved by hand | anywhere | `trade-review-[0-9]*.{pdf,html,json,jsonl,png}`, matched on the builder's own naming so no source file can be hidden by them |
 | the mail route or a credential store copied in | anywhere | `trade-review-mail*.json`, `*.clixml` |
 | scratch notes at the root | `/_*.txt` | |
@@ -137,30 +138,48 @@ Checked with `git check-ignore`, and `git ls-files '*.pdf'` is empty: **no repor
 
 | report | full local path | measured |
 | --- | --- | --- |
-| **latest complete, on this PC** | `D:\trading-agent-dashboard-codex\reports\trade-review\2026-12-02\trade-review-2026-12-02-corrected.pdf` | 613,586 bytes, **28 pages**, sha256 `B202E5D9...`, written 2026-12-03 20:32 - printed by `ead378e5` (the three page fixes) from the snapshots fixed at 06:06-06:10Z that morning |
-| a copy kept here for comparison | `D:\trading-agent-trade-reports\reports\trade-review\2026-12-02\trade-review-2026-12-02-corrected.pdf` | identical bytes, in an ignored folder |
-| the newest report of all - **host only** | `C:\live-trading\runtime\.local\tmp\trade-review\daily\trade-review-2026-12-03.pdf` | 31 pages, 696,265 bytes, sha256 `831def3f...`, built by the automatic 21:01Z run on 2026-12-03 and delivered to the mailbox. `C:\live-trading` does not exist on this PC |
-| the proof build made here today | `D:\trading-agent-trade-reports\.local\tmp\trade-review\local-check\trade-review-2026-11-22.pdf` | 282,698 bytes, the 2026-11-22 window, all three lanes and the relay block |
+| **latest complete, on this PC** | `D:\trading-agent-trade-reports\reports\trade-review\2026-12-04\trade-review-2026-12-04.pdf` | 1,319,007 bytes, **62 pages**, sha256 `c5a770ac...`, built `2026-12-04T21:01:20Z` by the automatic 21:00 London run and delivered the same minute (message id `1a242dcb9661458c`). 58 closed, 2 open, realised **+8.98**; relay 15 copies, -27.97, `record not whole for this window`. Pulled from the host on 2026-12-05 |
+| **its inputs, frozen** | `D:\trading-agent-trade-reports\reports\trade-review\2026-12-04\inputs\` | the three snapshots, the ladder, the lanes file, the copier document and all three trader state files, each with the publisher commit it was recovered from; `MANIFEST.md` there states every hash and every gap |
+| **the baseline to judge cosmetics against** | `...\2026-12-04\baseline\trade-review-2026-12-04.pdf` | 1,319,267 bytes, printed by this branch's builder from the frozen inputs; its case document differs from the delivered one in 23 places, all of them paths, timestamps and `relay.age_seconds` |
+| superseded - host only | `C:\live-trading\runtime\.local\tmp\trade-review\daily\trade-review-2026-12-03.pdf` | 31 pages, 696,265 bytes, sha256 `831def3f...`, the 2026-12-03 run. `C:\live-trading` does not exist on this PC |
+| superseded | `D:\trading-agent-dashboard-codex\reports\trade-review\2026-12-02\trade-review-2026-12-02-corrected.pdf` | 613,586 bytes, 28 pages, sha256 `B202E5D9...`, printed by `ead378e5` on 2026-12-03 20:32; a byte-identical copy sits in the ignored `reports\trade-review\2026-12-02\` |
+| the proof build made here on the first day | `.local\tmp\trade-review\local-check\trade-review-2026-11-22.pdf` | 282,698 bytes, the 2026-11-22 window - a layout proof, never a review of a current day |
+
+Read-only throughout: the pull used the key-only SSH door and wrote nothing on the host, and nothing was sent,
+deployed, scheduled or pushed.
+
 
 ## Known gaps
 
-1. **`ftmo-2` and `ftmo-3` placement checks read `NOT STATED`** until those traders publish their own state files
-   (`--state ftmo-2=<path>`, `--state ftmo-3=<path>`). The stop-move columns are blank for the same reason, and
-   `ftmo-1`'s are too here: no trader state is in this checkout at all.
-2. **The committed snapshots are 22 November.** Local builds are layout work, not a review of the current day.
+1. **`ftmo-2` and `ftmo-3` placement checks read `NOT STATED`** in the delivered report, because the host's run
+   passed one `--state` and the builders' log says so for both lanes. Real state files for all three lanes are now
+   frozen under `reports\trade-review\2026-12-04\inputs\state\`, but they are the **2026-12-05 13:0x Z** files, not
+   the 12-04 21:01 ones (the runtime `tmp/` file is untracked and rewritten every tick, so that instant no longer
+   exists). Passing the two extra files to a 12-04 build would turn 45 `before placing not stated` labels into
+   stated ones: that is a change of evidence, so the baseline passes `--state` once, exactly as the host did.
+2. **The snapshots committed in `data/` are 22 November.** A local build from them is layout work, not a review of
+   a current day. Use the frozen 2026-12-04 inputs instead: the manifest proves, field by field, that they are what
+   the delivered report read.
+
 3. **No mail route on this PC**, so nothing can be sent from here; delivery is the host's job.
 4. **The PDF itself is not asserted by the suite** - it is printed by a browser, and the layout checks that exist are a
    throwaway verification script described in `TRADE_REVIEW_DAILY.md`, not part of `tests/`.
 5. **`package-lock.json` is untracked** - `npm install` wrote one, and this base commits no lockfile.
-6. **The host runs `ead378e5`'s files, not this branch's.** Anything changed here is not on the host until it is
-   deployed there, which this workspace has deliberately not done.
+6. **The host's builder is this branch's file, carried uncommitted.** The runtime checkout is at `411d141a`, and
+   `scripts/build-trade-review-pdf.js` there hashes to `21a1583e` - the blob at this branch's head - as a
+   working-tree modification on top of that commit. So a cosmetic change here reaches the host by copying one file,
+   and nothing has been deployed.
 
 ## What was done here, and what was not
 
 Done: the worktree and branch were created; dependencies installed; the 26-test suite run clean; a real render made
 into `.local/`; the ignore rules above added; this page; one reference PDF copied into the ignored `reports/` folder.
+Then, on 2026-12-05, the **2026-12-04 report, its inputs and a baseline render were pulled from the host** into
+`reports\trade-review\2026-12-04\` and proved against each other - the case documents differ in 8 provenance fields
+and the HTML in nothing but build timestamps. Nothing was written on the host to do it, and `docs/live-trading/TRADE_REVIEW_DAILY.md`
+still describes the builder itself.
 
 Not done, on purpose: no deploy, no email, no scheduled task, no push, no merge or rebase onto `main`, no change to any
 other worktree or checkout, and no redesign of a single page. The next step is cosmetic work on how the daily report
-presents itself, on this branch.
+presents itself, on this branch, measured against that baseline.
 
