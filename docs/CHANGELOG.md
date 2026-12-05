@@ -46,7 +46,9 @@
   horizontal overflow and no page error. Two failures in `backtester/tests/backtest_engine_v2.build_tree.browser.test.js`
   (17 of 19 across the build-tree pair) were reproduced on a clean worktree of `HEAD` before this delivery and are
   recorded separately: they read `[data-node="history"] .cr-dep[data-status="in_progress"]` as `expected 0, actual 1`,
-  which is committed evidence drift in the history dependency, not a regression from this table.
+  which is committed evidence drift in the history dependency, not a regression from this table. The failure, its
+  cause and an independent reproduction on a clean worktree are recorded in
+  `docs/dashboard-design/BUILD_TREE_HISTORY_DEPENDENCY_DRIFT_20261205.md`.
 
 ## 2026-12-05 (later) - The breakeven floor is the trade's own costs and +0.25, with the 20-point allowance removed
 
