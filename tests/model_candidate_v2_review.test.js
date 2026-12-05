@@ -112,3 +112,52 @@ test("both committed artefacts and the rendered table are what the inputs produc
   assert.ok(doc.includes("FOR_REVIEW_NOT_RATIFIED"));
   assert.ok(doc.includes("23 inputs, 25 factors, 7 distinct units"));
 });
+
+// --- the corrected calculation table -------------------------------------------------------------------------
+
+const { SPECIFICATIONS, CORRECTIONS } = require(path.join(ROOT, "lib", "layer1_backtesting", "units_and_operands_v2.js"));
+const specByKey = Object.fromEntries(review.inputs.map((input) => [input.key, input]));
+
+test("every row states its sampling, the operand it consumes, the formula, the alignment and the history it needs", () => {
+  for (const input of review.inputs) {
+    const spec = input.specification;
+    assert.ok(spec, `${input.key} carries no specification`);
+    assert.ok(["daily_business_day", "session_close", "hourly_bar"].includes(spec.sampling), `${input.key} sampling ${spec.sampling}`);
+    assert.ok(Number.isInteger(spec.observations) && spec.observations >= 1, `${input.key} observations`);
+    assert.ok(spec.formula.length > 10, `${input.key} has no formula`);
+    assert.ok(spec.alignment.length > 10, `${input.key} has no alignment statement`);
+    assert.ok(spec.history.text.length > 10, `${input.key} has no required history`);
+    // A daily series must not claim a bar count and a bar series must claim one, or the count means nothing.
+    if (spec.sampling === "daily_business_day") {
+      assert.equal(spec.history.bars, null, `${input.key} is daily but counts bars`);
+      assert.ok(spec.history.business_days >= 1, `${input.key} is daily but counts no business days`);
+    } else {
+      assert.equal(spec.history.business_days, null, `${input.key} reads bars but counts business days`);
+      assert.ok(spec.history.bars >= spec.observations, `${input.key} needs ${spec.observations} observations but allows ${spec.history.bars} bars`);
+    }
+  }
+  // 12 daily prints, 5 rows reduced to one close per session, 6 rows read as bars: 23 in all, and no row is counted
+  // twice or silently reclassified.
+  assert.deepEqual(review.counts.sampling, { daily_business_day: 12, session_close: 5, hourly_bar: 6 });
+});
+
+test("the seven corrected operands are printed against the proposal's stated depth, with a reason", () => {
+  assert.equal(review.corrections.rows.length, 7);
+  assert.equal(CORRECTIONS.length, 7, "a correction was added or dropped without regenerating the table");
+  assert.deepEqual(
+    review.corrections.rows.map((row) => row.key),
+    ["gold_d1_pct", "gold_d5_pct", "nasdaq100_d5_pct", "fx_overnight_range_pips", "fx_eurusd_volatility_120h_pct", "fx_eurusd_volatility_ratio_60s", "us_de_2y_spread_d5_bps"]
+  );
+  for (const row of review.corrections.rows) {
+    const input = PROPOSAL.inputs.find((candidate) => candidate.key === row.key);
+    assert.equal(row.proposal_operand_depth.count, input.operand_depth.count, `${row.key} mis-states the proposal`);
+    assert.equal(row.corrected_observations, SPECIFICATIONS[row.key].observations);
+    assert.ok(row.reason.length > 30, `${row.key} correction has no reason`);
+    // A listed correction must say something different from the proposal's own wording of the depth.
+    const stated = `${row.proposal_operand_depth.count} ${row.proposal_operand_depth.kind}`;
+    assert.notEqual(row.corrected.replace(/:.*$/, ""), stated, `${row.key} is listed as corrected but repeats the proposal`);
+  }
+  assert.equal(draft.corrections.length, 7, "the draft does not carry the corrections");
+  assert.deepEqual(draft.corrections, review.corrections.rows);
+});
+
