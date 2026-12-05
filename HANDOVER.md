@@ -1,0 +1,166 @@
+# This workspace: the daily trade review, ready to work on
+
+`D:\trading-agent-trade-reports` is an independent git worktree of the trading-agent repository, cut for work on how
+the daily trade review *presents* itself. It is not a copy: it shares one object store with
+`D:\trading-agent-dashboard-codex` and its own branch, so nothing done here touches that checkout or any of its other
+worktrees.
+
+| fact | value |
+| --- | --- |
+| worktree | `D:\trading-agent-trade-reports` |
+| branch | `agent/daily-trade-reports` (new, local only, not pushed) |
+| base commit | `49b6c6cb` - *trade-review: record the three page fixes and their deploy on the host*, 2026-12-03 20:43:11 +0000 |
+| parent repository | `D:\trading-agent-dashboard-codex` |
+| toolchain | node v22.19.0, npm 10.9.3, `playwright ^1.62.1`, `core.autocrlf=true` |
+
+## Why it is based on `49b6c6cb` and not on `main`
+
+`main` (`8322b4c1`, 2026-12-05) does not contain the reporting line at all. Six commits sit on
+`fix/trade-review-system-principal` and on this branch's base, and none of them is in `main`:
+
+```text
+49b6c6cb trade-review: record the three page fixes and their deploy on the host
+ead378e5 trade-review: a five-digit axis that reads its own prices, times that fit the box, and the relay's open money
+7664698e trade-review: the 2 December numbers, and the 50 failures that are not this task
+4c64758f trade-review: the relay's copies, thirty candles before the fill, and a chart that stops at 21:00
+b1606dea trade-review: three lanes, a fixed 21:00 window and two sequence checks
+a74a20ae trade-review: the SYSTEM task prints from a chromium folder it can name
+```
+
+`main` is two days *later* than this base but knows nothing about the review, so basing here keeps every reporting
+commit and mixes in none of the unrelated work that landed on `main` since. `git merge-base --is-ancestor main HEAD`
+exits `1`: `main` is not an ancestor, and merging it in is a later decision rather than something this workspace did.
+
+## The reporting source, as it stands at this base
+
+| file | on disk | what it is |
+| --- | --- | --- |
+| `scripts/build-trade-review-pdf.js` | 175,122 bytes (CRLF working tree; the committed blob is 172,402 bytes LF-normalised) | the builder: one annotated page per trade, printed to PDF by a browser |
+| `tests/trade_review_pdf.test.js` | 59,978 bytes | 26 unit tests over the window, the level pairing, the two sequence checks, the chart window, the coverage rows and the two mail routes |
+| `docs/live-trading/TRADE_REVIEW_DAILY.md` | 55,514 bytes | the record: what each day's review said, what was fixed, what was deployed and what is still open |
+| `scripts/run-trade-review-daily.ps1` | | the scheduled wrapper: 21:00 Europe/London through the clock changes, with a same-evening catch-up and a missed-day sweep |
+| `scripts/register-trade-review-task.ps1` | | registers/refreshes `TradeReviewDaily` on the host |
+| `docs/live-trading/TRADE_REVIEW_20261103_GOLD.md` | | the first review, kept as provenance |
+
+There is no `npm` script for the review: `package.json` carries none, and the suite is run by path.
+
+## Ready to run on this PC - measured 2026-12-05
+
+| step | command | result |
+| --- | --- | --- |
+| install | `npm install --no-audit --no-fund` | `added 2 packages in 6s`, exit 0 |
+| browsers | (already present) | `%LOCALAPPDATA%\ms-playwright` holds `chromium-1228`, `chromium-1234`, `chromium-1255` - no download needed |
+| tests | `node --test tests/trade_review_pdf.test.js` | **26 tests, 26 pass, 0 fail**, 495 ms |
+| a real build, no send | `node scripts/build-trade-review-pdf.js --date 2026-11-22 --out .local/tmp/trade-review/local-check` | exit 0: PDF 282,698 bytes, HTML 206,132, case JSON 244,058; cover read 7 closed / 1 open at the cutoff, realised −17.65; all three lanes and the relay block rendered |
+
+So local report generation is ready end to end, including the browser print. What it cannot do here is **send** (below),
+and it cannot fill the placement check without a trader state file (below).
+
+## How a review is built
+
+```powershell
+# today's window: the 24 hours to 21:00 Europe/London, every lane in config/live-trading-lanes.json
+node scripts/build-trade-review-pdf.js
+
+# a named day, to a scratch folder, and nothing sent
+node scripts/build-trade-review-pdf.js --date 2026-12-02 --out .local/tmp/trade-review/check
+
+# build and email (host only - see the next section)
+node scripts/build-trade-review-pdf.js --date 2026-12-02 --send
+```
+
+| flag | meaning |
+| --- | --- |
+| `--date <YYYY-MM-DD>` | the day whose 21:00 London cutoff ends the window (default: today there) |
+| `--out <dir>` | where the PDF, HTML and case JSON go (default `.local/tmp/trade-review/daily`) |
+| `--lanes`, `--lane-root` | the lanes file, and where each lane's published snapshot is resolved from |
+| `--feed`, `--magic`, `--lane` | one lane's snapshot, magic and label, for a single-lane run outside the lanes file |
+| `--levels` | the marked L2L ladder (default `data/l2l-levels.json`) |
+| `--state <path>` / `--state <lane>=<path>` | a trader state file: placement instants and stop moves |
+| `--copier <path>` | the cTrader relay's document, for each page's destination position |
+| `--send`, `--dry-run`, `--mail-key` | email it; open the route without delivering; the duplicate-protection slot |
+| `--missed-days <list>` | days whose review was never delivered, stated on the cover |
+
+Exit codes: `0` built (and sent, if asked), `1` could not be built or sent, `2` the command line was wrong. A window with
+no trade is still a review - the PDF states the window, every lane and what each account did or did not publish.
+
+The scheduled path is `scripts/run-trade-review-daily.ps1`, which the `TradeReviewDaily` task runs every quarter hour
+and which does the work on the first run after 21:00 London (catch-up until 23:59). It writes `.delivered-<slot>` /
+`.built-<slot>` markers beside the PDF and states any day it never delivered on the next cover.
+
+
+## The inputs, and where they are
+
+| input | in this worktree | note |
+| --- | --- | --- |
+| `config/live-trading-lanes.json` | tracked | three lanes: `ftmo-1` (root `.`), `ftmo-2` (`../ftmo2`), `ftmo-3` (`../ftmo3`); magics 20261004 / 20261005 / 20261006 |
+| `data/live-trading.json` | tracked, `generated_at_utc` **2026-11-22T18:00:20Z** | lane 1's published snapshot - thirteen days old as committed |
+| `data/live-trading.account2.json`, `data/live-trading.blind.json` | tracked | lanes 2 and 3's published snapshots (2026-11-22T17:56Z) |
+| `data/l2l-levels.json` | tracked, marked 2026-11-22T02:40Z | the ladder a fill is tied to |
+| `data/live-ctrader-copier.json` | tracked | the cTrader relay's own document - the relay block on each page |
+| a trader state file | **absent** | `tmp/live-trading-trader-state.json` does not exist here, so every `before placing` check reads `NOT STATED`, and so does every stop-move column |
+| the host's copies | not on this PC | the task passes `-Feed C:\live-trading\publisher\data\live-trading.json -Levels C:\live-trading\publisher\data\l2l-levels.json` |
+
+The committed snapshots are from 22 November, so a build dated today reads a stale snapshot and says so on the page
+("the snapshot was written *N* minutes before the cutoff"). That is fine for working on how a page looks; it is not a
+report of today's trading, and it cannot be made one without fresh published files.
+
+## The mail route, and the credentials that feed it
+
+**Nothing here needs a secret, and none was read, printed or written.** No mail variable is set in this shell
+(`TRADE_REVIEW_N8N_WEBHOOK` and every `TRADE_REVIEW_SMTP_*` are unset), so `--send` from this PC has no route and
+nothing has been sent.
+
+| piece | where it lives |
+| --- | --- |
+| the mail route | `C:\live-trading\secrets\trade-review-mail.json` **on the host**: `{ "webhook": ..., "token": ..., "to": ... }`, ACL `SYSTEM` + `Administrators` with inheritance removed |
+| how it reaches the builder | `run-trade-review-daily.ps1 -MailConfig <that file>` reads it and hands it to node as environment variables, so neither the token nor the webhook path reaches a log or a command line |
+| the browser for the print | `-BrowsersPath C:\live-trading\ms-playwright` on the host (a SYSTEM task has no profile of its own to resolve one from); on this PC Playwright's own folder already resolves to a cached chromium |
+| the credential mechanism, should a secret ever be needed here | per-user DPAPI store `%USERPROFILE%\.trading-agent-dashboard\secrets\credentials.clixml`, written by `set-credential.ps1`, names approved in `config/credential-manifest.json`, checked by `validate-credentials.ps1` - **present on this PC** |
+| host access | `D:\trading-agent-dashboard-codex\.local\vps-access\id_ed25519` (present), host `158.220.87.240`; the operator's page is `docs/live-trading/VPS_ACCESS_HANDOFF.md` |
+
+## Private artifacts: where they land, and what keeps them out of Git
+
+A review names real accounts, real ticket numbers and real fills, so none of it is source.
+
+| artifact | folder | rule |
+| --- | --- | --- |
+| a build | `.local/tmp/trade-review/` | `.gitignore:31` - `.local/` |
+| a delivery, kept for the reader | `reports/trade-review/<day>/` | `/reports/` - **added by this workspace**; `main` carries the same rule, this base predates it |
+| a PDF, HTML, case JSON, audit line or page render saved by hand | anywhere | `trade-review-[0-9]*.{pdf,html,json,jsonl,png}`, matched on the builder's own naming so no source file can be hidden by them |
+| the mail route or a credential store copied in | anywhere | `trade-review-mail*.json`, `*.clixml` |
+| scratch notes at the root | `/_*.txt` | |
+
+Checked with `git check-ignore`, and `git ls-files '*.pdf'` is empty: **no report artifact has ever been tracked.**
+
+## The latest complete report that exists
+
+| report | full local path | measured |
+| --- | --- | --- |
+| **latest complete, on this PC** | `D:\trading-agent-dashboard-codex\reports\trade-review\2026-12-02\trade-review-2026-12-02-corrected.pdf` | 613,586 bytes, **28 pages**, sha256 `B202E5D9...`, written 2026-12-03 20:32 - printed by `ead378e5` (the three page fixes) from the snapshots fixed at 06:06-06:10Z that morning |
+| a copy kept here for comparison | `D:\trading-agent-trade-reports\reports\trade-review\2026-12-02\trade-review-2026-12-02-corrected.pdf` | identical bytes, in an ignored folder |
+| the newest report of all - **host only** | `C:\live-trading\runtime\.local\tmp\trade-review\daily\trade-review-2026-12-03.pdf` | 31 pages, 696,265 bytes, sha256 `831def3f...`, built by the automatic 21:01Z run on 2026-12-03 and delivered to the mailbox. `C:\live-trading` does not exist on this PC |
+| the proof build made here today | `D:\trading-agent-trade-reports\.local\tmp\trade-review\local-check\trade-review-2026-11-22.pdf` | 282,698 bytes, the 2026-11-22 window, all three lanes and the relay block |
+
+## Known gaps
+
+1. **`ftmo-2` and `ftmo-3` placement checks read `NOT STATED`** until those traders publish their own state files
+   (`--state ftmo-2=<path>`, `--state ftmo-3=<path>`). The stop-move columns are blank for the same reason, and
+   `ftmo-1`'s are too here: no trader state is in this checkout at all.
+2. **The committed snapshots are 22 November.** Local builds are layout work, not a review of the current day.
+3. **No mail route on this PC**, so nothing can be sent from here; delivery is the host's job.
+4. **The PDF itself is not asserted by the suite** - it is printed by a browser, and the layout checks that exist are a
+   throwaway verification script described in `TRADE_REVIEW_DAILY.md`, not part of `tests/`.
+5. **`package-lock.json` is untracked** - `npm install` wrote one, and this base commits no lockfile.
+6. **The host runs `ead378e5`'s files, not this branch's.** Anything changed here is not on the host until it is
+   deployed there, which this workspace has deliberately not done.
+
+## What was done here, and what was not
+
+Done: the worktree and branch were created; dependencies installed; the 26-test suite run clean; a real render made
+into `.local/`; the ignore rules above added; this page; one reference PDF copied into the ignored `reports/` folder.
+
+Not done, on purpose: no deploy, no email, no scheduled task, no push, no merge or rebase onto `main`, no change to any
+other worktree or checkout, and no redesign of a single page. The next step is cosmetic work on how the daily report
+presents itself, on this branch.
+

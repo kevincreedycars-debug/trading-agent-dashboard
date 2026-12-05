@@ -41,3 +41,28 @@ __pycache__/
 # local credential backups must never live in the repository
 scripts/secrets/
 **/credentials-*.clixml
+
+# Delivered reports are evidence for a reader, not build output of the repository: the corrected 2026-12-02 trade review
+# is served from reports/trade-review/2026-12-02/. Anchored at the root so a checkout's own `reports` folder elsewhere is
+# unaffected, and ignored so a delivery is never committed by habit.
+/reports/
+
+# --- The daily trade review -------------------------------------------------------
+# A review is a private record: it names real accounts, real ticket numbers and real fills. None of it is source, so no
+# builder output is ever committed - not the PDF, not the HTML it is printed from, not the case JSON, not the page
+# renders, not the send's audit lines. The build's own folder is .local/tmp/trade-review/ (ignored above) and a delivery
+# is kept in /reports/ (ignored just above); the patterns below cover anything saved beside the code by hand, matched on
+# the builder's own `<name>-<yyyy-mm-dd>` naming so that no source file can ever be hidden by them.
+trade-review-[0-9]*.pdf
+trade-review-[0-9]*.html
+trade-review-[0-9]*.json
+trade-review-[0-9]*.jsonl
+trade-review-[0-9]*.png
+# The mail route's webhook, shared token and recipient live outside this repository on the trading host
+# (C:\live-trading\secrets\trade-review-mail.json, ACL SYSTEM + Administrators only). A copy beside the code is a
+# credential file, and so is a DPAPI credential store written into a checkout.
+trade-review-mail*.json
+*.clixml
+# Scratch notes and recon dumps written at the workspace root while working on the review.
+/_*.txt
+
