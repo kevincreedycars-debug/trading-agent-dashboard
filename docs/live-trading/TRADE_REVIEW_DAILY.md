@@ -741,7 +741,8 @@ past the sheet edge, the facts column shrunk on 35 pages with a floor of 0.85, *
 180 charts**, 0 labels dropped, every index reference correct, and the order verified from the case document.
 
 **Deployed** to `C:\live-trading\runtime\scripts\build-trade-review-pdf.js` (272,020 bytes, sha256
-`398ed6ec...63ee4d9`, identical to this branch's file, `node --check` exit 0). The builder it replaced - the marker-fix
+`398ed6ec...63ee4d9`, byte-identical to the file reviewed here, blob `8ecbeead...` once git has normalised its line
+endings as it does for every file here, `node --check` exit 0). The builder it replaced - the marker-fix
 file, `9861098c...` - is kept beside it as `build-trade-review-pdf.pre-398ed6ec.js`, with the two older ones still there.
 The `TradeReviewDaily` task, its wrapper, its arguments, its quarter-hourly cadence and the n8n route are untouched; the
 deployed builder prints from the 2026-12-05 window on. **The branch is deployed but not merged**: `main` does not contain
