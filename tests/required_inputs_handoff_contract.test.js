@@ -51,11 +51,18 @@ test("the availability state the drawer must not re-derive is published per mode
 });
 
 test("the table the drawer joins to is still the manifest's own table", () => {
+  // The panel's own vocabulary: a title and the state sentences it prints above the rows.
   const table = manifest.build.progress.table;
   assert.ok(table, "build.progress.table is missing");
-  assert.deepEqual(table.columns.length, 4);
-  assert.ok(table.owners.length >= 1);
-  assert.ok(table.no_owner);
+  assert.ok(table.title);
+  assert.ok(table.not_ready);
+  // Since the 25-row checklist replaced the nine-row table (PR #54), the row vocabulary it joins to is the
+  // backtest's own requirement block: four column headings and the four owner rules, including the no-owner
+  // rule. Each registered chain is one row, so a row can still be traced to the rule that answers for it.
+  const requirements = manifest.build.assets[0].backtests[0].requirements;
+  assert.deepEqual(requirements.columns.length, 4);
+  assert.ok(Object.keys(requirements.owners).length >= 1);
+  assert.ok(requirements.owners.none, "the no-owner rule is missing");
   const required = manifest.build.assets[0].backtests[0].elements.required.dependencies.map((dep) => dep.id);
   assert.deepEqual(required, ["catalogue", "captures", "gatherer", "gatherer-data"]);
 });
