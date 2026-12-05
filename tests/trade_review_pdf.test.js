@@ -172,11 +172,11 @@ test("the window holds a ticket opened or closed inside it, plus the positions s
   assert.equal(review.reviewDay(Date.parse("2026-12-01T23:31:01Z")), "2026-12-01");
 });
 
-test("a chart draws thirty candles before the fill, the whole trade, fifty after the exit, and none past the cutoff", () => {
+test("a chart draws fifty candles before the fill, the whole trade, fifty after the exit, and none past the cutoff", () => {
   const iso = ms => new Date(ms).toISOString();
   const step = 5 * 60 * 1000;
   const series = [];
-  for (let at = Date.parse("2026-12-02T08:00:00Z"); at <= Date.parse("2026-12-02T22:00:00Z"); at += step) {
+  for (let at = Date.parse("2026-12-02T06:00:00Z"); at <= Date.parse("2026-12-02T22:00:00Z"); at += step) {
     series.push(bar(iso(at), 3600, 3599));
   }
   const fillMs = Date.parse("2026-12-02T12:00:00Z");
@@ -184,11 +184,19 @@ test("a chart draws thirty candles before the fill, the whole trade, fifty after
   const cutoffMs = Date.parse("2026-12-02T21:00:00Z");
   const drawn = review.windowBars(series, { fillMs, exitMs, capMs: cutoffMs });
   const at = row => Date.parse(row.time_utc);
-  // The trade runs from 12:00 to 13:00: the chart holds thirty completed candles before the fill bar, the thirteen bars
+  // The trade runs from 12:00 to 13:00: the chart holds fifty completed candles before the fill bar, the thirteen bars
   // the trade lived through - all of them, not a lead-in and a lead-out - and fifty after the exit bar.
-  assert.equal(drawn.rows.filter(row => at(row) + step <= fillMs).length, 30);
+  assert.equal(drawn.rows.filter(row => at(row) + step <= fillMs).length, 50);
   assert.equal(drawn.rows.filter(row => at(row) > exitMs).length, 50);
-  assert.equal(drawn.rows.length, 30 + 13 + 50);
+  assert.equal(drawn.rows.length, 50 + 13 + 50);
+  // The series started two hours before the fifty-candle request, so nothing is missing on that side, and the page can
+  // say so: what was asked for, what was drawn, and what the published series actually held.
+  assert.equal(drawn.requested_before, 50);
+  assert.equal(drawn.before_fill, 50);
+  assert.equal(drawn.available_before, 72);
+  assert.equal(drawn.missing_before, 0);
+  assert.equal(drawn.available_after, 95);
+  assert.equal(drawn.missing_after, 0);
   // The snapshot runs to 22:00 and the review's own evening ends at 21:00, so no candle that opens at or after the
   // cutoff is drawn.
   assert.equal(drawn.rows.some(row => at(row) >= cutoffMs), false);
@@ -200,10 +208,19 @@ test("a chart draws thirty candles before the fill, the whole trade, fifty after
   assert.equal(live.cut_at_cutoff, true);
   assert.equal(live.rows[live.rows.length - 1].time_utc, new Date(cutoffMs - step).toISOString());
   // A series that ends with the exit is drawn whole, and says it was not cut.
-  const short = review.windowBars(series.slice(0, 61), { fillMs, exitMs, capMs: cutoffMs });
-  assert.equal(short.rows.length, 30 + 13);
+  const short = review.windowBars(series.slice(0, 85), { fillMs, exitMs, capMs: cutoffMs });
+  assert.equal(short.rows.length, 50 + 13);
   assert.equal(short.capped, false);
   assert.equal(short.cut_at_cutoff, false);
+  // And where the series cannot cover a side, the count of what is missing is stated rather than padded with candles
+  // that were never published.
+  const thinHead = review.windowBars(series.slice(60), { fillMs, exitMs, capMs: cutoffMs });
+  assert.equal(thinHead.before_fill, 12);
+  assert.equal(thinHead.available_before, 12);
+  assert.equal(thinHead.missing_before, 38);
+  const thinTail = review.windowBars(series.slice(0, 111), { fillMs, exitMs, capMs: cutoffMs });
+  assert.equal(thinTail.after_exit, 26);
+  assert.equal(thinTail.missing_after, 24);
 });
 
 test("the level is the marked line the fill can be tied to, and a dense ladder says so instead of guessing", () => {
@@ -389,7 +406,7 @@ test("the document states the window, the coverage, the two checks and keeps rea
   });
   const lanes = [laneOf([doc])];
   const html = review.documentHtml(lanes, metaFor("2026-11-30", lanes));
-  ["Entry reason", "Sequence: two checks", "before the order was placed", "Stop movements", "Exit reason", "Result", "What this is not", "leave-and-reclaim", "BEFORE FILL", "BEFORE PLACING", "21:00 London", "Realised", "Open"].forEach(phrase => {
+  ["Entry", "Sequence: two checks", "before the order was placed", "Stop history", "Exit reason", "Result", "What this is not", "leave-and-reclaim", "BEFORE FILL", "BEFORE PLACING", "21:00 London", "Realised", "open P/L"].forEach(phrase => {
     assert.match(html, new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `the document states ${phrase}`);
   });
   // The window is on the cover as instants, not only as a date: 2026-11-29 21:00Z to 2026-11-30 21:00Z.
@@ -472,7 +489,7 @@ test("a position still open at the cutoff has its own page, with floating money 
   assert.equal(openCase.valuation.read_utc, "2026-11-30T21:00:20Z");
   assert.equal(openCase.exit.label, "still open at the cutoff");
   const page = review.pageHtml(openCase, { index: 3, total: 3, generatedAt: "2026-12-01T21:00:00Z", window: review.reviewWindow("2026-11-30") });
-  assert.match(page, /still open at the cutoff/);
+  assert.match(page, /Open at the cutoff/);
   assert.match(page, /12\.36 open/);
   assert.match(page, /Not realised/);
   const lanes = [laneOf([openCase], { snapshot_utc: "2026-11-30T21:00:20Z" })];
@@ -648,8 +665,9 @@ test("a ticket is paired to its copy on the copier's own source ticket, and the 
   assert.match(page, /Relay: the cTrader copy/);
   assert.match(page, /900001/);
   assert.match(page, /14\.02/);
-  assert.match(page, /The copier paired the two itself/, "the page says where the pairing came from");
-  assert.match(page, /live-ctrader-copier\.json/, "the page names the document it read");
+  assert.match(page, /Paired by the copier's own source-ticket record/, "the page says where the pairing came from");
+  assert.equal(copied.relay.document, "live-ctrader-copier.json", "the case JSON names the document it read");
+  assert.doesNotMatch(page, /\.json/, "filenames belong in the case JSON, not on the page");
 
   // A ticket the store has never seen states that rather than borrowing another ticket's copy.
   const stray = caseFor({ position_id: 312888888 }, relay);
@@ -683,7 +701,9 @@ test("a ticket is paired to its copy on the copier's own source ticket, and the 
   assert.match(html, /#7348195/);
   assert.match(html, /The relay\./);
   assert.match(html, /never added to the lanes' totals/);
-  assert.match(html, /relay: live-ctrader-copier\.json/);
+  // The document the relay reads is named in the case JSON, not on the cover: the page states the account, the copy and
+  // where the pairing came from, and the provenance travels beside the PDF.
+  assert.ok(!html.includes("live-ctrader-copier.json"), "no filename is printed on the cover");
 });
 
 // The copier's page never carried a floating value, and the review used to say so and stop. Its document does publish the
@@ -1177,4 +1197,306 @@ test("the workflow's own statement of the attachment is checked against the byte
 
 
 
+
+
+
+// --- the stop's own path, the later re-entry, and how a page reads -------------------------------------------------
+
+function caseWith({ trade = closedTrade(), state = null, feed = null, day = "2026-11-30", status = "closed", snapshotUtc = null, bars = [HELD, EXCURSION, RECLAIM] } = {}) {
+  return review.buildCase({
+    trade,
+    status,
+    instrument: feedWith(bars, []).instruments[0],
+    levelsDoc: levels("XAUUSD", GOLD_LADDER),
+    lanesDoc: null,
+    laneId: "ftmo-1",
+    state,
+    feedPath: "feed.json",
+    levelsPath: "levels.json",
+    reviewWindow: review.reviewWindow(day),
+    snapshotUtc,
+    feed
+  });
+}
+
+test("the stop is drawn as the levels it actually held: accepted amendments are steps, refused and planned requests are not", () => {
+  const state = {
+    moves: [
+      { ticket: 311628131, held_stop: 3625.85, new_stop: 3640.14, moved_at_utc: "2026-11-30T13:28:00Z", decision: "move", sent: true, moved: true },
+      // The broker refused this one: the stop never held 3 655.00 and the chart may not draw it.
+      { ticket: 311628131, held_stop: 3640.14, new_stop: 3655, moved_at_utc: "2026-11-30T13:30:00Z", decision: "move", sent: true, moved: false, refused: true },
+      // Planned and never sent: not a level either.
+      { ticket: 311628131, held_stop: 3640.14, new_stop: 3660, moved_at_utc: "2026-11-30T13:31:00Z", decision: "plan", planned: true, sent: false },
+      // Written after the trade had already left: counted, but not part of its path.
+      { ticket: 311628131, held_stop: 3640.14, new_stop: 3670, moved_at_utc: "2026-11-30T13:40:00Z", decision: "move", sent: true, moved: true }
+    ]
+  };
+  const doc = caseWith({ state });
+  // Two rows are accepted inside the window; only one of them precedes the exit, so only one becomes a level.
+  assert.equal(doc.stops.accepted, 2);
+  assert.equal(doc.stops.drawn, 1, "only the row the record says the stop was moved to, before the exit, is a level");
+  assert.equal(doc.stops.rejected, 1);
+  assert.equal(doc.stops.planned, 1);
+  assert.deepEqual(doc.stops.segments.map(segment => segment.price), [3625.85, 3640.14]);
+  // The path begins at the fill and ends at the exit, and each level holds until the amendment that replaced it.
+  assert.equal(doc.stops.segments[0].from_utc, "2026-11-30T13:24:57.000Z");
+  assert.equal(doc.stops.segments[0].to_utc, "2026-11-30T13:28:00.000Z");
+  assert.equal(doc.stops.segments[1].to_utc, "2026-11-30T13:34:24.000Z");
+  // One row carries an instant after the trade's own end, so the history is stated as incomplete rather than closed.
+  assert.equal(doc.stops.after_end, 1);
+  assert.equal(doc.stops.complete, false);
+  assert.match(doc.stops.note, /Stop history incomplete/);
+  const svg = review.chartSvg(doc);
+  assert.ok(svg.includes("#6f3f80"), "the step line has a colour of its own");
+  assert.ok(!svg.includes("3655.00"), "a refused stop is not drawn as a level");
+  assert.ok(!svg.includes("3660.00"), "a planned stop is not drawn as a level");
+  const block = review.stopsBlock(doc);
+  assert.match(block, /1 request the broker refused is not drawn/);
+  assert.match(block, /1 planned move never sent is not drawn/);
+  assert.match(block, /Stop history incomplete/);
+});
+
+test("with no trader state a page says the stop history is incomplete and draws only the stop the trade was placed with", () => {
+  const doc = caseWith();
+  assert.equal(doc.stops.stated, false);
+  assert.equal(doc.stops.complete, false);
+  assert.equal(doc.stops.segments.length, 1);
+  assert.equal(doc.stops.segments[0].price, 3625.85);
+  assert.match(review.stopsBlock(doc), /Stop history incomplete: no trader state for this lane/);
+  // And the stop the trade left at is never read off the exit price: no level is inferred from it.
+  assert.equal(doc.stops.last, 3625.85);
+});
+
+
+
+// A later trade on the same lane, instrument and strategy, filled after the first one left and inside the candles the
+// first one's chart already draws.
+function laterEntry(over = {}) {
+  return {
+    position_id: 311700000,
+    symbol: "XAUUSD",
+    dashboard_asset: "GOLD",
+    side: "buy",
+    volume: 0.01,
+    price_open: 3641.5,
+    price_close: 3660,
+    stop_loss: 3630.1,
+    take_profit: 3700.5,
+    profit: 5,
+    commission: 0,
+    swap: 0,
+    net_profit: 5,
+    magic: MAGIC,
+    comment: "l2l-rule-gold",
+    opened: { time_utc: "2026-11-30T14:00:00+00:00" },
+    closed: { time_utc: "2026-11-30T14:30:00+00:00" },
+    duration_seconds: 1800,
+    ...over
+  };
+}
+
+function reentryState(over = {}) {
+  return {
+    placements: [
+      {
+        symbol: "XAUUSD",
+        comment: "l2l-rule-gold",
+        level: 3640.15,
+        entry: 3640.15,
+        stop: 3630.1,
+        placed: true,
+        sent: true,
+        reentry: true,
+        order_ticket: 311700000,
+        placed_at_utc: "2026-11-30T13:50:00Z",
+        ...over
+      }
+    ]
+  };
+}
+
+test("a verified later re-entry is one small R, and none of its own annotations come with it", () => {
+  const bars = [HELD, EXCURSION, RECLAIM, bar("2026-11-30T14:00:00+00:00", 3640, 3642), bar("2026-11-30T14:05:00+00:00", 3642, 3645)];
+  const feed = feedWith(bars, [closedTrade(), laterEntry()]);
+  const doc = caseWith({
+    // The exit sits inside a published bar, so the page has an exit marker of its own to count.
+    trade: closedTrade({ closed: { time_utc: "2026-11-30T13:21:00+00:00" }, duration_seconds: 363 }),
+    feed,
+    bars,
+    state: reentryState()
+  });
+  assert.equal(doc.reentries.length, 1);
+  assert.equal(doc.reentries[0].ticket, 311700000);
+  assert.equal(doc.reentries[0].price, 3641.5);
+  assert.equal(doc.reentries[0].filled_utc, "2026-11-30T14:00:00.000Z");
+  const svg = review.chartSvg(doc);
+  assert.match(svg, />R<\/text>/, "the mark is a dot with an R above it");
+  assert.match(svg, /r="3\.4"/, "and the dot is small");
+  // The later trade's own record stays on its own page: no entry line at its fill, no stop, no target, no exit marker.
+  assert.ok(!svg.includes("3630.10"), "the later trade's stop is not drawn");
+  assert.ok(!svg.includes("3700.50"), "the later trade's target is not drawn");
+  assert.ok(!svg.includes("3660.00"), "the later trade's exit price is not drawn");
+  assert.equal((svg.match(/>fill<\/text>/g) || []).length, 1, "only this trade's fill is marked");
+  assert.equal((svg.match(/>exit<\/text>/g) || []).length, 1, "only this trade's exit is marked");
+  // The key names the mark once, and only where one was drawn.
+  assert.match(review.chartKey(doc), /R = later re-entry taken/);
+  assert.doesNotMatch(review.chartKey(caseWith()), /R = later re-entry taken/);
+});
+
+
+
+test("a placement that never became a fill, an unrelated instrument, and a re-entry outside the chart are not marked", () => {
+  const bars = [HELD, EXCURSION, RECLAIM, bar("2026-11-30T14:00:00+00:00", 3640, 3642), bar("2026-11-30T14:05:00+00:00", 3642, 3645)];
+  const trade = closedTrade({ closed: { time_utc: "2026-11-30T13:21:00+00:00" } });
+  const feed = feedWith(bars, [trade, laterEntry()]);
+  const build = (state, extra = {}) => caseWith({ trade, feed, bars, state, ...extra });
+  // The trader's row does not call it a re-entry.
+  assert.equal(build(reentryState({ reentry: false })).reentries.length, 0);
+  // The ticket never became a position: a row is not an entry.
+  assert.equal(build(reentryState({ order_ticket: 311700999 })).reentries.length, 0);
+  // Another instrument, another trade.
+  assert.equal(build(reentryState({ symbol: "EURUSD" })).reentries.length, 0);
+  // Inside the window but past the candles this chart draws.
+  const late = laterEntry({ opened: { time_utc: "2026-11-30T19:00:00+00:00" }, closed: { time_utc: "2026-11-30T19:30:00+00:00" } });
+  assert.equal(caseWith({ trade, feed: feedWith(bars, [trade, late]), bars, state: reentryState() }).reentries.length, 0);
+  // An open position has no exit to be re-entered after, so its page marks nothing.
+  assert.equal(caseWith({ trade: openPosition(), status: "open", feed, bars, state: reentryState(), snapshotUtc: "2026-11-30T21:00:00Z" }).reentries.length, 0);
+});
+
+test("the page leads with the direction in words and in a symbol, its lane and account, and the result", () => {
+  const page = doc => review.pageHtml(doc, { index: 3, total: 3, generatedAt: "2026-12-01T21:00:00Z", window: review.reviewWindow("2026-11-30") });
+  const buyPage = page(caseWith());
+  assert.match(buyPage, /BUY \/ LONG/);
+  assert.match(buyPage, /\u25b2/, "an upward arrow as well as the words");
+  assert.match(buyPage, /13\.94/, "the closed result is in the header");
+  assert.match(buyPage, /ftmo-1/);
+  const sellPage = page(caseWith({ trade: closedTrade({ side: "sell", price_close: 3650, net_profit: 4.2 }) }));
+  assert.match(sellPage, /SELL \/ SHORT/);
+  assert.match(sellPage, /\u25bc/);
+  assert.match(page(caseWith({ trade: openPosition(), status: "open", snapshotUtc: "2026-11-30T21:00:20Z" })), /Open at the cutoff/);
+});
+
+test("the three legs are explained once, under the chart, and the page carries no filenames", () => {
+  // A fill after the reclaim closed: the sequence is complete, so the key's third line is the entry signal itself.
+  const doc = caseWith({ trade: closedTrade({ opened: { time_utc: "2026-11-30T15:20:00+00:00" }, closed: { time_utc: "2026-11-30T16:30:00+00:00" } }) });
+  const page = review.pageHtml(doc, { index: 3, total: 3, generatedAt: "2026-12-01T21:00:00Z", window: review.reviewWindow("2026-11-30") });
+  assert.equal((page.match(/Reclaimed/g) || []).length, 1, "the reclaim is explained in one place only");
+  assert.match(page, /1 Held/);
+  assert.match(page, /2 Left/);
+  assert.match(page, /3 Reclaimed/);
+  assert.match(page, /the entry signal/);
+  assert.match(page, /▲ fill/);
+  assert.match(page, /▼ exit/);
+  // The missing evidence is stated in words, and nothing on the page repeats the explanation of the legs.
+  assert.match(page, /not stated/);
+  assert.doesNotMatch(page, /\.json|live-trading\.json|trader-state\.json/, "filenames live in the case JSON");
+});
+
+test("a long trade is drawn across panels, each a contiguous run of the same candles", () => {
+  assert.deepEqual(review.chartPanels(0), []);
+  assert.equal(review.chartPanels(review.MAX_BARS_PER_PANEL).length, 1);
+  assert.equal(review.chartPanels(review.MAX_BARS_PER_PANEL + 1).length, 2);
+  const panes = review.chartPanels(208);
+  assert.equal(panes.length, 2);
+  assert.equal(panes[0].start, 0);
+  assert.equal(panes[1].end, 208);
+  assert.equal(panes[0].end, panes[1].start, "the panels join without a gap or an overlap");
+  assert.ok(panes.every(pane => pane.end - pane.start <= review.MAX_BARS_PER_PANEL));
+  // And on a page: a trade that ran most of the day is two panes, numbered in the chart's own corner.
+  const iso = ms => new Date(ms).toISOString();
+  const bars = [];
+  for (let at = Date.parse("2026-11-30T06:00:00Z"); at <= Date.parse("2026-11-30T20:00:00Z"); at += 5 * 60 * 1000) bars.push(bar(iso(at), 3640, 3641));
+  const doc = caseWith({
+    trade: closedTrade({ opened: { time_utc: "2026-11-30T08:00:00+00:00" }, closed: { time_utc: "2026-11-30T14:00:00+00:00" } }),
+    bars
+  });
+  assert.equal(doc.window.panels, 2);
+  const svg = review.chartSvg(doc);
+  assert.match(svg, />1 \/ 2</);
+  assert.match(svg, />2 \/ 2</);
+});
+
+
+
+test("a revised presentation names its own files and subject, and records what it read and did not draw", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "review-revised-"));
+  const feedPath = path.join(dir, "feed.json");
+  const levelsPath = path.join(dir, "levels.json");
+  fs.writeFileSync(feedPath, JSON.stringify(feedWith([HELD, EXCURSION, RECLAIM], [closedTrade()])), "utf8");
+  fs.writeFileSync(levelsPath, JSON.stringify(levels("XAUUSD", GOLD_LADDER)), "utf8");
+  const lines = [];
+  const saved = process.env;
+  process.env = {};
+  let code;
+  try {
+    code = await review.main(
+      [
+        "--date", "2026-11-30", "--feed", feedPath, "--levels", levelsPath, "--out", dir,
+        "--name", "trade-review-2026-11-30-revised", "--revised",
+        "--subject", "Revised daily trade review: 30 November 2026",
+        "--send", "--mail-key", "2026-11-30-rev1"
+      ],
+      {
+        now: () => Date.parse("2026-12-01T21:00:00Z"),
+        log: message => lines.push(String(message)),
+        render: async (html, outPath) => {
+          fs.writeFileSync(outPath, "PDF", "utf8");
+          return outPath;
+        }
+      }
+    );
+  } finally {
+    process.env = saved;
+  }
+  assert.equal(code, 0, lines.join("\n"));
+  assert.ok(fs.existsSync(path.join(dir, "trade-review-2026-11-30-revised.pdf")), "the revision has its own file name");
+  assert.ok(!fs.existsSync(path.join(dir, "trade-review-2026-11-30.pdf")), "and the day's own name is untouched");
+  const doc = JSON.parse(fs.readFileSync(path.join(dir, "trade-review-2026-11-30-revised.json"), "utf8"));
+  assert.equal(doc.revision.revised, true);
+  assert.equal(doc.revision.subject, "Revised daily trade review: 30 November 2026");
+  assert.equal(doc.revision.send_key, "2026-11-30-rev1");
+  assert.equal(doc.revision.evidence.reentries.markers, 0);
+  // The lane had no trader state, so the revision states that limit rather than leaving it to be found page by page.
+  assert.equal(doc.revision.evidence.stop_history.pages_stated_incomplete, 1);
+  assert.deepEqual(doc.revision.evidence.stop_history.lanes_stated_incomplete, ["ftmo-1"]);
+  assert.match(lines.join("\n"), /revised presentation: the same window, tickets and money; layout only/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("a revised send uses its subject exactly as given, under its own slot, and says in the mail what changed", async () => {
+  const saved = { env: { ...process.env }, fetch: globalThis.fetch };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "review-revised-send-"));
+  const pdfPath = path.join(dir, "trade-review-2026-12-04-revised.pdf");
+  fs.writeFileSync(pdfPath, "%PDF-1.4 the revision", "utf8");
+  const seen = [];
+  try {
+    process.env = { TRADE_REVIEW_N8N_WEBHOOK: "https://n8n.example.com/webhook/p", TRADE_REVIEW_N8N_TOKEN: "t0ken", TRADE_REVIEW_MAIL_TO: "a17@live.co.uk" };
+    globalThis.fetch = fakeFetch([{ status: 200, body: { ok: true, message_id: "m-9", sent_to: "a17@live.co.uk", attachment: "trade-review-2026-12-04-revised.pdf" } }], seen);
+    const delivered = await review.deliver({
+      options: { lane: "ftmo-1", mailKey: "2026-12-04-rev1", subject: "Revised daily trade review: 4 December 2026", dryRun: false, revised: true },
+      lanes: [],
+      pdfPath,
+      day: "2026-12-04",
+      window: review.reviewWindow("2026-12-04"),
+      log: quietLog
+    });
+    assert.equal(delivered.sent, true);
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0].body.subject, "Revised daily trade review: 4 December 2026");
+    assert.equal(seen[0].body.send_key, "2026-12-04-rev1");
+    assert.equal(seen[0].body.pdf_name, "trade-review-2026-12-04-revised.pdf");
+    assert.match(seen[0].body.text, /A revised presentation of the 2026-12-04 review/);
+    assert.match(seen[0].body.text, /Nothing was re-assessed and no figure changed/);
+    // The audit line keeps its own record of this revision beside the day's own delivery.
+    const audit = fs.readFileSync(path.join(dir, "deliveries.jsonl"), "utf8").trim().split("\n").map(line => JSON.parse(line));
+    assert.equal(audit.length, 1);
+    assert.equal(audit[0].send_key, "2026-12-04-rev1");
+    assert.equal(audit[0].message_id, "m-9");
+    assert.equal(audit[0].pdf_sha256, seen[0].body.pdf_sha256);
+  } finally {
+    process.env = saved.env;
+    globalThis.fetch = saved.fetch;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
 

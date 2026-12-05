@@ -35,8 +35,8 @@ exits `1`: `main` is not an ancestor, and merging it in is a later decision rath
 
 | file | on disk | what it is |
 | --- | --- | --- |
-| `scripts/build-trade-review-pdf.js` | 175,122 bytes (CRLF working tree; the committed blob is 172,402 bytes LF-normalised) | the builder: one annotated page per trade, printed to PDF by a browser |
-| `tests/trade_review_pdf.test.js` | 59,978 bytes | 26 unit tests over the window, the level pairing, the two sequence checks, the chart window, the coverage rows and the two mail routes |
+| `scripts/build-trade-review-pdf.js` | 213,231 bytes (CRLF working tree) | the builder: one annotated page per trade, printed to PDF by a browser. Reads fifty candles before the fill, draws the stop's own path, marks a verified later re-entry, and paginates its index |
+| `tests/trade_review_pdf.test.js` | 77,356 bytes | 35 unit tests over the window, the level pairing, the two sequence checks, the chart window, the stop's path, the re-entry markers, the coverage rows and the two mail routes |
 | `docs/live-trading/TRADE_REVIEW_DAILY.md` | 55,514 bytes | the record: what each day's review said, what was fixed, what was deployed and what is still open |
 | `scripts/run-trade-review-daily.ps1` | | the scheduled wrapper: 21:00 Europe/London through the clock changes, with a same-evening catch-up and a missed-day sweep |
 | `scripts/register-trade-review-task.ps1` | | registers/refreshes `TradeReviewDaily` on the host |
@@ -138,6 +138,7 @@ Checked with `git check-ignore`, and `git ls-files '*.pdf'` is empty: **no repor
 
 | report | full local path | measured |
 | --- | --- | --- |
+| **the revised presentation, on this PC** | `D:\trading-agent-trade-reports\reports\trade-review\2026-12-04\after\trade-review-2026-12-04-revised.pdf` | 63 pages, printed here from the frozen inputs by this branch's builder with `--revised`; the same 58 closed / 2 open and realised **+8.98** as the delivered report, with the pages laid out for reading. The case document differs from the delivered one in the 8 provenance fields and the fields the revision adds, and in nothing else (guard exit 0). See `reports\trade-review\2026-12-04\inputs\MANIFEST.md` §8 |
 | **latest complete, on this PC** | `D:\trading-agent-trade-reports\reports\trade-review\2026-12-04\trade-review-2026-12-04.pdf` | 1,319,007 bytes, **62 pages**, sha256 `c5a770ac...`, built `2026-12-04T21:01:20Z` by the automatic 21:00 London run and delivered the same minute (message id `1a242dcb9661458c`). 58 closed, 2 open, realised **+8.98**; relay 15 copies, -27.97, `record not whole for this window`. Pulled from the host on 2026-12-05 |
 | **its inputs, frozen** | `D:\trading-agent-trade-reports\reports\trade-review\2026-12-04\inputs\` | the three snapshots, the ladder, the lanes file, the copier document and all three trader state files, each with the publisher commit it was recovered from; `MANIFEST.md` there states every hash and every gap |
 | **the baseline to judge cosmetics against** | `...\2026-12-04\baseline\trade-review-2026-12-04.pdf` | 1,319,267 bytes, printed by this branch's builder from the frozen inputs; its case document differs from the delivered one in 23 places, all of them paths, timestamps and `relay.age_seconds` |
@@ -162,13 +163,15 @@ deployed, scheduled or pushed.
    the delivered report read.
 
 3. **No mail route on this PC**, so nothing can be sent from here; delivery is the host's job.
-4. **The PDF itself is not asserted by the suite** - it is printed by a browser, and the layout checks that exist are a
-   throwaway verification script described in `TRADE_REVIEW_DAILY.md`, not part of `tests/`.
-5. **`package-lock.json` is untracked** - `npm install` wrote one, and this base commits no lockfile.
+4. **The PDF itself is not asserted by the suite** - it is printed by a browser, and the layout checks that exist are
+   scratch scripts in `.local/tmp/` (a page-overflow measure, a text-overlap scan, a per-page PNG render), not part of
+   `tests/`. They were run over all 63 pages of the revision; two residual marks touch by ≤6 px and nothing overflows.
+5. **`package-lock.json` is untracked** - `npm install` wrote one, and this base commits no lockfile. Left as it was: a
+   lockfile is a repository-wide decision, not a reporting one.
 6. **The host's builder is this branch's file, carried uncommitted.** The runtime checkout is at `411d141a`, and
-   `scripts/build-trade-review-pdf.js` there hashes to `21a1583e` - the blob at this branch's head - as a
-   working-tree modification on top of that commit. So a cosmetic change here reaches the host by copying one file,
-   and nothing has been deployed.
+   `scripts/build-trade-review-pdf.js` there hashes to the blob this branch's head carries - as a working-tree
+   modification on top of that commit. So a change here reaches the host by copying one file, and the deployment record
+   is in the section below.
 
 ## What was done here, and what was not
 
@@ -176,10 +179,17 @@ Done: the worktree and branch were created; dependencies installed; the 26-test 
 into `.local/`; the ignore rules above added; this page; one reference PDF copied into the ignored `reports/` folder.
 Then, on 2026-12-05, the **2026-12-04 report, its inputs and a baseline render were pulled from the host** into
 `reports\trade-review\2026-12-04\` and proved against each other - the case documents differ in 8 provenance fields
-and the HTML in nothing but build timestamps. Nothing was written on the host to do it, and `docs/live-trading/TRADE_REVIEW_DAILY.md`
-still describes the builder itself.
+and the HTML in nothing but build timestamps.
 
-Not done, on purpose: no deploy, no email, no scheduled task, no push, no merge or rebase onto `main`, no change to any
-other worktree or checkout, and no redesign of a single page. The next step is cosmetic work on how the daily report
-presents itself, on this branch, measured against that baseline.
+On the same day the trade pages were redesigned and the day re-rendered as a **revised presentation**: direction in
+words and in a symbol, fifty candles before the fill and the whole trade after it, the three legs explained once in a
+numbered key, the stop as the stepped line it actually held, one small R for a verified later re-entry, and the facts
+cut to six short blocks with the provenance moved into the case JSON. The index paginates (60 rows never fitted a page),
+and the page-10 overflow the baseline recorded is gone. The guard allows only the provenance fields and the blocks the
+revision adds: 0 failures against the delivered document and against the baseline. `node --test
+tests/trade_review_pdf.test.js` gives **35 pass, 0 fail**.
+
+Not done, on purpose: no change to any ticket, count, result or evidence verdict; no merge or rebase onto `main`; no
+change to any other worktree or checkout; no new schedule and no change to the existing one; nothing sent or deployed
+except the revision recorded in the next section.
 
