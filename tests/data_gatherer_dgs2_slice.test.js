@@ -191,6 +191,52 @@ test('the slice definition refuses a foreign component and a non-fixed period', 
     /different assignment version/
   );
 });
+// The collection request names the assignment it was approved for. A request naming another model - H1, the
+// legacy book, or any other assignment - is refused before a definition exists, so nothing downstream can
+// collect, build or write under this backtest's identity.
+test('a collection request that names another model is refused before a definition or a package exists', () => {
+  const confirmed = { id: 'usd-l1-london-pit-conditional', version: 'v0.1.2' };
+  const approved = slice.sliceDefinition({ config: config(), fixture: fixture(), confirmed });
+  assert.equal(approved.assignment.id, confirmed.id);
+  assert.equal(approved.assignment.version, confirmed.version);
+
+  assert.throws(
+    () => slice.sliceDefinition({
+      config: config(),
+      fixture: fixture(),
+      confirmed: { id: 'usd_l1_25f_h1', version: 'v0.1.2' }
+    }),
+    /the collection request names usd_l1_25f_h1 v0\.1\.2, but the approved assignment is usd-l1-london-pit-conditional v0\.1\.2, so nothing is collected or written/
+  );
+  assert.throws(
+    () => slice.sliceDefinition({
+      config: config(),
+      fixture: fixture(),
+      confirmed: { id: 'usd-l1-london-pit-conditional', version: 'v0.0.9' }
+    }),
+    /the collection request names usd-l1-london-pit-conditional v0\.0\.9/
+  );
+
+  // A definition that names another assignment cannot be built into packages for this request either, so a
+  // mislabelled definition never reaches a write.
+  const mislabelled = Object.assign({}, approved, { assignment: { id: 'usd_l1_25f_h1', version: 'v0.1.2' } });
+  const sliceBuild = require('../lib/data_gatherer_first_slice/slice_build');
+  assert.throws(
+    () => sliceBuild.buildSliceArtifacts({
+      definition: mislabelled,
+      sessions: [],
+      window: { start: '2026-11-23', end: '2026-11-30' },
+      initialRelease: {},
+      vintageMatrix: {},
+      retrieval: { status: 'OK', retrieved_at_utc: '2026-12-03T00:00:00.000Z' },
+      generatedAtUtc: '2026-12-03T00:00:00.000Z',
+      confirmed
+    }),
+    /names another assignment than the request confirmed/
+  );
+});
+
+
 
 test('a session window cannot leave the configured period', () => {
   const definition = slice.sliceDefinition({ config: config(), fixture: fixture() });
