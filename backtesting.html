@@ -141,6 +141,19 @@ pre{white-space:pre-wrap;word-break:break-word;background:#0d1922;border:1px sol
 .ds-context-label{display:block;color:#8fa9b4;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
 .ds-context-value{display:block;margin-top:3px;color:#f4d895;font-size:15px;line-height:1.3;overflow-wrap:anywhere}
 .ds-context-caption{display:block;margin-top:4px;color:#abc6cb;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+/* Each of the four values says whether it came with the link or is this page's own default, so a default is never
+   read back as a selection. */
+.ds-context-tag{display:inline-block;margin-top:4px;padding:0 7px;border:1px solid #3d5a66;border-radius:10px;color:#a9c2c8;font-size:10px;font-weight:650;line-height:1.7}
+.ds-context-tag-link{color:#c3e2cd;border-color:#3f6b4f}
+.ds-context-tag-unconfirmed{color:#eedaab;border-color:#6b5d33}
+.ds-context-tag-mismatch{color:#f3c2b2;border-color:#7b4437}
+.ds-context-note{margin:0 0 12px}
+/* An arrival this page cannot answer: the checklist is withheld rather than printed under the arriving heading. */
+.ds-mismatch{border:1px solid #7b4437;border-radius:8px;background:#1b1413;padding:12px 14px;margin:14px 0}
+.ds-mismatch h3{margin:0 0 6px;color:#f4d895;font-size:16px;line-height:1.3}
+.ds-mismatch p{margin:6px 0;color:#cbd8dc;font-size:13px;line-height:1.5}
+.ds-mismatch table{margin:10px 0 6px}
+.ds-check-tech{margin-top:10px}
 .ds-checklist{margin:20px 0 8px}
 .ds-checklist h3{margin:0 0 8px}
 .ds-check-head,.ds-check>summary{display:grid;grid-template-columns:12px minmax(0,1.6fr) minmax(0,1.4fr) minmax(0,1.2fr) minmax(0,.95fr);gap:10px;align-items:baseline}
@@ -1098,7 +1111,10 @@ function renderProgressSummary(host,ds){
 // The checklist the reader works from: one row per registered factor of the selected model, the weakest of its
 // sources deciding the status. Both halves come from records: the 25 factor rows from the input contract (which the
 // page already names in input_path.sources) and the per-series coverage from the screen payload's own rows. No status
-// is written here that the rows do not say, and nothing is painted ready without a receipt for the period.
+// is written here that the rows do not say. Readiness is the payload's own rule: every requested session carries a
+// usable value and the series records its evidence in the payload's terms, a receipt at the cutoff or the
+// reconstruction the session contract admits. A reconstructed clock is admissible, so it is never demoted for want
+// of a receipt, and no receipt is required on top of a coverage count that is already full.
 const CHECK_STATUS={
   not_required:{label:"Not required",cls:"notrequired",rank:0},
   undefined_requirement:{label:"Requirement not defined",cls:"undefined",rank:1},
@@ -1108,10 +1124,12 @@ const CHECK_STATUS={
   awaiting_checks:{label:"Awaiting checks",cls:"awaiting",rank:5},
   ready:{label:"Ready",cls:"ready",rank:6}
 };
+const READY_VERIFICATION=["verified","reconstructed"];
 function checkReading(row){
   const c=row.collection||{};
-  const counted=c.sessions!==null&&c.sessions!==undefined&&c.requested;
-  if(counted&&c.sessions===c.requested)return (row.verification&&row.verification.state==="verified")?"ready":"awaiting_checks";
+  const counted=c.sessions!==null&&c.sessions!==undefined&&!!c.requested;
+  const verification=(row.verification&&row.verification.state)||"";
+  if(counted&&c.sessions===c.requested)return READY_VERIFICATION.indexOf(verification)>=0?"ready":"awaiting_checks";
   if(c.state==="partial")return "partial";
   if(c.state==="none")return "missing";
   return counted?"partial":"unknown";
@@ -1137,21 +1155,135 @@ function checkCell(parent,label,child){
   if(child instanceof Node)cell.append(child);else el("span",child,cell);
   return cell;
 }
-function renderTestContext(host,ds,s){
+// ----------------------------------------------------------------------------------------------------------------
+// The selection a reader arrives with. The engine page's own controls name an asset and a backtest, so `asset` and
+// `model` are the two the engine is expected to send; `dataset` and `period` are accepted as well, so a link that
+// carries them is answered rather than quietly dropped. The four names are the whole contract with the engine:
+//   backtesting.html?asset=USD&model=usd_l1_25f_h1&dataset=…&period=2024-12-01..2026-11-30#datasources
+// A value this page publishes and the link names differently is a mismatch, and a mismatch withholds the checklist
+// instead of printing this page's answers under someone else's heading. A value this page publishes nothing for is
+// shown as it arrived and labelled not compared: nothing can be shown to differ from a value that does not exist.
+// Absent is not a mismatch. It is the page's own default, and every tile says so.
+const CONTEXT_KEYS=["asset","model","dataset","period"];
+const CONTEXT_LABEL={asset:"asset",model:"model",dataset:"dataset",period:"period"};
+const PAGE_ASSET="USD";
+function contextNormal(key,value){
+  const text=String(value===null||value===undefined?"":value).trim();
+  if(!text)return "";
+  if(key==="period"){
+    const dates=text.match(/\d{4}-\d{2}-\d{2}/g);
+    return dates&&dates.length>=2?dates.slice(0,2).join(".."):text.replace(/\s+/g,"").toLowerCase();
+  }
+  return text.replace(/[^a-zA-Z0-9]/g,"").toLowerCase();
+}
+function contextAgrees(key,mine,theirs){
+  const a=contextNormal(key,mine),b=contextNormal(key,theirs);
+  if(!a||!b)return null;
+  if(a===b)return true;
+  // The model is published twice - as a key and as a version - and both forms name the same model.
+  if(key==="model")return a.startsWith(b)||b.startsWith(a);
+  return false;
+}
+function readArrival(ds){
+  const query=new URLSearchParams(location.search);
+  const sel=(ds.summary&&ds.summary.selected_model)||{};
+  const period=ds.period||{};
+  const own={
+    asset:PAGE_ASSET,
+    model:sel.key||(ds.model&&ds.model.subject)||"",
+    dataset:"",
+    period:period.start&&period.end?period.start+".."+period.end:""
+  };
+  const arriving={},state={},passed=[],mismatch=[];
+  for(const key of CONTEXT_KEYS){
+    const raw=query.get(key);
+    const value=raw===null?"":raw.trim();
+    arriving[key]=value;
+    if(value)passed.push(key);
+    const agrees=value?contextAgrees(key,own[key],value):null;
+    if(!value)state[key]="default";
+    else if(agrees===false){state[key]="mismatch";mismatch.push(key)}
+    else state[key]=agrees===null?"unconfirmed":"link";
+  }
+  return {own:own,arriving:arriving,state:state,passed:passed,mismatch:mismatch};
+}
+// The return link carries exactly the values that arrived, and nothing this page supplied itself: with no query string
+// it stays the plain `backtest-engine-v2.html` the diagram's own test pins, and with one it hands the diagram back the
+// selection the reader came from rather than whatever the diagram last showed.
+function contextQuery(arrival){
+  const parts=[];
+  for(const key of CONTEXT_KEYS)if(arrival.arriving[key])parts.push(key+"="+encodeURIComponent(arrival.arriving[key]));
+  return parts.length?"?"+parts.join("&"):"";
+}
+function listWords(words){
+  if(words.length<=1)return words.join("");
+  return words.slice(0,-1).join(", ")+" and "+words[words.length-1];
+}
+function contextLine(arrival){
+  const named=arrival.passed.map(key=>CONTEXT_LABEL[key]);
+  const missing=CONTEXT_KEYS.filter(key=>arrival.state[key]==="default").map(key=>CONTEXT_LABEL[key]);
+  const unconfirmed=CONTEXT_KEYS.filter(key=>arrival.state[key]==="unconfirmed").map(key=>CONTEXT_LABEL[key]);
+  if(!named.length)return "No selection came with this link, so the four values above are this page's own defaults: "+arrival.own.asset+", model "+arrival.own.model+", no dataset identity published for that model, and the period it was measured over. A link that names its selection replaces them.";
+  let text="Your link named "+listWords(named)+".";
+  if(missing.length)text+=" Also shown: this page's own default for "+listWords(missing)+".";
+  if(unconfirmed.length)text+=" Not compared, because this page publishes no value of its own for "+listWords(unconfirmed)+".";
+  return text;
+}
+// A row keeps what is missing, the next action and the agent responsible; the count and the receipt sit behind this
+// one link. The link opens the disclosure in place rather than following the hash: this page re-renders on
+// hashchange, and a hash it does not route would send the reader to the overview tab instead of to the evidence.
+function technicalLink(body){
+  const line=el("p",null,body,"caption ds-check-tech");
+  line.append(document.createTextNode("Counts, receipts and the source's own evidence: "));
+  const link=el("a","Technical diagnostics",line);
+  link.href="#technical-diagnostics";
+  link.addEventListener("click",event=>{
+    const target=document.getElementById("technical-diagnostics");
+    if(!target)return;
+    event.preventDefault();
+    target.open=true;
+    target.scrollIntoView({block:"start"});
+    const summary=target.querySelector("summary");
+    if(summary&&summary.focus)summary.focus({preventScroll:true});
+  });
+  return line;
+}
+function renderTestContext(host,ds,s,arrival){
   const box=el("div",null,host,"ds-context");
   const period=ds.period||{};
   const sel=(ds.summary&&ds.summary.selected_model)||{};
   const model=ds.model||{};
-  const item=(label,value,caption)=>{
+  const tagWord={default:"this page's default",link:"from your link",unconfirmed:"from your link, not compared"};
+  const item=(key,label,value,caption)=>{
     const c=el("div",null,box,"ds-context-item");
     el("span",label,c,"ds-context-label");
+    el("span",tagWord[arrival.state[key]]||"this page's default",c,"ds-context-tag ds-context-tag-"+arrival.state[key]);
     el("strong",value,c,"ds-context-value");
     if(caption)el("span",caption,c,"ds-context-caption");
     return c;
   };
-  item("Asset","USD · the 05:00 London directional call",(s&&s.summary&&s.summary.session)||"the session contract is not reported");
-  item("Backtest",sel.key||model.subject||"Not reported",(sel.version||model.version||"no version reported")+" · run subject "+(sel.subject_state||model.subject_state||"not reported")+(sel.provisional?" (proposed)":""));
-  item("Period",period.start+" → "+period.end,(period.sessions===null||period.sessions===undefined?"session count not reported":period.sessions+" sessions")+" · evidence updated "+ds.as_of);
+  item("asset","Asset",arrival.own.asset+" · the 05:00 London directional call",(s&&s.summary&&s.summary.session)||"the session contract is not reported");
+  item("model","Model",arrival.own.model||"Not reported",(sel.version||model.version||"no version reported")+" · run subject "+(sel.subject_state||model.subject_state||"not reported")+(sel.provisional?" (proposed)":""));
+  item("dataset","Dataset",arrival.own.dataset||arrival.arriving.dataset||"No dataset identity published",
+    arrival.own.dataset?"consumed by the selected model"
+      :("no run of "+(arrival.own.model||"the selected model")+" has consumed a dataset version, so this page has no dataset identity of its own to compare a link against"));
+  item("period","Period",period.start+" → "+period.end,(period.sessions===null||period.sessions===undefined?"session count not reported":period.sessions+" sessions")+" · evidence updated "+ds.as_of);
+  el("p",contextLine(arrival),host,"caption ds-context-note");
+  return box;
+}
+// An arrival the page cannot answer. Nothing of this test is printed - not the checklist, not the five answers, not
+// the diagnostics - because each of them would answer a question the reader did not ask.
+function renderSelectionMismatch(host,ds,arrival){
+  const period=ds.period||{};
+  const box=el("div",null,host,"ds-mismatch");
+  el("h3","No checklist for the selection this link names",box);
+  el("p","This page carries one test and one checklist: "+arrival.own.asset+" · "+arrival.own.model+" · "+(period.start&&period.end?period.start+" → "+period.end:"no period reported")+". Your link named something else, so the checklist, the five answers and the diagnostics are withheld rather than printed under your heading: each of them measures the test above.",box);
+  table(box,["Selection","Your link","This page"],arrival.mismatch.map(key=>[CONTEXT_LABEL[key],arrival.arriving[key],arrival.own[key]||"Not published by this page"]));
+  const line=el("p",null,box);
+  const again=el("a","Open the diagram and choose a selection this page carries",line);
+  again.href="backtest-engine-v2.html"+contextQuery(arrival);
+  again.rel="prev";
+  el("p","A link that names one asset and one backtest is what this page answers: the diagram's asset and backtest controls already carry both, and dataset and period are read the same way when a link supplies them.",box,"caption");
   return box;
 }
 function renderRequirementsChecklist(host,ds){
@@ -1206,40 +1338,49 @@ function renderRequirementsChecklist(host,ds){
           const next=el("p",null,body);el("strong","Next action: ",next);next.append(decision.next_action);
         }
       }
+      const owner=el("p",null,body,"caption");el("strong","Responsible: ",owner);owner.append("not assigned");
     }else{
       for(const row of readings){
         el("h4",row.label+(row.provider?" · "+row.provider:""),body);
-        const measured=el("p",null,body,"caption");el("strong","Measured: ",measured);
-        measured.append(checkCoverage(row)+" · receipt: "+((row.verification&&row.verification.label)||"not reported"));
         const want=el("p",null,body,"caption");el("strong","What is missing: ",want);
         want.append((row.collection&&row.collection.detail)||"no collection record is published for this series");
         if(row.blocker){
           const next=el("p",null,body,"caption");el("strong","Next action: ",next);next.append(row.blocker.next_action);
+          const owner=el("p",null,body,"caption");el("strong","Responsible: ",owner);owner.append(row.blocker.owner);
           if(row.blocker.unresolved_id){
             const open=el("p",null,body,"caption");el("strong","Open decision: ",open);open.append(row.blocker.unresolved_id);
           }
+        }else{
+          const owner=el("p",null,body,"caption");el("strong","Responsible: ",owner);owner.append("not assigned: no blocker is recorded for this source");
         }
       }
+      // The count and the receipt live in the inventory behind this one link, so an open row is three answers long.
+      technicalLink(body);
     }
   }
-  el("p","One row for each of the "+factors.length+" registered factors. The status is the weakest answer among the sources that row names: Ready needs every one of them to cover all "+period.sessions+" sessions and to carry a receipt at the session cutoff, and a row that is short says which of the two it lacks.",box,"caption");
+  el("p","One row for each of the "+factors.length+" registered factors. The status is the weakest answer among the sources that row names: Ready needs every one of them to cover all "+period.sessions+" sessions and to record its evidence in the payload's own terms, a receipt at the session cutoff or the reconstruction the session contract admits. An open row keeps what is missing, the next action and the agent responsible; the counts and the receipts are one link below it.",box,"caption");
   return box;
 }
 function renderHistoricalData(host,s){
   const ds=s.data_sources;
+  const arrival=readArrival(ds||{});
   el("h2","Historical data · what the selected model needs, and what is still missing",host);
-  // The diagram is the entry point; this panel is one click from it and one click back.
+  // The diagram is the entry point; this panel is one click from it and one click back, and the way back carries the
+  // selection that arrived so the diagram can show it again.
   const backLine=el("p",null,host,"caption");
   const back=el("a","← Back to the Backtest Engine v2 diagram",backLine);
-  back.href="backtest-engine-v2.html";
+  back.href="backtest-engine-v2.html"+contextQuery(arrival);
   back.id="back-to-v2";
   back.rel="prev";
   if(!ds){el("p","This payload carries no data-source block. Nothing is substituted for it.",host);return}
+  // A selection this page cannot answer is answered with nothing, not with this page's own numbers.
+  if(arrival.mismatch.length){renderSelectionMismatch(host,ds,arrival);return}
   el("p","Reached from Configurable inputs → Historical data. The checklist and the five answers below are the same block the Backtest Engine v2 diagram reads.",host,"caption");
-  renderTestContext(host,ds,s);
+  renderTestContext(host,ds,s,arrival);
   renderRequirementsChecklist(host,ds);
   renderProgressSummary(host,ds);
   const tech=el("details",null,host,"progress-detail");
+  tech.id="technical-diagnostics";
   el("summary","Technical diagnostics: every source, its approval, access, measured coverage and connection",tech);
   el("p","The table is the cross-model inventory, so every source either contract names stays visible; the selected model's own counts sit beside it and are never added to it.",tech,"caption");
   renderDataSources(tech,ds,"h3");
@@ -1443,6 +1584,9 @@ function renderDataSourceTable(host,ds){
     pill(row.collection.state,cc);
     el("small",row.collection.sessions===null?"Not yet reported":row.collection.sessions+" of "+row.collection.requested+" sessions"+(row.collection.share_pct===null?"":" ("+row.collection.share_pct+"%)"),cc);
     el("small",row.collection.detail,cc,"mono");
+    // The verification state and its receipt are printed here rather than inside the checklist row, which keeps the
+    // row to what is missing, the next action and the agent responsible.
+    if(row.verification)el("small","verification: "+row.verification.label+(row.verification.receipt?" — receipt: "+row.verification.receipt:""),cc,"mono");
     if(row.collection.proxy_measurement){
       const proxy=row.collection.proxy_measurement;
       el("small","Proxy published beside this row, not counted as its coverage: "+proxy.instrument+" on "+proxy.sessions+" of "+proxy.requested+" sessions",cc);
