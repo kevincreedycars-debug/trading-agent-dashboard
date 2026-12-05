@@ -42,6 +42,7 @@ const INPUT_STATUS = readJson("data/usd-layer1-backtester/input-status-v1.json")
 const ENGINE = readJson("data/usd-layer1-backtester/engine-v1.json");
 const RUN = readJson("data/usd-layer1-backtester/run-v1.json");
 const CANDIDATE_SPEC = readJson("data/usd-layer1-inputs/model-candidate-spec-v1.json");
+const SEAL = readJson("data/usd-layer1-backtester/gatherer/front.v3.seal.json");
 
 const expected = expectedIdentity({ gatherer: GATHERER, specCheck: SPEC_CHECK });
 const required = requiredSeries(RETRIEVAL);
@@ -213,7 +214,7 @@ test("an unavailable outcome is not a no-call, and neither is a win", () => {
   assert.match(STATUS.progress.results.note, /null over a zero denominator/);
 });
 
-test("the status is a projection: rebuilding it from the panel reproduces the committed file", () => {
+test("the status is a projection: rebuilding it from the panel and the seal reproduces the committed file", () => {
   const rebuilt = buildGathererStatus({
     gatherer: GATHERER,
     contract: CONTRACT,
@@ -221,6 +222,7 @@ test("the status is a projection: rebuilding it from the panel reproduces the co
     specCheck: SPEC_CHECK,
     retrieval: RETRIEVAL,
     panel: SCREEN.data_sources,
+    seal: SEAL,
   });
   assert.deepEqual(rebuilt, STATUS);
 });

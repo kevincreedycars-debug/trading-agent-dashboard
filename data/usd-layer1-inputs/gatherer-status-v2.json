@@ -38,6 +38,7 @@
   "coverage": {
     "required_series": 8,
     "ready_series": 0,
+    "package_ids_source": "storage_read",
     "series": [
       {
         "provider": "fred",
@@ -51,6 +52,8 @@
           "vix_d5_chg"
         ],
         "package_ids": [],
+        "package_ids_source": null,
+        "superseded_package_ids": [],
         "note": "no package of this identity is published, so no session of the period carries it"
       },
       {
@@ -64,6 +67,15 @@
           "us_2y_d5_bps"
         ],
         "package_ids": [
+          "us_2y_yield-96a35cb2374be8e5",
+          "us_2y_yield-08193fabd0689cee",
+          "us_2y_yield-09036924bda8af80",
+          "us_2y_yield-d85fba9d25c80cd4",
+          "us_2y_yield-5145c62c6420a326",
+          "us_2y_yield-61a250843de81907"
+        ],
+        "package_ids_source": "storage_read",
+        "superseded_package_ids": [
           "us_2y_yield-831060aee41e3e39",
           "us_2y_yield-9211aee8aa23be28",
           "us_2y_yield-ad41aee97eab442f",
@@ -84,6 +96,8 @@
           "us_10y_real_d5_bps"
         ],
         "package_ids": [],
+        "package_ids_source": null,
+        "superseded_package_ids": [],
         "note": "no package of this identity is published, so no session of the period carries it"
       },
       {
@@ -97,6 +111,8 @@
           "broad_dollar_d5_pct"
         ],
         "package_ids": [],
+        "package_ids_source": null,
+        "superseded_package_ids": [],
         "note": "no package of this identity is published, so no session of the period carries it"
       },
       {
@@ -110,6 +126,8 @@
           "gold_d5_pct"
         ],
         "package_ids": [],
+        "package_ids_source": null,
+        "superseded_package_ids": [],
         "note": "no package of this identity is published, so no session of the period carries it"
       },
       {
@@ -123,6 +141,8 @@
           "nasdaq100_d5_pct"
         ],
         "package_ids": [],
+        "package_ids_source": null,
+        "superseded_package_ids": [],
         "note": "no package of this identity is published, so no session of the period carries it"
       },
       {
@@ -136,6 +156,8 @@
           "eurusd_d5_pct"
         ],
         "package_ids": [],
+        "package_ids_source": null,
+        "superseded_package_ids": [],
         "note": "no package of this identity is published, so no session of the period carries it"
       },
       {
@@ -149,9 +171,29 @@
           "usdjpy_d5_pct"
         ],
         "package_ids": [],
+        "package_ids_source": null,
+        "superseded_package_ids": [],
         "note": "no package of this identity is published, so no session of the period carries it"
       }
     ]
+  },
+  "package_identity": {
+    "dataset_version": "3",
+    "storage": {
+      "source": "supabase:data_gatherer_current_session_packages",
+      "read_at_utc": "2026-12-03T20:42:24.988Z",
+      "packages": 6,
+      "set_sha256": "24f6fc13835a4fcbb20a9ebf00daff7a6cd60aebdf1365f3e972dbaab00f9fed"
+    },
+    "run_record": {
+      "source": "data/usd-layer1-inputs/gatherer-assignment-v1.json#runtime_evidence.manifest.packages.rows",
+      "run_id": "e185b357-ec4c-43de-8ffb-f1ff3dc0758b",
+      "packages": 6,
+      "set_sha256": "abb357c95929042f29dc2a8cb817ee915ebb1465333aa6d425c552b9e487b1af",
+      "status": "SUPERSEDED_NOT_STORAGE",
+      "overlap": 0
+    },
+    "note": "the published package ids are the six a read of storage returned; the run record's six ids are carried as superseded, named and not deleted"
   },
   "period": {
     "mode": "FIXED_RANGE",
@@ -489,6 +531,7 @@
     "period": "data/usd-layer1-inputs/window-v1.json#window",
     "model": "backtester/lib/usd_layer1_backtester/challenger_v1.js (VERSION, FROZEN_ON)",
     "panel": "data/usd-layer1-backtester/backtesting-screen-v1.json#data_sources.progress",
+    "package_identity": "data/usd-layer1-backtester/gatherer/front.v3.seal.json#storage",
     "note": "the progress block is the panel's own block, so the diagram and the panel answer the five questions once"
   }
 }

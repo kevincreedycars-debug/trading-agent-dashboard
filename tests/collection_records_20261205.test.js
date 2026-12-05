@@ -101,15 +101,31 @@ test("the release-calendar probes stage no row and never claim a pre-cutoff vint
   assert.ok(calendar.findings.some((line) => /[Bb]and 5 .* unreachable/.test(line)));
 });
 
-test("the controller's package identities are the ones storage holds; the run record's are not", () => {
+test("the published ids are the six storage holds; the run record's six are carried as superseded", () => {
   const controller = front.records.map((record) => record.package.content_sha256);
-  const manifest = assignment.runtime_evidence.manifest.packages.rows.map((row) => row.sha256);
-  const published = status.coverage.series.find((series) => series.series === "DGS2").package_ids;
+  const controllerIds = front.records.map((record) => record.package.package_id);
+  const manifestRows = assignment.runtime_evidence.manifest.packages.rows;
+  const manifest = manifestRows.map((row) => row.sha256);
+  const manifestIds = manifestRows.map((row) => row.package_id);
+  const sealed = read("data/usd-layer1-backtester/gatherer/front.v3.seal.json");
+  const series = status.coverage.series.find((entry) => entry.series === "DGS2");
   assert.equal(controller.length, 6);
   assert.equal(manifest.length, 6);
-  assert.deepEqual(published, assignment.runtime_evidence.manifest.packages.rows.map((row) => row.package_id));
+  // The published set is the storage read, and it is the controller artefact's set, digests included.
+  assert.equal(series.package_ids_source, "storage_read");
+  assert.deepEqual(series.package_ids, controllerIds);
+  assert.deepEqual(series.package_ids, sealed.storage.identities.map((row) => row.package_id));
+  assert.deepEqual(sealed.storage.identities.map((row) => row.content_sha256), controller);
+  // The run record's set is named in full and published nowhere.
+  assert.deepEqual(series.superseded_package_ids, manifestIds);
+  assert.deepEqual(series.package_ids.filter((id) => manifestIds.includes(id)), []);
   const overlap = controller.filter((digest) => manifest.includes(digest));
   assert.deepEqual(overlap, [], "the two identity sets now intersect; re-read storage before trusting this test");
+  // The status says which record its ids came from, so the coverage list cannot be read without it.
+  assert.equal(status.package_identity.storage.source, "supabase:data_gatherer_current_session_packages");
+  assert.equal(status.package_identity.storage.set_sha256, sealed.storage.set_sha256);
+  assert.equal(status.package_identity.run_record.status, "SUPERSEDED_NOT_STORAGE");
+  assert.equal(status.package_identity.run_record.overlap, 0);
   assert.equal(front.dataset.dataset_version, 3);
   assert.equal(assignment.runtime_evidence.manifest.dataset_version, 3);
   // Every digest in either set appears in the reconciliation note, so the note names what it judges.

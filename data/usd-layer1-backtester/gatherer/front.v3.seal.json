@@ -1,0 +1,105 @@
+{
+  "schema_version": "data-gatherer-dataset-seal-v1",
+  "kind": "storage_identity_seal",
+  "sealed_at_basis": "the recorded storage read, not the instant this file was written",
+  "dataset_version": "3",
+  "assignment": {
+    "id": "usd-l1-london-pit-conditional",
+    "version": "v0.1.2"
+  },
+  "window": {
+    "start": "2026-11-23",
+    "end": "2026-11-30",
+    "sessions": 6
+  },
+  "point_at": "storage",
+  "storage": {
+    "source": "supabase:data_gatherer_current_session_packages",
+    "read_via": "supabase:data_gatherer_current_session_packages",
+    "read_at_utc": "2026-12-03T20:42:24.988Z",
+    "packages": 6,
+    "set_sha256": "24f6fc13835a4fcbb20a9ebf00daff7a6cd60aebdf1365f3e972dbaab00f9fed",
+    "identities": [
+      {
+        "session_date": "2026-11-23",
+        "package_id": "us_2y_yield-96a35cb2374be8e5",
+        "content_sha256": "96a35cb2374be8e5d0bfa6e4e03a6a12b627df551d1cd9a32d6d6b6f27369b46"
+      },
+      {
+        "session_date": "2026-11-24",
+        "package_id": "us_2y_yield-08193fabd0689cee",
+        "content_sha256": "08193fabd0689ceec9a1e98c000300ac8a18d83eebcc66c7a283cf9da8ee6e59"
+      },
+      {
+        "session_date": "2026-11-25",
+        "package_id": "us_2y_yield-09036924bda8af80",
+        "content_sha256": "09036924bda8af808c655bf1ecfe5feebfc5fa6cc8f5026b4472bee2b1bb1bd3"
+      },
+      {
+        "session_date": "2026-11-26",
+        "package_id": "us_2y_yield-d85fba9d25c80cd4",
+        "content_sha256": "d85fba9d25c80cd4f34270827bd8fb49607ba548cb42057547112cce00cc254c"
+      },
+      {
+        "session_date": "2026-11-27",
+        "package_id": "us_2y_yield-5145c62c6420a326",
+        "content_sha256": "5145c62c6420a3264a14a81dd33d7ff4619b4b6426b9506b61697213afdcad64"
+      },
+      {
+        "session_date": "2026-11-30",
+        "package_id": "us_2y_yield-61a250843de81907",
+        "content_sha256": "61a250843de81907fe0482eb7e4a7c17ef6685074f0fe9e2fe5e94d644e57104"
+      }
+    ]
+  },
+  "run_record": {
+    "source": "data/usd-layer1-inputs/gatherer-assignment-v1.json#runtime_evidence.manifest.packages.rows",
+    "run_id": "e185b357-ec4c-43de-8ffb-f1ff3dc0758b",
+    "packages": 6,
+    "set_sha256": "abb357c95929042f29dc2a8cb817ee915ebb1465333aa6d425c552b9e487b1af",
+    "status": "SUPERSEDED_NOT_STORAGE",
+    "overlap": 0,
+    "identities": [
+      {
+        "session_date": "2026-11-23",
+        "package_id": "us_2y_yield-831060aee41e3e39",
+        "content_sha256": "831060aee41e3e391e93ec3693a5357776225343a151701480f46277b4d9fded"
+      },
+      {
+        "session_date": "2026-11-24",
+        "package_id": "us_2y_yield-9211aee8aa23be28",
+        "content_sha256": "9211aee8aa23be28eeabdaed0cac257f0cfbfb2d52e0bdd0bc5d0999d8cde4be"
+      },
+      {
+        "session_date": "2026-11-25",
+        "package_id": "us_2y_yield-ad41aee97eab442f",
+        "content_sha256": "ad41aee97eab442fe9582f9cb4d009e3884185b6a3ac17dfb4b316db655df8ed"
+      },
+      {
+        "session_date": "2026-11-26",
+        "package_id": "us_2y_yield-c9d439c218b3a276",
+        "content_sha256": "c9d439c218b3a2768022bd6c8563f3be167a30298f8bf6ce49b3ec5aa86a7259"
+      },
+      {
+        "session_date": "2026-11-27",
+        "package_id": "us_2y_yield-f89d7b649e00b533",
+        "content_sha256": "f89d7b649e00b533fd00f885bcd95e2491fe4c1860863e2262c7394ca4bae3ed"
+      },
+      {
+        "session_date": "2026-11-30",
+        "package_id": "us_2y_yield-d44ae9ff07d7bfa3",
+        "content_sha256": "d44ae9ff07d7bfa3f96c1c67f4e180c9ad46875172993fd7cb7f0cb043f29b2c"
+      }
+    ],
+    "note": "named, not deleted: these six identities are what the run wrote down, and storage has never held them"
+  },
+  "does_not_overwrite": {
+    "file": "data/usd-layer1-backtester/gatherer/front.v3.json",
+    "rule": "the dataset file is read for its identities and never rewritten; a seal that replaced it would destroy the evidence it certifies"
+  },
+  "what_this_does_not_establish": [
+    "that any package is complete: `input_completeness` is COMPLETE per component, `is_complete_dataset` is false, and six sessions of 521 are packaged",
+    "that the release clock is verified: `clock_verified` is false on all six, and availability is bounded by the ALFRED first-vintage date rather than an H.15 publication instant",
+    "that the dataset version names one set everywhere: it does not, which is why the run record's identities are kept here as superseded rather than removed"
+  ]
+}

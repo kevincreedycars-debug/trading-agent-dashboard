@@ -53,9 +53,44 @@
   data and not redaction - `stored_level.value` is a number and `value_present` true on 6 of 6, while the declared
   six-interval change is null on 6 of 6 because each session holds 2-5 observations. The gatherer reconciliation note
   now says so instead of reading as though values were absent.
-- Tests: `tests/model_candidate_v2_review.test.js` 7 of 7, `tests/collection_records_20261205.test.js` 8 of 8, and
-  the pre-existing gatherer reconciliation suite unchanged. No published Required-inputs row, band, floor, cap,
-  threshold or decision rule was touched.
+- Sealed to storage, not to the run record (`lib/layer1_backtesting/gatherer_seal.js`,
+  `data/usd-layer1-backtester/gatherer/front.v3.seal.json`,
+  `data/usd-layer1-inputs/gatherer-dataset-identity-finding-v1.json`,
+  `docs/research/usd-session/v2/GATHERER_IDENTITY_SEAL_20261205.md`, `scripts/build_gatherer_seal.js`): the seal names
+  the six identities the storage read returned and digests that set (`24f6fc13…`), keeps the run record's six
+  (`abb357c9…`) inside the same file as `SUPERSEDED_NOT_STORAGE` with an overlap of 0, and leaves `front.v3.json`
+  untouched, byte for byte. `gatherer-status-v2.json` is now republished from the seal - the DGS2 rows carry the
+  storage ids with `package_ids_source: "storage_read"` and the run record's six beside them as
+  `superseded_package_ids` - and the status refuses to build against a seal whose identities no longer reproduce,
+  whose point_at is not `storage`, or whose sets intersect. The earlier fix (`317b3e70`, `a2fac051`) was not merged
+  unchanged, because it seals the set storage has never held; the finding says so by name, with both digests.
+- U10 calculation table corrected (`lib/layer1_backtesting/units_and_operands_v2.js`,
+  `tests/units_and_operands_sampling.test.js`): seven operands were counted in a unit the transform does not consume -
+  a one-observation change against a cached H1 tape is one hour, 120 returns are 121 closes, a range in pips is a
+  price span until 0.0001 is named, a ratio had no long window, and a cross-calendar spread counted observations of
+  two series instead of aligned dates. Each row now states its sampling, operand, formula, alignment calendar and
+  required history, and the builder prints every correction beside the table and refuses one whose stated depth no
+  longer matches the proposal.
+- The 35 outcome sessions audited for scorability, per market (`scripts/build_usd_l1_outcome_scorability.js`,
+  `data/usd-layer1-backtester/h1-v1/outcome-session-scorability-v1.json`,
+  `docs/research/usd-session/v2/OUTCOME_SESSION_SCORABILITY_20261205.md`): a session is scorable only where both
+  boundaries carry a print in the market's own H1 tape, the start price taken from the bar opening at the start
+  boundary and the endpoint price from the bar closing into the end boundary, so nothing reads a bar that opens after
+  the session ends. All three markets are scorable on 28 of 35 sessions; the seven Fridays lose the closing hour
+  because the next session's first bar lies outside the requested window. The fetch record's 27 is a rule
+  difference, not a data gap: it counts a bar opening at the end boundary, and the two rules disagree on exactly one
+  session, 2026-11-30. A scorable count is a data-sufficiency statement, not an accuracy claim.
+- The screen payload republished instead of left stale (`data/usd-layer1-backtester/backtesting-screen-v1.json`, then
+  `input-status-v1.json`, `input-reconciliation-v1.json` and `market-readiness-v1.json`): the screen's package search
+  is a live read of `config`, `docs/research/usd-session/v1`, `exports`, `data` and `lib/layer1_backtesting`, so the
+  three lib modules and the draft rulebook config added since it was last built left the committed payload
+  unreproducible and `tests/backtesting_screen.test.js` red. Rebuilding changed nothing but that search list and the
+  screen digest, and the three artefacts that hash the screen were rebuilt with it - no prose, readiness figure, band
+  or count moved.
+- Tests: `tests/model_candidate_v2_review.test.js` and `tests/units_and_operands_sampling.test.js` 14 of 14,
+  `tests/gatherer_seal.test.js` 13 of 13, `tests/outcome_session_scorability.test.js` 6 of 6,
+  `tests/gatherer_status.test.js` and `tests/collection_records_20261205.test.js` 19 of 19 together. No published
+  Required-inputs row, band, floor, cap, threshold or decision rule was touched.
 
 ## 2026-12-05 - Historical reconstruction stops owing a receipt, the model is written out factor by factor, the gatherer is reconciled, and the stale History snapshot is fixed
 
