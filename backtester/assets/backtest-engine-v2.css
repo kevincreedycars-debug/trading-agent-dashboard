@@ -963,40 +963,73 @@
 .cr-unregistered{padding:6px 2px 2px}
 .cr-unregistered .cr-empty{margin:0 0 8px}
 
-/* The five answers, above the diagram. Each card is one question; the number is the answer and the sentence
-   under it says where that number came from. The technical lists live behind the card's own disclosure, so the
-   simple view stays simple without hiding anything. */
+/* The required-inputs table (2026-12-05). The panel used to lead the page as five answer cards; it is now one
+   table, closed until the Required inputs card asks for it, so the drawing leads and the table is a question the
+   reader chooses to ask. Every cell is the gatherer's own record - an input it does not measure reads "Not yet
+   reported" rather than a zero - and the responsible agent is read from the manifest, not typed here. */
 .cr-progress{padding:14px 16px 12px;border:1px solid rgba(160,214,236,.22);border-radius:12px;background:linear-gradient(180deg,rgba(18,30,43,.92),rgba(12,21,31,.92))}
-.cr-progress-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 14px;margin:0 0 12px}
+.cr-progress[hidden]{display:none}
+.cr-progress-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 14px;margin:0 0 10px}
 .cr-progress-title{margin:0;color:#f2f7fc;font-size:17px;letter-spacing:.01em}
-.cr-progress-state{flex:1 1 260px;min-width:0;color:#a8bed3;font-size:12.5px;line-height:1.5}
+.cr-progress-state{flex:1 1 240px;min-width:0;color:#a8bed3;font-size:12.5px;line-height:1.5}
 .cr-progress-state[data-state="ready"]{color:#5bd6a8}
 .cr-progress-state[data-state="not-ready"]{color:#e8b95f}
 .cr-progress-state[data-state="unknown"]{color:#f4938f}
-.cr-progress-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-.cr-progress-card{display:flex;flex-direction:column;gap:6px;min-width:0;padding:10px 12px;border:1px solid rgba(160,214,236,.18);border-radius:9px;background:rgba(255,255,255,.028)}
-.cr-progress-card[data-state="not-ready"]{border-color:rgba(232,185,95,.4)}
-.cr-progress-question{margin:0;color:#93b4cb;font:600 11px/1.3 "IBM Plex Mono",Consolas,monospace;letter-spacing:.07em;text-transform:uppercase}
-.cr-progress-value{margin:0;color:#f2f7fc;font-size:14.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
-.cr-progress-note{margin:0;color:#a8bed3;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
-.cr-progress-more{margin-top:2px;color:#93b4cb;font-size:12px}
+.cr-progress-close{flex:0 0 auto;margin-left:auto;min-width:34px;min-height:30px;padding:4px 9px;font-size:15px;line-height:1}
+.cr-progress-summary{margin:0;color:#dbe9f6;font-size:12.5px;line-height:1.5}
+.cr-req-table-wrap{margin:10px 0 0;overflow-x:auto}
+.cr-req-table{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.45}
+.cr-req-caption{caption-side:top;padding:0 0 8px;color:#93b4cb;font-size:12px;line-height:1.5;text-align:left}
+.cr-req-table thead th{padding:0 12px 7px 0;border-bottom:1px solid rgba(160,214,236,.26);color:#93b4cb;font:700 11px/1.3 "IBM Plex Mono",Consolas,monospace;letter-spacing:.07em;text-transform:uppercase;text-align:left;white-space:nowrap}
+.cr-req-table tbody th,.cr-req-table tbody td{padding:8px 12px 8px 0;border-bottom:1px solid rgba(160,214,236,.12);vertical-align:top;text-align:left;overflow-wrap:anywhere}
+.cr-req-table tbody th{width:30%;color:#eef4fd;font-weight:600}
+.cr-req-table tbody td{color:#dbe9f6}
+.cr-req-table tbody tr:last-child th,.cr-req-table tbody tr:last-child td{border-bottom:0}
+.cr-req-table td[data-state="complete"] .cr-req-value{color:#5bd6a8}
+.cr-req-table td[data-state="partial"] .cr-req-value{color:#e8b95f}
+.cr-req-table td[data-state="none"] .cr-req-value,.cr-req-table td[data-state="undefined"] .cr-req-value{color:#f4938f}
+.cr-req-table td[data-state="not_reported"] .cr-req-value{color:#a8bed3}
+.cr-req-value{display:block;font-variant-numeric:tabular-nums}
+.cr-req-note{display:block;margin:3px 0 0;color:#93b4cb;font-size:11.5px;line-height:1.45}
+.cr-req-owner{display:block;color:#eef4fd;font-weight:600}
+.cr-progress-more{margin:12px 0 0;color:#93b4cb;font-size:12px}
 .cr-progress-more>summary{cursor:pointer;color:#8fc7e8}
 .cr-progress-more>summary:focus-visible{outline:2px solid #a8c8ff;outline-offset:2px}
-.cr-progress-more ul{margin:6px 0 0;padding-left:18px;display:grid;gap:3px;line-height:1.45}
-.cr-progress-results{margin:12px 0 0;color:#dbe9f6;font-size:12.5px;line-height:1.5}
-.cr-progress-legacy{margin-top:10px}
+.cr-progress-more p{margin:8px 0 0;line-height:1.5}
+.cr-progress-results{color:#dbe9f6;font-size:12.5px}
+.cr-progress-foot{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin:12px 0 0;padding:10px 0 0;border-top:1px solid rgba(160,214,236,.16)}
+.cr-progress-next{flex:1 1 320px;min-width:0;margin:0;color:#dbe9f6;font-size:12.5px;line-height:1.5}
+.cr-progress-foot-note{flex:1 1 100%;margin:0;color:#93b4cb;font-size:11.5px;line-height:1.45}
+/* The cue on the Required inputs card: the card's own word for what pressing it does, in the manifest's own
+   sentence case rather than a shouted label. */
+.cr-node-toggle{display:inline-flex;align-items:center;gap:4px;color:#b9e7f6;font:600 11px/1.3 "IBM Plex Mono",Consolas,monospace;letter-spacing:.03em}
+.cr-node-toggle::after{content:"\25BE";font-size:10px;line-height:1}
+.cr-node[aria-expanded="true"] .cr-node-toggle{color:#67ffff}
+.cr-node[aria-expanded="true"] .cr-node-toggle::after{content:"\25B4"}
 .cr-link-primary{display:inline-block;margin:2px 0 0;padding:6px 11px;border:1px solid rgba(94,161,255,.45);border-radius:7px;background:rgba(78,113,150,.16);color:#cfe3ff;text-decoration:none;font-size:13px;font-weight:600}
 .cr-link-primary:hover,.cr-link-primary:focus-visible{border-color:rgba(148,196,255,.7);background:rgba(94,161,255,.22);color:#f2f7fc}
 
-@media(max-width:1250px) and (min-width:901px){
-  .cr-progress-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-@media(max-width:900px){
-  .cr-progress-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
+/* Under 620px the four columns become one stacked record per input: the header row is kept for screen readers,
+   each value is labelled by its own column name, and nothing scrolls sideways. */
 @media(max-width:620px){
   .cr-progress{padding:12px}
-  .cr-progress-grid{grid-template-columns:minmax(0,1fr)}
+  .cr-progress-head{gap:8px 10px}
+  .cr-progress-title{font-size:15.5px}
+  .cr-progress-close{order:3;margin-left:0}
+  .cr-req-table-wrap{overflow-x:visible}
+  .cr-req-table,.cr-req-table tbody,.cr-req-table tr,.cr-req-table th,.cr-req-table td{display:block;width:auto}
+  /* The caption is a sibling of the header row, so it keeps the panel's width rather than shrinking to a column. */
+  .cr-req-caption{display:block;width:auto}
+  .cr-req-table thead{position:absolute;display:block;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .cr-req-table thead th{white-space:normal}
+  .cr-req-table tbody tr{padding:9px 0;border-bottom:1px solid rgba(160,214,236,.12)}
+  .cr-req-table tbody tr:last-child{border-bottom:0}
+  .cr-req-table tbody th,.cr-req-table tbody td{padding:0;border-bottom:0}
+  .cr-req-table tbody th{width:auto;padding-bottom:6px;font-size:13.5px}
+  .cr-req-table tbody td{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:2px 8px;padding:2px 0}
+  .cr-req-table tbody td::before{content:attr(data-label);color:#93b4cb;font:700 10px/1.5 "IBM Plex Mono",Consolas,monospace;letter-spacing:.04em;text-transform:uppercase}
+  .cr-req-note{grid-column:2;margin-top:2px}
+  .cr-node-toggle{font-size:10px;letter-spacing:.03em}
 }
 
 
