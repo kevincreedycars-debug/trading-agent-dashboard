@@ -1,5 +1,55 @@
 # Changelog
+## 2026-12-05 - The five required-data cards become one table the drawing opens, and the nine rows are labelled as the model's declared inputs
+
+- Why: the Backtest Engine v2 page answered "what data do we need, and what have we got" in five separate cards that
+  each restated the same progress line, so the page opened on a wall of state instead of on the drawing. The rows were
+  also unlabelled by scope: a reader could take nine declared inputs for the 25 research factors or for the finished
+  requirement set of the intended model, and one of the rows read "Requirement not yet defined" for an input the audit
+  simply does not measure.
+- What changed (`backtest-engine-v2.html`, `backtester/assets/backtest-engine-v2.{js,css,manifest.json}`): the five cards
+  are replaced by one table - Required input | Collected | Still missing | Responsible agent - which is `hidden` at load
+  and opened from the `required` card in the drawing. The card carries `aria-expanded`, the cue reads `Show table` /
+  `Hide table`, and the panel carries its own close button; Escape closes the table first and returns focus to the card.
+  Any selection in the drawing, or any asset or backtest change, closes it again, so the table is never left standing
+  under an answer to a different question. Every body cell carries `data-label`, and the one `@media(max-width:620px)`
+  block stacks the rows with those labels, so the table never sends a 390-pixel reader sideways.
+- What the nine rows are, in the page's own words: the data inputs the model this backtest runs declares - nine inputs
+  named by the model itself. The caption states they are not the 25 research factors and not a complete requirement set
+  for the intended production model. No row, count or state word was invented: every count is the gatherer's own record
+  from `data/usd-layer1-inputs/gatherer-status-v2.json`.
+- "Not yet reported" and "Requirement not yet defined" are kept apart. A row with no measurement now reads "Not yet
+  reported" in both the Collected and Still missing columns; the row becomes "Requirement not yet defined" only when the
+  status record itself says `requirement_defined: false` (or `requirement: "undefined"`), which is the one form the page
+  accepts. The published record carries no such statement, so `ice_dxy_0500_fixing` reads "Not yet reported" with "Not
+  measured by the audit, so no session is counted: the audit measures DXY.cash, not US Dollar Index spot", and its owner
+  stays the model owner because naming which measured series answers the declared input is a model decision. Missing
+  collection evidence is not read as an undefined requirement.
+- The Required inputs card's own state was not touched and cannot turn green because data exists: it is still the worst
+  of its four published dependencies - source catalogue, captures, gatherer deployment and gatherer dataset - so a green
+  card still requires the catalogue, a capture receipt, a verified deployment and a dataset whose identity, confirmed
+  period, every model-required series and session record all hold. A count of packaged sessions cannot satisfy any of
+  those, and none of the readiness rules, thresholds or evidence paths changed in this delivery. Read on the published
+  page today, the card is `Element missing` with `catalogue: available`, `captures: missing`, `gatherer: available` and
+  `gatherer-data: in progress`.
+- Kept open for the work that is being done elsewhere: the factor-level checklist and the Historical data page redesign
+  are not implemented or overwritten here. The table stays manifest-driven (`build.progress.table` supplies the title,
+  caption, columns, state words, notes and owner rules; rows come from `progress.missing.series`), so the checklist can
+  publish its rows and any extra column without editing the page script, and the page links to the Historical data panel
+  (`View required data and progress` -> `backtesting.html#datasources`, `data-target="historical-data-panel"`) instead of
+  re-implementing it. `build.progress.link`/`link_note` remain the seam, with the seam documented at the renderer, and
+  the page-scoped `table.not_ready` line points at the panel that names every reason rather than at the nine rows.
+- Guards: `node --check` on the page script and the test, the manifest re-parsed, and
+  `backtester/tests/backtest_engine_v2.browser.test.js` 9 of 9 - the new ninth test rewrites two rows of the served
+  status in flight to prove that a missing measurement reads "Not yet reported" while an explicit
+  `requirement_defined: false` is the only thing that prints "Requirement not yet defined". The table is also opened at
+  each of 1440, 1180, 860, 768 and 390 pixels inside the existing width loop, and at 1440 and 390 outside it, with no
+  horizontal overflow and no page error. Two failures in `backtester/tests/backtest_engine_v2.build_tree.browser.test.js`
+  (17 of 19 across the build-tree pair) were reproduced on a clean worktree of `HEAD` before this delivery and are
+  recorded separately: they read `[data-node="history"] .cr-dep[data-status="in_progress"]` as `expected 0, actual 1`,
+  which is committed evidence drift in the history dependency, not a regression from this table.
+
 ## 2026-12-05 (later) - The breakeven floor is the trade's own costs and +0.25, with the 20-point allowance removed
+
 
 - Why: the floor merged earlier today added a fixed 20-point execution allowance to the breakeven calculation. The
   owner removed it: *"For our USD accounts, the breakeven stop must target at least +$0.25 net profit … after all

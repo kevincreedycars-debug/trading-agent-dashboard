@@ -25,7 +25,10 @@
   const FLOW = {
     zoom: 1, selection: null, manifest: null, sources: {}, loaded: 0, failed: [],
     // The build tree's own state: which asset and backtest are chosen, and what the gatherer published.
-    asset: null, backtest: null, gatherer: null, gathererError: null, readAt: null, tipFor: null, tipAnchor: null
+    asset: null, backtest: null, gatherer: null, gathererError: null, readAt: null, tipFor: null, tipAnchor: null,
+    // The required-inputs table is closed until the Required inputs card asks for it, so the diagram leads the
+    // page and the table is a deliberate question rather than a wall of state.
+    requirements: false
   };
 
   function dimensions() {
@@ -158,11 +161,20 @@
     return typeof value === "string" ? interpolate(value, sources) : null;
   }
 
-  // --- The five answers, first -----------------------------------------
-  // The diagram below answers "how does the backtester work". This block answers the reader's actual question -
-  // what data is needed, what is here, what is not, whether the engine has consumed it and who moves next -
-  // from the same progress block the Historical data panel publishes. Nothing is computed here and nothing is
-  // assumed: a file that does not publish a figure prints "not reported".
+  // --- The required inputs, one table ----------------------------------
+  // The diagram answers "how does the backtester work"; this table answers the reader's actual question - what
+  // each declared input is, what the gatherer's own record says it has collected, what that leaves missing and
+  // who resolves it. It is one answer rather than five cards, it stays closed until the Required inputs card
+  // asks for it, and nothing is computed here: a figure the status file does not publish prints "Not yet
+  // reported" rather than a zero, and the responsible agent is read from the manifest's rule, not typed here.
+  //
+  // Integration seam, kept deliberately unowned. These rows are the data inputs the selected model declares -
+  // nine of them - and nothing else. Two neighbouring pieces of work are not done here and must not be
+  // overwritten here: the factor-level checklist publishes its own rows under `progress.missing.series` and its
+  // own wording (including any extra column) through `build.progress.table` in the manifest, so it extends this
+  // table without touching this file; and the Historical data page owns the full requirement list, which this
+  // panel links to (`build.progress.link`) rather than re-implementing. The column set, the row labels, the
+  // state words and the owner rules all come from the manifest, so neither workstream needs a change here.
   function progressSpec() {
     return (buildSpec() && buildSpec().progress) || null;
   }
@@ -182,12 +194,16 @@
   function renderProgress() {
     const host = document.getElementById("crProgress");
     const spec = progressSpec();
-    if (!host || !spec) return;
+    const table = requirementTable();
+    if (!host || !spec || !table) return;
     host.textContent = "";
-    host.hidden = false;
-    const progress = FLOW.gatherer && FLOW.gatherer.progress ? FLOW.gatherer.progress : null;
+    // The table belongs to the evidence of the asset chosen in the header, so an asset with no registered
+    // backtest publishes no table at all rather than another asset's numbers.
+    const backtest = currentBacktest();
+    if (!backtest) return;
+    const progress = progressOf();
     const head = el("div", "cr-progress-head");
-    head.append(el("h2", "cr-progress-title", spec.title));
+    head.append(el("h2", "cr-progress-title", table.title || spec.title));
     const state = el("span", "cr-progress-state");
     if (!progress) {
       state.dataset.state = "unknown";
@@ -198,110 +214,257 @@
     } else {
       state.dataset.state = "not-ready";
       const blockers = (progress.ready_blockers || []).length;
-      state.textContent = fill(spec.not_ready, { blockers: COUNT.format(blockers) });
+      state.textContent = fill(table.not_ready || spec.not_ready, { blockers: COUNT.format(blockers) });
     }
     head.append(state);
-    if (spec.link) {
-      const anchor = el("a", "cr-link", spec.link.label);
-      anchor.href = spec.link.href;
-      anchor.dataset.kind = "page";
-      head.append(anchor);
-    }
+    // The panel is opened from the diagram, so it also carries its own way out: the button is the second
+    // way back, and Escape is the third.
+    const close = el("button", "cr-btn cr-progress-close", "\u00d7");
+    close.type = "button";
+    close.dataset.requirementsClose = "";
+    close.setAttribute("aria-label", table.close || "Close required inputs");
+    head.append(close);
     host.append(head);
-    // No progress file means no state at all: the five cards are not drawn from an empty object.
+    // No progress file means no state at all: the rows are not drawn from an empty object.
     if (!progress) return;
 
     const period = progress.period || {};
     const need = progress.need || {};
     const have = progress.have || {};
-    const missing = progress.missing || {};
     const engine = progress.engine || {};
-    const next = progress.next_action || null;
-    const grid = el("div", "cr-progress-grid");
-    const order = ["need", "have", "missing", "engine", "next"];
-    const card = (index, value, note, expandable) => {
-      const box = el("section", "cr-progress-card");
-      box.dataset.answer = index;
-      if (index === "missing" && missing.count) box.dataset.state = "not-ready";
-      box.append(el("h3", "cr-progress-question", spec.columns[order.indexOf(index)] || index));
-      box.append(el("p", "cr-progress-value", value));
-      if (note) box.append(el("p", "cr-progress-note", note));
-      if (expandable && expandable.filter(Boolean).length) {
-        const detail = el("details", "cr-progress-more");
-        detail.append(el("summary", null, spec.detail));
-        const list = el("ul");
-        expandable.filter(Boolean).forEach((line) => list.append(el("li", null, line)));
-        detail.append(list);
-        box.append(detail);
-      }
-      grid.append(box);
-    };
-    card(
-      "need",
-      `${reportNumber(need.series)} series · ${reportNumber(need.sessions)} sessions`,
-      `${period.start || "start not reported"} to ${period.end || "end not reported"} for ` +
-        `${(progress.model && progress.model.label) || "the selected model"}`,
-      [need.label]
-    );
-    card(
-      "have",
-      `${reportNumber(have.sessions_packaged)} of ${reportNumber(period.sessions)} sessions packaged`,
-      `dataset version ${reportNumber(have.sessions_dataset_version)} · ${reportNumber(have.mornings_ready)} of ` +
-        `${reportNumber(period.sessions)} mornings ready · ${reportNumber(have.series_verified)} series with a receipt`,
-      [have.label].concat(spec.have_notes || [])
-    );
-    card(
-      "missing",
-      `${reportNumber(missing.sessions)} sessions · ${reportNumber(missing.count)} of ${reportNumber(need.series)} series`,
-      missing.count ? spec.missing_note : spec.nothing_missing,
-      (missing.series || []).map((row) => `${row.label}: ${row.reason}`)
-    );
-    card(
-      "engine",
-      `${reportNumber(engine.connected)} of ${reportNumber(engine.denominator)} series connected`,
-      engine.consumed ? spec.engine_connected : spec.engine_not_connected,
-      [engine.requires, engine.note]
-    );
-    card(
-      "next",
-      next ? next.owner : spec.no_next_action,
-      next ? next.what : "",
-      next ? [next.why, next.unresolved_id ? `open decision ${next.unresolved_id}` : null] : []
-    );
-    host.append(grid);
+    host.append(el("p", "cr-progress-summary", fill(table.summary, {
+      packaged: reportNumber(have.sessions_packaged),
+      sessions: reportNumber(period.sessions),
+      ready: reportNumber(have.mornings_ready),
+      connected: reportNumber(engine.connected),
+      denominator: reportNumber(engine.denominator),
+      inputs: reportNumber(need.series),
+      missing: reportNumber((progress.missing || {}).sessions)
+    })));
 
-    // The three win rates a reader asks for, with the counts behind them. A rate over no scored session prints as
-    // "no scored session" rather than 0%, and the no-call and unavailable outcomes are counted apart.
+    // One row per declared input. The columns follow the order the reader asks in: what it is, what is here,
+    // what is not, and who moves next.
+    const rows = requirementRows();
+    if (!rows.length) {
+      host.append(el("p", "cr-empty", table.empty));
+    } else {
+      const wrap = el("div", "cr-req-table-wrap");
+      const grid = el("table", "cr-req-table");
+      if (table.caption) grid.append(el("caption", "cr-req-caption", table.caption));
+      const headRow = el("tr");
+      (table.columns || []).forEach(label => {
+        const cell = el("th", null, label);
+        cell.scope = "col";
+        headRow.append(cell);
+      });
+      const heading = el("thead");
+      heading.append(headRow);
+      grid.append(heading);
+      const body = el("tbody");
+      rows.forEach(row => {
+        const line = el("tr");
+        line.dataset.requirement = row.id;
+        line.dataset.state = row.state;
+        const name = el("th", null, row.label);
+        name.scope = "row";
+        line.append(name);
+        line.append(requirementCell(table.columns[1], row.collected, row.state, row.note));
+        line.append(requirementCell(table.columns[2], row.missing, row.state, null));
+        const owner = requirementCell(table.columns[3], row.owner, null, row.ownerNote);
+        owner.dataset.agent = row.ownerKey;
+        line.append(owner);
+        body.append(line);
+      });
+      grid.append(body);
+      wrap.append(grid);
+      host.append(wrap);
+    }
+
+    // The win rates and the legacy book's own figures answer a second question, so they sit behind one
+    // disclosure instead of leading the panel. A rate over no scored session prints as "no scored session"
+    // rather than 0%, and the no-call and unavailable outcomes are counted apart.
     const results = progress.results || {};
     const outcomes = results.outcomes || {};
     const rates = results.win_rate_pct || {};
     const scored = results.scored || {};
     const rate = (value) => (value === null || value === undefined ? "no scored session" : `${value}%`);
-    host.append(
-      el("p", "cr-progress-results",
-        fill(spec.results, {
-          verified: rate(rates.verified),
-          unverified: rate(rates.unverified),
-          combined: rate(rates.combined),
-          no_call: reportNumber(outcomes.no_call),
-          unavailable: reportNumber(outcomes.unavailable),
-          scored: reportNumber(scored.combined),
-        }))
-    );
+    const more = el("details", "cr-progress-more");
+    more.append(el("summary", null, spec.detail || "Detail"));
+    if (spec.results) {
+      more.append(el("p", "cr-progress-results", fill(spec.results, {
+        verified: rate(rates.verified),
+        unverified: rate(rates.unverified),
+        combined: rate(rates.combined),
+        no_call: reportNumber(outcomes.no_call),
+        unavailable: reportNumber(outcomes.unavailable),
+        scored: reportNumber(scored.combined)
+      })));
+    }
     const legacy = progress.legacy || {};
-    const legacyDetail = el("details", "cr-progress-more cr-progress-legacy");
-    legacyDetail.append(el("summary", null, spec.legacy_summary));
-    legacyDetail.append(
-      el("p", null,
-        fill(spec.legacy, {
-          consumed: reportNumber(legacy.consumed),
-          denominator: reportNumber(legacy.denominator),
-          run: legacy.run_version || "run not reported",
-        }))
-    );
-    if (legacy.note) legacyDetail.append(el("p", "cr-readiness-note", legacy.note));
-    if (results.note) legacyDetail.append(el("p", "cr-readiness-note", results.note));
-    host.append(legacyDetail);
+    if (spec.legacy) {
+      more.append(el("p", null, fill(spec.legacy, {
+        consumed: reportNumber(legacy.consumed),
+        denominator: reportNumber(legacy.denominator),
+        run: legacy.run_version || "run not reported"
+      })));
+    }
+    if (legacy.note) more.append(el("p", "cr-readiness-note", legacy.note));
+    if (results.note) more.append(el("p", "cr-readiness-note", results.note));
+    host.append(more);
+
+    // The foot names the next move and the one page that answers the same question in full.
+    const foot = el("div", "cr-progress-foot");
+    if (spec.link) {
+      const anchor = el("a", "cr-link cr-link-primary", spec.link.label);
+      anchor.href = spec.link.href;
+      anchor.dataset.kind = "page";
+      anchor.dataset.target = "historical-data-panel";
+      foot.append(anchor);
+    }
+    const next = progress.next_action || null;
+    if (next && table.next) {
+      foot.append(el("p", "cr-progress-next", fill(table.next, { owner: next.owner, what: next.what })));
+    }
+    if (table.foot) {
+      foot.append(el("p", "cr-progress-foot-note", fill(table.foot, { as_of: progress.as_of })));
+    }
+    host.append(foot);
+    syncRequirements();
+  }
+  // A row's state is decided from the status file's own fields and its count, so a source the audit does not
+  // measure is told apart from one it measures at zero, and "the audit did not measure it" is never read as
+  // "the requirement is undefined". Only an explicit statement in the record can say a requirement is
+  // undefined; everything else reads "Not yet reported", and only a written count can read as partial.
+  function requirementUndefined(row) {
+    return row.requirement === "undefined" || row.requirement_defined === false || row.requirement_defined === "false";
+  }
+
+  function requirementState(row, period) {
+    const raw = row.sessions;
+    const sessions = raw === null || raw === undefined || raw === "" ? null : Number(raw);
+    const measured = sessions !== null && Number.isFinite(sessions);
+    if (!measured) return requirementUndefined(row) ? "undefined" : "not_reported";
+    if (!Number.isFinite(period) || period <= 0) return "not_reported";
+    if (sessions >= period) return "complete";
+    return sessions > 0 ? "partial" : "none";
+  }
+
+  function progressOf() {
+    return FLOW.gatherer && FLOW.gatherer.progress ? FLOW.gatherer.progress : null;
+  }
+
+  function requirementTable() {
+    return (progressSpec() || {}).table || null;
+  }
+
+  // A rule matches when every field it names is equal in the row, so the manifest decides which agent answers
+  // for an input and this file never carries the gatherer's business.
+  function ruleFor(rules, row) {
+    return (rules || []).find(rule => Object.keys(rule.when || {}).every(
+      key => String(row[key]) === String(rule.when[key])
+    )) || null;
+  }
+
+  function requirementRow(row, period, table) {
+    const state = requirementState(row, period);
+    const sessions = Number(row.sessions);
+    const values = {
+      sessions: reportNumber(Number.isFinite(sessions) ? sessions : null),
+      period: reportNumber(period),
+      missing: reportNumber(Number.isFinite(sessions) && Number.isFinite(period) ? Math.max(0, period - sessions) : null),
+      reason: typeof row.reason === "string" ? row.reason.replace(/\.$/, "") : "",
+      label: row.label || row.id || ""
+    };
+    const owner = ruleFor(table.owners, row);
+    return {
+      id: row.id || row.label || "",
+      label: row.label || row.id || "",
+      state,
+      collected: fill((table.collected || {})[state], values),
+      missing: fill((table.missing || {})[state], values),
+      note: fill((ruleFor(table.notes, row) || {}).text, values),
+      owner: owner ? owner.label : table.no_owner,
+      ownerKey: owner ? String(owner.label).toLowerCase().replace(/[^a-z]+/g, "-") : "unassigned",
+      ownerNote: owner ? fill(owner.note, values) : null
+    };
+  }
+
+  function requirementRows() {
+    const table = requirementTable();
+    const progress = progressOf();
+    if (!table || !progress) return [];
+    const declared = Number((progress.period || {}).sessions);
+    const period = Number.isFinite(declared) && declared > 0 ? declared : null;
+    return (((progress.missing || {}).series) || [])
+      .filter(row => row && typeof row === "object")
+      .map(row => requirementRow(row, period, table));
+  }
+
+  function requirementCell(label, value, state, note) {
+    const cell = el("td");
+    cell.dataset.label = label || "";
+    if (state) cell.dataset.state = state;
+    cell.append(el("span", "cr-req-value", value));
+    if (note) cell.append(el("span", "cr-req-note", note));
+    return cell;
+  }
+
+  function requirementsCard() {
+    return document.querySelector('.cr-node[data-node="required"]');
+  }
+
+  // The panel and the card that opens it are kept in step from one place: the panel's own hidden state, the
+  // card's expanded state and the cue the reader presses.
+  function syncRequirements() {
+    const host = document.getElementById("crProgress");
+    const open = Boolean(FLOW.requirements) && Boolean(currentBacktest());
+    if (host) host.hidden = !open;
+    const card = requirementsCard();
+    if (!card) return;
+    const table = requirementTable() || {};
+    card.setAttribute("aria-expanded", String(open));
+    const cue = card.querySelector(".cr-node-toggle");
+    if (cue) cue.textContent = (open ? table.toggle_close : table.toggle_open) || (open ? "Hide table" : "Show table");
+  }
+
+  function toggleRequirements() {
+    setRequirements(!FLOW.requirements, true);
+  }
+
+  // Opening is a deliberate act, so it announces what it opened and puts the reader at the table; closing
+  // returns the reader to the card rather than leaving focus on a panel that is no longer there.
+  function setRequirements(open, focusBack) {
+    const wanted = Boolean(open) && Boolean(currentBacktest()) && Boolean(requirementTable());
+    if (wanted === Boolean(FLOW.requirements)) return;
+    FLOW.requirements = wanted;
+    syncRequirements();
+    const table = requirementTable() || {};
+    const announce = document.getElementById("crAnnounce");
+    if (!wanted) {
+      if (announce && table.announce_close) announce.textContent = table.announce_close;
+      if (focusBack) {
+        const card = requirementsCard();
+        if (card) card.focus({ preventScroll: true });
+      }
+      return;
+    }
+    const progress = progressOf() || {};
+    const rows = requirementRows();
+    if (announce && table.announce_open) {
+      announce.textContent = fill(table.announce_open, {
+        inputs: reportNumber(rows.length),
+        collected: reportNumber(rows.filter(row => row.state === "complete").length),
+        missing: reportNumber((progress.missing || {}).sessions)
+      });
+    }
+    const host = document.getElementById("crProgress");
+    const close = host && host.querySelector("[data-requirements-close]");
+    if (close) close.focus({ preventScroll: true });
+    if (host) {
+      const page = document.querySelector(".cr-page");
+      const smooth = !(page && page.classList.contains("cr-motion-off"));
+      host.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
+    }
   }
 
   // --- Rule precedence --------------------------------------------------
@@ -1236,7 +1399,7 @@
   // No workflow, readiness rule or research result is changed by this view.
   const VIEW = [
     {id:"strategy", title:"Layer 1 strategy", band:"inputs", icon:"layers", plug:true, members:["registry","rulebook","challenger-v0","challenger-v1","fixture"], summary:"Choose the versioned strategy to test. Its rules and required inputs travel with it."},
-    {id:"required", title:"Required inputs", band:"inputs", icon:"database", plug:true, members:["sources","rulebook"], summary:"The selected strategy declares the factors it needs. Input preparation must check each required factor for every morning in the selected period."},
+    {id:"required", title:"Required inputs", band:"inputs", icon:"database", plug:true, members:["sources","rulebook"], summary:"The selected strategy declares the data inputs it needs. Input preparation must check each declared input for every morning in the selected period."},
     {id:"history", title:"Historical data", band:"inputs", icon:"database", members:["panel","sources"], summary:"Prepare the historical inputs for each morning, keeping source availability and missing data visible."},
     {id:"validate", title:"Validate inputs", band:"core", icon:"shield", members:["sources"], summary:"Check completeness, source identity and availability at the decision cutoff. An incomplete morning must be blocked rather than filled with guessed values."},
     {id:"blocked", title:"Blocked", band:"core", icon:"blocked", members:["sources"], summary:"Inspect what prevents a morning from passing. This branch shows validation refusals, not a running workflow."},
@@ -1278,7 +1441,7 @@
     host.textContent="";
     // An asset with no registered backtest draws no elements at all, so no node can carry another asset's
     // evidence.
-    if(!currentBacktest()) { renderUnregistered(host); return; }
+    if(!currentBacktest()) { renderUnregistered(host); syncRequirements(); return; }
     [["inputs","Configurable inputs"],["core","Fixed core"],["compare","Test & compare"]].forEach(([id,label])=>{
       const section=el("section","cr-band"); section.dataset.band=id;
       section.append(el("h2","cr-band-label",label));
@@ -1288,13 +1451,18 @@
         const button=el("button","cr-node"); button.type="button";
         button.dataset.node=v.id; button.dataset.status=report.status;
         button.dataset.kind=v.plug?"replaceable":"core";
-        button.setAttribute("aria-pressed","false");
+        // The Required inputs card is a disclosure rather than a selection: it answers whether the table it
+        // opens is showing, so it can be pressed again to put the table away.
+        if(v.id==="required") button.setAttribute("aria-expanded","false");
+        else button.setAttribute("aria-pressed","false");
         button.setAttribute("aria-describedby",`crNodeNote-${v.id}`);
         button.append(icon(v.icon));
         const text=el("span","cr-node-copy"); text.append(el("span","cr-node-title",v.title));
         if(v.id==="matrix") text.append(el("span","cr-node-subtitle","Each selected market · 3 tests"));
         text.append(statusMarker(report.status));
         const deps=depsList(report); if(deps) text.append(deps);
+        // The cue names what pressing the card does, so the card is never a mystery target.
+        if(v.id==="required") { const cue=el("span","cr-node-toggle"); cue.setAttribute("aria-hidden","true"); text.append(cue); }
         button.append(text);
         if(v.plug) button.append(el("span","cr-badge","Plug-in"));
         if(v.id==="matrix") {
@@ -1308,7 +1476,12 @@
         note.id=`crNodeNote-${v.id}`;
         button.append(note);
         const show=()=>showTip(button,v,report);
-        button.addEventListener("click",()=>{ hideTip(); select(v.id); });
+        button.addEventListener("click",()=>{
+          hideTip();
+          // The Required inputs card opens and closes the table beneath the drawing; every other card is a
+          // step, and pressing it fills the inspector.
+          if(v.id==="required") toggleRequirements(); else select(v.id);
+        });
         button.addEventListener("mouseenter",show);
         button.addEventListener("focus",show);
         button.addEventListener("mouseleave",()=>hideTipFor(v.id));
@@ -1317,9 +1490,14 @@
       });
       section.append(grid); host.append(section);
     });
+    // The cue on the Required inputs card is written once the cards exist, so the panel and the card always
+    // agree about whether the table is open.
+    syncRequirements();
   }
   function markSelection() {
     document.querySelectorAll(".cr-node").forEach(n=>{
+      // The Required inputs card holds no step, so it reports its disclosure state rather than a selection.
+      if(n.dataset.node==="required") return;
       const selected=n.dataset.node===FLOW.selection;
       n.classList.toggle("is-selected",selected); n.setAttribute("aria-pressed",String(selected));
     });
@@ -1564,6 +1742,9 @@
 
   function select(id) {
     hideTip();
+    // Choosing a step asks the inspector a different question, so the required-inputs table is put away rather
+    // than left standing beneath an inspector that now answers something else.
+    if (FLOW.requirements) setRequirements(false);
     const view=VIEW.find(v=>v.id===id);
     FLOW.selection=view?view.id:null; markSelection();
     if(!view) { renderInspector(null); return; }
@@ -1803,6 +1984,16 @@
     if (close) close.addEventListener("click", () => closeSheet(true));
     if (backdrop) backdrop.addEventListener("click", () => closeSheet(true));
 
+    // The table's own header button closes it. The listener sits on the page because the panel is redrawn with
+    // every read, so a listener bound to that button would be lost on the next render.
+    const flowPage = document.querySelector(".cr-page") || document;
+    flowPage.addEventListener("click", event => {
+      const button = event.target && event.target.closest ? event.target.closest("[data-requirements-close]") : null;
+      if (!button) return;
+      event.preventDefault();
+      setRequirements(false, true);
+    });
+
     document.addEventListener("keydown", event => {
       if (event.key !== "Escape") return;
       hideTip();
@@ -1812,6 +2003,13 @@
       const isSheet = inspector && getComputedStyle(inspector).position === "fixed";
       if (isSheet && inspector.classList.contains("is-open")) {
         closeSheet(true);
+        event.preventDefault();
+        return;
+      }
+      // The required-inputs table is a panel in the page rather than a sheet, so it goes away first and the
+      // reader is returned to the card that opened it.
+      if (FLOW.requirements) {
+        setRequirements(false, true);
         event.preventDefault();
         return;
       }
@@ -1859,6 +2057,9 @@
   // One redraw path, so the tree, the summary, the inspector and the status line can never disagree about
   // which asset and backtest are chosen.
   function renderTree() {
+    // A different asset, a different backtest or a fresh read retires the table: it belongs to the evidence
+    // that has just been replaced, so it closes rather than showing the numbers of the previous choice.
+    FLOW.requirements = false;
     renderSelectors();
     renderSummary();
     renderProgress();

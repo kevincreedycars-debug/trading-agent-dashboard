@@ -842,23 +842,58 @@
     "intro": "The build tree for the asset and backtest chosen above. Every element is judged from the artefacts this page already reads, plus one interface the historical data gatherer publishes. An element is available only when every dependency under it is available; a dependency no artefact states is missing, never assumed.",
     "progress": {
       "title": "What this backtest needs, and what we have",
-      "columns": ["What data we need", "What we have", "What is missing", "Connected to engine?", "Next action"],
-      "ready": "Ready: every requested session and every required series is present for this model.",
-      "not_ready": "Not ready: {blockers} reasons, each named in the detail below and in the Historical data panel.",
+      "ready": "Ready: every requested session and every required input is present for this model.",
+      "not_ready": "Not ready: {blockers} reasons, each named in the table below and in the Historical data panel.",
       "absent": "No data progress file is published, so this page shows no data state rather than a guessed one.",
-      "detail": "Detail and where each figure is read from",
-      "have_notes": ["A package is not a ready morning: a morning is ready only when all nine declared inputs are eligible together.", "Fixtures and legacy results are never counted here."],
-      "missing_note": "A session with no package is missing, not zero-collected.",
-      "nothing_missing": "Every required series covers the requested period.",
-      "engine_connected": "A recorded run of this model selected these dataset versions and read them on the mornings counted.",
-      "engine_not_connected": "No run of this model has consumed any of it. A deployment, a stored package or the adapter's development run is not engine consumption.",
-      "no_next_action": "No next action is published.",
+      "detail": "Win rates and the legacy book's evidence",
       "results": "Win rate - verified {verified}, unverified {unverified}, combined {combined}; scored {scored}, no-call {no_call}, unavailable {unavailable}.",
-      "legacy_summary": "The legacy book's own evidence, labelled and never counted above",
       "legacy": "Legacy book consumption: {consumed} of {denominator} series, run {run}.",
       "link": {"label": "View required data and progress", "href": "backtesting.html#datasources"},
       "link_block": "Required data and progress",
-      "link_note": "The Historical data panel lists every required source, what it has collected, what is missing, whether the engine has consumed it, and who owns the next step. This diagram and that panel read the same published evidence."
+      "link_note": "The Historical data panel lists the sources behind these declared inputs, what each has collected, what is missing, whether the engine has consumed it, and who owns the next step. This diagram and that panel read the same published evidence.",
+      "table": {
+        "title": "The nine data inputs this model declares",
+        "caption": "One row per data input the model this backtest runs declares: nine inputs, named by the model itself. They are not the 25 research factors, and they are not a complete requirement set for the intended production model. Every count is the gatherer's own record; an input it does not measure reads \"Not yet reported\" and is never counted as zero.",
+        "columns": ["Required input", "Collected", "Still missing", "Responsible agent"],
+        "summary": "{packaged} of {sessions} sessions packaged \u00b7 {ready} of {sessions} mornings ready \u00b7 {connected} of {denominator} inputs connected to the engine",
+        "not_ready": "Not ready: {blockers} reasons. The table below shows what each declared input has collected and what is still missing; the Historical data panel names every reason.",
+        "collected": {
+          "complete": "Collected, awaiting checks",
+          "partial": "{sessions} of {period} sessions",
+          "none": "0 of {period} sessions",
+          "not_reported": "Not yet reported",
+          "undefined": "Not yet reported"
+        },
+        "missing": {
+          "complete": "Nothing missing",
+          "partial": "{missing} sessions",
+          "none": "{period} sessions",
+          "not_reported": "Not yet reported",
+          "undefined": "Requirement not yet defined"
+        },
+        "notes": [
+          { "when": { "requirement_defined": false }, "text": "Requirement not yet defined: {reason}." },
+          { "when": { "access": "licensed" }, "text": "Licensed source: an entitled copy is needed before any session can be collected." },
+          { "when": { "access": "absent", "collection": "not_reported" }, "text": "Not measured by the audit, so no session is counted: {reason}." },
+          { "when": { "access": "absent" }, "text": "No source for it is available in this checkout, so no session can be collected." }
+        ],
+        "owners": [
+          { "when": { "requirement_defined": false }, "label": "Model owner", "note": "define the input, then name a source the audit measures" },
+          { "when": { "access": "licensed" }, "label": "Data licensing owner", "note": "supply an entitled copy for the requested period" },
+          { "when": { "access": "absent", "collection": "not_reported" }, "label": "Model owner", "note": "name which measured series answers this declared input, or the source the audit should measure" },
+          { "when": { "access": "absent" }, "label": "Data source owner", "note": "add the source to the gatherer's bounded run" },
+          { "label": "Data gathering agent", "note": "extend the bounded run inside the assignment" }
+        ],
+        "no_owner": "No owner is published for this input.",
+        "next": "Next: {owner} - {what}.",
+        "foot": "Read from the gatherer's status of {as_of}. A packaged session is not a ready morning, and an input with no measurement is not a zero.",
+        "empty": "The status publishes no required-input record, so this page shows none rather than an empty table.",
+        "close": "Close required inputs",
+        "toggle_open": "Show table",
+        "toggle_close": "Hide table",
+        "announce_open": "Required inputs opened: {inputs} inputs, {collected} already collected, {missing} sessions still missing.",
+        "announce_close": "Required inputs closed."
+      }
     },
     "fallback": "The published evidence does not state this in a form this page can read.",
     "phrases": {

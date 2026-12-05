@@ -47,6 +47,13 @@ for (const width of [1440,1180,860,768,390]) {
    await page.keyboard.press('Escape');
    if(width<=1000) assert.equal(await page.locator('#crInspector').evaluate(n=>n.classList.contains('is-open')),false);
    else assert.equal(await page.locator('.cr-node.is-selected').count(),0);
+   // The table opens at this width too, and it stacks rather than sending the reader sideways to read it.
+   await page.locator('[data-node="required"]').click();
+   assert.equal(await page.locator('#crProgress').isVisible(),true);
+   assert.equal(await page.locator('.cr-req-table tbody tr').count()>0,true);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   await page.keyboard.press('Escape');
+   assert.equal(await page.locator('#crProgress').isVisible(),false);
    await page.locator('#crZoomIn').click();await page.locator('#crZoomFit').click();
    assert.equal(await page.locator('#crZoomValue').innerText(),'100%');
    await page.locator('#crMotion').click();assert.equal(await page.locator('#crMotion').getAttribute('aria-pressed'),'false');
@@ -107,10 +114,10 @@ test("the page keeps the dashboard's own bar and rail", async () => {
   } finally { await browser.close(); server.close(); }
 });
 
-// The diagram is the entry point for "what data do we need, and where are we". The five answers must be on the
-// page before the flow, the Historical data inspector must offer the panel, and the panel must come back. The
-// click-through is the route a reader takes, so it is the route this test takes.
-test("the five answers lead, and the Historical data inspector reaches the panel and back", async () => {
+// The required-inputs table is the page's answer to "what data do we need, and where are we", and it stays
+// closed until the Required inputs card in the drawing asks for it: the drawing leads, and the table is a
+// question the reader chooses to ask. One row per declared input, one column per question the reader asks in.
+test("the required-inputs table opens from the drawing, closes, and resets on a new choice", async () => {
   const server = await serve();
   const browser = await chromium.launch({ headless: true });
   const url = file => `http://127.0.0.1:${server.address().port}/${file}`;
@@ -121,18 +128,167 @@ test("the five answers lead, and the Historical data inspector reaches the panel
     await page.goto(url("backtest-engine-v2.html"));
     await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
 
-    // The summary comes first and answers the five questions, in order.
+    // Closed to begin with: the drawing is what the reader sees, and the card says what pressing it does.
+    const card = page.locator('[data-node="required"]');
+    assert.equal(await page.locator("#crProgress").isVisible(), false);
+    assert.equal(await card.getAttribute("aria-expanded"), "false");
+    assert.equal(await card.locator(".cr-node-toggle").innerText(), "Show table");
+
+    // Pressed, it opens on the four columns, one row per declared input.
+    await card.click();
     assert.equal(await page.locator("#crProgress").isVisible(), true);
+    assert.equal(await card.getAttribute("aria-expanded"), "true");
+    assert.equal(await card.locator(".cr-node-toggle").innerText(), "Hide table");
     assert.deepEqual(
-      await page.locator(".cr-progress-question").allTextContents(),
-      ["What data we need", "What we have", "What is missing", "Connected to engine?", "Next action"]
+      await page.locator(".cr-req-table thead th").allTextContents(),
+      ["Required input", "Collected", "Still missing", "Responsible agent"]
     );
-    assert.match(await page.locator("[data-answer=\"have\"] .cr-progress-value").innerText(), /6 of 521 sessions packaged/);
-    assert.match(await page.locator("#crProgress .cr-progress-state").innerText(), /Not ready/);
-    assert.equal(await page.locator("#crProgress .cr-progress-grid").evaluate(node =>
+    assert.equal(await page.locator(".cr-req-table tbody tr").count(), 9);
+    // The rows are this model's own declared data inputs, and the caption says both what they are and what
+    // they are not, so the table is never read as the 25 research factors or as the whole requirement set.
+    assert.equal(await page.locator(".cr-progress-title").innerText(), "The nine data inputs this model declares");
+    const caption = await page.locator(".cr-req-caption").innerText();
+    assert.match(caption, /nine inputs/);
+    assert.match(caption, /not the 25 research factors/);
+    assert.match(caption, /not a complete requirement set/);
+    assert.match(await page.locator(".cr-progress-summary").innerText(), /6 of 521 sessions packaged/);
+    // The state line points at the panel that names every reason, not at a table of nine inputs.
+    const stateLine = await page.locator(".cr-progress-state").innerText();
+    assert.match(stateLine, /^Not ready: \d+ reasons\./);
+    assert.match(stateLine, /Historical data panel names every reason/);
+    // The table is drawn above the drawing it was asked for from, so the reader is not sent past it.
+    assert.equal(await page.locator("#crProgress").evaluate(node =>
       (node.compareDocumentPosition(document.querySelector("#crBands")) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0), true);
-    // A rate with no scored session is not printed as 0%.
-    assert.match(await page.locator(".cr-progress-results").innerText(), /no scored session/);
+
+    // Each row states a count, the sessions still missing and the agent who answers for it.
+    const vix = page.locator('[data-requirement="cboe_vix_close"]');
+    assert.equal(await vix.getAttribute("data-state"), "partial");
+    const vixCells = vix.locator("td");
+    assert.match(await vixCells.nth(0).innerText(), /486 of 521 sessions/);
+    assert.match(await vixCells.nth(1).innerText(), /35 sessions/);
+    assert.equal(await vixCells.nth(2).getAttribute("data-agent"), "data-gathering-agent");
+    const licensed = page.locator('[data-requirement="lbma_gold_pm_usd"]');
+    assert.equal(await licensed.getAttribute("data-state"), "none");
+    assert.match(await licensed.innerText(), /0 of 521 sessions/);
+    assert.match(await licensed.innerText(), /521 sessions/);
+    assert.match(await licensed.innerText(), /Licensed source/);
+    assert.equal(await licensed.locator("[data-agent=\"data-licensing-owner\"]").count(), 1);
+    // An input the audit does not measure reads "Not yet reported" on both sides: it is not a zero, and it is
+    // not a missing requirement either - only the record itself can say a requirement is undefined.
+    const unmeasured = page.locator('[data-requirement="ice_dxy_0500_fixing"]');
+    assert.equal(await unmeasured.getAttribute("data-state"), "not_reported");
+    assert.equal(await unmeasured.locator("td").nth(0).locator(".cr-req-value").innerText(), "Not yet reported");
+    assert.equal(await unmeasured.locator("td").nth(1).locator(".cr-req-value").innerText(), "Not yet reported");
+    assert.doesNotMatch(await unmeasured.innerText(), /Requirement not yet defined/);
+    assert.match(await unmeasured.innerText(), /Not measured by the audit/);
+    assert.equal(await unmeasured.locator('[data-agent="model-owner"]').count(), 1);
+    // Every row names an agent, and the foot names the next move and the date the record was read.
+    assert.equal(await page.locator(".cr-req-table tbody td[data-agent=\"unassigned\"]").count(), 0);
+    assert.match(await page.locator(".cr-progress-next").innerText(), /^Next: Data gatherer/);
+    assert.match(await page.locator(".cr-progress-foot-note").innerText(), /2026-12-03/);
+    assert.match(await page.locator("#crAnnounce").textContent(), /Required inputs opened: 9 inputs/);
+    // A rate with no scored session is not printed as 0%, and it sits behind its own disclosure.
+    assert.match(await page.locator(".cr-progress-more .cr-progress-results").textContent(), /no scored session/);
+
+    // The panel's own button closes it and hands the reader back to the card.
+    await page.locator("[data-requirements-close]").click();
+    assert.equal(await page.locator("#crProgress").isVisible(), false);
+    assert.equal(await card.getAttribute("aria-expanded"), "false");
+    assert.equal(await page.evaluate(() => (document.activeElement.dataset || {}).node), "required");
+
+    // Pressed again it opens, and Escape is the other way out.
+    await card.click();
+    assert.equal(await page.locator("#crProgress").isVisible(), true);
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("#crProgress").isVisible(), false);
+    assert.match(await page.locator("#crAnnounce").textContent(), /Required inputs closed/);
+
+    // Choosing a step asks the inspector a different question, so the table goes away rather than standing
+    // under an answer to something else.
+    await card.click();
+    await page.locator('[data-node="call"]').click();
+    assert.equal(await page.locator("#crProgress").isVisible(), false);
+    assert.equal(await page.locator("#crInspectorTitle").innerText(), "Generate call");
+
+    // Another asset has no registered backtest, so it publishes no table of this asset's numbers.
+    await card.click();
+    assert.equal(await page.locator("#crProgress").isVisible(), true);
+    await page.selectOption("#crAsset", "EUR");
+    assert.equal(await page.locator("#crProgress").isVisible(), false);
+    assert.equal(await page.locator(".cr-req-table").count(), 0);
+    // And back on USD the table is closed until it is asked for again.
+    await page.selectOption("#crAsset", "USD");
+    await page.waitForFunction(() => document.querySelectorAll(".cr-node").length > 0);
+    assert.equal(await page.locator("#crProgress").isVisible(), false);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); server.close(); }
+});
+
+// "The audit did not measure it" and "the model has not defined it" are two different statements, and the table
+// keeps them apart: a row with no measurement reads "Not yet reported" on both sides, and only a record that says
+// the requirement itself is undefined prints "Requirement not yet defined". One served record is rewritten in
+// flight to carry both cases, so the difference is read from the page's own output rather than from the manifest.
+test("a missing measurement is reported, never read as an undefined requirement", async () => {
+  const server = await serve();
+  const browser = await chromium.launch({ headless: true });
+  const url = file => `http://127.0.0.1:${server.address().port}/${file}`;
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route("**/data/usd-layer1-inputs/gatherer-status-v2.json*", async route => {
+      const response = await route.fetch();
+      const body = await response.json();
+      const rows = body.progress.missing.series;
+      const unmeasured = rows.find(row => row.id === "cboe_vix_close");
+      Object.assign(unmeasured, {
+        access: "present",
+        collection: "not_reported",
+        sessions: null,
+        reason: "the audit published no close for this window"
+      });
+      const undefinedRequirement = rows.find(row => row.id === "ice_dxy_0500_fixing");
+      Object.assign(undefinedRequirement, {
+        requirement_defined: false,
+        reason: "the model names a fixing whose series has not been named"
+      });
+      await route.fulfill({ response, json: body });
+    });
+    await page.goto(url("backtest-engine-v2.html"));
+    await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
+    await page.locator('[data-node="required"]').click();
+
+    // No measurement, and nothing says the requirement is undefined: both columns read "Not yet reported" and
+    // the row keeps its own owner instead of being handed to the model owner by inference.
+    const reported = page.locator('[data-requirement="cboe_vix_close"]');
+    assert.equal(await reported.getAttribute("data-state"), "not_reported");
+    const reportedCells = reported.locator("td");
+    assert.equal(await reportedCells.nth(0).locator(".cr-req-value").innerText(), "Not yet reported");
+    assert.equal(await reportedCells.nth(1).locator(".cr-req-value").innerText(), "Not yet reported");
+    assert.doesNotMatch(await reported.innerText(), /Requirement not yet defined/);
+    assert.equal(await reportedCells.nth(2).getAttribute("data-agent"), "data-gathering-agent");
+
+    // Only a record that states the requirement is undefined prints that sentence, and it is the model owner's.
+    const undefinedRow = page.locator('[data-requirement="ice_dxy_0500_fixing"]');
+    assert.equal(await undefinedRow.getAttribute("data-state"), "undefined");
+    assert.equal(await undefinedRow.locator("td").nth(0).locator(".cr-req-value").innerText(), "Not yet reported");
+    assert.equal(await undefinedRow.locator("td").nth(1).locator(".cr-req-value").innerText(), "Requirement not yet defined");
+    assert.equal(await undefinedRow.locator('[data-agent="model-owner"]').count(), 1);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); server.close(); }
+});
+
+// route to it from this page. The click-through is what a reader does, so it is what this test does.
+test("the Historical data inspector reaches the required-data panel and back", async () => {
+  const server = await serve();
+  const browser = await chromium.launch({ headless: true });
+  const url = file => `http://127.0.0.1:${server.address().port}/${file}`;
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(url("backtest-engine-v2.html"));
+    await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
 
     // The Historical data inspector offers the panel, by name.
     await page.locator("[data-node=\"history\"]").click();
@@ -141,7 +297,7 @@ test("the five answers lead, and the Historical data inspector reaches the panel
     assert.equal(await link.innerText(), "View required data and progress");
     assert.match(await link.getAttribute("href"), /backtesting\.html#datasources$/);
 
-    // Follow it: the panel opens, shows the same five answers, and offers the way back.
+    // Follow it: the panel opens on the same published record and offers the way back.
     await page.goto(url("backtesting.html#datasources"));
     await page.waitForSelector("#data-progress", { timeout: 30000 });
     assert.equal(await page.locator("#data-progress .progress-head h3").innerText(), "What this backtest needs, and what we have");
