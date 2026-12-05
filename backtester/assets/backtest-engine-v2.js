@@ -301,8 +301,10 @@
     // looking satisfied while the artefacts name another backtest.
     Promise.resolve(mounted).then(result => {
       if (render !== FLOW.progressRender) return;
-      if (!result || !result.identity || result.identity.state === "match") return;
+      if (!result || !result.identity) return;
+      // The panel's state is readable from the panel itself, whether it matched or refused.
       host.setAttribute("data-identity", result.identity.state);
+      if (result.identity.state === "match") return;
       const card = requirementsCard();
       if (card) card.setAttribute("data-identity", result.identity.state);
       const head = host.querySelector(".cr-progress-state");

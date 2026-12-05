@@ -142,6 +142,8 @@ test("the required-inputs checklist opens from the drawing, closes, and resets o
     assert.equal(await card.getAttribute("aria-expanded"), "true");
     assert.equal(await card.locator(".cr-node-toggle").innerText(), "Hide checklist");
     await page.waitForFunction(() => document.querySelectorAll(".ri-row").length > 0);
+    // The panel publishes the identity it drew from, so a reader (and a test) can see it agreed.
+    assert.equal(await page.locator("#crProgress").getAttribute("data-identity"), "match");
     assert.deepEqual(
       await page.locator(".ri-colhead .ri-col").allTextContents(),
       ["Required input", "Source identified", "Engine input ready", "Responsible agent"]
