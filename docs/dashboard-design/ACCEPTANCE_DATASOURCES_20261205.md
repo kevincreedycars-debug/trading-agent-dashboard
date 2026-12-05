@@ -4,6 +4,9 @@ Date: 2026-12-05. Page: `backtesting.html#datasources`, read over HTTPS at
 `https://kevincreedycars-debug.github.io/trading-agent-dashboard/backtesting.html#datasources`, which is the blob
 committed in `74dbb7e5` (175,799 bytes, sha256 `a5054cd3…fc167`).
 
+Re-read after this note's own commit: unchanged — status 200, 175,799 bytes, the same digest, the checklist and the
+diagnostics section both present, so the note-only commits moved no page.
+
 Method: headless Chromium at a desktop width and a phone width, driven by two read-only probes kept beside this note's
 lane in `tmp/` (`acceptance.js`, `acceptance-view.js`; results in `tmp/acceptance.json` and `tmp/acceptance-layout.json`),
 together with the committed diff. No repository file was written by the probes, and nothing on the page was changed for
