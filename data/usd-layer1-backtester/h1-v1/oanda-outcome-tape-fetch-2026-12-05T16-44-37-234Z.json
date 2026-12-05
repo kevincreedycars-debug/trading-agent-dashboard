@@ -1,0 +1,320 @@
+{
+  "schema_version": "usd-l1-oanda-outcome-tape-fetch-v1",
+  "label": "The outcome-tape fetch for the 35 sessions the cached series do not cover: request, rows, hashes and the 05:00 London boundary check. Research only; the candles stay local.",
+  "research_only": true,
+  "fetched_at_utc": "2026-12-05T16:44:37.234Z",
+  "read_only": "market data only: no account, no order, no position, no credential printed",
+  "credential_source": "local credential store, OANDA_API_TOKEN (the publisher the cached series already use)",
+  "requested_window": {
+    "session_start_first": "2026-10-14T04:00:00Z (05:00 Europe/London, BST)",
+    "session_end_last": "2026-12-01T05:00:00Z (the 2026-11-30 session's own 05:00 boundary)",
+    "requested_from": "2026-10-13T22:00:00Z",
+    "requested_to": "2026-12-01T05:00:00Z",
+    "period_preserved": "2024-12-01..2026-11-30, 521 session starts, unchanged and not shortened",
+    "in_scope_sessions": 35
+  },
+  "instruments": [
+    {
+      "instrument": "XAU_USD",
+      "input_keys": "gold_price, gold_d1_pct, gold_d5_pct",
+      "request": "https://api-fxtrade.oanda.com/v3/instruments/XAU_USD/candles?granularity=H1&price=M&from=2026-10-13T23:00:00.000000000Z&to=2026-12-01T05:00:00Z",
+      "requested_from": "2026-10-13T23:00:00.000000000Z",
+      "requested_to": "2026-12-01T05:00:00Z",
+      "day_offset_hours": 2,
+      "day_offset_basis": "inferred from the file's last 500 rows; the date column is derived, the loader reads timestamps",
+      "rows_fetched": 783,
+      "rows_appended": 782,
+      "rows_in_file_after": 17222,
+      "first_appended_at_utc": "2026-10-14T00:00:00.000000000Z",
+      "last_appended_at_utc": "2026-12-01T04:00:00.000000000Z",
+      "file": "backtester/tmp/oanda_xau_usd_h1.csv (gitignored, local licensed history)",
+      "file_sha256_after": "1625e62a7d9ddc984b493a45f95052af1af8210eb20f781d652b856745017160",
+      "file_bytes_after": 1840057
+    },
+    {
+      "instrument": "NAS100_USD",
+      "input_keys": "nasdaq100_price, nasdaq100_d5_pct",
+      "request": "https://api-fxtrade.oanda.com/v3/instruments/NAS100_USD/candles?granularity=H1&price=M&from=2026-10-13T23:00:00.000000000Z&to=2026-12-01T05:00:00Z",
+      "requested_from": "2026-10-13T23:00:00.000000000Z",
+      "requested_to": "2026-12-01T05:00:00Z",
+      "day_offset_hours": 2,
+      "day_offset_basis": "inferred from the file's last 500 rows; the date column is derived, the loader reads timestamps",
+      "rows_fetched": 780,
+      "rows_appended": 779,
+      "rows_in_file_after": 17175,
+      "first_appended_at_utc": "2026-10-14T00:00:00.000000000Z",
+      "last_appended_at_utc": "2026-12-01T04:00:00.000000000Z",
+      "file": "backtester/tmp/oanda_nas100_usd_h1.csv (gitignored, local licensed history)",
+      "file_sha256_after": "f265d3d07c98ea7a116abda864fe42aa915b3f1a9e6b50014ab5b3a8a01535e2",
+      "file_bytes_after": 1834826
+    },
+    {
+      "instrument": "EUR_USD",
+      "input_keys": "fx_eurusd_* (five session features)",
+      "request": "https://api-fxtrade.oanda.com/v3/instruments/EUR_USD/candles?granularity=H1&price=M&from=2026-10-13T23:00:00.000000000Z&to=2026-12-01T05:00:00Z",
+      "requested_from": "2026-10-13T23:00:00.000000000Z",
+      "requested_to": "2026-12-01T05:00:00Z",
+      "day_offset_hours": 3,
+      "day_offset_basis": "inferred from the file's last 500 rows; the date column is derived, the loader reads timestamps",
+      "rows_fetched": 821,
+      "rows_appended": 820,
+      "rows_in_file_after": 18104,
+      "first_appended_at_utc": "2026-10-14T00:00:00.000000000Z",
+      "last_appended_at_utc": "2026-12-01T04:00:00.000000000Z",
+      "file": "backtester/tmp/oanda_eur_usd_h1.csv (gitignored, local licensed history)",
+      "file_sha256_after": "571cbb4350e9832aa7fde07575b1012c71b32fa410180891184220586620bb29",
+      "file_bytes_after": 1889339
+    }
+  ],
+  "sessions": [
+    {
+      "session_start_london": "2026-10-13",
+      "start_boundary_at_utc": "2026-10-13T04:00:00.000Z",
+      "end_boundary_at_utc": "2026-10-14T04:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-10-14",
+      "start_boundary_at_utc": "2026-10-14T04:00:00.000Z",
+      "end_boundary_at_utc": "2026-10-15T04:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-10-15",
+      "start_boundary_at_utc": "2026-10-15T04:00:00.000Z",
+      "end_boundary_at_utc": "2026-10-16T04:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-10-16",
+      "start_boundary_at_utc": "2026-10-16T04:00:00.000Z",
+      "end_boundary_at_utc": "2026-10-17T04:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": false
+    },
+    {
+      "session_start_london": "2026-10-19",
+      "start_boundary_at_utc": "2026-10-19T04:00:00.000Z",
+      "end_boundary_at_utc": "2026-10-20T04:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-10-20",
+      "start_boundary_at_utc": "2026-10-20T04:00:00.000Z",
+      "end_boundary_at_utc": "2026-10-21T04:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-10-21",
+      "start_boundary_at_utc": "2026-10-21T04:00:00.000Z",
+      "end_boundary_at_utc": "2026-10-22T04:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-10-22",
+      "start_boundary_at_utc": "2026-10-22T04:00:00.000Z",
+      "end_boundary_at_utc": "2026-10-23T04:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-10-23",
+      "start_boundary_at_utc": "2026-10-23T04:00:00.000Z",
+      "end_boundary_at_utc": "2026-10-24T04:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": false
+    },
+    {
+      "session_start_london": "2026-10-26",
+      "start_boundary_at_utc": "2026-10-26T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-10-27T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-10-27",
+      "start_boundary_at_utc": "2026-10-27T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-10-28T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-10-28",
+      "start_boundary_at_utc": "2026-10-28T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-10-29T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-10-29",
+      "start_boundary_at_utc": "2026-10-29T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-10-30T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-10-30",
+      "start_boundary_at_utc": "2026-10-30T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-10-31T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": false
+    },
+    {
+      "session_start_london": "2026-11-02",
+      "start_boundary_at_utc": "2026-11-02T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-11-03T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-11-03",
+      "start_boundary_at_utc": "2026-11-03T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-11-04T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-11-04",
+      "start_boundary_at_utc": "2026-11-04T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-11-05T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-11-05",
+      "start_boundary_at_utc": "2026-11-05T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-11-06T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-11-06",
+      "start_boundary_at_utc": "2026-11-06T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-11-07T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": false
+    },
+    {
+      "session_start_london": "2026-11-09",
+      "start_boundary_at_utc": "2026-11-09T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-11-10T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-11-10",
+      "start_boundary_at_utc": "2026-11-10T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-11-11T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-11-11",
+      "start_boundary_at_utc": "2026-11-11T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-11-12T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-11-12",
+      "start_boundary_at_utc": "2026-11-12T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-11-13T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-11-13",
+      "start_boundary_at_utc": "2026-11-13T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-11-14T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": false
+    },
+    {
+      "session_start_london": "2026-11-16",
+      "start_boundary_at_utc": "2026-11-16T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-11-17T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-11-17",
+      "start_boundary_at_utc": "2026-11-17T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-11-18T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-11-18",
+      "start_boundary_at_utc": "2026-11-18T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-11-19T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-11-19",
+      "start_boundary_at_utc": "2026-11-19T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-11-20T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-11-20",
+      "start_boundary_at_utc": "2026-11-20T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-11-21T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": false
+    },
+    {
+      "session_start_london": "2026-11-23",
+      "start_boundary_at_utc": "2026-11-23T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-11-24T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-11-24",
+      "start_boundary_at_utc": "2026-11-24T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-11-25T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-11-25",
+      "start_boundary_at_utc": "2026-11-25T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-11-26T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-11-26",
+      "start_boundary_at_utc": "2026-11-26T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-11-27T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": true
+    },
+    {
+      "session_start_london": "2026-11-27",
+      "start_boundary_at_utc": "2026-11-27T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-11-28T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": false
+    },
+    {
+      "session_start_london": "2026-11-30",
+      "start_boundary_at_utc": "2026-11-30T05:00:00.000Z",
+      "end_boundary_at_utc": "2026-12-01T05:00:00.000Z",
+      "xau_usd_candle_at_start": true,
+      "xau_usd_candle_at_end": false
+    }
+  ],
+  "licences": "the cached series are a licensed OANDA quote history kept locally under backtester/tmp (gitignored); only this record is committed",
+  "sessions_with_both_boundaries": 27,
+  "sessions_with_a_start_candle": 35,
+  "sessions_with_an_end_candle": 27
+}

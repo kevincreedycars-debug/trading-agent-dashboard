@@ -62,3 +62,28 @@ was in this state before the table existed, and remains judged by the same four 
 Updating the two assertions to the published evidence - one `in_progress` (`gatherer-data`), one `missing` (`receipts`)
 - rather than changing any readiness rule, threshold or evidence path. Written as a separate change; recorded here
 unfixed so it is visible in the meantime.
+
+## Resolution (2026-12-05, later the same day)
+
+The two assertions were updated to the published evidence, and nothing else in the readiness contract moved. The
+history card's rows are now pinned **by id** rather than by count, so a row cannot change state without the page
+saying which one:
+
+```js
+assert.deepEqual(historyDeps, {
+  panel: "available", cutoff: "available", receipts: "missing",
+  gatherer: "available", "gatherer-data": "in_progress"
+});
+```
+
+Two further stale expectations were found behind the first failure and fixed the same way, because a failing
+assertion had been stopping the test before they ran:
+
+- the tree's status map expected `required: "Element missing"`; the Required inputs card is now **In progress**
+  (its availability row is green and the gatherer dataset is explicitly building), and
+- the inspector expected both gatherer rows to be `missing` with `Status connection missing`; the published status
+  now verifies the deployment (`available`) and reports the dataset as building (`in_progress`).
+
+No readiness rule, threshold or evidence path was changed to make any of these pass: the status artefact moved,
+and the expectations followed it. Full file: `5 of 5` browser cases pass, and the unit file stays `15 of 15`.
+

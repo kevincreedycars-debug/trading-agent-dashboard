@@ -1,0 +1,803 @@
+{
+  "schema_version": "usd-l1-units-and-operands-v2-review",
+  "label": "The 23 inputs the 25-factor book reads, one row each: unit, operand depth, the calculation, the history it needs, the publication-clock category of its values, and the rulebook rows and adjudication that ask for it. A review copy of the U10 contract for ratification. Research only.",
+  "research_only": true,
+  "status": "FOR_REVIEW_NOT_RATIFIED",
+  "as_of": "2026-12-05",
+  "built_from": {
+    "proposal": "data/usd-layer1-inputs/model-candidate-v2-proposal.json",
+    "rulebook_v1": "config/usd_l1_factor_rulebook_v1.json",
+    "retrieval": "data/usd-layer1-backtester/input-retrieval-v1.json",
+    "adjudication": "data/research/usd-session/final-adjudication-manifest.json"
+  },
+  "counts": {
+    "inputs": 23,
+    "factors": 25,
+    "units_distinct": 7,
+    "timing": {
+      "declared_only": 13,
+      "verified": 4,
+      "not_measured_in_retrieval": 6
+    }
+  },
+  "what_it_does_not_establish": [
+    "that any unit or operand depth is ratified: the table is the review copy of an unratified proposal",
+    "that a value is verified merely because a declared lag places it before the cutoff: the timing column keeps the two apart per input",
+    "that a factor's sign is validated at this horizon: every sign is a mechanism or a structural identity, never a measured edge"
+  ],
+  "inputs": [
+    {
+      "key": "vix_level",
+      "unit": "index points",
+      "operand_depth": {
+        "kind": "observations",
+        "count": 1
+      },
+      "calculation": "read directly, no transform",
+      "required_history": {
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "lookback": "1 observations",
+        "first_usable": "the newest FRED observation dated strictly before the session date, printed before the cutoff",
+        "carried_unchanged": "a London morning with no new print (weekend, US holiday, or a series that updates later in the day) carries the previous reading unchanged"
+      },
+      "source": "FRED VIXCLS",
+      "declared_lag_business_days": 1,
+      "timing": {
+        "category": "declared_only",
+        "values_verified": 0,
+        "values_declared_only": 717,
+        "measured_in": "challenger",
+        "note": "a declared publication lag places the value before the cutoff; that is not the same as a verified publication instant"
+      },
+      "research": {
+        "rulebook_rows": [
+          "live.f1-vix-level",
+          "risk.vix-level-and-change-at-cutoff",
+          "live.f9-dollar-smile",
+          "risk.risk-on-off-cross-asset-state"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "vix_d5_chg",
+      "unit": "index points",
+      "operand_depth": {
+        "kind": "observations",
+        "count": 6
+      },
+      "calculation": "last value minus the value five observations earlier",
+      "required_history": {
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "lookback": "6 observations",
+        "first_usable": "the newest FRED observation dated strictly before the session date, printed before the cutoff",
+        "carried_unchanged": "a London morning with no new print (weekend, US holiday, or a series that updates later in the day) carries the previous reading unchanged"
+      },
+      "source": "derived from VIXCLS",
+      "declared_lag_business_days": 1,
+      "timing": {
+        "category": "declared_only",
+        "values_verified": 0,
+        "values_declared_only": 707,
+        "measured_in": "challenger",
+        "note": "a declared publication lag places the value before the cutoff; that is not the same as a verified publication instant"
+      },
+      "research": {
+        "rulebook_rows": [
+          "live.f1-vix-level",
+          "risk.vix-level-and-change-at-cutoff",
+          "live.f9-dollar-smile"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "us_2y_yield",
+      "unit": "percent",
+      "operand_depth": {
+        "kind": "observations",
+        "count": 1
+      },
+      "calculation": "read directly, no transform",
+      "required_history": {
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "lookback": "1 observations",
+        "first_usable": "the newest FRED observation dated strictly before the session date, printed before the cutoff",
+        "carried_unchanged": "a London morning with no new print (weekend, US holiday, or a series that updates later in the day) carries the previous reading unchanged"
+      },
+      "source": "FRED DGS2 (H.15)",
+      "declared_lag_business_days": 1,
+      "timing": {
+        "category": "declared_only",
+        "values_verified": 0,
+        "values_declared_only": 694,
+        "measured_in": "current",
+        "note": "a declared publication lag places the value before the cutoff; that is not the same as a verified publication instant"
+      },
+      "research": {
+        "rulebook_rows": [
+          "live.f2-us-2y-delta",
+          "live.f3-us-de-2y-spread-delta",
+          "rates.relative-front-end-delta"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "us_2y_d5_bps",
+      "unit": "basis points",
+      "operand_depth": {
+        "kind": "observations",
+        "count": 6
+      },
+      "calculation": "(last minus five back) times 100",
+      "required_history": {
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "lookback": "6 observations",
+        "first_usable": "the newest FRED observation dated strictly before the session date, printed before the cutoff",
+        "carried_unchanged": "a London morning with no new print (weekend, US holiday, or a series that updates later in the day) carries the previous reading unchanged"
+      },
+      "source": "derived from DGS2",
+      "declared_lag_business_days": 1,
+      "timing": {
+        "category": "declared_only",
+        "values_verified": 0,
+        "values_declared_only": 661,
+        "measured_in": "challenger",
+        "note": "a declared publication lag places the value before the cutoff; that is not the same as a verified publication instant"
+      },
+      "research": {
+        "rulebook_rows": [
+          "live.f2-us-2y-delta",
+          "rates.us-front-end-delta"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "us_10y_real_yield",
+      "unit": "percent",
+      "operand_depth": {
+        "kind": "observations",
+        "count": 1
+      },
+      "calculation": "read directly, no transform",
+      "required_history": {
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "lookback": "1 observations",
+        "first_usable": "the newest FRED observation dated strictly before the session date, printed before the cutoff",
+        "carried_unchanged": "a London morning with no new print (weekend, US holiday, or a series that updates later in the day) carries the previous reading unchanged"
+      },
+      "source": "FRED DFII10",
+      "declared_lag_business_days": 1,
+      "timing": {
+        "category": "declared_only",
+        "values_verified": 0,
+        "values_declared_only": 694,
+        "measured_in": "current",
+        "note": "a declared publication lag places the value before the cutoff; that is not the same as a verified publication instant"
+      },
+      "research": {
+        "rulebook_rows": [
+          "live.f4-real-yield-delta"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "us_10y_real_d5_bps",
+      "unit": "basis points",
+      "operand_depth": {
+        "kind": "observations",
+        "count": 6
+      },
+      "calculation": "(last minus five back) times 100",
+      "required_history": {
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "lookback": "6 observations",
+        "first_usable": "the newest FRED observation dated strictly before the session date, printed before the cutoff",
+        "carried_unchanged": "a London morning with no new print (weekend, US holiday, or a series that updates later in the day) carries the previous reading unchanged"
+      },
+      "source": "derived from DFII10",
+      "declared_lag_business_days": 1,
+      "timing": {
+        "category": "declared_only",
+        "values_verified": 0,
+        "values_declared_only": 661,
+        "measured_in": "challenger",
+        "note": "a declared publication lag places the value before the cutoff; that is not the same as a verified publication instant"
+      },
+      "research": {
+        "rulebook_rows": [
+          "live.f4-real-yield-delta",
+          "rates.real-yield-delta"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "broad_dollar_d1_pct",
+      "unit": "percent",
+      "operand_depth": {
+        "kind": "observations",
+        "count": 2
+      },
+      "calculation": "one-observation percentage change",
+      "required_history": {
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "lookback": "2 observations",
+        "first_usable": "the newest FRED observation dated strictly before the session date, printed before the cutoff",
+        "carried_unchanged": "a London morning with no new print (weekend, US holiday, or a series that updates later in the day) carries the previous reading unchanged"
+      },
+      "source": "derived from FRED DTWEXBGS (H.10 broad index, not ICE DXY)",
+      "declared_lag_business_days": null,
+      "timing": {
+        "category": "verified",
+        "values_verified": 706,
+        "values_declared_only": 0,
+        "measured_in": "current",
+        "note": "the publication instant is verified for this source in the retrieval artefact"
+      },
+      "research": {
+        "rulebook_rows": [
+          "live.f5-dxy-delta"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "broad_dollar_d5_pct",
+      "unit": "percent",
+      "operand_depth": {
+        "kind": "observations",
+        "count": 6
+      },
+      "calculation": "five-observation percentage change",
+      "required_history": {
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "lookback": "6 observations",
+        "first_usable": "the newest FRED observation dated strictly before the session date, printed before the cutoff",
+        "carried_unchanged": "a London morning with no new print (weekend, US holiday, or a series that updates later in the day) carries the previous reading unchanged"
+      },
+      "source": "derived from FRED DTWEXBGS (H.10 broad index, not ICE DXY)",
+      "declared_lag_business_days": null,
+      "timing": {
+        "category": "verified",
+        "values_verified": 690,
+        "values_declared_only": 0,
+        "measured_in": "challenger",
+        "note": "the publication instant is verified for this source in the retrieval artefact"
+      },
+      "research": {
+        "rulebook_rows": [
+          "live.f5-dxy-delta"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "de_2y_yield",
+      "unit": "percent",
+      "operand_depth": {
+        "kind": "observations",
+        "count": 1
+      },
+      "calculation": "read directly, no transform",
+      "required_history": {
+        "age_profile": "bundesbank_daily",
+        "max_age_business_days": 5,
+        "lookback": "1 observations",
+        "first_usable": "the newest Bundesbank BBSIS observation dated strictly before the session date",
+        "carried_unchanged": "German public holidays do not invalidate the leg; the previous observation is carried unchanged"
+      },
+      "source": "Bundesbank BBSIS 2Y spot",
+      "declared_lag_business_days": 1,
+      "timing": {
+        "category": "declared_only",
+        "values_verified": 0,
+        "values_declared_only": 725,
+        "measured_in": "current",
+        "note": "a declared publication lag places the value before the cutoff; that is not the same as a verified publication instant"
+      },
+      "research": {
+        "rulebook_rows": [
+          "live.f3-us-de-2y-spread-delta",
+          "rates.relative-front-end-delta"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "us_de_2y_spread_d5_bps",
+      "unit": "basis points",
+      "operand_depth": {
+        "kind": "observations",
+        "count": 6
+      },
+      "calculation": "five-observation change of (DGS2 minus BBSIS 2Y), times 100",
+      "required_history": {
+        "age_profile": "derived_spread",
+        "max_age_business_days": 5,
+        "lookback": "6 observations",
+        "first_usable": "the US minus Germany differential computed from the two legs at their own as-of instants",
+        "carried_unchanged": "the differential inherits the older leg's age"
+      },
+      "source": "derived from DGS2 and Bundesbank BBSIS 2Y",
+      "declared_lag_business_days": 1,
+      "timing": {
+        "category": "declared_only",
+        "values_verified": 0,
+        "values_declared_only": 661,
+        "measured_in": "current",
+        "note": "a declared publication lag places the value before the cutoff; that is not the same as a verified publication instant"
+      },
+      "research": {
+        "rulebook_rows": [
+          "live.f3-us-de-2y-spread-delta",
+          "rates.relative-front-end-delta"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "gold_price",
+      "unit": "USD per ounce",
+      "operand_depth": {
+        "kind": "observations",
+        "count": 1
+      },
+      "calculation": "read directly, no transform",
+      "required_history": {
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "lookback": "1 observations",
+        "first_usable": "the hourly bar that opens at or before the cutoff",
+        "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading"
+      },
+      "source": "cached OANDA XAU/USD hourly close",
+      "declared_lag_business_days": 0,
+      "timing": {
+        "category": "declared_only",
+        "values_verified": 0,
+        "values_declared_only": 716,
+        "measured_in": "current",
+        "note": "a declared publication lag places the value before the cutoff; that is not the same as a verified publication instant"
+      },
+      "research": {
+        "rulebook_rows": [
+          "live.f6-gold-delta"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "gold_d1_pct",
+      "unit": "percent",
+      "operand_depth": {
+        "kind": "observations",
+        "count": 2
+      },
+      "calculation": "one-observation percentage change of the cached close",
+      "required_history": {
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "lookback": "2 observations",
+        "first_usable": "the hourly bar that opens at or before the cutoff",
+        "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading"
+      },
+      "source": "derived from the cached XAU/USD close",
+      "declared_lag_business_days": 0,
+      "timing": {
+        "category": "declared_only",
+        "values_verified": 0,
+        "values_declared_only": 706,
+        "measured_in": "current",
+        "note": "a declared publication lag places the value before the cutoff; that is not the same as a verified publication instant"
+      },
+      "research": {
+        "rulebook_rows": [
+          "risk.usd-safe-haven-demand"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "gold_d5_pct",
+      "unit": "percent",
+      "operand_depth": {
+        "kind": "observations",
+        "count": 6
+      },
+      "calculation": "five-observation percentage change of the cached close",
+      "required_history": {
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "lookback": "6 observations",
+        "first_usable": "the hourly bar that opens at or before the cutoff",
+        "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading"
+      },
+      "source": "derived from the cached XAU/USD close",
+      "declared_lag_business_days": 0,
+      "timing": {
+        "category": "declared_only",
+        "values_verified": 0,
+        "values_declared_only": 704,
+        "measured_in": "challenger",
+        "note": "a declared publication lag places the value before the cutoff; that is not the same as a verified publication instant"
+      },
+      "research": {
+        "rulebook_rows": [
+          "live.f6-gold-delta",
+          "risk.risk-on-off-cross-asset-state"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "nasdaq100_price",
+      "unit": "index points",
+      "operand_depth": {
+        "kind": "observations",
+        "count": 1
+      },
+      "calculation": "read directly, no transform",
+      "required_history": {
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "lookback": "1 observations",
+        "first_usable": "the hourly bar that opens at or before the cutoff",
+        "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading"
+      },
+      "source": "cached OANDA NAS100/USD hourly close",
+      "declared_lag_business_days": 0,
+      "timing": {
+        "category": "declared_only",
+        "values_verified": 0,
+        "values_declared_only": 716,
+        "measured_in": "current",
+        "note": "a declared publication lag places the value before the cutoff; that is not the same as a verified publication instant"
+      },
+      "research": {
+        "rulebook_rows": [
+          "live.f10-equity-versus-usd"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "nasdaq100_d5_pct",
+      "unit": "percent",
+      "operand_depth": {
+        "kind": "observations",
+        "count": 6
+      },
+      "calculation": "five-observation percentage change of the cached close",
+      "required_history": {
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "lookback": "6 observations",
+        "first_usable": "the hourly bar that opens at or before the cutoff",
+        "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading"
+      },
+      "source": "derived from the cached NAS100 close",
+      "declared_lag_business_days": 0,
+      "timing": {
+        "category": "declared_only",
+        "values_verified": 0,
+        "values_declared_only": 704,
+        "measured_in": "challenger",
+        "note": "a declared publication lag places the value before the cutoff; that is not the same as a verified publication instant"
+      },
+      "research": {
+        "rulebook_rows": [
+          "live.f10-equity-versus-usd",
+          "risk.risk-on-off-cross-asset-state"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "usdjpy_d1_pct",
+      "unit": "percent",
+      "operand_depth": {
+        "kind": "observations",
+        "count": 2
+      },
+      "calculation": "one-observation percentage change",
+      "required_history": {
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "lookback": "2 observations",
+        "first_usable": "the newest FRED observation dated strictly before the session date, printed before the cutoff",
+        "carried_unchanged": "a London morning with no new print (weekend, US holiday, or a series that updates later in the day) carries the previous reading unchanged"
+      },
+      "source": "derived from FRED DEXJPUS",
+      "declared_lag_business_days": null,
+      "timing": {
+        "category": "verified",
+        "values_verified": 706,
+        "values_declared_only": 0,
+        "measured_in": "current",
+        "note": "the publication instant is verified for this source in the retrieval artefact"
+      },
+      "research": {
+        "rulebook_rows": [
+          "risk.usd-safe-haven-demand"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "usdchf_d1_pct",
+      "unit": "percent",
+      "operand_depth": {
+        "kind": "observations",
+        "count": 2
+      },
+      "calculation": "one-observation percentage change",
+      "required_history": {
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "lookback": "2 observations",
+        "first_usable": "the newest FRED observation dated strictly before the session date, printed before the cutoff",
+        "carried_unchanged": "a London morning with no new print (weekend, US holiday, or a series that updates later in the day) carries the previous reading unchanged"
+      },
+      "source": "derived from FRED DEXSZUS",
+      "declared_lag_business_days": null,
+      "timing": {
+        "category": "verified",
+        "values_verified": 706,
+        "values_declared_only": 0,
+        "measured_in": "current",
+        "note": "the publication instant is verified for this source in the retrieval artefact"
+      },
+      "research": {
+        "rulebook_rows": [
+          "risk.usd-safe-haven-demand"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "fx_eurusd_momentum_1s_pct",
+      "unit": "percent",
+      "operand_depth": {
+        "kind": "sessions",
+        "count": 1
+      },
+      "calculation": "one-session percentage change of the EUR/USD H1 close",
+      "required_history": {
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "lookback": "1 sessions",
+        "first_usable": "the hourly bar that opens at or before the cutoff",
+        "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading"
+      },
+      "source": "cached EUR/USD H1 tape",
+      "declared_lag_business_days": 0,
+      "timing": {
+        "category": "not_measured_in_retrieval",
+        "values_verified": 0,
+        "values_declared_only": 0,
+        "measured_in": null,
+        "note": "the retrieval artefact measures the nine declared H1 inputs; this input's publication clock has not been measured there, so no value of it may be called verified"
+      },
+      "research": {
+        "rulebook_rows": [
+          "fx.usd-session-momentum"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "fx_eurusd_momentum_5s_pct",
+      "unit": "percent",
+      "operand_depth": {
+        "kind": "sessions",
+        "count": 5
+      },
+      "calculation": "five-session percentage change of the EUR/USD H1 close",
+      "required_history": {
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "lookback": "5 sessions",
+        "first_usable": "the hourly bar that opens at or before the cutoff",
+        "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading"
+      },
+      "source": "cached EUR/USD H1 tape",
+      "declared_lag_business_days": 0,
+      "timing": {
+        "category": "not_measured_in_retrieval",
+        "values_verified": 0,
+        "values_declared_only": 0,
+        "measured_in": null,
+        "note": "the retrieval artefact measures the nine declared H1 inputs; this input's publication clock has not been measured there, so no value of it may be called verified"
+      },
+      "research": {
+        "rulebook_rows": [
+          "fx.usd-session-momentum"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "fx_overnight_range_position",
+      "unit": "dimensionless",
+      "operand_depth": {
+        "kind": "sessions",
+        "count": 1
+      },
+      "calculation": "(close minus low) divided by (high minus low), requiring a positive span",
+      "required_history": {
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "lookback": "1 sessions",
+        "first_usable": "the hourly bar that opens at or before the cutoff",
+        "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading"
+      },
+      "source": "cached EUR/USD H1 tape",
+      "declared_lag_business_days": 0,
+      "timing": {
+        "category": "not_measured_in_retrieval",
+        "values_verified": 0,
+        "values_declared_only": 0,
+        "measured_in": null,
+        "note": "the retrieval artefact measures the nine declared H1 inputs; this input's publication clock has not been measured there, so no value of it may be called verified"
+      },
+      "research": {
+        "rulebook_rows": [
+          "fx.usd-overnight-range-position"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "fx_overnight_range_pips",
+      "unit": "pips",
+      "operand_depth": {
+        "kind": "sessions",
+        "count": 1
+      },
+      "calculation": "high minus low of the same window",
+      "required_history": {
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "lookback": "1 sessions",
+        "first_usable": "the hourly bar that opens at or before the cutoff",
+        "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading"
+      },
+      "source": "cached EUR/USD H1 tape",
+      "declared_lag_business_days": 0,
+      "timing": {
+        "category": "not_measured_in_retrieval",
+        "values_verified": 0,
+        "values_declared_only": 0,
+        "measured_in": null,
+        "note": "the retrieval artefact measures the nine declared H1 inputs; this input's publication clock has not been measured there, so no value of it may be called verified"
+      },
+      "research": {
+        "rulebook_rows": [
+          "fx.usd-overnight-range-position"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "fx_eurusd_volatility_120h_pct",
+      "unit": "percent",
+      "operand_depth": {
+        "kind": "observations",
+        "count": 120
+      },
+      "calculation": "realised volatility of hourly log returns over 120 observations, unannualised",
+      "required_history": {
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "lookback": "120 observations",
+        "first_usable": "the hourly bar that opens at or before the cutoff",
+        "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading"
+      },
+      "source": "cached EUR/USD H1 tape",
+      "declared_lag_business_days": 0,
+      "timing": {
+        "category": "not_measured_in_retrieval",
+        "values_verified": 0,
+        "values_declared_only": 0,
+        "measured_in": null,
+        "note": "the retrieval artefact measures the nine declared H1 inputs; this input's publication clock has not been measured there, so no value of it may be called verified"
+      },
+      "research": {
+        "rulebook_rows": [
+          "fx.usd-session-volatility-regime"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    },
+    {
+      "key": "fx_eurusd_volatility_ratio_60s",
+      "unit": "dimensionless ratio",
+      "operand_depth": {
+        "kind": "observations",
+        "count": 60
+      },
+      "calculation": "short-window realised volatility divided by a longer window of the same returns",
+      "required_history": {
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "lookback": "60 observations",
+        "first_usable": "the hourly bar that opens at or before the cutoff",
+        "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading"
+      },
+      "source": "cached EUR/USD H1 tape",
+      "declared_lag_business_days": 0,
+      "timing": {
+        "category": "not_measured_in_retrieval",
+        "values_verified": 0,
+        "values_declared_only": 0,
+        "measured_in": null,
+        "note": "the retrieval artefact measures the nine declared H1 inputs; this input's publication clock has not been measured there, so no value of it may be called verified"
+      },
+      "research": {
+        "rulebook_rows": [
+          "fx.usd-session-volatility-regime",
+          "data.quality-gate-for-abstention"
+        ],
+        "adjudication_registered": true,
+        "rulebook_v1_declares": "usd-l1-factor-rulebook-v1.0.0 FROZEN_EXPERIMENTAL"
+      },
+      "proposal_status": "PROPOSED_NOT_RATIFIED"
+    }
+  ]
+}

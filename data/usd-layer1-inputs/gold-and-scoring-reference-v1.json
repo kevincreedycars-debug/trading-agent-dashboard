@@ -1,0 +1,116 @@
+{
+  "schema_version": "usd-l1-gold-and-scoring-reference-v1",
+  "label": "The gold input the 25-factor book proposes, the dollar reference its calls are meant to be scored against, how a proxy is kept separate from the official index in every label, and which paid route must be flagged before any spend. Research only; nothing here is purchased or ratified.",
+  "research_only": true,
+  "status": "PROPOSED_NOT_RATIFIED",
+  "as_of": "2026-12-05",
+  "owner_decisions_this_carries": {
+    "D-4": "prepare XAU/USD as an explicitly labelled proposed F6 input, show the research basis for the gold choice, and never substitute it for the LBMA auction",
+    "D-5": "treat the verified ICE DXY as the intended dollar-scoring reference, keep proxy results separate, and never label a proxy result as an ICE DXY result",
+    "D-6_to_D-9": "not decided here; the recommendation pack is docs/research/usd-session/v2/DECISION_PACK_20261205.md"
+  },
+  "f6_gold_input": {
+    "input_keys": ["gold_price", "gold_d1_pct", "gold_d5_pct"],
+    "used_by_rows": ["live.f6-gold-delta", "risk.usd-safe-haven-demand", "risk.risk-on-off-cross-asset-state"],
+    "series": "xauusd_h1_tape",
+    "instrument": "XAU/USD one-hour mid tape, priced at 05:00 Europe/London",
+    "publisher": "OANDA v20 REST candles, the publisher the cached series already use",
+    "labels": {
+      "status": "PROPOSED_F6_INPUT",
+      "proxy": true,
+      "is_lbma_auction": false,
+      "interchangeable_with": [],
+      "required_label_on_every_output": "XAU/USD (OANDA one-hour tape, proposed F6 proxy) - not the LBMA Gold Price PM auction"
+    },
+    "not_the_h1_gold_input": "the H1 model's `gold` input is the LBMA Gold Price PM auction at 15:00 London. The two are different instruments: substituting one for the other would be a specification change, not a data acquisition.",
+    "coverage_now": {
+      "record": "data/usd-layer1-backtester/h1-v1/oanda-outcome-tape-fetch-2026-12-05T16-44-37-234Z.json",
+      "what_it_adds": "the 35 sessions the cached tape did not cover, 2026-10-13..2026-11-30, at both 05:00 London boundaries",
+      "start_boundaries_with_a_candle": 35,
+      "end_boundaries_with_a_candle": 27,
+      "why_not_35_at_the_end": "seven sessions end on a Saturday, when the market is shut, and the last session's closing hour is the tape's final completed candle: each is an endpoint with no print at that instant, not a missing fetch",
+      "rows_stay_local": "the candles are a licensed quote history in the gitignored backtester/tmp cache; only the provenance record is committed"
+    }
+  },
+  "research_basis_for_gold": [
+    {
+      "claim": "gold is in the book as a dollar and safe-haven leg, not as an inflation or real-rate leg",
+      "source": "docs/research/factors/usd/live-f6-gold-delta/, docs/research/factors/usd/risk-usd-safe-haven-demand/, docs/research/factors/usd/risk-risk-on-off-cross-asset-state/",
+      "establishes": "the three rows that read gold state the mechanism the gold series is asked to measure",
+      "does_not_establish": "a measured sign at the next-session horizon: every sign in the proposal is tagged mechanism_only or structural_identity"
+    },
+    {
+      "claim": "the declared row series for the book is the cached XAU/USD tape, not the LBMA auction",
+      "source": "data/usd-layer1-inputs/gold-source-check-v1.json#required_series[1]",
+      "establishes": "the model row names xauusd_h1_tape with a six-observation lookback and declares no interchangeable series",
+      "does_not_establish": "that XAU/USD is the better instrument; it is the declared one"
+    },
+    {
+      "claim": "the LBMA route needs an IBA licence, so it cannot be quietly assumed",
+      "source": "data/usd-layer1-inputs/gold-source-check-v1.json#probes (lbma_prices_page, iba_gold_page, fred_lbma_series)",
+      "establishes": "the publisher states historical LBMA tables require an IBA licence and the free FRED route ended in 2022",
+      "does_not_establish": "the licence price, or that a purchase is the only route"
+    },
+    {
+      "claim": "the 403 on the LBMA price host is not itself the licence argument",
+      "source": "data/usd-layer1-inputs/gold-source-check-v1.json#does_a_403_prove_a_licence_is_needed",
+      "establishes": "access and licensing are separate facts, each with its own evidence",
+      "does_not_establish": "anything about vendors that redistribute the fixings"
+    }
+  ],
+  "dollar_scoring_reference": {
+    "intended": {
+      "id": "ice_dxy_0500_fixing",
+      "label": "ICE U.S. Dollar Index, 05:00 Europe/London",
+      "status": "INTENDED_NOT_HELD",
+      "held": false,
+      "why_intended": "the USD call is a call on the dollar, and the benchmark the research record names for that question is the official ICE DXY fixing rather than a broker quote or a broad trade-weighted index",
+      "what_is_missing": "the official fixing history: no licensed ICE series is held in this checkout, and no free route to it was established"
+    },
+    "currently_measured_proxy": {
+      "id": "dxy_cash_broker_cfd",
+      "label": "DXY.cash (FTMO spot CFD) - PROXY, not ICE DXY",
+      "provider": "FTMO Global Markets Ltd, server FTMO-Server",
+      "kind": "broker_cfd",
+      "is_official_cash_dxy": false,
+      "rows": 10052,
+      "first_bar": "2024-12-10T13:00:00.000Z",
+      "last_bar": "2026-11-11T20:00:00.000Z",
+      "flat_band_pct": 0.086,
+      "where_recorded": "data/usd-layer1-backtester/run-v1.json#tests.dxy_direction_broker_cfd.instrument",
+      "existing_amendment": "docs/research/usd-session/h1/v0.1.1/AMENDMENT_ICE_SOURCE.md (H1-A01) applies this proxy to the H1 `ice` input only, and lib/layer1_backtesting/h1_source_amendments.js refuses to apply if the supplied row stops matching",
+      "what_it_is_not": "not the ICE cash index and not FRED DTWEXBGS"
+    },
+    "separation_rule": {
+      "proxy_result_label": "PROXY_BROKER_DXY",
+      "official_result_label": "ICE_DXY",
+      "rule": "a result carries exactly one of the two labels; a PROXY_BROKER_DXY result is never reported as an ICE_DXY result, never compared to one as if the instruments were equal, and never pooled with one in a single accuracy figure",
+      "where_it_must_appear": "every accuracy table, card and figure that scores USD calls, including development checks",
+      "enforced_by": "tests/gold_and_scoring_reference.test.js, which fails if this file stops declaring the separation or if a published artefact labels a proxy result as ICE_DXY"
+    },
+    "paid_access_to_flag_before_purchase": [
+      {
+        "route": "ICE DXY official fixing history",
+        "decision": "FLAG_BEFORE_PURCHASE",
+        "spend_authorised": false,
+        "cost": "UNCONFIRMED: no quote requested and none received",
+        "what_a_purchase_would_buy": "the intended scoring reference, which would end the proxy separation rather than relabel it",
+        "what_it_would_not_buy": "any right to redistribute the series"
+      },
+      {
+        "route": "LBMA Gold Price PM history via an IBA licence",
+        "decision": "FLAG_BEFORE_PURCHASE",
+        "spend_authorised": false,
+        "cost": "UNCONFIRMED: the publisher states a licence is required and publishes no price",
+        "what_a_purchase_would_buy": "the H1 model's declared gold input, not the book's F6 proxy",
+        "what_it_would_not_buy": "a change to the book's declared series"
+      }
+    ]
+  },
+  "what_this_does_not_establish": [
+    "that XAU/USD measures what the LBMA auction measures: the record says they are different instruments and neither stands in for the other",
+    "that a proxy-scored accuracy figure is an ICE DXY result, or that it may be published as one",
+    "that either paid route is needed: both are flagged for a decision, and neither spends anything",
+    "that any gold or dollar factor's sign is measured: the signs remain mechanism or structural identity"
+  ]
+}

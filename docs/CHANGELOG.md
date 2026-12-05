@@ -1,4 +1,129 @@
 # Changelog
+## 2026-12-05 (later) - The 25-factor book is the candidate, its 23 units are on the table for review, and the package mismatch is settled against storage
+
+- Why: the owner ratified the objective (all 25 research factors, not the nine-input H1 contract) and asked for the
+  actual 23-row units-and-operand table, a draft v2 rulebook that could be tested while unapproved, the gold and
+  dollar-reference choices prepared and labelled, the release-calendar collection advanced, the last 35 outcome
+  sessions fetched, the package mismatch reconciled against storage, and the declared-versus-verified clock split
+  kept honest. Every one of those is a preparation step; none of them ratifies a model choice.
+- The 23-row table and the draft rulebook (`scripts/build_usd_l1_units_and_operands.js`,
+  `data/usd-layer1-inputs/units-and-operands-v2-review.json`,
+  `docs/research/usd-session/v2/UNITS_AND_OPERANDS_REVIEW_20261205.md`, `config/usd_l1_factor_rulebook_v2_draft.json`,
+  `tests/model_candidate_v2_review.test.js` 7 of 7): one row per input with its unit, operand depth, calculation,
+  required history (the v1 age profile joined to that depth), publication-clock category and the v1 rows that
+  consume it. Every cell is derived from the proposal, rulebook v1 and the retrieval artefact - nothing is retyped,
+  and the builder's `--check` reproduces all three outputs. The draft rulebook carries the table beside the 25
+  unchanged v1 rows and is marked `DRAFT_UNAPPROVED_NOT_FROZEN` with `engine_consumable: false`; a test scans
+  `lib/`, `backtester/` and `scripts/` and fails if any consumer reads it. Version 1 stays frozen and unedited.
+- Timing kept apart, per input (`data/usd-layer1-inputs/units-and-operands-v2-review.json`): 4 inputs verified, 13
+  declared-only, 6 not measured in the retrieval artefact at all (the six EUR/USD session features). The 2,070
+  verified and 4,154 declared-only counts in `input-retrieval-v1.json` belong to the nine declared H1 inputs, not to
+  this 23-input book, and no artefact calls a declared-only value verified.
+- Gold and the scoring reference (`data/usd-layer1-inputs/gold-and-scoring-reference-v1.json`,
+  `tests/collection_records_20261205.test.js` 8 of 8): XAU/USD is carried as `PROPOSED_F6_INPUT` with `proxy: true`,
+  `is_lbma_auction: false` and an empty interchangeable list, its research basis cited to the three factor research
+  folders and to the gold-source probes, and the H1 gold input (LBMA PM auction) kept as a different instrument. The
+  dollar label names ICE DXY as intended and `DXY.cash` as a broker proxy under a different label
+  (`PROXY_BROKER_DXY` vs `ICE_DXY`), never pooled. Both paid routes - the ICE fixing history and an IBA licence for
+  the LBMA history - are recorded `FLAG_BEFORE_PURCHASE` with `spend_authorised: false` and an unconfirmed cost.
+- The last 35 outcome sessions fetched (`scripts/fetch_oanda_outcome_tapes.js`,
+  `data/usd-layer1-backtester/h1-v1/oanda-outcome-tape-fetch-2026-12-05T16-44-37-234Z.json`): OANDA v20 H1 mid
+  candles for XAU/USD, NAS100/USD and EUR/USD, appended to the gitignored local tapes only, with the provenance
+  record committed. The 35 sessions are the requested ones after run-v1's last outcome (2026-10-13..2026-11-30);
+  `--from` continues from the tape's last candle and `--to` is `2026-12-01T05:00Z`, the last session's own end
+  boundary, so 35 of 35 start boundaries carry a candle. 27 of 35 end boundaries do, and the other eight are the
+  seven Friday-into-Saturday closes plus the final closing hour: an absent print, not a missing fetch. 782 / 779 /
+  820 rows appended; 2024-12-01..2026-11-30 stays the requested window and no session is dropped.
+- Release calendar advanced, no row invented (`data/usd-layer1-backtester/release-calendar-collection-v1.json`):
+  the four authorised sources all answer (BLS CPI and employment-situation schedule pages, the BEA schedule, the
+  FOMC calendar), the two BLS pages carry only the 2026 and 2027 schedule years, and none of the four exposes a
+  dated row this client can extract. So no release row is staged, the pre-cutoff knowledge rule and its
+  schedule-change handling are written down, band 5 stays unreachable, and the next milestone is the vintage
+  archive rather than a purchase.
+- Package mismatch settled against storage (`docs/research/usd-session/v2/PACKAGE_IDENTITY_RECONCILIATION_20261205.md`,
+  `docs/research/usd-session/v2/DECISION_PACK_20261205.md`): one read-only query at 2026-12-05T16:35:06.986Z returned
+  the six v3 rows storage holds (`96a35cb2…`, `08193fab…`, `09036924…`, `d85fba9d…`, `5145c62c…`, `61a25084…`, one
+  `created_at` 2026-12-03T06:52:28.693128Z) - the same six the engine-facing `front.v3.json` carries, 6 of 6. The
+  execution manifest and the published status name a disjoint set (`831060ae…`, `9211aee8…`, `ad41aee9…`,
+  `c9d439c2…`, `f89d7b64…`, `d44ae9ff…`), 0 of 6. The earlier seal fix (`317b3e70`, `a2fac051`) is only on
+  `agent/gatherer-input-path-v3`, and it sealed v3 to the run record rather than to storage. Verdict: the export is
+  current, the run record is not, the fix is incomplete and off-branch. Nothing was recollected, rewritten or
+  "corrected"; storage was read, not written.
+- `records_with_a_value: 0` explained rather than inherited (same note): it counts the derived transform, not stored
+  data and not redaction - `stored_level.value` is a number and `value_present` true on 6 of 6, while the declared
+  six-interval change is null on 6 of 6 because each session holds 2-5 observations. The gatherer reconciliation note
+  now says so instead of reading as though values were absent.
+- Tests: `tests/model_candidate_v2_review.test.js` 7 of 7, `tests/collection_records_20261205.test.js` 8 of 8, and
+  the pre-existing gatherer reconciliation suite unchanged. No published Required-inputs row, band, floor, cap,
+  threshold or decision rule was touched.
+
+## 2026-12-05 - Historical reconstruction stops owing a receipt, the model is written out factor by factor, the gatherer is reconciled, and the stale History snapshot is fixed
+
+- Why: the Required inputs card still failed on an empty capture corpus, which asked a reconstruction to produce a
+  receipt made years ago for every historical morning; the candidate model existed as a frozen rulebook with no
+  unit or operand depth per input, so its rule could not be checked against a stored record; and the two build-tree
+  browser cases had been failing on committed evidence drift since the gatherer was bound to the History card.
+- Availability rule (`lib/layer1_backtesting/input_retrieval.js`, `input_sources.js`,
+  `data/usd-layer1-backtester/input-retrieval-v1.json`, `backtester/assets/backtest-engine-v2.manifest.json`): a
+  value is now evidenced in three separable ways. A *contemporaneous capture* needs a capture taken at or before the
+  05:00 cutoff that matches the replayed value and carries a receipt. A *historical reconstruction* is admissible on
+  its source's declared publication clock - the declared lag, or, for a release that publishes on a schedule rather
+  than after a fixed lag (the H.10 weekly Monday release), the minimum staleness the inventory actually observed -
+  and owes no receipt. A capture taken **after** the cutoff is a *recent download*: it is recorded, it is never
+  evidence, and it is never back-dated. Declared timing is never printed as verified: the artefact counts verified
+  clocks and declared-only clocks separately. A derived key with no staleness row of its own inherits its older
+  parent's age, which is the rule the catalogue already stated in its revision note. The German 2Y leg is now a
+  registered base source instead of an unknown key. Result on the committed panel: all 6,224 present
+  challenger values are `published_before_cutoff` (4,154 declared clocks, 2,070 verified H.10 clocks), 0 receipts,
+  0 undetermined, and the model state is `historical_availability_supported` rather than `not_established`. The
+  morning-trace artefact carries the same catalogue, so it now records each source's observed staleness bound and a
+  derived spread leg's inherited date; it reproduces from the committed inputs like the other three.
+- What the page says now: the `captures` row is relabelled **Availability at the 05:00 cutoff** and completes on
+  either receipted or reconstruction evidence; it blocks on `recent_download_only` and on `not_established`, and the
+  sentence states that a reconstruction owes no receipt and that a later download counts for nothing. The Source
+  retrieval node's data dimension reads the same two states. Because that row is now green, the Required inputs card
+  reads **In progress** (availability green, gatherer deployment green, dataset explicitly building) instead of
+  Element missing - a state change caused by the evidence, not by a relaxed rule: the six-signal/four-family floor,
+- Candidate model, written out (`data/usd-layer1-inputs/model-candidate-v2-proposal.json`,
+  `docs/research/usd-session/v2/CANDIDATE_MODEL_RULES_20261205.md`, `tests/model_candidate_v2_proposal.test.js`
+  9 of 9): one object per factor for all twenty-five chains - what it does, its exact calculation, its vote, its
+  evidence tag and its missing-data behaviour - plus the twenty-three staged inputs with **unit and operand depth**
+  (the versioned change contract U10 asks for), the combination rule (six families, one unit of say each,
+  agreement/participation, five bands, two caps), the four no-call kinds and five missing-data rules, six inherited
+  thresholds each with its ablation, and eleven open decisions each with a recommendation, an alternative and what it
+  closes. Nothing is presented as validated: every sign is `mechanism_only`, every structural duplicate is
+  `structural_identity`, and no threshold claims measured support. The frozen v1 configs are unchanged; the proposal
+  is what a ratified version 2 would be written from.
+- Gatherer reconciled (`docs/research/usd-session/v2/GATHERER_INTEGRATION_RECONCILIATION_20261205.md`,
+  `tests/gatherer_integration_reconciliation.test.js` 7 of 7): the controller's own loader
+  (`input_preparation.js#prepareInputs`, judged by `input_validation.js#validateInputs`) selects `{ front: 3 }` and
+  reads six packages for 2026-11-23..2026-11-30 through `supabase:data_gatherer_current_session_packages`; every
+  other declared input still reads `h1-v1`. What remains unverified is stated plainly: `clock_verified: false` on all
+  six (availability bounded by the ALFRED vintage, not the H.15 intraday instant), `records_with_a_value: 0` (six
+  observations needed, 2-5 available), `is_complete_dataset: false` (1 of 9 inputs), 6 of 521 sessions, and dataset
+  version 3 is **not** a content identity across records - all six sessions carry different package ids and digests in
+  the execution manifest than in the engine-facing file, which the input-path check records as C4 closed (0 matched,
+  6 not named). No collection was restarted, no sealed dataset rewritten, no local record "corrected".
+- Checklist handoff agreed (`docs/dashboard-design/REQUIRED_INPUTS_CHECKLIST_HANDOFF_CONTRACT.md`,
+  `tests/required_inputs_handoff_contract.test.js` 5 of 5): the selection tuple (asset, backtest, model id/version,
+  dataset id/version, confirmed period), the shared row fields, the two rules neither side may re-implement
+  (availability is decided once; readiness is counted in gates), the additive integration sequence and the safeguards
+  that travel with it. The checklist workstream's files are untouched.
+- Stale History snapshot fixed, not worked around (`backtester/tests/backtest_engine_v2.build_tree.browser.test.js`
+  5 of 5, unit file 15 of 15): the history card's rows are pinned by id - panel and cutoff available, receipts
+  missing, gatherer available, gatherer-data in progress - instead of by counts. The two stale expectations that sat
+  behind the first failure (the tree's `required` status and the inspector's two gatherer rows) were corrected the
+  same way. No readiness check was edited to make a test pass; the status artefact moved and the expectations
+  followed it. Recorded in `docs/dashboard-design/BUILD_TREE_HISTORY_DEPENDENCY_DRIFT_20261205.md#resolution`.
+- Guards: `node --check` on every edited script and test, the manifest re-parsed, the platform artefacts reproduced
+  byte for byte (`node scripts/build_usd_l1_platform_evidence.js --check`: spec-check, input-retrieval, coverage and
+  morning-traces all reproduce), `tests/input_retrieval_availability.test.js` 8 of 8 (both directions: a declared
+  clock admits a reconstruction and a late capture does not become a receipt), the earlier retrieval, data-source,
+  input-path, gatherer and platform suites 45 of 45 and 38 of 38, the USD session suites 128 of 128 and 49 of 49, and
+  both Backtest Engine v2 browser files 9 of 9 and 5 of 5.
+
+
+  the band set, the caps, the age rules and every evidence path are untouched.
 ## 2026-12-05 - The five required-data cards become one table the drawing opens, and the nine rows are labelled as the model's declared inputs
 
 - Why: the Backtest Engine v2 page answered "what data do we need, and what have we got" in five separate cards that
