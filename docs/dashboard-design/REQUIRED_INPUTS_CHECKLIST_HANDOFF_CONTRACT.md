@@ -100,3 +100,21 @@ says:
 - `data/usd-layer1-inputs/gatherer-status-v2.json` - dataset id/version, period and per-series coverage.
 - `previews/required-inputs/README.md` (branch `design/required-inputs-checklist-20261205`) - the drawer's own
   contract, states and guards.
+## Superseding note, 2026-12-05: the page now hosts the drawer
+
+The coordinator's instruction after the preview was to put the checklist in the production page rather than
+keep the nine-row table beside it, and to bind every count to the selected backtest's own identity. That is
+what PR #54 does, so two sentences above are history rather than current state:
+
+- There is no longer a nine-row table on the page. The 25-row checklist is the page's requirement surface,
+  and `build.progress.table` keeps only the panel's own vocabulary (title, states, disclosures).
+- The row vocabulary the drawer joins to now lives at `build.assets[*].backtests[*].requirements`: the four
+  column headings, the four owner rules (including `none`), and one row per registered chain.
+- The selection tuple below is unchanged in content and is now declared as `requirements.binding` and
+  checked against the status, register, assignment map and input path before any row is drawn. A disagreement
+  draws "Backtest identity mismatch" with expected beside received, and no row, count or tick.
+- The drawer still reads only the artefacts; the identity check adds no readiness rule and writes nothing.
+
+The rest of this contract - the tuple, the shared row fields, the two guards, and what the handoff does not
+do - stands.
+
