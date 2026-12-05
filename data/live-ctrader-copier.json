@@ -1,6 +1,6 @@
 {
   "schema_version": "live-ctrader-copier-v1",
-  "generated_at_utc": "2026-12-05T20:00:21.144Z",
+  "generated_at_utc": "2026-12-05T20:10:21.451Z",
   "stale_after_seconds": 1800,
   "publisher": "scripts/publish-ctrader-copier.js",
   "note": "Read-only. One destination read plus the copier's own files; no order function is called to build this document, and nothing on the tab can trade.",
@@ -12,7 +12,7 @@
     "account_login_masked": "***614",
     "account_server": "FTMO-Server",
     "probe": "C:\\ctrader-relay\\live-trading-positions-probe.py",
-    "probed_at_utc": "2026-12-05T19:59:21.496724Z",
+    "probed_at_utc": "2026-12-05T20:10:20.893186Z",
     "positions_seen": 0
   },
   "destination": {
@@ -24,7 +24,7 @@
   },
   "connection": {
     "connected": true,
-    "read_at_utc": "2026-12-05T20:00:20.727Z",
+    "read_at_utc": "2026-12-05T20:10:20.968Z",
     "account_id": "42585819",
     "broker": "ftmo",
     "environment": "demo",
@@ -44,17 +44,17 @@
     "heartbeat": {
       "state": "ok",
       "label": "OK",
-      "age_seconds": 60,
-      "last_poll_utc": "2026-12-05T19:59:21.640Z",
-      "last_success_utc": "2026-12-05T19:59:21.640Z",
-      "detail": "the last poll finished 60s ago and reported ok"
+      "age_seconds": 0,
+      "last_poll_utc": "2026-12-05T20:10:21.071Z",
+      "last_success_utc": "2026-12-05T20:10:21.071Z",
+      "detail": "the last poll finished 0s ago and reported ok"
     },
-    "last_poll_utc": "2026-12-05T19:59:21.640Z",
-    "last_success_utc": "2026-12-05T19:59:21.640Z",
+    "last_poll_utc": "2026-12-05T20:10:21.071Z",
+    "last_success_utc": "2026-12-05T20:10:21.071Z",
     "health": {
       "status": "ok",
-      "started_utc": "2026-12-05T19:59:20.886Z",
-      "finished_utc": "2026-12-05T19:59:21.640Z",
+      "started_utc": "2026-12-05T20:10:20.044Z",
+      "finished_utc": "2026-12-05T20:10:21.071Z",
       "polls": 1,
       "dry_run": false,
       "source": {
@@ -66,7 +66,7 @@
         "positions": 0,
         "rows": [],
         "cause": null,
-        "probed_at_utc": "2026-12-05T19:59:21.496724Z",
+        "probed_at_utc": "2026-12-05T20:10:20.893186Z",
         "orders": [
           {
             "ticket": "313933993",
@@ -87,12 +87,12 @@
           "BTCUSD"
         ],
         "references": {
-          "BTCUSD": 44291.94
+          "BTCUSD": 43452.38
         },
         "exposure": {
           "BTCUSD": {
             "positions": 0,
-            "orders": 0
+            "orders": 1
           }
         },
         "spec_summary": {
@@ -116,16 +116,7 @@
         "dropped": 0,
         "filled": 0
       },
-      "refusals": [
-        {
-          "code": "limit_on_wrong_side",
-          "ticket": "313933993",
-          "detail": {
-            "entry": 43832.17,
-            "reference": 44291.94
-          }
-        }
-      ],
+      "refusals": [],
       "actions": [],
       "closes": [],
       "stops": [],
@@ -153,14 +144,14 @@
     "leverage": 100,
     "money_digits": 2,
     "open_positions": 0,
-    "pending_orders": 0,
+    "pending_orders": 1,
     "closed_trades": 71,
-    "read_at_utc": "2026-12-05T20:00:20.727Z"
+    "read_at_utc": "2026-12-05T20:10:20.968Z"
   },
   "horizon": {
     "window_days": 30,
-    "from_utc": "2026-11-05T20:00:20.727Z",
-    "to_utc": "2026-12-05T20:00:20.727Z"
+    "from_utc": "2026-11-05T20:10:20.968Z",
+    "to_utc": "2026-12-05T20:10:20.968Z"
   },
   "closed_trades": [
     {
@@ -4100,27 +4091,47 @@
       "copied_utc": "2026-12-04T15:57:22.699Z",
       "closed_utc": "2026-12-04T16:32:12.769Z",
       "reconciled": false
+    },
+    {
+      "source_ticket": "313933993",
+      "target_position_id": null,
+      "source_symbol": "BTCUSD",
+      "symbol": "BTCUSD",
+      "side": "sell",
+      "status": "not_open",
+      "status_detail": "the mapping store holds this copy but the broker read no open position for it",
+      "volume_lots": 0.01,
+      "protocol_units": 1,
+      "base_units": 0.01,
+      "entry_price": null,
+      "stop_price": 44414.12,
+      "target_price": null,
+      "expiry_utc": null,
+      "expiry_note": "market order: a filled source position is copied at the market, so there is no expiry to carry",
+      "order_kind": "limit",
+      "target_order_id": "180189670",
+      "sltp_utc": null,
+      "last_partial_utc": null,
+      "request_id": "lim-313933993",
+      "copied_utc": "2026-12-05T20:00:21.604Z",
+      "reconciled": false
     }
   ],
   "differences": {
-    "count": 0,
+    "count": 1,
     "missing_copies": [],
-    "orphaned_mappings": [],
+    "orphaned_mappings": [
+      {
+        "source_ticket": "313933993",
+        "target_position_id": null,
+        "symbol": "BTCUSD",
+        "detail": "the source no longer holds the ticket; the close is due on the next poll"
+      }
+    ],
     "unresolved_pending": [],
     "unattributed_closes": []
   },
-  "rejections": [
-    {
-      "kind": "refusal",
-      "code": "limit_on_wrong_side",
-      "ticket": "313933993",
-      "detail": {
-        "entry": 43832.17,
-        "reference": 44291.94
-      },
-      "at_utc": "2026-12-05T19:59:21.640Z"
-    }
-  ],
+  "rejections": [],
   "verification": [
     {
       "behaviour": "Copying a filled FTMO-1 position",
@@ -4145,7 +4156,7 @@
     {
       "behaviour": "Copying a resting source order",
       "state": "broker_observed",
-      "detail": "the mapping for order 178348935 EURUSD limit records a broker order the copier placed, no longer working; the mapping for order 178349950 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 178453658 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 178454788 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 178464128 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 178676877 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 178696276 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 178730908 EURUSD limit records a broker order the copier placed, no longer working; the mapping for order 178775799 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 178798947 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 178826043 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 178841758 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 178861948 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 178906095 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 178908934 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 178922139 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 178926304 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 178947151 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 178958134 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 179122059 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179178246 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179198766 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179229555 EURUSD limit records a broker order the copier placed, no longer working; the mapping for order 179231674 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179256913 EURUSD limit records a broker order the copier placed, no longer working; the mapping for order 179276263 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179374761 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179416078 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179435078 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 179454728 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 179462220 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179473881 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179507238 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 179510135 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 179543029 EURUSD limit records a broker order the copier placed, no longer working; the mapping for order 179546233 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179646593 EURUSD limit records a broker order the copier placed, no longer working; the mapping for order 179664460 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 179711429 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179726747 EURUSD limit records a broker order the copier placed, no longer working; the mapping for order 179765914 EURUSD limit records a broker order the copier placed, no longer working; the mapping for order 179818389 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 179851805 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 179891142 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 179928158 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 179989915 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 180003991 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 180007272 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 180022510 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 180028407 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 180041038 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 180074802 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 180087994 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 180091368 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 180102658 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 180123323 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 180141788 BTCUSD limit records a broker order the copier placed, no longer working"
+      "detail": "the mapping for order 178348935 EURUSD limit records a broker order the copier placed, no longer working; the mapping for order 178349950 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 178453658 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 178454788 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 178464128 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 178676877 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 178696276 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 178730908 EURUSD limit records a broker order the copier placed, no longer working; the mapping for order 178775799 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 178798947 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 178826043 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 178841758 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 178861948 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 178906095 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 178908934 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 178922139 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 178926304 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 178947151 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 178958134 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 179122059 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179178246 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179198766 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179229555 EURUSD limit records a broker order the copier placed, no longer working; the mapping for order 179231674 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179256913 EURUSD limit records a broker order the copier placed, no longer working; the mapping for order 179276263 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179374761 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179416078 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179435078 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 179454728 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 179462220 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179473881 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179507238 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 179510135 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 179543029 EURUSD limit records a broker order the copier placed, no longer working; the mapping for order 179546233 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179646593 EURUSD limit records a broker order the copier placed, no longer working; the mapping for order 179664460 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 179711429 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 179726747 EURUSD limit records a broker order the copier placed, no longer working; the mapping for order 179765914 EURUSD limit records a broker order the copier placed, no longer working; the mapping for order 179818389 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 179851805 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 179891142 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 179928158 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 179989915 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 180003991 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 180007272 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 180022510 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 180028407 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 180041038 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 180074802 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 180087994 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 180091368 XAUUSD limit records a broker order the copier placed, no longer working; the mapping for order 180102658 US100.cash limit records a broker order the copier placed, no longer working; the mapping for order 180123323 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 180141788 BTCUSD limit records a broker order the copier placed, no longer working; the mapping for order 180189670 BTCUSD limit records a broker order the copier placed, no longer working"
     },
     {
       "behaviour": "Cancelling a resting source order",
