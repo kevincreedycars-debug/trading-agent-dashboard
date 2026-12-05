@@ -1,4 +1,39 @@
 # Changelog
+## 2026-12-05 (later the same day) - The collection authorisation is recorded where it was given, and the 521 sessions are one dataset rather than 6 plus 515
+
+- Why: the request was staged because the reviewed configuration of 2026-12-01 withholds four flags, but the owner
+  had already given the instruction the flags stand for - full-window DGS2 collection, existing access, raw values
+  private. Re-asking for it would have been the wrong move and rewriting the reviewed configuration would have
+  erased what the review authorised, so the instruction is recorded beside it.
+- `data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json`: one dated record, attribution
+  `OWNER_INSTRUCTION` of 2026-12-05, the four grants (`deployment_authorised`,
+  `network_collection_authorised`, `bulk_collection_authorised`, `supabase_write_authorised`) each with a plain
+  English statement of what it permits and the technical requirement that still has to hold at run time, seven
+  conditions and seven things it does not authorise - no purchase, no subscription, no schema change, no Historical
+  data interface change, no other series, no raw redistribution, no readiness or accuracy claim.
+- The status is computed from both records and neither is assumed: a flag is effective when the configuration sets
+  it or the instruction grants it, so the request is `AUTHORISED_NOT_STARTED` with `collected: false`, and deleting
+  the record - or one grant in it - puts it back to `STAGED_NOT_AUTHORISED` naming exactly what is missing. v0.1.2
+  is untouched and keeps its own flags false.
+- New `union` block, because "the 515 remaining sessions" is not the dataset: version 4 is one dataset of 521
+  sessions, the six stored sessions are re-derived in the same run under the same vintage bound rather than copied
+  in beside newly collected ones (two ALFRED bounds inside one dataset is not one dataset), a 515-session export is
+  named as the increment and refused as a complete dataset, and the warm-up is stated - the observation range
+  starting 2024-11-25 gives the first session the five prior observations its six-observation five-interval
+  transform needs, with the assignment's 20-business-day warm-up from 2024-10-28 retained beside it and not scored.
+  `assessRequest` now refuses a request whose union is not held plus to-collect equals 521, whose stored dates are
+  not the sealed ones, or whose to-collect count is the whole window.
+- `tests/gatherer_collection_request.test.js` 8 -> 9: the staged test became the authorised test (with the record
+  removed, one grant removed, and the configuration-only path all asserted), and a new test pins the union
+  arithmetic and the warm-up. The refusals say authorisation is not execution and that the stored sessions are not
+  copied into version 4.
+- Validation: `node scripts/build_gatherer_collection_request.js --check` reproduces both files; 9/9 tests pass;
+  `build_gatherer_seal`, `build_backtesting_screen` (`edb99dbe…`, unchanged), `build_input_status`,
+  `build_input_reconciliation`, `build_usd_l1_market_readiness` (`2ceef0a3…`) and `npm run data-gatherer:check` all
+  still reproduce, so no payload was republished for this change. No FRED or ALFRED call, no storage write, no
+  package, no deployment and no purchase: the authorisation is recorded, the collection has not run.
+
+
 ## 2026-12-05 (latest) - The full-window DGS2 collection is requested and staged, not run: 515 of 521 sessions, version 4, with the checks that come with them
 
 - Why: dataset version 3 is sealed to six sessions of the 521 the owner asked for, and the next step is not another

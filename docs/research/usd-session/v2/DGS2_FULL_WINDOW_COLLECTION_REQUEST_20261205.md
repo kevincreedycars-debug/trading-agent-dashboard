@@ -1,6 +1,6 @@
 # The full-window DGS2 collection request
 
-Staged, and not authorised · research only · `STAGED_NOT_AUTHORISED` · nothing collected, no storage write
+**Authorised, and not started** · research only · `AUTHORISED_NOT_STARTED` · nothing collected, no storage write
 
 Dataset version 3 holds **6 of 521** requested sessions
 (2026-11-23 → 2026-11-30). This request names the remaining **515** sessions
@@ -37,6 +37,21 @@ The run record's 6 identities are named and marked superseded, not deleted:
 
 Missing sessions by year: 2024: 22, 2025: 261, 2026: 232.
 
+## How the six stored sessions join the 515 missing ones
+
+Version 4 is **one dataset of 521 sessions**, not a six-session export beside a 515-session one:
+
+| Set | Sessions | Where |
+| --- | --- | --- |
+| Already stored, derived again | 6 | 2026-11-23 → 2026-11-30 |
+| Missing, collected in the same run | 515 | 2024-12-02 → 2026-11-20 |
+| Version 4 | 521 | 2024-12-02 → 2026-11-30 |
+
+Version 4 is one dataset of 521 sessions: the 6 stored sessions and the 515 missing ones are derived together in one run under one vintage bound, so a 515-session export is the increment and is refused as a complete dataset.
+Copying the 6 stored packages into version 4 beside 515 newly collected ones would put two ALFRED bounds inside one dataset, so the stored sessions are derived again with the rest while version 3 stays readable and unmodified.
+
+Warm-up: the ALFRED observation range starts 2024-11-25, which gives the first session (2024-12-02) 5 prior observations before its own, so the five-interval transform has the 6 observations it needs. The assignment's own 20-business-day warm-up from 2024-10-28 is retained beside it and is not scored.
+
 ## The version this writes
 
 Target **version 4**, not version 3.
@@ -64,24 +79,46 @@ One request for the whole window, so every session is packaged against the same 
 
 Three leads already exist in the repository and none is widened here: the slice's observation lead, the window's collection lead and the assignment's warm-up. The request names all three so a collection can satisfy the widest one instead of the request quietly redefining one of them.
 
-## Authorisation, as the configuration states it
+## Authorisation, as the two records state it
 
-| Flag | Value |
-| --- | --- |
-| `deployment_authorised` | **no** |
-| `network_collection_authorised` | **no** |
-| `bulk_collection_authorised` | **no** |
-| `supabase_write_authorised` | **no** |
+| Flag | Reviewed configuration, 2026-12-01 | Owner instruction, recorded 2026-12-05 | Effective |
+| --- | --- | --- | --- |
+| `deployment_authorised` | **no** | yes | **yes** |
+| `network_collection_authorised` | **no** | yes | **yes** |
+| `bulk_collection_authorised` | **no** | yes | **yes** |
+| `supabase_write_authorised` | **no** | yes | **yes** |
 
-The reviewed configuration does not authorise a window wider than the six-session slice: deployment_authorised, network_collection_authorised, bulk_collection_authorised, supabase_write_authorised.
+The reviewed configuration of this assignment withholds deployment_authorised, network_collection_authorised, bulk_collection_authorised, supabase_write_authorised and the owner's recorded instruction of 2026-12-05 grants deployment_authorised, network_collection_authorised, bulk_collection_authorised, supabase_write_authorised for this window on existing access with raw values kept private; the instruction authorises a collection, and no collection has been run from here.
 
-The command is printed here and not run; it needs live credentials and an authorisation that does not exist yet:
+Recorded instruction: “Full-window DGS2 collection, using existing access and keeping raw values private, was already authorised.”
+
+Conditions carried with the instruction:
+
+- raw values stay private: they are stored as engine input evidence and are not republished in raw form; this record does not move the redistribution lane, which stays UNRESOLVED_PER_SOURCE
+- existing access only: no purchase, no subscription, no trial, no credit spend and no message to a provider is authorised by this record
+- one dataset: version 4 holds all 521 sessions from one run under one vintage bound; the 515 missing sessions are the increment, not the dataset, and a 515-session export is refused as incomplete
+- versions 1, 2 and 3 stay readable; the six version 3 identities keep their meaning and are not overwritten or deleted
+- one component is not a dataset: is_complete_dataset stays false, because DGS2 is one of the nine declared H1 inputs and the other eight are not in this component
+- packaging is not readiness: 521 packaged sessions are still 0 of 521 ready mornings until every declared input exists and is verified
+- the source plan stays PROPOSED_PENDING_SAMPLE_VERIFICATION: being authorised to collect is not source approval, and no candidate source is promoted by collection
+
+What the instruction does not authorise:
+
+- purchase_authorised and api_credit_spend_authorised stay false: nothing is bought, trialled or subscribed
+- public raw redistribution of any series: the redistribution lane stays UNRESOLVED_PER_SOURCE
+- a Supabase schema change, a migration or a new table
+- a change to the Historical data interface or to the engine's existing consumer contract
+- collection of any series other than DGS2 (the FRED/ALFRED extension, ICE DXY, consensus, calendar vintages, gold, QQQ, FOMC text and positioning remain where their own decisions left them)
+- any accuracy, readiness or 'sources approved' claim
+- a ratification of the 23-row units table, the draft v2 rulebook or any model decision
+
+Authorisation to collect is not a collection. The command is printed here and never run by this builder; it still needs live credentials:
 
 ```
 node scripts/run_data_gatherer_dgs2_first_slice.js --window-start 2024-12-02 --window-end 2026-11-30 --package-version 4 --persist
 ```
 
-Printed, not run: the command needs live FRED and Supabase credentials plus a recorded authorisation, and it is refused while the configuration leaves any collection flag false.
+Printed, not run: the command needs live FRED and Supabase credentials, and the authorisation it cites is the owner's recorded instruction of 2026-12-05; this module never executes it.
 
 ## What will be checked when the set lands
 
@@ -102,7 +139,8 @@ Printed, not run: the command needs live FRED and Supabase credentials plus a re
 - version 3 is not overwritten, and neither are versions 1 and 2: a new set writes version 4
 - the identity source is the storage read, not the run record: the run record's six ids are named and marked superseded, never sealed as current
 - a package is not a ready morning, and six packaged sessions are not six scorable ones
-- a collection wider than the six-session slice is not run while the reviewed configuration withholds authorisation; the runner refuses the window rather than collecting quietly
+- the 3 sessions already stored are not copied into version 4 beside newly collected ones: two ALFRED bounds inside one dataset is not one dataset, so all 521 are derived in one run and version 3 stays readable and unmodified beside it
+- authorisation is not execution: the command is printed, never run by a builder, and running it needs live FRED and Supabase credentials this repository does not hold
 - `data/usd-layer1-backtester/gatherer/front.v3.json` is not rewritten by hand: it is the evidence the seal certifies
 - no value is invented for a session the source does not cover: an absent print stays absent, with its reason
 
@@ -117,7 +155,8 @@ Printed, not run: the command needs live FRED and Supabase credentials plus a re
 
 ## What this request does not establish
 
-- that the collection is authorised, scheduled or cheap: it records what would be asked and what would be checked
+- that the collection has happened, is scheduled or is cheap: it records what is authorised, what would be asked and what would be checked, and `collected` stays false
+- that a 515-session export is the dataset: the increment and the whole window are different objects, and version 4 is refused unless all 521 sessions are in it
 - that 521 packaged sessions are 521 ready mornings: one component of nine declared inputs, with `is_complete_dataset: false`
 - that the sealed six are final: the seal binds them until a fresh storage read is sealed, and version 4 is where the next set lands
 
@@ -128,6 +167,7 @@ Printed, not run: the command needs live FRED and Supabase credentials plus a re
 - `data/usd-layer1-backtester/gatherer/front.v3.seal.json`
 - `data/usd-layer1-inputs/gatherer-status-v2.json`
 - `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/assignment.config.json`
+- `data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json`
 - `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/first-slice/dgs2-session-package.fixture.json`
 
 State today: `building` — 6 of 521 requested sessions are packaged; the dataset is building, not complete;

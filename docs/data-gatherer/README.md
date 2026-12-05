@@ -35,32 +35,50 @@ the trigger records each session's dates, four independent status fields and pac
 `value_present`, and the twelve numbers that had reached the evidence file are recorded as redacted in that
 file's own `redactions` block.
 
-The full-window request now exists as an artefact rather than as a sentence, and it is addressed to this assignment's
-own gathering work: `node scripts/build_gatherer_collection_request.js` writes
+The full-window request now exists as an artefact rather than as a sentence, and the authorisation to run it is
+recorded where it was given rather than by editing the reviewed configuration:
+`node scripts/build_gatherer_collection_request.js` writes
 `data/usd-layer1-inputs/gatherer-collection-request-v1.json` and
 `docs/research/usd-session/v2/DGS2_FULL_WINDOW_COLLECTION_REQUEST_20261205.md` (`--check` reproduces both byte for
-byte), derived from the assignment configuration, the deliverable seal and the first slice's own plan. It asks for the
-**515 missing sessions** of 2024-12-02..2026-11-30 as **dataset version 4** (versions 1-3 stay readable and version 3 is
-not overwritten), 2024: 22, 2025: 261, 2026: 232, first missing 2024-12-02, last missing 2026-11-20. The ALFRED bound is
-computed by the slice's own rule instead of typed: DGS2 observations 2024-11-25..2026-11-30, realtime start
-2024-12-02, the vintage window closing on the last session's 05:00 Europe/London cutoff, one request for the whole
-window. The three leads already in the repository - the slice's 7-day observation lead, the window's 30-day collection
-lead and the assignment's 20-business-day warm-up from 2024-10-28 - are reported side by side and none is widened.
+byte), derived from the assignment configuration, the recorded authorisation, the deliverable seal and the first
+slice's own plan. It asks for the **515 missing sessions** of 2024-12-02..2026-11-30 as **dataset version 4**
+(versions 1-3 stay readable and version 3 is not overwritten), 2024: 22, 2025: 261, 2026: 232, first missing
+2024-12-02, last missing 2026-11-20. The ALFRED bound is computed by the slice's own rule instead of typed: DGS2
+observations 2024-11-25..2026-11-30, realtime start 2024-12-02, the vintage window closing on the last session's
+05:00 Europe/London cutoff, one request for the whole window. The three leads already in the repository - the
+slice's 7-day observation lead, the window's 30-day collection lead and the assignment's 20-business-day warm-up
+from 2024-10-28 - are reported side by side and none is widened.
 
-Its status is `STAGED_NOT_AUTHORISED` with `collected: false`, computed from this assignment's own four authorisation
-flags (`deployment_authorised`, `network_collection_authorised`, `bulk_collection_authorised`,
-`supabase_write_authorised` are all false in v0.1.2), so a copy of the config with the flags set moves the request to
-`AUTHORISED_NOT_STARTED` without the builder being edited. It carries nine acceptance checks (A1-A9, including "the
-stored level, not the derived transform", "computed or null with a reason, never zero-filled", "`is_complete_dataset`
-still false for one of the nine declared inputs" and "versions 1-3 still readable") and three open questions for the
-owning gathering agent: Q1 whether one 521-package payload is accepted or the write must be chunked under one run
-receipt, Q2 whether a chunked write keeps the whole window's vintage bound, Q3 whether the H.15 publication instant can
-be captured so `clock_verified` stops being false. Each changes what the arriving set would mean, so they are asked
-before collection rather than after. **Nothing was collected for this request**: no FRED or ALFRED call, no storage
-row, no package, and `front.v3.json` is not touched.
+`data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json` records the owner's instruction of 2026-12-05:
+`deployment_authorised`, `network_collection_authorised`, `bulk_collection_authorised` and
+`supabase_write_authorised` for this window, on the access already in use, with raw values held privately as engine
+input evidence and not republished. v0.1.2 keeps its own four flags false, because that is what the review of
+2026-12-01 authorised; a flag is effective when either record grants it, so the request is
+`AUTHORISED_NOT_STARTED` with `collected: false`, and removing the authorisation record - or a single grant in it -
+puts the request back to `STAGED_NOT_AUTHORISED` and names the flags that are then missing.
 
-v0.1.1 and v0.1.0 are preserved byte for byte. No bulk collection, live workflow change, schema change or
-Historical data interface change is authorised.
+Version 4 is one dataset rather than two exports: the 6 stored sessions and the 515 missing ones are derived
+together in a single run under one vintage bound, the stored sessions are re-derived rather than copied in beside
+newly collected ones (two ALFRED bounds inside one dataset is not one dataset), and a 515-session export is refused
+as the increment rather than accepted as the dataset. The warm-up is named, not widened: the observation range
+starting 2024-11-25 gives the first session its five prior observations, so its six-observation five-interval
+transform is computable, and the assignment's 20-business-day warm-up from 2024-10-28 is retained beside it and not
+scored.
+
+It carries nine acceptance checks (A1-A9, including "the stored level, not the derived transform", "computed or
+null with a reason, never zero-filled", "`is_complete_dataset` still false for one of the nine declared inputs" and
+"versions 1-3 still readable") and three open questions for the owning gathering agent: Q1 whether one 521-package
+payload is accepted or the write must be chunked under one run receipt, Q2 whether a chunked write keeps the whole
+window's vintage bound, Q3 whether the H.15 publication instant can be captured so `clock_verified` stops being
+false. Each changes what the arriving set would mean, so they are asked before collection rather than after.
+**Nothing was collected for this request**: no FRED or ALFRED call, no storage row, no package, and
+`front.v3.json` is not touched. The recorded authorisation does not authorise a purchase, a subscription, a
+Supabase schema change, a Historical data interface change, the collection of any other series, a public raw
+redistribution, or any readiness, accuracy or "sources approved" claim.
+
+v0.1.1 and v0.1.0 are preserved byte for byte. Bulk collection is authorised for the DGS2 component by the
+2026-12-05 instruction; no other source, no purchase, no schema change and no Historical data interface change is
+authorised.
 
 ## Gate states
 

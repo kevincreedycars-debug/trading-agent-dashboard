@@ -45,15 +45,28 @@ verified, 13 declared-only, 6 not measured out of 23; 7 distinct units.
 **What ratification of this table would do.** It closes contract U10 and gate M2, and it lets the checker reject a
 wrong-instrument or short-lookback record. It does not approve a single sign, weight, band or threshold.
 
-## The remaining model choices, explicitly (D-6 to D-9)
+## The remaining model choices (D-6 to D-9), answered 2026-12-05
 
-Silence is not approval: these four stay open until the owner says otherwise, and the draft rulebook keeps each one
-labelled `open`.
+The owner's directions of 2026-12-05 took the recommendation on each of these four. Nothing in the checkout had to
+move to adopt them - the recommendations described what the draft already does - so what changed is the label and the
+baseline, not a number. The draft rulebook stays `DRAFT_UNAPPROVED_NOT_FROZEN`; adopting a recommendation is not
+ratifying a model, and D-2 below is still the ratification that has not happened.
 
-| Id | Choice | Recommendation | Consequence if accepted | Consequence if rejected |
+| Id | Choice | Owner direction, 2026-12-05 | What it changes here | What it does not close |
 | --- | --- | --- | --- | --- |
-| D-6 | Does the rates family gain a 3M bill leg, making `rates.us-front-end-delta` distinct from F2? | **No for version 2.** Keep the row counted elsewhere and register the bill residual as a variant only | The rates family keeps three signals and one unit of say; the bill question stays measurable as a variant | Adding `DGS3MO` now duplicates the front end unless a bill-specific residual is defined and staged, and the family mean changes, which needs its own version and its own comparison |
-| D-7 | Do the inherited thresholds (TH-1, TH-2, TH-3, TH-5) stay while T1–T3 ablations run? | **Yes.** Keep them exactly as inherited and labelled, and run the ablations on the same mornings | Every inherited number stays visibly inherited and there is a baseline to compare against | Replacing them with continuous transforms leaves no measured baseline, so no result can be attributed to the change |
+| D-6 | Does the rates family gain a 3M bill leg, making `rates.us-front-end-delta` distinct from F2? | **No for version 2.** Keep the row counted elsewhere and register the bill residual as a variant only | The rates family keeps three signals and one unit of say; no `DGS3MO` row is added and no collection is asked for | The bill question stays measurable as a variant; it is not answered by being deferred |
+| D-7 | Do the inherited thresholds (TH-1, TH-2, TH-3, TH-5) stay while T1–T3 ablations run? | **Yes.** Keep them exactly as inherited and labelled, and run the ablations on the same mornings | Every inherited number stays visibly inherited, so a result can be attributed to a change | It does not freeze the thresholds, and it is not a baseline result |
+| D-8 | Is a missing factor an abstention, an absence, or a neutral vote? | **An absence with its reason**, counted in the family mean only if that family still has a usable signal; an integrity abstention when the six-signal or four-family floor is missed. Never a neutral vote | No-call counts and coverage denominators are reported beside every accuracy figure | It does not license filling a missing factor with zero, and it does not turn an abstention into a calm morning |
+| D-9 | Is the conviction band published as an agreement count, with no confidence number? | **Yes.** Publish direction, band, agreement, participation and the list of absent factors; confidence stays `null` with reason `NOT_CALIBRATED` | No probability or edge can be read off the band | It does not calibrate anything, and it does not create a confidence figure to publish |
+
+Two of the four (D-7, D-9) were reporting-and-baseline choices that can be reversed cheaply; D-6 changes the vote
+geometry and D-8 changes the no-call arithmetic, so applying either differently later would need a new rulebook
+version and a fresh comparison rather than an edit in place.
+
+**Still open after these four:** D-2 (ratification of the 23-row units table, which carries the delivery commits),
+D-11 (the independent-review blocker that keeps every accuracy statement out of reach), and the source decisions in
+`09_COLLECTION_EXPANSION_DECISIONS.md` (D2–D4, D7–D10 there: ICE, consensus, calendar vintages, gold, QQQ, FOMC
+text, positioning) which are a different numbering and a different question - access and cost, not model geometry.
 
 ## The package mismatch, reconciled (item 8)
 
@@ -104,13 +117,6 @@ and is left as it is.
 - **Untouched:** the published Required-inputs table, `config/usd_l1_factor_rulebook_v1.json`,
   `config/usd_l1_decision_rules_v1.json`, `event-calendar-v1.json`, the gatherer status, the assignment record and
   storage.
-
-| D-8 | Is a missing factor an abstention, an absence, or a neutral vote? | **An absence with its reason**, counted in the family mean only if that family still has a usable signal; an integrity abstention when the six-signal or four-family floor is missed. Never a neutral vote | No-call counts and coverage denominators are reported beside every accuracy figure | Treating a missing factor as zero means the model trades on data it could not verify, and a blocked morning reads as a calm one |
-| D-9 | Is the conviction band published as an agreement count, with no confidence number? | **Yes.** Publish direction, band, agreement, participation and the list of absent factors; publish confidence as `null` with reason `NOT_CALIBRATED` | No probability or edge can be read off the band | A rescaled score published as a confidence percentage would look calibrated while nothing has measured it |
-
-Two of the four (D-7, D-9) are reporting-and-baseline choices that can be reversed cheaply; D-6 changes the vote
-geometry and D-8 changes the no-call arithmetic, so each of those would need a new rulebook version and a fresh
-comparison rather than an edit in place.
 
 | 8 | broad_dollar_d5_pct | percent | 6 observations | five-observation percentage change | fred_daily, max 4bd | verified | live.f5-dxy-delta |
 | 9 | de_2y_yield | percent | 1 observations | read directly, no transform | bundesbank_daily, max 5bd | declared_only | live.f3-us-de-2y-spread-delta, rates.relative-front-end-delta |

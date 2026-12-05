@@ -23,6 +23,7 @@ const {
   DOC_PATH,
   DATASET_FILE,
   CONFIG_FILE,
+  AUTHORISATION_FILE,
   COLLECTION_FLAGS,
   STORED_DATASET_VERSION,
   NEXT_DATASET_VERSION,
@@ -77,31 +78,86 @@ test("the request asks for the next version and keeps version 3 readable", () =>
   assert.match(REQUEST.command_note, /printed, not run/);
 });
 
-test("the request is staged, and says so because the reviewed configuration withholds authorisation", () => {
-  assert.equal(REQUEST.status, "STAGED_NOT_AUTHORISED");
+test("the request is authorised by the owner's recorded instruction, and still claims no collection", () => {
+  assert.equal(REQUEST.status, "AUTHORISED_NOT_STARTED");
   assert.equal(REQUEST.collected, false);
-  assert.equal(REQUEST.authority.authorises_bulk_collection, false);
-  assert.deepEqual(REQUEST.authority.blocked_by, COLLECTION_FLAGS);
-  for (const flag of COLLECTION_FLAGS) assert.equal(REQUEST.authority.flags[flag], false);
+  assert.equal(REQUEST.authority.authorises_bulk_collection, true);
+  assert.deepEqual(REQUEST.authority.blocked_by, []);
+  for (const flag of COLLECTION_FLAGS) {
+    assert.equal(REQUEST.authority.flags[flag], true);
+    // The reviewed configuration still withholds all four; the owner's later instruction is what grants them.
+    assert.equal(REQUEST.authority.flags_from_config[flag], false);
+    assert.equal(REQUEST.authority.flags_from_instruction[flag], true);
+  }
+  assert.equal(REQUEST.authority.authorisation_record, AUTHORISATION_FILE);
+  assert.equal(REQUEST.authority.authorisation_recorded_at, "2026-12-05");
+  assert.equal(REQUEST.authority.authorisation_attribution, "OWNER_INSTRUCTION");
   assert.equal(REQUEST.authority.source, CONFIG_FILE);
-  assert.match(REQUEST.authority.note, /does not authorise a window wider than the six-session slice/);
+  assert.match(REQUEST.authority.note, /withholds .*deployment_authorised/);
+  assert.match(REQUEST.authority.note, /no collection has been run from here/);
+  assert.ok(REQUEST.authority.does_not_authorise.some((line) => /purchase_authorised/.test(line)));
+  assert.ok(REQUEST.authority.does_not_authorise.some((line) => /public raw redistribution/.test(line)));
+  assert.ok(REQUEST.authority.conditions.some((line) => /raw values stay private/.test(line)));
 
-  // The status is computed from the flags, not typed: authorising every flag in a copy of the configuration
-  // moves the request to the other state without the builder being edited.
-  const authorised = clone(SOURCE);
-  for (const flag of COLLECTION_FLAGS) authorised.config.first_slice[flag] = true;
-  const open = buildRequest(authorised);
-  assert.equal(open.status, "AUTHORISED_NOT_STARTED");
-  assert.deepEqual(open.authority.blocked_by, []);
-  assert.equal(open.collected, false);
+  // Remove the recorded instruction and the same configuration falls back to staged, naming every flag: the status
+  // is computed from both records, so neither one can be assumed on the other's behalf.
+  const staged = clone(SOURCE);
+  delete staged.authorisation;
+  const closed = buildRequest(staged);
+  assert.equal(closed.status, "STAGED_NOT_AUTHORISED");
+  assert.deepEqual(closed.authority.blocked_by, COLLECTION_FLAGS);
+  assert.equal(closed.authority.authorisation_record, null);
+  assert.match(closed.authority.note, /no authorisation record is present/);
+  assert.deepEqual(
+    assessRequest(REQUEST, staged).problems,
+    [
+      "the request says AUTHORISED_NOT_STARTED while the recorded authority says not authorised",
+      "the request's authorisation verdict is not the one the two records produce",
+      "the blocking flags are not the ones the configuration and the recorded authorisation leave open",
+    ]
+  );
 
-  // ...and one flag left false is enough to keep it staged, naming that flag alone.
-  const partly = clone(SOURCE);
-  for (const flag of COLLECTION_FLAGS) partly.config.first_slice[flag] = true;
-  partly.config.first_slice.supabase_write_authorised = false;
-  assert.equal(buildRequest(partly).status, "STAGED_NOT_AUTHORISED");
-  assert.deepEqual(buildRequest(partly).authority.blocked_by, ["supabase_write_authorised"]);
+  // One flag withheld by both records is enough to keep it staged, naming that flag alone.
+  const partial = clone(SOURCE);
+  delete partial.authorisation.grants.supabase_write_authorised;
+  const narrowed = buildRequest(partial);
+  assert.equal(narrowed.status, "STAGED_NOT_AUTHORISED");
+  assert.deepEqual(narrowed.authority.blocked_by, ["supabase_write_authorised"]);
+
+  // The reviewed configuration can still authorise it by itself: the instruction is additive, not a replacement.
+  const configured = clone(SOURCE);
+  for (const flag of COLLECTION_FLAGS) configured.config.first_slice[flag] = true;
+  const both = buildRequest(configured);
+  assert.equal(both.status, "AUTHORISED_NOT_STARTED");
+  assert.deepEqual(both.authority.blocked_by, []);
 });
+
+test("the six stored sessions join the 515 missing ones into one 521-session dataset, with the warm-up named", () => {
+  assert.equal(REQUEST.union.dataset_version, NEXT_DATASET_VERSION);
+  assert.equal(REQUEST.union.expected_sessions, 521);
+  assert.equal(REQUEST.union.held_sessions, 6);
+  assert.equal(REQUEST.union.sessions_to_collect, 515);
+  assert.equal(REQUEST.union.held_plus_to_collect, 521);
+  assert.deepEqual(REQUEST.union.held_session_dates, REQUEST.held.session_dates);
+  assert.equal(REQUEST.union.re_derived_not_copied, true);
+  assert.match(REQUEST.union.rule, /one dataset of 521 sessions/);
+  assert.match(REQUEST.union.rule, /515-session export is the increment and is refused as a complete dataset/);
+  assert.match(REQUEST.union.why_re_derived, /two ALFRED bounds inside one dataset/);
+  // The warm-up is the slice's own lead plus the assignment's; it is named, not widened.
+  assert.equal(REQUEST.union.warmup.alfred_observation_start, "2024-11-25");
+  assert.equal(REQUEST.union.warmup.first_session, "2024-12-02");
+  assert.equal(REQUEST.union.warmup.prior_observations_before_first_session, 5);
+  assert.equal(REQUEST.union.warmup.observations_the_five_interval_transform_needs, 6);
+  assert.equal(REQUEST.union.warmup.assignment_warmup_start, "2024-10-28");
+  assert.equal(REQUEST.union.warmup.assignment_warmup_business_days, 20);
+  // The increment may not be copied in beside the stored set, and authorisation is not execution.
+  assert.ok(REQUEST.refusals.some((line) => /are not copied into version 4 beside newly collected ones/.test(line)));
+  assert.ok(REQUEST.refusals.some((line) => /authorisation is not execution/.test(line)));
+  assert.ok(
+    REQUEST.what_this_does_not_establish.some((line) => /a 515-session export is the dataset/.test(line))
+  );
+});
+
 
 test("the ALFRED bound comes from the slice's own rule, and the declared leads are named rather than widened", () => {
   assert.equal(REQUEST.alfred.series_id, "DGS2");
@@ -173,9 +229,15 @@ test("assessRequest refuses a request that has drifted from the files, or that c
   assert.equal(version.ok, false);
   assert.ok(version.problems.some((line) => /does not follow/.test(line)));
 
-  const overclaimed = clone(REQUEST);
-  overclaimed.status = "AUTHORISED_NOT_STARTED";
-  assert.ok(assessRequest(overclaimed, SOURCE).problems.some((line) => /while the configuration's flags say/.test(line)));
+  const unionDrift = clone(REQUEST);
+  unionDrift.union.sessions_to_collect = REQUEST.union.sessions_to_collect - 1;
+  const union = assessRequest(unionDrift, SOURCE);
+  assert.equal(union.ok, false);
+  assert.ok(union.problems.some((line) => /sessions are to be collected/.test(line)));
+
+  const underclaimed = clone(REQUEST);
+  underclaimed.status = "STAGED_NOT_AUTHORISED";
+  assert.ok(assessRequest(underclaimed, SOURCE).problems.some((line) => /while the recorded authority says/.test(line)));
 
   const collectedClaim = clone(REQUEST);
   collectedClaim.collected = true;
@@ -190,9 +252,12 @@ test("the committed request and doc are a fresh render, and the doc carries the 
   assert.deepEqual(COMMITTED, REQUEST);
   const text = DOC.replace(/\r\n/g, "\n");
   assert.equal(text, renderDoc({ request: REQUEST }));
-  assert.match(text, /STAGED_NOT_AUTHORISED/);
+  assert.match(text, /AUTHORISED_NOT_STARTED/);
   assert.match(text, /6 of 521/);
   assert.match(text, /515/);
+  assert.match(text, /How the six stored sessions join the 515 missing ones/);
+  assert.match(text, /one dataset of 521 sessions/);
+  assert.match(text, /Authorisation to collect is not a collection/);
   assert.match(text, /Target \*\*version 4\*\*/);
   for (const flag of COLLECTION_FLAGS) assert.ok(text.includes(flag), `the doc omits ${flag}`);
   assert.ok(text.includes(REQUEST.alfred.observation_start));

@@ -3,11 +3,12 @@
 /**
  * Render the full-window DGS2 collection request, and the doc that repeats it for a reader.
  *
- * Dataset version 3 holds six of the 521 requested sessions. Collecting the other 515 is the gatherer's work and
- * needs an authorisation this repository does not hold, so what is written here is the request: exact window, exact
- * target version, the ALFRED bound the slice's own rule produces, the authority flags as the reviewed configuration
- * states them, and the checks that will decide whether the collection is accepted. Nothing is fetched and nothing
- * is written to storage.
+ * Dataset version 3 holds six of the 521 requested sessions. The reviewed assignment configuration of 2026-12-01
+ * withholds the four flags a wider collection needs, and the owner's recorded instruction of 2026-12-05 grants
+ * them for this window on existing access with raw values kept private, so what is written here is the request:
+ * exact window, exact target version, the ALFRED bound the slice's own rule produces, both authorisation records as
+ * they stand, the union that makes 521 sessions one dataset, and the checks that will decide whether the collection
+ * is accepted. Nothing is fetched and nothing is written to storage.
  *
  * Writes:
  *   data/usd-layer1-inputs/gatherer-collection-request-v1.json   the request, machine form
@@ -30,6 +31,7 @@ const {
   SEAL_PATH,
   STATUS_PATH,
   CONFIG_FILE,
+  AUTHORISATION_FILE,
   FIXTURE_FILE,
   buildRequest,
   assessRequest,
@@ -46,6 +48,7 @@ function inputs() {
     seal: read(SEAL_PATH),
     status: read(STATUS_PATH),
     config: read(CONFIG_FILE),
+    authorisation: read(AUTHORISATION_FILE),
     fixture: read(FIXTURE_FILE),
   };
 }

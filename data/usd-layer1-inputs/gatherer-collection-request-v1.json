@@ -1,8 +1,8 @@
 {
   "schema_version": "usd-l1-gatherer-collection-request-v1",
   "research_only": true,
-  "status": "STAGED_NOT_AUTHORISED",
-  "status_note": "staged, not authorised: the reviewed assignment configuration withholds the flags a bulk collection needs, and nothing here can move them",
+  "status": "AUTHORISED_NOT_STARTED",
+  "status_note": "the owner's recorded instruction of 2026-12-05 authorises the four flags a full-window collection needs; the collection itself has still not been run from this repository",
   "question": "Dataset version 3 holds 6 of 521 requested sessions of DGS2. What does collecting the remaining 515 sessions require, and what will be checked when the set lands?",
   "collected": false,
   "collected_note": "this request performs no retrieval and no write: no FRED or ALFRED call is made, no storage row is written and no package is re-derived",
@@ -105,22 +105,51 @@
   },
   "authority": {
     "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/assignment.config.json",
+    "authorisation_record": "data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json",
+    "authorisation_recorded_at": "2026-12-05",
+    "authorisation_attribution": "OWNER_INSTRUCTION",
+    "authorisation_text": "Full-window DGS2 collection, using existing access and keeping raw values private, was already authorised.",
     "slice": "dgs2-session-package-v1",
     "slice_status": "PLAN_AND_FIXTURES_ONLY",
     "flags": {
+      "deployment_authorised": true,
+      "network_collection_authorised": true,
+      "bulk_collection_authorised": true,
+      "supabase_write_authorised": true
+    },
+    "flags_from_config": {
       "deployment_authorised": false,
       "network_collection_authorised": false,
       "bulk_collection_authorised": false,
       "supabase_write_authorised": false
     },
-    "blocked_by": [
-      "deployment_authorised",
-      "network_collection_authorised",
-      "bulk_collection_authorised",
-      "supabase_write_authorised"
+    "flags_from_instruction": {
+      "deployment_authorised": true,
+      "network_collection_authorised": true,
+      "bulk_collection_authorised": true,
+      "supabase_write_authorised": true
+    },
+    "blocked_by": [],
+    "authorises_bulk_collection": true,
+    "conditions": [
+      "raw values stay private: they are stored as engine input evidence and are not republished in raw form; this record does not move the redistribution lane, which stays UNRESOLVED_PER_SOURCE",
+      "existing access only: no purchase, no subscription, no trial, no credit spend and no message to a provider is authorised by this record",
+      "one dataset: version 4 holds all 521 sessions from one run under one vintage bound; the 515 missing sessions are the increment, not the dataset, and a 515-session export is refused as incomplete",
+      "versions 1, 2 and 3 stay readable; the six version 3 identities keep their meaning and are not overwritten or deleted",
+      "one component is not a dataset: is_complete_dataset stays false, because DGS2 is one of the nine declared H1 inputs and the other eight are not in this component",
+      "packaging is not readiness: 521 packaged sessions are still 0 of 521 ready mornings until every declared input exists and is verified",
+      "the source plan stays PROPOSED_PENDING_SAMPLE_VERIFICATION: being authorised to collect is not source approval, and no candidate source is promoted by collection"
     ],
-    "authorises_bulk_collection": false,
-    "note": "the reviewed configuration does not authorise a window wider than the six-session slice: deployment_authorised, network_collection_authorised, bulk_collection_authorised, supabase_write_authorised"
+    "does_not_authorise": [
+      "purchase_authorised and api_credit_spend_authorised stay false: nothing is bought, trialled or subscribed",
+      "public raw redistribution of any series: the redistribution lane stays UNRESOLVED_PER_SOURCE",
+      "a Supabase schema change, a migration or a new table",
+      "a change to the Historical data interface or to the engine's existing consumer contract",
+      "collection of any series other than DGS2 (the FRED/ALFRED extension, ICE DXY, consensus, calendar vintages, gold, QQQ, FOMC text and positioning remain where their own decisions left them)",
+      "any accuracy, readiness or 'sources approved' claim",
+      "a ratification of the 23-row units table, the draft v2 rulebook or any model decision"
+    ],
+    "note": "the reviewed configuration of this assignment withholds deployment_authorised, network_collection_authorised, bulk_collection_authorised, supabase_write_authorised and the owner's recorded instruction of 2026-12-05 grants deployment_authorised, network_collection_authorised, bulk_collection_authorised, supabase_write_authorised for this window on existing access with raw values kept private; the instruction authorises a collection, and no collection has been run from here"
   },
   "coverage_today": {
     "state": "building",
@@ -136,6 +165,7 @@
     "data/usd-layer1-backtester/gatherer/front.v3.seal.json",
     "data/usd-layer1-inputs/gatherer-status-v2.json",
     "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/assignment.config.json",
+    "data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json",
     "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/first-slice/dgs2-session-package.fixture.json"
   ],
   "alfred": {
@@ -149,6 +179,33 @@
     "requests": 1,
     "requests_note": "one request for the whole window, so every session is packaged against the same vintage bound"
   },
+  "union": {
+    "dataset_version": 4,
+    "expected_sessions": 521,
+    "held_sessions": 6,
+    "sessions_to_collect": 515,
+    "held_plus_to_collect": 521,
+    "held_session_dates": [
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-30"
+    ],
+    "rule": "version 4 is one dataset of 521 sessions: the 6 stored sessions and the 515 missing ones are derived together in one run under one vintage bound, so a 515-session export is the increment and is refused as a complete dataset",
+    "re_derived_not_copied": true,
+    "why_re_derived": "copying the 6 stored packages into version 4 beside 515 newly collected ones would put two ALFRED bounds inside one dataset, so the stored sessions are derived again with the rest while version 3 stays readable and unmodified",
+    "warmup": {
+      "alfred_observation_start": "2024-11-25",
+      "first_session": "2024-12-02",
+      "prior_observations_before_first_session": 5,
+      "observations_the_five_interval_transform_needs": 6,
+      "assignment_warmup_start": "2024-10-28",
+      "assignment_warmup_business_days": 20,
+      "note": "the observation lead exists so the first session has the five prior observations its five-interval transform needs; the assignment's own warm-up is retained beside it and is not scored"
+    }
+  },
   "declared_leads": {
     "slice_observation_lead_days": 7,
     "slice_observation_start": "2024-11-25",
@@ -159,7 +216,7 @@
     "note": "three leads already exist in the repository and none is widened here: the slice's observation lead, the window's collection lead and the assignment's warm-up. The request names all three so a collection can satisfy the widest one instead of the request quietly redefining one of them"
   },
   "command": "node scripts/run_data_gatherer_dgs2_first_slice.js --window-start 2024-12-02 --window-end 2026-11-30 --package-version 4 --persist",
-  "command_note": "printed, not run: the command needs live FRED and Supabase credentials plus a recorded authorisation, and it is refused while the configuration leaves any collection flag false",
+  "command_note": "printed, not run: the command needs live FRED and Supabase credentials, and the authorisation it cites is the owner's recorded instruction of 2026-12-05; this module never executes it",
   "acceptance": [
     {
       "id": "A1",
@@ -211,7 +268,8 @@
     "version 3 is not overwritten, and neither are versions 1 and 2: a new set writes version 4",
     "the identity source is the storage read, not the run record: the run record's six ids are named and marked superseded, never sealed as current",
     "a package is not a ready morning, and six packaged sessions are not six scorable ones",
-    "a collection wider than the six-session slice is not run while the reviewed configuration withholds authorisation; the runner refuses the window rather than collecting quietly",
+    "the 3 sessions already stored are not copied into version 4 beside newly collected ones: two ALFRED bounds inside one dataset is not one dataset, so all 521 are derived in one run and version 3 stays readable and unmodified beside it",
+    "authorisation is not execution: the command is printed, never run by a builder, and running it needs live FRED and Supabase credentials this repository does not hold",
     "`data/usd-layer1-backtester/gatherer/front.v3.json` is not rewritten by hand: it is the evidence the seal certifies",
     "no value is invented for a session the source does not cover: an absent print stays absent, with its reason"
   ],
@@ -236,9 +294,10 @@
     }
   ],
   "what_this_does_not_establish": [
-    "that the collection is authorised, scheduled or cheap: it records what would be asked and what would be checked",
+    "that the collection has happened, is scheduled or is cheap: it records what is authorised, what would be asked and what would be checked, and `collected` stays false",
+    "that a 515-session export is the dataset: the increment and the whole window are different objects, and version 4 is refused unless all 521 sessions are in it",
     "that 521 packaged sessions are 521 ready mornings: one component of nine declared inputs, with `is_complete_dataset: false`",
     "that the sealed six are final: the seal binds them until a fresh storage read is sealed, and version 4 is where the next set lands"
   ],
-  "request_sha256": "20bdab6b9001d9d42a659f10c7ce435ea815089f90f52a28275eae230699caff"
+  "request_sha256": "774a72332f0e990ea78e26a4314d83b834ef006084ec4749e108b332b9511d7f"
 }
