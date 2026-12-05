@@ -1,4 +1,45 @@
 # Changelog
+## 2026-12-05 (latest) - The full-window DGS2 collection is requested and staged, not run: 515 of 521 sessions, version 4, with the checks that come with them
+
+- Why: dataset version 3 is sealed to six sessions of the 521 the owner asked for, and the next step is not another
+  six-session slice but the window. The reviewed assignment configuration withholds
+  `deployment_authorised`, `network_collection_authorised`, `bulk_collection_authorised` and
+  `supabase_write_authorised`, so this repository cannot collect it; what it can do is state exactly what it is asking
+  the owning gatherer for and what it will check when the set lands, instead of leaving the ask as "collect the
+  window".
+- The request, derived rather than typed (`lib/layer1_backtesting/gatherer_collection_request.js`,
+  `scripts/build_gatherer_collection_request.js`,
+  `data/usd-layer1-inputs/gatherer-collection-request-v1.json`,
+  `docs/research/usd-session/v2/DGS2_FULL_WINDOW_COLLECTION_REQUEST_20261205.md`,
+  `tests/gatherer_collection_request.test.js` 8 of 8): 521 sessions of 2024-12-02..2026-11-30, of which 6 are sealed
+  and 515 are missing (2024: 22, 2025: 261, 2026: 232), addressed to the gatherer's `data_gatherer_ingest_slice` write
+  path. The ALFRED bound is computed by the slice's own rule rather than typed - DGS2 observations from 2024-11-25,
+  realtime start 2024-12-02, the vintage window closing on the last session's 05:00 Europe/London cutoff - and the
+  three leads already in the repository (7-day observation lead, 30-day window collection lead, 20-business-day
+  warm-up from 2024-10-28) are reported side by side and none is widened.
+- Staged, and saying why (`status: STAGED_NOT_AUTHORISED`, `collected: false`): the status is computed from the
+  configuration's own flags, so authorising them in a copy of the config moves the request to
+  `AUTHORISED_NOT_STARTED` without the builder being edited, and one flag left false keeps it staged and names that
+  flag alone. The command is printed, never run: it needs live FRED and Supabase credentials plus an authorisation
+  that does not exist yet.
+- What acceptance means, written before the data arrives: nine checks - every requested session packaged, the stored
+  level present rather than the derived transform, the five-interval change computed or null with a reason and never
+  zero-filled, `clock_verified` still false unless the H.15 publication instant is recorded, `is_complete_dataset`
+  still false for one of the nine declared inputs, the write going to version 4 while versions 1-3 stay readable, the
+  seal reproducing from a fresh storage read, the status republished from the seal and packaging not printed as
+  readiness, and the cutoff honoured per session. The refusals are named too: version 3 is not overwritten, no value
+  is invented for a session the source does not cover, and `front.v3.json` is not rewritten by hand. Three open
+  questions go to the gatherer - whether one 521-package payload is accepted or the write must be chunked under one
+  run receipt, whether a chunked write keeps the whole window's vintage bound, and whether the H.15 publication
+  instant can be captured - because each changes what the arriving set will mean.
+- The screen payload republished again, for the same reason as below and by the same rebuild-only route
+  (`data/usd-layer1-backtester/backtesting-screen-v1.json`, then `input-status-v1.json`,
+  `input-reconciliation-v1.json`, `market-readiness-v1.json`): one new `lib/layer1_backtesting` module joined the
+  screen's live package search, so the committed payload was no longer reproducible and
+  `tests/backtesting_screen.test.js` would have gone red. The rebuild moved that one search entry and the screen
+  digest (`6d91c09a…` → `edb99dbe…`); no prose, readiness figure, band or count moved. No published
+  Required-inputs row, band, floor, cap, threshold or decision rule was touched.
+
 ## 2026-12-05 (later) - The 25-factor book is the candidate, its 23 units are on the table for review, and the package mismatch is settled against storage
 
 - Why: the owner ratified the objective (all 25 research factors, not the nine-input H1 contract) and asked for the
