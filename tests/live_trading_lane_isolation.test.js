@@ -167,6 +167,11 @@ function feedFixture() {
   return {
     schema_version: "live-trading-feed-v4",
     generated_at_utc: new Date(Date.now() - 30000).toISOString(),
+    // The fake terminal keeps UTC, so the offset between its clock and the bars is stated as zero rather than left
+    // out: a position's open time is converted with this number, and a snapshot that stated none would be refused
+    // rather than read as if the broker's clock were this machine's.
+    time_server: new Date(Date.now() - 30000).toISOString(),
+    server_offset_seconds: 0,
     stale_after_seconds: 900,
     terminal: { build: 6296, connected: true, trade_allowed: true },
     account: { login_masked: "***614", server: "FTMO-Server", currency: "USD", balance: 10000, equity: 10000 },

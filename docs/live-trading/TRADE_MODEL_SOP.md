@@ -262,6 +262,51 @@ Still open from the same review, and deliberately not answered here: decision B 
 called lanes), decision C (the trigger measured from the order price while the floor is measured from the fill),
 decision D (no timed expiry), decision E (no daily cap).
 
+### 4.6 Instruction of 2026-12-05: a stop's tracking starts at the actual fill (intended, not deployed)
+
+Raised from the daily reports: stops that appeared to move before price had travelled the required distance after
+entry. The audit is `docs/live-trading/POST_FILL_AND_SESSION_TARGET_AUDIT_20261205.md`; the illustrated rule is page 9
+of SOP v1.2.
+
+| # | instruction | what it changes | state |
+| --- | --- | --- | --- |
+| P1 | Tracking starts when **that position actually fills**, not when the signal forms or the order is placed. Favourable movement is measured from the actual fill | the window `stopReview` reads; `fillReading` in `scripts/run-live-trading-trader.js` | **prepared on `live-trading/post-fill-stop-and-session-retirement-20261205`, not deployed** |
+| P2 | **R** is the distance between the actual fill and the original initial stop, fixed for that position. Moving a stop never redefines it | `fillRisk`; the rung triggers are priced from the fill, not from the order's level | same branch |
+| P3 | FTMO 1 and blind L2L: breakeven at 2R, trail at 3R. FTMO 2's 1R and 1.5R (R2) stay pending approval | unchanged constants for lanes 1 and 3 | unchanged |
+| P4 | Only favourable prices observed **after that position filled** count. Every position, including a re-entry, starts its own tracking; a restart restores that position's own history, never another trade's | per-ticket `state.fills`, read back after a restart | same branch |
+| P5 | The candle a fill landed in cannot be ordered against the fill, so it is **excluded and labelled uncertain** rather than read as post-entry evidence. Where the fill instant cannot be established at all, the run records the sighting and moves nothing | `barsSince` takes only bars that start at or after the window; a bar with no readable time is not evidence | same branch |
+| P6 | The cost-adjusted floor stays at least **+0.25 net after applicable costs**, with no fixed point allowance; eligibility does not mean a stop may be placed before broker constraints allow it; a stop is never loosened | unchanged (I7, §2.5) | unchanged |
+| P7 | Quote basis, stated once: a long exits at the **bid**, a short at the **ask**; bars are read at the high for a long and the low for a short | documented in §4.8 and SOP page 9 | documentation only |
+
+### 4.7 Instruction of 2026-12-05: a target already reached in the session retires the set-up (intended, not deployed)
+
+Raised from the same reports: an FTMO 1 BTCUSD long apparently entered after its target had been reached earlier in the
+session. The evidence timeline is in the audit above; the illustrated rule is page 23 of SOP v1.2.
+
+| # | instruction | what it changes | state |
+| --- | --- | --- | --- |
+| S1 | If the session has already reached the set-up's target, no subsequent **entry or re-entry** is allowed for that same level, direction and target in that session, even if no trade was taken earlier | `decide` refuses with `retired: true` and records a row in `state.retired` | **prepared on the same branch, not deployed** |
+| S2 | The session is **session history**, not the position's own: the day is Europe/Prague, the clock the daily limits roll on, never an assumed midnight | `strategy.sessionStartMs` | same branch |
+| S3 | Check target history before placing; if the target is reached while an order is pending, cancel it and retire the set-up | `reviewPendings` now judges the target over the session rather than from the ticket's own placement | same branch |
+| S4 | Retirement survives a restart, and refreshing the same signal does not revive it | `state.retired`, keyed `symbol|side|level|target` + session | same branch |
+| S5 | A stop-out alone does not retire the set-up; unrelated levels, targets and the opposite direction are not retired | the identity above; no stop-driven retirement | same branch |
+| S6 | For blind L2L, level re-selection must not recreate the retired set-up: a line with both sides retired is not selected, and a pair whose both sides are retired is re-selected | `blindWatchPairs` | same branch |
+| S7 | The five-minute check means an order **can** fill between a target touch and its cancellation. That is stated, not denied; whether to close such a position at market is **decision D** of SOP v1.2 | none yet | open: needs the owner's word |
+
+### 4.8 Quote and time basis for both readings (documentation)
+
+- **Which price a side sees.** A position of a side closes at one side of the spread: a **long at the bid**, a **short
+  at the ask** (`exitPriceFor`). That price decides a target touch and a stop's rung. Bars are read at the extreme of
+  the side being measured: a long at the bar's high, a short at its low.
+- **Which bars are evidence.** Only bars the snapshot dates at or after the window's own instant. A bar whose time
+  cannot be read is not evidence, and an undated window is not a window: it contributes no bars rather than every bar.
+- **Where the fill instant comes from.** The snapshot's own UTC instant if it states one; else the feed's position row
+  (`opened.time_utc`, the terminal's `position.time` written twice); else the broker's clock converted with the feed's
+  `server_offset_seconds` (never this host's zone); else the loop's own first sighting of that ticket, recorded in
+  `state.fills`. That last one is at or after the fill, so it can only delay a move, never advance one.
+- **The session that retires a set-up.** `strategy.sessionStartMs` — Europe/Prague midnight, the clock the account's
+  own daily limits roll on (23:00 UTC in winter, 22:00 UTC in summer), never an assumed UTC midnight.
+
 ## 5. Evidence: tests, records, and how to read them
 
 - **Trader suite** (`node --test tests/live_trading_trader.test.js`): 84 tests, 84 passing, including "a trade the

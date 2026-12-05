@@ -51,6 +51,7 @@ const {
   liveFromStatus,
   decide,
   readState,
+  writeState,
   runOnce,
   main,
   TRADE_DAY_TIMEZONE,
@@ -328,6 +329,12 @@ function flagMap(args) {
 
 // The account as the tool's read-only `status` prints it: the human line, then the record on its own line.
 function statusStdout({ positions = [], orders = [], account = {} } = {}) {
+  // Every fixture position states the instant it filled, because a terminal states it and the stop rungs are now
+  // measured from the fill rather than from the order's placement. One default instant, so a test that cares
+  // about the window states its own; a test that wants a position with no stated open time deletes `opened`.
+  const filled = positions.map(row => (row && row.opened === undefined
+    ? { ...row, opened: { time_utc: "2026-10-05T05:05:00.000Z", time_server: "2026-10-05T07:05:00.000Z" } }
+    : row));
   const record = {
     at_utc: new Date(NOW).toISOString(),
     tool: ORDER_TOOL_RELATIVE,
@@ -342,7 +349,7 @@ function statusStdout({ positions = [], orders = [], account = {} } = {}) {
       ...account
     },
     ticket_filter: null,
-    positions,
+    positions: filled,
     orders
   };
   return `STATUS ${positions.length} position(s), ${orders.length} pending order(s)\n${JSON.stringify(record)}\n`;
@@ -1058,9 +1065,17 @@ test("the target reading is the quote and the bars the snapshot carries since th
   // A touch exactly at the price is a touch: that is what a take-profit is.
   assert.equal(marketHasReached("long", 105, instrument, Date.parse("2026-10-05T05:00:00Z")), true);
   // A short's target is reached at the low, and the quote is read before the bars.
-  assert.equal(marketHasReached("short", 99.5, instrument, null), true);
+  assert.equal(marketHasReached("short", 100.5, instrument, Date.parse("2026-10-05T03:00:00Z")), true);
   assert.equal(marketHasReached("short", 101, instrument, null), true, "the ask at 100.5 is already through 101");
-  assert.equal(marketHasReached("short", 85, instrument, null), false);
+  assert.equal(marketHasReached("short", 95, instrument, Date.parse("2026-10-05T03:00:00Z")), true, "the 04:00 bar's low of 90 is through 95");
+  // A window that cannot be dated reads no bars at all: the bar list reaches back over two days of prices, and
+  // every one of them may have been printed before the thing this run is measuring even existed. The quote is a
+  // reading of this instant and is always inside the window; the bars are not, so they are not read.
+  assert.equal(marketHasReached("short", 85, instrument, null), false, "an undated window is the quote and nothing else");
+  assert.equal(marketHasReached("long", 110, instrument, null), false);
+  // A bar whose own time cannot be read is not evidence either, for the same reason.
+  const undated = { quote: {}, m5: { bars: [{ high: 200, low: 90 }] } };
+  assert.equal(marketHasReached("long", 110, undated, Date.parse("2026-10-04T00:00:00Z")), null);
   // Nothing readable is not a reading that ends anything.
   assert.equal(marketHasReached("long", 110, { quote: {}, m5: { bars: [] } }, null), null);
   assert.equal(marketHasReached("long", null, instrument, null), null);
@@ -1644,6 +1659,9 @@ test("the breakeven rung is read from the trade's own placement, once, and never
     volume: 0.01,
     price_open: 84500,
     stop_loss: 84300,
+    // When this position filled: the terminal states it, and every rung below is measured from it rather than
+    // from the instant the order was placed an hour earlier.
+    opened: { time_utc: "2026-10-05T05:05:00.000Z" },
     ...over
   });
   const review = ({ at = 84950, held = {}, heldState = state, closing = [], feed = null } = {}) => stopReview({
@@ -1676,7 +1694,7 @@ test("the breakeven rung is read from the trade's own placement, once, and never
   assert.equal(move[0].breakeven_costs.slippage, undefined, "so the costs this level is measured against carry no allowance at all");
   assert.equal(move[0].target, 85500, "and the target is carried through rather than restated");
   assert.equal(move[0].exit_price, 84950);
-  assert.match(move[0].reason, /has run to 2 times the 200 it was placed with/);
+  assert.match(move[0].reason, /has run to 2 times the 200 its fill of 84500 at 2026-10-05T05:05:00.000Z fixed/);
   assert.match(move[0].reason, /leaves \+0.25 after the 0.25 this exit costs/);
   assert.match(move[0].reason, /commission 0.25 booked on the entry and the exit/);
   assert.match(move[0].reason, /From 3 times that risk the stop follows the market instead/);
@@ -1739,7 +1757,7 @@ test("the breakeven rung is read from the trade's own placement, once, and never
   assert.equal(trail[0].new_stop, 84700, "so a trade four times its risk up is held at entry + 1R");
   assert.equal(trail[0].at_r, 1, "and the row states how many R from the entry the stop now stands");
   assert.equal(trail[0].trigger_price, 85100, "beside the level the trail starts at");
-  assert.match(trail[0].reason, /has run to 4 times the 200 it was placed with/);
+  assert.match(trail[0].reason, /has run to 4 times the 200 its fill fixed/);
   assert.match(trail[0].reason, /stays 3 times that risk behind it/);
   const between = review({ at: 85350, held: { stop_loss: 84500 }, heldState: spentState });
   assert.equal(between[0].new_stop, 84750, "and a price between two whole R keeps the same distance rather than a rung below it");
@@ -3200,7 +3218,7 @@ test("the breakeven move a run sends writes the floor from the account's own com
   // positions this path is responsible for, not what a breakeven stop is worth. The blind L2L lane reaches this same
   // review through the same run, so what this asserts is that no lane carries an arithmetic of its own.
   const levels = [ORDER_MAGIC, HALF_LANE_MAGIC].map(magic => stopReview({
-    live: { positions: [{ ticket: 278466201, symbol: "BTCUSD", side: "buy", magic, volume: 0.01, price_open: 84500, swap: -0.1 }] },
+    live: { positions: [{ ticket: 278466201, symbol: "BTCUSD", side: "buy", magic, volume: 0.01, price_open: 84500, swap: -0.1, opened: { time_utc: "2026-10-05T05:05:00.000Z" } }] },
     joined: joinLevels(feedFixture({ close: 84950 }), levelsFixture()),
     state: { placements: [stateWithPlacement(dir)] },
     magic,
@@ -3208,3 +3226,64 @@ test("the breakeven move a run sends writes the floor from the account's own com
   })[0].breakeven_stop);
   assert.deepEqual(levels, [84575, 84575], "one floor for lane 1 and the half lane alike");
 });
+
+test("a fill the snapshot cannot date is written down by the run that first sees it, and the next run measures from there", () => {
+  // The terminal states no open time for this position and the feed carries no row for it, so this run cannot tell the
+  // prices printed before the fill from the ones after it. It records the instant it first saw the ticket as a
+  // position - at or after the fill, never before - and sends nothing. The next run opens its window there.
+  const dir = tempDir();
+  stateWithPlacement(dir);
+  writeFixtures(dir, { feed: feedFixture({ close: 84950, closedTrades: [pricedFee()] }) });
+  const undated = { ticket: 278466201, symbol: "BTCUSD", side: "buy", magic: ORDER_MAGIC, volume: 0.01, price_open: 84500, stop_loss: 84300, opened: null };
+  const spawn = fakeSpawn({ status: { positions: [undated] }, send: { exitCode: 0, stdout: modifiedStdout() } });
+  const first = runOnce(optionsFor(dir, { confirmLive: true }), { spawn, now: () => NOW }).record;
+
+  assert.equal(first.stops.rows[0].decision, "keep");
+  assert.equal(first.stops.rows[0].fill_at_utc, null);
+  assert.match(first.stops.rows[0].reason, /first run to see this ticket as a position/);
+  assert.equal(first.state.written, true, "the sighting is written even though nothing was sent");
+  assert.equal(first.state.fills_held, 1);
+  assert.deepEqual(spawn.calls.map(call => call.args[1]), ["status"], "no amendment is attempted on a market this run cannot date");
+  const written = readState(path.join(dir, "trader-state.json"));
+  assert.equal(written.fills["278466201"].seen_at_utc, new Date(NOW).toISOString());
+  assert.equal(written.fills["278466201"].initial_stop, 84300, "with the stop the trade was placed with, so the next run has its R");
+  assert.equal(written.moves.length, 0);
+
+  // The next run reads the sighting back, measures from it - the fixture's bars are older than that instant, so the
+  // quote is the only reading - and takes the stop to the floor.
+  const secondSpawn = fakeSpawn({
+    status: { positions: [undated] },
+    send: { exitCode: 0, stdout: modifiedStdout() }
+  });
+  const second = runOnce(optionsFor(dir, { confirmLive: true }), { spawn: secondSpawn, now: () => NOW }).record;
+  assert.equal(second.status, "stop_moved");
+  assert.equal(second.stops.rows[0].fill_at_utc, new Date(NOW).toISOString());
+  assert.match(second.stops.rows[0].fill_basis, /first saw this ticket as a position/);
+  assert.equal(second.stops.moves[0].new_stop, 84550);
+  assert.equal(readState(path.join(dir, "trader-state.json")).moves.length, 1);
+});
+
+test("a set-up the session has already answered is retired on the state file and read back after a restart", () => {
+  // The retirement is the session's own memory rather than this run's: it is written where the placements are, it
+  // survives a restart, and a refreshed signal for the same level, direction and target reads it back.
+  const dir = tempDir();
+  const retirement = {
+    symbol: "BTCUSD",
+    side: "long",
+    level: 84500,
+    target: 85500,
+    session: tradeDayKey(NOW),
+    session_start_utc: new Date(SESSION_START(NOW)).toISOString(),
+    first_touch_utc: "2026-10-05T02:05:00.000Z",
+    retired_at_utc: new Date(NOW).toISOString(),
+    bars_in_session: 20,
+    reason: "the fixture session reached the target"
+  };
+  writeState(path.join(dir, "trader-state.json"), { placements: [], retired: [retirement] });
+  const back = readState(path.join(dir, "trader-state.json"));
+  assert.equal(back.retired.length, 1);
+  assert.equal(back.retired[0].first_touch_utc, "2026-10-05T02:05:00.000Z");
+  assert.equal(back.retired[0].session, tradeDayKey(NOW));
+  assert.deepEqual(back.fills, {}, "and a file that has never seen a fill keeps the shape it had");
+});
+

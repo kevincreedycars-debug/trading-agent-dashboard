@@ -210,7 +210,7 @@ const LANE2_ARGS = ["--grid", "half", "--r-multiple", "3", "--magic", String(tra
 test("lane 2 asks the tool for a ticket on the half grid, at three to one, with its own magic and identity", () => {
   const run = runLane2();
   assert.equal(run.code, 0, run.record.reason);
-  assert.equal(run.record.status, "placed");
+  assert.equal(run.record.status, "placed", JSON.stringify((run.record.rule?.rows || []).map(row => row.reason)));
   const open = run.spawns.find(spawn => spawn.action === "open");
   assert.ok(open, "one open was sent");
   assert.equal(open.flags["--magic"], String(trader.HALF_LANE_MAGIC));

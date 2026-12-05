@@ -1,4 +1,41 @@
 # Changelog
+## 2026-12-05 (post-fill stops and session retirement) - Two live-trading defects confirmed from the records, both fixes prepared on their own branch, and SOP v1.2 issued as draft for approval
+
+- **The defect the owner saw is real and it is in the trader.** `stopReview` measured a stop's rungs from
+  `placement.placed_at_utc` - the instant the order was sent - and from `placement.entry`, the level the order asked
+  for. A limit that waited hours under the market therefore arrived at its fill with the high it printed *before* the
+  fill already counted. Confirmed early amendments: FTMO 1 12 of 89, FTMO 2 1 of 26, FTMO 3 12 of 166. Three FTMO 1
+  timelines: 313565343 (filled 12-04 08:00:30Z at 26924.68, breakeven landed 08:11:34Z, the 27037.058 trigger already
+  printed at 27051.53 before the fill, and nothing after the fill past 26971.93), 313642570 (filled 11:05:29Z,
+  amended 11:16:34Z, trigger 51688.468 met pre-fill at 51873.54, post-fill high 51384.82) and 312967673 (filled
+  09:57:26Z, amended 10:06:34Z, trigger 27421.806 met pre-fill at 27566.83, post-fill high 27221.53).
+- **The BTCUSD case is real too.** In the 2026-12-04 session (opened 23:01Z) the long's target 52561.39 was touched at
+  23:05Z and last at 13:40Z; the ticket was placed at 14:56:33Z and filled at 15:10:13Z, 90 minutes after the last
+  touch, and the re-entry at 15:56:34Z filled at 16:00:01Z. Same-session target touches before an entry that then
+  filled: FTMO 1 6, FTMO 2 13, FTMO 3 13, plus one order touched while pending. `reviewPendings` had a window
+  starting at the ticket's own placement, and `decide` had no target check at all.
+- **Fixes prepared, not deployed**, on `live-trading/post-fill-stop-and-session-retirement-20261205`: `fillReading`
+  resolves the fill instant (snapshot UTC, else the feed's `opened.time_utc`, else the broker clock converted with the
+  feed's `server_offset_seconds`, else the state's first sighting), `fillRisk` fixes R as fill minus the original
+  stop, `marketExtreme`/`marketHasReached` take that instant and treat an undated window as no bars at all, `decide`
+  refuses a fresh entry and a re-entry whose session has already reached the target and records `state.retired`,
+  `reviewPendings` judges a standing limit over the session, and `blindWatchPairs` re-selects away from lines whose
+  both sides are retired. `tools/mt5-bridge/live-trading-order.py status` now states `opened_server`.
+- Tests: new `tests/live_trading_post_fill.test.js` (13), two added to `tests/live_trading_trader.test.js` (86/86),
+  and `tests/live_trading_lane_isolation.test.js` 13/13; the pre-existing failures in `live_trading_lane2`,
+  `live_trading_blind_lane`, `live_trading_deviation_sequence` and `l2l_strategy` (12 and 15) are the same names
+  before and after the change, checked against `main` in a separate worktree.
+- **SOP v1.2**: `docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.2_20261205.pdf`, 34 A4 pages,
+  4,049,219 bytes, sha256 `e7dde52aâ€¦ffd4`, still marked draft for approval. New page 9 "Tracking starts at the
+  actual fill" (with a chart that shades the pre-fill stretch) and new page 23 "A target already reached in the
+  session retires the set-up"; pages 4 and 8 now say R is the fill against the original stop; the approval page
+  carries both rules as settled and the decisions are renumbered A-D (A FTMO 2's trailing distance, B no expiry,
+  C no daily cap, D new: a fill between a target check and its cancel). Versions 1.0 and 1.1 are kept beside it,
+  byte-unchanged. Published to `main` as documents only; no trader, test or tool change was published with it.
+- Evidence and handover: `docs/live-trading/POST_FILL_AND_SESSION_TARGET_AUDIT_20261205.md`; the two rules are recorded
+  as dated intent in `docs/live-trading/TRADE_MODEL_SOP.md` Â§4.6, Â§4.7 and Â§4.8. Nothing live moved: no strategy,
+  configuration, workflow, task or account was touched, and no position was opened or closed.
+
 ## 2026-12-05 (later the same day) - The collection authorisation is recorded where it was given, and the 521 sessions are one dataset rather than 6 plus 515
 
 - Why: the request was staged because the reviewed configuration of 2026-12-01 withholds four flags, but the owner

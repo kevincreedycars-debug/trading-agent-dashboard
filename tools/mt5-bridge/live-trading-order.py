@@ -1103,6 +1103,12 @@ def report_status(mt5, args, journal, identity=None):
             "swap": float(position.swap),
             "comment": position.comment,
             "magic": int(position.magic),
+            # When this position actually filled, on the broker's own clock. The trader measures a trade's rungs
+            # from this instant rather than from the order's placement, so a reader in this loop needs it here:
+            # the feed's `opened` block carries the same second, but the feed is published on a slower beat than
+            # this read, and a fill that has just landed would otherwise be undated for one run. The offset that
+            # turns it into UTC is the feed's own `server_offset_seconds`, not this process's zone.
+            "opened_server": int(position.time) or None,
         })
     # The pending orders as well as the positions. A ticket left as a limit is neither, and a caller that
     # has to know whether its own ticket is still working - the trader loop beside this tool - cannot read
