@@ -227,7 +227,7 @@ the builder on this branch, and the fix **is deployed to the host but is not mer
 | tested | `node --test tests/trade_review_pdf.test.js` | **37 pass, 0 fail**; both new tests fail against the pre-fix builder |
 | guarded | `_tools/compare-cases.js` against the delivered revision | 9 differences - 8 provenance, 1 presentation (`revision.send_key`) - **0 FAILED** |
 | rebuilt | the 4 December revision again, from the same seven frozen inputs | 63 pages, 1,424,465 bytes, sha256 `cc1339d1...`; pages 6 and 10 rendered and inspected at print scale |
-| pushed | `agent/daily-trade-reports` -> `origin` | `ce0d96c2` on both sides (`git ls-remote` agrees) |
+| pushed | `agent/daily-trade-reports` -> `origin` | the fix as `ce0d96c2`, this record after it; `git ls-remote` agrees with the local tip |
 | deployed | `scripts\build-trade-review-pdf.js` copied to `C:\live-trading\runtime\scripts\` | host sha256 **`9861098c340fc3e86a250378c6132f81933166ec473a1df11cf7fafb36b1d9b5`**, identical to this commit's file; `node --check` exit 0; the file it replaced (the revised builder, `bc3ddceb...`) kept beside it as `build-trade-review-pdf.pre-ce0d96c2.js`, and the older one as `build-trade-review-pdf.pre-97d7fcb1.js` |
 | not sent | no mail, no new delivery record | `reports\trade-review\2026-12-04\delivered-revision\` and the day's own `deliveries.jsonl` are as they were; the PDF a reader was sent is not this rebuild |
 | not merged | `agent/daily-trade-reports` is pushed; `main` (`7e2a8992`) is untouched | `git merge-base --is-ancestor main agent/daily-trade-reports` exits 1 |
