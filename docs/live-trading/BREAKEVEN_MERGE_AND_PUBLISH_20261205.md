@@ -44,14 +44,21 @@ and is preserved as it stood.
 
 Both reads were cache-busted with a fresh query string, so the bytes checked are the bytes a visitor without a warm
 cache receives. The GitHub Pages builds API answers 404 for this repository (`/pages` and `/pages/builds/latest`), so
-publication is evidenced by the served assets rather than by a build record.
+publication is evidenced by the served assets rather than by a build record. That readback is of the merged file as it
+stood on 2026-12-05 before the allowance was removed; the same day's correction replaced those three strings with the
+costs-only wording and bumped the token to `script.js?v=20261205-breakeven-net`, and
+`docs/live-trading/BREAKEVEN_FLOOR_NET_20261205.md` §4 is the readback of that publication.
 
 ## 3. The stop rules the page states, lane by lane
 
-The page's `The stop is set once, then moves and follows the market` step now reads, in its own words: the 2R move
-goes to **breakeven, a step past the entry rather than the entry itself - the level that still leaves 25 cents after
-the round-trip commission, any swap and a 20-point execution allowance** - and from 3R the stop follows the market,
-**never sits behind that breakeven level whatever the trail says**.
+The page's `The stop is set once, then moves and follows the market` step read, in its own words at the time of this
+merge: the 2R move goes to **breakeven, a step past the entry rather than the entry itself - the level that still
+leaves 25 cents after the round-trip commission, any swap and a 20-point execution allowance** - and from 3R the stop
+follows the market, **never sits behind that breakeven level whatever the trail says**. That allowance was removed
+later the same day, and the step was rewritten to say what the owner asked for instead - *breakeven targets at least
++0.25 in the account currency after all applicable trade costs*, with slippage or a gap at the exit able to take the
+realised result either side of it; `docs/live-trading/BREAKEVEN_FLOOR_NET_20261205.md` is that correction and the
+published wording it left on the page.
 
 | | lane 1 `ftmo-1` and the blind lane `ftmo-3` | lane 2 `ftmo-2` |
 | --- | --- | --- |
@@ -65,8 +72,9 @@ the round-trip commission, any swap and a 20-point execution allowance** - and f
 | management difference | the blind lane has no call to turn, so a blind position leaves only on its own stop or its own target; lane 1 also exits when the day's call turns | none beyond its own grid |
 
 The rungs `BREAKEVEN_R_MULTIPLE = 2` and `TRAIL_FROM_R_MULTIPLE = 3` are constants of
-`scripts/run-live-trading-trader.js` shared by all three lanes, and `MIN_BREAKEVEN_NET = 0.25` and
-`BREAKEVEN_SLIPPAGE_POINTS = 20` sit beside them; the lane is a filter on the position list and nothing else. What
+`scripts/run-live-trading-trader.js` shared by all three lanes, and `MIN_BREAKEVEN_NET = 0.25` sits beside them (and,
+until 2026-12-05, `BREAKEVEN_SLIPPAGE_POINTS = 20`, which the owner removed - see
+`docs/live-trading/BREAKEVEN_FLOOR_NET_20261205.md`); the lane is a filter on the position list and nothing else. What
 differs per lane is the risk R the rungs are measured in - one fifth of the distance on lane 1, one third on lane 2 -
 which is why lane 2's activation and trailing levels are its own numbers while the rule that produces them is the
 same code. Documents: `docs/live-trading/STRATEGY_LIVE.md` section 60, and

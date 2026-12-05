@@ -3623,25 +3623,35 @@ of 5, and the unit suite 678 of 678. Nothing scheduled, no workflow and no n8n f
 ## 60. Breakeven is a profit, not the entry: one floor of +$0.25 after the exit's own costs, on every lane (user instruction, 2026-12-03)
 
 **What was asked.** That a stop called breakeven should not stand at the entry the trade was placed with, because the
-account's commission, the swap the position has already paid and the slippage a stop fill can take turn an entry-level
-stop into a small loss. Instead one shared level: wherever the stop has to stand for the trade to be left at least
-**+$0.25** after those three costs, with a **20-point execution allowance**, and the same level on every lane.
+account's commission and the swap the position has already paid turn an entry-level stop into a small loss. Instead
+one shared level: wherever the stop has to stand for the trade to be left at least **+$0.25** after those costs, and
+the same level on every lane. The first version of this section (2026-12-03) added a **20-point execution allowance**
+to that sum. The owner removed it on 2026-12-05: *"There must be no additional fixed 20-point, pip or basis-point
+allowance in the breakeven stop calculation."* The rule now reads, in the words the page and this record both use:
+**breakeven targets at least +0.25 in the account currency after all applicable trade costs.** The tool's own order
+deviation and the symbol's `stops_level` are execution settings and were left exactly as they were.
 
-**What the loop now does.** `scripts/run-live-trading-trader.js` carries two constants and three functions beside the
+**What the loop now does.** `scripts/run-live-trading-trader.js` carries one constant and four functions beside the
 stop review it already had:
 
-- `MIN_BREAKEVEN_NET = 0.25` and `BREAKEVEN_SLIPPAGE_POINTS = 20`. Both are the owner's numbers as constants of the
-  file rather than flags, so no registration can quietly ask for another floor.
-- `breakevenFloor({ side, entry, volume, instrument, swap, commission, commissionSource, minNet, slippagePoints })`
-  returns the level and the money it leaves. The money one price unit is worth is the snapshot's own `contract_size`
-  times this position's volume - every pair this loop trades is quoted in the account's currency, so one price unit on
-  one lot is that many of them - and the distance is `0.25` plus the three costs divided by that, taken up to the first
-  whole step of the symbol's own grid, rounded **away from the entry** on the symbol's own digits, and then checked once
-  more after the rounding so the level that is sent can only leave more than the floor and never less.
+- `MIN_BREAKEVEN_NET = 0.25`. The owner's number as a constant of the file rather than a flag, so no registration can
+  quietly ask for another floor. There is no second constant: the allowance's own (`BREAKEVEN_SLIPPAGE_POINTS = 20`)
+  was deleted with the allowance.
+- `breakevenFloor({ side, entry, volume, instrument, swap, commission, commissionObserved, commissionSource,
+  accountCurrency, minNet })` returns the level and the money it leaves. The money one price unit is worth is the
+  snapshot's own `contract_size` times this position's volume - every pair this loop trades is quoted in the account's
+  currency, so one price unit on one lot is that many of them, and a pair whose snapshot states a different
+  `currency_profit` is refused because nothing here converts - and the distance is `0.25` plus the two costs divided by
+  that, taken up to the first whole step of the symbol's own grid, rounded **away from the entry** on the symbol's own
+  digits, and then checked once more after the rounding so the level that is sent can only leave more than the floor
+  and never less.
 - `roundTripCommission(closedTrades, symbol, volume)` reads the fee from the account rather than assuming it: the median
-  `|commission| / volume` over the snapshot's closed trades on that symbol, times this position's volume. The median is
-  what stops one unusual record setting the number, and `samples` travels with it - no record on the pair means none is
-  counted, and the move's own reason says so in words instead of hiding it behind a number nobody read.
+  `|commission| / volume` over the snapshot's closed trades on that symbol, times this position's volume. That record is
+  the round trip - the snapshot sums the commission booked on the entry deal and on the exit deal into the one row - so
+  the fee enters the floor once and is never double counted. The median is what stops one unusual record setting the
+  number, and `samples` travels with it. A stated `0.00` is a measured zero (the index books no commission); **no record
+  at all is not**, and `observed: false` makes the floor refuse the move in words rather than measure it against a zero
+  nobody read.
 - `stopClearsMarket({ side, level, exitPrice, instrument })` is the guard the level has to pass before it is sent: a
   long's stop below the price it would be filled at, a short's above it, and both at least the symbol's stated
   `stops_level` away. A level on the wrong side of the market is a stop the terminal refuses; one at the price is the
@@ -3655,12 +3665,13 @@ against it, not a projection of what it might earn. The entry the floor is measu
 when the snapshot states no fill, which is the same number for a limit that filled at its level.
 
 Worked, on the trader suite's own fixture: a BTCUSD position of 0.01 lot at a fill of 84500, a snapshot stating
-`point: 0.01` and `contract_size: 1` and no closed trade on the pair, so no commission is counted. A cent a point means
-the 20-point allowance costs 0.002 of money, the requirement is 0.252, and that is 25.2 points - the floor is
-**84525.2**, which leaves exactly +0.25 after the allowance. The entry-level stop it replaces, 84500, would have left
--0.002. On a 0.01-lot EURUSD position whose account states no fee yet the same arithmetic gives 45 points past the
-fill; every dollar the account's own records show is a hundred more points at that size, which is why the fee is read
-rather than typed in.
+`point: 0.01` and `contract_size: 1` and one closed trade on the pair whose commission is **0.25** for the round trip.
+A cent a point means the requirement is 0.25 + 0.25 = 0.50 of money, which is 50 points - the floor is **84550**,
+which leaves exactly +0.25 after the fee. The entry-level stop it replaces, 84500, would have left -0.25. The same
+arithmetic on the account's own live numbers: a 0.01-lot EURUSD position filled at 1.25 where the account books 0.06 a
+round trip has a floor of **1.25031** - 31 points, the 25 points of the quarter plus 6 of fee - where the removed
+allowance made the same level 1.25045. Nothing else moved: the 3R trail, the target, the one-amendment-per-run rule and
+the tool's own deviation are all as they were.
 
 **The three ways the floor reaches a position.** The first rung is unchanged in when it fires - twice the risk the
 trade was placed with - and changed in where it sends the stop: to the floor past the fill rather than to the entry.
@@ -3673,8 +3684,9 @@ precedence when it is moving, because its own level is already the floor and fur
 amendment per position.
 
 **What a reader sees.** Every row of `record.stops` now carries `fill` beside `entry`, `breakeven_stop`,
-`breakeven_net`, `net_at_held_stop` and `breakeven_costs` (`commission`, `swap`, `slippage`, `min_net`, `total`, the
-`commission_source` sentence, the `offset` in price and the money `required`), with `topped_up` marking the raise.
+`breakeven_net`, `net_at_held_stop` and `breakeven_costs` (`commission`, `swap`, `min_net`, `total`, the
+`commission_source` sentence, the `offset` in price and the money `required`), with `topped_up` marking the raise. There
+is no `slippage` field any more, because there is no allowance to publish.
 `stopReview` takes `closedTrades` and the one call site inside `runTrader` passes the snapshot's own records, so all
 three lanes - `ORDER_MAGIC`, `HALF_LANE_MAGIC` and the blind lane's magic - read the same floor through the same code;
 the lane is a filter on the position list and nothing else.
@@ -3684,26 +3696,38 @@ the lane is a filter on the position list and nothing else.
 reason names the one fact that is missing. The same is true of a level that cannot be written on the grid, one that sits
 on the wrong side of the market, one inside the pair's own stop distance, and one at or past the target - the target
 answers the trade by itself. A refused level is asked again by the next run; nothing is recorded as moved and nothing is
-sent.
+sent. One refusal is new on 2026-12-05 and it is the fee's own: a pair whose closed trades state no commission has no
+readable fee, so the move is refused in words - *"no closed BTCUSD trade states a commission, so the fee this exit pays
+is not known here - and a floor that counted an unknown fee as nothing would leave less than the +0.25 it is meant to
+keep"* - and the stop stays where it stands until the account's own records show one. A stated `0.00` is not that case:
+it is a fee the account really books, and the level is written from it.
 
-**Guards.** `tests/live_trading_trader.test.js` 84 of 84, including the floor's own cases (the fill rather than the
-entry, the fee read from three closed trades with the median chosen, the swap counted only when negative, the unstated
-contract size refused, the level that snaps up a step, and the trail floored by it), the top-up, both magics reading
-the same level, and one armed run whose `modify` carries `--stop-loss 84525.2`. `tests/live_trading_lane_isolation.test.js`
-13 of 13 with the fixtures stating each pair's real `contract_size`, and `tests/live_trading_lane2.test.js` reads 9 pass
-with the same 10 failures it has on this branch's base commit, which are clock-and-fixture cases rather than this
-change. The full local suite fails 49 of its 1,315 tests, and a second worktree checked out at the base commit
-`e0450dcd` fails 49 of its 1,313: the failing names match one for one, and the two extra cases are the ones added
-here, so nothing in this change adds a failure. `index.html` carries `script.js?v=20261203-breakeven-floor`, and the page's own
-step now says the stop goes past the entry to a level that leaves 25 cents after the commission, the swap and a
-20-point allowance - read out of the loop's `MIN_BREAKEVEN_NET` and `BREAKEVEN_SLIPPAGE_POINTS` by
-`tests/live_trade_logic_tab.browser.test.js`, so the tab and the loop cannot drift without a test saying so.
+**Guards, as they stand after the correction.** `tests/live_trading_trader.test.js` 84 of 84, including the floor's own
+cases (the fill rather than the entry, the fee read from three closed trades with the median chosen, a stated zero
+measured rather than refused, an unstated fee refused with no costs published, the swap counted only when negative, the
+unstated contract size refused, a pair priced in another currency refused, the long and the short, BTCUSD's 0.01 lot and
+EURUSD's 100,000-a-lot contract size, a 0.03-lot size, a requirement that rounds up to the next whole point, and the
+trail floored by the level), the top-up, a stop already ahead of the floor left exactly where it stands, both magics
+reading the same level, and one armed run whose `modify` carries `--stop-loss 84575`.
+`tests/live_trading_lane_isolation.test.js` 13 of 13 with the fixtures stating each pair's real `contract_size` and its
+own round-trip fee (0.06 on GBPUSD, so the level is 1.25031), and `tests/live_trading_lane2.test.js` reads 9 pass with
+the same 10 failures it has on this branch's base commit, which are clock-and-fixture cases rather than this change; its
+breakeven case reads 102.5 on the index, whose account states a 0.00 commission. `index.html` carries
+`script.js?v=20261205-breakeven-net`, and the page's own step states the rule in the owner's words - *Breakeven targets
+at least +0.25 in the account currency after all applicable trade costs* - names no allowance of points, says that
+slippage or a gap at the exit can still take the realised result either side of the figure, and is held to the loop's
+`MIN_BREAKEVEN_NET` by `tests/live_trade_logic_tab.browser.test.js` (5 of 5, which also asserts the loop carries no
+`BREAKEVEN_SLIPPAGE_POINTS`), so the tab and the loop cannot drift without a test saying so.
 
 **What is not proved.** No live position has been stopped at this level: it is a tested function, not an observed fill.
-On a pair whose closed trades have never stated a commission the floor counts none and says so, so the level is the
-allowance and the +$0.25 alone until the account shows its fee - the number improves by itself on the first closed trade
-that carries one. And this is not evidence of edge: entries, targets, exits, the one-trade-per-market hold and the daily
-count are all untouched, and what moves is only a stopped-out winner's worst case, from a small loss to a small gain.
+A pair whose closed trades have never stated a commission gets no breakeven amendment at all now - the move is refused
+and asked for again by the next run - which is the conservative reading of the owner's instruction and the reason the
+three lanes' own histories matter: every pair they trade already carries commission records (BTCUSD, EURUSD, XAUUSD and
+US100.cash on all three accounts, read from the published snapshots on 2026-12-05). How far a stop actually fills from
+its level is not in this arithmetic and is not knowable in advance: slippage or a gap at the exit can put the realised
+result either side of +0.25, which is what the line on the page says. And this is not evidence of edge: entries,
+targets, exits, the one-trade-per-market hold and the daily count are all untouched, and what moves is only a
+stopped-out winner's worst case, from a small loss to a small gain.
 
 **Deployment.** Done, as its own step, after this record was first written: the committed file (sha256
 `33966df9cd86ee9a80b3d8c52a41167d11666e9645a838b32239d7067be77958`, 247,622 bytes) was copied into the three
@@ -3725,4 +3749,22 @@ recorded in §59 shows - and the rollback is the backup copy above, byte for byt
 position was open at the swap, so `stops.reviewed` is 0 in all three lanes and no stop has yet been moved to the floor on
 a live account. The first position that reaches 2R (or already stands behind the floor) is the observation that closes
 this.
+
+
+**The correction of 2026-12-05 (the allowance removed).** Everything above describes the floor as it stood on
+2026-12-03, allowance included; the deployment paragraph is that deploy and stays as its own record. The correction
+itself is a code change plus a page change, and it is written up in `docs/live-trading/BREAKEVEN_FLOOR_NET_20261205.md`:
+`BREAKEVEN_SLIPPAGE_POINTS` deleted and the `slippage` term removed from `breakevenFloor`, `commissionObserved` added so
+an unstated fee refuses the level instead of counting as zero, an `accountCurrency` check added for a pair the snapshot
+prices in another currency, the move's own reason no longer naming an allowance, `index.html` bumped to
+`script.js?v=20261205-breakeven-net` and the Live trade logic step rewritten around the owner's sentence. Nothing about
+when or where the stop moves was touched: 2R is still the first rung, 3R still starts the trail, the trail still keeps
+3R and is still floored by this level, one amendment per position per run still stands, lane 1 and the blind lane still
+read one function and one number, and lane 2's own activation and trailing rules are unchanged. A stop already placed
+under the old allowance stands *further* from the entry than this floor does, and the review's never-back rule leaves it
+exactly where it is: the `ahead` case in the trader suite is that stop. Deployment of the corrected file into the three
+lane checkouts is the one step this session could not take - the work was done in a checkout on a machine that has no
+`C:\live-trading` and no `C:\ftmo2` or `C:\ftmo3`, and the three lane tasks here are disabled - so the record names the
+exact copy commands, the backup names, the hash to expect and the tick to read afterwards, and the running lanes are
+stated as still being on the 2026-12-03 file until that copy is made.
 

@@ -1,4 +1,39 @@
 # Changelog
+## 2026-12-05 (later) - The breakeven floor is the trade's own costs and +0.25, with the 20-point allowance removed
+
+- Why: the floor merged earlier today added a fixed 20-point execution allowance to the breakeven calculation. The
+  owner removed it: *"For our USD accounts, the breakeven stop must target at least +$0.25 net profit … after all
+  applicable trade costs. For another account currency, use +0.25 in that account currency. There must be no additional
+  fixed 20-point, pip or basis-point allowance in the breakeven stop calculation."* The rule now reads, on the page and
+  in the docs: **breakeven targets at least +0.25 in the account currency after all applicable trade costs.**
+- What changed in `scripts/run-live-trading-trader.js`: `BREAKEVEN_SLIPPAGE_POINTS` deleted (constant and export), and
+  the `slippage` term removed from `breakevenFloor()` - the level is the round-trip commission the account's own closed
+  trades state for the pair, plus any negative swap, plus the +0.25, rounded up to the symbol's next whole step and
+  re-checked after the digits so it can only leave more. A fee the account's records do not state now **refuses** the
+  move in words (`commissionObserved`) instead of being counted as zero, and a pair the snapshot prices in another
+  currency is refused because nothing here converts. The entry is still the terminal's own `price_open`, the volume is
+  still the position's remaining volume, the 2R activation and the 3R trail are untouched, a stop already ahead of the
+  floor is never walked back, and the tool's `--deviation 20` and the symbol's `stops_level` remain execution settings
+  rather than part of the number.
+- What changed on the page: the Live trade logic stop step is rewritten around the owner's sentence, names no allowance
+  of points, says that slippage or a gap at the exit can still take the realised result either side of the figure, and
+  `index.html` bumps the token to `script.js?v=20261205-breakeven-net`. Read back cache-busted from the published site:
+  `index.html` HTTP 200 serving that token, `script.js` HTTP 200, 1,216,228 bytes, the new sentence once, the slippage
+  note once, and the old allowance wording **zero** times.
+- Tests: `tests/live_trading_trader.test.js` 84 of 84 (the floor's cases rewritten around a stated 0.25 fee - 84550
+  past a 84500 fill - plus a stated zero, an unstated fee refused, a foreign currency refused, EURUSD's 100,000-a-lot
+  size, a 0.03-lot size, a requirement that rounds up, and a stop already ahead of the floor left alone),
+  `tests/live_trading_lane_isolation.test.js` 13 of 13 with its fixture stating GBPUSD's own 0.06 round trip (level
+  1.25031), `tests/live_trading_lane2.test.js` 9 pass with its same 10 clock-and-fixture failures (level 102.5 from the
+  index's stated 0.00 commission), and `tests/live_trade_logic_tab.browser.test.js` 5 of 5, which now also asserts the
+  loop carries no `BREAKEVEN_SLIPPAGE_POINTS`. Full local suite on the corrected tree: 1,649 tests, 1,601 pass, 43 fail,
+  none of them in a file this change touches.
+- Not proved: no live position has been stopped at this level, `stops.reviewed` is still 0 and no `modify` carrying the
+  floor has been sent; no test trade was opened. The corrected file is on `main` (`74d5e837`) but **not yet copied into
+  the three lane checkouts** - they still run the 2026-12-03 file at `33966df9…58`, so nothing is loosened and the old
+  arithmetic is what the accounts would use until that copy is made.
+  Record: `docs/live-trading/BREAKEVEN_FLOOR_NET_20261205.md` - the calculation, a worked example with gross, costs
+  and net, the fee-reading argument, the page read-back, the tests, the lane table and the deploy that is pending.
 ## 2026-12-05 - The breakeven floor is merged into `main`, and the page that states it is published
 
 - Why: the live-trading lane's breakeven work (`live-trading/breakeven-cost-20261203`, head `34a401b0`) was complete
