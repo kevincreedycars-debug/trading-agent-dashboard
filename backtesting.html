@@ -135,6 +135,66 @@ pre{white-space:pre-wrap;word-break:break-word;background:#0d1922;border:1px sol
 .progress-summary .pill.ready{color:#0d1a22;background:#69b8a3;border-color:#69b8a3}
 .progress-summary .pill.not_ready{color:#0d1a22;background:#e0a35c;border-color:#e0a35c}
 .progress-summary .ds-note{margin:8px 0 0}
+/* Historical data: the checklist a reader works from, with the technical inventory collapsed beneath it. */
+.ds-context{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;margin:14px 0 6px}
+.ds-context-item{border:1px solid #344c58;border-radius:8px;background:#101e27;padding:10px 12px;min-width:0}
+.ds-context-label{display:block;color:#8fa9b4;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.ds-context-value{display:block;margin-top:3px;color:#f4d895;font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.ds-context-caption{display:block;margin-top:4px;color:#abc6cb;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.ds-checklist{margin:20px 0 8px}
+.ds-checklist h3{margin:0 0 8px}
+.ds-check-head,.ds-check>summary{display:grid;grid-template-columns:12px minmax(0,1.6fr) minmax(0,1.4fr) minmax(0,1.2fr) minmax(0,.95fr);gap:10px;align-items:baseline}
+.ds-check-head{padding:0 12px 6px;color:#8fa9b4;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.ds-check-list{margin-top:2px}
+.ds-check{border:1px solid #2f434e;border-radius:8px;background:#101e27;margin:0 0 6px;padding:0}
+.ds-check>summary{list-style:none;padding:9px 12px;cursor:pointer;position:relative}
+.ds-check>summary::-webkit-details-marker{display:none}
+.ds-check>summary:hover{background:#152833}
+.ds-check[open]{background:#132430;border-color:#3d647f}
+.ds-chevron{color:#8fb7d6;font-size:11px;line-height:1.5}
+.ds-chevron::before{content:"▸"}
+.ds-check[open] .ds-chevron::before{content:"▾"}
+.ds-check-name{color:#ecf3f4;font-size:14px;font-weight:650;line-height:1.3;overflow-wrap:anywhere}
+.ds-check-cell{min-width:0;color:#c3d4d8;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+/* The status word and the measured count are stacked, not run together: in a narrow column a run of words breaks
+   where it likes, and "486 of" / "521 sessions" reads as two facts when it is one. */
+.ds-avail{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+.ds-cover{min-width:0;max-width:100%}
+/* The column name is on screen above the rows; on a narrow screen it moves beside the value, and for a screen
+   reader it is always attached to the value it names. */
+.ds-check-label{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ds-badge{display:inline-block;border:1px solid #4b6470;border-radius:20px;padding:0 8px;font-size:11px;font-weight:650;line-height:1.6;white-space:nowrap}
+.ds-badge-ready{color:#d3ecdb;background:#1b3a2b;border-color:#6fb589}
+.ds-badge-awaiting{color:#cfe9e6;background:#1d3a3a;border-color:#6fb1ad}
+.ds-badge-partial{color:#f3d79a;background:#332b16;border-color:#c79a4b}
+.ds-badge-unknown{color:#d6d6ea;background:#2b2b3a;border-color:#8d8db5}
+.ds-badge-missing{color:#f0c3c3;background:#421f1f;border-color:#a96060}
+.ds-badge-undefined{color:#f0c3c3;background:#2a1717;border-color:#a96060}
+.ds-badge-notrequired{color:#b6c6d2;background:#162530;border-color:#4b6470}
+.ds-status-ready{box-shadow:inset 3px 0 0 #6fb589}
+.ds-status-awaiting{box-shadow:inset 3px 0 0 #6fb1ad}
+.ds-status-partial{box-shadow:inset 3px 0 0 #c79a4b}
+.ds-status-unknown{box-shadow:inset 3px 0 0 #8d8db5}
+.ds-status-missing,.ds-status-undefined{box-shadow:inset 3px 0 0 #a96060}
+.ds-status-notrequired{box-shadow:inset 3px 0 0 #4b6470}
+.ds-check-body{padding:2px 14px 10px 34px;border-top:1px solid #263945}
+.ds-check-body h4{margin:12px 0 2px;color:#cfe3e5;font-size:12.5px;font-weight:650;line-height:1.35}
+.ds-check-body h4:first-child{margin-top:10px}
+.ds-check-body p{margin:4px 0;color:#b9cbd1;font-size:12.5px;line-height:1.5}
+.ds-check-body p.caption{font-size:12.5px}
+.ds-check-body strong{color:#e4eef0;font-weight:650}
+/* Below the width where four columns still read, each row keeps its name on one line and puts the three answers
+   beneath it with their column names beside them, so nothing is lost and nothing scrolls sideways. */
+@media(max-width:760px){
+  .ds-check-head{display:none}
+  .ds-check>summary{grid-template-columns:12px minmax(0,1fr);gap:3px 8px;padding:9px 11px}
+  .ds-check-cell{grid-column:2;font-size:12.5px;line-height:1.35}
+  .ds-check-label{position:static;width:auto;height:auto;margin:0 6px 0 0;overflow:visible;clip-path:none;display:inline;color:#8fa9b4;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+  /* Stacked under a column name there is width to spare, so the status and the count sit on one line again, beside
+     the column name it belongs to. */
+  .ds-avail{display:inline-flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 6px}
+  .ds-check-body{padding:2px 12px 10px 20px}
+}
 </style></head><body>
 <header class="topbar site-nav">
   <div class="topbar-brand">Asset Directional Movement Dashboard</div>
@@ -183,6 +243,7 @@ pre{white-space:pre-wrap;word-break:break-word;background:#0d1922;border:1px sol
 <script>
 "use strict";
 const payloadUrl="data/usd-layer1-backtester/backtesting-screen-v1.json";
+const contractUrl="data/usd-layer1-inputs/contract-v1.json";
 const n8nEvidenceUrl="data/usd-layer1-backtester/n8n-execution-evidence-v1.json";
 const n8nLedgerUrl="data/usd-layer1-backtester/n8n/run-ledger-v1.json";
 const platformUrls={spec_check:"data/usd-layer1-backtester/spec-check-v1.json",input_retrieval:"data/usd-layer1-backtester/input-retrieval-v1.json",coverage:"data/usd-layer1-backtester/coverage-v1.json",traces:"data/usd-layer1-backtester/morning-traces-v1.json"};
@@ -192,7 +253,7 @@ const tabGroups=[
   {label:"Fixed core",ids:["overview","architecture","tests","morning","ledger","audit","decisions"]},
   {label:"Test & compare",ids:["n8nmap","h1"]}
 ];
-const state={screen:null,error:null,test:null,rowKey:null,node:null,filter:"all",testSelection:null,n8nEvidence:null,n8nError:null,n8nLoading:null,mapCase:null,mapModel:"challenger",mapNode:"child",platform:null,platformError:null,platformLoading:null,traceKey:null};
+const state={screen:null,error:null,test:null,rowKey:null,node:null,filter:"all",testSelection:null,n8nEvidence:null,n8nError:null,n8nLoading:null,mapCase:null,mapModel:"challenger",mapNode:"child",platform:null,platformError:null,platformLoading:null,traceKey:null,contract:null,contractError:null,contractLoading:null};
 function el(tag,text,parent,cls){const n=document.createElement(tag);if(text!==null&&text!==undefined)n.textContent=text;if(cls)n.className=cls;if(parent)parent.append(n);return n}
 function pill(status,parent){return el("span",status,parent,"pill "+status)}
 function pct(value){return value===null||value===undefined?"—":value+"%"}
@@ -1034,9 +1095,139 @@ function renderProgressSummary(host,ds){
   return box;
 }
 
+// The checklist the reader works from: one row per registered factor of the selected model, the weakest of its
+// sources deciding the status. Both halves come from records: the 25 factor rows from the input contract (which the
+// page already names in input_path.sources) and the per-series coverage from the screen payload's own rows. No status
+// is written here that the rows do not say, and nothing is painted ready without a receipt for the period.
+const CHECK_STATUS={
+  not_required:{label:"Not required",cls:"notrequired",rank:0},
+  undefined_requirement:{label:"Requirement not defined",cls:"undefined",rank:1},
+  missing:{label:"Missing",cls:"missing",rank:2},
+  unknown:{label:"Not yet reported",cls:"unknown",rank:3},
+  partial:{label:"Partly collected",cls:"partial",rank:4},
+  awaiting_checks:{label:"Awaiting checks",cls:"awaiting",rank:5},
+  ready:{label:"Ready",cls:"ready",rank:6}
+};
+function checkReading(row){
+  const c=row.collection||{};
+  const counted=c.sessions!==null&&c.sessions!==undefined&&c.requested;
+  if(counted&&c.sessions===c.requested)return (row.verification&&row.verification.state==="verified")?"ready":"awaiting_checks";
+  if(c.state==="partial")return "partial";
+  if(c.state==="none")return "missing";
+  return counted?"partial":"unknown";
+}
+function checkCoverage(row){
+  const c=row.collection||{};
+  if(c.sessions===null||c.sessions===undefined)return "not yet reported";
+  return c.sessions+" of "+c.requested+" sessions";
+}
+function checkFactorStatus(f,rows){
+  const list=(f.series||[]).map(id=>rows.get(id)).filter(Boolean);
+  if(!list.length)return (f.state==="excluded"||f.role==="excluded")?"not_required":"undefined_requirement";
+  return list.map(checkReading).sort((a,b)=>CHECK_STATUS[a].rank-CHECK_STATUS[b].rank)[0];
+}
+function checkLimiting(f,rows){
+  const list=(f.series||[]).map(id=>rows.get(id)).filter(Boolean);
+  if(!list.length)return null;
+  return list.slice().sort((a,b)=>CHECK_STATUS[checkReading(a)].rank-CHECK_STATUS[checkReading(b)].rank)[0];
+}
+function checkCell(parent,label,child){
+  const cell=el("span",null,parent,"ds-check-cell");
+  el("span",label,cell,"ds-check-label");
+  if(child instanceof Node)cell.append(child);else el("span",child,cell);
+  return cell;
+}
+function renderTestContext(host,ds,s){
+  const box=el("div",null,host,"ds-context");
+  const period=ds.period||{};
+  const sel=(ds.summary&&ds.summary.selected_model)||{};
+  const model=ds.model||{};
+  const item=(label,value,caption)=>{
+    const c=el("div",null,box,"ds-context-item");
+    el("span",label,c,"ds-context-label");
+    el("strong",value,c,"ds-context-value");
+    if(caption)el("span",caption,c,"ds-context-caption");
+    return c;
+  };
+  item("Asset","USD · the 05:00 London directional call",(s&&s.summary&&s.summary.session)||"the session contract is not reported");
+  item("Backtest",sel.key||model.subject||"Not reported",(sel.version||model.version||"no version reported")+" · run subject "+(sel.subject_state||model.subject_state||"not reported")+(sel.provisional?" (proposed)":""));
+  item("Period",period.start+" → "+period.end,(period.sessions===null||period.sessions===undefined?"session count not reported":period.sessions+" sessions")+" · evidence updated "+ds.as_of);
+  return box;
+}
+function renderRequirementsChecklist(host,ds){
+  const box=el("div",null,host,"ds-checklist");
+  el("h3","Every factor in this test, and what it is waiting for",box);
+  const contract=state.contract;
+  const factors=contract&&Array.isArray(contract.factors)?contract.factors:null;
+  if(!factors){
+    el("p",state.contractError?"The registered factor list could not be loaded, so the checklist is not shown and nothing is filled in for it. The technical diagnostics below are unchanged.":"Loading the registered factor list…",box,"caption");
+    return box;
+  }
+  const rows=new Map((ds.rows||[]).map(row=>[row.id,row]));
+  const period=ds.period||{};
+  const head=el("div",null,box,"ds-check-head");
+  head.setAttribute("aria-hidden","true");
+  el("span",null,head);
+  for(const label of ["Factor","Source identified","Data available for this test","Owner"])el("span",label,head);
+  const list=el("div",null,box,"ds-check-list");
+  for(const f of factors){
+    const status=checkFactorStatus(f,rows);
+    const readings=(f.series||[]).map(id=>rows.get(id)).filter(Boolean);
+    const limiting=checkLimiting(f,rows);
+    const d=el("details",null,list,"ds-check ds-status-"+CHECK_STATUS[status].cls);
+    const sum=el("summary",null,d);
+    const chevron=el("span",null,sum,"ds-chevron");
+    chevron.setAttribute("aria-hidden","true");
+    el("span",f.name||f.id,sum,"ds-check-name");
+    checkCell(sum,"Source",readings.length?(readings.length>1?readings[0].label+" +"+(readings.length-1)+" more":readings[0].label):"None named");
+    const avail=el("span",null,null,"ds-avail");
+    avail.append(el("span",CHECK_STATUS[status].label,null,"ds-badge ds-badge-"+CHECK_STATUS[status].cls));
+    let availText;
+    if(!readings.length)availText=status==="not_required"?"excluded in the book definition":"no source named";
+    else{
+      const c=limiting&&limiting.collection?limiting.collection:{};
+      availText=(c.sessions===null||c.sessions===undefined?"no count reported":checkCoverage(limiting))+(readings.length>1?" · weakest of "+readings.length+" sources":"");
+    }
+    avail.append(el("span",availText,null,"ds-cover"));
+    // The status word and the measured count are stacked inside the cell, so a narrow column never splits one phrase
+    // across two lines.
+    checkCell(sum,"Available",avail).classList.add("ds-check-cell-avail");
+    checkCell(sum,"Owner",limiting&&limiting.blocker&&limiting.blocker.owner?limiting.blocker.owner:"Not assigned");
+    const body=el("div",null,d,"ds-check-body");
+    if(!readings.length){
+      if(status==="not_required"){
+        el("p","Excluded in the book definition: the row is declared and kept, and neither contract names a source for it, so nothing is collected and no count depends on it.",body);
+      }else{
+        el("p","No source is named for this row, so nothing is collected and it cannot be measured yet.",body);
+        for(const id of f.unresolved||[]){
+          const decision=(contract.unresolved||[]).find(entry=>entry.id===id);
+          if(!decision)continue;
+          const what=el("p",null,body);el("strong",decision.id+" · ",what);what.append(decision.what);
+          const next=el("p",null,body);el("strong","Next action: ",next);next.append(decision.next_action);
+        }
+      }
+    }else{
+      for(const row of readings){
+        el("h4",row.label+(row.provider?" · "+row.provider:""),body);
+        const measured=el("p",null,body,"caption");el("strong","Measured: ",measured);
+        measured.append(checkCoverage(row)+" · receipt: "+((row.verification&&row.verification.label)||"not reported"));
+        const want=el("p",null,body,"caption");el("strong","What is missing: ",want);
+        want.append((row.collection&&row.collection.detail)||"no collection record is published for this series");
+        if(row.blocker){
+          const next=el("p",null,body,"caption");el("strong","Next action: ",next);next.append(row.blocker.next_action);
+          if(row.blocker.unresolved_id){
+            const open=el("p",null,body,"caption");el("strong","Open decision: ",open);open.append(row.blocker.unresolved_id);
+          }
+        }
+      }
+    }
+  }
+  el("p","One row for each of the "+factors.length+" registered factors. The status is the weakest answer among the sources that row names: Ready needs every one of them to cover all "+period.sessions+" sessions and to carry a receipt at the session cutoff, and a row that is short says which of the two it lacks.",box,"caption");
+  return box;
+}
 function renderHistoricalData(host,s){
   const ds=s.data_sources;
-  el("h2","Historical data · what the selected model needs, and what the legacy book consumed",host);
+  el("h2","Historical data · what the selected model needs, and what is still missing",host);
   // The diagram is the entry point; this panel is one click from it and one click back.
   const backLine=el("p",null,host,"caption");
   const back=el("a","← Back to the Backtest Engine v2 diagram",backLine);
@@ -1044,10 +1235,12 @@ function renderHistoricalData(host,s){
   back.id="back-to-v2";
   back.rel="prev";
   if(!ds){el("p","This payload carries no data-source block. Nothing is substituted for it.",host);return}
-  el("p","Reached from Configurable inputs → Historical data, and from the Historical data step in the Backtest Engine v2 diagram. The five answers below are the same block the diagram reads.",host,"caption");
+  el("p","Reached from Configurable inputs → Historical data. The checklist and the five answers below are the same block the Backtest Engine v2 diagram reads.",host,"caption");
+  renderTestContext(host,ds,s);
+  renderRequirementsChecklist(host,ds);
   renderProgressSummary(host,ds);
   const tech=el("details",null,host,"progress-detail");
-  el("summary","Technical detail: every source, its approval, access, measured coverage and connection",tech);
+  el("summary","Technical diagnostics: every source, its approval, access, measured coverage and connection",tech);
   el("p","The table is the cross-model inventory, so every source either contract names stays visible; the selected model's own counts sit beside it and are never added to it.",tech,"caption");
   renderDataSources(tech,ds,"h3");
 }
@@ -2222,6 +2415,9 @@ function renderProvenance(s){
     document.querySelector("#subtitle").textContent=json.subtitle;
     renderBlockers(json);renderSummary(json);renderProvenance(json);render();
   }).catch(error=>{state.error=error.message;render()});
+  // The checklist needs the registered factor rows. The contract is already one of this page's declared inputs, so it
+  // is read here rather than restated in the page; if it cannot be read the checklist says so and nothing is invented.
+  state.contractLoading=fetch(contractUrl).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(json=>{state.contract=json}).catch(error=>{state.contractError=error.message}).finally(()=>{state.contractLoading=null;if(location.hash==="#datasources")render()});
 })();
 
 
