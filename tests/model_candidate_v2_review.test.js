@@ -84,6 +84,13 @@ test("version 1 stays frozen and untouched", () => {
 });
 
 test("no engine or shadow consumer reads the draft", () => {
+  // Two files name the draft without consuming it: the identity module lists it as a refused substitute and the
+  // identity builder reads its status so a refusal cannot outlive the draft. Neither reads it as a rule source.
+  const namesItToRefuseIt = new Set([
+    "scripts/build_usd_l1_units_and_operands.js",
+    "lib/layer1_backtesting/target_model_identity.js",
+    "scripts/build_target_model_identity.js",
+  ]);
   const offenders = [];
   for (const directory of ["lib", "backtester/lib", "backtester/replay", "scripts"]) {
     const walk = (dir) => {
@@ -98,7 +105,7 @@ test("no engine or shadow consumer reads the draft", () => {
     walk(path.join(ROOT, directory));
   }
   assert.deepEqual(
-    offenders.filter((file) => file !== "scripts/build_usd_l1_units_and_operands.js"),
+    offenders.filter((file) => !namesItToRefuseIt.has(file)),
     [],
     "the draft rulebook is read by a consumer"
   );

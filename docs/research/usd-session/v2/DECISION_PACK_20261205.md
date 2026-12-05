@@ -13,6 +13,28 @@
 | D-10 | The three outcome tapes were fetched for the 35 sessions after run-v1's last outcome, with both session boundaries checked (`data/usd-layer1-backtester/h1-v1/oanda-outcome-tape-fetch-2026-12-05T16-44-37-234Z.json`) |
 | D-11 | The independent-review blocker stays. Nothing here is an accuracy claim |
 
+### Identity correction, 2026-12-05 — it supersedes D-1's identity claim
+
+The owner's clarification of 2026-12-05 corrects which model D-1 named. The target is the adjudication's candidate
+**`USD-L1-LONDON-PIT-CONDITIONAL`** (specification 0.1.0) with **`usd-layer1-challenger-v1`** as its executable
+research vehicle, frozen 2026-11-10 — not the twenty-five-factor book. The book and its 23-input table are **separate
+work**: they are not to be ratified or implemented as this challenger merely because they already carry voting rules,
+and the D-1 row above records what was written on 2026-12-05 rather than a ratification.
+
+The answer to the question this pack was built around is in
+`docs/research/usd-session/v2/TARGET_MODEL_IDENTITY_20261205.md` and
+`data/usd-layer1-inputs/target-model-identity-v1.json`: **the target has no complete executable rules.** Its own
+register names what is missing — `X-06` (frozen centring/scaling constants, coefficients, `THETA_DOWN/THETA_UP`, the
+gate artefact, fallback priority, model hashes), `X-07` (sample split, holdout, exposure registry, warm-up), `X-11`
+(`DELTA_MIN`, equivalence margin, coverage floor, calibration criterion) and `TGT-03` (`EPS_LABEL`) — all
+`UNRESOLVED`. `usd-layer1-challenger-v1` runs on nine mechanisms, but on challenger v0's inherited thresholds, so it is
+a labelled research proxy and not the candidate's rule.
+
+D-2 keeps its question and changes its role: the 23-row table stays `FOR_REVIEW_NOT_RATIFIED` as separate work, and
+ratifying it does not give the target a rule. D-11 was already instructed — independent review before headline accuracy
+publication — and is a standing constraint, not a permission request. The DGS2 collection authorisation is bound to the
+candidate and `CH-F2`: it does not transfer to either older book, and no data is collected again.
+
 ## The 23 inputs, with units and operand depths (D-2, for ratification)
 
 | # | Input | Unit | Operand depth | Calculation | Required history | Timing category | Research reference (rulebook rows) |
@@ -63,8 +85,9 @@ Two of the four (D-7, D-9) were reporting-and-baseline choices that can be rever
 geometry and D-8 changes the no-call arithmetic, so applying either differently later would need a new rulebook
 version and a fresh comparison rather than an edit in place.
 
-**Still open after these four:** D-2 (ratification of the 23-row units table, which carries the delivery commits),
-D-11 (the independent-review blocker that keeps every accuracy statement out of reach), and the source decisions in
+**Still open after these four:** D-2 (ratification of the 23-row units table — separate work after the identity
+correction above, since ratifying it does not give the target a rule), D-11 (the independent-review blocker that keeps
+every accuracy statement out of reach, already instructed), and the source decisions in
 `09_COLLECTION_EXPANSION_DECISIONS.md` (D2–D4, D7–D10 there: ICE, consensus, calendar vintages, gold, QQQ, FOMC
 text, positioning) which are a different numbering and a different question - access and cost, not model geometry.
 

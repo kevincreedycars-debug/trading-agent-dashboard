@@ -31,6 +31,7 @@ const {
   SEAL_PATH,
   STATUS_PATH,
   CONFIG_FILE,
+  REGISTER_FILE,
   AUTHORISATION_FILE,
   FIXTURE_FILE,
   buildRequest,
@@ -48,6 +49,7 @@ function inputs() {
     seal: read(SEAL_PATH),
     status: read(STATUS_PATH),
     config: read(CONFIG_FILE),
+    register: read(REGISTER_FILE),
     authorisation: read(AUTHORISATION_FILE),
     fixture: read(FIXTURE_FILE),
   };

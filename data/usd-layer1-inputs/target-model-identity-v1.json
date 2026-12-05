@@ -1,0 +1,368 @@
+{
+  "schema_version": "usd-l1-target-model-identity-v1",
+  "research_only": true,
+  "corrected_on": "2026-12-05",
+  "correction": "The target is USD-L1-LONDON-PIT-CONDITIONAL (specification 0.1.0) with usd-layer1-challenger-v1 as its executable research vehicle, frozen 2026-11-10. The twenty-five-factor book with the 23-input table and the nine-series H1 package are separate work and are not the target, although both declare voting rules.",
+  "corrects": [
+    {
+      "artefact": "docs/research/usd-session/v2/DECISION_PACK_20261205.md",
+      "field": "D-1",
+      "was": "the 25-factor book is taken as the candidate implementation",
+      "now": "the target is the adjudication's candidate with the challenger v1 vehicle; the book is separate, unratified work"
+    },
+    {
+      "artefact": "docs/research/usd-session/v2/CANDIDATE_MODEL_RULES_20261205.md",
+      "field": "title and D-1",
+      "was": "the intended USD model, twenty-five factors, and a recommendation to ratify the book",
+      "now": "a proposal for ratification that is not the target identity; its recommendation is not an identity decision"
+    },
+    {
+      "artefact": "data/usd-layer1-inputs/contract-v1.json",
+      "field": "U1",
+      "was": "the run subject is one of the 25-factor book or the nine-series H1 package",
+      "now": "neither is the target; the target is USD-L1-LONDON-PIT-CONDITIONAL / usd-layer1-challenger-v1"
+    },
+    {
+      "artefact": "data/usd-layer1-inputs/gatherer-collection-request-v1.json",
+      "field": "acceptance A5 and the authorisation conditions",
+      "was": "one component is not a dataset because DGS2 is one of the nine declared H1 inputs",
+      "now": "one component is not a dataset because the candidate's own register names 4 requirements that read DGS2, all unresolved, and this component is one series"
+    }
+  ],
+  "target": {
+    "candidate": {
+      "id": "USD-L1-LONDON-PIT-CONDITIONAL",
+      "specification_version": "0.1.0",
+      "name": "USD Layer 1, 05:00 London, point-in-time conditional candidate",
+      "cutoff": "05:00 Europe/London",
+      "horizon": "05:00 Europe/London on the next local date",
+      "research_status": "RESEARCH_FROZEN_NOT_VALIDATED",
+      "config_status": "CONFIG_BLOCKED",
+      "rule_defined": false,
+      "note": "CONFIG_BLOCKED is not a market abstention. It stops the candidate before any forecast is issued, so every replayed morning is an undefined-rule morning for this model, whatever the implemented book did."
+    },
+    "challenger": {
+      "id": "usd-layer1-challenger-v1",
+      "label": "Shared-source weighting experiment",
+      "parent": "usd-layer1-challenger-v0",
+      "frozen_on": "2026-11-10",
+      "registry_key": "challenger_v1",
+      "source": "backtester/lib/usd_layer1_backtester/challenger_v1.js",
+      "mechanisms": 9,
+      "mechanism_ids": [
+        "vix_regime",
+        "vix_momentum",
+        "us_2y",
+        "us_10y_real",
+        "broad_dollar_momentum",
+        "gold",
+        "equities",
+        "eurusd_mirror",
+        "usdjpy_mirror"
+      ],
+      "families": 7,
+      "inputs": [
+        "vix_level",
+        "vix_d5_chg",
+        "us_2y_d5_bps",
+        "us_10y_real_d5_bps",
+        "broad_dollar_d5_pct",
+        "gold_d5_pct",
+        "nasdaq100_d5_pct",
+        "eurusd_d5_pct",
+        "usdjpy_d5_pct"
+      ],
+      "rules": {
+        "equal_weight": 1,
+        "min_usable_mechanisms": 6,
+        "agreement_deadband": 0.2,
+        "conviction_bands": 5,
+        "family_weighting": true,
+        "total_weight": 7,
+        "inherited_from": "usd-layer1-challenger-v0"
+      },
+      "thresholds": [
+        {
+          "mechanism": "vix_regime",
+          "factor": "live.f1-vix-level",
+          "threshold": "25 / 16"
+        },
+        {
+          "mechanism": "vix_momentum",
+          "factor": "live.f1-vix-level",
+          "threshold": "1 index point"
+        },
+        {
+          "mechanism": "us_2y",
+          "factor": "live.f2-us-2y-delta",
+          "threshold": "5 bp"
+        },
+        {
+          "mechanism": "us_10y_real",
+          "factor": "live.f4-real-yield-delta",
+          "threshold": "5 bp"
+        },
+        {
+          "mechanism": "broad_dollar_momentum",
+          "factor": "live.f5-dxy-delta",
+          "threshold": "0.15%"
+        },
+        {
+          "mechanism": "gold",
+          "factor": "live.f6-gold-delta",
+          "threshold": "0.5%"
+        },
+        {
+          "mechanism": "equities",
+          "factor": "live.f10-equity-versus-usd",
+          "threshold": "0.5%"
+        },
+        {
+          "mechanism": "eurusd_mirror",
+          "factor": "fx.usd-session-momentum",
+          "threshold": "0.15%"
+        },
+        {
+          "mechanism": "usdjpy_mirror",
+          "factor": "fx.usd-session-momentum",
+          "threshold": "0.15%"
+        }
+      ],
+      "config_status": "CONFIG_BLOCKED",
+      "executable": true,
+      "is_the_candidate": false,
+      "label_as": "Shared-source weighting experiment (challenger v1): the 2026-11-04 adjudication applied to the book, with one unit of say per shared source. Research only. The adjudication validates no sign, weight or threshold, and its own candidate returns CONFIG_BLOCKED until the requirements below are met."
+    },
+    "assignment": {
+      "id": "usd-l1-london-pit-conditional",
+      "version": "v0.1.2",
+      "requirements": 62,
+      "chains": 25,
+      "questions": 13,
+      "ambiguities": 16,
+      "source_document": {
+        "file_name": "USD_Asset_Level_Final_Adjudication_Stage3_2026-11-04.md",
+        "document_date": "2026-11-04",
+        "sha256": "7f71c76ff2f61db03be0b2ef2c4a13f4c4b1a03b496cc4a3fea73a266731ff76",
+        "document_status": "RESEARCH_SPECIFICATION_BLOCKED"
+      },
+      "period": {
+        "mode": "FIXED_RANGE",
+        "start": "2024-12-01",
+        "end": "2026-11-30",
+        "sessions": 521
+      },
+      "gate": {
+        "stage": 3,
+        "status": "ASTRA_CONFIRMED",
+        "next_gate": "SOURCES_RESOLVED"
+      },
+      "stored_dataset_version": 3,
+      "stored_sessions": 6,
+      "stored_set_sha256": "24f6fc13835a4fcbb20a9ebf00daff7a6cd60aebdf1365f3e972dbaab00f9fed",
+      "stored_read_at_utc": "2026-12-03T20:42:24.988Z"
+    }
+  },
+  "executable_rules": {
+    "question": "does the intended challenger have complete executable rules?",
+    "verdict": {
+      "target_has_complete_executable_rules": false,
+      "executable_vehicle": "usd-layer1-challenger-v1",
+      "executable_vehicle_runs": true,
+      "executable_vehicle_is_the_candidate": false,
+      "answer": "No. USD-L1-LONDON-PIT-CONDITIONAL leaves the sign, weight, threshold, fallback and gate of every factor undefined and its own register says so; usd-layer1-challenger-v1 runs, but on usd-layer1-challenger-v0's inherited thresholds, so it cannot stand in for the candidate's rules.",
+      "missing": [
+        "X-06",
+        "X-07",
+        "X-11",
+        "TGT-03"
+      ],
+      "closing_rule": "the missing rules close only through the candidate's own artefacts (frozen coefficients, thresholds, gates and a registered evaluation plan) or a new versioned specification - never by adopting another book's numbers"
+    },
+    "missing_rules": [
+      {
+        "requirement": "X-06",
+        "category": "model_artefact",
+        "status": "UNRESOLVED",
+        "statement": "The confirmed model requires frozen centring/scaling constants, coefficients, ordered thresholds, optional gate artefact, fallback priority, extractor versions and threshold artefacts. These are build inputs, not market data, and all are unresolved.",
+        "fields": [
+          "mu_j",
+          "sigma_j>0",
+          "intercept/beta/gamma",
+          "THETA_DOWN/THETA_UP",
+          "gate artefact",
+          "FALLBACK_PRIORITY",
+          "model hashes"
+        ],
+        "question": "Q-10",
+        "note": "Out of acquisition scope; recorded so the pipeline reports CONFIG_BLOCKED rather than inventing artefacts. Unresolved model coefficients do not block preparation of independent source adapters."
+      },
+      {
+        "requirement": "X-07",
+        "category": "evaluation",
+        "status": "UNRESOLVED",
+        "statement": "Sample dates, splits, untouched holdout, exposure registry and warm-up are unresolved and belong in assignment configuration. No start date, observation count or power claim may be invented.",
+        "fields": [
+          "sample dates",
+          "development/validation/holdout split",
+          "exposure registry",
+          "warm-up"
+        ],
+        "question": "Q-10",
+        "note": "No start date, observation count or power claim may be invented. The requested period is not selected from source availability or from the existing warehouse."
+      },
+      {
+        "requirement": "X-11",
+        "category": "evaluation",
+        "status": "UNRESOLVED",
+        "statement": "DELTA_MIN, equivalence margin, coverage floor and calibration criterion are unresolved and must be frozen before validation/holdout. This version reports confidence metrics as not applicable, not zero error.",
+        "fields": [
+          "DELTA_MIN",
+          "equivalence margin",
+          "coverage floor",
+          "calibration criterion"
+        ],
+        "question": "Q-10",
+        "note": "An insignificant coefficient alone is not evidence of no value."
+      },
+      {
+        "requirement": "TGT-03",
+        "category": "label",
+        "status": "UNRESOLVED",
+        "statement": "r = log(P1/P0); UP if r > EPS_LABEL, DOWN if r < -EPS_LABEL, otherwise FLAT. EPS_LABEL is a nonnegative band justified from quote precision and frozen before final testing.",
+        "fields": [
+          "P0",
+          "P1",
+          "EPS_LABEL"
+        ],
+        "question": "Q-03",
+        "note": "FLAT is an outcome class, not an automatic no-call."
+      }
+    ],
+    "unresolved_as_recorded_by_the_model": [
+      "the sign of every factor: no direction survives the adjudication as established",
+      "the weight of every factor, and therefore any combined score",
+      "every threshold, including the regime boundaries the implemented book inherits from v0",
+      "the fallback for each input, and which inputs are optional rather than critical",
+      "the conditional and abstention gates, including the release-window logic",
+      "a registered sample, holdout, multiplicity and pass/fail plan"
+    ],
+    "blocked_requirements_as_recorded_by_the_challenger": [
+      "independent fresh-session review (the 2026-11-04 package adjudicates a same-session review)",
+      "verified official ICE DXY methodology, source and exact 05:00 and next-05:00 endpoint coverage",
+      "source clocks, vintages and system-receipt evidence for every selected input",
+      "archived consensus, first actuals, prior revisions and positioning where a release factor is selected",
+      "verified gold, equity, foreign-rate and funding instrument identity",
+      "learned-model information bounds, and the actual duplicate and identity audit",
+      "resolved model, fallback and optional-gate artefacts, with every coefficient estimated on development data",
+      "a registered sample, holdout, multiplicity and pass/fail plan"
+    ]
+  },
+  "refused_substitutes": [
+    {
+      "key": "usd_candidate_25f_v1",
+      "book": "usd-l1-factor-rulebook-v2.0.0-draft",
+      "label": "the twenty-five-factor book and its 23-input table",
+      "artefacts": [
+        "config/usd_l1_factor_rulebook_v2_draft.json",
+        "data/usd-layer1-inputs/model-candidate-v2-proposal.json",
+        "data/usd-layer1-inputs/units-and-operands-v2-review.json",
+        "docs/research/usd-session/v2/CANDIDATE_MODEL_RULES_20261205.md",
+        "docs/research/usd-session/v2/UNITS_AND_OPERANDS_REVIEW_20261205.md"
+      ],
+      "what_it_is": "a proposal drafted 2026-12-05: twenty-five rows, twenty-three prepared inputs, six voting families, five bands and a family-balanced vote, awaiting ratification",
+      "short": "a draft proposal awaiting ratification",
+      "why_not": [
+        "it is a proposal, not a ratified model: its own file records status DRAFT_UNAPPROVED_NOT_FROZEN and ratification PENDING, and that nothing in it is approved, frozen or consumed",
+        "ratifying or implementing it as the challenger would change the target identity by declaration, which is the owner's decision and not a builder's",
+        "the candidate's own register forbids filling an unresolved numeric parameter, weight, threshold or lookback, which is what adopting a draft's thresholds would do"
+      ],
+      "preserve_as": "it stays reviewable and unratified as separate work, and its 23-row table stays out of the target's rule set"
+    },
+    {
+      "key": "usd_l1_25f_h1",
+      "book": "USD-L1-25F-H1-v0.1.0",
+      "label": "the nine-series H1 package",
+      "artefacts": [
+        "backtester/packages/USD-L1-25F-H1-v0.1.0/RULEBOOK.md",
+        "backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json"
+      ],
+      "what_it_is": "a pre-evaluation research hypothesis over twenty-five adjudicated rows and nine declared features, with three voting families and its own thresholds and conviction bands",
+      "short": "a pre-evaluation hypothesis with its own design choices, not the candidate",
+      "why_not": [
+        "its own rulebook states that its choices change the model relative to the original intended specification",
+        "its thresholds (5 bp, 0.30%, 0.15%, 1%) and its bands are H1 design choices, not the candidate's",
+        "selecting it would make a different model the subject of the run, which is the substitution the owner corrected"
+      ],
+      "preserve_as": "it remains a benchmark contract over nine audited series as separate work, and is not the target"
+    }
+  ],
+  "run_subject_gap": {
+    "decision": "U1",
+    "question": "which contract is the subject of the run",
+    "options_in_the_contract": [
+      "usd_candidate_25f_v1",
+      "usd_l1_25f_h1"
+    ],
+    "target_listed": false,
+    "gap": "the contract offers the twenty-five-factor book and the nine-series H1 package, and neither is the target; the correction names the target here so a run subject is chosen from the intended model rather than from what carried rules",
+    "u1_text": "The intended book declares 23 prepared fields across 25 rows; the H1 candidate declares 9 source series. The vocabularies overlap but neither contains the other, and they disagree on individual rows: the book reads fx.usd-session-momentum from the EUR/USD tape, while the H1 package names the ICE fixing for the same row."
+  },
+  "dgs2_component": {
+    "requirement": {
+      "primary": "CH-F2",
+      "primary_chain": [
+        "live.f2-us-2y-delta"
+      ],
+      "named_by": [
+        "CH-F2",
+        "CH-F3",
+        "CH-F18",
+        "CH-F21"
+      ],
+      "statuses": {
+        "CH-F2": "UNRESOLVED",
+        "CH-F3": "UNRESOLVED",
+        "CH-F18": "UNRESOLVED",
+        "CH-F21": "UNRESOLVED"
+      },
+      "statement": "US 2Y nominal constant-maturity yield (FRED/H.15 DGS2 lineage) is required as level and delta(K) in basis points, with actual publication, receipt and vintage evidence."
+    },
+    "compatible_with_the_target": true,
+    "why_compatible": "DGS2 is the series CH-F2 names on live.f2-us-2y-delta, an unresolved series requirement of the candidate's own specification; collecting it closes a data gap the specification already states, and it assumes no sign, weight, threshold or gate",
+    "collection_is_not_implementation": "packaging DGS2 answers a data requirement; it does not give the candidate a rule, and it must not be reported as progress toward a call",
+    "not_a_dataset_reason": "the register names 4 requirements that read DGS2 (CH-F2, CH-F3, CH-F18, CH-F21), all UNRESOLVED, out of 62; one series is not the model",
+    "recollection": {
+      "required": false,
+      "why": "the 6 stored sessions are sealed and unchanged, the request still targets dataset version 4, and correcting the identity rewrites no data and issues no new retrieval plan",
+      "stored_dataset_version": 3,
+      "stored_sessions": 6,
+      "stored_set_sha256": "24f6fc13835a4fcbb20a9ebf00daff7a6cd60aebdf1365f3e972dbaab00f9fed"
+    }
+  },
+  "standing_instructions": [
+    {
+      "id": "independent_review_before_accuracy",
+      "status": "GIVEN_2026_12_05",
+      "not_a_permission_request": true,
+      "text": "independent review before headline accuracy publication was instructed on 2026-12-05 and is a standing constraint, not an open question and not something to re-ask"
+    }
+  ],
+  "what_this_does_not_establish": [
+    "that the candidate has a rule: rule_defined stays false and CONFIG_BLOCKED stands",
+    "that the challenger v1 book is the candidate: it runs, on challenger v0's inherited thresholds, and is labelled a research proxy",
+    "that either older book is ratified, withdrawn or changed: both stay exactly where they were, as separate work",
+    "that any accuracy, readiness or coverage claim may be published: none is made here and the independent review stands",
+    "that the authorised DGS2 collection has started, or that it is a step toward a call"
+  ],
+  "sources": [
+    "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json",
+    "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/confirmed.spec.json",
+    "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/assignment.config.json",
+    "data/usd-layer1-inputs/contract-v1.json",
+    "config/usd_l1_factor_rulebook_v2_draft.json",
+    "backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json",
+    "backtester/packages/USD-L1-25F-H1-v0.1.0/RULEBOOK.md",
+    "data/usd-layer1-backtester/gatherer/front.v3.seal.json"
+  ]
+}

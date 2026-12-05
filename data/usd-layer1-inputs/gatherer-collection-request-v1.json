@@ -4,6 +4,61 @@
   "status": "AUTHORISED_NOT_STARTED",
   "status_note": "the owner's recorded instruction of 2026-12-05 authorises the four flags a full-window collection needs; the collection itself has still not been run from this repository",
   "question": "Dataset version 3 holds 6 of 521 requested sessions of DGS2. What does collecting the remaining 515 sessions require, and what will be checked when the set lands?",
+  "target_model": {
+    "candidate": {
+      "id": "USD-L1-LONDON-PIT-CONDITIONAL",
+      "specification_version": "0.1.0",
+      "name": "USD Layer 1, 05:00 London, point-in-time conditional candidate",
+      "cutoff": "05:00 Europe/London",
+      "horizon": "05:00 Europe/London on the next local date",
+      "research_status": "RESEARCH_FROZEN_NOT_VALIDATED",
+      "config_status": "CONFIG_BLOCKED",
+      "rule_defined": false
+    },
+    "challenger": {
+      "id": "usd-layer1-challenger-v1",
+      "parent": "usd-layer1-challenger-v0",
+      "frozen_on": "2026-11-10",
+      "registry_key": "challenger_v1",
+      "source": "backtester/lib/usd_layer1_backtester/challenger_v1.js",
+      "mechanisms": 9,
+      "families": 7,
+      "inputs": 9,
+      "executable": true,
+      "is_the_candidate": false
+    },
+    "assignment": {
+      "id": "usd-l1-london-pit-conditional",
+      "version": "v0.1.2",
+      "requirements": 62,
+      "chains": 25
+    },
+    "requirement": {
+      "primary": "CH-F2",
+      "chain": [
+        "live.f2-us-2y-delta"
+      ],
+      "status": "UNRESOLVED",
+      "statement": "US 2Y nominal constant-maturity yield (FRED/H.15 DGS2 lineage) is required as level and delta(K) in basis points, with actual publication, receipt and vintage evidence.",
+      "named_by": [
+        "CH-F2",
+        "CH-F3",
+        "CH-F18",
+        "CH-F21"
+      ]
+    },
+    "compatible": true,
+    "why_compatible": "DGS2 is the series CH-F2 names on live.f2-us-2y-delta, an unresolved series requirement of the candidate's own specification; collecting it closes a data gap the specification already states, and it assumes no sign, weight, threshold or gate",
+    "collection_is_not_implementation": "packaging DGS2 answers a data requirement; it does not give the candidate a rule, and it must not be reported as progress toward a call",
+    "not_a_dataset_reason": "the register names 4 requirements that read DGS2 (CH-F2, CH-F3, CH-F18, CH-F21), all UNRESOLVED, out of 62; one series is not the model",
+    "recollection": {
+      "required": false,
+      "why": "the 6 stored sessions are sealed and unchanged, the request still targets dataset version 4, and correcting the identity rewrites no data and issues no new retrieval plan",
+      "sealed_dataset_version": 3,
+      "sealed_sessions": 6,
+      "sealed_set_sha256": "24f6fc13835a4fcbb20a9ebf00daff7a6cd60aebdf1365f3e972dbaab00f9fed"
+    }
+  },
   "collected": false,
   "collected_note": "this request performs no retrieval and no write: no FRED or ALFRED call is made, no storage row is written and no package is re-derived",
   "addressed_to": {
@@ -109,6 +164,40 @@
     "authorisation_recorded_at": "2026-12-05",
     "authorisation_attribution": "OWNER_INSTRUCTION",
     "authorisation_text": "Full-window DGS2 collection, using existing access and keeping raw values private, was already authorised.",
+    "scope": {
+      "requirement": "CH-F2",
+      "applies_to_model": {
+        "candidate": {
+          "id": "USD-L1-LONDON-PIT-CONDITIONAL",
+          "specification_version": "0.1.0",
+          "name": "USD Layer 1, 05:00 London, point-in-time conditional candidate",
+          "cutoff": "05:00 Europe/London",
+          "horizon": "05:00 Europe/London on the next local date",
+          "research_status": "RESEARCH_FROZEN_NOT_VALIDATED",
+          "config_status": "CONFIG_BLOCKED",
+          "rule_defined": false
+        },
+        "challenger": {
+          "id": "usd-layer1-challenger-v1",
+          "parent": "usd-layer1-challenger-v0",
+          "frozen_on": "2026-11-10",
+          "registry_key": "challenger_v1",
+          "source": "backtester/lib/usd_layer1_backtester/challenger_v1.js",
+          "mechanisms": 9,
+          "families": 7,
+          "inputs": 9,
+          "executable": true,
+          "is_the_candidate": false
+        }
+      },
+      "does_not_transfer_to": [
+        "usd_candidate_25f_v1",
+        "usd-l1-factor-rulebook-v2.0.0-draft",
+        "usd_l1_25f_h1",
+        "USD-L1-25F-H1-v0.1.0"
+      ],
+      "resume_rule": "if a different model is assigned, this authorisation is not resumed under it: that model needs its own request and its own recorded authorisation"
+    },
     "slice": "dgs2-session-package-v1",
     "slice_status": "PLAN_AND_FIXTURES_ONLY",
     "flags": {
@@ -136,7 +225,7 @@
       "existing access only: no purchase, no subscription, no trial, no credit spend and no message to a provider is authorised by this record",
       "one dataset: version 4 holds all 521 sessions from one run under one vintage bound; the 515 missing sessions are the increment, not the dataset, and a 515-session export is refused as incomplete",
       "versions 1, 2 and 3 stay readable; the six version 3 identities keep their meaning and are not overwritten or deleted",
-      "one component is not a dataset: is_complete_dataset stays false, because DGS2 is one of the nine declared H1 inputs and the other eight are not in this component",
+      "one component is not a dataset: is_complete_dataset stays false, because the target's own requirement register names four requirements that read DGS2 (CH-F2, CH-F3, CH-F18, CH-F21), all unresolved, and this component is one series",
       "packaging is not readiness: 521 packaged sessions are still 0 of 521 ready mornings until every declared input exists and is verified",
       "the source plan stays PROPOSED_PENDING_SAMPLE_VERIFICATION: being authorised to collect is not source approval, and no candidate source is promoted by collection"
     ],
@@ -165,6 +254,7 @@
     "data/usd-layer1-backtester/gatherer/front.v3.seal.json",
     "data/usd-layer1-inputs/gatherer-status-v2.json",
     "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/assignment.config.json",
+    "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json",
     "data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json",
     "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/first-slice/dgs2-session-package.fixture.json"
   ],
@@ -241,7 +331,7 @@
     {
       "id": "A5",
       "check": "one component is not a dataset",
-      "detail": "`is_complete_dataset` stays false: DGS2 is one of the nine declared H1 inputs and the other eight are not in this component"
+      "detail": "`is_complete_dataset` stays false: the register names 4 requirements that read DGS2 (CH-F2, CH-F3, CH-F18, CH-F21), all UNRESOLVED, out of 62; one series is not the model"
     },
     {
       "id": "A6",
@@ -271,7 +361,8 @@
     "the 3 sessions already stored are not copied into version 4 beside newly collected ones: two ALFRED bounds inside one dataset is not one dataset, so all 521 are derived in one run and version 3 stays readable and unmodified beside it",
     "authorisation is not execution: the command is printed, never run by a builder, and running it needs live FRED and Supabase credentials this repository does not hold",
     "`data/usd-layer1-backtester/gatherer/front.v3.json` is not rewritten by hand: it is the evidence the seal certifies",
-    "no value is invented for a session the source does not cover: an absent print stays absent, with its reason"
+    "no value is invented for a session the source does not cover: an absent print stays absent, with its reason",
+    "the collection is not a step toward another book: it is bound to USD-L1-LONDON-PIT-CONDITIONAL through usd-layer1-challenger-v1, and neither the 23-input draft nor the H1 package becomes the target by being the only books with voting rules"
   ],
   "open_questions": [
     {
@@ -296,8 +387,9 @@
   "what_this_does_not_establish": [
     "that the collection has happened, is scheduled or is cheap: it records what is authorised, what would be asked and what would be checked, and `collected` stays false",
     "that a 515-session export is the dataset: the increment and the whole window are different objects, and version 4 is refused unless all 521 sessions are in it",
-    "that 521 packaged sessions are 521 ready mornings: one component of nine declared inputs, with `is_complete_dataset: false`",
-    "that the sealed six are final: the seal binds them until a fresh storage read is sealed, and version 4 is where the next set lands"
+    "that 521 packaged sessions are 521 ready mornings: one requirement of the target's own register, with `is_complete_dataset: false`",
+    "that the sealed six are final: the seal binds them until a fresh storage read is sealed, and version 4 is where the next set lands",
+    "that this is progress under another model: the window is bound to one candidate and one executable book, and neither older book inherits it"
   ],
-  "request_sha256": "774a72332f0e990ea78e26a4314d83b834ef006084ec4749e108b332b9511d7f"
+  "request_sha256": "1cb37e52d033d3dc2309c520afc8e3d2a89be7d36b424c11e2b9879bb41f9de4"
 }

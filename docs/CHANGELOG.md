@@ -1,4 +1,54 @@
 # Changelog
+## 2026-12-05 (identity correction) - The target is the candidate and its frozen vehicle, and the candidate has no complete rule
+
+- Why: the delivery pack had drifted into treating the twenty-five-factor book as the intended candidate. The owner's
+  clarification of 2026-12-05 corrects the identity: the target is `USD-L1-LONDON-PIT-CONDITIONAL` (specification
+  0.1.0) run through `usd-layer1-challenger-v1`, frozen 2026-11-10. The book with the 23-input table and the nine-series
+  H1 package are separate work, not substitutes for the challenger, however many voting rules they carry.
+- `lib/layer1_backtesting/target_model_identity.js`: the identity is imported from the modules the backtester already
+  uses - the candidate's id, status and unresolved list from `model_identity.js`, the vehicle's version, parent, frozen
+  date, nine mechanisms, seven families, nine inputs and every inherited threshold from `challenger_v1.js`. It throws if
+  the challenger names a different candidate or specification, and it throws if the candidate ever declares executable
+  rules, so the correction cannot be inherited by accident.
+- `data/usd-layer1-inputs/target-model-identity-v1.json` and
+  `docs/research/usd-session/v2/TARGET_MODEL_IDENTITY_20261205.md`, built by
+  `node scripts/build_target_model_identity.js [--check]`: the answer to whether the target has complete executable
+  rules is **no**, and the missing rules are the candidate's own register's rows, verbatim - `X-06` (centring/scaling
+  constants, coefficients, `THETA_DOWN/THETA_UP`, gate artefact, `FALLBACK_PRIORITY`, model hashes), `X-07` (sample,
+  split, holdout, exposure registry, warm-up), `X-11` (`DELTA_MIN`, equivalence margin, coverage floor, calibration
+  criterion) and `TGT-03` (`EPS_LABEL`), all `UNRESOLVED`. `usd-layer1-challenger-v1` executes on challenger v0's
+  inherited thresholds, so it is a labelled research proxy and not the candidate's rule.
+- Two refusals are recorded with the files they quote, and the builder fails when those files move: the draft rulebook
+  is refused while it is `DRAFT_UNAPPROVED_NOT_FROZEN` with ratification `PENDING`, and the H1 package is refused on its
+  own sentence that its choices "change the model relative to the original intended specification".
+- `data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json` gains a `scope_binding`: the four grants apply to
+  the candidate through `usd-layer1-challenger-v1` for requirement `CH-F2`, they do not transfer to
+  `usd_candidate_25f_v1`/`usd-l1-factor-rulebook-v2.0.0-draft` or `usd_l1_25f_h1`/`USD-L1-25F-H1-v0.1.0`, and a
+  different model needs its own request and its own recorded authorisation. No grant changes.
+- The DGS2 request is rebound, not re-collected: a `target_model` block names the candidate, the vehicle, the
+  requirement `CH-F2` on `live.f2-us-2y-delta` (also named by `CH-F3`, `CH-F18`, `CH-F21` - four of 62 requirements),
+  `compatible: true` and `recollection.required: false`. `scopeOf` refuses a record with no scope binding or one bound
+  to another model; `assessRequest` refuses a request whose model binding does not hold. Acceptance A5 now says one
+  series is not the model because four requirements read DGS2, rather than because "DGS2 is one of the nine declared
+  H1 inputs". Request sha256 `1cb37e52…f9de4`; status still `AUTHORISED_NOT_STARTED`, `collected: false`, 515 of 521
+  sessions, dataset version 4.
+- Corrected in place rather than rewritten: `DECISION_PACK_20261205.md` gains an identity-correction section that
+  supersedes D-1's identity claim and reclassifies D-2 as separate work; `CANDIDATE_MODEL_RULES_20261205.md` gains a
+  banner saying it is not the target; `docs/data-gatherer/README.md` stops calling DGS2 "one of nine declared inputs
+  and one of the 25 factors". D-11 (independent review before headline accuracy publication) is recorded as already
+  given - a standing constraint, not a permission request.
+- Validation: `tests/target_model_identity.test.js` 8/8 (new), `tests/gatherer_collection_request.test.js` 10/10
+  (9 -> 10), `tests/model_candidate_v2_review.test.js` 9/9 after its consumer scan learned that the identity module
+  names the draft only to refuse it, and `npm run test:usd-session` 263/263 (245 -> 263). `node
+  scripts/build_target_model_identity.js --check` and `node scripts/build_gatherer_collection_request.js --check`
+  reproduce both artefacts; `npm run data-gatherer:check` passes v0.1.0/v0.1.1/v0.1.2. The backtesting screen is
+  rebuilt (`52ca6ab6…`, was `edb99dbe…`) because its package scan indexes `lib/layer1_backtesting`, where the new
+  module now names the H1 package in its refusal, and the three artefacts that chain the screen digest moved with it
+  (`input-status-v1.json`, `input-reconciliation-v1.json`, `market-readiness-v1.json` - digests and byte counts only,
+  no count or status). `npm test` is 1702 of 1746: the 40 failures are the pre-existing live-trading, l2l and browser
+  suites, none of them in a file this change touches. No FRED or ALFRED call, no storage write, no deployment and no
+  purchase.
+
 ## 2026-12-05 (later the same day) - The collection authorisation is recorded where it was given, and the 521 sessions are one dataset rather than 6 plus 515
 
 - Why: the request was staged because the reviewed configuration of 2026-12-01 withholds four flags, but the owner
