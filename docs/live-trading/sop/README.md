@@ -6,12 +6,35 @@ editable source, and the build that turns one into the other.
 | file | what it is |
 | --- | --- |
 | `trade-model-sop.html` | **The editable source.** Text, page layout and every chart's numbers live here. |
-| `Trading_Model_SOP_Draft_for_Approval_v1.1_20261205.pdf` | **The deliverable.** The rendered 32-page A4 document, revised after the owner's review of 1.0. |
+| `Trading_Model_SOP_Draft_for_Approval_v1.2_20261205.pdf` | **The deliverable.** The rendered 34-page A4 document, revised after the owner's two instructions of 5 December 2026. |
+| `Trading_Model_SOP_Draft_for_Approval_v1.1_20261205.pdf` | Version 1.1, kept unchanged as the record of what was reviewed before those instructions. |
 | `Trading_Model_SOP_Draft_for_Approval_v1.0_20261205.pdf` | Version 1.0, kept unchanged as the record of what was first reviewed. |
 | `scripts/build-trade-model-sop-pdf.js` | The reproducible build: HTML &rarr; Chromium &rarr; PDF, with layout guards. |
 
 The PDF is committed, so it is served by GitHub Pages from this repository like any other
-file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.1_20261205.pdf`
+file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.2_20261205.pdf`
+
+## What changed in 1.2, and why
+
+The owner's two instructions of 5 December 2026, recorded as dated intended rules in
+[`../TRADE_MODEL_SOP.md`](../TRADE_MODEL_SOP.md) Â§4.6 and Â§4.7. Both were raised from the daily reports: stops that
+moved before price had travelled the distance, and a BTCUSD long entered after its target had already been reached.
+
+1. **Tracking starts at the actual fill** (new page 9, section 2). R is the fill against the original initial stop;
+   only prices printed after that position filled are evidence; the candle a fill landed in is excluded and labelled
+   uncertain; every position, including a re-entry, starts its own tracking; a fill the snapshot cannot date moves
+   nothing. The chart shades the pre-fill stretch that is no longer counted.
+2. **A target already reached in the session retires the set-up** (new page 23, section 5). The session is
+   Europe/Prague, not midnight; another level, the opposite direction and the other side of the same line are not
+   retired; a stop-out retires nothing; a restart reads the retirement back; and the five-minute check means an order
+   can still fill in the gap, which is stated rather than denied.
+3. **The R definition and the comparison page say "from the fill"** (pages 4 and 8), and the approval page carries the
+   two new rules in the "settled" rows. The decisions are renumbered **A&ndash;D**: A is still FTMO 2's trailing
+   distance, B no timed expiry, C no daily cap, and D is new &mdash; whether a position filled between a target check
+   and its cancellation is closed at market.
+
+Pages 10&ndash;34 are the same pages they were, moved down by one after each insertion. Cross-references were updated
+with them, and the Contents ranges are 6&ndash;10, 11&ndash;15, 16&ndash;19, 20&ndash;26, 27&ndash;31, 32&ndash;34.
 
 ## What changed in 1.1, and why
 
@@ -50,6 +73,14 @@ writes the build's own JSON. Keep both under `.local/`, which is ignored.
 document id into the file, so two builds of the same source differ in their sha256 while every page
 stays the same. The hash below therefore identifies *the committed file*, and a published copy is
 checked by comparing it with that committed file rather than with a fresh build:
+
+```text
+Trading_Model_SOP_Draft_for_Approval_v1.2_20261205.pdf
+34 pages, 4,049,219 bytes, sha256 e7dde52a447a31e4288e41a8aace0e8ac45883c8eb1b0fa7a4c3e58c96dbffd4
+```
+
+The committed copy is the identity a published page is checked against; a fresh build of the same source carries the
+same pages and a different hash. (The v1.1 line below is kept as the record of that version.)
 
 ```text
 Trading_Model_SOP_Draft_for_Approval_v1.1_20261205.pdf
@@ -91,15 +122,17 @@ configuration or a running process.
 
 Section 7 lists the decisions that need the owner's word before anything is reconciled:
 
-1. **A. FTMO 2's trailing distance:** 1.5R in its own R (page 27), or half of FTMO 1's price distance?
-2. **B.** Whether a stop-out ends a level on the called lanes, as it does on the blind lane.
-3. **C.** The trigger measured from the order price while the floor is measured from the fill.
-4. **D.** No timed expiry on any order.
-5. **E.** No daily cap on any lane.
+1. **A. FTMO 2's trailing distance:** 1.5R in its own R (page 29), or half of FTMO 1's price distance?
+2. **B.** No timed expiry on any order.
+3. **C.** No daily cap on any lane.
+4. **D.** A position filled between a target check and its cancellation: close it at market, or leave it to its stop
+   and target and report it as a late fill?
 
 Settled at the review of 5 December 2026 and no longer asked: the lane 1 versus lane 2 re-entry window (FTMO 1 is the
-reference and both called lanes follow it), and whether FTMO 2's trail is reachable at all (its activation is now 1.5R,
-below the 3R target).
+reference and both called lanes follow it), whether FTMO 2's trail is reachable at all (its activation is now 1.5R,
+below the 3R target), and where a stop's rungs are measured (from the fill, page 9). Settled by the two instructions of
+the same day and no longer asked: whether a stop-out ends a level on the called lanes (it does not), and what happens
+to a set-up whose target the session has already reached (it is retired for that session, page 23).
 
 ## Known limits of the evidence
 

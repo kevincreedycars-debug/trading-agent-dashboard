@@ -114,12 +114,12 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   <h2 style="margin-top:6mm">Contents</h2>
   <div class="toc">
     <div><span><b>1.</b> Model overview, and the copier explained separately</span><span class="muted">3&ndash;5</span></div>
-    <div><span><b>2.</b> Basic concepts: buys, sells, levels, candles, risk and stops</span><span class="muted">6&ndash;9</span></div>
-    <div><span><b>3.</b> Each model, step by step</span><span class="muted">10&ndash;14</span></div>
-    <div><span><b>4.</b> Visual examples of valid and invalid entries</span><span class="muted">15&ndash;18</span></div>
-    <div><span><b>5.</b> Re-entry examples</span><span class="muted">19&ndash;24</span></div>
-    <div><span><b>6.</b> Stop-movement examples</span><span class="muted">25&ndash;29</span></div>
-    <div><span><b>7.</b> Approval checklist and the decisions I need from you</span><span class="muted">30&ndash;32</span></div>
+    <div><span><b>2.</b> Basic concepts: buys, sells, levels, candles, risk and stops</span><span class="muted">6&ndash;10</span></div>
+    <div><span><b>3.</b> Each model, step by step</span><span class="muted">11&ndash;15</span></div>
+    <div><span><b>4.</b> Visual examples of valid and invalid entries</span><span class="muted">16&ndash;19</span></div>
+    <div><span><b>5.</b> Re-entry examples</span><span class="muted">20&ndash;26</span></div>
+    <div><span><b>6.</b> Stop-movement examples</span><span class="muted">27&ndash;31</span></div>
+    <div><span><b>7.</b> Approval checklist and the decisions I need from you</span><span class="muted">32&ndash;34</span></div>
   </div>
 </section>
 <!-- ============================== 2. HOW TO READ ============================== -->
@@ -201,8 +201,8 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     </tbody>
   </table>
   <div class="note">
-    <p style="margin-bottom:1.4mm"><strong>What is shared, and what is not.</strong> <strong>FTMO 1 is the reference model</strong>, and FTMO 2 applies its entry and re-entry rule unchanged to the half grid. Shared: the three-leg pattern; the limit placed back at the level; the target on the next line; the small-profit floor and the trail behind price; one trade at a time on a pair; one order per confirming candle; the smallest available size; no daily cap.</p>
-    <p style="margin-bottom:0"><strong>What each model keeps of its own.</strong> FTMO 1 and FTMO 3 use the marked ladder, a stop one fifth of the target and the 2R and 3R stop steps; FTMO 2 uses the half grid, a stop one third of its target, the 1R and 1.5R stop steps, and the midpoint as a possible target. FTMO 3 chooses its own two lines and needs no call. "R" is the entry-to-stop distance, explained on page 8.</p>
+    <p style="margin-bottom:1.4mm"><strong>What is shared, and what is not.</strong> <strong>FTMO 1 is the reference model</strong>, and FTMO 2 applies its entry and re-entry rule unchanged to the half grid. Shared: the three-leg pattern; the limit placed back at the level; the target on the next line; the small-profit floor and the trail behind price; the stop's rungs measured from the position's own fill (page 9); a set-up retired once the session has reached its target (page 23); one trade at a time on a pair; one order per confirming candle; the smallest available size; no daily cap.</p>
+    <p style="margin-bottom:0"><strong>What each model keeps of its own.</strong> FTMO 1 and FTMO 3 use the marked ladder, a stop one fifth of the target and the 2R and 3R stop steps; FTMO 2 uses the half grid, a stop one third of its target, the 1R and 1.5R stop steps, and the midpoint as a possible target. FTMO 3 chooses its own two lines and needs no call. "R" is the fill-to-stop distance, explained on page 8.</p>
   </div>
 </section>
 <!-- ============================== 5. THE COPIER ============================== -->
@@ -299,14 +299,38 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
       <tr><td class="k">Entry</td><td><strong>1.25000</strong></td><td>The level the pattern completed on. The limit sits here.</td></tr>
       <tr><td class="k">Target</td><td><strong>1.25250</strong></td><td>The next level above the entry: 0.00250 away, 250 points.</td></tr>
       <tr><td class="k">Initial stop</td><td><strong>1.24950</strong></td><td>One fifth of the distance to the target, on the other side of the entry.</td></tr>
-      <tr><td class="k">1R</td><td><strong>0.00050</strong></td><td>"R" is that stop distance: entry minus stop. It is the amount the trade risks. Everything later is measured in multiples of it, and it is fixed when the order is placed &mdash; moving the stop never redefines it.</td></tr>
+      <tr><td class="k">1R</td><td><strong>0.00050</strong></td><td>That stop distance, measured from the <strong>actual fill</strong> to the original initial stop. It is fixed for the position, and moving the stop never redefines it.</td></tr>
       <tr><td class="k">2R &middot; 3R &middot; 5R</td><td>1.25100 &middot; 1.25150 &middot; 1.25250</td><td>Twice, three times and five times the risk above the entry. The target sits at 5R because the stop is one fifth of the target distance.</td></tr>
     </tbody>
   </table>
   <div class="note">
     <p style="margin-bottom:1.4mm"><strong>What one R is worth in money.</strong> One lot is 100,000 units and the trade is 0.01 lot, so one whole price unit (1.00) is worth 1,000 in the account's currency. One R here is 0.00050 of price, which is <strong>$0.50</strong> of risk; the target is 5R, or <strong>$2.50</strong> before costs.</p>
     <p style="margin-bottom:1.4mm"><strong>Why the stop is not a round number.</strong> It is not chosen, it is derived: the target is a price you marked, and the stop is the distance that makes it worth five times the risk. On FTMO 2 the same arithmetic uses one third, so its target is worth three times the risk.</p>
-    <p style="margin-bottom:0"><strong>R is fixed at the order, and every model has its own.</strong> The reference is the price the order was placed at and the initial stop it came with; moving the stop never redefines R. FTMO 1's and FTMO 3's R is one fifth of their target, FTMO 2's one third of a target usually half as far away &mdash; so the same multiple of R is a different price distance on each model (section 6).</p>
+    <p style="margin-bottom:0"><strong>R is fixed at the fill, and every model has its own.</strong> The reference is the price the position filled at and the initial stop the order came with; the order's own level and any later stop are not used. FTMO 1's and FTMO 3's R is one fifth of their target, FTMO 2's one third of a target usually half as far away &mdash; so the same multiple of R is a different price distance on each model (section 6).</p>
+  </div>
+</section>
+
+<!-- ============================== NEW 9B. SECTION 2E ============================== -->
+<section class="page">
+  <p class="kicker">Section 2 &middot; Stop tracking</p>
+  <h2>Tracking starts at the actual fill</h2>
+  <p class="lead">A stop is a statement about a position, so every number behind it comes from the position: the price it actually filled at, the stop it was placed with, and the prices printed after it filled. The order's level, the signal's candle and the market's earlier run are not part of that.</p>
+  <figure class="chart" data-chart="fillStart"></figure>
+  <div class="duo">
+    <div>
+      <h4>What counts as the trade's own</h4>
+      <p class="small"><strong>R</strong> is the distance between the actual fill and the stop the trade was placed with &mdash; here 100.00 &minus; 99.80 = 0.20 &mdash; and it stays that number for the whole trade. A restart reads it back rather than re-deriving it from the stop the terminal holds.</p>
+      <p class="small"><strong>The rungs</strong> are 2R and 3R on FTMO 1 and the blind lane, and 1R and 1.5R on FTMO 2 as proposed. Each is priced from the fill, not from the level the order asked for.</p>
+    </div>
+    <div>
+      <h4>What does not count</h4>
+      <p class="small"><strong>Everything before the fill.</strong> The high of 101.05 at 10:10 was printed while the order was still working. It is past the 2R rung of 100.40 and it is not evidence: no position existed to see it.</p>
+      <p class="small"><strong>The candle the fill landed in.</strong> A five-minute candle cannot say whether its high came before or after a fill inside it, so that candle is left out and the row says the reading is uncertain rather than claiming the rung was reached after entry.</p>
+    </div>
+  </div>
+  <div class="note">
+    <p style="margin-bottom:1.4mm"><strong>Every position starts its own tracking, including a re-entry.</strong> A ticket put back at the same level after a stop-out is a new position with its own fill, its own R and an empty history: it never inherits the earlier trade's high-water mark, and it cannot be taken to breakeven on a move another position made.</p>
+    <p style="margin-bottom:0"><strong>A fill the snapshot cannot date moves nothing.</strong> If the terminal states no open time for a position and no earlier run has seen it, the run records the instant it first saw the fill and asks for no amendment; the next run measures from there. That can only delay a move, never advance one.</p>
   </div>
 </section>
 
@@ -477,7 +501,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     </div>
   </div>
   <div class="note">
-    <p style="margin-bottom:0"><strong>Read the order of the numbers, not just their presence.</strong> The candle that held the level must come <em>before</em> the candle that left it. A chart that goes straight from below the line to above it &mdash; with no earlier close above &mdash; is a first crossing, not a reclaim, and the model refuses it (page 16).</p>
+    <p style="margin-bottom:0"><strong>Read the order of the numbers, not just their presence.</strong> The candle that held the level must come <em>before</em> the candle that left it. A chart that goes straight from below the line to above it &mdash; with no earlier close above &mdash; is a first crossing, not a reclaim, and the model refuses it (page 17).</p>
   </div>
 </section>
 <!-- ============================== 16. SECTION 4B ============================== -->
@@ -501,7 +525,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   <div class="note">
     <p style="margin-bottom:0"><strong>The test to apply.</strong> Ask of each candle: <em>where did it finish?</em> Not where it went. If the answer for the middle candle is "on the same side it started", the pattern has not happened yet, however dramatic the wick looked.</p>
   </div>
-  <p class="small muted">Both charts are drawn on the same 100.00 level as the valid examples, so the only difference between them and page 15 is where two of the candles finished.</p>
+  <p class="small muted">Both charts are drawn on the same 100.00 level as the valid examples, so the only difference between them and page 16 is where two of the candles finished.</p>
 </section>
 
 <!-- ============================== 17. SECTION 4C ============================== -->
@@ -622,6 +646,25 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   </div>
 </section>
 
+<!-- ============================== NEW 21B. SECTION 5F ============================== -->
+<section class="page">
+  <p class="kicker">Section 5 &middot; Target already reached</p>
+  <h2>A target already reached in the session retires the set-up</h2>
+  <p class="lead">A set-up is a level, a direction and a target. If the session's own price action has already reached that target &mdash; whether or not a trade was taken at the time &mdash; the move the set-up was left for has been made, and no entry or re-entry is put out for it again until the session rolls.</p>
+  <span class="badge b-reblocked"><span class="ic">&#8856;</span>Later entry blocked</span>
+  <figure class="chart" data-chart="targetRetired"></figure>
+  <ol class="events">
+    <li><span class="n">1</span><span><strong>09:30 &mdash; the target is reached.</strong> The long's target at 101.00 is touched. No ticket was resting at the level, so nothing was traded and nothing was written off.</span></li>
+    <li><span class="n">2</span><span><strong>11:00 &mdash; the level comes back.</strong> The line at 100.00 is still marked and the pattern is otherwise intact, but the set-up is retired for this session: no limit goes out for it.</span></li>
+    <li><span class="n">3</span><span><strong>The next session.</strong> The retirement belongs to the session it was made in, so the same level is live again tomorrow &mdash; with a pattern of its own.</span></li>
+  </ol>
+  <div class="note">
+    <p style="margin-bottom:1.4mm"><strong>The session is the trading session, not midnight.</strong> The day is counted on Europe/Prague, the clock the account's own daily limits roll on: 23:00 UTC in winter, 22:00 UTC in summer. A touch at 23:05 belongs to the new day, not the old one.</p>
+    <p style="margin-bottom:1.4mm"><strong>What the rule does not do.</strong> It does not retire another level, the opposite direction, or a different target. A stop-out retires nothing: a stop says the level failed this time, which is exactly why the level may be put back after one.</p>
+    <p style="margin-bottom:0"><strong>An order already working.</strong> If the target is reached while a limit is resting, the limit is cancelled on the next check and the set-up retires with it. The check runs on the loop's own beat, so an order can fill between two checks: the model does not claim otherwise, and such a fill is stated as a late fill rather than presented as an entry the rule allowed.</p>
+  </div>
+</section>
+
 <!-- ============================== 22. SECTION 5D ============================== -->
 <section class="page">
   <p class="kicker">Section 5 &middot; Re-entry on the blind lane</p>
@@ -688,7 +731,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <p style="margin-bottom:1.4mm"><strong>Your decision, dated.</strong> 5 December 2026, at review of version 1.0: <em>&ldquo;FTMO 2 must use the same entry and re-entry logic as FTMO 1&hellip; There must not be a separate crossing-after-exit restriction or different sequence window for FTMO2.&rdquo;</em> The question this page used to ask is withdrawn.</p>
     <p style="margin-bottom:0"><strong>What is deployed today is not yet that.</strong> The code on FTMO 2 still opens its fresh path at the later of the previous exit and the call's publication. Nothing has been changed on the account: the rule is approved in this draft and becomes live only when it is reconciled and deployed, which is a separate, reviewed change.</p>
   </div>
-  <p class="small muted">The single-use rule is unchanged: the 10:05 candle authorises one order, and a second order needs a new confirming close (page 20).</p>
+  <p class="small muted">The single-use rule is unchanged: the 10:05 candle authorises one order, and a second order needs a new confirming close (page 21).</p>
 </section>
 <!-- ============================== 25. SECTION 6A ============================== -->
 <section class="page">
@@ -845,7 +888,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
 <section class="page">
   <p class="kicker">Section 7 &middot; Approval checklist</p>
   <h2>What you are being asked to approve, model by model</h2>
-  <p class="lead">Tick a line when the rule as written is what you want. A line you cannot tick, or would write differently, is a decision for page 31.</p>
+  <p class="lead">Tick a line when the rule as written is what you want. A line you cannot tick, or would write differently, is a decision for page 33.</p>
   <h4>FTMO 1 &mdash; directional L2L</h4>
   <ul class="chk">
     <li><strong>Entry:</strong> three-leg pattern on five-minute closes, inside one trading day, in the direction of the live call, with the reclaiming close being the newest close and made after the call was published.</li>
@@ -887,25 +930,25 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   <table class="tbl compact">
     <thead><tr><th style="width:27%">Item</th><th style="width:38%">Currently implemented</th><th>Status of the intent</th></tr></thead>
     <tbody>
-      <tr><td class="k">Re-entry window, called lanes</td><td>FTMO 1 reads the whole trading day; FTMO 2 still needs a crossing after the exit or the new call</td><td><strong>Settled at your review:</strong> one rule, FTMO 1's, on both lanes. The code is not yet that (page 24).</td></tr>
-      <tr><td class="k">FTMO 2's stop steps</td><td>Floor at 2R and trail from 3R of its own R, as on the other lanes, so the trail's first move sits at the target</td><td><strong>Settled at your review:</strong> floor at 1R, trail from 1.5R in its own R. The code is not yet that (pages 26&ndash;27).</td></tr>
-      <tr><td class="k">Does a stop-out end a level?</td><td>No on FTMO 1 and 2 (the level is put back); yes on FTMO 3 (the pair is re-chosen)</td><td>Your 2026-10-05 instruction says the level stays the trade's own; the blind lane is a separate, later instruction. <strong>Decision B.</strong></td></tr>
-      <tr><td class="k">Where the trigger is measured</td><td>The <em>trigger</em> is measured from the order price; the profitable <em>level</em> is measured from the actual fill</td><td>Not explicitly separated in your instructions. It only differs if a limit fills away from its level. <strong>Decision C.</strong></td></tr>
-      <tr><td class="k">Order expiry</td><td>No timed expiry on any lane: an order lives until it fills, its target is reached without it, or the call ends</td><td>Stated for the blind lane, never stated for the called lanes; no code difference was found. <strong>Decision D.</strong></td></tr>
-      <tr><td class="k">Daily cap</td><td>None on any lane. The counter that remains is a record, not a limit</td><td>Removed by you on 2026-11-14; no unsupported difference was found. <strong>Decision E.</strong></td></tr>
+      <tr><td class="k">Re-entry window, called lanes</td><td>FTMO 1 reads the whole trading day; FTMO 2 still needs a crossing after the exit or the new call</td><td><strong>Settled at your review:</strong> one rule, FTMO 1's, on both lanes. The code is not yet that (page 26).</td></tr>
+      <tr><td class="k">FTMO 2's stop steps</td><td>Floor at 2R and trail from 3R of its own R, as on the other lanes, so the trail's first move sits at the target</td><td><strong>Settled at your review:</strong> floor at 1R, trail from 1.5R in its own R. The code is not yet that (pages 28&ndash;29).</td></tr>
+      <tr><td class="k">Where a stop's rungs are measured</td><td>From the <em>order price</em> and the bar it was placed in, so a limit that fills later can arrive with pre-fill prices already counted</td><td><strong>Settled by your instruction of 5 December 2026:</strong> from the actual fill only (pages 9, 27&ndash;28). The code is not yet that.</td></tr>
+      <tr><td class="k">A target already reached in the session</td><td>A resting limit is cancelled when the target is reached after it was placed; an earlier touch does not stop a later ticket</td><td><strong>Settled by your instruction of 5 December 2026:</strong> the set-up is retired for the session (page 23). The code is not yet that.</td></tr>
+      <tr><td class="k">Does a stop-out end a level?</td><td>No on FTMO 1 and 2 (the level is put back); yes on FTMO 3 (the pair is re-chosen)</td><td><strong>Settled by your instruction of 5 December 2026:</strong> a stop-out retires nothing. The blind lane's re-selection is a separate instruction.</td></tr>
+      <tr><td class="k">Order expiry</td><td>No timed expiry on any lane: an order lives until it fills, its target is reached without it, or the call ends</td><td>Stated for the blind lane, never stated for the called lanes; no code difference was found. <strong>Decision B.</strong></td></tr>
+      <tr><td class="k">Daily cap</td><td>None on any lane. The counter that remains is a record, not a limit</td><td>Removed by you on 2026-11-14; no unsupported difference was found. <strong>Decision C.</strong></td></tr>
     </tbody>
   </table>
   <div class="note">
-    <p style="margin-bottom:0"><strong>Recorded from your review of 5 December 2026.</strong> FTMO 1 is the reference model for entry and re-entry, and FTMO 2 uses the same logic on its half grid with no separate window; FTMO 2's stop steps are 1R and 1.5R in its own R; and the numbered chart markers are lighter. These are decisions, not deployments: the accounts keep running exactly as they run today until the reconciliation is reviewed and deployed.</p>
+    <p style="margin-bottom:0"><strong>Recorded from your review and your two instructions of 5 December 2026.</strong> FTMO 1 is the reference model for entry and re-entry, and FTMO 2 applies the same logic on its half grid; FTMO 2's stop steps are 1R and 1.5R in its own R; the numbered chart markers are lighter. A stop's tracking starts when that position fills, R is the fill against the original stop, and only post-fill prices count. A set-up whose target the session has reached is retired for that session, across a restart. These are rules for the reconciliation, not deployments.</p>
   </div>
   <div class="decision">
-    <p style="margin-bottom:1.4mm"><strong>A. The trailing distance on FTMO 2.</strong> Confirm 1.5R (0.00063 behind the best price on the worked example), or give the distance you want (page 27).</p>
-    <p style="margin-bottom:1.4mm"><strong>B. A stop-out on the called lanes.</strong> Confirm the level stays the trade's own, or end it as the blind lane does?</p>
-    <p style="margin-bottom:1.4mm"><strong>C. Trigger from the order price, floor from the fill.</strong> Confirm this asymmetry, or measure both from the same price?</p>
-    <p style="margin-bottom:1.4mm"><strong>D. Order expiry.</strong> Confirm that an order should never time out, on any lane.</p>
-    <p style="margin-bottom:0"><strong>E. Daily cap.</strong> Confirm that no lane should limit the number of trades in a day.</p>
+    <p style="margin-bottom:1.4mm"><strong>A. The trailing distance on FTMO 2.</strong> Confirm 1.5R (0.00063 behind the best price on the worked example), or give the distance you want (page 29).</p>
+    <p style="margin-bottom:1.4mm"><strong>B. Order expiry.</strong> Confirm that an order should never time out, on any lane.</p>
+    <p style="margin-bottom:1.4mm"><strong>C. Daily cap.</strong> Confirm that no lane should limit the number of trades in a day.</p>
+    <p style="margin-bottom:0"><strong>D. A fill between a target-check and its cancel.</strong> The loop checks every five minutes, so an order can fill in that gap. Close such a position at market, or leave it to its stop and target and report it as a late fill?</p>
   </div>
-  <p class="small muted">Answering A to E is what turns this draft into an approved rulebook. Until then the accounts keep running exactly as they run today.</p>
+  <p class="small muted">Answering A to D is what turns this draft into an approved rulebook. Until then the accounts keep running exactly as they run today.</p>
 </section>
 <!-- ============================== 32. SIGN-OFF ============================== -->
 <section class="page">
@@ -915,11 +958,11 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   <table class="tbl">
     <tbody>
       <tr><td class="k">Document</td><td>Trading Model SOP | Draft for approval</td></tr>
-      <tr><td class="k">Version</td><td>1.1 (draft), revised after your review of 1.0 on 5 December 2026</td></tr>
+      <tr><td class="k">Version</td><td>1.2 (draft), revised after your two instructions of 5 December 2026</td></tr>
       <tr><td class="k">Date</td><td>5 December 2026</td></tr>
       <tr><td class="k">Approved by</td><td style="height:9mm">&nbsp;</td></tr>
       <tr><td class="k">Date approved</td><td style="height:9mm">&nbsp;</td></tr>
-      <tr><td class="k">Decisions A&ndash;E</td><td style="height:9mm">&nbsp;</td></tr>
+      <tr><td class="k">Decisions A&ndash;D</td><td style="height:9mm">&nbsp;</td></tr>
       <tr><td class="k">Notes</td><td style="height:14mm">&nbsp;</td></tr>
     </tbody>
   </table>
@@ -1005,6 +1048,19 @@ function candleChart(cfg) {
   }
   out.push('<line x1="' + plotR + '" y1="' + plotT + '" x2="' + plotR + '" y2="' + plotB +
     '" stroke="#c9d3de" stroke-width="1.2"/>');
+  // A shaded stretch of the plot, drawn under the candles: the part of a chart whose prices are not evidence for the
+  // rule being shown - the price action before a position filled, or a stretch already answered by a target. The
+  // label rides at the top of the band so a reader sees what is being excluded without needing the caption.
+  (cfg.shade || []).forEach(function (s) {
+    const from = s.from == null ? 0 : s.from;
+    const to = s.to == null ? candles.length : s.to;
+    const x0 = plotL + stepX * from, x1 = plotL + stepX * to;
+    out.push('<rect x="' + x0.toFixed(1) + '" y="' + plotT + '" width="' + Math.max(0, x1 - x0).toFixed(1) +
+      '" height="' + plotH + '" fill="' + (s.color || "#eef1f5") + '" opacity="' + (s.opacity == null ? 0.9 : s.opacity) + '"/>');
+    if (s.label) {
+      out.push(txt((x0 + x1) / 2, plotT + fonts * 0.9, s.label, { size: fonts * 0.8, fill: MUTED, anchor: "middle", weight: 700 }));
+    }
+  });
   candles.forEach(function (c, i) {
     const cx = x(i), up = c.c >= c.o, col = up ? UP : DOWN;
     out.push('<line x1="' + cx.toFixed(1) + '" y1="' + y(c.h).toFixed(1) + '" x2="' + cx.toFixed(1) +
@@ -1673,6 +1729,60 @@ SCENES.stopBack = {
     { price: 1.25000, label: "Entry 1.25000", color: MUTED, width: 1.6, dash: "3 3" }
   ]
 };
+SCENES.fillStart = {
+  w: 520, h: 340, fonts: 13, padR: 84,
+  // The order was left at 10:05 and the position filled at 10:25. The 2R rung is 100.40 on the fill's own risk of
+  // 0.20 (100.00 fill, 99.80 stop). At 10:10 the market printed 101.05 - past that rung, before the trade existed -
+  // and after the fill it never traded above 100.38. Only the prices after the fill are the trade's own.
+  candles: bars([
+    [100.45, 100.55, 100.35, 100.40],
+    [100.40, 100.45, 100.20, 100.25],
+    [100.25, 101.05, 100.20, 100.95],
+    [100.95, 100.98, 100.60, 100.65],
+    [100.65, 100.70, 100.10, 100.15],
+    [100.15, 100.20, 99.95, 100.00],
+    [100.00, 100.25, 99.98, 100.20],
+    [100.20, 100.35, 100.15, 100.30],
+    [100.30, 100.38, 100.20, 100.25]
+  ]),
+  times: ["10:00", "10:05", "10:10", "10:15", "10:20", "10:25", "10:30", "10:35", "10:40"],
+  shade: [{ from: 0, to: 6, label: "before the fill: not counted", opacity: 0.75 }],
+  lines: [
+    { price: 101.00, label: "Target 101.00", color: TARGET },
+    { price: 100.40, label: "2R rung 100.40", color: TRAIL, width: 1.8 },
+    { price: 99.80, label: "Stop 99.80 (1R)", color: STOP }
+  ],
+  markers: [
+    { i: 1, price: 100.72, label: "order left 10:05", color: ENTRY, anchor: "start" },
+    { i: 5, price: 100.00, label: "filled 10:25", color: ENTRY, anchor: "start" }
+  ],
+  events: [{ i: 2, n: 1, price: 101.05, below: false }],
+  caption: "The high at 10:10 is not the trade's. Tracking starts at the fill, so the stop stays at 99.80."
+};
+SCENES.targetRetired = {
+  w: 520, h: 340, fonts: 13, padR: 84,
+  // The session reached the long's 101.00 target at 09:30, hours before the entry level was reached again at 11:00.
+  // Nothing was taken at 09:30. The set-up is retired for the rest of the session: no limit goes out at 100.00 even
+  // though the level is still marked and the pattern is otherwise intact.
+  candles: bars([
+    [99.80, 100.10, 99.75, 100.05],
+    [100.05, 100.60, 100.00, 100.55],
+    [100.55, 101.05, 100.50, 101.00],
+    [101.00, 101.02, 100.55, 100.60],
+    [100.60, 100.65, 100.20, 100.25],
+    [100.25, 100.30, 100.00, 100.05],
+    [100.05, 100.15, 99.95, 100.00],
+    [100.00, 100.10, 99.90, 100.05],
+    [100.05, 100.20, 99.95, 100.15]
+  ]),
+  times: ["09:15", "09:20", "09:30", "09:35", "10:00", "10:30", "11:00", "11:05", "11:10"],
+  shade: [{ from: 0, to: 3, label: "target reached at 09:30", opacity: 0.75 }],
+  level: { price: 100.00, label: "Level 100.00" },
+  lines: [{ price: 101.00, label: "Target 101.00", color: TARGET }],
+  markers: [{ i: 2, price: 101.00, label: "target touched", color: TARGET, anchor: "start", dy: 12 }],
+  events: [{ i: 6, n: 2, price: 99.95, below: true }],
+  caption: "The move the level was left for has already been made, so no entry is put out for it in this session."
+};
 
 /* Draw every chart, label it, and number the pages. */
 document.querySelectorAll("[data-chart]").forEach(function (fig) {
@@ -1691,7 +1801,7 @@ const pages = Array.prototype.slice.call(document.querySelectorAll(".page"));
 pages.forEach(function (page, index) {
   const foot = document.createElement("div");
   foot.className = "foot";
-  foot.innerHTML = "<span>Trading Model SOP | Draft for approval &middot; version 1.1 &middot; 5 December 2026</span><span>Page " +
+  foot.innerHTML = "<span>Trading Model SOP | Draft for approval &middot; version 1.2 &middot; 5 December 2026</span><span>Page " +
     (index + 1) + " of " + pages.length + "</span>";
   page.appendChild(foot);
 });

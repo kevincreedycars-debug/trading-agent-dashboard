@@ -21,7 +21,7 @@ const { pathToFileURL } = require("node:url");
 const REPO_ROOT = path.resolve(__dirname, "..");
 const SOURCE = path.join(REPO_ROOT, "docs", "live-trading", "sop", "trade-model-sop.html");
 const DEFAULT_OUT = path.join(REPO_ROOT, "docs", "live-trading", "sop",
-  "Trading_Model_SOP_Draft_for_Approval_v1.1_20261205.pdf");
+  "Trading_Model_SOP_Draft_for_Approval_v1.2_20261205.pdf");
 
 function argValue(flag) {
   const index = process.argv.indexOf(flag);
