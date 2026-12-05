@@ -309,23 +309,47 @@ function instrumentFor(feed, symbol) {
 }
 
 // The trade's own line. The feed's closed row carries the two prices it was placed with but not the level it was
-// triggered on, so the level is the marked line the fill sits nearest - and only if the fill is nearer that line
-// than any other, which is the same "closer to one price than the other" reading the stop and the target get. A
-// fill that sits between two lines equally has no level, and the page says so rather than picking one.
-function nearestMarkedLine(levelsDoc, symbol, price, point = null) {
+// triggered on, so the level is the line the fill sits nearest - and only if the fill is nearer that line than any
+// other, which is the same "closer to one price than the other" reading the stop and the target get. A fill that sits
+// between two lines equally has no level, and the page says so rather than picking one.
+//
+// The ladder read is the lane's own grid, and the grid is read by the strategy module's own function: the marked ladder
+// for the two lanes that trade it, and the marked ladder with a midpoint between every adjacent pair for the second
+// account. That distinction is evidence, not decoration - a 0.5L2L ticket is triggered on a midpoint, and a review that
+// tied such a fill to a marked line seven hundred points away would read three legs at bars the lane never looked at.
+// Which line was used is stated with the reading (`grid`, `role`), so nothing is relabelled quietly.
+function nearestMarkedLine(levelsDoc, symbol, price, point = null, grid = "full") {
   const rows = Array.isArray(levelsDoc?.instruments) ? levelsDoc.instruments : [];
   const instrument = rows.find(row => row && row.symbol === symbol) || null;
-  const prices = (Array.isArray(instrument?.levels) ? instrument.levels : [])
+  const ladder = strategy.gridLevels(Array.isArray(instrument?.levels) ? instrument.levels : [], grid);
+  const markedPrices = (Array.isArray(instrument?.levels) ? instrument.levels : [])
     .map(row => Number(row?.price))
-    .filter(value => Number.isFinite(value) && value > 0)
-    .sort((a, b) => a - b);
-  if (!prices.length || !Number.isFinite(Number(price))) return { level: null, spacing: null, marked: prices.length, reason: "no marked line is published for this pair" };
+    .filter(value => Number.isFinite(value) && value > 0);
+  const priced = ladder
+    .map(row => ({ price: Number(row.price), role: row.role, label: row.label || null }))
+    .filter(row => Number.isFinite(row.price) && row.price > 0)
+    .sort((a, b) => a.price - b.price);
+  const prices = priced.map(row => row.price);
+  const gridName = strategy.normaliseGrid(grid);
+  const word = gridName === "half" ? "line of this lane's grid" : "marked line";
+  const kindOf = row => ({
+    grid: gridName,
+    role: row.role === "midpoint" ? "midpoint" : "marked",
+    label: row.label || null,
+    // A midpoint names the two marked lines it stands between, so a page can say where the level came from.
+    between: row.role === "midpoint"
+      ? markedPrices.slice().sort((a, b) => Math.abs(a - row.price) - Math.abs(b - row.price)).slice(0, 2)
+      : null
+  });
+  if (!prices.length || !Number.isFinite(Number(price))) {
+    return { level: null, spacing: null, marked: prices.length, grid: gridName, role: null, label: null, between: null, reason: "no marked line is published for this pair" };
+  }
   const gaps = prices.slice(1).map((value, index) => value - prices[index]).filter(value => value > 0);
   const spacing = gaps.length ? gaps.sort((a, b) => a - b)[Math.floor(gaps.length / 2)] : null;
   let best = null;
-  for (const value of prices) {
-    const distance = Math.abs(Number(price) - value);
-    if (best === null || distance < best.distance) best = { price: value, distance };
+  for (const row of priced) {
+    const distance = Math.abs(Number(price) - row.price);
+    if (best === null || distance < best.distance) best = { ...row, distance };
   }
   const pointSize = Number(point) > 0 ? Number(point) : null;
   const limit = spacing === null ? null : spacing / 2;
@@ -334,8 +358,8 @@ function nearestMarkedLine(levelsDoc, symbol, price, point = null) {
     // the line when the fill sits on it to within a few grid points.
     const tolerance = pointSize === null ? 0 : pointSize * 5;
     return best.distance <= tolerance
-      ? { level: best.price, spacing, marked: prices.length, distance: best.distance, next_gap: null, provisional: true }
-      : { level: null, spacing: null, marked: prices.length, nearest: best.price, distance: best.distance, reason: `the marked ladder states no step, so a fill ${round(best.distance)} from its only line cannot be tied to it` };
+      ? { level: best.price, spacing, marked: prices.length, distance: best.distance, next_gap: null, provisional: true, ...kindOf(best) }
+      : { level: null, spacing: null, marked: prices.length, nearest: best.price, distance: best.distance, reason: `the ladder states no step, so a fill ${round(best.distance)} from its only ${word} cannot be tied to it`, grid: gridName, role: null, label: null, between: null };
   }
   if (best.distance > limit) {
     return {
@@ -344,7 +368,11 @@ function nearestMarkedLine(levelsDoc, symbol, price, point = null) {
       marked: prices.length,
       nearest: best.price,
       distance: best.distance,
-      reason: `the fill sits ${round(best.distance)} from the nearest marked line ${round(best.price)}, past half a step (${round(limit)}) of this ladder`
+      reason: `the fill sits ${round(best.distance)} from the nearest ${word} ${round(best.price)}, past half a step (${round(limit)}) of this ladder`,
+      grid: gridName,
+      role: null,
+      label: null,
+      between: null
     };
   }
   // A line only states which level a trade was triggered on if it can be told apart from the line beside it. The
@@ -355,8 +383,31 @@ function nearestMarkedLine(levelsDoc, symbol, price, point = null) {
   const others = prices.map(value => Math.abs(Number(price) - value)).filter(distance => distance >= best.distance).sort((a, b) => a - b);
   const nextGap = others.length > 1 ? others[1] : null;
   const provisional = nextGap === null || pointSize === null ? true : nextGap / pointSize < 20;
-  return { level: best.price, spacing, marked: prices.length, distance: best.distance, next_gap: nextGap, provisional };
+  return { level: best.price, spacing, marked: prices.length, distance: best.distance, next_gap: nextGap, provisional, ...kindOf(best) };
 }
+
+// The ladder rows an instrument was marked with, on the grid a lane reads them on: the marked lines themselves, plus -
+// on the half lane - the midpoint between every adjacent pair, which is what that lane's own gate reads.
+function ladderRows(levelsDoc, symbol, grid = "full") {
+  const rows = Array.isArray(levelsDoc?.instruments) ? levelsDoc.instruments : [];
+  const instrument = rows.find(row => row && row.symbol === symbol) || null;
+  return strategy.gridLevels(Array.isArray(instrument?.levels) ? instrument.levels : [], grid)
+    .map(row => ({ price: Number(row.price), role: row.role === "midpoint" ? "midpoint" : "marked", label: row.label || null }))
+    .filter(row => Number.isFinite(row.price) && row.price > 0)
+    .sort((a, b) => b.price - a.price);
+}
+
+// The rungs a chart draws: every line inside the window's own price range, and at most `limit` just outside it on each
+// side - the ones that explain where the trigger came from, and no more. A ladder drawn end to end is the clutter this
+// page exists to remove.
+function nearbyLines(rows, { low, high, limit = 2 }) {
+  const list = Array.isArray(rows) ? rows : [];
+  const inside = list.filter(row => row.price >= low && row.price <= high);
+  const above = list.filter(row => row.price > high).sort((a, b) => a.price - b.price).slice(0, limit);
+  const below = list.filter(row => row.price < low).sort((a, b) => b.price - a.price).slice(0, limit);
+  return inside.concat(above, below).sort((a, b) => b.price - a.price);
+}
+
 
 function round(value, digits = 2) {
   const number = Number(value);
@@ -425,6 +476,98 @@ function windowBars(bars, { fillMs, exitMs, capMs = null }) {
     // A fill before the series begins has no lead-in at all, which is worth stating plainly.
     fill_bar_published: fillIndex !== -1,
     exit_bar_published: Number.isFinite(exitMs) ? exitIndex !== -1 : null
+  };
+}
+
+// The candles around one event in the chart: ten completed M5 candles before the bar the event fell in, that bar, and
+// ten after it - never a candle that opens at or after the cutoff. What the published series actually holds is counted
+// rather than padded, so a window that could not be filled states how short it is instead of implying candles nobody
+// published.
+function contextWindow(bars, { eventMs, capMs = null, before = CONTEXT_BARS, after = CONTEXT_BARS }) {
+  const rows = (Array.isArray(bars) ? bars : [])
+    .filter(row => Number.isFinite(Date.parse(row?.time_utc || "")))
+    .sort((a, b) => Date.parse(a.time_utc) - Date.parse(b.time_utc));
+  const capped = Number.isFinite(capMs) ? rows.filter(row => Date.parse(row.time_utc) < capMs) : rows;
+  const cutByCap = capped.length < rows.length;
+  const eventIndex = Number.isFinite(eventMs)
+    ? capped.findIndex(row => Date.parse(row.time_utc) <= eventMs && Date.parse(row.time_utc) + BAR_MS > eventMs)
+    : -1;
+  const empty = note => ({
+    status: "none",
+    event_utc: Number.isFinite(eventMs) ? new Date(eventMs).toISOString() : null,
+    event_index: -1,
+    bars: [],
+    requested_before: before,
+    requested_after: after,
+    before: 0,
+    after: 0,
+    available_before: 0,
+    available_after: 0,
+    missing_before: before,
+    missing_after: after,
+    capped_at_cutoff: cutByCap,
+    from_utc: null,
+    to_utc: null,
+    note
+  });
+  if (eventIndex === -1) {
+    return empty(cutByCap
+      ? "the event is not inside the candles this window may draw: it happened at or after the 21:00 London cutoff, or before the published series begins."
+      : "no M5 candle was published for the bar this event fell in, so the window has no centre to draw.");
+  }
+  const start = Math.max(0, eventIndex - before);
+  const end = Math.min(capped.length, eventIndex + 1 + after);
+  const drawn = capped.slice(start, end);
+  const availableBefore = eventIndex;
+  const availableAfter = capped.length - eventIndex - 1;
+  // A side is short when the series itself runs out, not when the cutoff stops the drawing: those are different
+  // statements, and the caption makes only the one that is true.
+  const cappedByCutoff = cutByCap && end >= capped.length;
+  return {
+    status: "centred",
+    event_utc: new Date(eventMs).toISOString(),
+    event_index: eventIndex - start,
+    bars: drawn,
+    requested_before: before,
+    requested_after: after,
+    before: eventIndex - start,
+    after: end - eventIndex - 1,
+    available_before: availableBefore,
+    available_after: availableAfter,
+    missing_before: Math.max(0, before - Math.min(availableBefore, before)),
+    missing_after: cappedByCutoff ? 0 : Math.max(0, after - Math.min(availableAfter, after)),
+    capped_at_cutoff: cappedByCutoff,
+    from_utc: drawn.length ? drawn[0].time_utc : null,
+    to_utc: drawn.length ? drawn[drawn.length - 1].time_utc : null,
+    note: null
+  };
+}
+
+// The last candles a position published before the cutoff: what the exit window shows for a position the cutoff caught,
+// where there is no exit bar inside the window to centre on.
+function tailWindow(bars, { capMs = null, count = CONTEXT_BARS }) {
+  const rows = (Array.isArray(bars) ? bars : [])
+    .filter(row => Number.isFinite(Date.parse(row?.time_utc || "")))
+    .sort((a, b) => Date.parse(a.time_utc) - Date.parse(b.time_utc));
+  const capped = Number.isFinite(capMs) ? rows.filter(row => Date.parse(row.time_utc) < capMs) : rows;
+  const drawn = capped.slice(Math.max(0, capped.length - count));
+  return {
+    status: drawn.length ? "tail" : "none",
+    event_utc: null,
+    event_index: -1,
+    bars: drawn,
+    requested_before: count,
+    requested_after: 0,
+    before: drawn.length,
+    after: 0,
+    available_before: capped.length,
+    available_after: 0,
+    missing_before: Math.max(0, count - drawn.length),
+    missing_after: 0,
+    capped_at_cutoff: capped.length < rows.length,
+    from_utc: drawn.length ? drawn[0].time_utc : null,
+    to_utc: drawn.length ? drawn[drawn.length - 1].time_utc : null,
+    note: drawn.length ? null : "no M5 candle was published before the cutoff, so there is no window to draw."
   };
 }
 
@@ -714,6 +857,69 @@ function chartPanels(count) {
   for (let start = 0; start < total; start += size) panels.push({ start, end: Math.min(total, start + size) });
   return panels;
 }
+
+// --- the order the report reads in --------------------------------------------------------------------------------
+//
+// Model, then instrument, then the instant the trade was actually filled. The model order is the order the accounts are
+// named in: the two directional lanes on the marked ladder and its half grid, the blind lane, and then the cTrader relay,
+// whose copies are stated on the lane it mirrors rather than as a lane of their own. Within a lane the instruments come
+// in a fixed order - EURUSD, NASDAQ/US100, gold, bitcoin, then anything else by name - matched through the broker's own
+// aliases (`US100.cash` is the Nasdaq, `XAUUSD` is gold) while the report keeps the symbol the account actually used.
+// Within an instrument the sort is by entry time, earliest first, with the ticket as the tie-break so two fills in the
+// same minute cannot swap places between builds.
+const MODEL_ORDER = ["ftmo-1", "ftmo-2", "ftmo-3"];
+const INSTRUMENT_ORDER = [
+  { key: "EURUSD", label: "EURUSD", test: /^(EURUSD|EUR\s*\/\s*USD|EURUSDT)$/ },
+  { key: "NASDAQ", label: "NASDAQ / US100", test: /^(US100|NAS100|USTEC|NDX|NASDAQ|US100CASH|NAS100CASH|US100USD)$/ },
+  { key: "GOLD", label: "Gold / XAUUSD", test: /^(XAUUSD|GOLD|XAUUSDT)$/ },
+  { key: "BITCOIN", label: "Bitcoin / BTCUSD", test: /^(BTCUSD|BTC|XBTUSD|BTCUSDT)$/ }
+];
+
+// A broker's own spelling of an instrument, folded to the name this report sorts on: case, spaces, slashes, dots and
+// hyphens are dropped, and the suffix a cash or spot contract carries with them, so `US100.cash` and `US100` sort
+// together. The symbol printed on the page is untouched.
+function instrumentKey(symbol) {
+  return String(symbol === null || symbol === undefined ? "" : symbol)
+    .toUpperCase()
+    .replace(/[\s/._-]+/g, "")
+    .replace(/(CASH|SPOT|PRO)$/, "");
+}
+
+function instrumentOrder(symbol) {
+  const hit = INSTRUMENT_ORDER.findIndex(entry => entry.test.test(instrumentKey(symbol)));
+  return hit === -1 ? INSTRUMENT_ORDER.length : hit;
+}
+
+function instrumentLabel(symbol) {
+  const hit = INSTRUMENT_ORDER[instrumentOrder(symbol)];
+  return hit ? hit.label : String(symbol);
+}
+
+// The lanes in model order: the named ones first and in the order above, then any lane this build does not know, by id.
+function lanesByModel(lanes) {
+  const rank = lane => {
+    const at = MODEL_ORDER.indexOf(String(lane && lane.id));
+    return at === -1 ? MODEL_ORDER.length : at;
+  };
+  return lanes.slice().sort((a, b) => rank(a) - rank(b) || String(a.id).localeCompare(String(b.id)));
+}
+
+// One lane's cases in report order: instrument, then entry instant, then ticket.
+function casesByModel(cases) {
+  const openedMs = entry => Date.parse(entry?.trade?.opened_utc || "");
+  return cases.slice().sort((a, b) => {
+    const byInstrument = instrumentOrder(a.trade.symbol) - instrumentOrder(b.trade.symbol);
+    if (byInstrument) return byInstrument;
+    const byName = instrumentKey(a.trade.symbol).localeCompare(instrumentKey(b.trade.symbol));
+    if (byName) return byName;
+    const at = openedMs(a);
+    const bt = openedMs(b);
+    if (Number.isFinite(at) && Number.isFinite(bt) && at !== bt) return at - bt;
+    if (Number.isFinite(at) !== Number.isFinite(bt)) return Number.isFinite(at) ? -1 : 1;
+    return Number(a.trade.ticket) - Number(b.trade.ticket);
+  });
+}
+
 
 // --- the relay: which cTrader position each ticket became ---------------------------------------------------------
 //
@@ -1067,14 +1273,17 @@ function relayCaseCounts(copies) {
 // One trade as the page states it - a closed ticket or a position still open at the cutoff. Everything here is read or
 // measured; nothing is inferred silently, and every field the artifacts cannot answer is null with the reason stated
 // beside it in the page.
-function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, laneId, state, stateNote = null, feedPath, levelsPath, reviewWindow: win = null, snapshotUtc = null, relay = null, feed = null }) {
+function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, laneId, state, stateNote = null, feedPath, levelsPath, reviewWindow: win = null, snapshotUtc = null, relay = null, feed = null, grid = "full" }) {
   const open = status === "open";
   const point = Number(instrument?.point);
   const digits = Number.isFinite(Number(instrument?.digits)) ? Number(instrument.digits) : 2;
   const side = trade.side === "sell" || String(trade.side).toLowerCase() === "short" ? "short" : "long";
   const fillMs = Date.parse(trade?.opened?.time_utc || "");
   const exitMs = Date.parse(trade?.closed?.time_utc || "");
-  const line = nearestMarkedLine(levelsDoc, trade.symbol, trade.price_open, point);
+  // The grid this lane trades: the marked ladder itself, or that ladder with a midpoint between every adjacent pair.
+  // It decides which line the fill is tied to, so it is read from the lane's own strategy block and never guessed here.
+  const gridName = strategy.normaliseGrid(grid);
+  const line = nearestMarkedLine(levelsDoc, trade.symbol, trade.price_open, point, gridName);
   const bars = Array.isArray(instrument?.m5?.bars) ? instrument.m5.bars : [];
   // A reading of the three legs at one instant: only closes that had finished by then are evidence, which is the
   // reading the lane's gate makes when it decides a ticket may go back. The same function is called twice below - once
@@ -1222,7 +1431,132 @@ function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, 
   const reentries = status === "closed"
     ? reentriesFor({ state, trade, feed, magic: Number(trade.magic), rows: window.rows, fillMs, exitMs, cutoffMs })
     : [];
+  // --- the grid this page draws, and the two windows under the chart ------------------------------------------------
+  //
+  // The ladder is the lane's own grid, read by the module that reads it for the lane's gate: the marked lines, and - on
+  // the half lane - the midpoint between every adjacent pair. Each line keeps its own `role`, so the page can say
+  // whether the trade was triggered on a marked line or on a halfway line, and draw the two differently. Nothing here is
+  // invented: every price is a marked price or the exact midpoint `lib/l2l_strategy.halfGrid` inserts between two of
+  // them, and where the trader's own placement row records the same price the page says so.
+  const ladder = ladderRows(levelsDoc, trade.symbol, gridName);
+  const tradeLevelPrice = line.level === null || line.level === undefined ? null : Number(line.level);
+  const priceBoxOf = rowsTo => {
+    const lows = (Array.isArray(rowsTo) ? rowsTo : []).map(row => Number(row.low)).filter(Number.isFinite);
+    const highs = (rowsTo || []).map(row => Number(row.high)).filter(Number.isFinite);
+    if (!lows.length || !highs.length) return null;
+    const low = Math.min(...lows);
+    const high = Math.max(...highs);
+    const reach = (high - low) * 0.15 || Math.abs(high) * 0.001 || 1;
+    return { low: low - reach, high: high + reach };
+  };
+  const windowLevels = rowsTo => {
+    const box = priceBoxOf(rowsTo);
+    if (!box) return [];
+    // Only the rungs this window can actually explain: the trigger, and the lines within three quarters of the window's
+    // own height of its candles. A rung a hundred points away on a twenty-point window squashes the candles into a band
+    // the width of a pencil, which is the opposite of what a zoomed window is for.
+    const span = Math.max(1e-9, box.high - box.low);
+    const reach = span * 0.75;
+    return nearbyLines(ladder, { low: box.low - reach, high: box.high + reach, limit: 1 })
+      .filter(row => tradeLevelPrice !== null && Math.abs(row.price - tradeLevelPrice) < 1e-9
+        || (row.price >= box.low - reach && row.price <= box.high + reach))
+      .map(row => {
+      const trigger = tradeLevelPrice !== null && Math.abs(row.price - tradeLevelPrice) < 1e-9;
+      return {
+        price: row.price,
+        kind: trigger ? "trigger" : row.role === "midpoint" ? "half" : "main",
+        role: row.role,
+        label: trigger ? `${row.role === "midpoint" ? "0.5" : "L2L"} ${row.price.toFixed(digits)}` : null
+      };
+    });
+  };
+  const stopsInside = rowsTo => {
+    if (!Array.isArray(rowsTo) || !rowsTo.length) return [];
+    const from = Date.parse(rowsTo[0].time_utc);
+    const to = Date.parse(rowsTo[rowsTo.length - 1].time_utc) + BAR_MS;
+    return stops.segments.map(segment => {
+      const start = Math.max(Date.parse(segment.from_utc), from);
+      const end = Math.min(Date.parse(segment.to_utc), to);
+      if (!(end > start)) return null;
+      return {
+        price: Number(segment.price),
+        from_utc: new Date(start).toISOString(),
+        to_utc: new Date(end).toISOString(),
+        // A level that is not the stop the trade was placed with is a change the lane's log recorded, and the window
+        // says so wherever it draws it.
+        changed: Number.isFinite(Number(trade.stop_loss)) && Math.abs(Number(segment.price) - Number(trade.stop_loss)) > 1e-9
+      };
+    }).filter(Boolean);
+  };
+  // The chart's own ladder: the lines within reach of the candles it draws, marked and halfway kept apart so they can
+  // be drawn in two styles.
+  const chartLevels = (() => {
+    const box = priceBoxOf(window.rows);
+    if (!box) return { grid: gridName, marked: [], halfway: [] };
+    const near = nearbyLines(ladder, { ...box, limit: 2 });
+    return {
+      grid: gridName,
+      marked: near.filter(row => row.role !== "midpoint").map(row => row.price),
+      halfway: near.filter(row => row.role === "midpoint").map(row => row.price)
+    };
+  })();
+  const entryContext = contextWindow(bars, { eventMs: fillMs, capMs: cutoffMs });
+  // A position the cutoff caught has no exit bar inside this window: its own window is the last ten candles published
+  // before 21:00, under the stop it was carrying.
+  const exitContext = open ? tailWindow(bars, { capMs: cutoffMs }) : contextWindow(bars, { eventMs: exitMs, capMs: cutoffMs });
+  const signalIndex = atFill.reclaim && entryContext.bars.length
+    ? entryContext.bars.findIndex(row => row.time_utc === atFill.reclaim.time_utc)
+    : -1;
+  const stopAtExit = stopAt(stops, open ? chartEndMs : exitMs);
+  // Whether the exit sits at the stop that was in force when it happened. `exitEnding` reads the stop the trade was
+  // placed with; a stop the lane trailed afterwards is a different level, so where the lane's log is complete and the
+  // exit price sits on that level within the same tolerance, that is the evidenced reason - and where neither reading
+  // supports a stop, the window says the reason is not recorded rather than naming one.
+  const exitGrid = Number.isFinite(point) && point > 0 ? point * 20 : 0;
+  const placedSpread = Number.isFinite(Number(trade.price_open)) && Number.isFinite(Number(trade.stop_loss)) && Number.isFinite(Number(trade.take_profit))
+    ? Math.abs(Number(trade.take_profit) - Number(trade.stop_loss)) * 0.01
+    : 0;
+  const exitTolerance = Math.max(exitGrid, placedSpread);
+  const atMovedStop = !open
+    && stops.complete === true
+    && Number.isFinite(Number(stopAtExit))
+    && Number.isFinite(Number(trade.price_close))
+    && Math.abs(Number(trade.price_close) - Number(stopAtExit)) <= exitTolerance;
+  const stopExitEvidenced = !open && (exit.ending === "stop" || atMovedStop);
+  const exitDetailLabel = open
+    ? "Still open at cutoff"
+    : stopExitEvidenced
+      ? "stopped out"
+      : exit.ending === "target"
+        ? "target taken"
+        : "closed away from both placed prices, and the record states no reason";
+  const detail = {
+    entry: {
+      ...entryContext,
+      kind: "entry",
+      levels: windowLevels(entryContext.bars),
+      stops: stopsInside(entryContext.bars),
+      fill: entryContext.event_index >= 0 ? { price: Number(trade.price_open), at_utc: trade?.opened?.time_utc || null } : null,
+      signal: signalIndex >= 0
+        ? { number: 3, index: signalIndex, price: Number(atFill.reclaim.close), at_utc: atFill.reclaim.time_utc, complete: atFill.complete === true }
+        : null
+    },
+    exit: {
+      ...exitContext,
+      kind: "exit",
+      label: exitDetailLabel,
+      // Only what the record supports: a "stop exit" needs the exit price to sit at the stop the reading was made
+      // against, and the reading says which stop that was.
+      stop_exit: stopExitEvidenced,
+      stop_in_force: Number.isFinite(Number(stopAtExit)) ? Number(stopAtExit) : null,
+      levels: windowLevels(exitContext.bars),
+      stops: stopsInside(exitContext.bars),
+      exit: !open && exitContext.event_index >= 0 ? { price: Number(trade.price_close), at_utc: trade?.closed?.time_utc || null } : null,
+      carried: open && Number.isFinite(Number(trade.price_current)) ? Number(trade.price_current) : null
+    }
+  };
   const lane = laneRecord(lanesDoc, laneId);
+
   const risk = Number.isFinite(Number(trade.price_open)) && Number.isFinite(Number(trade.stop_loss))
     ? Math.abs(Number(trade.price_open) - Number(trade.stop_loss))
     : null;
@@ -1232,7 +1566,15 @@ function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, 
     lane: {
       id: laneId,
       label: lane.label || null,
-      grid: lane?.strategy?.grid ? `${lane.strategy.grid} grid` : null,
+      grid: lane?.strategy?.grid ? `${lane.strategy.grid} grid` : `${gridName} grid`,
+      // The strategy knobs this lane runs on, so a page can say which grid it was read against and which R multiple the
+      // lane aims at. Both are the lane's own recorded configuration, not a reading of the trade.
+      strategy: {
+        grid: gridName,
+        grid_label: gridName === "half" ? "0.5L2L" : "L2L",
+        r_multiple: Number.isFinite(Number(lane?.strategy?.r_multiple)) ? Number(lane.strategy.r_multiple) : null,
+        blind: lane?.strategy?.blind === true
+      },
       account: [lane.account_login_masked, lane.account_server].filter(Boolean).join(" / ") || null,
       magic: Number(trade.magic)
     },
@@ -1283,11 +1625,27 @@ function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, 
       distance: line.distance === undefined || line.distance === null ? null : round(line.distance, digits),
       next_gap: line.next_gap === undefined || line.next_gap === null ? null : round(line.next_gap, digits),
       marked: line.marked ?? null,
+      // Which ladder the reading stands on, and whether the line it names is a marked line or a halfway line - the two
+      // are drawn differently and named differently, and a page that blurred them would be relabelling one as the other.
+      grid: line.grid || gridName,
+      role: line.role || null,
+      label: line.label || null,
+      between: line.between || null,
       // Whether the line is a line the fill can be tied to at all, or merely the nearest mark on a ladder whose step
       // is no wider than the instrument's own grid.
       provisional: line.level === null ? false : line.provisional !== false,
       reason: line.level === null ? line.reason : null
     },
+    // The rungs the chart draws: the marked ladder, and the halfway lines on the half lane. Both are the lane's own
+    // grid; the trade's own line is drawn heavier and labelled, and every other rung is left unlabelled.
+    levels: chartLevels,
+    // The three numbered events, exactly as the chart marks them: each one is a close, which is what the rule reads. The
+    // order and the fill are separate events with their own instants, stated below and on the page beside them.
+    events: [
+      { number: 1, key: "held", word: "Held", meaning: "the close that held the level on the trade's side", bar: atFill.held, points: null, passed: Boolean(atFill.held) },
+      { number: 2, key: "left", word: "Left", meaning: "the close that finished beyond the level, by at least one grid point", bar: atFill.excursion, points: atFill.excursion_points, passed: Boolean(atFill.excursion) },
+      { number: 3, key: "reclaimed", word: "Reclaimed", meaning: "the close that came back across the level: the signal completes on this bar", bar: atFill.reclaim, points: atFill.reclaim_beyond_points, passed: atFill.complete === true }
+    ],
     sequence: {
       // The pair of checks, kept as two records so neither reading can be printed as the other.
       at_fill: atFill,
@@ -1308,6 +1666,11 @@ function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, 
       ? {
           placed_at_utc: placement.placed_at_utc,
           ticket: placement.order_ticket ?? null,
+          // The price the limit was placed at, on the grid this lane reads. Where the trader's own row states the same
+          // price as the line the fill is tied to, the page can say so; where it states another, both are printed.
+          price: Number.isFinite(Number(placement.level ?? placement.entry)) ? Number(placement.level ?? placement.entry) : null,
+          grid: gridName,
+          minutes_before_fill: Number.isFinite(placedMs) && Number.isFinite(fillMs) ? Math.round((fillMs - placedMs) / 60000) : null,
           before_fill: Number.isFinite(placedMs) && Number.isFinite(fillMs) ? placedMs < fillMs : null,
           // The fact the review turns on: the limit existed before the sequence it was supposed to wait for did.
           before_sequence: atPlacement.assessed ? atPlacement.complete !== true : null
@@ -1324,6 +1687,9 @@ function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, 
     // Verified later re-entries on the same lane, instrument and strategy, whose fill falls inside the candles this chart
     // already draws: one small R each, and nothing else from their own pages.
     reentries,
+    // The two zoomed windows under the chart: ten candles either side of the fill, and ten either side of the exit - or,
+    // for a position the cutoff caught, the last ten candles published before 21:00 under the stop it was carrying.
+    detail,
     exit: {
       ending: exit.ending,
       basis: exit.basis,
@@ -1405,9 +1771,9 @@ const INK = {
   red: "#a53030",
   green: "#246b48",
   navy: "#0f1b35",
-  // The stop's own path: a colour no placed price uses, so a reader never mistakes a trailed stop for a level or a
-  // target.
-  stop: "#6f3f80"
+  // The stop's own path: red, and dashed where it is drawn - a colour and a style that no placed price, no candle body
+  // and no sell marker uses, so a reader never mistakes a trailed stop for a level or for a target.
+  stop: "#8c1c1c"
 };
 
 const esc = value => String(value === null || value === undefined ? "" : value)
@@ -1463,80 +1829,143 @@ function pointsText(value) {
 }
 
 
-// The chart: the window's candles, the line the trade was triggered on, the stop's own path as a step line, the target it
-// aimed at, the three legs marked where they closed, the account's own fill and exit, and - where the trader's record
-// proves one - a single small R for a later re-entry. Nothing is smoothed or sampled: every bar the window carries is
-// drawn, because a reader checking a reclaim against the bar before it needs both bars.
+// --- the chart ---------------------------------------------------------------------------------------------------
 //
-// A trade that ran for hours is drawn across panels of the same series rather than squeezed into one pane, so a candle
-// keeps a width a reader can see. The panels share one price axis, so a level or a stop can be followed from one pane to
-// the next without the axis appearing to jump. The box is the chart's own column, not a nominal 1120: every coordinate
-// is 1:1 with the page.
+// One frame, three figures: the trade's own chart, and the two zoomed windows beneath it - ten candles either side of
+// the fill, and ten either side of the exit (or of the last candle the cutoff caught).
+//
+// Every label stands in a band outside the plot. The bands are reserved before a candle is drawn: the price axis is
+// measured from the widest label it will print, then a label band is cut on each side of the plot, and a candle is
+// never drawn in one. A label is joined to its own point by an elbow - a vertical run inside its band, and a
+// horizontal run at the anchor's own price - plus a small dot at the anchor, so a number can be followed back to the
+// candle it belongs to without any number being printed over a candle. That costs plot width, and the cost is paid
+// deliberately: the labels belong in white space, not over the candles.
+//
+// What the frame draws is what the page states: the window's candles, the line the trade was triggered on and the grid
+// around it (the marked ladder, and the halfway lines the second account trades), the stop's own path in its own red,
+// the target, the three legs, the account's fill and exit - and one small R for a verified later re-entry.
 const CHART_WIDTH = 656;
-const CHART_HEIGHT = 560;
+const CHART_HEIGHT = 366;
+const DETAIL_WIDTH = 322;
+const DETAIL_HEIGHT = 206;
+// Ten candles either side of the event, in each detail window. Named here because the page states the number.
+const CONTEXT_BARS = 10;
+// The width of a label band: wide enough for "stop 52561.39" at the sizes these charts print.
+const LABEL_BAND = 84;
+const DETAIL_BAND = 70;
 
-function chartSvg(caseDoc) {
-  const { bars, window: win, trade, level, sequence } = caseDoc;
-  const stops = caseDoc.stops && Array.isArray(caseDoc.stops.segments) ? caseDoc.stops : { segments: [] };
-  const reentries = Array.isArray(caseDoc.reentries) ? caseDoc.reentries : [];
-  const digits = Number.isFinite(Number(trade.digits)) ? Number(trade.digits) : 2;
-  if (!bars.length) {
-    // The empty chart is the same box as a drawn one, so a page with no candles lays out exactly like a page with them.
-    return `<svg viewBox="0 0 ${CHART_WIDTH} ${CHART_HEIGHT}" width="${CHART_WIDTH}" height="${CHART_HEIGHT}"><rect width="${CHART_WIDTH}" height="${CHART_HEIGHT}" fill="#ffffff"/><text x="56" y="120" font-family="Georgia, serif" font-size="18" fill="${INK.muted}">No M5 candle was published for this window, so there is nothing to draw.</text></svg>`;
-  }
+// The price range a figure draws: the candles it holds, plus every mark that has to stay inside the box.
+function priceRange(bars, extraPrices = []) {
   const stated = value => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value));
   const prices = bars.flatMap(bar => [Number(bar.high), Number(bar.low)]).filter(Number.isFinite);
-  const winHigh = Math.max(...prices);
-  const winLow = Math.min(...prices);
-  const span = winHigh - winLow || 1;
-  // A mark that was never stated has to be dropped before Number() sees it: Number(null) is 0, and a zero mark drags the
-  // axis to 0 and squashes the candles into a flat line. A trade closed after the cutoff states no exit price inside this
-  // window, so it carries null and must be left out of the scale entirely.
-  const marks = [trade.entry_price, trade.initial_stop, trade.exit_price, level.price]
-    .filter(value => value !== null && value !== undefined && value !== "")
-    .map(Number)
-    .filter(Number.isFinite);
-  // The stop's own levels and the re-entries' fills are inside the pane too, or the step line would leave the chart.
-  for (const segment of stops.segments) if (stated(segment.price)) marks.push(Number(segment.price));
-  for (const entry of reentries) if (stated(entry.price)) marks.push(Number(entry.price));
-  // The target is often a whole ladder step away: it is drawn only when it sits within six tenths of the window's
-  // height of the candles, because a chart scaled to a target 80 points away leaves the candles a flat line.
-  const targetDrawn = stated(trade.target) && Number(trade.target) <= winHigh + span * 0.6 && Number(trade.target) >= winLow - span * 0.6;
-  if (targetDrawn) marks.push(Number(trade.target));
-  const rawMin = Math.min(winLow, ...marks);
-  const rawMax = Math.max(winHigh, ...marks);
+  const candleHigh = prices.length ? Math.max(...prices) : 0;
+  const candleLow = prices.length ? Math.min(...prices) : 0;
+  const marks = (Array.isArray(extraPrices) ? extraPrices : []).filter(stated).map(Number).filter(Number.isFinite);
+  const rawMin = Math.min(candleLow, ...marks);
+  const rawMax = Math.max(candleHigh, ...marks);
   const pad = (rawMax - rawMin) * 0.08 || 1;
-  const yMin = rawMin - pad;
-  const yMax = rawMax + pad;
-  // The axis labels are right-anchored to the pane and the SVG box starts at x=0, so a label wider than the gutter in
-  // front of the pane is clipped by the box - and a clipped monospace label does not look clipped, it reads as another
-  // price. On US100 "27500.00" printed as "7500.00", which put an axis of 7200 to 7500 on an index that never traded
-  // below 27000. The gutter is measured from the widest label this chart will actually print, never fixed.
-  const stepCandidates = [0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000];
-  const step = stepCandidates.find(value => (yMax - yMin) / value <= 8) || 2000;
-  const tickValues = [];
-  for (let price = Math.ceil(yMin / step) * step; price <= yMax; price += step) tickValues.push(price);
-  const widestLabel = tickValues.reduce((most, price) => Math.max(most, price.toFixed(digits).length), 0);
-  const paneLeft = Math.max(56, Math.round(widestLabel * 7.3) + 14);
-  const paneRight = CHART_WIDTH - 8;
+  return { candleHigh, candleLow, min: rawMin - pad, max: rawMax + pad };
+}
+
+// Round prices on the axis: a step of 1e-4 on EURUSD rather than 0.5, which would put no tick in the range at all. The
+// step is chosen so the pane always carries at least three and at most nine ticks - a fallback to min/mid/max prints
+// prices nobody trades at (27 325.35 on an index whose ladder is 27 100, 27 200 ...), which reads as a bug in the axis.
+function tickPrices(yMin, yMax, digits) {
+  const range = yMax - yMin;
+  if (!(range > 0)) return [];
+  const places = Math.min(8, Math.max(0, Number(digits) || 2) + 2);
+  for (const target of [5, 6, 4, 7, 3]) {
+    const raw = range / target;
+    const magnitude = 10 ** Math.floor(Math.log10(raw));
+    for (const multiplier of [1, 2, 2.5, 5, 10]) {
+      const step = multiplier * magnitude;
+      if (!(step >= raw)) continue;
+      const list = [];
+      for (let price = Math.ceil(yMin / step) * step; price <= yMax + step * 1e-9; price += step) {
+        list.push(Number(price.toFixed(places)));
+        if (list.length > 9) break;
+      }
+      if (list.length >= 3 && list.length <= 9) return list;
+    }
+  }
+  return [yMin, (yMin + yMax) / 2, yMax].map(value => Number(value.toFixed(places)));
+}
+
+// Two boxes clash when they share more than a point in both directions: half a pixel of contact is not a collision.
+function boxesClash(a, b) {
+  return Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 1 &&
+    Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 1;
+}
+
+// A line segment and a box, for the leader check: an elbow may not run through a label that is not its own. Clipped
+// against the box the way a graphics library would clip it, so an axis-aligned run and a diagonal are both tested.
+function segmentCrossesBox(from, to, box) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  let t0 = 0;
+  let t1 = 1;
+  const clip = (p, q) => {
+    if (Math.abs(p) < 1e-9) return q >= 0;
+    const r = q / p;
+    if (p < 0) {
+      if (r > t1) return false;
+      if (r > t0) t0 = r;
+    } else {
+      if (r < t0) return false;
+      if (r < t1) t1 = r;
+    }
+    return true;
+  };
+  const left = box.x;
+  const right = box.x + box.width;
+  const top = box.y;
+  const bottom = box.y + box.height;
+  if (!clip(-dx, from.x - left)) return false;
+  if (!clip(dx, right - from.x)) return false;
+  if (!clip(-dy, from.y - top)) return false;
+  if (!clip(dy, bottom - from.y)) return false;
+  return t1 - t0 > 0.001;
+}
 
 
-  // The panes: contiguous runs of the same series, one price axis between them, each with its own time axis.
-  const panels = chartPanels(bars.length);
-  const axisHeight = 20;
-  const panelGap = 14;
-  const topPad = 14;
-  const panelHeight = Math.floor((CHART_HEIGHT - topPad - panels.length * axisHeight - (panels.length - 1) * panelGap - 4) / panels.length);
-  const fillMs = Date.parse(trade.opened_utc);
-  const exitMs = Date.parse(trade.closed_utc);
-  const isOpen = caseDoc.status === "open";
-  const indexOfInstant = ms => bars.findIndex(bar => Date.parse(bar.time_utc) <= ms && Date.parse(bar.time_utc) + BAR_MS > ms);
-  const fillIndex = indexOfInstant(fillMs);
-  const exitIndex = indexOfInstant(exitMs);
-  // The instant an x position belongs to, in the series' own bar space: a bar's left edge is its open, and a time past the
-  // last bar sits past its right edge, which keeps an amendment at 20:58 on the bar that was still forming.
+// The frame: the box, the measured price axis, the panes, and the two label bands. It owns every string drawn, so a
+// caller writes candles and marks while the frame keeps the ledger of what stands where - which is also the ledger the
+// audit of a finished chart reads back.
+function chartFrame({
+  width,
+  height,
+  bars,
+  digits,
+  range,
+  panels,
+  bandLeft = 0,
+  bandRight = 0,
+  axis = true,
+  axisHeight = 18,
+  topPad = 12,
+  panelGap = 10
+}) {
+  const parts = [];
+  const labels = [];
+  const reserved = [];
+  const leaders = [];
+  const problems = [];
+  const pending = [];
+  const debug = Boolean(process.env.TRADE_REVIEW_CHART_DEBUG);
+  const noteDrop = message => {
+    problems.push(message);
+    if (debug) console.error(`[chart] ${message}`);
+  };
+  const ticks = tickPrices(range.min, range.max, digits);
+  const widest = ticks.reduce((most, price) => Math.max(most, Number(price).toFixed(digits).length), 0);
+  const axisWidth = axis ? Math.max(34, Math.round(widest * 6.9) + 10) : 0;
+  const plotLeft = axisWidth + (bandLeft ? bandLeft + 4 : 0);
+  const plotRight = width - (bandRight ? bandRight + 4 : 0);
+
+  // The instant an x position belongs to, in the series' own bar space: a bar's left edge is its open, and a time past
+  // the last bar sits past its right edge, which keeps an amendment at 20:58 on the bar that was still forming.
   const indexAt = ms => {
-    if (!Number.isFinite(ms)) return Number.NaN;
+    if (!Number.isFinite(ms) || !bars.length) return Number.NaN;
     const first = Date.parse(bars[0].time_utc);
     const last = Date.parse(bars[bars.length - 1].time_utc) + BAR_MS;
     if (ms <= first) return 0;
@@ -1547,311 +1976,727 @@ function chartSvg(caseDoc) {
     }
     return 0;
   };
+  const indexOfInstant = ms => {
+    if (!Number.isFinite(ms)) return -1;
+    return bars.findIndex(bar => Date.parse(bar.time_utc) <= ms && Date.parse(bar.time_utc) + BAR_MS > ms);
+  };
+  const panelHeight = Math.floor((height - topPad - panels.length * axisHeight - (panels.length - 1) * panelGap - 4) / Math.max(1, panels.length));
   const geom = panels.map((panel, index) => {
     const top = topPad + index * (panelHeight + axisHeight + panelGap);
     const bottom = top + panelHeight;
-    const width = (paneRight - paneLeft) / (panel.end - panel.start);
+    const paneWidth = (plotRight - plotLeft) / Math.max(1, panel.end - panel.start);
     return {
       ...panel,
       index,
       top,
       bottom,
-      width,
-      xBar: i => paneLeft + (i - panel.start + 0.5) * width,
-      xTime: ms => paneLeft + (indexAt(ms) - panel.start) * width,
-      yOf: price => bottom - ((Number(price) - yMin) / (yMax - yMin)) * (bottom - top)
+      width: paneWidth,
+      xBar: i => plotLeft + (i - panel.start + 0.5) * paneWidth,
+      xTime: ms => plotLeft + (indexAt(ms) - panel.start) * paneWidth,
+      yOf: price => bottom - ((Number(price) - range.min) / (range.max - range.min)) * (bottom - top)
     };
   });
+  const panelOfIndex = index => geom.find(item => index >= item.start && index < item.end) || null;
+  const panelOfY = y => geom.find(item => y >= item.top - 1 && y <= item.bottom + 1) || null;
 
-  const parts = [`<rect x="0" y="0" width="${CHART_WIDTH}" height="${CHART_HEIGHT}" fill="#ffffff"/>`];
-  const line = (x1, y1, x2, y2, colour, width = 1, dash = "") =>
-    parts.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${colour}" stroke-width="${width}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`);
-  const text = (x, y, content, colour, size = 11, anchor = "start") =>
-    parts.push(`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-family="ui-monospace, Menlo, monospace" font-size="${size}" fill="${colour}">${esc(content)}</text>`);
-  const backing = (x, y, width, height = 13) =>
-    parts.push(`<rect x="${x.toFixed(1)}" y="${(y - height + 3).toFixed(1)}" width="${width.toFixed(1)}" height="${height}" fill="#ffffff" opacity="0.9"/>`);
-  const occupied = [];
-  // The entry is returned so a mark can be stood on by its own badge and by nothing else: `clear` takes the one box a
-  // candidate is allowed to touch.
-  const register = (x, y, width, height) => {
-    const entry = { x, y, width, height };
-    occupied.push(entry);
-    return entry;
-  };
-  const clear = (rect, except) => !occupied.some(other => other !== except &&
-    Math.min(rect.x + rect.width, other.x + other.width) - Math.max(rect.x, other.x) > 1 &&
-    Math.min(rect.y + rect.height, other.y + other.height) - Math.max(rect.y, other.y) > 1);
-  const placeLabel = (candidates, label, colour, size = 10.5) => {
-    // The box a label would occupy, kept inside the pane whatever the candidate asked for: a label wider than the room
-    // to the right of its mark slides left rather than printing past the chart's own edge.
-    const width = 4 + label.length * size * 0.62;
-    const height = size + 3;
-    const boxOf = candidate => {
-      const anchor = candidate.anchor || "middle";
-      let left = anchor === "end" ? candidate.x - width : anchor === "start" ? candidate.x : candidate.x - width / 2;
-      left = Math.max(paneLeft + 1, Math.min(left, paneRight - 1 - width));
-      const x = anchor === "end" ? left + width : anchor === "start" ? left : left + width / 2;
-      return { anchor, x, y: candidate.y, rect: { x: left, y: candidate.y - size, width, height } };
-    };
-    const chosen = candidates.map(boxOf).find(box => clear(box.rect)) || boxOf(candidates[0]);
-    backing(chosen.rect.x - 2, chosen.y + 6, width + 4);
-    text(chosen.x, chosen.y, label, colour, size, chosen.anchor);
-    register(chosen.rect.x, chosen.rect.y, chosen.rect.width, chosen.rect.height);
-  };
+  const svgLine = (x1, y1, x2, y2, colour, thickness = 1, dash = "", extra = "") =>
+    parts.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${colour}" stroke-width="${thickness}"${dash ? ` stroke-dasharray="${dash}"` : ""}${extra}/>`);
+  const svgText = (x, y, content, colour, size = 11, anchor = "start", extra = "") =>
+    parts.push(`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-family="ui-monospace, Menlo, monospace" font-size="${size}" fill="${colour}"${extra}>${esc(content)}</text>`);
+  const svgCircle = (x, y, { r = 8.5, stroke = INK.ink, dash = "", fill = "#ffffff", thickness = 1.6 } = {}) =>
+    parts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${thickness}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`);
+  const svgRect = (x, y, w, h, fill, opacity = null) =>
+    parts.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}"${opacity === null ? "" : ` opacity="${opacity}"`}/>`);
 
-  // Price grid and labels, once per pane, then the pane's own number where there is more than one.
+  // The frame's own furniture: the background, one plot rectangle per pane (drawn as markup so the audit can read it
+  // back), the price grid and its labels, and the pane number where there is more than one.
+  svgRect(0, 0, width, height, "#ffffff");
   for (const panel of geom) {
-    for (const price of tickValues) {
+    parts.push(`<rect x="${plotLeft.toFixed(1)}" y="${panel.top.toFixed(1)}" width="${(plotRight - plotLeft).toFixed(1)}" height="${(panel.bottom - panel.top).toFixed(1)}" fill="none" data-plot="${panel.index}"/>`);
+    for (const price of ticks) {
       const y = panel.yOf(price);
-      line(paneLeft, y, paneRight, y, INK.border, 1, "2 4");
-      text(paneLeft - 10, y + 4, price.toFixed(digits), INK.faint, 11, "end");
+      svgLine(plotLeft, y, plotRight, y, INK.border, 1, "2 4");
+      svgText(axisWidth + 4, y + 4, Number(price).toFixed(digits), INK.faint, 10, "end");
     }
-    if (geom.length > 1) text(paneRight - 2, panel.top - 4, `${panel.index + 1} / ${geom.length}`, INK.faint, 9, "end");
+    if (geom.length > 1) svgText(plotRight - 2, panel.top - 4, `${panel.index + 1} / ${geom.length}`, INK.faint, 9, "end");
   }
 
+  // Where a label may stand: a band's own box, and the inner edge of the plot it hugs.
+  const bandOf = name => (name === "left" ? { x0: axisWidth, x1: plotLeft - 4 } : { x0: plotRight + 4, x1: width - 2 });
+  const sideAvailable = name => (name === "left" ? bandLeft > 0 : bandRight > 0);
+  const clashAny = rect => labels.some(entry => boxesClash(rect, entry.rect)) || reserved.some(entry => boxesClash(rect, entry));
+
+  // A label in a band, joined to its anchor by an elbow and a dot. A numbered badge is the same thing with a ring
+  // drawn round its number, so 1, 2 and 3 stand in the margin beside the candles rather than on them. The box is
+  // returned so a caller can chain, and so the audit reads the same rectangle the page prints.
+  function marginLabel({ anchor, text, colour, size = 9, side = "auto", panel = null, shape = null, ghost = false, hint = null, downward = false, quiet = false }) {
+    const badge = shape === "circle";
+    const boxWidth = badge ? 17 : 4 + String(text).length * size * 0.62;
+    const boxHeight = badge ? 17 : size + 3;
+    const home = panel || panelOfY(anchor.y) || geom[0];
+    const nearest = anchor.x <= (plotLeft + plotRight) / 2 ? "left" : "right";
+    const first = side === "auto" ? nearest : side;
+    const order = [first, first === "left" ? "right" : "left"].filter(sideAvailable);
+    for (const band of order) {
+      const bounds = bandOf(band);
+      const top = home.top + 2;
+      const bottom = home.bottom - 2;
+      if (bottom - top < boxHeight) continue;
+      const asked = hint === null || hint === undefined ? anchor.y : hint;
+      const wanted = Math.min(Math.max(asked, top + boxHeight / 2), bottom - boxHeight / 2);
+      const stride = boxHeight + 2;
+      const offsets = [0];
+      // A stack of badges is placed downward only, in the order their closes happened, so 1 stays above 2 above 3 and no
+      // two leaders have to cross to reach their own points.
+      if (downward) for (let step = 1; step <= 28; step += 1) offsets.push(step * stride);
+      else for (let step = 1; step <= 14; step += 1) offsets.push(step * stride, -step * stride);
+      for (const offset of offsets) {
+        const centre = wanted + offset;
+        if (centre - boxHeight / 2 < top - 0.01 || centre + boxHeight / 2 > bottom + 0.01) continue;
+        const left = band === "left" ? bounds.x1 - boxWidth : bounds.x0;
+        const rect = { x: left, y: centre - boxHeight / 2, width: boxWidth, height: boxHeight };
+        if (clashAny(rect)) continue;
+        const index = labels.length;
+        const data = ` data-i="${index}" data-band="${band}" data-box="${rect.x.toFixed(1)},${rect.y.toFixed(1)},${rect.width.toFixed(1)},${rect.height.toFixed(1)}" data-panel="${home.index}"`;
+        labels.push({ index, rect, band, panel: home.index, text, anchor });
+        if (badge) {
+          svgCircle(left + boxWidth / 2, centre, { r: 7.5, stroke: colour, dash: ghost ? "2 2" : "" });
+          svgText(left + boxWidth / 2, centre + 3.5, text, colour, 10.5, "middle", data);
+        } else {
+          svgText(band === "left" ? bounds.x1 : bounds.x0, centre + size * 0.35, text, colour, size, band === "left" ? "end" : "start", data);
+        }
+        // The leader: a short run out of the band at the label's own height, then a straight line to the point. The
+        // diagonal is what keeps a callout from reading as a price level - a long horizontal run at the anchor's price
+        // looks exactly like a line the trade was placed with, and one of them would eventually be drawn right over the
+        // level itself, since a fill often sits on the line it was triggered from.
+        const edge = band === "left" ? plotLeft - 3 : plotRight + 3;
+        const stub = band === "left" ? plotLeft + 9 : plotRight - 9;
+        if (Math.abs(edge - anchor.x) > 0.5) {
+          svgLine(edge, centre, stub, centre, colour, 0.9, "", ` data-for="${index}"`);
+          leaders.push({ from: { x: edge, y: centre }, to: { x: stub, y: centre } });
+          if (Math.hypot(anchor.x - stub, anchor.y - centre) > 2) {
+            svgLine(stub, centre, anchor.x, anchor.y, colour, 0.9, "", ` data-for="${index}"`);
+            leaders.push({ from: { x: stub, y: centre }, to: { x: anchor.x, y: anchor.y } });
+          }
+        }
+        svgCircle(anchor.x, anchor.y, { r: 2.4, stroke: colour, fill: colour, thickness: 1 });
+        // The dot is a mark too: a label that has to live inside the plot - the R - must step around it, exactly as it
+        // steps around a triangle or a badge.
+        reserved.push({ x: anchor.x - 2.4, y: anchor.y - 2.4, width: 4.8, height: 4.8 });
+        return rect;
+      }
+    }
+    if (quiet) return null;
+    noteDrop(`the label "${text}" found no room in a margin band`);
+    return null;
+  }
+
+  // A label that has to sit inside the plot - the R of a later re-entry, which stays one small mark - is placed
+  // against the boxes already reserved, and only where it touches nothing.
+  function inlineLabel({ anchor, text, colour, size = 9, candidates = [], reservedBoxes = [] }) {
+    const boxWidth = 4 + String(text).length * size * 0.62;
+    const boxHeight = size + 3;
+    for (const candidate of candidates) {
+      const anchorSide = candidate.anchor || "middle";
+      const left = anchorSide === "end" ? candidate.x - boxWidth : anchorSide === "start" ? candidate.x : candidate.x - boxWidth / 2;
+      const rect = { x: left, y: candidate.y - size, width: boxWidth, height: boxHeight };
+      if (rect.x < plotLeft + 1 || rect.x + rect.width > plotRight - 1) continue;
+      const home = panelOfY(candidate.y);
+      if (!home || rect.y < home.top + 1 || rect.y + rect.height > home.bottom - 1) continue;
+      if (reservedBoxes.some(box => boxesClash(rect, box))) continue;
+      if (clashAny(rect)) continue;
+      // An elbow already drawn is a line this label may not be printed across: the leader belongs to another label, and
+      // a number sitting on one reads as part of that other callout.
+      if (leaders.some(lead => segmentCrossesBox(lead.from, lead.to, rect))) continue;
+      const index = labels.length;
+      labels.push({ index, rect, band: "plot", panel: home.index, text, anchor });
+      svgText(candidate.x, candidate.y, text, colour, size, anchorSide, ` data-i="${index}" data-band="plot" data-box="${rect.x.toFixed(1)},${rect.y.toFixed(1)},${rect.width.toFixed(1)},${rect.height.toFixed(1)}" data-panel="${home.index}"`);
+      return rect;
+    }
+    noteDrop(`the label "${text}" found no room inside the plot`);
+    return null;
+  }
+
+
+  return {
+    width,
+    height,
+    parts,
+    geom,
+    ticks,
+    range,
+    axisWidth,
+    plotLeft,
+    plotRight,
+    labels,
+    problems,
+    indexAt,
+    indexOfInstant,
+    panelOfIndex,
+    panelOfY,
+    // How much room a band has left in a pane, counted in slots of the size a badge needs: the figure asks this before it
+    // decides which margin a stack of numbered badges goes in, so the stack goes where it fits rather than where it
+    // starts and then run out of page.
+    bandRoom: (name, panel, slot = 19) => {
+      if (!sideAvailable(name)) return 0;
+      const bounds = bandOf(name);
+      const width = Math.min(slot, bounds.x1 - bounds.x0);
+      let free = 0;
+      for (let y = panel.top + 2; y + slot <= panel.bottom - 2; y += 3) {
+        const rect = { x: name === "left" ? bounds.x1 - width : bounds.x0, y, width, height: slot };
+        if (!clashAny(rect)) free += 1;
+      }
+      return free;
+    },
+    line: svgLine,
+    text: svgText,
+    circle: svgCircle,
+    rect: svgRect,
+    // A label whose place in the queue matters less than the numbers on the chart is deferred: the frame collects it and
+    // prints it at the end, so the numbered badges and the fill and exit are placed first and everything else flows
+    // around them.
+    defer: spec => {
+      pending.push(spec);
+      return pending.length;
+    },
+    flush: () => {
+      pending.splice(0).forEach(spec => marginLabel(spec));
+    },
+    marginLabel,
+    inlineLabel,
+    reserve: box => {
+      reserved.push(box);
+      return box;
+    },
+    // The candles, at their own open, high, low and close: every bar, never a sample of them.
+    candles: () => {
+      for (const panel of geom) {
+        for (let index = panel.start; index < panel.end; index += 1) {
+          const bar = bars[index];
+          if (!bar) continue;
+          const open = Number(bar.open);
+          const close = Number(bar.close);
+          const up = close >= open;
+          const shade = up ? INK.green : INK.red;
+          const x = panel.xBar(index);
+          const bodyWidth = Math.max(1, panel.width * 0.6);
+          svgLine(x, panel.yOf(bar.high), x, panel.yOf(bar.low), shade, 1.2);
+          const top = panel.yOf(Math.max(open, close));
+          const bottom = panel.yOf(Math.min(open, close));
+          parts.push(`<rect x="${(x - bodyWidth / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bodyWidth.toFixed(1)}" height="${Math.max(1, bottom - top).toFixed(1)}" fill="${up ? "#ffffff" : shade}" stroke="${shade}" stroke-width="1.2"/>`);
+        }
+      }
+    },
+    // A horizontal price line across every pane it crosses. Its label is printed once, in the first pane the line
+    // reaches, because the same price named twice on one chart is a label spent for nothing - and it is deferred, so the
+    // numbered badges are placed before it.
+    priceLine: ({ price, colour, dash = "", thickness = 1.2, label = null, size = 9, side = "auto" }) => {
+      let labelled = false;
+      for (const panel of geom) {
+        const y = panel.yOf(price);
+        if (y < panel.top - 1 || y > panel.bottom + 1) continue;
+        svgLine(plotLeft, y, plotRight, y, colour, thickness, dash);
+        if (label && !labelled) {
+          labelled = true;
+          pending.push({ anchor: { x: plotLeft, y }, text: label, colour, size, side, panel });
+        }
+      }
+    },
+    // The time axis of each pane, labelled inward where a label would otherwise be clipped by the box, and spaced by the
+    // room a label needs rather than by a fixed count - a narrow pane cannot carry six stamps across it.
+    timeAxis: () => {
+      for (const panel of geom) {
+        const span = Math.max(1, panel.end - panel.start);
+        let every = Math.max(1, Math.ceil(42 / Math.max(1, panel.width)));
+        if (span / every < 3) every = Math.max(1, Math.floor(span / 3));
+        for (let index = panel.start; index < panel.end; index += 1) {
+          if ((index - panel.start) % every !== 0) continue;
+          const x = panel.xBar(index);
+          const anchorSide = x + 20 > width ? "end" : x - 20 < 0 ? "start" : "middle";
+          svgText(x, panel.bottom + 15, hhmm(bars[index] && bars[index].time_utc), INK.faint, 10, anchorSide);
+        }
+      }
+    }
+  };
+}
+
+
+// What the audit reads back from a finished figure: every label's own box, the band it stands in, and the plot it must
+// stay out of. A page's charts are markup, so this is the check that measures what a reader sees - and it runs over
+// every chart the tests and the layout scans build, the two detail windows included.
+function chartAudit(svg) {
+  const problems = [];
+  // A label the chart could not place is a label a reader does not see: it is counted here rather than dropped in
+  // silence, so a crowded page cannot pass a scan by printing less.
+  const dropped = Number((svg.match(/data-dropped="(\d+)"/) || [])[1] || 0);
+  if (dropped > 0) problems.push(`${dropped} label${dropped === 1 ? "" : "s"} had no room in a margin and ${dropped === 1 ? "was" : "were"} not printed`);
+  const plots = [...svg.matchAll(/<rect x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="none" data-plot="(\d+)"/g)]
+    .map(match => ({ x: Number(match[1]), y: Number(match[2]), width: Number(match[3]), height: Number(match[4]), panel: Number(match[5]) }));
+  const labels = [...svg.matchAll(/<text x="(-?[\d.]+)" y="(-?[\d.]+)" text-anchor="\w+" font-family="[^"]*" font-size="([\d.]+)" fill="[^"]*" data-i="(\d+)" data-band="(\w+)" data-box="(-?[\d.]+),(-?[\d.]+),([\d.]+),([\d.]+)" data-panel="(\d+)">([^<]*)<\/text>/g)]
+    .map(match => ({
+      index: Number(match[4]),
+      size: Number(match[3]),
+      band: match[5],
+      panel: Number(match[10]),
+      text: match[11],
+      rect: { x: Number(match[6]), y: Number(match[7]), width: Number(match[8]), height: Number(match[9]) }
+    }));
+  const circles = [...svg.matchAll(/<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="([\d.]+)"/g)]
+    .map(match => ({ x: Number(match[1]), y: Number(match[2]), r: Number(match[3]) }));
+  const triangles = [...svg.matchAll(/<path d="M (-?[\d.]+) (-?[\d.]+) l 6 (-?\d+) l -12 0 z"/g)]
+    .map(match => {
+      const tip = Number(match[2]);
+      const base = tip + Number(match[3]);
+      return { x: Number(match[1]) - 6, y: Math.min(tip, base), width: 12, height: 10 };
+    });
+  const leads = [...svg.matchAll(/<line x1="(-?[\d.]+)" y1="(-?[\d.]+)" x2="(-?[\d.]+)" y2="(-?[\d.]+)" stroke="[^"]*" stroke-width="0.9"[^>]*data-for="(\d+)"/g)]
+    .map(match => ({ from: { x: Number(match[1]), y: Number(match[2]) }, to: { x: Number(match[3]), y: Number(match[4]) }, label: Number(match[5]) }));
+  const inside = (rect, box) => rect.x >= box.x - 0.5 && rect.y >= box.y - 0.5 &&
+    rect.x + rect.width <= box.x + box.width + 0.5 && rect.y + rect.height <= box.y + box.height + 0.5;
+  for (const label of labels) {
+    const home = plots.find(plot => plot.panel === label.panel) || null;
+    if (label.band !== "plot") {
+      for (const plot of plots) {
+        if (boxesClash(label.rect, plot)) problems.push(`"${label.text}" stands in the candles of pane ${plot.panel + 1}`);
+      }
+      if (home && (label.rect.y < home.y - 1 || label.rect.y + label.rect.height > home.y + home.height + 1)) {
+        problems.push(`"${label.text}" runs past the ${label.band} band of pane ${label.panel + 1}`);
+      }
+      if (label.rect.x < -0.5) problems.push(`"${label.text}" runs outside the chart's own box`);
+    } else {
+      if (home && !inside(label.rect, home)) problems.push(`"${label.text}" is printed outside the plot it belongs to`);
+      for (const circle of circles) {
+        if (boxesClash(label.rect, { x: circle.x - circle.r, y: circle.y - circle.r, width: circle.r * 2, height: circle.r * 2 })) {
+          problems.push(`"${label.text}" is printed over a mark at ${circle.x.toFixed(0)},${circle.y.toFixed(0)}`);
+        }
+      }
+      for (const triangle of triangles) {
+        if (boxesClash(label.rect, triangle)) problems.push(`"${label.text}" is printed over a triangle`);
+      }
+    }
+    for (const other of labels) {
+      if (other.index === label.index) continue;
+      if (boxesClash(label.rect, other.rect)) problems.push(`"${label.text}" is printed over "${other.text}"`);
+    }
+    for (const lead of leads) {
+      if (lead.label === label.index) continue;
+      if (segmentCrossesBox(lead.from, lead.to, label.rect)) problems.push(`a leader runs through "${label.text}"`);
+    }
+  }
+  return problems;
+}
+
+// The chart's own key, in one short line under it: which style is which. Kept out of the plot, so no key has to stand
+// on a candle either.
+function chartLegend(caseDoc) {
+  const entries = ["solid thin = main L2L line"];
+  if (caseDoc.levels && caseDoc.levels.grid === "half") entries.push("dashed thin = halfway (0.5 L2L) line");
+  entries.push("heavier = the line this trade was triggered on");
+  entries.push("red dashed step = the stop it actually held");
+  return entries.join(" · ");
+}
+
+
+// The trade's own chart.
+function chartSvg(caseDoc) {
+  const { bars, window: win, trade, level, sequence } = caseDoc;
+  const stops = caseDoc.stops && Array.isArray(caseDoc.stops.segments) ? caseDoc.stops : { segments: [] };
+  const grid = caseDoc.levels || {};
+  const reentries = Array.isArray(caseDoc.reentries) ? caseDoc.reentries : [];
+  const digits = Number.isFinite(Number(trade.digits)) ? Number(trade.digits) : 2;
+  if (!bars.length) {
+    // The empty chart is the same box as a drawn one, so a page with no candles lays out exactly like a page with them.
+    return `<svg viewBox="0 0 ${CHART_WIDTH} ${CHART_HEIGHT}" width="${CHART_WIDTH}" height="${CHART_HEIGHT}"><rect width="${CHART_WIDTH}" height="${CHART_HEIGHT}" fill="#ffffff"/><text x="56" y="120" font-family="Georgia, serif" font-size="18" fill="${INK.muted}">No M5 candle was published for this window, so there is nothing to draw.</text></svg>`;
+  }
+  const stated = value => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value));
+  // A mark that was never stated has to be dropped before Number() sees it: Number(null) is 0, and a zero mark drags
+  // the axis to 0 and squashes the candles into a flat line. A trade closed after the cutoff states no exit price
+  // inside this window, so it carries null and is left out of the scale entirely.
+  const marks = [trade.entry_price, trade.initial_stop, trade.exit_price, level.price];
+  for (const segment of stops.segments) marks.push(segment.price);
+  for (const entry of reentries) marks.push(entry.price);
+  const candleHigh = bars.reduce((most, bar) => Math.max(most, Number(bar.high)), -Infinity);
+  const candleLow = bars.reduce((least, bar) => Math.min(least, Number(bar.low)), Infinity);
+  const candleSpan = (candleHigh - candleLow) || 1;
+  // The target is often a whole ladder step away: it is drawn only when it sits within six tenths of the window's
+  // height of the candles, because a chart scaled to a target 80 points away leaves the candles a flat line.
+  const targetDrawn = stated(trade.target) && Number(trade.target) <= candleHigh + candleSpan * 0.6 && Number(trade.target) >= candleLow - candleSpan * 0.6;
+  if (targetDrawn) marks.push(Number(trade.target));
+  const range = priceRange(bars, marks);
+  const frame = chartFrame({
+    width: CHART_WIDTH,
+    height: CHART_HEIGHT,
+    bars,
+    digits,
+    range,
+    panels: chartPanels(bars.length),
+    bandLeft: LABEL_BAND,
+    bandRight: LABEL_BAND
+  });
+  const { geom } = frame;
+  const fillMs = Date.parse(trade.opened_utc);
+  const exitMs = Date.parse(trade.closed_utc);
+  const isOpen = caseDoc.status === "open";
+  const fillIndex = frame.indexOfInstant(fillMs);
+  const exitIndex = frame.indexOfInstant(exitMs);
+  const carried = stated(trade.current_price) ? Number(trade.current_price) : Number.NaN;
+
   // The trade itself, shaded from the fill bar to the exit bar - or to the last candle for a position the cutoff caught.
-  const closedAfterCutoff = caseDoc.coverage?.closed_after_cutoff === true;
+  const closedAfterCutoff = caseDoc.coverage && caseDoc.coverage.closed_after_cutoff === true;
   const shadeTo = exitIndex !== -1 ? exitIndex : isOpen || closedAfterCutoff ? bars.length - 1 : -1;
   if (fillIndex !== -1 && shadeTo >= fillIndex) {
     for (const panel of geom) {
       const from = Math.max(fillIndex, panel.start);
       const to = Math.min(shadeTo, panel.end - 1);
       if (to < from) continue;
-      const x1 = paneLeft + (from - panel.start) * panel.width;
-      const x2 = paneLeft + (to - panel.start + 1) * panel.width;
-      parts.push(`<rect x="${x1.toFixed(1)}" y="${panel.top}" width="${(x2 - x1).toFixed(1)}" height="${panel.bottom - panel.top}" fill="${INK.gold}" opacity="0.08"/>`);
+      const x1 = panel.xBar(from) - panel.width / 2;
+      const x2 = panel.xBar(to) + panel.width / 2;
+      frame.rect(x1, panel.top, x2 - x1, panel.bottom - panel.top, INK.gold, 0.08);
     }
   }
 
-  // The candles themselves: every bar, at its own open, high, low and close.
-  for (const panel of geom) {
-    for (let index = panel.start; index < panel.end; index += 1) {
-      const bar = bars[index];
-      const open = Number(bar.open);
-      const close = Number(bar.close);
-      const up = close >= open;
-      const colour = up ? INK.green : INK.red;
-      const x = panel.xBar(index);
-      const width = Math.max(1, panel.width * 0.6);
-      line(x, panel.yOf(bar.high), x, panel.yOf(bar.low), colour, 1.2);
-      const top = panel.yOf(Math.max(open, close));
-      const bottom = panel.yOf(Math.min(open, close));
-      parts.push(`<rect x="${(x - width / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${width.toFixed(1)}" height="${Math.max(1, bottom - top).toFixed(1)}" fill="${up ? "#ffffff" : colour}" stroke="${colour}" stroke-width="1.2"/>`);
+  // The grid the trade was read against, drawn but not labelled line by line: the trade's own line carries the one
+  // label, because a price on every rung is the clutter this redesign was asked to remove. A halfway line is dashed
+  // and a marked line is solid, and the key under the chart says which is which.
+  const triggerPrice = level.price === null || level.price === undefined ? null : Number(level.price);
+  const drawGrid = (prices, dash, width) => {
+    for (const value of Array.isArray(prices) ? prices : []) {
+      if (!stated(value)) continue;
+      if (triggerPrice !== null && Math.abs(Number(value) - triggerPrice) < 1e-9) continue;
+      frame.priceLine({ price: Number(value), colour: INK.gold, dash, thickness: width });
     }
-  }
-
-  // Every point this chart marks is reserved before the first label is placed: the three legs, the fill and the exit,
-  // the carried price of a position the cutoff caught, and each later re-entry. The stop's own labels are placed before
-  // the legs are drawn, and a label that was laid down earlier than a mark cannot be printed over it - it steps to its
-  // next candidate - so the reservation comes first and the drawing follows.
-  const carriedPrice = trade.current_price === null || trade.current_price === undefined ? Number.NaN : Number(trade.current_price);
-  const barMark = (bar, extra) => {
-    if (!bar) return null;
-    const at = bars.findIndex(row => row.time_utc === bar.time_utc);
-    if (at === -1) return null;
-    const panel = geom.find(item => at >= item.start && at < item.end);
-    const price = Number(bar.close);
-    if (!panel || !Number.isFinite(price)) return null;
-    return { bar, at, panel, price, x: panel.xBar(at), y: panel.yOf(price), ...extra };
   };
+  drawGrid(grid.marked, "", 1);
+  drawGrid(grid.halfway, "4 3", 1);
+
+  frame.candles();
+
+
+  // The stop's own path: one horizontal run per level it held, joined by a riser at each accepted amendment. Its style
+  // is its own - red, dashed, heavier than any placed price - so a reader never mistakes it for a level, a target or a
+  // candle. It is never moved to make room for a label: the label moves instead, into the margin. Only rows the lane's
+  // own record says the stop was moved to are drawn; a refused or planned request is not a stop.
+  for (const panel of geom) {
+    stops.segments.forEach((segment, index) => {
+      const startX = Math.max(frame.plotLeft, panel.xTime(Date.parse(segment.from_utc)));
+      const endX = Math.min(frame.plotRight, panel.xTime(Date.parse(segment.to_utc)));
+      if (!(endX > startX)) return;
+      const y = panel.yOf(segment.price);
+      if (y < panel.top - 1 || y > panel.bottom + 1) return;
+      frame.line(startX, y, endX, y, INK.stop, 2.4, "9 4");
+      const next = stops.segments[index + 1];
+      if (next && endX < frame.plotRight - 0.5) frame.line(endX, y, endX, panel.yOf(next.price), INK.stop, 2.4, "9 4");
+    });
+  }
+  // One label per *named* level: the stop the trade was placed with, the level in force at the end, and any level that
+  // held a wide stretch of the chart. The rest are risers a reader can see and a count the facts column states - twelve
+  // stop labels on one pane is exactly the clutter this redesign exists to remove.
+  const drawnWidthOf = index => {
+    const segment = stops.segments[index];
+    if (!segment) return 0;
+    return geom.reduce((width, panel) => {
+      const startX = Math.max(frame.plotLeft, panel.xTime(Date.parse(segment.from_utc)));
+      const endX = Math.min(frame.plotRight, panel.xTime(Date.parse(segment.to_utc)));
+      return width + Math.max(0, endX - startX);
+    }, 0);
+  };
+  const lastStopIndex = stops.segments.length - 1;
+  const stopLabels = stops.segments.map((segment, index) => {
+    const named = index === 0 || index === lastStopIndex || drawnWidthOf(index) >= 90;
+    if (!named) return null;
+    const at = index === 0 && fillIndex !== -1 ? fillIndex : frame.indexOfInstant(Date.parse(segment.from_utc));
+    const home = at === -1 ? geom[0] : frame.panelOfIndex(at);
+    if (!home) return null;
+    const y = home.yOf(segment.price);
+    if (y < home.top - 1 || y > home.bottom + 1) return null;
+    const x = at === -1 ? frame.plotLeft + 2 : Math.max(frame.plotLeft + 2, Math.min(frame.plotRight - 2, home.xBar(at)));
+    return { price: Number(segment.price), x, y, changed: index > 0 };
+  }).filter(Boolean);
+
+  // The line the trade was triggered on, heavier than its neighbours, and the target it aimed at.
+  if (triggerPrice !== null) {
+    const label = grid.grid === "half" && level.role === "midpoint" ? `0.5 ${triggerPrice.toFixed(digits)}` : `L2L ${triggerPrice.toFixed(digits)}`;
+    frame.priceLine({ price: triggerPrice, colour: INK.gold, thickness: 2.2, label, size: 9 });
+  }
+  if (targetDrawn) frame.priceLine({ price: Number(trade.target), colour: INK.green, dash: "2 4", thickness: 1.4, label: `target ${fmt(trade.target, digits)}`, size: 9 });
+
+  // Every point this chart marks is reserved before the first label is placed, and each label then stands in a band:
+  // the three legs, the fill and the exit, the carried price of a position the cutoff caught, and each later re-entry.
+  const markerAt = (index, price) => {
+    if (index === -1 || !stated(price)) return null;
+    const panel = frame.panelOfIndex(index);
+    if (!panel) return null;
+    return { panel, index, price: Number(price), x: panel.xBar(index), y: panel.yOf(Number(price)) };
+  };
+  const fillPoint = markerAt(fillIndex, trade.entry_price);
+  const exitPoint = isOpen ? null : markerAt(exitIndex, trade.exit_price);
+  const reentryPoints = reentries
+    .filter(entry => stated(entry.price))
+    .map(entry => markerAt(frame.indexOfInstant(Date.parse(entry.filled_utc)), entry.price))
+    .filter(Boolean);
+  const lastPanel = geom[geom.length - 1];
+  const openPoint = isOpen && Number.isFinite(carried)
+    ? { panel: lastPanel, index: bars.length - 1, price: carried, x: lastPanel.xBar(bars.length - 1), y: lastPanel.yOf(carried) }
+    : null;
+
   const legMarks = [
     { bar: sequence.held, glyph: "1", colour: INK.navy, passed: true },
     { bar: sequence.excursion, glyph: "2", colour: INK.red, passed: true },
     { bar: sequence.reclaim, glyph: "3", colour: INK.green, passed: sequence.complete === true }
-  ].map(leg => barMark(leg.bar, leg)).filter(Boolean);
-  // Each leg keeps the box its badge would stand on, so no other label - and no other badge - is placed there.
-  for (const mark of legMarks) mark.dot = register(mark.x - 5, mark.y - 5, 10, 10);
-  // A later re-entry is one small dot with an R, and the dot is reserved like any other mark: the stop's labels are in
-  // this chart before the R is drawn, and page 6 of the 2026-12-04 review printed one of them through a dot.
-  const reentryMarks = reentries
-    .filter(entry => stated(entry.price))
-    .map(entry => {
-      const at = indexOfInstant(Date.parse(entry.filled_utc));
-      if (at === -1) return null;
-      const panel = geom.find(item => at >= item.start && at < item.end);
-      if (!panel) return null;
-      return { entry, panel, x: panel.xBar(at), y: panel.yOf(Number(entry.price)) };
-    })
-    .filter(Boolean);
-  for (const point of reentryMarks) point.dot = register(point.x - 4, point.y - 4, 8, 8);
-  // The triangles of the fill and the exit, and the circle on a position still open, are marks too: a leg badge that
-  // steps aside must not land on one of them.
-  const triangleBox = (index, price, up) => {
-    if (index === -1 || !stated(price)) return;
-    const panel = geom.find(item => index >= item.start && index < item.end);
-    if (!panel) return;
-    const x = panel.xBar(index);
-    const y = panel.yOf(Number(price));
-    register(x - 6, up ? y - 13 : y - 1, 12, 14);
-  };
-  triangleBox(fillIndex, trade.entry_price, true);
-  if (!isOpen) triangleBox(exitIndex, trade.exit_price, false);
-  if (isOpen && Number.isFinite(carriedPrice)) {
-    const x = geom[geom.length - 1].xBar(bars.length - 1);
-    const y = geom[geom.length - 1].yOf(carriedPrice);
-    register(x - 6, y - 6, 12, 12);
-  }
-  // The legs, as points, for the labels that step around them.
-  const legPoints = legMarks;
+  ].map(leg => {
+    if (!leg.bar) return null;
+    const at = bars.findIndex(row => row.time_utc === leg.bar.time_utc);
+    if (at === -1) return null;
+    const panel = frame.panelOfIndex(at);
+    const price = Number(leg.bar.close);
+    if (!panel || !Number.isFinite(price)) return null;
+    return { ...leg, panel, index: at, price, x: panel.xBar(at), y: panel.yOf(price) };
+  }).filter(Boolean);
+  // The boxes the marks themselves occupy, so a label that has to live inside the plot - the R of a re-entry - steps
+  // around them. Nothing else is printed in the plot: every other label is in a band.
+  for (const mark of legMarks) frame.reserve({ x: mark.x - 3, y: mark.y - 3, width: 6, height: 6 });
+  for (const point of reentryPoints) frame.reserve({ x: point.x - 4.5, y: point.y - 4.5, width: 9, height: 9 });
+  if (fillPoint) frame.reserve({ x: fillPoint.x - 6, y: fillPoint.y - 13, width: 12, height: 14 });
+  if (exitPoint) frame.reserve({ x: exitPoint.x - 6, y: exitPoint.y - 1, width: 12, height: 14 });
+  if (openPoint) frame.reserve({ x: openPoint.x - 6, y: openPoint.y - 6, width: 12, height: 12 });
 
-  const statedLine = (price, colour, label, dash) => {
-    for (const panel of geom) {
-      const y = panel.yOf(price);
-      if (y < panel.top - 1 || y > panel.bottom + 1) continue;
-      line(paneLeft, y, paneRight, y, colour, 1.6, dash);
-      if (!label) continue;
-      const width = 8 + String(label).length * 6.6;
-      // A label sits inside the pane at its left edge on a white backing, so it stays legible over the candles. Where a
-      // leg's number is in that corner on the same row, the label goes to the right-hand end instead of over it.
-      const crowded = legPoints.some(point => point.at >= panel.start && panel.xBar(point.at) < paneLeft + width + 18 && Math.abs(panel.yOf(point.price) - y) < 12);
-      if (crowded) {
-        backing(paneRight - width - 2, y + 4, width);
-        text(paneRight - 4, y + 3.5, label, colour, 10.5, "end");
-        register(paneRight - width - 2, y - 7, width, 13);
-      } else {
-        backing(paneLeft + 2, y + 4, width);
-        text(paneLeft + 6, y + 3.5, label, colour, 10.5);
-        register(paneLeft + 2, y - 7, width, 13);
-      }
+  // The labels, in the bands: the stop's levels, the three legs as numbered badges, then the fill and the exit.
+  const sideOf = x => (x > (frame.plotLeft + frame.plotRight) / 2 ? "right" : "left");
+  for (const label of stopLabels) {
+    frame.defer({ anchor: { x: label.x, y: label.y }, text: `stop ${label.price.toFixed(digits)}`, colour: INK.stop, size: 9, side: sideOf(label.x) });
+  }
+  // The three badges as one stack per pane, in the order their closes happened: 1 above 2 above 3 wherever the band has
+  // room, so no two leaders have to cross on their way out of the margin. The stack is shifted as a whole if its last
+  // badge would run past the pane.
+  const badgeStack = (marks, colourOf, orderOf = mark => mark.y) => {
+    const groups = new Map();
+    for (const mark of marks) {
+      const key = mark.panel ? mark.panel.index : 0;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(mark);
+    }
+    for (const [, list] of groups) {
+      // Ordered by what the number means - 1, then 2, then 3 - rather than by price: three closes a point apart must still
+      // read 1, 2, 3 down the margin, because that is the order the rule happened in.
+      const ordered = list.slice().sort((a, b) => orderOf(a) - orderOf(b));
+      const home = ordered[0].panel || frame.panelOfY(ordered[ordered.length - 1].y) || geom[0];
+      const stride = 19;
+      const hints = [];
+      ordered.forEach((mark, index) => hints.push(index === 0 ? mark.y : Math.max(mark.y, hints[index - 1] + stride)));
+      const overflow = hints[hints.length - 1] + 8 - (home.bottom - 2);
+      if (overflow > 0) hints.forEach((value, index) => { hints[index] = value - overflow; });
+      // Whichever margin has more room left takes the whole stack, so the three numbers stay together.
+      const room = { left: frame.bandRoom("left", home), right: frame.bandRoom("right", home) };
+      const stackSide = room.right > room.left ? "right" : "left";
+      ordered.forEach((mark, index) => {
+        const style = colourOf(mark);
+        const placed = frame.marginLabel({
+          anchor: { x: mark.x, y: mark.y },
+          text: style.text,
+          colour: style.colour,
+          side: stackSide,
+          shape: "circle",
+          ghost: style.ghost,
+          panel: home,
+          hint: hints[index],
+          downward: true,
+          quiet: true
+        });
+        // A badge is never dropped: if the ordered stack has no room left, it takes the nearest free slot instead, even
+        // though its leader then has to cross a neighbour's.
+        if (!placed) {
+          frame.marginLabel({ anchor: { x: mark.x, y: mark.y }, text: style.text, colour: style.colour, side: stackSide === "left" ? "right" : "left", shape: "circle", ghost: style.ghost });
+        }
+      });
     }
   };
-  // A price the review could not state has to be rejected before it reaches Number(): Number(null) is 0, and 0 is a
-  // drawable price, so a line for a level that was never tied to the fill would be drawn at 0.00 - which on a currency
-  // pair puts its label thousands of pixels below the pane, past the page.
-  if (stated(level.price)) statedLine(Number(level.price), INK.gold, `level ${Number(level.price).toFixed(digits)}`, "7 5");
-  if (targetDrawn) statedLine(Number(trade.target), INK.green, `target ${Number(trade.target).toFixed(digits)}`, "2 4");
-
-  // The stop's path: one horizontal run per level it held, joined by a riser at each accepted amendment. Its style is
-  // its own - a solid line in the stop colour, heavier than the level and the target - so a reader never mistakes it for
-  // a placed price or for the price itself. A rejected or planned request is not among these segments: only rows the
-  // lane's own record says the stop was moved to are drawn.
-  for (const panel of geom) {
-    stops.segments.forEach((segment, index) => {
-      const startX = Math.max(paneLeft, panel.xTime(Date.parse(segment.from_utc)));
-      const endX = Math.min(paneRight, panel.xTime(Date.parse(segment.to_utc)));
-      if (!(endX > startX)) return;
-      const y = panel.yOf(segment.price);
-      if (y < panel.top - 1 || y > panel.bottom + 1) return;
-      line(startX, y, endX, y, INK.stop, 2.2);
-      const next = stops.segments[index + 1];
-      if (next && endX < paneRight - 0.5) line(endX, y, endX, panel.yOf(next.price), INK.stop, 2.2);
-      // Labelled sparingly: the level the entry was placed with, the level in force at the end, and any level that held a
-      // wide stretch of the chart. The rest are stated in the facts column and in the case JSON.
-      const wide = endX - startX >= 76;
-      if (index === 0 || index === stops.segments.length - 1 || wide) {
-        const at = Math.max(startX + 3, paneLeft + 3);
-        const label = `stop ${Number(segment.price).toFixed(digits)}`;
-        const nearEntry = stated(trade.entry_price) && Math.abs(y - panel.yOf(Number(trade.entry_price))) < 15;
-        const nearExit = stated(trade.exit_price) && Math.abs(y - panel.yOf(Number(trade.exit_price))) < 15;
-        const offset = nearEntry || nearExit ? -5 : index % 2 ? 15 : 11;
-        placeLabel([
-          { x: at + 2, y: y + offset, anchor: "start" },
-          { x: at + 2, y: y - (offset < 0 ? -14 : 14), anchor: "start" },
-          { x: at + 2, y: y + offset + 16, anchor: "start" },
-          { x: at + 2, y: y - 22, anchor: "start" },
-          { x: at + 2, y: y + offset + 30, anchor: "start" },
-          { x: at + 2, y: y - 36, anchor: "start" },
-          { x: paneRight - 2, y: y + offset, anchor: "end" }
-        ], label, INK.stop, 9.5);
-      }
-    });
-  }
-
-  // The three legs, where they closed: the bar that held the level, the bar that left it, and the bar that came back
-  // across it. The numbered circle is a label and the close is its point. While the point is clear the badge stands on
-  // it; where another mark or label is already there - and two legs can close one candle and a few points apart - the
-  // badge steps to the nearest free place and a hairline joins it to its own point, so no number is printed through a
-  // neighbouring leg's circle. A reclaim that did not finish across the level is drawn hollow and struck, so an
-  // incomplete sequence cannot be read as the leg that completed it.
-  const circle = (x, y, { r = 8.5, stroke = INK.ink, dash = "", fill = "#ffffff" } = {}) =>
-    parts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="1.6"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`);
-  const legMark = mark => {
-    const stroke = mark.passed ? mark.colour : INK.faint;
-    // A badge is 17 px square, and two of them a pixel apart read as one: the test asks for a 2 px margin as well.
-    const box = (x, y) => ({ x: x - 10.5, y: y - 10.5, width: 21, height: 21 });
-    const spot = [
-      [0, 0], [0, -18], [0, 20], [-18, 0], [18, 0], [-15, -15], [15, -15], [-15, 17], [15, 17], [0, -34], [0, 36]
-    ]
-      .map(([dx, dy]) => ({ x: mark.x + dx, y: mark.y + dy, dx, dy }))
-      .filter(candidate => candidate.x - 8.5 >= paneLeft - 1 && candidate.x + 8.5 <= paneRight + 1
-        && candidate.y - 8.5 >= mark.panel.top - 1 && candidate.y + 8.5 <= mark.panel.bottom + 1)
-      // Its own point is the one box the badge may stand on: every other mark, badge and label is stepped around.
-      .find(candidate => clear(box(candidate.x, candidate.y), mark.dot))
-      || { x: mark.x, y: mark.y, dx: 0, dy: 0 };
-    if (spot.dx !== 0 || spot.dy !== 0) {
-      circle(mark.x, mark.y, { r: 2.6, stroke, fill: stroke });
-      line(mark.x, mark.y, spot.x, spot.y, stroke, 0.9);
-    }
-    circle(spot.x, spot.y, { r: 7.5, stroke, dash: mark.passed ? "" : "2 2" });
-    text(spot.x, spot.y + 3.5, mark.passed ? mark.glyph : "\u00d7", stroke, 10.5, "middle");
-    register(spot.x - 8.5, spot.y - 8.5, 17, 17);
+  badgeStack(legMarks, mark => ({ text: mark.passed ? mark.glyph : "\u00d7", colour: mark.passed ? mark.colour : INK.faint, ghost: !mark.passed }), mark => Number(mark.glyph) || 9);
+  // The account's own fill and exit: a triangle at the price each happened at, with its own price on the label, so the
+  // signal the legs describe and the entry the account actually got are two different marks on the same chart.
+  const triangle = point => {
+    const up = point.kind === "fill";
+    const tip = up ? point.y - 12 : point.y + 12;
+    frame.parts.push(`<path d="M ${point.x.toFixed(1)} ${tip.toFixed(1)} l 6 ${up ? 10 : -10} l -12 0 z" fill="${point.colour}"/>`);
+    frame.marginLabel({ anchor: { x: point.x, y: point.y }, text: point.text, colour: point.colour, size: 9, side: sideOf(point.x) });
   };
-  for (const mark of legMarks) legMark(mark);
-
-  // The account's own fill and exit: a triangle at the price each happened at, with its own instant, so the signal the
-  // legs describe and the entry the account actually got are two different marks on the same chart.
-  const marker = (panel, index, price, up, colour, label) => {
-    const x = panel.xBar(index);
-    const y = panel.yOf(price);
-    const tip = up ? y - 12 : y + 12;
-    parts.push(`<path d="M ${x.toFixed(1)} ${tip.toFixed(1)} l 6 ${up ? 10 : -10} l -12 0 z" fill="${colour}"/>`);
-    const candidates = up
-      ? [{ x, y: y - 17 }, { x: x - 9, y: y + 4, anchor: "end" }, { x: x + 9, y: y + 4, anchor: "start" }, { x, y: y + 22 }, { x, y: y - 30 }, { x: x - 9, y: y - 14, anchor: "end" }, { x, y: y - 44 }, { x, y: y + 48 }, { x: x - 9, y: y + 22, anchor: "end" }, { x: x + 9, y: y + 22, anchor: "start" }]
-      : [{ x, y: y + 26 }, { x: x + 9, y: y + 4, anchor: "start" }, { x: x - 9, y: y + 4, anchor: "end" }, { x, y: y - 17 }, { x, y: y + 39 }, { x: x + 9, y: y + 18, anchor: "start" }, { x, y: y + 52 }, { x, y: y - 30 }, { x: x - 9, y: y + 22, anchor: "end" }];
-    placeLabel(candidates, label, colour);
-  };
-  if (fillIndex !== -1) {
-    const panel = geom.find(item => fillIndex >= item.start && fillIndex < item.end);
-    if (panel && stated(trade.entry_price)) marker(panel, fillIndex, Number(trade.entry_price), true, INK.navy, "fill");
-  }
-  if (exitIndex !== -1 && !isOpen && stated(trade.exit_price)) {
-    const panel = geom.find(item => exitIndex >= item.start && exitIndex < item.end);
-    if (panel) marker(panel, exitIndex, Number(trade.exit_price), false, INK.mid, "exit");
-  }
+  if (fillPoint) triangle({ ...fillPoint, kind: "fill", colour: INK.navy, text: `fill ${fmt(trade.entry_price, digits)}` });
+  if (exitPoint) triangle({ ...exitPoint, kind: "exit", colour: INK.mid, text: `exit ${fmt(trade.exit_price, digits)}` });
 
   // A position that had not closed has no exit bar: the last candle the snapshot published is marked, with the price
   // the account was carrying, so the chart ends where the review ends rather than where a trade did. A position that
   // has closed since carries no current price, and marking it at 0.00 would draw it off the pane: it gets no marker.
-  if (isOpen && Number.isFinite(carriedPrice)) {
-    const panel = geom[geom.length - 1];
-    const index = bars.length - 1;
-    const x = panel.xBar(index);
-    const y = panel.yOf(carriedPrice);
-    line(Math.max(paneLeft, x - 300), y, x, y, INK.navy, 1.2, "3 3");
-    circle(x, y, { r: 6, stroke: INK.navy });
-    placeLabel([{ x: paneRight, y: y - 12, anchor: "end" }, { x: paneRight, y: y + 22, anchor: "end" }, { x: paneRight, y: y - 26, anchor: "end" }, { x: paneRight, y: y + 36, anchor: "end" }], "open", INK.navy);
+  if (openPoint) {
+    frame.line(Math.max(frame.plotLeft, openPoint.x - 300), openPoint.y, openPoint.x, openPoint.y, INK.navy, 1.2, "3 3");
+    frame.circle(openPoint.x, openPoint.y, { r: 6, stroke: INK.navy });
+    frame.marginLabel({ anchor: { x: openPoint.x, y: openPoint.y }, text: `open ${carried.toFixed(digits)}`, colour: INK.navy, size: 9, side: sideOf(openPoint.x) });
   }
 
   // One small dot and an R for each verified later re-entry, at its own fill instant and price. Nothing else of that
-  // trade is drawn: no entry line, no exit, no stop, no target, no box - its own page carries all of that. The dot was
-  // reserved before the first label was placed, so no label already on the chart can stand on it; the R is placed here
-  // against the same list.
-  for (const point of reentryMarks) {
-    circle(point.x, point.y, { r: 3.4, stroke: INK.ink });
-    placeLabel([{ x: point.x, y: point.y - 8 }, { x: point.x, y: point.y + 15 }, { x: point.x + 7, y: point.y + 4, anchor: "start" }, { x: point.x - 7, y: point.y + 4, anchor: "end" }, { x: point.x, y: point.y - 20 }, { x: point.x, y: point.y + 27 }], "R", INK.ink, 9.5);
+  // trade is drawn: no entry line, no exit, no stop, no target, no box - its own page carries all of that. The R is the
+  // one label that stays inside the plot, because the review keeps this mark unassuming; it is placed against the
+  // boxes the marks occupy, so it never prints over one.
+  for (const point of reentryPoints) {
+    frame.circle(point.x, point.y, { r: 3.4, stroke: INK.ink });
+    frame.inlineLabel({
+      anchor: { x: point.x, y: point.y },
+      text: "R",
+      colour: INK.ink,
+      size: 9,
+      reservedBoxes: [{ x: point.x - 3.4, y: point.y - 3.4, width: 6.8, height: 6.8 }],
+      candidates: [
+        { x: point.x, y: point.y - 8 },
+        { x: point.x, y: point.y + 15 },
+        { x: point.x + 7, y: point.y + 4, anchor: "start" },
+        { x: point.x - 7, y: point.y + 4, anchor: "end" },
+        { x: point.x, y: point.y - 20 },
+        { x: point.x, y: point.y + 27 }
+      ]
+    });
   }
 
   // The cutoff, drawn only where the published series ran past it: the chart then ends where the window ends, not at
   // whichever candle the snapshot happened to carry.
   if (win.capped_at_cutoff) {
-    const panel = geom[geom.length - 1];
-    const x = paneRight - 0.5;
-    line(x, panel.top, x, panel.bottom, INK.faint, 1, "4 4");
-    text(x - 4, panel.top - 4, "cutoff 21:00 London", INK.faint, 10, "end");
+    const x = frame.plotRight - 0.5;
+    frame.line(x, lastPanel.top, x, lastPanel.bottom, INK.faint, 1, "4 4");
+    frame.marginLabel({ anchor: { x: frame.plotRight - 2, y: lastPanel.top + 6 }, text: "cutoff 21:00", colour: INK.faint, size: 8.5, side: "right" });
   }
 
-  // The time axis of each pane, labelled inward where a label would otherwise be clipped by the box.
-  for (const panel of geom) {
-    const every = Math.max(1, Math.round((panel.end - panel.start) / 5));
-    for (let index = panel.start; index < panel.end; index += 1) {
-      if ((index - panel.start) % every !== 0) continue;
-      const x = panel.xBar(index);
-      const anchor = x + 20 > CHART_WIDTH ? "end" : x - 20 < 0 ? "start" : "middle";
-      text(x, panel.bottom + 15, hhmm(bars[index].time_utc), INK.faint, 10.5, anchor);
-    }
-  }
+  frame.timeAxis();
+  // Everything deferred - the level, the target, the stop's levels - is printed now, around the badges and the fill and
+  // exit labels that were placed first.
+  frame.flush();
+  return `<svg viewBox="0 0 ${CHART_WIDTH} ${CHART_HEIGHT}" width="${CHART_WIDTH}" height="${CHART_HEIGHT}" role="img" data-dropped="${frame.problems.length}" data-dropped-note="${esc(frame.problems.join(" / "))}" data-labels="${frame.labels.length}" aria-label="candles, the level and its grid, the stop path in red, the target, the fill, the exit and the three legs">${frame.parts.join("")}</svg>`;
+}
 
-  return `<svg viewBox="0 0 ${CHART_WIDTH} ${CHART_HEIGHT}" width="${CHART_WIDTH}" height="${CHART_HEIGHT}" role="img" aria-label="candles, level, stop path, target, fill, exit and the three legs">${parts.join("")}</svg>`;
+// A detail window: ten candles either side of one event, drawn from the same published M5 series the big chart draws -
+// actual candles, not a sketch - with the event itself, the levels that matter to it and the stop's own path inside
+// that window. 'entry' centres on the fill; 'exit' centres on the exit, or, for a position the cutoff caught, on the
+// last ten candles it published.
+function detailChartSvg(caseDoc, which) {
+  const trade = caseDoc.trade || {};
+  const digits = Number.isFinite(Number(trade.digits)) ? Number(trade.digits) : 2;
+  const detail = caseDoc.detail && caseDoc.detail[which] ? caseDoc.detail[which] : null;
+  const bars = detail && Array.isArray(detail.bars) ? detail.bars : [];
+  const title = which === "entry" ? "entry detail" : "exit detail";
+  if (!bars.length) {
+    return `<svg viewBox="0 0 ${DETAIL_WIDTH} ${DETAIL_HEIGHT}" width="${DETAIL_WIDTH}" height="${DETAIL_HEIGHT}" role="img" aria-label="${title}: nothing to draw"><rect width="${DETAIL_WIDTH}" height="${DETAIL_HEIGHT}" fill="#ffffff"/><text x="12" y="${DETAIL_HEIGHT / 2}" font-family="Georgia, serif" font-size="11.5" fill="${INK.muted}">${esc(detail && detail.note ? detail.note : "No M5 candle was published around this event.")}</text></svg>`;
+  }
+  const stated = value => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value));
+  const levels = Array.isArray(detail.levels) ? detail.levels : [];
+  const stops = Array.isArray(detail.stops) ? detail.stops : [];
+  const extra = [detail.fill && detail.fill.price, detail.exit && detail.exit.price, detail.carried];
+  for (const line of levels) extra.push(line.price);
+  for (const segment of stops) extra.push(segment.price);
+  const range = priceRange(bars, extra.filter(stated));
+  const frame = chartFrame({
+    width: DETAIL_WIDTH,
+    height: DETAIL_HEIGHT,
+    bars,
+    digits,
+    range,
+    panels: [{ start: 0, end: bars.length }],
+    bandLeft: DETAIL_BAND,
+    bandRight: DETAIL_BAND,
+    axisHeight: 16,
+    topPad: 10,
+    panelGap: 6
+  });
+  const panel = frame.geom[0];
+  // The grid around this event: the marked ladder solid, the halfway lines dashed - the trade's own line heavier, and
+  // labelled in the left margin, so the level it was read against and the event itself never share a margin.
+  for (const line of levels) {
+    if (!stated(line.price)) continue;
+    const trigger = line.kind === "trigger";
+    frame.priceLine({
+      price: Number(line.price),
+      colour: INK.gold,
+      dash: trigger ? "" : line.kind === "half" ? "4 3" : "",
+      thickness: trigger ? 2 : 1,
+      label: trigger ? line.label : null,
+      size: 8,
+      side: "left"
+    });
+  }
+  frame.candles();
+  // The stop's own path inside this window, in its own red.
+  for (const segment of stops) {
+    const startX = Math.max(frame.plotLeft, panel.xTime(Date.parse(segment.from_utc)));
+    const endX = Math.min(frame.plotRight, panel.xTime(Date.parse(segment.to_utc)));
+    if (!(endX > startX)) continue;
+    const y = panel.yOf(segment.price);
+    if (y < panel.top - 1 || y > panel.bottom + 1) continue;
+    frame.line(startX, y, endX, y, INK.stop, 2.2, "9 4");
+  }
+  // The event itself, and - where one falls inside the window - the signal that produced it.
+  const eventIndex = Number.isFinite(Number(detail.event_index)) ? Number(detail.event_index) : -1;
+  const marker = detail.fill || detail.exit || null;
+  if (marker && eventIndex >= 0 && stated(marker.price)) {
+    const x = panel.xBar(eventIndex);
+    const y = panel.yOf(Number(marker.price));
+    const up = Boolean(detail.fill);
+    const tip = up ? y - 10 : y + 10;
+    frame.parts.push(`<path d="M ${x.toFixed(1)} ${tip.toFixed(1)} l 5 ${up ? 9 : -9} l -10 0 z" fill="${up ? INK.navy : INK.mid}"/>`);
+    frame.marginLabel({ anchor: { x, y }, text: `${up ? "fill" : "exit"} ${fmt(marker.price, digits)}`, colour: up ? INK.navy : INK.mid, size: 8, side: sideOf(frame, x) });
+  }
+  if (!marker && stated(detail.carried) && bars.length) {
+    const x = panel.xBar(bars.length - 1);
+    const y = panel.yOf(Number(detail.carried));
+    frame.circle(x, y, { r: 4.5, stroke: INK.navy });
+    frame.marginLabel({ anchor: { x, y }, text: `open ${fmt(detail.carried, digits)}`, colour: INK.navy, size: 8.5, side: sideOf(frame, x) });
+  }
+  if (detail.signal && Number.isFinite(Number(detail.signal.index)) && Number(detail.signal.index) >= 0) {
+    const x = panel.xBar(Number(detail.signal.index));
+    const y = panel.yOf(Number(detail.signal.price));
+    frame.marginLabel({ anchor: { x, y }, text: "3", colour: INK.green, size: 8, side: sideOf(frame, x), shape: "circle", ghost: detail.signal.complete !== true });
+  }
+  frame.timeAxis();
+  frame.flush();
+  return `<svg viewBox="0 0 ${DETAIL_WIDTH} ${DETAIL_HEIGHT}" width="${DETAIL_WIDTH}" height="${DETAIL_HEIGHT}" role="img" data-dropped="${frame.problems.length}" data-dropped-note="${esc(frame.problems.join(" / "))}" data-labels="${frame.labels.length}" aria-label="${esc(title)}: ${bars.length} M5 candles around the event">${frame.parts.join("")}</svg>`;
+}
+
+// The side of a figure a label should stand on: the margin nearer its anchor, so the leader stays short.
+function sideOf(frame, x) {
+  return x > (frame.plotLeft + frame.plotRight) / 2 ? "right" : "left";
+}
+
+// What a detail window shows, stated under it: the candles it holds, which side of the event they run, and - where the
+// published series could not fill the request - how many are missing rather than implied. A window the cutoff cut says
+// so; a window with no context at all says that instead of drawing an empty box with no explanation.
+function detailCaption(caseDoc, which) {
+  const detail = caseDoc.detail ? caseDoc.detail[which] : null;
+  const name = which === "entry" ? "Entry detail" : "Exit detail";
+  if (!detail) return `${name}: not built.`;
+  if (!Array.isArray(detail.bars) || !detail.bars.length) return `${name}: ${detail.note || "no M5 candle was published around this event."}`;
+  const from = hhmm(detail.bars[0].time_utc);
+  const to = hhmm(new Date(Date.parse(detail.bars[detail.bars.length - 1].time_utc) + BAR_MS).toISOString());
+  const pieces = [`${detail.bars.length} M5 candles ${from}–${to} UTC`];
+  if (detail.status === "tail") pieces.push("the last candles before the cutoff");
+  else pieces.push(`${detail.before} before the event candle, ${detail.after} after it`);
+  if (Number(detail.missing_before) > 0) pieces.push(`only ${detail.available_before} of the ${detail.requested_before} before it ${detail.available_before === 1 ? "was" : "were"} published`);
+  if (Number(detail.missing_after) > 0) pieces.push(`only ${detail.available_after} of the ${detail.requested_after} after it ${detail.available_after === 1 ? "was" : "were"} published`);
+  if (detail.capped_at_cutoff) pieces.push("cut at 21:00 London");
+  return `${name}: ${pieces.join(" · ")}.`;
+}
+
+// What the exit window says in words about why the trade left, and only what the record supports: a stop exit where
+// the exit price sits at the stop that was in force, a target where it sits at the take-profit, and otherwise the plain
+// statement that no reason is recorded rather than a name nothing behind it.
+function detailExitWords(caseDoc) {
+  const detail = caseDoc.detail ? caseDoc.detail.exit : null;
+  const trade = caseDoc.trade || {};
+  const digits = Number.isFinite(Number(trade.digits)) ? Number(trade.digits) : 2;
+  if (!detail) return "";
+  if (caseDoc.status === "open") {
+    const stop = detail.stop_in_force === null || detail.stop_in_force === undefined ? null : Number(detail.stop_in_force);
+    const history = caseDoc.stops && caseDoc.stops.complete === false ? " (the stop history is not whole)" : "";
+    return stop === null
+      ? `Still open at cutoff; no stop in force is on the record${history}.`
+      : `Still open at cutoff, under the stop at ${fmt(stop, digits)}${history}.`;
+  }
+  if (detail.stop_exit) return `Stopped out at ${fmt(detail.stop_in_force, digits)}: the exit price sits at the stop in force.`;
+  if (caseDoc.exit && caseDoc.exit.ending === "target") return "Target taken: the exit price sits at the take-profit.";
+  return "No exit reason is recorded: the exit is away from both placed prices, and no stop evidence covers it.";
 }
 
 // What the chart draws, stated under it in one line: how many candles, which side of the trade they cover, and - where
@@ -2000,9 +2845,11 @@ function checksBlock(caseDoc) {
 }
 
 
-// The numbered key under the chart: the one place the page explains what 1, 2 and 3 are, in the direction this trade
-// took, with the bar each leg closed at. The wording follows the side - a long holds above its level and reclaims back
-// above it, a short holds below and reclaims back below - because "held" and "reclaimed" without a side say nothing.
+// The numbered events, in the right-hand column: the one place the page explains what 1, 2 and 3 are, each tied to the
+// true event it marks. They are closes - the rule reads closes - and the order and the fill are separate events with
+// their own instants, stated in the block below rather than folded into these three. Nothing is relabelled: the numbers
+// keep the meaning they have always had on this chart, and the words follow the side (a long holds above its level and
+// reclaims back above it, a short holds below and reclaims back below), because "held" without a side says nothing.
 function chartKey(caseDoc) {
   const { sequence, level, trade, stops } = caseDoc;
   const digits = trade.digits ?? 2;
@@ -2011,56 +2858,75 @@ function chartKey(caseDoc) {
   const leftSide = long ? "below" : "above";
   const backSide = long ? "above" : "below";
   const levelText = level.price === null ? "the level" : fmt(level.price, digits);
-  const item = (number, verb, text, ok) =>
-    `<li${ok ? "" : " class=\"gap\""}><b>${number} ${verb}</b> — ${esc(text)}</li>`;
+  const lineWords = level.price === null
+    ? `No marked line is tied to this fill - ${esc(level.reason || "the ladder does not say which line it belongs to")} - so 1, 2 and 3 are not read.`
+    : `Read on <b>${fmt(level.price, digits)}</b>, ${level.role === "midpoint"
+      ? "a halfway line of this lane's 0.5L2L grid"
+      : "a marked L2L line"}, ${fmt(level.distance, digits)} from the fill${level.provisional ? `, with another line only ${fmt(level.next_gap, digits)} away, so the line is inferred` : ""}.`;
+  const item = (number, colour, verb, text, ok) =>
+    `<li${ok ? "" : " class=\"gap\""}><b class="n" style="color:${colour};border-color:${ok ? colour : INK.faint}" data-n="${number}">${number}</b><b>${verb}</b> ${text}</li>`;
   const legs = [
-    item("1", "Held", sequence.held
-      ? `the ${hhmm(sequence.held.time_utc)}Z close (${fmt(sequence.held.close, digits)}) stayed ${heldSide} ${levelText}`
-      : `no close stayed ${heldSide} ${levelText}`, Boolean(sequence.held)),
-    item("2", "Left", sequence.excursion
-      ? `the ${hhmm(sequence.excursion.time_utc)}Z close (${fmt(sequence.excursion.close, digits)}) finished ${leftSide}, ${sequence.excursion_points === null ? "a point" : pointsText(sequence.excursion_points)} past it`
-      : `no close finished ${leftSide} ${levelText}`, Boolean(sequence.excursion)),
-    item("3", "Reclaimed", sequence.reclaim
+    item("1", INK.navy, "Held", sequence.held
+      ? `- the ${hhmm(sequence.held.time_utc)}Z close (${fmt(sequence.held.close, digits)}) stayed ${heldSide} ${levelText}: the close that established the level on this trade's side`
+      : `- no close stayed ${heldSide} ${levelText}`, Boolean(sequence.held)),
+    item("2", INK.red, "Left", sequence.excursion
+      ? `- the ${hhmm(sequence.excursion.time_utc)}Z close (${fmt(sequence.excursion.close, digits)}) finished ${leftSide}, ${sequence.excursion_points === null ? "a point" : pointsText(sequence.excursion_points)} past it`
+      : `- no close finished ${leftSide} ${levelText}`, Boolean(sequence.excursion)),
+    item("3", INK.green, "Reclaimed", sequence.reclaim
       ? sequence.complete
-        ? `the ${hhmm(sequence.reclaim.time_utc)}Z close (${fmt(sequence.reclaim.close, digits)}) came back ${backSide}, ${sequence.reclaim_beyond_points === null ? "a point" : pointsText(sequence.reclaim_beyond_points)} across — the entry signal`
-        : `the newest close before the fill (${hhmm(sequence.reclaim.time_utc)}Z at ${fmt(sequence.reclaim.close, digits)}) had not finished back ${backSide}`
-      : `no close came back ${backSide} ${levelText}`, sequence.complete === true)
+        ? `- the ${hhmm(sequence.reclaim.time_utc)}Z close (${fmt(sequence.reclaim.close, digits)}) came back ${backSide}, ${sequence.reclaim_beyond_points === null ? "a point" : pointsText(sequence.reclaim_beyond_points)} across - the entry signal`
+        : `- the newest close before the fill (${hhmm(sequence.reclaim.time_utc)}Z at ${fmt(sequence.reclaim.close, digits)}) had not finished back ${backSide}`
+      : `- no close came back ${backSide} ${levelText}`, sequence.complete === true)
   ];
-  // The marks, as one line: what was filled, where it left, what the step line is, and what an R means here.
+  // The marks, as one line: what the triangles are, what the step line is, and what an R means here.
   const marks = [];
   if (trade.entry_price !== null && trade.entry_price !== undefined) marks.push(`▲ fill ${fmt(trade.entry_price, digits)} at ${hhmm(trade.opened_utc)}Z`);
   if (trade.exit_price !== null && trade.exit_price !== undefined && caseDoc.status !== "open") marks.push(`▼ exit ${fmt(trade.exit_price, digits)} at ${hhmm(trade.closed_utc)}Z`);
   if (caseDoc.status === "open" && trade.current_price !== null && trade.current_price !== undefined) marks.push(`● open ${fmt(trade.current_price, digits)} at ${hhmm(trade.last_seen_utc)}Z`);
   if (stops && Array.isArray(stops.segments) && stops.segments.length) {
-    marks.push(`step line: the stop, ${stops.drawn ? `${stops.drawn} amendment${stops.drawn === 1 ? "" : "s"}` : "no amendment recorded"}`);
+    marks.push(`red dashed step: the stop, ${stops.drawn ? `${stops.drawn} amendment${stops.drawn === 1 ? "" : "s"}` : "no amendment recorded"}`);
   }
   if (Array.isArray(caseDoc.reentries) && caseDoc.reentries.length) marks.push("R = later re-entry taken");
-  return `<div class="chart-key">
+  const rule = level.price === null
+    ? "The legs are not read, so this page states no sequence."
+    : sequence.complete
+      ? "The signal is those three closes, in that order, inside one session; number 3 is the bar it completed on. The order that took the retrace and the fill itself are separate events, stated below."
+      : "The sequence was not complete when the account filled: the legs above are what the record shows, and the missing one is named in it.";
+  return `<section class="block">
+    <h2>The numbers on the chart: the three events</h2>
+    <p class="line">${lineWords}</p>
     <ol class="keys">${legs.join("")}</ol>
+    <p class="rule">${esc(rule)}</p>
     <p class="marks">${marks.map(mark => esc(mark)).join(" · ")}</p>
-  </div>`;
+  </section>`;
 }
 
-
-// What the page says about the entry: the account's own fill and instant, the line the fill belongs to, and the one-line
-// conclusion the numbered key above has just shown. The three legs themselves are explained once, in that key.
-function entryBlock(caseDoc) {
-  const { level, sequence, trade } = caseDoc;
+// The order and the fill, stated separately from the three closes above: what established the setup, what triggered the
+// signal, and when and where the limit was placed and the trade actually filled. Each of the four is said once, so no
+// sentence on this page repeats another.
+function orderBlock(caseDoc) {
+  const { level, sequence, trade, placement } = caseDoc;
   const digits = trade.digits ?? 2;
   const long = trade.side === "long";
-  const levelText = level.price === null
-    ? `No marked level is tied to this fill — ${esc(level.reason || "the ladder does not say which line it belongs to")}.`
-    : `Level <b>${fmt(level.price, digits)}</b> — the nearest marked L2L to the fill, ${fmt(level.distance, digits)} away${level.provisional ? `, with another mark only ${fmt(level.next_gap, digits)} away: the line is inferred` : ""}.`;
-  const conclusion = level.price === null
-    ? "The signal is not read."
+  const setup = level.price === null
+    ? "Nothing here establishes a setup: no line is tied to this fill."
+    : `The setup is the level at ${fmt(level.price, digits)}: a close held it, a later close left it and a third came back across it - 1, 2 and 3 above.`;
+  const signal = level.price === null
+    ? "No signal is read."
     : sequence.complete
-      ? `The signal was complete before the fill, and the ${long ? "buy" : "sell"} was the account's own.`
-      : "The signal was not complete at the fill.";
+      ? `The signal is that sequence complete, which number 3's close finished${sequence.reclaim ? ` at ${hhmm(sequence.reclaim.time_utc)}Z` : ""}.`
+      : "The signal was not complete when the account filled, so what the rule asked for is stated above rather than met.";
+  // The placement is evidence of its own: the trader's row says when the limit went in and at what price. Where no state
+  // file carries that row, the page says it is not stated instead of inferring an instant from the fill.
+  const order = placement && Number.isFinite(Date.parse(placement.placed_at_utc || ""))
+    ? `The order: a limit at <b>${placement.price === null || placement.price === undefined ? "—" : fmt(placement.price, digits)}</b> was placed at <b>${esc(stamp(placement.placed_at_utc))}</b>${placement.minutes_before_fill === null ? "" : placement.minutes_before_fill === 0 ? ", in the same minute as the fill" : `, ${Math.abs(placement.minutes_before_fill)} minutes ${placement.minutes_before_fill > 0 ? "before" : "after"} the fill`}.`
+    : "The order: no trader state from this lane carries the limit's placement row, so when it was placed is not stated.";
   return `<section class="block">
-    <h2>Entry</h2>
-    <p class="lead">${long ? "Bought" : "Sold"} ${esc(String(trade.volume))} lot at <b>${fmt(trade.entry_price, digits)}</b> · fill <b>${esc(stamp(trade.opened_utc))}</b></p>
-    <p class="line">${levelText}</p>
-    <p class="rule">${esc(conclusion)}</p>
+    <h2>Setup, signal, order, fill</h2>
+    <p class="lead">${long ? "Bought" : "Sold"} ${esc(String(trade.volume))} lot at <b>${fmt(trade.entry_price, digits)}</b> · filled <b>${esc(stamp(trade.opened_utc))}</b></p>
+    <p class="line">${setup}</p>
+    <p class="line">${signal}</p>
+    <p class="line">${order}</p>
   </section>`;
 }
 
@@ -2288,9 +3154,9 @@ const PAGE_CSS = `
   @page { size: A4 landscape; margin: 0; }
   * { box-sizing: border-box; }
   body { margin: 0; background: #ffffff; color: ${INK.ink}; font-family: Georgia, "Times New Roman", serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .page { width: 1120px; height: 790px; padding: 26px 30px 22px; page-break-after: always; position: relative; overflow: hidden; background: #ffffff; }
+  .page { width: 1120px; height: 790px; padding: 20px 30px 18px; page-break-after: always; position: relative; overflow: hidden; background: #ffffff; }
   .page:last-child { page-break-after: auto; }
-  header.top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1.5px solid ${INK.ink}; padding-bottom: 8px; }
+  header.top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1.5px solid ${INK.ink}; padding-bottom: 6px; }
   .kicker { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: ${INK.muted}; }
   h1 { font-size: 21px; margin: 4px 0 2px; letter-spacing: -0.01em; }
   .sub { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: ${INK.muted}; }
@@ -2301,7 +3167,7 @@ const PAGE_CSS = `
   /* align-items: flex-start, because a stretched column reports the row's height rather than its own: the fit check
      below measures the column it has to shrink, and a stretched box never shrank (measured 2026-12-02, every page
      reported 2 px over at the floor). */
-  .body { display: flex; gap: 16px; margin-top: 10px; align-items: flex-start; }
+  .body { display: flex; gap: 16px; margin-top: 6px; align-items: flex-start; }
   .chart { width: 656px; flex: 0 0 656px; }
   .facts { flex: 1 1 auto; width: 380px; max-width: 380px; overflow: hidden; }
   .block { border-top: 1px solid ${INK.border}; padding: 5px 0 4px; }
@@ -2341,6 +3207,9 @@ const PAGE_CSS = `
   .badges { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
   .lane-head { display: flex; justify-content: space-between; font-family: ui-monospace, Menlo, monospace; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: ${INK.mid}; margin: 9px 0 2px; border-bottom: 1px solid ${INK.border}; padding-bottom: 2px; }
   .lane-note { font-family: ui-monospace, Menlo, monospace; font-size: 9px; color: ${INK.red}; margin: 2px 0 0; }
+  /* An instrument's own heading inside a lane's index rows: the symbol the account used, and the name this report sorts
+     it by, so the group is visible rather than implied. */
+  .instrument-head { display: flex; justify-content: space-between; font-family: ui-monospace, Menlo, monospace; font-size: 9px; letter-spacing: 0.06em; color: ${INK.muted}; margin: 5px 0 1px; border-bottom: 1px dotted ${INK.border}; padding-bottom: 1px; }
   .lane-note.quiet { color: ${INK.muted}; }
   /* The cover's per-lane notes sit under the table, one per line: they are short and monospaced, and two columns made
      every one of them wrap instead of saving height. */
@@ -2368,6 +3237,16 @@ const PAGE_CSS = `
   .badges { display: flex; flex-direction: row; gap: 4px; align-items: flex-end; margin-top: 3px; }
   .badges .badge { font-size: 8px; padding: 2px 6px; letter-spacing: 0.06em; }
   .chart svg { display: block; }
+  /* The two zoomed windows under the main chart, side by side, each with its own caption. They are actual candles from
+     the same published series, so they are drawn at the same scale of detail as the chart above and never squeezed. */
+  .details { display: flex; gap: 12px; margin-top: 3px; }
+  .detail { margin: 0; width: 322px; flex: 0 0 322px; }
+  .detail svg { display: block; border-top: 1px solid ${INK.border}; }
+  .detail figcaption { margin: 1px 0 0; font-family: ui-monospace, Menlo, monospace; font-size: 8px; line-height: 1.3; color: ${INK.faint}; }
+  /* The numbered key, in the facts column: a ring round each number so 1, 2 and 3 read the same here as they do on the
+     chart, in the same colour each one is drawn in. */
+  .keys li { display: block; }
+  .keys li b.n { display: inline-block; width: 13px; height: 13px; margin-right: 4px; border: 1.3px solid; border-radius: 50%; font-family: ui-monospace, Menlo, monospace; font-size: 8px; line-height: 11px; text-align: center; vertical-align: 1px; }
   .chart-key { border-top: 1px solid ${INK.border}; margin-top: 2px; padding-top: 4px; }
   .keys { margin: 0; padding: 0; list-style: none; }
   .keys li { font-size: 9.5px; line-height: 1.32; color: ${INK.mid}; }
@@ -2426,11 +3305,22 @@ function pageHtml(caseDoc, { index, total, generatedAt, window: win = null }) {
     <div class="body">
       <div class="chart">
         ${chartSvg(caseDoc)}
-        ${chartKey(caseDoc)}
         <p class="chart-caption">${esc(chartCoverage(caseDoc))}</p>
+        <p class="chart-legend">${esc(chartLegend(caseDoc))}</p>
+        <div class="details">
+          <figure class="detail">
+            ${detailChartSvg(caseDoc, "entry")}
+            <figcaption>${esc(detailCaption(caseDoc, "entry"))}</figcaption>
+          </figure>
+          <figure class="detail">
+            ${detailChartSvg(caseDoc, "exit")}
+            <figcaption>${esc(detailCaption(caseDoc, "exit"))} ${esc(detailExitWords(caseDoc))}</figcaption>
+          </figure>
+        </div>
       </div>
       <div class="facts">
-        ${entryBlock(caseDoc)}
+        ${chartKey(caseDoc)}
+        ${orderBlock(caseDoc)}
         ${checksBlock(caseDoc)}
         ${stopsBlock(caseDoc)}
         ${exitBlock(caseDoc)}
@@ -2630,7 +3520,7 @@ function coverHtml(lanes, { window: win, generatedAt, levelsPath, lanesPath, mis
 // itself.
 const MAX_INDEX_ROWS = 30;
 
-function indexRow(entry) {
+function indexRow(entry, pageOf = null) {
   const stated = entry.status !== "open" || entry.valuation?.available_at_cutoff === true;
   const value = entry.status === "open" ? Number(entry.trade.floating) : Number(entry.trade.net_profit);
   const colour = !stated ? INK.muted : value < 0 ? INK.red : value > 0 ? INK.green : INK.muted;
@@ -2643,34 +3533,52 @@ function indexRow(entry) {
   const fill = entry.sequence.at_fill.verdict === "complete" ? "complete" : entry.sequence.at_fill.verdict;
   const placed = entry.sequence.at_placement.assessed ? (entry.sequence.at_placement.complete ? "complete" : "not complete") : "not stated";
   const long = entry.trade.side === "long";
+  const page = pageOf ? pageOf.get(`${entry.lane.id}:${entry.trade.ticket}`) : null;
   return `<div class="summary-row">
     <span>${esc(`${long ? "\u25b2" : "\u25bc"} ${entry.trade.symbol} ${entry.trade.side}`)} · ticket ${entry.trade.ticket} · ${esc(`${hhmm(entry.trade.opened_utc)} → ${entry.trade.closed_utc && entry.status !== "open" ? `${hhmm(entry.trade.closed_utc)}Z` : "open at the cutoff"}`)} · ${esc(entry.exit.label)}${esc(later)}</span>
-    <span><b style="color:${colour}">${esc(moneyText)}</b> · fill ${esc(fill)} · placing ${esc(placed)}${entry.level.provisional ? " · line inferred" : ""}</span>
+    <span><b style="color:${colour}">${esc(moneyText)}</b> · fill ${esc(fill)} · placing ${esc(placed)}${entry.level.provisional ? " · line inferred" : ""}${page ? ` · <b>page ${page}</b>` : ""}</span>
   </div>`;
 }
 
-function indexPagesOf(lanes) {
+function indexPagesOf(lanes, pageOf = null) {
   const items = [];
   for (const lane of lanes) {
-    const heading = (continued = false) => `<div class="lane-head"><span>${esc(`${lane.id} · ${lane.label || ""}${continued ? " (continued)" : ""}`)}</span><span>${esc(lane.available ? `${lane.counts.closed} closed · ${lane.counts.open} open` : "not published")}</span></div>`;
+    const laneHead = (continued = false) => `<div class="lane-head"><span>${esc(`${lane.id} · ${lane.label || ""}${continued ? " (continued)" : ""}`)}</span><span>${esc(lane.available ? `${lane.counts.closed} closed · ${lane.counts.open} open` : "not published")}</span></div>`;
     if (!lane.available) {
-      items.push({ kind: "lane", html: `${heading()}<p class="lane-note">${esc(lane.notes[0] || "no data was published for this lane")}</p>` });
+      items.push({ kind: "only", html: `${laneHead()}<p class="lane-note">${esc(lane.notes[0] || "no data was published for this lane")}</p>` });
       continue;
     }
     if (!lane.cases.length) {
-      items.push({ kind: "lane", html: `${heading()}<p class="muted">No trade of this lane was opened or closed in the window, and none was open at the cutoff.</p>` });
+      items.push({ kind: "only", html: `${laneHead()}<p class="muted">No trade of this lane was opened or closed in the window, and none was open at the cutoff.</p>` });
       continue;
     }
-    items.push({ kind: "lane", html: heading(), lane });
-    for (const entry of lane.cases) items.push({ kind: "row", html: indexRow(entry), lane });
+    items.push({ kind: "head", html: laneHead(), lane });
+    let group = null;
+    for (const entry of lane.cases) {
+      const key = instrumentKey(entry.trade.symbol);
+      if (group !== key) {
+        group = key;
+        const count = lane.cases.filter(item => instrumentKey(item.trade.symbol) === key).length;
+        // The broker's own symbol stays on the left; the name this report sorts by is beside it, so a reader can see why
+        // US100.cash and NASDAQ are the same group.
+        items.push({
+          kind: "head",
+          group,
+          lane,
+          weight: 0.5,
+          html: `<div class="instrument-head"><span>${esc(entry.trade.symbol)}</span><span>${esc(`${instrumentLabel(entry.trade.symbol)} · ${count} ticket${count === 1 ? "" : "s"}`)}</span></div>`
+        });
+      }
+      items.push({ kind: "row", html: indexRow(entry, pageOf), lane, group, weight: 1 });
+    }
   }
-  // Packed by row count: a lane heading travels with the first row it introduces, and a page that opens in the middle of
-  // a lane says so.
+  // Packed by weight: a lane heading travels with the first row it introduces, an instrument heading with the first of
+  // its own rows, and a page that opens in the middle of either says so.
   const pages = [];
   let page = [];
   let rows = 0;
   for (const item of items) {
-    const weight = item.kind === "row" ? 1 : 0;
+    const weight = item.weight === undefined ? 0 : item.weight;
     if (rows + weight > MAX_INDEX_ROWS && page.length) {
       pages.push(page);
       page = [];
@@ -2682,9 +3590,14 @@ function indexPagesOf(lanes) {
   if (page.length) pages.push(page);
   return pages.map(pageItems => {
     const parts = [];
-    if (pageItems[0] && pageItems[0].kind === "row") {
-      const lane = pageItems[0].lane;
+    const first = pageItems[0];
+    if (first && first.kind === "row") {
+      const lane = first.lane;
       parts.push(`<div class="lane-head"><span>${esc(`${lane.id} · ${lane.label || ""} (continued)`)}</span><span>${esc(`${lane.counts.closed} closed · ${lane.counts.open} open`)}</span></div>`);
+      if (first.group) {
+        const symbol = (lane.cases.find(entry => instrumentKey(entry.trade.symbol) === first.group) || { trade: {} }).trade.symbol;
+        parts.push(`<div class="instrument-head"><span>${esc(String(symbol || first.group))}</span><span>${esc(`${instrumentLabel(symbol)} (continued)`)}</span></div>`);
+      }
     }
     pageItems.forEach(item => parts.push(item.html));
     return parts.join("");
@@ -2717,7 +3630,20 @@ function indexHtml(lanes, { window: win, generatedAt, pageNumber = 2, pageTotal 
 
 function documentHtml(lanes, meta) {
   const cases = lanes.flatMap(lane => lane.cases);
-  const indexBodies = cases.length ? indexPagesOf(lanes) : [];
+  // The index states each trade's own page, so how many index pages there are has to be known before the rows are
+  // written. Pack once without numbers, take the count, then fill the numbers in - and repeat only if writing them
+  // changed the packing, which settles after one pass in practice and is bounded here in case it does not.
+  let indexBodies = cases.length ? indexPagesOf(lanes) : [];
+  for (let pass = 0; pass < 3 && cases.length; pass += 1) {
+    const pageOf = new Map();
+    cases.forEach((entry, offset) => pageOf.set(`${entry.lane.id}:${entry.trade.ticket}`, 2 + indexBodies.length + offset));
+    const next = indexPagesOf(lanes, pageOf);
+    if (next.length === indexBodies.length) {
+      indexBodies = next;
+      break;
+    }
+    indexBodies = next;
+  }
   const total = 1 + indexBodies.length + cases.length;
   const pages = [coverHtml(lanes, meta)];
   indexBodies.forEach((body, offset) => pages.push(indexHtml(lanes, {
@@ -3055,10 +3981,15 @@ function buildLane({ def, laneRoot, levelsDoc, levelsPath, win, statePath, state
       reviewWindow: win,
       snapshotUtc: lane.snapshot_utc,
       relay,
-      feed
+      feed,
+      // The grid this lane trades, from its own strategy block: the marked ladder, or that ladder with its midpoints.
+      grid: def.strategy && def.strategy.grid ? def.strategy.grid : "full"
     });
   });
   if (missing.size) lane.notes.push(`no M5 candles were published for ${[...missing].join(", ")}, so those tickets are on the review with no chart`);
+  // The order the pages are printed in: instrument, then entry instant, then ticket - never the order the account
+  // happened to close them in, which would scatter one instrument across the whole review.
+  lane.cases = casesByModel(lane.cases);
   const closedCases = lane.cases.filter(entry => entry.status === "closed");
   const openCases = lane.cases.filter(entry => entry.status === "open");
   lane.counts = { closed: closedCases.length, open: openCases.length };
@@ -3167,7 +4098,7 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
     relay.notes.push({ text: `no copier document was named and none sits at ${relative(defaultCopier)}, so this review states no copy`, quiet: false });
   }
   const states = stateArgs(options.state);
-  const lanes = defs.map(def => {
+  const built = defs.map(def => {
     const explicit = states.byLane.get(def.id);
     // A bare path belongs to the lane that runs in this checkout ('.'); another lane's trader state is a different file
     // and reading this one against its tickets would attribute a limit that account never placed.
@@ -3178,6 +4109,9 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
       : `no trader state for ${def.id} was among the files this review was built from, so whether its orders rested before the sequence completed is not stated`;
     return buildLane({ def, laneRoot, levelsDoc, levelsPath: options.levels, win, statePath, stateNote, relay });
   });
+  // The lanes in the order the report reads: model first, then each lane's own instrument and entry order, which
+  // `buildLane` has already applied to its cases.
+  const lanes = lanesByModel(built);
   // What the relay's own document says about this lane's tickets, counted over the lane's cases rather than over its
   // whole mapping store: a row about a November ticket would tell the owner nothing about this night.
   if (relay.available && relay.source_lane) {
@@ -3382,6 +4316,7 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
 module.exports = {
   USAGE,
   UsageError,
+  INK,
   parseArgs,
   reviewDay,
   reviewWindow,
@@ -3389,12 +4324,25 @@ module.exports = {
   addDays,
   selectWindowTrades,
   nearestMarkedLine,
+  ladderRows,
+  nearbyLines,
+  contextWindow,
+  tailWindow,
+  instrumentKey,
+  instrumentOrder,
+  instrumentLabel,
+  casesByModel,
+  lanesByModel,
+  MODEL_ORDER,
+  INSTRUMENT_ORDER,
+  detailExitWords,
   exitEnding,
   sequenceSentence,
   checksSentence,
   checksShort,
   checksBlock,
-  entryBlock,
+  chartKey,
+  orderBlock,
   stopsBlock,
   exitBlock,
   resultBlock,
@@ -3407,6 +4355,9 @@ module.exports = {
   MAX_BARS_PER_PANEL,
   CHART_WIDTH,
   CHART_HEIGHT,
+  DETAIL_WIDTH,
+  DETAIL_HEIGHT,
+  CONTEXT_BARS,
   windowBars,
   buildCase,
   buildLane,
@@ -3417,6 +4368,10 @@ module.exports = {
   evidenceGaps,
   stateArgs,
   chartSvg,
+  detailChartSvg,
+  detailCaption,
+  chartAudit,
+  chartLegend,
   chartKey,
   chartCoverage,
   exitReading,

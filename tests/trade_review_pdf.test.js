@@ -1202,7 +1202,7 @@ test("the workflow's own statement of the attachment is checked against the byte
 
 // --- the stop's own path, the later re-entry, and how a page reads -------------------------------------------------
 
-function caseWith({ trade = closedTrade(), state = null, feed = null, day = "2026-11-30", status = "closed", snapshotUtc = null, bars = [HELD, EXCURSION, RECLAIM] } = {}) {
+function caseWith({ trade = closedTrade(), state = null, feed = null, day = "2026-11-30", status = "closed", snapshotUtc = null, bars = [HELD, EXCURSION, RECLAIM], grid = "full" } = {}) {
   return review.buildCase({
     trade,
     status,
@@ -1215,11 +1215,12 @@ function caseWith({ trade = closedTrade(), state = null, feed = null, day = "202
     levelsPath: "levels.json",
     reviewWindow: review.reviewWindow(day),
     snapshotUtc,
-    feed
+    feed,
+    grid
   });
 }
 
-test("the stop is drawn as the levels it actually held: accepted amendments are steps, refused and planned requests are not", () => {
+test("the stop is drawn as the levels it actually held, in its own red, and refused or planned requests are not", () => {
   const state = {
     moves: [
       { ticket: 311628131, held_stop: 3625.85, new_stop: 3640.14, moved_at_utc: "2026-11-30T13:28:00Z", decision: "move", sent: true, moved: true },
@@ -1247,9 +1248,16 @@ test("the stop is drawn as the levels it actually held: accepted amendments are 
   assert.equal(doc.stops.complete, false);
   assert.match(doc.stops.note, /Stop history incomplete/);
   const svg = review.chartSvg(doc);
-  assert.ok(svg.includes("#6f3f80"), "the step line has a colour of its own");
+  // Red, and red only in the stop's own dash pattern: a colour and a style no candle body, sell marker or placed price
+  // uses, so a trailed stop cannot be read as a level.
+  assert.ok(svg.includes(`stroke="${review.INK ? review.INK.stop : "#8c1c1c"}"`), "the step line is drawn in the stop's own red");
+  assert.ok(svg.includes('stroke-width="2.4" stroke-dasharray="9 4"'), "and in a style of its own");
+  assert.ok(!svg.includes("#6f3f80"), "the old purple is gone");
   assert.ok(!svg.includes("3655.00"), "a refused stop is not drawn as a level");
   assert.ok(!svg.includes("3660.00"), "a planned stop is not drawn as a level");
+  // The levels are labelled in the margin, and one label stands at each level the stop held.
+  assert.ok(svg.includes(">stop 3625.85<"), "the stop it was placed with is labelled");
+  assert.ok(svg.includes(">stop 3640.14<"), "and so is the level it was moved to");
   const block = review.stopsBlock(doc);
   assert.match(block, /1 request the broker refused is not drawn/);
   assert.match(block, /1 planned move never sent is not drawn/);
@@ -1321,14 +1329,23 @@ function reentryState(over = {}) {
 function chartMarks(svg) {
   const circle = [...svg.matchAll(/<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="([\d.]+)"/g)]
     .map(match => ({ x: Number(match[1]), y: Number(match[2]), r: Number(match[3]) }));
-  const label = [...svg.matchAll(/<text x="(-?[\d.]+)" y="(-?[\d.]+)" text-anchor="(\w+)"[^>]*font-size="([\d.]+)"[^>]*>([^<]*)<\/text>/g)]
+  // A label is a text the chart placed as a label: the axis ticks and the time axis are furniture, and they are not in
+  // this list. Every label carries the box the chart itself worked out, so a test reads the same rectangle the page does.
+  const label = [...svg.matchAll(/<text x="(-?[\d.]+)" y="(-?[\d.]+)" text-anchor="(\w+)"[^>]*font-size="([\d.]+)"[^>]*data-band="(\w+)" data-box="(-?[\d.]+),(-?[\d.]+),([\d.]+),([\d.]+)"[^>]*>([^<]*)<\/text>/g)]
     .map(match => {
       const size = Number(match[4]);
-      const width = 4 + match[5].length * size * 0.62;
+      const width = 4 + match[10].length * size * 0.62;
       const x = Number(match[1]);
       const anchor = match[3];
       const left = anchor === "end" ? x - width : anchor === "start" ? x : x - width / 2;
-      return { text: match[5], x, y: Number(match[2]), box: { x: left, y: Number(match[2]) - size, width, height: size + 3 } };
+      return {
+        text: match[10],
+        x,
+        y: Number(match[2]),
+        band: match[5],
+        box: { x: Number(match[6]), y: Number(match[7]), width: Number(match[8]), height: Number(match[9]) },
+        estimate: { x: left, y: Number(match[2]) - size, width, height: size + 3 }
+      };
     });
   const lead = [...svg.matchAll(/<line x1="(-?[\d.]+)" y1="(-?[\d.]+)" x2="(-?[\d.]+)" y2="(-?[\d.]+)" stroke="[^"]*" stroke-width="0.9"/g)]
     .map(match => ({ from: { x: Number(match[1]), y: Number(match[2]) }, to: { x: Number(match[3]), y: Number(match[4]) } }));
@@ -1401,8 +1418,8 @@ test("a verified later re-entry is one small R, and none of its own annotations 
   assert.ok(!svg.includes("3630.10"), "the later trade's stop is not drawn");
   assert.ok(!svg.includes("3700.50"), "the later trade's target is not drawn");
   assert.ok(!svg.includes("3660.00"), "the later trade's exit price is not drawn");
-  assert.equal((svg.match(/>fill<\/text>/g) || []).length, 1, "only this trade's fill is marked");
-  assert.equal((svg.match(/>exit<\/text>/g) || []).length, 1, "only this trade's exit is marked");
+  assert.equal((svg.match(/>fill 3639\.72<\/text>/g) || []).length, 1, "only this trade's fill is marked");
+  assert.equal((svg.match(/>exit 3625\.84<\/text>/g) || []).length, 1, "only this trade's exit is marked");
   // The key names the mark once, and only where one was drawn.
   assert.match(review.chartKey(doc), /R = later re-entry taken/);
   assert.doesNotMatch(review.chartKey(caseWith()), /R = later re-entry taken/);
@@ -1427,7 +1444,13 @@ test("a placement that never became a fill, an unrelated instrument, and a re-en
   // An open position has no exit to be re-entered after, so its page marks nothing.
   assert.equal(caseWith({ trade: openPosition(), status: "open", feed, bars, state: reentryState(), snapshotUtc: "2026-11-30T21:00:00Z" }).reentries.length, 0);
 });
-test("a leg badge that would land on another leg's badge steps aside, and its point keeps its place", () => {
+// The plot rectangles a chart declares, so a test can ask what stands outside them rather than guessing the geometry.
+function plotBoxes(svg) {
+  return [...svg.matchAll(/<rect x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="none" data-plot="(\d+)"/g)]
+    .map(match => ({ x: Number(match[1]), y: Number(match[2]), width: Number(match[3]), height: Number(match[4]) }));
+}
+
+test("each of the three legs is a numbered badge in the margin, joined to its own close", () => {
   const doc = crowdedCase();
   // The fixture is what it says it is: held, left and reclaimed on three consecutive candles, each close stated.
   assert.equal(doc.sequence.complete, true);
@@ -1435,38 +1458,33 @@ test("a leg badge that would land on another leg's badge steps aside, and its po
     [doc.sequence.held.time_utc, doc.sequence.excursion.time_utc, doc.sequence.reclaim.time_utc],
     ["2026-11-30T13:00:00+00:00", "2026-11-30T13:05:00+00:00", "2026-11-30T13:10:00+00:00"]
   );
-  const marks = chartMarks(review.chartSvg(doc));
+  const svg = review.chartSvg(doc);
+  const marks = chartMarks(svg);
+  const plots = plotBoxes(svg);
+  assert.equal(plots.length, 1, "one pane for this length of trade");
   const badges = marks.circle.filter(circle => circle.r === 7.5);
   assert.equal(badges.length, 3, "three legs, three badges");
+  for (const badge of badges) {
+    // Outside the candles: a badge is a label, and every label stands in a margin band.
+    assert.ok(!clash({ x: badge.x - badge.r, y: badge.y - badge.r, width: badge.r * 2, height: badge.r * 2 }, plots[0]),
+      "a leg's badge stands outside the plot");
+  }
   for (let i = 0; i < badges.length; i += 1) {
     for (let j = i + 1; j < badges.length; j += 1) {
       const apart = Math.hypot(badges[i].x - badges[j].x, badges[i].y - badges[j].y);
-      assert.ok(apart >= 17, `two leg badges are ${apart.toFixed(1)} px apart: one has to step aside`);
+      assert.ok(apart >= 17, `two leg badges are ${apart.toFixed(1)} px apart`);
     }
   }
-  // A badge that moved left a dot at its own close and a hairline back to it, so the number still says which candle it
-  // belongs to. Every point is reserved - a neighbour's included - so where three legs close inside a pixel of one
-  // another all three badges step aside, each joined to its own candle.
-  const dots = marks.circle.filter(circle => circle.r === 2.6);
-  assert.equal(dots.length, 3, "all three badges step off their points");
-  for (const dot of dots) {
-    const lead = marks.lead.find(line => samePoint(line.from, dot));
-    assert.ok(lead, "a moved badge is joined to its point by a hairline");
-    assert.ok(badges.some(circle => samePoint(circle, lead.to)), "and the hairline ends at the badge it belongs to");
-  }
-  // The points themselves did not move: all three closes are within a tenth of a point of one another, so every dot
-  // still stands on its own close - within half a pixel of the others vertically, one candle apart horizontally -
-  // while the badges are 17 px or more apart.
-  const stayed = badges.filter(circle => !marks.lead.some(line => samePoint(line.to, circle)));
-  assert.equal(stayed.length, 0, "in this fixture no badge can stand on its own point");
-  for (const dot of dots) {
-    assert.ok(Math.abs(dot.y - dots[0].y) < 1.5, "a dot is still at its own close");
-    assert.ok(Math.abs(dot.x - dots[0].x) < 18, "and at one of the three candles");
-  }
-  assert.equal(new Set(dots.map(dot => dot.x.toFixed(1))).size, 3, "each dot is at its own candle");
+  // Each badge is joined to a dot at its own close: the dot is the mark, the badge is the label, and the hairline runs
+  // from one to the other. The three closes are within a couple of points of each other and a candle apart.
+  const dots = marks.circle.filter(circle => circle.r === 2.4);
+  const insidePlot = dot => clash({ x: dot.x - 3, y: dot.y - 3, width: 6, height: 6 }, plots[0]);
+  const joined = dots.filter(dot => insidePlot(dot) && marks.lead.some(line => samePoint(line.to, dot)));
+  assert.equal(joined.length >= 3, true, "each leg leaves a dot at its own close, inside the candles, joined by a hairline");
+  assert.equal(new Set(joined.map(dot => dot.x.toFixed(1))).size >= 3, true, "and each dot is at its own candle");
 });
 
-test("no label is printed over a mark: not a re-entry's dot, not another leg's badge, not a triangle", () => {
+test("no label is printed over a mark or a candle, in the chart or in either detail window", () => {
   const bars = [HELD, EXCURSION, RECLAIM, bar("2026-11-30T14:00:00+00:00", 3640, 3642), bar("2026-11-30T14:05:00+00:00", 3642, 3645)];
   const withReentry = caseWith({
     trade: closedTrade({ closed: { time_utc: "2026-11-30T13:21:00+00:00" }, duration_seconds: 363 }),
@@ -1477,16 +1495,27 @@ test("no label is printed over a mark: not a re-entry's dot, not another leg's b
   const open = caseWith({ trade: openPosition(), status: "open", snapshotUtc: "2026-11-30T20:50:20Z" });
   const cases = [["the default case", caseWith()], ["a later re-entry", withReentry], ["a crowded sequence", crowdedCase()], ["an open position", open]];
   for (const [name, doc] of cases) {
-    const marks = chartMarks(review.chartSvg(doc));
-    assert.ok(marks.label.length, `${name}: the chart carries labels to check`);
-    for (const label of marks.label) {
-      for (const circle of marks.circle) {
-        // The glyph of a badge is printed in its own circle: that one circle is where it belongs.
-        if (circle.r === 7.5 && Math.abs(label.x - circle.x) < 5 && Math.abs(label.y - (circle.y + 3.5)) < 2.5) continue;
-        assert.ok(!clash(label.box, circleBox(circle)), `${name}: "${label.text}" is printed over a mark at ${circle.x.toFixed(1)},${circle.y.toFixed(1)}`);
+    const charts = [
+      ["the chart", review.chartSvg(doc)],
+      ["the entry window", review.detailChartSvg(doc, "entry")],
+      ["the exit window", review.detailChartSvg(doc, "exit")]
+    ];
+    for (const [where, svg] of charts) {
+      const problems = review.chartAudit(svg);
+      assert.deepEqual(problems, [], `${name}, ${where}: ${problems.join("; ")}`);
+      const plots = plotBoxes(svg);
+      if (!plots.length) {
+        // A window with no candle to draw is a stated absence, not an empty picture: the page says when the requested
+        // context was never published.
+        assert.match(svg, /no M5 candle|not inside the candles/i, `${name}, ${where}: an empty window says why`);
+        continue;
       }
-      for (const triangle of marks.triangle) {
-        assert.ok(!clash(label.box, triangle.box), `${name}: "${label.text}" is printed over a triangle`);
+      const labels = chartMarks(svg).label;
+      assert.equal(labels.length > 0, true, `${name}, ${where}: the chart carries labels to check`);
+      for (const label of labels) {
+        const over = plots.some(plot => clash(label.box, plot));
+        const inside = plots.some(plot => label.box.x >= plot.x - 0.5 && label.box.x + label.box.width <= plot.x + plot.width + 0.5);
+        assert.ok(!over || inside, `${name}, ${where}: "${label.text}" straddles the edge of the candles`);
       }
     }
   }
@@ -1507,17 +1536,26 @@ test("the page leads with the direction in words and in a symbol, its lane and a
   assert.match(page(caseWith({ trade: openPosition(), status: "open", snapshotUtc: "2026-11-30T21:00:20Z" })), /Open at the cutoff/);
 });
 
-test("the three legs are explained once, under the chart, and the page carries no filenames", () => {
-  // A fill after the reclaim closed: the sequence is complete, so the key's third line is the entry signal itself.
+test("the three legs are explained once, in the facts column, and the page carries no filenames", () => {
+  // A fill after the reclaim closed: the sequence is complete, so the third line is the signal itself.
   const doc = caseWith({ trade: closedTrade({ opened: { time_utc: "2026-11-30T15:20:00+00:00" }, closed: { time_utc: "2026-11-30T16:30:00+00:00" } }) });
   const page = review.pageHtml(doc, { index: 3, total: 3, generatedAt: "2026-12-01T21:00:00Z", window: review.reviewWindow("2026-11-30") });
   assert.equal((page.match(/Reclaimed/g) || []).length, 1, "the reclaim is explained in one place only");
-  assert.match(page, /1 Held/);
-  assert.match(page, /2 Left/);
-  assert.match(page, /3 Reclaimed/);
+  // The key is in the right-hand column, with a ringed number for each leg - the same 1, 2, 3 the chart marks.
+  assert.match(page, /<div class="facts">[\s\S]*The numbers on the chart: the three events[\s\S]*<\/div>\s*<\/div>/);
+  assert.match(page, /data-n="1">1<\/b><b>Held<\/b>/);
+  assert.match(page, /data-n="2">2<\/b><b>Left<\/b>/);
+  assert.match(page, /data-n="3">3<\/b><b>Reclaimed<\/b>/);
   assert.match(page, /the entry signal/);
+  // The marks are named there too, once.
   assert.match(page, /▲ fill/);
   assert.match(page, /▼ exit/);
+  assert.match(page, /red dashed step: the stop/);
+  // Setup, signal, order and fill are separate statements, and the order is only stated where a row carries it.
+  assert.match(page, /Setup, signal, order, fill/);
+  assert.match(page, /The setup is the level at/);
+  assert.match(page, /The signal is that sequence complete/);
+  assert.match(page, /when it was placed is not stated/, "no state file here, so the placement is stated as unstated");
   // The missing evidence is stated in words, and nothing on the page repeats the explanation of the legs.
   assert.match(page, /not stated/);
   assert.doesNotMatch(page, /\.json|live-trading\.json|trader-state\.json/, "filenames live in the case JSON");
@@ -1629,5 +1667,157 @@ test("a revised send uses its subject exactly as given, under its own slot, and 
     globalThis.fetch = saved.fetch;
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+
+
+// --- the design the owner asked for: the numbers on the right, two windows under the chart, labels in the margins -----
+
+test("a half-grid lane is read on the ladder it trades, and both grids are drawn and named", () => {
+  // 3 675.89 is the midpoint the strategy module inserts between the 3 640.15 and 3 711.63 marks: the line a 0.5L2L
+  // ticket can be triggered on. The marked ladder alone has no such line, which is the whole reason the grid is read.
+  const midpoint = 3675.89;
+  const half = caseWith({ trade: closedTrade({ price_open: midpoint, stop_loss: 3660, take_profit: 3711.63 }), grid: "half" });
+  assert.equal(half.level.grid, "half");
+  assert.equal(half.level.role, "midpoint");
+  assert.equal(half.level.price, midpoint);
+  assert.deepEqual(half.level.between.slice().sort((a, b) => a - b), [3640.15, 3711.63], "a halfway line names the two marks it stands between");
+  // The trade's own halfway line is named as one, in the chart and in the key.
+  const svg = review.chartSvg(half);
+  assert.ok(svg.includes(`>0.5 ${midpoint.toFixed(2)}<`), "the line this trade was read on is named as a halfway line");
+  assert.match(review.chartKey(half), /a halfway line of this lane's 0\.5L2L grid/);
+  assert.match(review.chartKey(half), /Read on <b>3675\.89<\/b>/);
+
+  // A window wide enough to hold a halfway line draws both grids: the marked lines solid, the halfway lines dashed.
+  const rows = [];
+  const at = minutes => new Date(Date.parse("2026-11-30T10:00:00Z") + minutes * 60000).toISOString().replace(".000Z", "+00:00");
+  for (let index = 0; index < 40; index += 1) rows.push(bar(at(index * 5), 3660, 3670 + (index % 4), 4));
+  const halfView = caseWith({ trade: closedTrade({ price_open: 3640.15, stop_loss: 3625.85, take_profit: 3711.63 }), bars: rows, grid: "half" });
+  assert.equal(halfView.level.role, "marked", "this fill sits on a marked line of the same ladder");
+  assert.ok(halfView.levels.halfway.includes(midpoint), "and the halfway line beside it is among the lines the chart draws");
+  const halfSvg = review.chartSvg(halfView);
+  assert.ok(halfSvg.includes('stroke-dasharray="4 3"'), "the halfway lines are dashed");
+  assert.ok(halfSvg.includes(">L2L 3640.15<"), "and the trade's own marked line is solid and named");
+
+  // The full ladder keeps its own reading and draws no halfway lines at all.
+  const full = caseWith({ trade: closedTrade({ price_open: 3640.15, stop_loss: 3625.85, take_profit: 3711.63 }), bars: rows });
+  assert.equal(full.level.grid, "full");
+  assert.equal(full.level.role, "marked");
+  assert.deepEqual(full.levels.halfway, [], "no halfway line is drawn on a full-ladder lane");
+  assert.ok(!review.chartSvg(full).includes('stroke-dasharray="4 3"'));
+  assert.match(review.chartKey(full), /a marked L2L line/);
+
+  // The key says which style is which, and which one is the trade's.
+  assert.match(review.chartLegend(full), /solid thin = main L2L line/);
+  assert.doesNotMatch(review.chartLegend(full), /halfway/);
+  assert.match(review.chartLegend(half), /dashed thin = halfway \(0\.5 L2L\) line/);
+  assert.match(review.chartLegend(half), /heavier = the line this trade was triggered on/);
+  assert.match(review.chartLegend(half), /red dashed step = the stop it actually held/);
+});
+
+
+test("the two windows under the chart hold ten candles either side of the event, and say what they could not draw", () => {
+  const rows = [];
+  const at = minutes => new Date(Date.parse("2026-11-30T12:00:00Z") + minutes * 60000).toISOString().replace(".000Z", "+00:00");
+  for (let index = 0; index < 40; index += 1) rows.push(bar(at(index * 5), 3640, 3641, 0.6));
+  const trade = closedTrade({ opened: { time_utc: "2026-11-30T13:25:00+00:00" }, closed: { time_utc: "2026-11-30T14:10:00+00:00" } });
+  const doc = caseWith({ trade, bars: rows });
+  const entry = doc.detail.entry;
+  assert.equal(entry.status, "centred");
+  assert.equal(entry.bars.length, 21, "ten before, the event's own candle, ten after");
+  assert.equal(entry.event_index, 10);
+  assert.equal(entry.before, 10);
+  assert.equal(entry.after, 10);
+  assert.equal(entry.bars[10].time_utc, "2026-11-30T13:25:00+00:00", "the window is centred on the fill's own bar");
+  assert.equal(entry.fill.price, 3639.72);
+  const exit = doc.detail.exit;
+  assert.equal(exit.event_index, 10);
+  assert.equal(exit.bars[10].time_utc, "2026-11-30T14:10:00+00:00", "and the exit window on the exit's own bar");
+  assert.match(review.detailCaption(doc, "entry"), /^Entry detail: 21 M5 candles 12:35\u201314:20 UTC \u00b7 10 before the event candle, 10 after it\.$/);
+  // The windows are drawn from the published candles, and the trigger is named in the left margin.
+  const svg = review.detailChartSvg(doc, "entry");
+  assert.ok(svg.includes(">L2L 3640.15<"));
+  assert.deepEqual(review.chartAudit(svg), []);
+
+  // A short series is stated, not padded: two candles before the event and two after it, and the caption says so.
+  const short = caseWith({ trade, bars: rows.slice(15, 20) });
+  assert.equal(short.detail.entry.before, 2);
+  assert.equal(short.detail.entry.available_before, 2);
+  assert.equal(short.detail.entry.missing_before, 8);
+  assert.match(review.detailCaption(short, "entry"), /only 2 of the 10 before it were published/);
+
+  // The cutoff is the window's own end: a fill ten minutes before it cannot have ten candles after it.
+  const lateRows = [];
+  for (let index = 0; index < 24; index += 1) lateRows.push(bar(at(index * 5 + 480), 3640, 3641, 0.6));
+  const late = closedTrade({ opened: { time_utc: "2026-11-30T20:50:00+00:00" }, closed: { time_utc: "2026-11-30T20:55:00+00:00" } });
+  const capped = caseWith({ trade: late, bars: lateRows });
+  assert.equal(capped.detail.entry.capped_at_cutoff, true);
+  for (const row of capped.detail.entry.bars) {
+    assert.ok(Date.parse(row.time_utc) < Date.parse("2026-11-30T21:00:00Z"), "no candle at or after the cutoff is drawn");
+  }
+  assert.match(review.detailCaption(capped, "entry"), /cut at 21:00 London/);
+});
+
+
+test("a position the cutoff caught has the last ten candles under its stop, labelled still open at cutoff", () => {
+  const rows = [];
+  const at = minutes => new Date(Date.parse("2026-11-30T20:00:00Z") + minutes * 60000).toISOString().replace(".000Z", "+00:00");
+  for (let index = 0; index < 24; index += 1) rows.push(bar(at(index * 5), 3640, 3641, 0.6));
+  const doc = caseWith({ trade: openPosition(), status: "open", snapshotUtc: "2026-11-30T20:50:20Z", bars: rows });
+  const exit = doc.detail.exit;
+  assert.equal(exit.status, "tail", "no exit bar to centre on, so the window is the tail of the series");
+  assert.equal(exit.bars.length, 10);
+  assert.equal(exit.carried, 3652.5);
+  assert.equal(exit.stop_in_force, 3625.85, "the stop the record carries is the stop in force");
+  assert.equal(exit.stop_exit, false, "a position with no exit has no stop exit");
+  assert.match(exit.label, /Still open at cutoff/);
+  assert.match(review.detailExitWords(doc), /Still open at cutoff, under the stop at 3625\.85/);
+  assert.match(review.detailCaption(doc, "exit"), /the last candles before the cutoff/);
+  const svg = review.detailChartSvg(doc, "exit");
+  assert.deepEqual(review.chartAudit(svg), []);
+  assert.ok(svg.includes(">open 3652.50<"));
+});
+
+test("the report reads model, then instrument, then entry time, with the ticket as the tie-break", () => {
+  assert.equal(review.instrumentOrder("EURUSD"), 0);
+  assert.equal(review.instrumentOrder("US100.cash"), 1);
+  assert.equal(review.instrumentOrder("US100"), 1);
+  assert.equal(review.instrumentOrder("XAUUSD"), 2);
+  assert.equal(review.instrumentOrder("BTCUSD"), 3);
+  assert.equal(review.instrumentOrder("GBPUSD"), 4, "anything else sorts after the four named instruments");
+  assert.equal(review.instrumentKey("US100.cash"), review.instrumentKey("US100"), "a broker's suffix does not split a group");
+  const row = (ticket, symbol, opened) => ({ trade: { ticket, symbol, opened_utc: opened } });
+  const sorted = review.casesByModel([
+    row(3, "BTCUSD", "2026-12-04T05:00:00Z"),
+    row(1, "XAUUSD", "2026-12-04T09:00:00Z"),
+    row(2, "US100.cash", "2026-12-04T08:00:00Z"),
+    row(4, "XAUUSD", "2026-12-04T07:00:00Z"),
+    row(5, "EURUSD", "2026-12-04T10:00:00Z"),
+    row(6, "US100.cash", "2026-12-04T08:00:00Z")
+  ]);
+  assert.deepEqual(sorted.map(entry => entry.trade.ticket), [5, 2, 6, 4, 1, 3],
+    "EURUSD first, then the Nasdaq by entry time (ticket breaking the tie), then gold, then bitcoin");
+  assert.deepEqual(review.lanesByModel([{ id: "ftmo-3" }, { id: "ftmo-1" }, { id: "ftmo-2" }, { id: "relay" }]).map(lane => lane.id),
+    ["ftmo-1", "ftmo-2", "ftmo-3", "relay"], "the lanes in the order the accounts are named");
+});
+
+test("the index states each trade's own page, and that page is the one it is printed on", () => {
+  const cases = [
+    caseWith({ trade: closedTrade({ position_id: 901, opened: { time_utc: "2026-11-30T09:00:00+00:00" }, closed: { time_utc: "2026-11-30T10:00:00+00:00" } }) }),
+    caseWith({ trade: closedTrade({ position_id: 902, opened: { time_utc: "2026-11-30T11:00:00+00:00" }, closed: { time_utc: "2026-11-30T12:00:00+00:00" } }) }),
+    caseWith({ trade: closedTrade({ position_id: 903, opened: { time_utc: "2026-11-30T13:00:00+00:00" }, closed: { time_utc: "2026-11-30T14:00:00+00:00" } }) })
+  ];
+  const lanes = [laneOf(cases)];
+  const html = review.documentHtml(lanes, metaFor("2026-11-30", lanes));
+  const pages = html.split('<section class="page">').slice(1);
+  const rows = [...pages[1].matchAll(/ticket (\d+)[\s\S]*?\u00b7 <b>page (\d+)<\/b>/g)].map(match => ({ ticket: Number(match[1]), page: Number(match[2]) }));
+  assert.equal(rows.length, cases.length, "one index row per trade");
+  for (const row of rows) {
+    assert.ok(pages[row.page - 1], `page ${row.page} exists`);
+    assert.match(pages[row.page - 1], new RegExp(`ticket ${row.ticket}\\b`), `page ${row.page} is where ticket ${row.ticket} is printed`);
+    assert.match(pages[row.page - 1], new RegExp(`page ${row.page} of ${pages.length}`), "and that page states its own number");
+  }
+  // The index also names the instrument group each row belongs to, so the ordering is visible rather than implied.
+  assert.match(pages[1], /instrument-head[\s\S]*XAUUSD/);
 });
 

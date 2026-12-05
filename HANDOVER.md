@@ -35,8 +35,8 @@ exits `1`: `main` is not an ancestor, and merging it in is a later decision rath
 
 | file | on disk | what it is |
 | --- | --- | --- |
-| `scripts/build-trade-review-pdf.js` | 217,052 bytes (CRLF working tree) | the builder: one annotated page per trade, printed to PDF by a browser. Reads fifty candles before the fill, draws the stop's own path, marks a verified later re-entry, keeps a label off every mark, and paginates its index |
-| `tests/trade_review_pdf.test.js` | 85,524 bytes | 37 unit tests over the window, the level pairing, the two sequence checks, the chart window, the stop's path, the re-entry markers, the label-on-mark rule, the coverage rows and the two mail routes |
+| `scripts/build-trade-review-pdf.js` | 272,020 bytes (CRLF working tree) | the builder: one annotated page per trade, printed to PDF by a browser. Reads fifty candles before the fill, draws the stop's own path in red, marks a verified later re-entry, keeps every label in a margin band outside the candles, draws two detail windows under each chart, reads the half-grid lane on its own ladder, and orders the pages model -> instrument -> entry time |
+| `tests/trade_review_pdf.test.js` | 98,391 bytes | 42 unit tests over the window, the level pairing, the grid each lane trades, the two sequence checks, the chart window, the stop's path, the re-entry markers, the label-in-a-band rule and the chart's own audit, the two detail windows, the report's order, the index's page references and the two mail routes |
 | `docs/live-trading/TRADE_REVIEW_DAILY.md` | 55,514 bytes | the record: what each day's review said, what was fixed, what was deployed and what is still open |
 | `scripts/run-trade-review-daily.ps1` | | the scheduled wrapper: 21:00 Europe/London through the clock changes, with a same-evening catch-up and a missed-day sweep |
 | `scripts/register-trade-review-task.ps1` | | registers/refreshes `TradeReviewDaily` on the host |
@@ -50,7 +50,7 @@ There is no `npm` script for the review: `package.json` carries none, and the su
 | --- | --- | --- |
 | install | `npm install --no-audit --no-fund` | `added 2 packages in 6s`, exit 0 |
 | browsers | (already present) | `%LOCALAPPDATA%\ms-playwright` holds `chromium-1228`, `chromium-1234`, `chromium-1255` - no download needed |
-| tests | `node --test tests/trade_review_pdf.test.js` | **37 tests, 37 pass, 0 fail** (26 at the base commit, in 495 ms; 35 after the revision, 37 after the marker fix) |
+| tests | `node --test tests/trade_review_pdf.test.js` | **42 tests, 42 pass, 0 fail** (26 at the base commit, in 495 ms; 35 after the revision, 37 after the marker fix, 42 after the redesign) |
 | a real build, no send | `node scripts/build-trade-review-pdf.js --date 2026-11-22 --out .local/tmp/trade-review/local-check` | exit 0: PDF 282,698 bytes, HTML 206,132, case JSON 244,058; cover read 7 closed / 1 open at the cutoff, realised −17.65; all three lanes and the relay block rendered |
 
 So local report generation is ready end to end, including the browser print. What it cannot do here is **send** (below),
@@ -138,6 +138,7 @@ Checked with `git check-ignore`, and `git ls-files '*.pdf'` is empty: **no repor
 
 | report | full local path | measured |
 | --- | --- | --- |
+| **the redesigned presentation, on this PC** | `D:\trading-agent-trade-reports\reports\trade-review\2026-12-04\after\trade-review-2026-12-04-redesign.pdf` | **64 pages**, 1,834,718 bytes, sha256 `94d4d26d...`, printed here from the frozen inputs by this branch's builder. The same 58 closed / 2 open and realised **+8.98**; the numbers explained in the right-hand column, two detail windows under every chart, every label in a margin, the stop in red, both grids on FTMO 2, and the pages ordered model -> instrument -> entry time. Seven FTMO 2 tickets now read on the halfway line they were triggered on - see `reports\trade-review\2026-12-04\inputs\MANIFEST.md` §10 |
 | **the revised presentation, on this PC** | `D:\trading-agent-trade-reports\reports\trade-review\2026-12-04\after\trade-review-2026-12-04-revised.pdf` | 63 pages, printed here from the frozen inputs by this branch's builder with `--revised`; the same 58 closed / 2 open and realised **+8.98** as the delivered report, with the pages laid out for reading. The case document differs from the delivered one in the 8 provenance fields and the fields the revision adds, and in nothing else (guard exit 0). See `reports\trade-review\2026-12-04\inputs\MANIFEST.md` §8 |
 | **latest complete, on this PC** | `D:\trading-agent-trade-reports\reports\trade-review\2026-12-04\trade-review-2026-12-04.pdf` | 1,319,007 bytes, **62 pages**, sha256 `c5a770ac...`, built `2026-12-04T21:01:20Z` by the automatic 21:00 London run and delivered the same minute (message id `1a242dcb9661458c`). 58 closed, 2 open, realised **+8.98**; relay 15 copies, -27.97, `record not whole for this window`. Pulled from the host on 2026-12-05 |
 | **its inputs, frozen** | `D:\trading-agent-trade-reports\reports\trade-review\2026-12-04\inputs\` | the three snapshots, the ladder, the lanes file, the copier document and all three trader state files, each with the publisher commit it was recovered from; `MANIFEST.md` there states every hash and every gap |
@@ -163,9 +164,11 @@ deployed, scheduled or pushed.
    the delivered report read.
 
 3. **No mail route on this PC**, so nothing can be sent from here; delivery is the host's job.
-4. **The PDF itself is not asserted by the suite** - it is printed by a browser, and the layout checks that exist are
-   scratch scripts in `.local/tmp/` (a page-overflow measure, a text-overlap scan, a per-page PNG render), not part of
-   `tests/`. They were run over all 63 pages of the revision; two residual marks touch by ≤6 px and nothing overflows.
+4. **The PDF itself is not asserted byte for byte by the suite** - it is printed by a browser. What *is* asserted now is
+   the chart's own layout: `chartAudit` runs over every chart the tests build, and the scratch scans in `.local/tmp/`
+   (`rv2_measure.js`: page overflow and the chart audit over all 180 charts of a real build; `rv2_index.js`: every index
+   page reference; `rv2_drops.js`: any label a chart could not place) were run over this build. There is no committed
+   layout suite beyond the chart audit.
 5. **`package-lock.json` is untracked** - `npm install` wrote one, and this base commits no lockfile. Left as it was: a
    lockfile is a repository-wide decision, not a reporting one.
 6. **The host's builder is this branch's file, carried uncommitted.** The runtime checkout is at `411d141a`, and
@@ -245,3 +248,38 @@ Two things a reader should not have to infer:
 counts (172 leg badges, 68 of them callouts), every scan and the PDF's own hash. `/reports/` is gitignored by design,
 so that record lives on this PC rather than in a commit.
 
+
+
+## The redesign (2026-12-05): the numbers on the right, two windows under each chart, labels in the margins
+
+The trade pages were rebuilt to the owner's design brief, on the same frozen 4 December inputs, and printed
+again as a **separate file** - `after/trade-review-2026-12-04-redesign.*`. The delivered report and the emailed revision
+are untouched, and nothing was sent.
+
+| what was asked | what the page now does |
+| --- | --- |
+| numbered explanations on the right | 1, 2 and 3 are explained in the facts column as ringed badges matching the chart, each naming the bar and close it marks, and a separate block states what established the setup, what triggered the signal, and when the limit was placed and the trade filled. The three numbers keep their true meaning (held, left, reclaimed); placement and fill are their own events. |
+| two detail charts under the main one | every trade carries an **entry detail** centred on the fill and a **stop/exit detail** centred on the exit, ten M5 candles either side of the event, drawn from the same published series, with the trigger level, the stop levels in force, the changes recorded in that window and the signal where it falls. A position the cutoff caught gets the last ten candles under its stop, labelled "Still open at cutoff". |
+| labels in white space | every label sits in a reserved margin band outside the candles, joined to its exact point by a short leader and a dot; nothing is printed over a candle or over another label. The coordinates did not move - only the labels did. |
+| the stop in red | the stepped stop is red and dashed (`9 4`) on the main chart and in both windows, with its recorded prices and instants unchanged. No long stop-movement log; the facts state the count, the first level and the last. |
+| FTMO 2 halfway levels | both grids are drawn and named - marked lines solid, halfway lines dashed, the trade's own line heavier - and the trade is read on the grid its lane actually trades. |
+| order | model -> instrument -> entry time -> ticket, with the index in the same order, an instrument heading per group and each trade's own page number. |
+
+**Seven FTMO 2 tickets are read on the halfway line they were triggered on**, where the previous presentation tied them to
+a marked line 700+ points away; two of them therefore change from `NOT COMPLETE` to `COMPLETE`. Every one is listed in
+`reports\trade-review\2026-12-04\inputs\MANIFEST.md` §10.2, and no ticket, count, price or net moves anywhere.
+
+| step | what | proof |
+| --- | --- | --- |
+| the fix | the builder reads each lane on its own grid (`lib/l2l_strategy.gridLevels`), keeps every label in a margin band, draws the two windows, and orders the pages | presentation only, apart from the seven levels in 10.2 |
+| tested | `node --test tests/trade_review_pdf.test.js` | **42 pass, 0 fail** (5 added: the grid, the two windows, the tail window, the ordering, the index references) |
+| guarded | `_tools/compare-cases.js` against the delivered revision, ticket by ticket | 698 differences - 8 provenance, 525 presentation, **165 restated fields on 7 named tickets** - **0 FAILED** |
+| rebuilt | the 4 December window, from the same seven frozen inputs, into `after/` | **64 pages**, 1,834,718 bytes, sha256 `94d4d26d...` (HTML `b60e9d01...`, JSON `cc3c093e...`) |
+| scanned | 180 charts, every index row, every page | chart audit 0 problems, 0 labels dropped, 0 pages over the sheet, 60/60 index page references correct, ordering 0 problems |
+| deployed | `scripts\build-trade-review-pdf.js` copied to `C:\live-trading\runtime\scripts\` | host sha256 **`398ed6eced23f59277dfb5a36415b30e141cc0e8526e1dc09bb2fed6863ee4d9`**, identical to this branch's file (272,020 bytes); `node --check` exit 0; the file it replaced (the marker-fix builder, `9861098c...`) kept as `build-trade-review-pdf.pre-398ed6ec.js` |
+| not sent | no mail, no new delivery record | both `deliveries.jsonl` files and `delivered-revision/` are as they were; the 4 December PDFs a reader already has are not replaced |
+| not merged | `agent/daily-trade-reports` is pushed; `main` (`7e2a8992`) is untouched | `git merge-base --is-ancestor main agent/daily-trade-reports` exits 1 - **deployed, not merged** |
+| the schedule | untouched | `TradeReviewDaily` still runs the same wrapper at the same quarter-hourly cadence (next run 19:46 host time), and will print with the deployed builder from the 2026-12-05 window on |
+
+The redesigned 4 December PDF is open on this PC at
+`D:\trading-agent-trade-reports\reports\trade-review\2026-12-04\after\trade-review-2026-12-04-redesign.pdf`.

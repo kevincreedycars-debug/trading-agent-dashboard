@@ -671,3 +671,81 @@ positions marked at the broker's own reference price"` - so the emailed report w
 previous builder. The 2026-12-02 delivery line in `deliveries.jsonl` is unchanged (message `1a2388fade324bef`,
 170,440 bytes) and nothing historical was resent.
 
+
+## 2026-12-05, later: the pages redesigned - numbers on the right, two windows under each chart, labels in the margins
+
+The owner read the revised 4 December presentation and asked for six changes to how a trade page is laid out. All six are
+in the builder on this branch, printed again from the same seven frozen 4 December inputs and saved **separately** as
+`after/trade-review-2026-12-04-redesign.{pdf,html,json}`. The delivered report and the emailed revision are untouched,
+no mail was sent, and neither `deliveries.jsonl` file changed.
+
+**1. The numbered explanations moved into the right-hand column.** 1, 2 and 3 are ringed badges in the facts column,
+matching the chart's own marks, each naming the bar and the close it stands on. They keep the meaning they have always
+had, which was verified before anything was moved: 1 the close that held the level, 2 the close that left it, 3 the close
+that came back across it - the three legs of the leave-and-reclaim sequence, not an order and not a fill. A separate
+block now states, in plain English, what established the setup, what triggered the signal, and when the limit was placed
+and the trade actually filled; the order and the fill are events of their own, with their own instants, taken from the
+trader's placement row rather than inferred from the fill.
+
+**2. Two detail windows under every chart.** An *entry detail* centred on the fill and a *stop/exit detail* centred on the
+exit, each holding ten M5 candles before the event candle and ten after it, drawn from the same published series the main
+chart draws: actual candles with a real price and time axis, not a sketch. Each window carries the trigger level and the
+rungs around it, the stop's path inside that window, the stops it changed to, and - where it falls inside the window -
+the signal mark. A position the cutoff caught has no exit bar to centre on, so its window is the last ten candles
+published before 21:00, under the stop it was carrying, labelled "Still open at cutoff". Every window states its own
+coverage: how many candles it holds, how many the series could not supply, and whether the cutoff ended it. A stop exit
+is named only where the exit price sits at the stop in force; otherwise the window states the exit reason it can support,
+or says the record carries none.
+
+**3. Every label moved into the margins.** The numbered badges, the fill and exit labels, the stop's levels and the
+level and target labels all stand in a band reserved outside the plotting area, joined to their exact point by a short
+leader and a small dot. The bands are cut before a candle is drawn, so a label cannot sit on one. The event coordinates
+themselves did not move, the stop's path was not shifted to make room for anything, and the one label that still lives
+inside the plot is the `R` of a later re-entry - which the review keeps as one small, unobtrusive mark. The chart's own
+audit (`chartAudit`) now measures all of this: a label in the candles, a label over a mark or another label, a leader
+through a label, a label outside its band, or a label the chart could not place at all are all failures, and it runs over
+the main chart and both windows of every page.
+
+**4. The stop is red.** The stepped stop line is drawn in its own red (`#8c1c1c`), dashed `9 4` and heavier than any
+placed price, on the main chart and in both windows, so it is distinguishable from a red candle body and from a sell
+marker. Its recorded prices and amendment instants are unchanged, and the long stop-movement log is still not on the page:
+the facts state the count, the first level and the last, the chart labels only the levels that begin a run wide enough to
+read, and the "history incomplete" warnings stay one sentence.
+
+**5. FTMO 2 draws both grids - and is read on the one it trades.** An FTMO 2 page draws the marked L2L lines solid and
+the halfway (0.5 L2L) lines dashed, with a one-line key under the chart and the trade's own line drawn heavier and
+labelled. The grid is read by `lib/l2l_strategy.gridLevels`, the function the lane's own gate calls, and never guessed:
+every price on the page is a marked price or the exact midpoint that module inserts between two of them. This corrected
+the level on **seven FTMO 2 tickets**, which had been tied to a marked line 137-727 points from the fill: the trader's own
+placement rows record the midpoints to three decimals, so the evidence was already there. Two of the seven - `206685354`
+and `206715952` - change from `NOT COMPLETE` to `COMPLETE`, because the legs had been read against a line 725 points away
+where no leg could be read. Every ticket, count, price and net is otherwise unchanged, and the guard proves it.
+
+**6. The report is ordered model -> instrument -> entry time -> ticket.** ftmo-1, ftmo-2, ftmo-3 (the relay's copies stay
+on the lane it mirrors and keep their own row on the cover), and inside each lane EURUSD, NASDAQ/US100, Gold/XAUUSD,
+Bitcoin/BTCUSD, then anything else; within an instrument, the actual entry time, with the ticket breaking a tie. The
+broker's own symbol is what the page prints; the alias (`US100.cash` = the Nasdaq) is used only to group. The index
+follows the same order, carries an instrument heading per group, and now states each trade's own page number - 60 rows,
+all 60 correct.
+
+What did not change, deliberately: fifty completed M5 candles before the fill, the whole trade, up to fifty after the exit
+and never past 21:00 London; the BUY/SELL headers; both sequence checks; realised money kept apart from cutoff open P/L;
+every missing-evidence label; one small `R` for a later re-entry and nothing else of that trade; no filenames on a page.
+
+**Checked:** `node --test tests/trade_review_pdf.test.js` is **42 tests, 42 pass, 0 fail** (five added: the grid a half
+lane is read on, the two windows with their coverage, the tail window of a position the cutoff caught, the report's order,
+and the index's page references). `_tools/compare-cases.js` - rewritten to match cases by lane and ticket, because the
+pages are now in a different order - reports **698 differences: 8 provenance, 525 presentation, 165 restated fields on the
+7 named tickets, 0 FAILED**, so no other ticket, money, count or verdict moved. Over the built document: 64 pages, nothing
+past the sheet edge, the facts column shrunk on 35 pages with a floor of 0.85, **0 problems from the chart audit over all
+180 charts**, 0 labels dropped, every index reference correct, and the order verified from the case document.
+
+**Deployed** to `C:\live-trading\runtime\scripts\build-trade-review-pdf.js` (272,020 bytes, sha256
+`398ed6ec...63ee4d9`, identical to this branch's file, `node --check` exit 0). The builder it replaced - the marker-fix
+file, `9861098c...` - is kept beside it as `build-trade-review-pdf.pre-398ed6ec.js`, with the two older ones still there.
+The `TradeReviewDaily` task, its wrapper, its arguments, its quarter-hourly cadence and the n8n route are untouched; the
+deployed builder prints from the 2026-12-05 window on. **The branch is deployed but not merged**: `main` is still
+`7e2a8992` and `git merge-base --is-ancestor main agent/daily-trade-reports` exits 1. No mail was sent in this pass, and
+the 4 December report a reader was already emailed keeps the presentation it was sent with.
+
+
