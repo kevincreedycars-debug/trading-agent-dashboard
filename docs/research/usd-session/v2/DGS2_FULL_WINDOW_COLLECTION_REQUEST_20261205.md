@@ -17,6 +17,33 @@ will decide whether the collection is accepted. It does not collect anything.
 | Cutoff mix | GMT 221, BST 300 |
 | Component | `us_2y_yield` (`DGS2`), FRED DGS2 (H.15 release 18), with ALFRED vintage evidence for the as-of bound |
 
+## Which model this data is for
+
+The window is collected for `USD-L1-LONDON-PIT-CONDITIONAL` (specification 0.1.0) through `usd-layer1-challenger-v1`, frozen 2026-11-10. The candidate declares an executable rule: **no**.
+
+| Field | Value |
+| --- | --- |
+| Candidate | `USD-L1-LONDON-PIT-CONDITIONAL` (0.1.0), `CONFIG_BLOCKED` |
+| Executable vehicle | `usd-layer1-challenger-v1`, parent `usd-layer1-challenger-v0`, 9 mechanisms, is the candidate: **no** |
+| Requirement answered | `CH-F2` on `live.f2-us-2y-delta`, `UNRESOLVED` |
+| Also names DGS2 | `CH-F2`, `CH-F3`, `CH-F18`, `CH-F21` |
+| Compatible with the target | **yes** |
+| Collection required again | **no** |
+
+DGS2 is the series CH-F2 names on live.f2-us-2y-delta, an unresolved series requirement of the candidate's own specification; collecting it closes a data gap the specification already states, and it assumes no sign, weight, threshold or gate.
+
+Packaging DGS2 answers a data requirement; it does not give the candidate a rule, and it must not be reported as progress toward a call.
+
+The register names 4 requirements that read DGS2 (CH-F2, CH-F3, CH-F18, CH-F21), all UNRESOLVED, out of 62; one series is not the model.
+
+The 6 stored sessions are sealed and unchanged, the request still targets dataset version 4, and correcting the identity rewrites no data and issues no new retrieval plan.
+
+The authorisation's own scope names requirement `CH-F2` and `USD-L1-LONDON-PIT-CONDITIONAL` / `usd-layer1-challenger-v1`; it does not transfer to `usd_candidate_25f_v1`, `usd-l1-factor-rulebook-v2.0.0-draft`, `usd_l1_25f_h1`, `USD-L1-25F-H1-v0.1.0`. If a different model is assigned, this authorisation is not resumed under it: that model needs its own request and its own recorded authorisation.
+
+The rule gap itself - what the candidate's own specification still requires before a call can be issued - is
+published separately in `docs/research/usd-session/v2/TARGET_MODEL_IDENTITY_20261205.md`. This request does not
+close any part of it.
+
 ## Held, and missing
 
 | Set | Sessions | Where |
@@ -98,7 +125,7 @@ Conditions carried with the instruction:
 - existing access only: no purchase, no subscription, no trial, no credit spend and no message to a provider is authorised by this record
 - one dataset: version 4 holds all 521 sessions from one run under one vintage bound; the 515 missing sessions are the increment, not the dataset, and a 515-session export is refused as incomplete
 - versions 1, 2 and 3 stay readable; the six version 3 identities keep their meaning and are not overwritten or deleted
-- one component is not a dataset: is_complete_dataset stays false, because DGS2 is one of the nine declared H1 inputs and the other eight are not in this component
+- one component is not a dataset: is_complete_dataset stays false, because the target's own requirement register names four requirements that read DGS2 (CH-F2, CH-F3, CH-F18, CH-F21), all unresolved, and this component is one series
 - packaging is not readiness: 521 packaged sessions are still 0 of 521 ready mornings until every declared input exists and is verified
 - the source plan stays PROPOSED_PENDING_SAMPLE_VERIFICATION: being authorised to collect is not source approval, and no candidate source is promoted by collection
 
@@ -128,7 +155,7 @@ Printed, not run: the command needs live FRED and Supabase credentials, and the 
 | A2 | the stored level is present, not the derived transform | `stored_level.value` is a number and `value_present` is true per record; `records_with_a_value` counts the derived transform and is not a data-presence figure |
 | A3 | the five-interval transform is computed or null with a reason | null where the observations the transform needs are absent, never zero-filled and never carried forward; the declared unit is basis points |
 | A4 | availability is declared, not printed as verified | `clock_verified` stays false unless the H.15 publication instant itself is recorded; the ALFRED first-vintage date bounds availability, it does not prove the cutoff |
-| A5 | one component is not a dataset | `is_complete_dataset` stays false: DGS2 is one of the nine declared H1 inputs and the other eight are not in this component |
+| A5 | one component is not a dataset | `is_complete_dataset` stays false: the register names 4 requirements that read DGS2 (CH-F2, CH-F3, CH-F18, CH-F21), all UNRESOLVED, out of 62; one series is not the model |
 | A6 | dataset version 4 names the new set and version 3 stays readable | the write goes to version 4; the six version 3 identities remain resolvable, so the earlier set keeps its meaning |
 | A7 | the seal reproduces from a fresh storage read | `node scripts/build_gatherer_seal.js` then `--check`: the sealed set digest must be recomputable from what storage returns, and the identities must include every session the run claims |
 | A8 | the status is republished from the seal, and packaging is not readiness | `package_ids_source: storage_read` per packaged series; the state stays `building` until all 521 sessions and the other seven series exist, whatever the package count says |
@@ -143,6 +170,7 @@ Printed, not run: the command needs live FRED and Supabase credentials, and the 
 - authorisation is not execution: the command is printed, never run by a builder, and running it needs live FRED and Supabase credentials this repository does not hold
 - `data/usd-layer1-backtester/gatherer/front.v3.json` is not rewritten by hand: it is the evidence the seal certifies
 - no value is invented for a session the source does not cover: an absent print stays absent, with its reason
+- the collection is not a step toward another book: it is bound to USD-L1-LONDON-PIT-CONDITIONAL through usd-layer1-challenger-v1, and neither the 23-input draft nor the H1 package becomes the target by being the only books with voting rules
 
 ## Open questions for the owning gatherer
 
@@ -157,8 +185,9 @@ Printed, not run: the command needs live FRED and Supabase credentials, and the 
 
 - that the collection has happened, is scheduled or is cheap: it records what is authorised, what would be asked and what would be checked, and `collected` stays false
 - that a 515-session export is the dataset: the increment and the whole window are different objects, and version 4 is refused unless all 521 sessions are in it
-- that 521 packaged sessions are 521 ready mornings: one component of nine declared inputs, with `is_complete_dataset: false`
+- that 521 packaged sessions are 521 ready mornings: one requirement of the target's own register, with `is_complete_dataset: false`
 - that the sealed six are final: the seal binds them until a fresh storage read is sealed, and version 4 is where the next set lands
+- that this is progress under another model: the window is bound to one candidate and one executable book, and neither older book inherits it
 
 ## Sources
 
@@ -167,6 +196,7 @@ Printed, not run: the command needs live FRED and Supabase credentials, and the 
 - `data/usd-layer1-backtester/gatherer/front.v3.seal.json`
 - `data/usd-layer1-inputs/gatherer-status-v2.json`
 - `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/assignment.config.json`
+- `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json`
 - `data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json`
 - `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/first-slice/dgs2-session-package.fixture.json`
 
