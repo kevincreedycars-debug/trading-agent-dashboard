@@ -87,6 +87,10 @@ test("the Historical data view leads with the test's context and one row per reg
     assert.equal(await page.locator(".ds-context-tag-default").count(), 4);
     assert.match(await page.locator(".ds-context-note").innerText(), /this page's own defaults/);
 
+    // 1c. A link that names nothing has nothing to hand back, so the way back stays the diagram's own plain address:
+    //     the page never invents a query string, and the diagram's test pins this exact href as the way back.
+    assert.equal(await page.locator("#back-to-v2").getAttribute("href"), "backtest-engine-v2.html");
+
     // 2. One row for every factor the input contract registers, in the contract's own order, and none invented.
     const names = await page.locator(".ds-check-list .ds-check-name").allInnerTexts();
     assert.deepEqual(names, contract.factors.map((factor) => factor.name));

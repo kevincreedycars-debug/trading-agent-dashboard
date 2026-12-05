@@ -51,9 +51,12 @@ USD, model usd_l1_25f_h1, no dataset identity published for that model, and the 
 that names its selection replaces them." With a link it reads "Your link named asset, model and period. Also shown:
 this page's own default for dataset."
 
-The return link carries all four values, so the diagram receives the selection the reader arrived with. With a
-mismatch it carries only what arrived, because attaching this page's period to another person's asset would hand the
-diagram a state neither page ever showed.
+The return link carries back exactly the values that arrived on the way in, and nothing this page supplied itself. A
+link that names nothing therefore returns a plain `backtest-engine-v2.html`: there is nothing to restore, the diagram's
+own selectors already default to USD and to the one registered research backtest, and the diagram's test pins that plain
+href as the way back. A link that names a selection returns that selection verbatim — including in the mismatch state,
+where this page's own period must never be attached to somebody else's asset. The rule is one line: hand back what the
+reader arrived with, never what this page happened to be showing.
 
 
 ## 3. A selection this page cannot answer is answered with nothing
@@ -94,8 +97,53 @@ awaiting checks, short → partial.
 - The tag words were read back in upper case because the tile label is upper-cased in CSS; the test now reads
   `textContent`, so it pins the words rather than the presentation.
 - The mismatch state's return link first carried this page's period alongside the arriving asset and model. Caught by
-  reading the rendered `href`, not the code. It now carries only what arrived, and the test asserts that no `period=`
-  is attached to a selection this page does not measure.
+  reading the rendered `href`, not the code.
+- The return link then still attached this page's own defaults in the plain case, which contradicted §2's own rule and
+  broke another lane's assertion that the way back from a bare `#datasources` is exactly `backtest-engine-v2.html` — the
+  one case where the engine's link names nothing and there is nothing to restore. The suite found it; the link now hands
+  back only values that arrived, so both readings hold at once: verbatim pass-through when a selection arrives, no
+  invented query string when none does.
+
+## 6. Publication, 2026-12-05
+
+- Commit `9c40cc20` — "dashboard-design: the four corrections to the Historical data view, page and test only" — rebased
+  onto live tip `44d1e1fc` and pushed to `main`. Three files: `backtesting.html`,
+  `tests/historical_data_checklist.browser.test.js`, this note. No data file, no engine page, no other lane.
+- The served page was read back over HTTPS after the push: 185,787 bytes, SHA-256
+  `f22017bc8094095e750f1364b994643c028ca19548acff95aa853cf102b21ac9`, identical to the committed blob once the
+  worktree's CRLF checkout is normalised to the LF blob.
+- Live probe (`tmp/live-corrections-probe.js`, output in `tmp/live-corrections-probe.json`) read four states off the
+  served page at 1440 and 390: bare link = four `this page's default` tags and `href="backtest-engine-v2.html"`;
+  USD + model + period = three `from your link` and one default, with those three values carried back; USD + model only
+  = two and two, carried back; BTCUSD + `btc_l1_1f_h4` = no checklist, no `\d+ of \d+ sessions` anywhere in the view,
+  zero diagnostics rows, the mismatch panel, and only the arriving pair on the return link. Every state: hash stays
+  `#datasources`, no sideways scroll, no page errors; an open row shows the three answers and no count, no receipt, no
+  `Measured:` line; the Technical diagnostics link opens the disclosure in place with all 25 rows still on the page and
+  `verification: … — receipt: …` in the inventory.
+- Suite: `node scripts/test-local.js browser` — 161 tests, 155 pass, 6 fail, none of them this view. The six are
+  pre-existing and outside this window: the globe's two landmass cases and the M5 zoom case fail identically on the
+  pristine `origin/main` baseline in `tmp/main-baseline`; the research-library file-level failure is the one the
+  live-trading lane already records; the two build-tree cases read `backtest-engine-v2.html` only (they never load
+  `backtesting.html`) and count a dependency card that the engine's own data now reports as in progress. The re-run
+  after the return-link correction also passed the engine's round-trip case, "the Historical data inspector reaches the
+  required-data panel and back", which the first run caught.
+
+## 7. What the coordinator still owes for end-to-end acceptance
+
+The page now accepts a selection, but nothing hands it one, so correction 2 cannot be accepted end to end until the
+engine lane does three things, in this order:
+
+1. Add the four parameters to the inspector's link: `#crInspectorBody a[data-target="historical-data-panel"]` should
+   reach `backtesting.html?asset=…&model=…&dataset=…&period=…&hash #datasources`, and the engine's own test that pins
+   `backtesting.html#datasources$` needs the query string allowed in front of the hash.
+2. Read them back when the diagram loads, so the reader who returns from a mismatch sees the selection they left with
+   rather than the diagram's default. Today the engine's selectors ignore the query string entirely, so the return link
+   is a correct link that changes nothing.
+3. Pick the canonical model string. This page publishes `usd_l1_25f_h1`; the engine's research backtest is registered as
+   `usd-25-factor-research`. The comparison is deliberately tolerant (prefix, after lower-casing and dropping separators),
+   so `usd-25-factor-research` is accepted as agreeing with `usd_l1_25f_h1`; it is not accepted as a different model.
+   The loose match is a courtesy to a string mismatch, not a licence: whichever string the coordinator registers becomes
+   the one this page compares exactly, and the other lane should adopt it.
 
 ## Screenshots, local and uncommitted
 
