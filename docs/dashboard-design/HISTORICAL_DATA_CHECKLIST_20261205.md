@@ -96,12 +96,37 @@ window on its own line.
 ## Reporting
 
 The assignment's step 6 names `node scripts/monitor-state.js activity dashboard-design <state> "<line>"`, and its first
-instruction names `docs/orchestration/assignments/dashboard-design.md`. Neither file is in this checkout at the tip this
-work was built on (`scripts/` holds no `monitor-state.js`, and there is no `docs/orchestration` folder), so state is
-reported here and to the user in the reply instead of through a script that is not present.
+instruction names `docs/orchestration/assignments/dashboard-design.md`. That script is not in this checkout, but
+`scripts/report_design_state.js` is: it writes the same record, in the same shape, to
+`.local/orchestration/activity/dashboard-design.json`, which is the file the monitor already reads for every worker
+(this worker's record there was last written on 2026-11-14). State is reported through it, and its `--check` mode prints
+the record back. There is still no `docs/orchestration` folder, so there is no assignment file and no
+`docs/orchestration/projects.json` registry for `scripts/coordination.js` to build a review envelope from; publishing
+therefore went through the lane's own order in the assignment (preview from this checkout, his go-ahead, rebase onto the
+live tip, browser suite, push to main) rather than a mailbox submission this window is forbidden to write.
 
-State: the view is built and verified in this worktree; nothing is committed or pushed, and the page as served is
-unchanged until the go-ahead arrives.
+## Served, at publish
+
+- Commit `74dbb7e5`, "dashboard-design: the Historical data view as one checklist a reader can work through, page and
+  test only", fast-forwarded onto `ce55dcfa` (the live tip at the time) and pushed to `main` on his go-ahead. The commit
+  carries three files: this page, its browser test and this note. No data file, no other lane's folder.
+- Page as served, read over HTTPS on 2026-12-05 after the Pages build:
+  `https://kevincreedycars-debug.github.io/trading-agent-dashboard/backtesting.html`, status 200, 175,799 bytes,
+  sha256 `a5054cd3abc83bf1b99580be55c3860f13bae7103e4a823938b46e4dfcefc167`. That is byte-for-byte the blob committed in
+  `74dbb7e5` (same length, same digest), so what is served is what was tested, not a later build of something else.
+- The served bytes carry the new view: `ds-check-list` twice, the heading "Technical diagnostics" once, `ds-avail` three
+  times, and none of the pre-change markers that a rollback would bring back.
+- Browser suite at the rebased tip, `node scripts/test-local.js browser`: 161 tests, 154 pass, 7 fail, and the 7 are the
+  six faults listed above plus the same research-library file counted a second time as its own failing subtest. This
+  window's page is green in that run: the checklist assertion is subtest 44, "the Historical data view leads with the
+  test's context and one row per registered factor", and `tests/backtesting_native.browser.test.js` passes 8 of 8.
+- Drift guard: the same assertion file fails if the page goes back. Its first assertion requires the checklist section,
+  the context strip's period and model, and exactly one row per factor registered in the input contract, so removing the
+  rows, renaming the section back to a bare table or hardcoding a partial factor list is a failure rather than a silent
+  regression; its last assertion requires the measured count to stay on one line at 900px and 768px, so the status word
+  and its count drifting back into one inline run is a failure too.
+
+State: published and verified live. Nothing further is queued in this window.
 
 ## Still open
 
