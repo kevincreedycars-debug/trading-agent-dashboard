@@ -2,6 +2,10 @@
 
 Proposed ruleset for a third FTMO trader, **"Live L2L Blind"**, on EURUSD, XAUUSD, US100.cash and BTCUSD.
 
+
+> **Read with `TRADE_MODEL_SOP.md`.** That page is the normative, model-by-model reference for all three lanes and the
+> copier; this one stays the blind lane's long form, and its §6 and worked examples were recomputed for the net floor
+> on 2026-12-05.
 Status: **approved by the owner on 2026-11-14, built on branch `live-trading/l2l-blind-20261114` against
 `origin/main`, armed as lane `ftmo-3` on 2026-11-15, and running the stop-ending build since 2026-11-19**
 (`BLIND_STOP_OUT_DEPLOY_20261119.md` is that deploy). The review settled the platform

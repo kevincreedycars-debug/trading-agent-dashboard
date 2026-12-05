@@ -200,6 +200,99 @@
 
 
   the band set, the caps, the age rules and every evidence path are untouched.
+=======
+## 2026-12-05 (visual SOP v1.1) - The reviewed draft is revised: FTMO 1 is the reference model, FTMO 2's stop steps become 1R and 1.5R, and the chart numerals are legible
+
+- New: `docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.1_20261205.pdf`, 32 A4 pages, 3,712,458 bytes,
+  sha256 `2087c945…64ca`, version 1.1, dated 5 December 2026, built from the same source by the same `npm run sop:pdf`.
+  Version 1.0 is kept beside it, byte-unchanged, as the record of what was first reviewed. The rebuild is
+  content-identical rather than byte-identical: Chromium stamps a creation instant into each file, so two builds of the
+  same source hash differently while printing the same pages (observed: three builds, three hashes, same size),
+  and the committed hash is the identity a published copy is checked against.
+- **FTMO 1 is named the reference model.** FTMO 2 now uses the same three-leg requirement, confirmation/placement/fill
+  sequence, sequence consumption, re-arming, re-entry-after-a-stop and signal-reset rules on its half grid, with no
+  crossing-after-the-exit window. Page 24, which used to show the two lanes reading one morning differently, now shows
+  the single rule with the owner's dated words; the decision that page used to ask is withdrawn. Model-specific grid,
+  initial risk and target are preserved, and the page says plainly that "half of FTMO 1" is about the grid, not the
+  volume, the money or every setting.
+- **FTMO 2's stop management is restated in its own R:** floor at 1R, trail from 1.5R, trailing distance 1.5R behind the
+  best price (half of 3 is 1.5). Two pages were added to section 6: page 26 works those rungs through with a chart and
+  the numbers (R = 0.00042, floor 1.25050, trail on at 1.25063, trail first leads at 1.25113 = 2.7R against a 3R
+  target), and page 27 puts the two models side by side on one ladder to show that halving a threshold in the model's own
+  R is not halving a price distance (FTMO 2's R is 0.83 of FTMO 1's, so its 1R trigger is 42% of FTMO 1's 2R).
+  The trailing *distance* reading is left as the one open question on that page (decision A): 1.5R versus half of
+  FTMO 1's price distance, which would put the trail's first move exactly at the target.
+- The money floor is untouched and stated as such: at least +0.25 in account currency after applicable costs, the same on
+  all three lanes, no fixed point allowance, never loosening a stop. The size stays the instrument's minimum.
+- **Chart numerals are lighter.** The white numerals inside the numbered markers are drawn at normal weight with no
+  white outline, in `candleChart()` and in the `.events` list badges, so they read at viewing size instead of
+  thickening. Size, colour, position and every other style are unchanged. The stepped-stop path also now carries its
+  last level to the right-hand edge of the plot, so a final step reads as a level the stop holds rather than a stray
+  tick.
+- Checklist and decision pages rewritten: pages 30-32 carry A (FTMO 2's trailing distance), B (does a stop-out end a
+  level on the called lanes), C (trigger from the order price, floor from the fill), D (no timed expiry), E (no daily
+  cap). The withdrawn questions are recorded as settled rather than deleted.
+- Recorded as intent, not deployment: `docs/live-trading/TRADE_MODEL_SOP.md` gains §4.5 (R1, R2, R2a-R2c, R3, all dated,
+  with what each changes and its state), §2.5 and §2.6 point at it, and D1 now reads as superseded intent with the code
+  still running lane 2's crossing window. Nothing live moved: no strategy, configuration, workflow, task or account was
+  touched and no test trade was opened.
+- Validation: `npm run sop:pdf` clean (32 pages, 31 charts, 0 problems, `%PDF-`), every changed page rendered to PNG and
+  read, and the repeated rules checked against each other (floor 1.25050 = 1.2R on FTMO 2 and 1.0R on FTMO 1; trail
+  switch-over 2.7R vs 4R; target 3R vs 5R on the same ladder).
+
+## 2026-12-05 (visual SOP) - The three models have an owner-facing illustrated draft rulebook, built from source rather than described
+
+- New `docs/live-trading/sop/`: `trade-model-sop.html` is the editable source; the rendered deliverable is
+  `Trading_Model_SOP_Draft_for_Approval_v1.0_20261205.pdf`, 30 A4 pages, 3,920,002 bytes, sha256
+  `371ea8fcfa19a79932db17c49a11720c5869977efbef472124616500479301e5`, headed "Trading Model SOP | Draft for
+  approval", version 1.0, dated 5 December 2026. `README.md` records the build and how to edit both.
+- Every chart is inline SVG drawn from the numbers in the same file (`SCENES` + `candleChart()`): no images, no
+  randomness, so the same numbers always give the same picture. One `<section class="page">` is exactly one A4 page,
+  and the footer's "Page n of m" is computed at render time.
+- Contents: model overview with the cTrader copier kept apart as a downstream relay; basic concepts (buy/sell, the
+  level, close versus wick, entry/stop/target, 1R, moving a stop); each model step by step with the confirming
+  candle, the order being placed and the fill drawn as separate events; valid and invalid entries in both
+  directions; re-entry (allowed, blocked, consumed bar, signal change, target, blind re-selection, put-back versus
+  replacement, and the lane-1/lane-2 window difference marked "Decision required"); stop movement with the exact
+  thresholds and the +$0.25-after-costs worked example; the approval checklist and six numbered decisions.
+- New `scripts/build-trade-model-sop-pdf.js` and `npm run sop:pdf`: renders through Playwright/Chromium and refuses to
+  write a PDF when a page overflows its A4 box, runs into the footer band, has a chart that failed to draw, or when
+  the file does not begin `%PDF-`. All 30 pages were also rendered to PNG and inspected page by page; the final
+  build reports 0 problems.
+- Nothing live moved: no strategy, configuration, workflow, task or account was touched, and no test trade was
+  opened. `TRADE_MODEL_SOP.md` remains the normative technical reference until the owner approves this version; §7
+  of the PDF lists the six decisions (lane-1 versus lane-2 re-entry window, whether a stop-out ends a level, the
+  twice-the-risk trigger measured from the order price while the floor is measured from the fill, no timed expiry,
+  no daily cap, and FTMO 2's trail) that must be answered before anything is reconciled.
+
+## 2026-12-05 (deploy) - The net floor is on all three lanes, the models have one SOP, and re-entry is audited
+
+- Deployed: `scripts/run-live-trading-trader.js` (sha256 `63aac364…9dc6`, 251,259 bytes, commit `74d5e837`) is now the
+  running file in `C:\live-trading\runtime`, `C:\ftmo2` and `C:\ftmo3` on the host. Every lane was read first (all
+  three were on the 2026-12-03 file `33966df9…58`, which is `b016efe2` with CRLF), a rollback copy per lane was taken
+  with a `.txt` naming its commit, `git fetch origin main` ran in each checkout, the commit's blob was hashed out of
+  the host's own object store, and the copy was gated on no trader process and no lock. Each lane's next tick read
+  `code.sha256 = 63aac364…` back at 15:16:30Z; state files byte-identical; no task, wrapper, order or `modify` touched.
+- Observed on a live position: lane 3's XAUUSD `206998898` re-derived its floor 3782.44 -> 3782.64 (costs 0.53 ->
+  0.33 because the allowance is gone), held stop 3797.41 untouched, decision `keep`. No stop has yet been amended by
+  this build, so broker acceptance and realised net after costs remain open.
+- New: `docs/live-trading/TRADE_MODEL_SOP.md` is the normative reference - the three models side by side, then their
+  lifecycle step by step, then intended (I1-I10, dated), implemented (functions), deployed-and-verified (host hashes)
+  and open discrepancies in separate sections, with the cTrader copier kept apart as a downstream relay. A strategy
+  change updates it in the same commit.
+- New: `docs/live-trading/REENTRY_AFTER_STOP_AUDIT_20261205.md`. 43 of 46, 45 of 48 and 97 of 98 stop-outs on the
+  three lanes were followed by another ticket on the pair (mostly the same level put back); the seven exceptions are
+  each accounted for by a recorded rule, not by a defect, and the two reporting gaps it found are handed to the report
+  agent with fields and example tickets.
+- Corrected: `BREAKEVEN_FLOOR_NET_20261205.md` §2 now says 84500 -> 84550 is 50 **price units** (5,000 broker points
+  at `point 0.01`), not 50 points, and states that the implementation works in price, with `point` only as the grid
+  step; §5's totals are the measured 1,649 = 1,602 pass + 42 fail + 5 skipped, with all 42 failures re-run on
+  `993fa5aa` and found identical; §7 and §8 now record the deployment instead of leaving it pending, and a duplicated
+  block was removed.
+- Docs: `CURRENT_STATE.md`, `CURRENT_TASK.md` and this entry; the deploy has its own page
+  (`BREAKEVEN_FLOOR_DEPLOY_20261205.md`) so the arithmetic record and the deployment record can each be read alone.
+
+
 ## 2026-12-05 - The five required-data cards become one table the drawing opens, and the nine rows are labelled as the model's declared inputs
 
 - Why: the Backtest Engine v2 page answered "what data do we need, and what have we got" in five separate cards that

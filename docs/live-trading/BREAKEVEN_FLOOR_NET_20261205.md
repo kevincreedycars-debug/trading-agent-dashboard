@@ -39,15 +39,22 @@ execution settings rather than part of this number.
 
 The trader suite's own fixture, and the same arithmetic the live accounts produce:
 
-- BTCUSD, 0.01 lot, filled at **84500**, `point 0.01`, `contract_size 1`. One point is worth 0.01 of money at this
-  size, and the account's own closed trades state a **0.25** round trip on 0.01 lot (the entry deal's fee plus the exit
-  deal's, summed into one row by the snapshot).
-- Requirement: `+0.25` to keep + `0.25` of commission + `0.00` of swap = **0.50** of money = **50 points**.
-- The level is **84550**. Gross at that level: `(84550 - 84500) × 0.01` = **+0.50**. Costs: 0.25 of commission, and the
-  swap is 0 with no allowance added. Net: **+0.25**. The entry-level stop it replaces would have netted **-0.25**.
+- BTCUSD, 0.01 lot, filled at **84500**, `point 0.01` (the symbol's price step, so one *broker point* is 0.01 of
+  price), `contract_size 1`. At 0.01 lot one **price unit** (1.00) is worth `1 × 0.01` = **0.01** of money, so one
+  broker point is worth 0.0001. The account's own closed trades state a **0.25** round trip on 0.01 lot (the entry
+  deal's fee plus the exit deal's, summed into one row by the snapshot).
+- Requirement: `+0.25` to keep + `0.25` of commission + `0.00` of swap = **0.50** of money.
+- In price: `0.50 / 0.01` = **50 price units**, which is **5,000 broker points** at `point 0.01`. The level is
+  **84550**. Gross at that level: `(84550 - 84500) × 0.01` = **+0.50**. Costs: 0.25 of commission, swap 0, no
+  allowance added. Net: **+0.25**. The entry-level stop it replaces would have netted **-0.25**.
+- The implementation works in **price**, never in points and never in money: `money_per_price = contract_size ×
+  volume`, the distance is `required / money_per_price` rounded up on the `point` grid, and the level is the fill ±
+  that distance. `point` is used as the grid step only. Correction to the first version of this page: 84500 to 84550
+  is **50 price units**, not 50 broker points - it is 5,000 points.
 - On the live account's own numbers, the 0.01-lot EURUSD pair whose every closed trade states a 0.06 round trip:
-  `0.25 + 0.06 = 0.31` of money at 1,000 a price unit = **31 points**, so a fill of 1.25 is held at **1.25031**
-  (gross `+0.31`, costs 0.06, net **+0.25**). Under the removed allowance the same level was 1.25045 - 45 points.
+  `0.25 + 0.06 = 0.31` of money at 1,000 a price unit = 0.00031 of price = **31 broker points** (`point 0.00001`),
+  so a fill of 1.25 is held at **1.25031** (gross `+0.31`, costs 0.06, net **+0.25**). Under the removed allowance
+  the same level was 1.25045 - 45 points.
 - A short is the mirror image: the same money, the level below the fill, rounded away from the entry.
 
 ## 3. Why the fee cannot be double counted, and why a missing one is refused
@@ -123,16 +130,20 @@ in the account currency after all applicable trade costs*, the number of cents i
 slippage or a gap can take the realised result either side of the figure is asserted present, and the loop is asserted
 to carry no `BREAKEVEN_SLIPPAGE_POINTS` at all.
 
-**The full local suite** (`npm test`, 160 local test files) on the corrected tree: **1,649 tests, 1,601 pass, 43
-fail** in 16 minutes. None of the 43 is in `tests/live_trading_trader.test.js`,
-`tests/live_trading_lane_isolation.test.js` or `tests/live_trade_logic_tab.browser.test.js`, which pass in full, and ten
-of them are `tests/live_trading_lane2.test.js`'s own known clock-and-fixture cases. The other thirty-three are in
-suites this change neither reaches nor touches: the dashboard's build-tree and globe browser tests, the research
-library, the l2l strategy module's half-grid and coverage readings, two artefact-reproduction tests and one readiness
-artefact. The only shared files this commit changes are `script.js` (one string inside the Live trade logic data) and
-`index.html` (a cache-buster), and none of those suites imports either, so a failure among them cannot be this
-change's. What this record claims is the measured total above, not a comparison with an older tree: the previous
-session's figure (49 of 1,315) was taken on a smaller tree a day of automated publishes ago and is not like-for-like.
+**The full local suite** (`npm test`, 160 local test files) on the corrected tree: **1,649 tests - 1,602 pass, 42
+fail, 5 skipped, 0 cancelled, 0 todo** in 18 minutes (1,602 + 42 + 5 = 1,649, so nothing is unaccounted for; the first
+version of this page said 1,601 and 43, which did not add up). No failure is in
+`tests/live_trading_trader.test.js`, `tests/live_trading_lane_isolation.test.js` or
+`tests/live_trade_logic_tab.browser.test.js`, which pass in full. The five skips are the four confidence-calibration
+checker tests (corpora frozen off the tree) and one saved-feed test (local evidence absent on a bare checkout).
+
+Attribution was **measured, not assumed**: the same eleven test files were run in a second worktree checked out at
+`993fa5aa`, the commit **before** this change, and the failing set is **identical, test name for test name, 42 of 42**.
+So none of the 42 is this change's; the largest group (34) is stale fixtures that still assert the two-candle reading
+retired on 2026-11-24 (lane 2's 10, the l2l strategy module's 15, the half grid's 7, the blind lane's 1, the
+deviation sequence's 1), and the other eight are page and data tests (globe geometry, chart zoom, research library, H1
+candidate, readiness artefact, build tree). The previous session's figure (49 of 1,315) was taken on a smaller tree a
+day of automated publishes ago and is not like-for-like.
 
 ## 6. Lane by lane: what is shared, and what is each lane's own
 
@@ -156,82 +167,44 @@ stop placed under the old allowance sits *further* from the entry than the new f
 the EURUSD example - so it is already ahead of it and stays exactly where the terminal holds it. The `ahead` case in the
 trader suite is that stop.
 
-  deal's, summed into one row by the snapshot).
-- Requirement: `+0.25` to keep + `0.25` of commission + `0.00` of swap = **0.50** of money = **50 points**.
-- The level is **84550**. Gross at that level: `(84550 - 84500) × 0.01` = **+0.50**. Costs: 0.25 commission (the swap
-  is 0, and no allowance is added). Net: **+0.25**. The entry-level stop it replaces would have netted **-0.25**.
-- On the live account's own numbers, the 0.01-lot EURUSD pair whose every closed trade states a 0.06 round trip:
-  `0.25 + 0.06 = 0.31` of money at 1,000 a price unit = **31 points**, so a fill of 1.25 is held at **1.25031**
-  (gross `+0.31`, costs 0.06, net **+0.25**). Under the removed allowance the same level was 1.25045 - 45 points.
-- A short is the mirror image: same money, level below the fill, rounded away from the entry.
-
-## 3. Why the fee cannot be double counted, and why a missing one is refused
-
-The snapshot builds each closed-trade row by summing the commission booked on the *in* deals and the *out* deals
-(`tools/mt5-bridge/live-trading-snapshot.py`, `commission = sum(... sides["in"] + sides["out"])`), so one row is one
-round trip. `roundTripCommission()` divides that by the row's own volume and takes the median per lot, then multiplies
-by **this** position's volume: entry fee, exit fee, both once. Nothing adds the row's swap a second time either - the
-floor reads the swap off the open position (`row.swap`), which is the financing that position has actually accrued.
-
-An unstated fee is a different thing from a zero fee. A stated `0.00` is a measured zero and the level is written from
-it (the index books no commission at all on these accounts). A pair whose records state no commission at all has no
-readable fee, so `breakevenFloor` refuses: *"no closed BTCUSD trade states a commission, so the fee this exit pays is
-not known here - and a floor that counted an unknown fee as nothing would leave less than the +0.25 it is meant to
-keep"*. The stop keeps whatever protection it has and the next run asks again. All four pairs on all three accounts
-already carry commission records - read from the published snapshots on 2026-12-05: BTCUSD, EURUSD, XAUUSD and
-US100.cash on `data/live-trading.json` (74 closed trades), `data/live-trading.account2.json` (85) and
-`data/live-trading.blind.json` (143) - so this refusal is a guard rather than a live obstacle.
-
 ## 7. Broker-confirmed amendments
 
-**None, and none can be reported from this session.** A stop amendment is broker-confirmed only when a live position
-naturally reaches its 2R rung and the tool's `modify` comes back `TRADE_RETCODE_DONE` with the stop the run asked for,
-read back from the account. No position is open on any of the three lanes in this checkout, `stops.reviewed` is 0 in
-every published heartbeat, and no test trade was opened to manufacture one - the owner's instruction says not to. What
-would close it is written down rather than implied: the next position on any lane that reaches twice the risk it was
-placed with, read from that host's `tmp/live-trading-trader.log` (`stops.rows` carries `fill`, `breakeven_stop`,
-`breakeven_net`, `net_at_held_stop`, `breakeven_costs`, `topped_up`; `stops.moves` carries the level sent and the
-tool's answer) and from `tmp/live-trading-trader-state.json`'s `moves`. The published `data/live-trading-trader.<lane>.json`
-is a heartbeat and carries no stop rows, so it is not the place to look.
+**None yet.** A stop amendment is broker-confirmed only when a live position naturally reaches its 2R rung and the
+tool's `modify` comes back `TRADE_RETCODE_DONE` with the stop the run asked for, read back from the account. At
+15:16Z, on the deployed build, the position side reads:
 
-## 8. Deployment, stated as what is pending
+| lane | open position | `stops.reviewed` | decision | `modify` sent |
+| --- | --- | --- | --- | --- |
+| ftmo-1 | none | 0 | - | none |
+| ftmo-2 | none | 0 | - | none |
+| ftmo-3 | XAUUSD `206998898`, short 0.01, fill 3783.22, held stop 3797.41, risk 14.296 | 1 | `keep` - the market has not reached 3754.518 (2R) | none |
 
-The corrected file is committed and pushed to `main` (commit `74d5e837`, sha256
-`63aac36452a1d122b574b85d79ae761b8468012debc9a03590dc02c3325e9dc6`, 251,259 bytes, `MIN_BREAKEVEN_NET` reading five
-times in it), which is the same route the 2026-12-03 floor took, and the page that states the rule is published from
-`main` as well (§4). What has **not** happened is the copy into the three checkouts the lane tasks run in, because
-those folders are on the VPS and this session ran without them:
+No test trade was opened to manufacture one; the owner's instruction says not to. What would close it is written down
+rather than implied: the next position on any lane that reaches twice the risk it was placed with, read from that
+host's `tmp/live-trading-trader.log` (`stops.rows` carries `fill`, `breakeven_stop`, `breakeven_net`,
+`net_at_held_stop`, `breakeven_costs`, `topped_up`; `stops.moves` carries the level sent and the tool's answer) and
+from `tmp/live-trading-trader-state.json`'s `moves`. The published `data/live-trading-trader.<lane>.json` is a
+heartbeat and carries no stop rows, so it is not the place to look.
 
-| lane | task | checkout | file |
-| --- | --- | --- | --- |
-| `ftmo-1` | `LiveTradingTraderTick019` | `C:\live-trading\runtime` | `scripts/run-live-trading-trader.js` |
-| `ftmo-2` | `LiveTradingTraderTick-ftmo2` | `C:\ftmo2` | `scripts/run-live-trading-trader.js` |
-| `ftmo-3` | `LiveTradingTraderTick-ftmo3` | `C:\ftmo3` | `scripts/run-live-trading-trader.js` |
+## 8. Deployment: done, and recorded
 
-Until that copy is made the three lanes keep running the 2026-12-03 file (sha256 `33966df9…58`), which still carries
-the 20-point allowance: the arithmetic on the account is unchanged, nothing is loosened, and no stop moves further than
-the old rule allowed. The procedure is the one the 2026-12-03 deploy used, and the rollback is the same one-file
-backup: keep each current file as `C:\live-trading\state\run-live-trading-trader.pre-net-floor-20261205.<runtime|ftmo2|ftmo3>.js`,
-copy the committed `scripts/run-live-trading-trader.js` over the checkout's own, check `Get-FileHash` against the
-committed blob, run `node --check`, and then read the next tick's `code.sha256` in each lane's
-`tmp/live-trading-trader-status.json` - which is the only evidence that the running file is the committed one. That
-read-back is the step this record leaves open, and it is named as open rather than assumed. In commands, once the
-checkout has fetched `74d5e837`:
+The file is committed and pushed to `main` (`74d5e837`, sha256
+`63aac36452a1d122b574b85d79ae761b8468012debc9a03590dc02c3325e9dc6`, 251,259 bytes) and it is now running in all
+three lane checkouts on the host - copied in at 15:11:54Z on 2026-12-05 after a rollback copy per lane, with each
+lane's next tick reading `code.sha256 = 63aac364…` back from the host's own heartbeat.
 
-```powershell
-# lane 1; repeat with C:\ftmo2\... .ftmo2.js and C:\ftmo3\... .ftmo3.js for the other two
-Copy-Item C:\live-trading\runtime\scripts\run-live-trading-trader.js C:\live-trading\state\run-live-trading-trader.pre-net-floor-20261205.runtime.js
-Copy-Item <checkout-at-74d5e837>\scripts\run-live-trading-trader.js C:\live-trading\runtime\scripts\run-live-trading-trader.js
-Get-FileHash -Algorithm SHA256 C:\live-trading\runtime\scripts\run-live-trading-trader.js   # 63aac364…25e9dc6
-node --check C:\live-trading\runtime\scripts\run-live-trading-trader.js
-Get-Content C:\live-trading\runtime\tmp\live-trading-trader-status.json | Select-String code.sha256
-```
+The route, the pre-deploy state, the gate, the hashes on both sides, the live re-derivation of lane 3's open position
+(3782.44 → 3782.64, costs 0.53 → 0.33) and the rollback are on their own page:
+[BREAKEVEN_FLOOR_DEPLOY_20261205.md](BREAKEVEN_FLOOR_DEPLOY_20261205.md).
 
 ## 9. What this record does not prove
 
-- No live position has been stopped at this level, on either version of the rule: it is a tested function, not an
-  observed fill, and `stops.reviewed` is 0 on all three lanes.
-- The page is published; the loop the accounts run is not (§8). A published page is not a deployed trader.
+- No live position has been **stopped at this level**, on either version of the rule: it is a tested function, not an
+  observed fill. (The floor itself has now been computed for one live position by the deployed build - see §7 - which
+  is not the same thing as that position stopping at it.)
+- **No stop has been amended by the deployed build yet.** Broker acceptance of a new floor level, and the realised net
+  after costs of a trade that exits at it, are open until a live position reaches 2R.
+- The page states the rule and the file runs it; that is publication plus deployment, and neither is a broker fact.
 - Slippage and gaps are not modelled, and the arithmetic does not pretend to: the level covers the costs and the
   quarter at the level itself, and a stop filled worse than its level can realise less. That is stated on the page in
   the owner's own terms.

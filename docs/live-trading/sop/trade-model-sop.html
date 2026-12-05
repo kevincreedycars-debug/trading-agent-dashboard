@@ -1,0 +1,1723 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Trading Model SOP | Draft for approval</title>
+<meta name="description" content="Beginner-friendly, illustrated standard operating procedure for the three live trading models. Draft for owner approval.">
+<style>
+@page { size: A4 portrait; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #fff; }
+body {
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  color: #1b2330; font-size: 10.4pt; line-height: 1.45;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  counter-reset: pg;
+}
+.page { position: relative; width: 210mm; height: 297mm; padding: 15mm 16mm 16mm; page-break-after: always; break-after: page; }
+.page:last-child { page-break-after: auto; break-after: auto; }
+.kicker { font-size: 8.4pt; letter-spacing: .16em; text-transform: uppercase; color: #6b7a8a; margin: 0 0 2mm; font-weight: 700; }
+h1 { font-size: 25pt; line-height: 1.14; margin: 0 0 3mm; font-weight: 650; letter-spacing: -.01em; }
+h2 { font-size: 15.6pt; line-height: 1.2; margin: 0 0 3mm; padding-bottom: 2mm; border-bottom: 2px solid #1f5fa9; }
+h3 { font-size: 11.4pt; margin: 4.5mm 0 1.6mm; color: #12202f; }
+h4 { font-size: 9.6pt; margin: 3mm 0 1.2mm; color: #25313f; text-transform: uppercase; letter-spacing: .07em; }
+p { margin: 0 0 2.8mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 5mm; }
+li { margin: 0 0 1.3mm; }
+.lead { font-size: 11.4pt; color: #25313f; }
+.muted { color: #5d6b7a; }
+.small { font-size: 8.8pt; line-height: 1.4; }
+.tiny { font-size: 8pt; line-height: 1.38; }
+strong { font-weight: 650; }
+em { font-style: normal; background: #eef3f9; padding: 0 .6mm; border-radius: .8mm; }
+.rule { border: 0; border-top: 1px solid #e3e8ee; margin: 4mm 0; }
+.badge { display: inline-flex; align-items: center; gap: 1.6mm; font-weight: 700; font-size: 9.4pt; padding: 1.3mm 2.8mm; border-radius: 1.4mm; border: 1.4px solid; white-space: nowrap; }
+.badge .ic { font-size: 10.4pt; line-height: 1; }
+.b-valid { background: #e8f4ec; color: #125c33; border-color: #1f7a44; }
+.b-invalid { background: #fbeceb; color: #8c1d18; border-color: #b3261e; }
+.b-wait { background: #fdf3e3; color: #7a4d00; border-color: #a5720a; }
+.b-reok { background: #eaf1fb; color: #14477e; border-color: #1f5fa9; }
+.b-reblocked { background: #f2edf9; color: #4a2c86; border-color: #5b3fd1; }
+.b-decision { background: #fdecef; color: #8c1d18; border-color: #b3261e; letter-spacing: .04em; }
+.split { display: grid; grid-template-columns: 1.32fr 1fr; gap: 6mm; align-items: start; }
+.split-rev { display: grid; grid-template-columns: 1fr 1.32fr; gap: 6mm; align-items: start; }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; align-items: start; }
+.card { border: 1.2px solid #dbe2ea; border-radius: 2mm; padding: 3mm 3.4mm; background: #fbfcfe; }
+.card h4 { margin-top: 0; }
+.note { border-left: 3px solid #1f5fa9; background: #f4f8fd; padding: 2.6mm 3.2mm; margin: 0 0 3mm; }
+.warn { border-left: 3px solid #b3261e; background: #fdf4f3; padding: 2.6mm 3.2mm; margin: 0 0 3mm; }
+.decision { border-left: 3px solid #b3261e; background: #fdf1f2; padding: 2.8mm 3.2mm; margin: 0 0 3mm; }
+table.tbl { width: 100%; border-collapse: collapse; font-size: 9.2pt; line-height: 1.34; margin: 0 0 3mm; }
+.tbl th, .tbl td { border-bottom: 1px solid #dfe4ea; padding: 2mm 2.4mm; text-align: left; vertical-align: top; }
+.tbl thead th { background: #f2f5f9; font-size: 8.4pt; text-transform: uppercase; letter-spacing: .06em; color: #41505f; border-bottom: 1.4px solid #c9d3de; }
+.tbl tbody th { font-weight: 650; width: 27%; background: #fafbfd; }
+.tbl td.k { font-weight: 650; width: 27%; background: #fafbfd; }
+.tbl.compact th, .tbl.compact td { padding: 1.5mm 2mm; font-size: 8.8pt; }
+figure.chart { margin: 0 0 3mm; border: 1px solid #e3e8ee; border-radius: 2mm; padding: 1.6mm 1.6mm 1mm; background: #fff; }
+figure.chart svg { display: block; width: 100%; height: auto; }
+figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-height: 1.35; }
+.steps { counter-reset: st; list-style: none; padding-left: 0; }
+.steps > li { counter-increment: st; position: relative; padding-left: 8mm; margin-bottom: 2.2mm; }
+.steps > li::before { content: counter(st); position: absolute; left: 0; top: .1mm; width: 5.4mm; height: 5.4mm; border-radius: 50%; background: #1f5fa9; color: #fff; font-size: 8.4pt; font-weight: 700; text-align: center; line-height: 5.4mm; }
+.events { list-style: none; padding-left: 0; margin: 0; }
+.events li { display: flex; gap: 2mm; margin-bottom: 1.8mm; font-size: 9pt; }
+.events .n { flex: 0 0 5mm; height: 5mm; border-radius: 50%; background: #7a4d00; color: #fff; font-size: 8.2pt; font-weight: 400; text-align: center; line-height: 5mm; }
+.tl { display: flex; gap: 1.8mm; margin: 0 0 3mm; }
+.tl .step { flex: 1; border: 1.4px solid #cfd8e2; border-radius: 1.8mm; padding: 2.2mm 2.4mm; background: #fff; }
+.tl .step b { display: block; font-size: 7.8pt; text-transform: uppercase; letter-spacing: .07em; color: #1f5fa9; margin-bottom: .8mm; }
+.tl .step span { font-size: 8.6pt; line-height: 1.3; display: block; color: #25313f; }
+.tl .step.now { border-color: #1f5fa9; background: #f4f8fd; }
+.chk { list-style: none; padding-left: 0; margin: 0 0 2mm; }
+.chk li { position: relative; padding-left: 6.4mm; margin-bottom: 1.6mm; font-size: 9.2pt; }
+.chk li::before { content: "\2610"; position: absolute; left: 0; top: -.4mm; font-size: 11pt; color: #41505f; }
+.meta { display: grid; grid-template-columns: 34mm 1fr; gap: 1.4mm 3mm; font-size: 9.6pt; margin: 0 0 3mm; }
+.meta dt { color: #5d6b7a; }
+.meta dd { margin: 0; font-weight: 600; }
+.cover-band { height: 5mm; background: #1f5fa9; border-radius: 1mm; margin: 0 0 6mm; }
+.cover-title h1 { font-size: 32pt; }
+.cover-sub { font-size: 13pt; color: #25313f; margin: 0 0 6mm; }
+.cover-badges { display: flex; gap: 3mm; flex-wrap: wrap; margin: 0 0 8mm; }
+.foot { position: absolute; left: 16mm; right: 16mm; bottom: 7mm; display: flex; justify-content: space-between; font-size: 7.8pt; color: #7a8796; border-top: 1px solid #e3e8ee; padding-top: 1.8mm; }
+.toc div { display: flex; justify-content: space-between; border-bottom: 1px dotted #dbe2ea; padding: 1.6mm 0; font-size: 10pt; }
+.toc b { font-weight: 650; }
+.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 2.2mm 5mm; font-size: 9pt; }
+.legend div { display: flex; align-items: center; gap: 2.4mm; }
+.swatch { flex: 0 0 9mm; height: 4.4mm; border-radius: .8mm; border: 1.2px solid #cfd8e2; }
+</style>
+</head>
+<body>
+<!-- ============================== 1. COVER ============================== -->
+<section class="page">
+  <div class="cover-band"></div>
+  <p class="kicker">Live trading &middot; standard operating procedure</p>
+  <div class="cover-title">
+    <h1>Trading Model SOP</h1>
+    <p class="cover-sub">How the three live models take a trade, and how they get out of one &mdash; in plain English, with pictures.</p>
+  </div>
+  <div class="cover-badges">
+    <span class="badge b-decision"><span class="ic">&#9873;</span>Trading Model SOP | Draft for approval</span>
+    <span class="badge b-reok"><span class="ic">&#9633;</span>Version 1.1 (draft)</span>
+    <span class="badge b-reok"><span class="ic">&#9633;</span>5 December 2026</span>
+  </div>
+  <dl class="meta">
+    <dt>Status</dt><dd>Draft for approval. Not approved. It changes nothing on any account.</dd>
+    <dt>This version</dt><dd>1.1, revised after your review of 1.0 on 5 December 2026: FTMO 1 is named the reference model for entry and re-entry, FTMO 2's stop steps become 1R and 1.5R in its own R, and the numbered chart markers are set lighter.</dd>
+    <dt>Written for</dt><dd>The account owner, and anyone new to these models</dd>
+    <dt>Covers</dt><dd>FTMO1 (directional L2L), FTMO2 (half L2L), FTMO3 (blind L2L), and the cTrader copier</dd>
+    <dt>Evidence used</dt><dd>The trade-model reference in <em>docs/live-trading/TRADE_MODEL_SOP.md</em>, the trader and strategy code it names, the lane configuration, and your dated instructions recorded there</dd>
+    <dt>Charts</dt><dd>Every chart is drawn from the rule's own numbers. All are illustrative; none is a real trade.</dd>
+  </dl>
+  <div class="note">
+    <p style="margin-bottom:1.4mm"><strong>What this document is.</strong> A teaching copy of the rulebook: what each model waits for, when it sends an order, when that order fills, where the stop and target go, when the stop moves, and when another trade is allowed.</p>
+    <p style="margin-bottom:0"><strong>What it is not.</strong> It is not an approval of any change, and reading it does not alter live trading. Where the code and the written instruction can be read two ways, the page says so and marks it <span class="badge b-decision"><span class="ic">&#9873;</span>Decision required</span> rather than choosing for you.</p>
+  </div>
+  <h2 style="margin-top:6mm">Contents</h2>
+  <div class="toc">
+    <div><span><b>1.</b> Model overview, and the copier explained separately</span><span class="muted">3&ndash;5</span></div>
+    <div><span><b>2.</b> Basic concepts: buys, sells, levels, candles, risk and stops</span><span class="muted">6&ndash;9</span></div>
+    <div><span><b>3.</b> Each model, step by step</span><span class="muted">10&ndash;14</span></div>
+    <div><span><b>4.</b> Visual examples of valid and invalid entries</span><span class="muted">15&ndash;18</span></div>
+    <div><span><b>5.</b> Re-entry examples</span><span class="muted">19&ndash;24</span></div>
+    <div><span><b>6.</b> Stop-movement examples</span><span class="muted">25&ndash;29</span></div>
+    <div><span><b>7.</b> Approval checklist and the decisions I need from you</span><span class="muted">30&ndash;32</span></div>
+  </div>
+</section>
+<!-- ============================== 2. HOW TO READ ============================== -->
+<section class="page">
+  <p class="kicker">Before you start</p>
+  <h2>How to read the charts</h2>
+  <p class="lead">Every chart uses the same few marks, the same colours and the same words, so once you have read this page the rest of the document reads quickly.</p>
+  <div class="legend">
+    <div><span class="swatch" style="background:#fff;border-color:#1f7a44"></span><span><strong>Up candle</strong> &mdash; price closed higher than it opened</span></div>
+    <div><span class="swatch" style="background:#b3261e"></span><span><strong>Down candle</strong> &mdash; price closed lower than it opened</span></div>
+    <div><span class="swatch" style="flex:0 0 3mm;background:linear-gradient(180deg,transparent 0 16%,#41505f 16% 84%,transparent 84%)"></span><span><strong>Thin lines above and below</strong> &mdash; the wick: the highest and lowest price reached</span></div>
+    <div><span class="swatch" style="background:repeating-linear-gradient(90deg,#5b3fd1 0 4px,#fff 4px 7px)"></span><span><strong>Trading level</strong> &mdash; a price line marked on the chart by you</span></div>
+    <div><span class="swatch" style="background:#1f5fa9"></span><span><strong>Entry</strong> &mdash; where the order sits and, once filled, where the position opens</span></div>
+    <div><span class="swatch" style="background:repeating-linear-gradient(90deg,#b3261e 0 4px,#fff 4px 7px)"></span><span><strong>Stop</strong> &mdash; the price that ends the trade at a loss</span></div>
+    <div><span class="swatch" style="background:repeating-linear-gradient(90deg,#1f7a44 0 4px,#fff 4px 7px)"></span><span><strong>Target</strong> &mdash; the price that ends the trade in profit</span></div>
+    <div><span class="swatch" style="background:#a5720a"></span><span><strong>Moving stop</strong> &mdash; the stepped line a stop makes as it follows price</span></div>
+  </div>
+  <p class="small muted">Each candle covers five minutes. The time under a candle is when that five minutes <em>started</em>; the candle can only be read once those five minutes have finished.</p>
+  <h3>The five verdicts used throughout</h3>
+  <table class="tbl compact">
+    <tbody>
+      <tr><td style="width:38mm"><span class="badge b-valid"><span class="ic">&#10003;</span>Valid entry</span></td><td>Every condition the model asks for is present at this moment. The order may be sent.</td></tr>
+      <tr><td><span class="badge b-invalid"><span class="ic">&#10007;</span>Not a valid entry</span></td><td>A condition is missing or wrong. No order is sent and nothing on the account changes.</td></tr>
+      <tr><td><span class="badge b-wait"><span class="ic">&#8987;</span>Wait</span></td><td>Nothing is wrong; the situation has simply not finished forming, or the signal is not live. The model keeps watching.</td></tr>
+      <tr><td><span class="badge b-reok"><span class="ic">&#8635;</span>Re-entry allowed</span></td><td>A trade on this pair has ended, and the model's own rule permits another order now.</td></tr>
+      <tr><td><span class="badge b-reblocked"><span class="ic">&#8856;</span>Re-entry blocked</span></td><td>A trade has ended, but the conditions for another order are not met.</td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <p style="margin-bottom:1.4mm"><strong>Three words used precisely.</strong></p>
+    <p style="margin-bottom:1.4mm"><strong>Confirming candle</strong> &mdash; the five-minute candle that completes the pattern. The order is sent <em>after</em> that candle closes, never while it is still forming.</p>
+    <p style="margin-bottom:1.4mm"><strong>Placed</strong> &mdash; the instant the resting order is sent to the broker.</p>
+    <p style="margin-bottom:0"><strong>Fill</strong> &mdash; the moment that order is actually matched at the level. It is a later event again, and sometimes it never happens at all.</p>
+  </div>
+  <p class="small muted">Numbers are round and deliberately simple: a made-up instrument quoted to two decimals in the entry examples, and a currency-style instrument quoted to five decimals in the money example. Costs and profits are in the account's own currency, which is US dollars on all three accounts. Every money amount here is illustrative arithmetic, not an account balance.</p>
+</section>
+<!-- ============================== 3. SECTION 1A ============================== -->
+<section class="page">
+  <p class="kicker">Section 1 &middot; Model overview</p>
+  <h2>The three live models at a glance</h2>
+  <p class="lead">Three accounts run three models. They share one entry pattern and one way of moving a stop, and they differ in the signal they obey and in the grid of prices they trade.</p>
+  <table class="tbl">
+    <thead>
+      <tr><th style="width:23%"></th><th style="width:26%">FTMO 1<br><span class="muted" style="font-weight:400">directional L2L</span></th><th style="width:26%">FTMO 2<br><span class="muted" style="font-weight:400">half L2L</span></th><th style="width:25%">FTMO 3<br><span class="muted" style="font-weight:400">blind L2L</span></th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="k">What it is</td><td>The ladder of marked levels, traded <strong>with</strong> the daily direction call</td><td>The same rule on a <strong>half grid</strong> &mdash; a halfway line inserted between every pair of marked lines &mdash; with a stop one third of its own target instead of one fifth</td><td>The same ladder with <strong>no direction call at all</strong>: it buys the lower line and sells the upper one</td></tr>
+      <tr><td class="k">Account</td><td>Own FTMO account, <span class="muted">login ending 614, FTMO-Server</span></td><td>Own FTMO account, <span class="muted">login ending 841, FTMO-Server3</span></td><td>Own FTMO account, <span class="muted">login ending 584, FTMO-Server3</span></td></tr>
+      <tr><td class="k">Follows a directional signal?</td><td><strong>Yes.</strong> Only trades the direction of the daily call for that market, and only while the call is live</td><td><strong>Yes.</strong> The same call and the same window</td><td><strong>No.</strong> There is no call to follow, so there is nothing to expire</td></tr>
+      <tr><td class="k">Which price levels it uses</td><td>The marked levels: ten full lines above the price and ten below</td><td>The marked levels <strong>plus a midpoint between each pair</strong>; entries and targets may sit on a midpoint, but the ten-a-side count is of marked lines only</td><td>Only <strong>two</strong> marked lines: the nearest original line above the price and the nearest below, fixed while it waits</td></tr>
+      <tr><td class="k">What it waits for before an order</td><td>Price to hold a level, leave it, and close back across it &mdash; the <strong>three-leg pattern</strong> &mdash; in the direction of the live call</td><td><strong>The same pattern, the same window, the same re-entry rule</strong> &mdash; read on the half grid, so a midpoint can be the line that is held, left and reclaimed (this page and section 5)</td><td>The same three-leg pattern, at either of its two lines, in the direction that line implies</td></tr>
+      <tr><td class="k">Markets</td><td>EUR/USD, gold (XAU/USD), US 100 index, bitcoin</td><td>The same four</td><td>The same four</td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <p style="margin-bottom:0"><strong>Nothing here trades at market on a whim.</strong> Every order is a <strong>limit order resting at a price line</strong>, so the model is always buying a pullback to the level rather than chasing the candle that broke it. There are no session-hour rules: the models do not refuse a market because of the clock. What limits them is that a five-minute candle has to close, and that the call (on FTMO 1 and 2) has to be live.</p>
+  </div>
+  <p class="small muted">The three accounts are separate in every respect that matters: separate terminal, separate login, separate record of orders, and a separate tag on every order so one account's trade cannot be mistaken for another's. A further account exists in the plan but is not active.</p>
+</section>
+<!-- ============================== 4. SECTION 1B ============================== -->
+<section class="page">
+  <p class="kicker">Section 1 &middot; Model overview (continued)</p>
+  <h2>How their entry and stop rules differ</h2>
+  <table class="tbl compact">
+    <thead>
+      <tr><th style="width:23%"></th><th style="width:26%">FTMO 1</th><th style="width:26%">FTMO 2</th><th style="width:25%">FTMO 3</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="k">Initial stop</td><td>One fifth of the distance from the entry to the target line &mdash; <strong>5 to 1</strong></td><td>One third of that distance &mdash; <strong>3 to 1</strong>: a bigger fraction of its own target, but usually a <em>shorter</em> price distance, because the halfway line halves the target (section 6)</td><td>One fifth &mdash; <strong>5 to 1</strong></td></tr>
+      <tr><td class="k">Target</td><td>The next marked line in the trade's direction</td><td>The next line on the half grid, which is often a midpoint</td><td>The next marked line in the trade's direction</td></tr>
+      <tr><td class="k">Stop movement</td><td>The small-profit floor when price reaches <strong>twice</strong> the risk; the trail from <strong>three times</strong> the risk, 3R behind the best price</td><td>The same two steps, its own R: the floor at <strong>1R</strong>, the trail from <strong>1.5R</strong>, 1.5R behind the best price (section 6)</td><td>Exactly as FTMO 1: floor at 2R, trail from 3R</td></tr>
+      <tr><td class="k">Closed early?</td><td>Yes, if the daily call <strong>turns against</strong> the position</td><td>The same</td><td>Never: with no call to turn, a position leaves on its stop or its target only</td></tr>
+      <tr><td class="k">Entry and re-entry</td><td><strong>The reference model.</strong> The shared rule is stated in sections 3, 4 and 5</td><td><strong>FTMO 1's rule unchanged</strong>, applied to the half grid</td><td>Its own two lines and direction; FTMO 1's stop movement and one-order rules</td></tr>
+      <tr><td class="k">After a losing stop</td><td>The pair keeps the same level as its own and can be put back there (section 5)</td><td><strong>The same as FTMO 1</strong> (section 5)</td><td>The trade <strong>ends</strong>. Two new lines are chosen and a fresh pattern is required</td></tr>
+      <tr><td class="k">After a target</td><td>The level's turn is over; the next trade needs a fresh pattern under a live call</td><td>The same</td><td>Two new lines are chosen and a fresh pattern is required</td></tr>
+      <tr><td class="k">How much is traded</td><td>The instrument's own smallest size (0.01 lot). No increasing, no doubling</td><td>The same</td><td>The same</td></tr>
+      <tr><td class="k">Daily limit on new trades</td><td>None</td><td>None</td><td>None</td></tr>
+      <tr><td class="k">Timed expiry on the order</td><td>None: it rests until it fills, its target is reached without it, or the call ends</td><td>The same</td><td>None, and a timed expiry is refused on this lane</td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <p style="margin-bottom:1.4mm"><strong>What is shared, and what is not.</strong> <strong>FTMO 1 is the reference model</strong>, and FTMO 2 applies its entry and re-entry rule unchanged to the half grid. Shared: the three-leg pattern; the limit placed back at the level; the target on the next line; the small-profit floor and the trail behind price; one trade at a time on a pair; one order per confirming candle; the smallest available size; no daily cap.</p>
+    <p style="margin-bottom:0"><strong>What each model keeps of its own.</strong> FTMO 1 and FTMO 3 use the marked ladder, a stop one fifth of the target and the 2R and 3R stop steps; FTMO 2 uses the half grid, a stop one third of its target, the 1R and 1.5R stop steps, and the midpoint as a possible target. FTMO 3 chooses its own two lines and needs no call. "R" is the entry-to-stop distance, explained on page 8.</p>
+  </div>
+</section>
+<!-- ============================== 5. THE COPIER ============================== -->
+<section class="page">
+  <p class="kicker">Section 1 &middot; The copier, kept separate</p>
+  <h2>The cTrader copier is not a fourth strategy</h2>
+  <p class="lead">It does not look for trades. It reads <strong>FTMO 1</strong> and repeats what it finds on a separate demonstration account at another broker.</p>
+  <table class="tbl">
+    <tbody>
+      <tr><td class="k">What it copies</td><td>FTMO 1 only. FTMO 2 and FTMO 3 are not read.</td></tr>
+      <tr><td class="k">Where the copy goes</td><td>A cTrader <strong>demo</strong> account on FTMO's cTrader platform. Its money is not real.</td></tr>
+      <tr><td class="k">What it decides</td><td><strong>Nothing.</strong> No direction call, no level, no three-leg pattern, no stop rule and no sizing of its own.</td></tr>
+      <tr><td class="k">Size of the copy</td><td>Converted from the source trade's size to whatever the demo account quotes, then rounded down to that account's own smallest step.</td></tr>
+      <tr><td class="k">Stop and target</td><td>Copied as exact prices and compared with the copy on every check; only a difference is amended.</td></tr>
+      <tr><td class="k">Can it open its own trade?</td><td><strong>No.</strong> It cannot open a trade FTMO 1 has not opened, and it cannot keep a trade FTMO 1 has closed.</td></tr>
+      <tr><td class="k">Can it close one early?</td><td>Only to match FTMO 1. If FTMO 1 closes half a position, the same half is closed here; if FTMO 1 closes all of it, the copy is closed.</td></tr>
+    </tbody>
+  </table>
+  <div class="warn">
+    <p style="margin-bottom:1.4mm"><strong>State of the copy, stated rather than implied.</strong> The version installed on the machine is a one-shot test harness: it can make one protected copy and one close and record what happened, but it does not run continuously. At the last reading taken for the record (19 November 2026) <strong>nothing was being copied</strong>, and no copy had been made since a test on 18 November.</p>
+    <p style="margin-bottom:0">The full continuous copier has been written and tested, but has never run against the live demo account. Until it does, this page describes what the copier is <em>for</em>, not something you can currently rely on.</p>
+  </div>
+  <div class="note">
+    <p style="margin-bottom:0"><strong>Why it is kept out of the model list.</strong> Reading it as a strategy would give it a direction it does not have and a risk it does not choose. Every rule in sections 2 to 6 belongs to the three models, not to the copier; the copier inherits whatever FTMO 1 does, one for one.</p>
+  </div>
+  <p class="small muted">Nothing on this page asks you to approve the copier. It is described so the three models are not confused with a fourth thing that trades on the same decisions.</p>
+</section>
+<!-- ============================== 6. SECTION 2A ============================== -->
+<section class="page">
+  <p class="kicker">Section 2 &middot; Basic concepts</p>
+  <h2>Buying, selling, and the trading level</h2>
+  <p class="lead">Two directions, one idea: the model always waits for price to come back to a line it has marked, and then takes the side the line implies.</p>
+  <div class="duo">
+    <div>
+      <figure class="chart" data-chart="buy"></figure>
+      <h4>A buy (also called "long")</h4>
+      <p class="small">You expect price to <strong>rise</strong>. The order is a <strong>buy limit below the current price</strong>, so it only fills if price comes back down to the line. Profit if price then rises to the target; loss if it falls to the stop.</p>
+    </div>
+    <div>
+      <figure class="chart" data-chart="sell"></figure>
+      <h4>A sell (also called "short")</h4>
+      <p class="small">You expect price to <strong>fall</strong>. The order is a <strong>sell limit above the current price</strong>, so it only fills if price comes back up to the line. Profit if price then falls to the target; loss if it rises to the stop.</p>
+    </div>
+  </div>
+  <h3>The trading level</h3>
+  <p>A <strong>level</strong> is a horizontal price line marked on the chart &mdash; here, 100.00. It is not an indicator and it does not move. It is simply a price the model treats as a decision point, and it is used for three different jobs:</p>
+  <ul>
+    <li><strong>Where the order sits.</strong> The entry is a limit at the level.</li>
+    <li><strong>Where the target sits.</strong> The target is the <em>next</em> level in the trade's direction.</li>
+    <li><strong>What the pattern is judged on.</strong> Holding, leaving and reclaiming all happen at this line.</li>
+  </ul>
+  <div class="note">
+    <p style="margin-bottom:0"><strong>Why the entry is a limit and not "buy now".</strong> The pattern is finished by a candle closing back above the line, which leaves price <em>above</em> the line. Buying at that moment would be chasing. The limit instead waits for the price to drift back down to the line, and only then opens the position. That is why the entry price and the confirming candle are never the same event (section 3 shows the order of events).</p>
+  </div>
+  <p class="small muted">All the charts in this document use a made-up instrument whose price is quoted to two decimals, with a smallest step of 0.01 and a level at 100.00. Nothing about the rule depends on those numbers.</p>
+</section>
+
+<!-- ============================== 7. SECTION 2B ============================== -->
+<section class="page">
+  <p class="kicker">Section 2 &middot; Basic concepts</p>
+  <h2>Closing beyond a level is not the same as touching it</h2>
+  <p class="lead">Every version of the rule reads <strong>closes</strong>, never wicks. A candle that pokes through a line and comes back is not evidence; a candle that finishes on the other side of it is.</p>
+  <div class="duo">
+    <div>
+      <span class="badge b-valid"><span class="ic">&#10003;</span>Closed below the level</span>
+      <figure class="chart" data-chart="closeBeyond"></figure>
+      <p class="small">The candle's <strong>final price</strong> is below 100.00. The line was genuinely left behind. This counts.</p>
+    </div>
+    <div>
+      <span class="badge b-invalid"><span class="ic">&#10007;</span>Only the wick crossed</span>
+      <figure class="chart" data-chart="wickOnly"></figure>
+      <p class="small">Price traded down to 99.86 for a moment, but the candle <strong>closed at 100.08</strong>, back above the line. Nothing was left behind. This does not count.</p>
+    </div>
+  </div>
+  <h3>Three details that decide the small cases</h3>
+  <ul>
+    <li><strong>Exactly on the line counts as neither side.</strong> A close at 100.00 is a touch, not a crossing, so it can be neither the leg that leaves the level nor the leg that reclaims it.</li>
+    <li><strong>A close has to clear the line by at least one step</strong> &mdash; here 0.01. A close at 99.995 on a two-decimal instrument would not be quoted at all; the point is that "just barely" still has to be on the far side.</li>
+    <li><strong>A still-forming candle is never read.</strong> A five-minute candle is only judged after its five minutes have finished.</li>
+  </ul>
+  <div class="note">
+    <p style="margin-bottom:0"><strong>Why this matters so much.</strong> The entry pattern needs a level to be <em>held on one side</em>, then <em>left</em>, then <em>reclaimed</em>. If a wick counted as leaving, a single wide candle would fake the whole pattern. Reading closes is what makes each leg an actual decision by the market.</p>
+  </div>
+</section>
+<!-- ============================== 8. SECTION 2C ============================== -->
+<section class="page">
+  <p class="kicker">Section 2 &middot; Basic concepts</p>
+  <h2>Entry, stop, target &mdash; and what "1R" means</h2>
+  <p class="lead">Three prices come out of every order. The <strong>entry</strong> is where the limit sits, the <strong>target</strong> is the next line, and the <strong>stop</strong> is placed so the target is worth a fixed multiple of the risk.</p>
+  <figure class="chart" data-chart="est1R"></figure>
+  <table class="tbl compact">
+    <thead><tr><th style="width:26%">Price</th><th style="width:20%">Value</th><th>Where it comes from</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Entry</td><td><strong>1.25000</strong></td><td>The level the pattern completed on. The limit sits here.</td></tr>
+      <tr><td class="k">Target</td><td><strong>1.25250</strong></td><td>The next level above the entry: 0.00250 away, 250 points.</td></tr>
+      <tr><td class="k">Initial stop</td><td><strong>1.24950</strong></td><td>One fifth of the distance to the target, on the other side of the entry.</td></tr>
+      <tr><td class="k">1R</td><td><strong>0.00050</strong></td><td>"R" is that stop distance: entry minus stop. It is the amount the trade risks. Everything later is measured in multiples of it, and it is fixed when the order is placed &mdash; moving the stop never redefines it.</td></tr>
+      <tr><td class="k">2R &middot; 3R &middot; 5R</td><td>1.25100 &middot; 1.25150 &middot; 1.25250</td><td>Twice, three times and five times the risk above the entry. The target sits at 5R because the stop is one fifth of the target distance.</td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <p style="margin-bottom:1.4mm"><strong>What one R is worth in money.</strong> One lot is 100,000 units and the trade is 0.01 lot, so one whole price unit (1.00) is worth 1,000 in the account's currency. One R here is 0.00050 of price, which is <strong>$0.50</strong> of risk; the target is 5R, or <strong>$2.50</strong> before costs.</p>
+    <p style="margin-bottom:1.4mm"><strong>Why the stop is not a round number.</strong> It is not chosen, it is derived: the target is a price you marked, and the stop is the distance that makes it worth five times the risk. On FTMO 2 the same arithmetic uses one third, so its target is worth three times the risk.</p>
+    <p style="margin-bottom:0"><strong>R is fixed at the order, and every model has its own.</strong> The reference is the price the order was placed at and the initial stop it came with; moving the stop never redefines R. FTMO 1's and FTMO 3's R is one fifth of their target, FTMO 2's one third of a target usually half as far away &mdash; so the same multiple of R is a different price distance on each model (section 6).</p>
+  </div>
+</section>
+
+<!-- ============================== 9. SECTION 2D ============================== -->
+<section class="page">
+  <p class="kicker">Section 2 &middot; Basic concepts</p>
+  <h2>Moving the stop to protect profit</h2>
+  <p class="lead">A stop is not only a way to lose a small amount. Once a trade has moved in your favour, the same stop can be moved so the trade can no longer become a loss.</p>
+  <figure class="chart" data-chart="protect"></figure>
+  <div class="duo">
+    <div class="card">
+      <h4>Step 1 &mdash; the stop it starts with</h4>
+      <p class="small" style="margin-bottom:0">One R below the entry. This is the only protection while the trade is young, and it is also the risk everything else is measured against.</p>
+    </div>
+    <div class="card">
+      <h4>Step 2 &mdash; the first rung</h4>
+      <p class="small" style="margin-bottom:0">When price has travelled <strong>twice</strong> R in your favour on FTMO 1 or FTMO 3 (or <strong>once</strong> R on FTMO 2), the stop moves to the <strong>breakeven floor</strong>: a price just past the entry that leaves a small profit after the trade's own costs, rather than the entry itself, which the costs would turn into a small loss.</p>
+    </div>
+  </div>
+  <div class="duo" style="margin-top:3mm">
+    <div class="card">
+      <h4>Step 3 &mdash; the trail</h4>
+      <p class="small" style="margin-bottom:0">The stop then follows price, staying a fixed distance behind the best price the trade has reached: <strong>three R</strong> on FTMO 1 and FTMO 3, <strong>one and a half R</strong> on FTMO 2, switched on at the same multiple. It only ever moves in the trade's favour.</p>
+    </div>
+    <div class="card">
+      <h4>What is never allowed</h4>
+      <p class="small" style="margin-bottom:0">The stop is never moved back, never widened, and never placed at a level that would give back protection it already holds. If a move would make the trade worse, no move is sent at all.</p>
+    </div>
+  </div>
+  <div class="note" style="margin-top:4mm">
+    <p style="margin-bottom:0">Section 6 works through these steps with exact numbers and a stepped line, including the case where the correct action is to leave the stop exactly where it is.</p>
+  </div>
+</section>
+<!-- ============================== 10. SECTION 3A ============================== -->
+<section class="page">
+  <p class="kicker">Section 3 &middot; Each model, step by step</p>
+  <h2>Four different moments, and they are never the same one</h2>
+  <p class="lead">The single most common misunderstanding is that the model "buys the candle that closes back above the line". It does not. The candle only completes the pattern; the position opens later, when price returns to the line.</p>
+  <div class="tl">
+    <div class="step"><b>1. Pattern completes</b><span>A five-minute candle closes back across the level.</span></div>
+    <div class="step"><b>2. Order placed</b><span>On the next check, about 90 seconds after that close.</span></div>
+    <div class="step"><b>3. Order waits</b><span>A limit resting at the level. No position, no risk.</span></div>
+    <div class="step"><b>4. Fill</b><span>Price comes back to the level; the position opens.</span></div>
+    <div class="step"><b>5. Stop moves</b><span>At the model's own first rung, then the trail.</span></div>
+    <div class="step"><b>6. Exit</b><span>Target, stop, or the call ending or turning.</span></div>
+  </div>
+  <figure class="chart" data-chart="orderLifecycle"></figure>
+  <ol class="events">
+    <li><span class="n">1</span><span><strong>10:05 close &mdash; pattern complete.</strong> This candle finished at 100.10, back above the 100.00 line, after an earlier close below it. Nothing is sent yet.</span></li>
+    <li><span class="n">2</span><span><strong>10:06:30 &mdash; order placed.</strong> The check reads the closed candle and sends a <strong>buy limit at 100.00</strong>, with the stop at 99.80 and the target at 101.00 attached.</span></li>
+    <li><span class="n">3</span><span><strong>10:10&ndash;10:20 &mdash; waiting.</strong> Price is above the limit, so the order simply rests. If the target were reached now, the order would be withdrawn.</span></li>
+    <li><span class="n">4</span><span><strong>10:25 &mdash; filled at 100.00.</strong> Price traded back down to the line and the limit matched. This is the entry, and it is this instant &mdash; not the 10:05 candle &mdash; that the stop and target are measured from.</span></li>
+    <li><span class="n">5</span><span><strong>10:40 &mdash; stop moved.</strong> Price reached 100.40, twice the risk. The stop goes to the small-profit floor at 100.50.</span></li>
+    <li><span class="n">6</span><span><strong>11:05 &mdash; target.</strong> Price reached 101.00 and the position closed for the target.</span></li>
+  </ol>
+  <div class="note">
+    <p style="margin-bottom:0"><strong>Why the gap between the candle and the order.</strong> The models read five-minute candles and run on a five-minute cycle, waiting about ninety seconds after each close so the candle is properly finished. So an order is typically placed between one and a half and six and a half minutes after the candle that authorised it. It is never placed on a candle that is still forming.</p>
+  </div>
+</section>
+
+<!-- ============================== 11. SECTION 3B ============================== -->
+<section class="page">
+  <p class="kicker">Section 3 &middot; FTMO 1 &mdash; directional L2L</p>
+  <h2>FTMO 1, step by step</h2>
+  <p class="lead">The full model: the three-leg pattern, in the direction of the live daily call, on the marked ladder, at five to one.</p>
+  <figure class="chart" data-chart="ftmo1"></figure>
+  <ol class="steps">
+    <li><strong>Is there a live direction?</strong> The daily call for the market must read bullish or bearish and be inside its own live window. No call, a neutral call, or a call outside its window means nothing is placed on that market at all.</li>
+    <li><strong>Did a level get held?</strong> An earlier five-minute candle today must have closed at least one step on the trade's side of a marked level &mdash; for a buy, above it.</li>
+    <li><strong>Was it then left?</strong> A later candle today must have closed at least one step on the far side &mdash; for a buy, below it. A close exactly on the line is neither leg.</li>
+    <li><strong>Was it reclaimed?</strong> A later candle again must close back on the trade's side, and that candle must be the newest completed one, closing <em>after</em> the current call was published. All three legs must be in the same trading day.</li>
+    <li><strong>The order is placed</strong> on the next check: a <strong>buy limit at the level</strong> (or a sell limit, for a short). Target: the next marked line in the trade's direction. Stop: one fifth of the entry-to-target distance, on the other side. Size: the instrument's minimum.</li>
+    <li><strong>It fills</strong> only if price comes back to the level. If the target is reached first, the order is withdrawn and the level's turn is over.</li>
+    <li><strong>The stop moves</strong> at twice the original risk to the small-profit floor, and from three times the risk it follows price. FTMO 2 uses the same two steps at 1R and 1.5R of its own (section 6).</li>
+    <li><strong>It ends</strong> at the target, at the stop, or when the call ends or turns: a turned call closes the position; an ended call withdraws a working order.</li>
+  </ol>
+  <p class="small muted">One order per pair at a time, and one per confirming candle, even if the first was refused.</p>
+</section>
+<!-- ============================== 12. SECTION 3C ============================== -->
+<section class="page">
+  <p class="kicker">Section 3 &middot; FTMO 2 &mdash; half L2L</p>
+  <h2>FTMO 2, step by step</h2>
+  <p class="lead">The same rule as FTMO 1 on a half grid, with two numbers of its own: the stop is one third of its target, and its stop steps fire at 1R and 1.5R.</p>
+  <figure class="chart" data-chart="ftmo2"></figure>
+  <ol class="steps">
+    <li><strong>Same direction rule, same window.</strong> The daily call must be live, exactly as on FTMO 1.</li>
+    <li><strong>A halfway line counts as a line.</strong> A midpoint is inserted between every pair of marked levels (100.00 and 101.00 give 100.50), and it can be crossed, entered at and aimed at.</li>
+    <li><strong>Same three legs, same session.</strong> Held, left, reclaimed &mdash; judged on closes, by at least one step, all in one trading day.</li>
+    <li><strong>The order is placed</strong> on the next check: a limit at the line that was reclaimed. Target: the next halfway or marked line. Stop: <strong>one third</strong> of that distance, so 3 to 1 rather than 5 to 1.</li>
+    <li><strong>It fills</strong> only if price returns to the line; a target reached first withdraws the order.</li>
+    <li><strong>The stop moves in its own R:</strong> to the small-profit floor at <strong>1R</strong>, then the trail from <strong>1.5R</strong>, 1.5R behind the best price (section 6).</li>
+    <li><strong>Re-entry is FTMO 1's rule, unchanged:</strong> a stop does not retire the level, and the same ticket goes back once a completed pattern authorises it again &mdash; no separate window on this lane (section 5).</li>
+  </ol>
+  <div class="note">
+    <p style="margin-bottom:1.4mm"><strong>What the one-third stop does to the numbers.</strong> Entry 100.00, target 100.50 (the midpoint), distance 0.50, stop one third of that = 0.1667, so 99.83; FTMO 1's stop on the same ladder is 0.20. In price, then, FTMO 2's stop is <em>shorter</em> &mdash; a third of a half-far target is less than a fifth of a full one. Only the fraction is larger.</p>
+    <p style="margin-bottom:0"><strong>What is not halved.</strong> Size (0.01 lot), the +$0.25 net floor, and the target the grid offers. "Half of FTMO 1" describes the <em>grid</em>, not the volume or the money.</p>
+  </div>
+</section>
+
+<!-- ============================== 13. SECTION 3D ============================== -->
+<section class="page">
+  <p class="kicker">Section 3 &middot; FTMO 3 &mdash; blind L2L</p>
+  <h2>FTMO 3 (blind), step by step</h2>
+  <p class="lead">No direction call is read. The model picks the nearest marked line above the price and the nearest below, and then buys the lower one or sells the upper one &mdash; whichever completes its own pattern first.</p>
+  <figure class="chart" data-chart="blind"></figure>
+  <ol class="steps">
+    <li><strong>Two lines are chosen.</strong> The nearest <em>marked</em> line above the price (101.00) and the nearest below (100.00). Midpoints are not used on this lane. The two stay fixed while the model waits, and a restart does not move them.</li>
+    <li><strong>The lower line is a buy, the upper line is a sell.</strong> Nothing else decides direction: a reclaim of 100.00 is a buy, a rejection of 101.00 is a sell.</li>
+    <li><strong>The same three legs are required</strong> at whichever line is in play, judged on closes, by at least one step, inside one trading day.</li>
+    <li><strong>The order is placed</strong> on the next check: a limit at that line, target the next line, stop one fifth of the distance.</li>
+    <li><strong>It fills</strong> only if price returns to the line. An order whose target is reached before it fills is withdrawn.</li>
+    <li><strong>The stop moves</strong> exactly as on FTMO 1: small-profit floor at twice the risk, then the trail from three times the risk.</li>
+    <li><strong>Any exit ends the trade.</strong> A stop, a target, a hand close or a withdrawn order all end it &mdash; and that is the big difference: <strong>two new lines are then chosen</strong> and a fresh pattern is needed.</li>
+    <li><strong>The reading expires at the end of the trading day.</strong> A pattern that never completed is not carried over.</li>
+  </ol>
+  <div class="note">
+    <p style="margin-bottom:0"><strong>Why "blind" matters to the risk picture.</strong> The other two lanes can sit out a day when the call is unclear; this one always has two lines armed, so it trades both sides of the same ladder over time &mdash; a deliberate test of the ladder without the call.</p>
+  </div>
+</section>
+<!-- ============================== 14. SECTION 3E ============================== -->
+<section class="page">
+  <p class="kicker">Section 3 &middot; What ends a trade</p>
+  <h2>When a trade ends, and what happens next</h2>
+  <p class="lead">"Ends" is the important word: it decides whether the same level can be used again. The two called lanes and the blind lane disagree here, and the difference is deliberate.</p>
+  <table class="tbl">
+    <thead><tr><th style="width:30%">How the trade ends</th><th style="width:36%">FTMO 1 and FTMO 2</th><th style="width:34%">FTMO 3 (blind)</th></tr></thead>
+    <tbody>
+      <tr><td class="k">The target is filled</td><td>The trade ends and the level's turn is over. There is no put-back; the next trade needs a fresh three-leg pattern under a live call.</td><td>The trade ends. Two new lines are chosen and a fresh pattern is required.</td></tr>
+      <tr><td class="k">The target is reached while the order is still waiting</td><td>The order is withdrawn. Nothing was traded, and the level's turn is over for now.</td><td>The order is withdrawn and the trade ends; the lines are chosen again.</td></tr>
+      <tr><td class="k">The stop is filled (initial, floor or trail &mdash; all one stop)</td><td><strong>This does not end the level.</strong> It stays the pair's own level and can be put back there under the rules in section 5.</td><td><strong>This ends the trade.</strong> Two new lines are chosen and a fresh pattern is required.</td></tr>
+      <tr><td class="k">The daily call ends (no call, or outside its window)</td><td>A waiting order is withdrawn and the set-up is over. An open position is <strong>left alone</strong>: an ended call is not a turned call.</td><td>Not applicable &mdash; there is no call.</td></tr>
+      <tr><td class="k">The daily call turns against the position</td><td>The position is closed at market. The trade ends and the level is not put back.</td><td>Not applicable.</td></tr>
+      <tr><td class="k">Someone closes it by hand</td><td>The trade ends and is not reopened on the model's own initiative.</td><td>The trade ends and the lines are chosen again.</td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <p style="margin-bottom:1.4mm"><strong>Two rules that hold everywhere.</strong> One order at a time per pair: while a limit is working, nothing else is placed on that market. And one order per confirming candle: the same candle cannot authorise a second ticket later in the day, even if the first was refused or never filled.</p>
+    <p style="margin-bottom:0"><strong>There is no timed expiry.</strong> No lane sets a "cancel after N minutes" instruction. An order lives until it fills, until its target is reached without it, or until the call that authorised it ends.</p>
+  </div>
+  <p class="small muted">The one boundary that is not settled: whether the called lanes should also treat a stop as the end of a level, as the blind lane does. That is decision B in section 7.</p>
+</section>
+
+<!-- ============================== 15. SECTION 4A ============================== -->
+<section class="page">
+  <p class="kicker">Section 4 &middot; Valid entries</p>
+  <h2>The complete pattern, both directions</h2>
+  <p class="lead">Held on one side, closed on the other, closed back. Then a limit at the level, and a fill when price returns. The two directions are exact mirror images.</p>
+  <div class="duo">
+    <div>
+      <span class="badge b-valid"><span class="ic">&#10003;</span>Valid entry &mdash; buy</span>
+      <figure class="chart" data-chart="validBuy"></figure>
+      <ol class="events">
+        <li><span class="n">1</span><span><strong>Held above.</strong> A candle closed at 100.40, above the 100.00 line.</span></li>
+        <li><span class="n">2</span><span><strong>Left below.</strong> A later candle closed at 99.95, below the line.</span></li>
+        <li><span class="n">3</span><span><strong>Reclaimed.</strong> A later candle closed at 100.10, back above it. Pattern complete.</span></li>
+        <li><span class="n">4</span><span><strong>Filled.</strong> The buy limit at 100.00 matched. Stop 99.80, target 101.00.</span></li>
+      </ol>
+    </div>
+    <div>
+      <span class="badge b-valid"><span class="ic">&#10003;</span>Valid entry &mdash; sell</span>
+      <figure class="chart" data-chart="validSell"></figure>
+      <ol class="events">
+        <li><span class="n">1</span><span><strong>Held below.</strong> A candle closed at 99.60, below the 100.00 line.</span></li>
+        <li><span class="n">2</span><span><strong>Left above.</strong> A later candle closed at 100.05, above it.</span></li>
+        <li><span class="n">3</span><span><strong>Rejected.</strong> A later candle closed at 99.90, back below it. Pattern complete.</span></li>
+        <li><span class="n">4</span><span><strong>Filled.</strong> The sell limit at 100.00 matched as price rallied back to it. Stop 100.20, target 99.00.</span></li>
+      </ol>
+    </div>
+  </div>
+  <div class="note">
+    <p style="margin-bottom:0"><strong>Read the order of the numbers, not just their presence.</strong> The candle that held the level must come <em>before</em> the candle that left it. A chart that goes straight from below the line to above it &mdash; with no earlier close above &mdash; is a first crossing, not a reclaim, and the model refuses it (page 16).</p>
+  </div>
+</section>
+<!-- ============================== 16. SECTION 4B ============================== -->
+<section class="page">
+  <p class="kicker">Section 4 &middot; Not valid: the close</p>
+  <h2>Two ways a crossing looks real and is not</h2>
+  <div class="duo">
+    <div>
+      <span class="badge b-invalid"><span class="ic">&#10007;</span>Not a valid entry</span>
+      <figure class="chart" data-chart="wickInvalid"></figure>
+      <h4>Only a wick crossed the level</h4>
+      <p class="small">The middle candle traded down to <strong>99.86</strong> but closed at <strong>100.08</strong>, back above the line. The level was touched, not left. There is no second leg, so there is nothing to reclaim.</p>
+    </div>
+    <div>
+      <span class="badge b-invalid"><span class="ic">&#10007;</span>Not a valid entry</span>
+      <figure class="chart" data-chart="touchInvalid"></figure>
+      <h4>The close landed exactly on the level</h4>
+      <p class="small">The middle candle closed at <strong>exactly 100.00</strong>. A close on the line is neither above it nor below it: it leaves nothing behind, so it cannot be the leg that leaves the level, and it cannot be the leg that reclaims it.</p>
+    </div>
+  </div>
+  <div class="note">
+    <p style="margin-bottom:0"><strong>The test to apply.</strong> Ask of each candle: <em>where did it finish?</em> Not where it went. If the answer for the middle candle is "on the same side it started", the pattern has not happened yet, however dramatic the wick looked.</p>
+  </div>
+  <p class="small muted">Both charts are drawn on the same 100.00 level as the valid examples, so the only difference between them and page 15 is where two of the candles finished.</p>
+</section>
+
+<!-- ============================== 17. SECTION 4C ============================== -->
+<section class="page">
+  <p class="kicker">Section 4 &middot; Not valid: the legs</p>
+  <h2>A missing first leg, and a missing last one</h2>
+  <div class="duo">
+    <div>
+      <span class="badge b-invalid"><span class="ic">&#10007;</span>Not a valid entry</span>
+      <figure class="chart" data-chart="noHeld"></figure>
+      <h4>No earlier close on the trade's side</h4>
+      <p class="small">Price came up from below and closed above 100.00. That is the <strong>first</strong> crossing of the line, not a reclaim of it: nothing had held the level above and left it. The model waits for price to hold the level and come back to it.</p>
+    </div>
+    <div>
+      <span class="badge b-wait"><span class="ic">&#8987;</span>Wait</span>
+      <figure class="chart" data-chart="noReclaim"></figure>
+      <h4>The excursion happened, the reclaim has not</h4>
+      <p class="small">The level was held at 100.40 and left at 99.90 &mdash; two legs are in place. But the newest close is <strong>99.95</strong>, still below the line. Until a candle closes back above 100.00, the pattern is incomplete.</p>
+    </div>
+  </div>
+  <div class="note">
+    <p style="margin-bottom:1.4mm"><strong>Why the first is "not valid" and the second is "wait".</strong> The first chart cannot become a buy entry without a new hold and a new reclaim: the leg that should have come first is simply absent. The second is on its way &mdash; one more close above the line completes it, and if that close arrives before the day ends, the model will place the order.</p>
+    <p style="margin-bottom:0"><strong>What "in one trading day" adds.</strong> All three legs must belong to the same day. A hold on one day, an excursion the next and a reclaim the day after is not one pattern, and is refused rather than stitched together.</p>
+  </div>
+</section>
+
+<!-- ============================== 18. SECTION 4D ============================== -->
+<section class="page">
+  <p class="kicker">Section 4 &middot; Too early, and blocked</p>
+  <h2>An order too soon, and a pattern with no live signal</h2>
+  <div class="duo">
+    <div>
+      <span class="badge b-invalid"><span class="ic">&#10007;</span>Not a valid entry</span>
+      <figure class="chart" data-chart="earlyOrder"></figure>
+      <h4>The order went in before the reclaim</h4>
+      <p class="small">At the candle marked <strong>!</strong> the level had been left but not reclaimed. An order placed here is a guess about which way price will come back &mdash; the pattern has not spoken yet, so the model refuses it.</p>
+    </div>
+    <div>
+      <span class="badge b-wait"><span class="ic">&#8987;</span>Wait</span>
+      <figure class="chart" data-chart="expiredSignal"></figure>
+      <h4>A perfect pattern, and no live direction</h4>
+      <p class="small">The red dot marks the reclaim close. All three legs are present, but the daily call is no longer live (or reads neutral) at that moment, so nothing is placed. When a call is published again, the model needs its own reclaim close, made after that call went live.</p>
+    </div>
+  </div>
+  <div class="note">
+    <p style="margin-bottom:1.4mm"><strong>Where this does not apply.</strong> The blind lane reads no call at all, so a completed pattern there is never blocked for want of one. What blocks it is expiry at the end of the trading day.</p>
+    <p style="margin-bottom:0"><strong>An important detail for the two called lanes.</strong> The reclaiming close must come <em>after</em> the current call was published. A pattern that completed under yesterday's call cannot authorise an order under today's, even if the direction is identical.</p>
+  </div>
+  <p class="small muted">Page 19 (section 5) shows the same idea from the other side: a pattern that is complete and valid but arrives at a moment when the model is not allowed to act.</p>
+</section>
+<!-- ============================== 19. SECTION 5A ============================== -->
+<section class="page">
+  <p class="kicker">Section 5 &middot; Re-entry</p>
+  <h2>A stop-out, and then a new chance at the same level</h2>
+  <p class="lead">On the two called lanes a stop does not retire the level. The level stays the pair's own, and the model may put the same ticket back at it &mdash; but only after the pattern is complete again and the market can hold a limit there.</p>
+  <span class="badge b-reok"><span class="ic">&#8635;</span>Re-entry allowed</span>
+  <figure class="chart" data-chart="reallowed"></figure>
+  <ol class="events">
+    <li><span class="n">1</span><span><strong>09:45 &mdash; the dip.</strong> The level was held at 100.40 and left at 99.90. First attempt's context.</span></li>
+    <li><span class="n">2</span><span><strong>10:00 &mdash; reclaim and order.</strong> A close back above 100.10 completes the pattern; a buy limit goes in at 100.00.</span></li>
+    <li><span class="n">3</span><span><strong>10:15 &mdash; filled.</strong> Price returns to 100.00 and the first trade opens.</span></li>
+    <li><span class="n">4</span><span><strong>10:45 &mdash; stopped out.</strong> Price falls to 99.80 and the initial stop is filled. The trade is over; the level is not.</span></li>
+    <li><span class="n">5</span><span><strong>11:00 &mdash; the pattern is complete again.</strong> A close at 100.20, above the level, with a hold and a dip earlier today. On both called lanes that is all the gate asks for, so the same ticket is authorised again.</span></li>
+    <li><span class="n">6</span><span><strong>11:15 &mdash; put back and filled.</strong> The buy limit at 100.00 fills a second time. Same level, same target, same stop distances: one trade put back, not a second trade.</span></li>
+  </ol>
+  <div class="note">
+    <p style="margin-bottom:1.4mm"><strong>What stays and what must be new.</strong> The <strong>level stays</strong> (100.00) and the <strong>direction stays</strong> (the same live call). What must be new is the <strong>reclaiming close</strong>: a close above the level after the stop, because the pattern is read on the newest completed candle.</p>
+    <p style="margin-bottom:0"><strong>Not a new signal.</strong> A stop-out does not require a new daily call, and it does not by itself forbid a re-entry. It changes the risk picture, not the eligibility of the level.</p>
+  </div>
+  <p class="small muted">The put-back also needs the market to be on the side where the order can rest: for a buy limit at 100.00, price has to be above 100.00. Until then the model waits, which is the next page.</p>
+</section>
+
+<!-- ============================== 20. SECTION 5B ============================== -->
+<section class="page">
+  <p class="kicker">Section 5 &middot; Re-entry blocked</p>
+  <h2>Two re-entries that are not allowed</h2>
+  <div class="duo">
+    <div>
+      <span class="badge b-reblocked"><span class="ic">&#8856;</span>Re-entry blocked</span>
+      <figure class="chart" data-chart="reblocked"></figure>
+      <h4>No qualifying pattern after the stop</h4>
+      <p class="small">After the stop at 99.80, price stayed below the level and never closed back above it. There is no reclaim close, so the level cannot be put back; and a fresh entry needs a complete pattern too. Nothing is placed.</p>
+    </div>
+    <div>
+      <span class="badge b-reblocked"><span class="ic">&#8856;</span>Re-entry blocked</span>
+      <figure class="chart" data-chart="reconsumed"></figure>
+      <h4>The same candle cannot be used twice</h4>
+      <p class="small">The candle at 10:05 already authorised one order. A second order from that same candle is refused even if the first never filled &mdash; the bar is spent. The next order needs a new confirming candle.</p>
+    </div>
+  </div>
+  <div class="note">
+    <p style="margin-bottom:1.4mm"><strong>Keeping a level armed is not permission to enter.</strong> An armed level means "this price still matters", not "an order may be sent". Every entry &mdash; first, put-back or fresh &mdash; still needs its own confirming close and a market where the limit can rest.</p>
+    <p style="margin-bottom:0"><strong>When the block lifts.</strong> On the left, as soon as a candle closes back above 100.00 in the same trading day. On the right, as soon as the next candle closes back across the level and completes a pattern of its own.</p>
+  </div>
+  <p class="small muted">If a day ends while the level is still unresolved, the pattern does not carry over: the next day's legs have to be built again from that day's closes.</p>
+</section>
+<!-- ============================== 21. SECTION 5C ============================== -->
+<section class="page">
+  <p class="kicker">Section 5 &middot; Re-entry blocked</p>
+  <h2>When the signal ends, and when the target answers the trade</h2>
+  <div class="duo">
+    <div>
+      <span class="badge b-reblocked"><span class="ic">&#8856;</span>Re-entry blocked</span>
+      <figure class="chart" data-chart="signalChanged"></figure>
+      <h4>The call turned against the position</h4>
+      <p class="small">The call was bullish; a bearish call is published at 11:00. The position is closed at market, the level is <strong>not</strong> put back, and the same level in the other direction would need its own pattern. A call that merely <em>ends</em> is different: a waiting order is withdrawn, but an open position is left to its stop and target.</p>
+    </div>
+    <div>
+      <span class="badge b-wait"><span class="ic">&#8987;</span>Wait</span>
+      <figure class="chart" data-chart="targetHit"></figure>
+      <h4>The target answered the trade</h4>
+      <p class="small">The target at 101.00 was filled at 11:05. The level's turn is over: there is no put-back, and the next order at this level needs a fresh three-leg pattern under a live call &mdash; normally the next day's. The model waits.</p>
+    </div>
+  </div>
+  <div class="note">
+    <p style="margin-bottom:1.4mm"><strong>Why a target is treated more strictly than a stop.</strong> A stop means the level did not work <em>this time</em> and may still be the pair's own. A target means the move the level was waiting for has been delivered, and repeating it without a new pattern would be trading the same idea twice.</p>
+    <p style="margin-bottom:0"><strong>The same applies to an order that never filled.</strong> If price reaches the target while the limit is still resting, the order comes out and the level's turn is over &mdash; nothing was traded, and nothing is left behind.</p>
+  </div>
+</section>
+
+<!-- ============================== 22. SECTION 5D ============================== -->
+<section class="page">
+  <p class="kicker">Section 5 &middot; Re-entry on the blind lane</p>
+  <h2>The blind lane chooses new lines after every exit</h2>
+  <p class="lead">There is no call and no "the level stays the trade's own" on FTMO 3. Every ending &mdash; stop, target, hand close or a withdrawn order &mdash; re-selects the pair: the nearest marked line above the price and the nearest below.</p>
+  <span class="badge b-reok"><span class="ic">&#8635;</span>Re-entry allowed &mdash; at new lines</span>
+  <figure class="chart" data-chart="blindReselect"></figure>
+  <ol class="events">
+    <li><span class="n">1</span><span><strong>10:00 &mdash; the old pair.</strong> 100.00 below the price, 101.00 above it. A buy limit is left at the lower line.</span></li>
+    <li><span class="n">2</span><span><strong>10:20 &mdash; filled at 100.00,</strong> target 101.00, stop 99.80.</span></li>
+    <li><span class="n">3</span><span><strong>11:05 &mdash; target filled at 101.00.</strong> The trade is over. On this lane that is the end of the pair, not just of the trade.</span></li>
+    <li><span class="n">4</span><span><strong>11:05 &mdash; new pair chosen.</strong> With the newest close at 101.35, the nearest marked lines are 101.00 below and 102.00 above.</span></li>
+    <li><span class="n">5</span><span><strong>A fresh pattern is required.</strong> The buy limit at 101.00 needs its own hold, dip and reclaim &mdash; nothing from the old pair's pattern carries over, even though 101.00 is a line both pairs have in common.</span></li>
+  </ol>
+  <div class="note">
+    <p style="margin-bottom:1.4mm"><strong>What stays fixed and what does not.</strong> The two lines stay fixed <em>while the model waits</em>, and a restart does not move them. They are chosen again on any exit, on the first run of a new trading day, or if either line stops being marked on the ladder.</p>
+    <p style="margin-bottom:0"><strong>Why the pattern must be new.</strong> The old pattern happened on the old pair. Reading it again would let the model enter a level twice off one sequence of closes, which is the one thing the single-use rule exists to prevent.</p>
+  </div>
+</section>
+<!-- ============================== 23. SECTION 5E ============================== -->
+<section class="page">
+  <p class="kicker">Section 5 &middot; What authorises an order</p>
+  <h2>Putting a trade back is not the same as replacing an order</h2>
+  <p class="lead">Both look identical on the chart &mdash; a new limit at 100.00 &mdash; but they answer different questions, and the model names them differently.</p>
+  <div class="duo">
+    <div>
+      <figure class="chart" data-chart="putback"></figure>
+      <h4>Putting a position back</h4>
+      <p class="small">A position <strong>opened and then closed</strong> (here, stopped out). The level is still the trade's own, so the same plan &mdash; entry, stop and target &mdash; may be put back at the same level, once the pattern is complete again and the market can hold the order.</p>
+      <p class="small muted" style="margin-bottom:0">Requires: same live call, same level, a fresh confirming close, and price on the side where the limit can rest.</p>
+    </div>
+    <div>
+      <figure class="chart" data-chart="replacement"></figure>
+      <h4>Replacing an order that never filled</h4>
+      <p class="small">An <strong>order was withdrawn without ever filling</strong> &mdash; here, because the call that authorised it ended. No position existed, so there is no exit and no trade to put back. A later order at the same level is a replacement, and it needs a crossing under the call published after the withdrawal.</p>
+      <p class="small muted" style="margin-bottom:0">Requires: a live call, a fresh confirming close after it, and the same resting conditions.</p>
+    </div>
+  </div>
+  <div class="note">
+    <p style="margin-bottom:1.4mm"><strong>Why the distinction is kept.</strong> It tells you, reading the record afterwards, whether the model was re-entering a level it had lost on or simply re-arming an order that had been called off. Those are different risks even though the ticket looks the same.</p>
+    <p style="margin-bottom:0"><strong>Neither is a retry.</strong> A refused order &mdash; one the broker would not accept, or one on the wrong side of the market &mdash; spends the confirming candle. The model does not try the same candle again.</p>
+  </div>
+</section>
+
+<!-- ============================== 24. SECTION 5F ============================== -->
+<section class="page">
+  <p class="kicker">Section 5 &middot; Re-entry, settled by your review</p>
+  <h2>One re-entry window on both called lanes</h2>
+  <p class="lead">Your review of 5 December 2026 settled this page: FTMO 1 is the reference model, and FTMO 2 reads re-entry exactly as FTMO 1 does. The morning that used to be read two ways is now read one way.</p>
+  <figure class="chart" data-chart="windowSame"></figure>
+  <div class="duo">
+    <div class="card">
+      <h4>What the rule asks for</h4>
+      <p class="small" style="margin-bottom:1.4mm"><span class="badge b-reok"><span class="ic">&#8635;</span>Re-entry allowed</span></p>
+      <p class="small" style="margin-bottom:0">The hold (09:30) and the dip (09:45) are from earlier in the same day, and the newest close (10:05, at 100.30) is above the level. That is a complete pattern, so the put-back is authorised on <strong>both</strong> called lanes. The dip is allowed to predate the 09:55 stop.</p>
+    </div>
+    <div class="card">
+      <h4>What the window is</h4>
+      <p class="small" style="margin-bottom:1.4mm">The same on both lanes: <strong>the current trading day</strong>, with the reclaiming close being the newest completed candle and made after the current call was published.</p>
+      <p class="small muted" style="margin-bottom:0">No lane needs the pattern to start after the previous exit, and no lane needs a second crossing after the exit.</p>
+    </div>
+  </div>
+  <div class="note">
+    <p style="margin-bottom:1.4mm"><strong>Your decision, dated.</strong> 5 December 2026, at review of version 1.0: <em>&ldquo;FTMO 2 must use the same entry and re-entry logic as FTMO 1&hellip; There must not be a separate crossing-after-exit restriction or different sequence window for FTMO2.&rdquo;</em> The question this page used to ask is withdrawn.</p>
+    <p style="margin-bottom:0"><strong>What is deployed today is not yet that.</strong> The code on FTMO 2 still opens its fresh path at the later of the previous exit and the call's publication. Nothing has been changed on the account: the rule is approved in this draft and becomes live only when it is reconciled and deployed, which is a separate, reviewed change.</p>
+  </div>
+  <p class="small muted">The single-use rule is unchanged: the 10:05 candle authorises one order, and a second order needs a new confirming close (page 20).</p>
+</section>
+<!-- ============================== 25. SECTION 6A ============================== -->
+<section class="page">
+  <p class="kicker">Section 6 &middot; Stop movement &middot; FTMO 1, the reference</p>
+  <h2>FTMO 1: the stop moves twice, and only forward</h2>
+  <p class="lead">Two thresholds, both measured from the entry in multiples of the original risk, and the stop only ever moves in the trade's favour. FTMO 3 uses these same rungs; FTMO 2 uses the same shape at 1R and 1.5R of its own R, on the next page.</p>
+  <figure class="chart" data-chart="stopsLifecycle"></figure>
+  <table class="tbl compact">
+    <thead><tr><th style="width:30%">Step</th><th style="width:26%">When it happens</th><th>Where the stop goes</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Initial protection</td><td>At the order</td><td>One R on the losing side of the entry: 1.24950 here, with R = 0.00050.</td></tr>
+      <tr><td class="k">Breakeven floor</td><td>When price reaches <strong>entry + 2R</strong> = 1.25100</td><td>To <strong>1.25050</strong>: the fill plus the distance that leaves +$0.25 after the trade's own costs. It is just past the entry, not at it.</td></tr>
+      <tr><td class="k">Trail</td><td>When price reaches <strong>entry + 3R</strong> = 1.25150, and then continuously</td><td>To <strong>best price &minus; 3R</strong>. At a best price of 1.25250 that is 1.25100. Never lower than the floor.</td></tr>
+      <tr><td class="k">Never</td><td>&mdash;</td><td>Backwards. A retracement does not move the stop; a fall in price changes nothing until the stop is hit.</td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <p style="margin-bottom:1.4mm"><strong>What "three R behind the best price" actually means.</strong> The stop sits a fixed <em>distance</em> of 3R below the highest price the trade has reached since the order was placed (above the lowest, for a sell). It is not "3R of profit locked in", and it is not measured from the entry: at a best price of 1.25200 the stop is 1.25050, which is only 1R above the entry; at 1.25250 it is 1.25100, which is 2R above the entry.</p>
+    <p style="margin-bottom:0"><strong>Why the stepped line is flat for a while.</strong> Until the best price is more than 4R above the entry (here 1.25200) the trail's own level is at or below the floor, so the floor holds the stop: that is why the step happens once and then nothing moves until price has run further.</p>
+  </div>
+  <p class="small muted">One amendment per position per check: breakeven is taken first, and the trail follows on the next check.</p>
+</section>
+
+<!-- ============================== 26. SECTION 6B: FTMO 2'S OWN RUNGS ============================== -->
+<section class="page">
+  <p class="kicker">Section 6 &middot; Stop movement &middot; FTMO 2</p>
+  <h2>FTMO 2: the floor at 1R, the trail from 1.5R</h2>
+  <p class="lead">The same two rungs as FTMO 1, at 1R and 1.5R of <em>this model's own</em> R. The money floor is not halved, the size is not halved, and no move may loosen a stop.</p>
+  <figure class="chart" data-chart="ftmo2Stops"></figure>
+  <table class="tbl compact">
+    <thead><tr><th style="width:29%">Step</th><th style="width:27%">When it happens</th><th>Where the stop goes</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Initial protection</td><td>At the order</td><td>One R on the losing side of the entry: <strong>1.24958</strong> here, with R = 0.00042, which is one third of the 0.00125 to the midpoint.</td></tr>
+      <tr><td class="k">Breakeven floor</td><td>When price reaches <strong>entry + 1R</strong> = 1.25042</td><td>To <strong>1.25050</strong>: the fill plus the distance that leaves +$0.25 after the trade's own costs. It is the same money rule as FTMO 1, so the same 0.00050 of price, which on this model is 1.2R rather than 1R.</td></tr>
+      <tr><td class="k">Trail</td><td>When price reaches <strong>entry + 1.5R</strong> = 1.25063, then continuously</td><td>To <strong>best price &minus; 1.5R</strong> = best price &minus; 0.00063. Never lower than the floor, and never further from price than the stop already standing.</td></tr>
+      <tr><td class="k">Never</td><td>&mdash;</td><td>Backwards, wider, or at or past the target.</td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <p style="margin-bottom:1.4mm"><strong>The trail can now act.</strong> As on FTMO 1, the trail's level sits below the floor until the best price has run past the floor by more than the trailing distance. Here that is a best price of <strong>1.25113</strong> (2.7R), and the target is 1.25125 (3R): about a third of an R in which the trail can move the stop before the target answers the trade.</p>
+    <p style="margin-bottom:0"><strong>One R, then never redefined.</strong> R is the price the order was placed at minus the initial stop it came with (1.25000 &minus; 1.24958 = 0.00042). Moving the stop to the floor, or to a trail level, does not change R.</p>
+  </div>
+</section>
+
+<!-- ============================== 27. SECTION 6C: THE NUMBERS SIDE BY SIDE ============================== -->
+<section class="page">
+  <p class="kicker">Section 6 &middot; Stop movement &middot; the two models compared</p>
+  <h2>Halving a threshold is not halving a price distance</h2>
+  <p class="lead">Both models on the same ladder, from the same entry, with the same money floor, so the two sets of rungs can be read against each other. Every number below is a price, except the floor's own +$0.25.</p>
+  <table class="tbl compact">
+    <thead><tr><th style="width:35%">Measured on one ladder, buy from 1.25000</th><th style="width:33%">FTMO 1 &mdash; reference</th><th>FTMO 2 &mdash; this draft</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Target: the next line</td><td>1.25250, a marked line</td><td>1.25125, the midpoint</td></tr>
+      <tr><td class="k">Entry to target</td><td>0.00250</td><td>0.00125 &mdash; half as far</td></tr>
+      <tr><td class="k">Stop as a fraction of that</td><td>one fifth</td><td>one third</td></tr>
+      <tr><td class="k"><strong>1R, the initial risk</strong></td><td><strong>0.00050</strong></td><td><strong>0.00042</strong></td></tr>
+      <tr><td class="k">Stop at the order</td><td>1.24950</td><td>1.24958</td></tr>
+      <tr><td class="k">Stop goes to the floor at</td><td>2R = 1.25100 (0.00100 away)</td><td>1R = 1.25042 (0.00042 away)</td></tr>
+      <tr><td class="k">Trail switches on at</td><td>3R = 1.25150 (0.00150 away)</td><td>1.5R = 1.25063 (0.00063 away)</td></tr>
+      <tr><td class="k">Trail stays behind the best price by</td><td>3R = 0.00150</td><td>1.5R = 0.00063</td></tr>
+      <tr><td class="k">Trail first overtakes the floor at</td><td>best 1.25200 (4R)</td><td>best 1.25113 (2.7R)</td></tr>
+      <tr><td class="k">The target is worth</td><td>5R</td><td>3R</td></tr>
+    </tbody>
+  </table>
+  <div class="duo">
+    <div class="card">
+      <h4>Why the two columns are not simply halved</h4>
+      <p class="small" style="margin-bottom:1.4mm">One R is not the same price on the two models. FTMO 2's R is 0.83 of FTMO 1's here, because its target is half as far away and one third of a half is less than one fifth. So its 1R trigger moves the stop 0.00042, which is 42% of FTMO 1's 2R of 0.00100 &mdash; not 50%.</p>
+      <p class="small" style="margin-bottom:0">Halving FTMO 1's <em>price distance</em> instead would move FTMO 2's stop 0.00050 above the entry, which is 1.2R on that model, not 1R. Two different rules, two different stops.</p>
+    </div>
+    <div class="card">
+      <h4>The floor is money, and it is not halved</h4>
+      <p class="small" style="margin-bottom:1.4mm">+$0.25 after the trade's own costs, on both models, worked out from the fill and the account's stated fees. On this instrument that is 0.00050 of price either way, so it stands 1.0R above the entry on FTMO 1 and 1.2R on FTMO 2.</p>
+      <p class="small" style="margin-bottom:0">No fixed point allowance is added, and the level is still rounded away from the entry, so it can leave more than $0.25 and never less.</p>
+    </div>
+  </div>
+  <div class="decision">
+    <p style="margin-bottom:1mm"><span class="badge b-decision"><span class="ic">&#9873;</span>Decision required</span></p>
+    <p style="margin-bottom:0"><strong>Decision A &mdash; the trailing distance.</strong> The activation is settled at 1.5R. What this draft halves is the <em>distance the stop keeps behind the best price</em>, in FTMO 2's own R: <strong>1.5R = 0.00063</strong>, which lets the trail move the stop between 2.7R and the target. The other reading of "half" is half of FTMO 1's 0.00150 of price, which is 0.00075 &mdash; 1.8R on FTMO 2 &mdash; and that would put the trail's first move at 1.25125, exactly the target, which is the situation your review asked to end. Confirm 1.5R, or state the distance you want.</p>
+  </div>
+</section>
+
+<!-- ============================== 28. SECTION 6D ============================== -->
+<section class="page">
+  <p class="kicker">Section 6 &middot; Stop movement</p>
+  <h2>When the stop must be left exactly where it is</h2>
+  <div class="duo">
+    <div>
+      <span class="badge b-wait"><span class="ic">&#8987;</span>No move sent</span>
+      <figure class="chart" data-chart="stopAhead"></figure>
+      <h4>The stop is already better than the rule asks</h4>
+      <p class="small">Here the stop stands at <strong>1.25080</strong>, further into profit than the floor of 1.25050. Moving it would loosen the trade, so nothing is sent. This is the normal case for a position that was already carried to breakeven before the current cost calculation existed.</p>
+    </div>
+    <div>
+      <span class="badge b-wait"><span class="ic">&#8987;</span>No move sent</span>
+      <figure class="chart" data-chart="stopBack"></figure>
+      <h4>Price pulled back after the stop had moved</h4>
+      <p class="small">The stop stands at <strong>1.25090</strong>. The best price since the order was placed was 1.25200, so the trail's level for it is 1.25050 &mdash; behind the stop already standing. Moving it would give back protection, so nothing is sent. A pullback never lowers the best price the trail is measured from, so the stop simply waits for a new high.</p>
+    </div>
+  </div>
+  <h3>Four refusals that keep the rule honest</h3>
+  <ul>
+    <li><strong>No fee, no move.</strong> If the account's own closed trades do not state a commission for that market, the breakeven level cannot be calculated. The stop stays where it is rather than being moved to a level that might still lose money.</li>
+    <li><strong>No price on the grid, no move.</strong> A level that cannot be written exactly on the instrument's own price step is not sent, because the terminal would read it as a different price.</li>
+    <li><strong>No market reading, no move.</strong> If the check has no quote or candle to measure the threshold against, nothing is sent that time; the next check asks again.</li>
+    <li><strong>The stop never becomes the target.</strong> A level at or past the target is not sent: the target is what answers the trade.</li>
+  </ul>
+  <div class="note">
+    <p style="margin-bottom:0"><strong>The rule in one sentence.</strong> Move the stop only when the move makes the worst case better, and leave it alone when it would make it worse.</p>
+  </div>
+</section>
+<!-- ============================== 29. SECTION 6E ============================== -->
+<section class="page">
+  <p class="kicker">Section 6 &middot; Stop movement</p>
+  <h2>The money rule behind the breakeven stop</h2>
+  <div class="note" style="background:#eef5ff;border-left-color:#1f5fa9">
+    <p style="margin-bottom:0;font-size:11.2pt">&ldquo;On a USD account, the breakeven stop is calculated to leave at least <strong>$0.25</strong> profit after applicable trade costs, assuming execution at that stop price.&rdquo;</p>
+  </div>
+  <p>Four things follow, and it is worth being precise about all four:</p>
+  <ul>
+    <li><strong>There is no extra fixed allowance.</strong> No 20-point, pip or basis-point buffer is added. The stop is the costs plus the quarter, and nothing else.</li>
+    <li><strong>One floor for all three models.</strong> The quarter is a money figure, not a multiple of R, so it is the same +$0.25 on FTMO 1, FTMO 2 and FTMO 3, and FTMO 2's own R does not enter this calculation. Only the two <em>trigger</em> multiples differ between the models.</li>
+    <li><strong>Rounding may leave slightly more.</strong> The level has to sit on the instrument's own price step, so it is rounded one step further in the trade's favour whenever the exact figure falls between two steps. It can leave more than $0.25; it cannot leave less.</li>
+    <li><strong>Slippage or a gap can change the realised result.</strong> The level is placed so that the costs and the quarter are covered <em>if the stop is filled at its own price</em>. A stop filled worse than its level can realise less, or a loss. That is a property of the market, not of the calculation.</li>
+  </ul>
+  <h3>A worked example, cost by cost</h3>
+  <table class="tbl compact">
+    <thead><tr><th style="width:46%">Line</th><th style="width:22%">Amount</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td class="k">The profit to keep</td><td>$0.25</td><td>The rule's own floor.</td></tr>
+      <tr><td class="k">Round-trip commission</td><td>$0.25</td><td>The entry fee and the exit fee together, as the account's own closed trades state them for this market.</td></tr>
+      <tr><td class="k">Swap already paid</td><td>$0.00</td><td>Nothing accrued on this position. A swap already paid would be added; a swap earned is not counted as income.</td></tr>
+      <tr><td class="k"><strong>Gross profit needed</strong></td><td><strong>$0.50</strong></td><td>$0.25 + $0.25 + $0.00</td></tr>
+      <tr><td class="k">What one price unit is worth</td><td>$1,000</td><td>0.01 lot of a 100,000-unit instrument.</td></tr>
+      <tr><td class="k">Distance needed</td><td>0.00050</td><td>$0.50 &divide; $1,000 per price unit. On this instrument that is 50 points.</td></tr>
+      <tr><td class="k">Resulting stop from a fill of 1.25000</td><td><strong>1.25050</strong></td><td>Fill + 0.00050, rounded away from the entry.</td></tr>
+    </tbody>
+  </table>
+  <div class="duo">
+    <div class="card">
+      <h4>Gross &minus; costs = net</h4>
+      <p class="small" style="margin-bottom:1mm">At the 1.25050 stop: gross <strong>+$0.50</strong> &minus; costs <strong>$0.25</strong> = net <strong>+$0.25</strong>.</p>
+      <p class="small muted" style="margin-bottom:0">This is what "breakeven" means here: a small guaranteed profit, not a flat result.</p>
+    </div>
+    <div class="card">
+      <h4>Why not simply move to the entry?</h4>
+      <p class="small" style="margin-bottom:1mm">At 1.25000: gross <strong>$0.00</strong> &minus; costs <strong>$0.25</strong> = net <strong>&minus;$0.25</strong>.</p>
+      <p class="small muted" style="margin-bottom:0">A stop at the entry is a small <em>loss</em> once the fees are counted. That is the whole reason the floor exists.</p>
+    </div>
+  </div>
+  <p class="small muted">When the exact figure lands between two price steps the level is rounded up on the profitable side. For example a requirement of $0.47 on an instrument with 0.01 steps is written one further step out, so the trade keeps $0.26 rather than $0.25 &mdash; slightly more, never less.</p>
+</section>
+<!-- ============================== 30. SECTION 7A ============================== -->
+<section class="page">
+  <p class="kicker">Section 7 &middot; Approval checklist</p>
+  <h2>What you are being asked to approve, model by model</h2>
+  <p class="lead">Tick a line when the rule as written is what you want. A line you cannot tick, or would write differently, is a decision for page 31.</p>
+  <h4>FTMO 1 &mdash; directional L2L</h4>
+  <ul class="chk">
+    <li><strong>Entry:</strong> three-leg pattern on five-minute closes, inside one trading day, in the direction of the live call, with the reclaiming close being the newest close and made after the call was published.</li>
+    <li><strong>Order:</strong> a limit at the reclaimed level, smallest size, no expiry.</li>
+    <li><strong>Target and stop:</strong> the next marked line; the stop one fifth of that distance.</li>
+    <li><strong>Re-entry after a stop:</strong> the level stays the trade's own and is put back after a completed pattern in the same day, without needing the dip to start after the stop.</li>
+    <li><strong>Stop movement:</strong> small-profit floor at twice the risk; trail from three times the risk, 3R behind the best price, never backwards.</li>
+    <li><strong>Ends:</strong> the target, a turned call, an ended call, a hand close. A stop does not end the level.</li>
+    <li><strong>Limits:</strong> one trade per pair, one order per confirming candle, no daily cap.</li>
+  </ul>
+  <h4>FTMO 2 &mdash; half L2L</h4>
+  <ul class="chk">
+    <li><strong>Entry:</strong> the same three legs, the same order sequence, the same window and the same call as FTMO 1, on a grid that includes a midpoint between every pair of marked lines.</li>
+    <li><strong>Target and stop:</strong> the next line on that grid; the stop one third of the distance.</li>
+    <li><strong>Re-entry after a stop:</strong> exactly as FTMO 1 &mdash; the level stays the trade's own and is put back after a completed pattern in the same day, with no crossing-after-the-exit gate.</li>
+    <li><strong>Stop movement:</strong> the small-profit floor at 1R; the trail from 1.5R, 1.5R behind the best price, never backwards. The +$0.25 floor and the size are not halved.</li>
+    <li><strong>Ends and limits:</strong> as FTMO 1.</li>
+  </ul>
+  <h4>FTMO 3 &mdash; blind L2L</h4>
+  <ul class="chk">
+    <li><strong>Entry:</strong> the nearest marked line above and below; buy the lower, sell the upper; the same three-leg pattern.</li>
+    <li><strong>Target and stop:</strong> the next marked line; the stop one fifth.</li>
+    <li><strong>Re-entry:</strong> every exit ends the pair; two new lines are chosen and a fresh pattern is required.</li>
+    <li><strong>Stop movement:</strong> the same two steps.</li>
+    <li><strong>Ends and expiry:</strong> any exit, and the reading expires at the end of the trading day.</li>
+    <li><strong>Limits:</strong> one trade per pair, one order per confirming candle, no daily cap, no timed expiry.</li>
+  </ul>
+  <h4>The cTrader copier</h4>
+  <ul class="chk">
+    <li>Copies FTMO 1 only, one copy per source position, and decides nothing of its own.</li>
+    <li>Is not treated as a model anywhere in this rulebook.</li>
+  </ul>
+</section>
+<!-- ============================== 31. SECTION 7B ============================== -->
+<section class="page">
+  <p class="kicker">Section 7 &middot; Approval checklist</p>
+  <h2>Implemented today, and the decisions I need from you</h2>
+  <p class="lead">Kept apart on purpose: what runs today, what your review has already settled, and what is still open. Nothing below is presented as approved, and no rule here has been changed to match the document. FTMO 1 is the reference model; the other two are read against it.</p>
+  <table class="tbl compact">
+    <thead><tr><th style="width:27%">Item</th><th style="width:38%">Currently implemented</th><th>Status of the intent</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Re-entry window, called lanes</td><td>FTMO 1 reads the whole trading day; FTMO 2 still needs a crossing after the exit or the new call</td><td><strong>Settled at your review:</strong> one rule, FTMO 1's, on both lanes. The code is not yet that (page 24).</td></tr>
+      <tr><td class="k">FTMO 2's stop steps</td><td>Floor at 2R and trail from 3R of its own R, as on the other lanes, so the trail's first move sits at the target</td><td><strong>Settled at your review:</strong> floor at 1R, trail from 1.5R in its own R. The code is not yet that (pages 26&ndash;27).</td></tr>
+      <tr><td class="k">Does a stop-out end a level?</td><td>No on FTMO 1 and 2 (the level is put back); yes on FTMO 3 (the pair is re-chosen)</td><td>Your 2026-10-05 instruction says the level stays the trade's own; the blind lane is a separate, later instruction. <strong>Decision B.</strong></td></tr>
+      <tr><td class="k">Where the trigger is measured</td><td>The <em>trigger</em> is measured from the order price; the profitable <em>level</em> is measured from the actual fill</td><td>Not explicitly separated in your instructions. It only differs if a limit fills away from its level. <strong>Decision C.</strong></td></tr>
+      <tr><td class="k">Order expiry</td><td>No timed expiry on any lane: an order lives until it fills, its target is reached without it, or the call ends</td><td>Stated for the blind lane, never stated for the called lanes; no code difference was found. <strong>Decision D.</strong></td></tr>
+      <tr><td class="k">Daily cap</td><td>None on any lane. The counter that remains is a record, not a limit</td><td>Removed by you on 2026-11-14; no unsupported difference was found. <strong>Decision E.</strong></td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <p style="margin-bottom:0"><strong>Recorded from your review of 5 December 2026.</strong> FTMO 1 is the reference model for entry and re-entry, and FTMO 2 uses the same logic on its half grid with no separate window; FTMO 2's stop steps are 1R and 1.5R in its own R; and the numbered chart markers are lighter. These are decisions, not deployments: the accounts keep running exactly as they run today until the reconciliation is reviewed and deployed.</p>
+  </div>
+  <div class="decision">
+    <p style="margin-bottom:1.4mm"><strong>A. The trailing distance on FTMO 2.</strong> Confirm 1.5R (0.00063 behind the best price on the worked example), or give the distance you want (page 27).</p>
+    <p style="margin-bottom:1.4mm"><strong>B. A stop-out on the called lanes.</strong> Confirm the level stays the trade's own, or end it as the blind lane does?</p>
+    <p style="margin-bottom:1.4mm"><strong>C. Trigger from the order price, floor from the fill.</strong> Confirm this asymmetry, or measure both from the same price?</p>
+    <p style="margin-bottom:1.4mm"><strong>D. Order expiry.</strong> Confirm that an order should never time out, on any lane.</p>
+    <p style="margin-bottom:0"><strong>E. Daily cap.</strong> Confirm that no lane should limit the number of trades in a day.</p>
+  </div>
+  <p class="small muted">Answering A to E is what turns this draft into an approved rulebook. Until then the accounts keep running exactly as they run today.</p>
+</section>
+<!-- ============================== 32. SIGN-OFF ============================== -->
+<section class="page">
+  <p class="kicker">Section 7 &middot; Sign-off</p>
+  <h2>Approval, and what happens after it</h2>
+  <p class="lead">One signature turns the draft into the rulebook the code must match.</p>
+  <table class="tbl">
+    <tbody>
+      <tr><td class="k">Document</td><td>Trading Model SOP | Draft for approval</td></tr>
+      <tr><td class="k">Version</td><td>1.1 (draft), revised after your review of 1.0 on 5 December 2026</td></tr>
+      <tr><td class="k">Date</td><td>5 December 2026</td></tr>
+      <tr><td class="k">Approved by</td><td style="height:9mm">&nbsp;</td></tr>
+      <tr><td class="k">Date approved</td><td style="height:9mm">&nbsp;</td></tr>
+      <tr><td class="k">Decisions A&ndash;E</td><td style="height:9mm">&nbsp;</td></tr>
+      <tr><td class="k">Notes</td><td style="height:14mm">&nbsp;</td></tr>
+    </tbody>
+  </table>
+  <h3>If you approve it as written</h3>
+  <ol class="steps">
+    <li>The approved version becomes the single reference, and this draft is kept as the record of what you were shown.</li>
+    <li>The technical trade-model reference is reconciled to it line by line, so the written rule and the code state the same thing.</li>
+    <li>Any place where the code and the approved rule disagree becomes a separate, named change with its own review and its own deployment &mdash; not a silent edit.</li>
+    <li>The operator-facing page in the dashboard is brought into line with the same wording, so what you read there is what runs.</li>
+    <li>Nothing is deployed as part of that reconciliation. Each change to a live account is reviewed, tested and deployed on its own.</li>
+  </ol>
+  <h3>What this document could not verify</h3>
+  <ul>
+    <li><strong>No live trade has yet been stopped at the small-profit floor.</strong> The level has been calculated for a live position, but the broker has not yet been seen accepting a move to it, and no trade has yet been seen to exit there. The arithmetic is tested; the fill is not observed.</li>
+    <li><strong>Realised net after costs is therefore unproved.</strong> The first trade that exits at the floor will be the evidence, and it must be read from the account rather than assumed.</li>
+    <li><strong>No claim of edge.</strong> This document describes rules. It does not measure whether those rules make money.</li>
+  </ul>
+  <div class="note">
+    <p style="margin-bottom:0">Corrections, or a different reading of any rule, are the point of this draft. Annotate the page, name the decision number, and the rulebook will be re-issued before anything is reconciled.</p>
+  </div>
+</section>
+
+<script>
+/* =====================================================================
+   Deterministic chart source. Every chart below is drawn from these
+   numbers only; there is no image and no randomness. To change a chart,
+   edit its candles, times, lines or events here and rebuild.
+   ===================================================================== */
+const INK = "#1b2330", MUTED = "#5d6b7a", GRID = "#e1e7ee",
+      LEVEL = "#5b3fd1", ENTRY = "#1f5fa9", STOP = "#b3261e", TARGET = "#1f7a44",
+      UP = "#1f7a44", DOWN = "#b3261e", EVENT = "#7a4d00", TRAIL = "#a5720a";
+
+/* ---------------------------------------------------------------------
+   The one chart renderer. Draws a candle chart on a fixed viewBox, so
+   the same numbers give the same picture in every build.
+   --------------------------------------------------------------------- */
+function candleChart(cfg) {
+  const w = cfg.w || 520, h = cfg.h || 330, fonts = cfg.fonts || 13;
+  const dp = cfg.decimals == null ? 2 : cfg.decimals;
+  const candles = cfg.candles || [];
+  const times = cfg.times || [];
+  const padL = cfg.padL || 10, padR = cfg.padR || 78, padT = cfg.padT || 24, padB = cfg.padB || 30;
+  const plotL = padL, plotR = w - padR, plotT = padT, plotB = h - padB;
+  const plotW = plotR - plotL, plotH = plotB - plotT;
+  const lines = (cfg.lines || []).filter(function (l) { return typeof l.price === "number"; });
+  const markers = cfg.markers || [];
+  const events = cfg.events || [];
+  const steps = cfg.steps || [];
+  const prices = [];
+  candles.forEach(function (c) { prices.push(c.h, c.l); });
+  if (cfg.level && typeof cfg.level.price === "number") prices.push(cfg.level.price);
+  lines.forEach(function (l) { prices.push(l.price); });
+  markers.forEach(function (m) { if (typeof m.price === "number") prices.push(m.price); });
+  steps.forEach(function (s) { prices.push(s.price); });
+  let lo = Math.min.apply(null, prices), hi = Math.max.apply(null, prices);
+  const rawSpan = Math.max(hi - lo, 1e-9);
+  lo -= rawSpan * 0.08; hi += rawSpan * 0.08;
+  // Round the price axis to whole steps so the labels read as prices rather
+  // than as the edges of a padding calculation.
+  const rawStep = (hi - lo) / 5;
+  const pow = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  let axisStep = pow * 10;
+  [1, 2, 2.5, 5, 10].some(function (m) {
+    if (pow * m >= rawStep) { axisStep = pow * m; return true; }
+    return false;
+  });
+  lo = Math.floor(lo / axisStep) * axisStep;
+  hi = Math.ceil(hi / axisStep) * axisStep;
+  const y = function (p) { return plotT + (hi - p) / (hi - lo) * plotH; };
+  const stepX = plotW / Math.max(candles.length, 1);
+  const x = function (i) { return plotL + stepX * (i + 0.5); };
+  const bodyW = Math.max(4, Math.min(stepX * 0.58, 18));
+  const out = [];
+  out.push('<svg viewBox="0 0 ' + w + ' ' + h + '" xmlns="http://www.w3.org/2000/svg" role="img">');
+  out.push('<rect x="0" y="0" width="' + w + '" height="' + h + '" fill="#ffffff"/>');
+  const ticks = 5;
+  const tickCount = Math.max(2, Math.round((hi - lo) / axisStep));
+  for (let t = 0; t <= tickCount; t += 1) {
+    const p = lo + axisStep * t, yy = y(p);
+    out.push('<line x1="' + plotL + '" y1="' + yy.toFixed(1) + '" x2="' + plotR + '" y2="' + yy.toFixed(1) +
+      '" stroke="' + GRID + '" stroke-width="1"/>');
+    out.push(txt(plotR + 6, yy + fonts * 0.35, p.toFixed(dp), { size: fonts * 0.86, fill: MUTED, weight: 500 }));
+  }
+  out.push('<line x1="' + plotR + '" y1="' + plotT + '" x2="' + plotR + '" y2="' + plotB +
+    '" stroke="#c9d3de" stroke-width="1.2"/>');
+  candles.forEach(function (c, i) {
+    const cx = x(i), up = c.c >= c.o, col = up ? UP : DOWN;
+    out.push('<line x1="' + cx.toFixed(1) + '" y1="' + y(c.h).toFixed(1) + '" x2="' + cx.toFixed(1) +
+      '" y2="' + y(c.l).toFixed(1) + '" stroke="' + col + '" stroke-width="1.8"/>');
+    const top = y(Math.max(c.o, c.c)), bot = y(Math.min(c.o, c.c));
+    out.push('<rect x="' + (cx - bodyW / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + bodyW.toFixed(1) +
+      '" height="' + Math.max(2, bot - top).toFixed(1) + '" fill="' + (up ? "#ffffff" : col) +
+      '" stroke="' + col + '" stroke-width="1.8"/>');
+  });
+  times.forEach(function (label, i) {
+    if (i >= candles.length) return;
+    out.push(txt(x(i), plotB + 17, label, { size: fonts * 0.8, fill: MUTED, anchor: "middle", weight: 500 }));
+  });
+  const placed = [];
+  function placeLabel(px, py, str, colour) {
+    let ly = py - 6, clash = true, guard = 0;
+    while (clash && guard < 8) {
+      clash = placed.some(function (p) { return Math.abs(p - ly) < fonts + 3; });
+      if (clash) ly = py + fonts + 6 + guard * 3;
+      guard += 1;
+    }
+    placed.push(ly);
+    out.push(txt(px, ly, str, { size: fonts * 0.92, fill: colour, weight: 700 }));
+  }
+  if (cfg.level && typeof cfg.level.price === "number") {
+    const yy = y(cfg.level.price);
+    out.push('<line x1="' + plotL + '" y1="' + yy.toFixed(1) + '" x2="' + plotR + '" y2="' + yy.toFixed(1) +
+      '" stroke="' + LEVEL + '" stroke-width="2.2" stroke-dasharray="8 4"/>');
+    if (cfg.level.label) {
+      if (cfg.level.anchor === "end") {
+        placed.push(yy - 6);
+        out.push(txt(plotR - 4, yy - 6, cfg.level.label, { size: fonts * 0.92, fill: LEVEL, anchor: "end", weight: 700 }));
+      } else {
+        placeLabel(plotL + 3, yy, cfg.level.label, LEVEL);
+      }
+    }
+  }
+  lines.forEach(function (l) {
+    const yy = y(l.price);
+    out.push('<line x1="' + plotL + '" y1="' + yy.toFixed(1) + '" x2="' + plotR + '" y2="' + yy.toFixed(1) +
+      '" stroke="' + (l.color || ENTRY) + '" stroke-width="' + (l.width || 2) +
+      '" stroke-dasharray="' + (l.dash || "7 4") + '"/>');
+    if (l.label) placeLabel(plotL + 3, yy, l.label, l.color || ENTRY);
+  });
+  if (steps.length) {
+    let d = "";
+    steps.forEach(function (s, k) {
+      const px = x(s.i), py = y(s.price);
+      if (k === 0) d += "M" + px.toFixed(1) + "," + py.toFixed(1);
+      else d += "L" + px.toFixed(1) + "," + y(steps[k - 1].price).toFixed(1) + "L" + px.toFixed(1) + "," + py.toFixed(1);
+    });
+    // Carry the last level on to the right-hand edge of the plot, so a final
+    // step reads as a level the stop is holding rather than as a stray tick.
+    const last = steps[steps.length - 1];
+    d += "L" + plotR.toFixed(1) + "," + y(last.price).toFixed(1);
+    out.push('<path d="' + d + '" fill="none" stroke="' + TRAIL + '" stroke-width="3.2" stroke-linejoin="round"/>');
+  }
+  markers.forEach(function (m) {
+    const px = x(m.i), py = y(m.price), col = m.color || EVENT;
+    out.push('<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="4.6" fill="' + col +
+      '" stroke="#ffffff" stroke-width="1.6"/>');
+    if (m.label) {
+      const anchor = m.anchor || "start", dx = anchor === "end" ? -7 : 7;
+      out.push(txt(px + dx, py + fonts * 0.32 + (m.dy || 0), m.label, { size: fonts * 0.86, fill: col, anchor: anchor, weight: 700 }));
+    }
+  });
+  events.forEach(function (e) {
+    const px = x(e.i);
+    let py;
+    if (typeof e.price === "number") py = y(e.price) + (e.below ? fonts + 12 : -fonts);
+    else py = e.below ? y(candles[e.i].l) + fonts + 10 : y(candles[e.i].h) - fonts * 0.7;
+    out.push('<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="9.5" fill="' + (e.color || EVENT) +
+      '" stroke="#ffffff" stroke-width="1.6"/>');
+    out.push(txt(px, py + 4.6, String(e.n), { size: fonts * 0.86, fill: "#ffffff", anchor: "middle", weight: 400, stroke: false }));
+  });
+  out.push('</svg>');
+  return out.join("");
+}
+
+function bars(rows) { return rows.map(function (r) { return { o: r[0], h: r[1], l: r[2], c: r[3] }; }); }
+
+const SERIES = {
+  buySeq: bars([
+    [100.45, 100.55, 100.30, 100.40],
+    [100.40, 100.45, 100.15, 100.20],
+    [100.20, 100.25, 99.88, 99.95],
+    [99.95, 100.05, 99.82, 99.88],
+    [99.88, 100.15, 99.85, 100.10],
+    [100.10, 100.20, 99.95, 100.00],
+    [100.00, 100.35, 99.95, 100.30],
+    [100.30, 100.65, 100.25, 100.60],
+    [100.60, 101.05, 100.55, 101.00]
+  ]),
+  sellSeq: bars([
+    [99.55, 99.70, 99.45, 99.60],
+    [99.60, 99.65, 99.40, 99.45],
+    [99.45, 100.08, 99.42, 100.05],
+    [100.05, 100.15, 99.92, 100.08],
+    [100.08, 100.12, 99.85, 99.90],
+    [99.90, 100.05, 99.85, 100.00],
+    [100.00, 100.05, 99.70, 99.75],
+    [99.75, 99.80, 99.30, 99.35],
+    [99.35, 99.40, 98.95, 99.00]
+  ])
+};
+
+const SCENES = {
+  buy: {
+    w: 372, h: 300, fonts: 15, padR: 66,
+    candles: bars([
+      [100.05, 100.20, 99.95, 100.15],
+      [100.15, 100.30, 100.05, 100.10],
+      [100.10, 100.15, 99.88, 99.95],
+      [99.95, 100.05, 99.85, 100.00],
+      [100.00, 100.25, 99.95, 100.20],
+      [100.20, 100.45, 100.15, 100.40],
+      [100.40, 100.70, 100.35, 100.65],
+      [100.65, 100.95, 100.60, 100.90]
+    ]),
+    times: ["10:00", "10:05", "10:10", "10:15", "10:20", "10:25", "10:30", "10:35"],
+    lines: [
+      { price: 101.00, label: "Target 101.00", color: TARGET },
+      { price: 100.00, label: "Buy limit 100.00", color: ENTRY },
+      { price: 99.80, label: "Stop 99.80", color: STOP }
+    ],
+    markers: [{ i: 3, price: 100.00, label: "filled", color: ENTRY, anchor: "end" }]
+  },
+  sell: {
+    w: 372, h: 300, fonts: 15, padR: 66,
+    candles: bars([
+      [99.95, 100.05, 99.80, 99.85],
+      [99.85, 99.95, 99.70, 99.90],
+      [99.90, 100.12, 99.85, 100.05],
+      [100.05, 100.15, 99.95, 100.00],
+      [100.00, 100.05, 99.75, 99.80],
+      [99.80, 99.85, 99.55, 99.60],
+      [99.60, 99.65, 99.35, 99.40],
+      [99.40, 99.45, 99.05, 99.10]
+    ]),
+    times: ["10:00", "10:05", "10:10", "10:15", "10:20", "10:25", "10:30", "10:35"],
+    lines: [
+      { price: 100.20, label: "Stop 100.20", color: STOP },
+      { price: 100.00, label: "Sell limit 100.00", color: ENTRY },
+      { price: 99.00, label: "Target 99.00", color: TARGET }
+    ],
+    markers: [{ i: 3, price: 100.00, label: "filled", color: ENTRY, anchor: "start" }]
+  },
+  closeBeyond: {
+    w: 372, h: 268, fonts: 15, padR: 66,
+    candles: bars([
+      [100.30, 100.40, 100.20, 100.35],
+      [100.35, 100.45, 100.25, 100.30],
+      [100.30, 100.35, 99.85, 99.90],
+      [99.90, 99.95, 99.80, 99.85]
+    ]),
+    times: ["10:00", "10:05", "10:10", "10:15"],
+    level: { price: 100.00, label: "Level 100.00" },
+    markers: [{ i: 2, price: 99.90, label: "close 99.90", color: DOWN, anchor: "end" }]
+  },
+  wickOnly: {
+    w: 372, h: 268, fonts: 15, padR: 66,
+    candles: bars([
+      [100.30, 100.40, 100.20, 100.35],
+      [100.35, 100.45, 100.25, 100.30],
+      [100.30, 100.35, 99.86, 100.08],
+      [100.08, 100.20, 100.00, 100.15]
+    ]),
+    times: ["10:00", "10:05", "10:10", "10:15"],
+    level: { price: 100.00, label: "Level 100.00" },
+    markers: [
+      { i: 2, price: 99.86, label: "low 99.86", color: DOWN, anchor: "end" },
+      { i: 2, price: 100.08, label: "close 100.08", color: UP, anchor: "end" }
+    ]
+  }
+};
+SCENES.est1R = {
+  w: 520, h: 256, fonts: 13, decimals: 5, padR: 80,
+  candles: bars([
+    [1.25020, 1.25060, 1.25010, 1.25050],
+    [1.25050, 1.25060, 1.25020, 1.25030],
+    [1.25030, 1.25035, 1.24990, 1.24995],
+    [1.24995, 1.25015, 1.24990, 1.25010],
+    [1.25010, 1.25015, 1.24980, 1.25000],
+    [1.25000, 1.25110, 1.24995, 1.25100],
+    [1.25100, 1.25180, 1.25095, 1.25170],
+    [1.25170, 1.25260, 1.25160, 1.25250]
+  ]),
+  times: ["10:00", "10:05", "10:10", "10:15", "10:20", "10:25", "10:30", "10:35"],
+  level: { price: 1.25000, label: "Entry 1.25000" },
+  lines: [
+    { price: 1.25250, label: "Target 1.25250 (5R)", color: TARGET },
+    { price: 1.24950, label: "Stop 1.24950 (1R)", color: STOP }
+  ],
+  markers: [{ i: 4, price: 1.25000, label: "filled", color: ENTRY, anchor: "end" }]
+};
+
+SCENES.protect = {
+  w: 520, h: 330, fonts: 13, decimals: 5, padR: 80,
+  candles: bars([
+    [1.25000, 1.25030, 1.24995, 1.25020],
+    [1.25020, 1.25040, 1.25010, 1.25030],
+    [1.25030, 1.25055, 1.25020, 1.25050],
+    [1.25050, 1.25070, 1.25040, 1.25060],
+    [1.25060, 1.25105, 1.25055, 1.25100],
+    [1.25100, 1.25130, 1.25090, 1.25120],
+    [1.25120, 1.25160, 1.25115, 1.25150],
+    [1.25150, 1.25200, 1.25145, 1.25195],
+    [1.25195, 1.25230, 1.25190, 1.25220],
+    [1.25220, 1.25250, 1.25215, 1.25250]
+  ]),
+  times: ["10:00", "", "10:10", "", "10:20", "", "10:30", "", "10:40", "10:45"],
+  level: { price: 1.25000, label: "Entry 1.25000" },
+  lines: [
+    { price: 1.25250, label: "Target 1.25250", color: TARGET },
+    { price: 1.25050, label: "Floor 1.25050", color: TRAIL },
+    { price: 1.24950, label: "Stop 1.24950", color: STOP }
+  ],
+  steps: [
+    { i: 0, price: 1.24950 },
+    { i: 4, price: 1.25050 },
+    { i: 8, price: 1.25080 },
+    { i: 9, price: 1.25100 }
+  ]
+};
+
+SCENES.orderLifecycle = {
+  w: 520, h: 296, fonts: 13,
+  candles: bars([
+    [100.35, 100.45, 100.25, 100.40],
+    [100.40, 100.50, 100.30, 100.35],
+    [100.35, 100.40, 99.85, 99.90],
+    [99.90, 100.15, 99.85, 100.10],
+    [100.10, 100.25, 100.05, 100.20],
+    [100.20, 100.30, 100.10, 100.15],
+    [100.15, 100.25, 100.05, 100.10],
+    [100.10, 100.15, 99.92, 100.00],
+    [100.00, 100.20, 99.95, 100.15],
+    [100.15, 100.45, 100.10, 100.40],
+    [100.40, 100.70, 100.35, 100.65],
+    [100.65, 101.05, 100.60, 101.00]
+  ]),
+  times: ["09:50", "09:55", "10:00", "10:05", "10:10", "10:15", "10:20", "10:25", "10:30", "10:35", "10:40", "11:05"],
+  level: { price: 100.00, label: "Level 100.00" },
+  lines: [
+    { price: 101.00, label: "Target 101.00", color: TARGET },
+    { price: 100.50, label: "Floor 100.50", color: TRAIL, dash: "4 3" },
+    { price: 99.80, label: "Stop 99.80", color: STOP }
+  ],
+  events: [
+    { i: 3, n: 1 },
+    { i: 4, n: 2 },
+    { i: 7, n: 4 },
+    { i: 9, n: 5 },
+    { i: 11, n: 6 }
+  ]
+};
+
+SCENES.ftmo1 = {
+  w: 520, h: 284, fonts: 13,
+  candles: SERIES.buySeq,
+  times: ["09:40", "09:45", "09:50", "09:55", "10:00", "10:05", "10:10", "10:15", "10:20"],
+  level: { price: 100.00, label: "Level 100.00" },
+  lines: [
+    { price: 101.00, label: "Target 101.00", color: TARGET },
+    { price: 99.80, label: "Stop 99.80", color: STOP }
+  ],
+  events: [{ i: 0, n: 1 }, { i: 2, n: 2 }, { i: 4, n: 3 }, { i: 5, n: 4 }]
+};
+
+SCENES.ftmo2 = {
+  w: 520, h: 302, fonts: 13,
+  candles: bars([
+    [100.20, 100.30, 100.10, 100.25],
+    [100.25, 100.32, 100.12, 100.18],
+    [100.18, 100.22, 99.90, 99.95],
+    [99.95, 100.08, 99.88, 99.92],
+    [99.92, 100.16, 99.88, 100.12],
+    [100.12, 100.20, 99.98, 100.00],
+    [100.00, 100.30, 99.96, 100.25],
+    [100.25, 100.55, 100.20, 100.50]
+  ]),
+  times: ["10:00", "10:05", "10:10", "10:15", "10:20", "10:25", "10:30", "10:35"],
+  level: { price: 100.00, label: "Level 100.00" },
+  lines: [
+    { price: 101.00, label: "Marked line 101.00", color: MUTED, width: 1.6, dash: "3 3" },
+    { price: 100.50, label: "Target 100.50 (midpoint)", color: TARGET },
+    { price: 99.83, label: "Stop 99.83 (one third)", color: STOP }
+  ],
+  events: [{ i: 0, n: 1 }, { i: 2, n: 2 }, { i: 4, n: 3 }, { i: 5, n: 4 }]
+};
+
+SCENES.blind = {
+  w: 520, h: 282, fonts: 13,
+  candles: bars([
+    [100.35, 100.45, 100.25, 100.40],
+    [100.40, 100.50, 100.30, 100.35],
+    [100.35, 100.40, 99.88, 99.95],
+    [99.95, 100.05, 99.85, 99.90],
+    [99.90, 100.15, 99.85, 100.10],
+    [100.10, 100.25, 99.98, 100.00],
+    [100.00, 100.35, 99.95, 100.30],
+    [100.30, 100.60, 100.25, 100.55],
+    [100.55, 100.90, 100.50, 100.85],
+    [100.85, 101.05, 100.80, 101.00]
+  ]),
+  times: ["09:55", "10:00", "10:05", "10:10", "10:15", "10:20", "10:25", "10:30", "10:35", "10:40"],
+  level: { price: 100.00, label: "Lower line 100.00: buy here" },
+  lines: [
+    { price: 101.00, label: "Upper line 101.00: sell here", color: LEVEL },
+    { price: 99.80, label: "Stop 99.80", color: STOP }
+  ],
+  events: [{ i: 0, n: 1 }, { i: 2, n: 2 }, { i: 4, n: 3 }, { i: 5, n: 4 }]
+};
+SCENES.validBuy = {
+  w: 372, h: 330, fonts: 14, padR: 62,
+  candles: SERIES.buySeq,
+  times: ["09:40", "09:45", "09:50", "09:55", "10:00", "10:05", "10:10", "10:15", "10:20"],
+  level: { price: 100.00, label: "Level 100.00" },
+  lines: [
+    { price: 101.00, label: "Target 101.00", color: TARGET },
+    { price: 99.80, label: "Stop 99.80", color: STOP }
+  ],
+  events: [{ i: 0, n: 1 }, { i: 2, n: 2 }, { i: 4, n: 3 }, { i: 5, n: 4 }]
+};
+SCENES.validSell = {
+  w: 372, h: 330, fonts: 14, padR: 62,
+  candles: SERIES.sellSeq,
+  times: ["09:40", "09:45", "09:50", "09:55", "10:00", "10:05", "10:10", "10:15", "10:20"],
+  level: { price: 100.00, label: "Level 100.00" },
+  lines: [
+    { price: 100.20, label: "Stop 100.20", color: STOP },
+    { price: 99.00, label: "Target 99.00", color: TARGET }
+  ],
+  events: [{ i: 0, n: 1 }, { i: 2, n: 2 }, { i: 4, n: 3 }, { i: 5, n: 4 }]
+};
+SCENES.wickInvalid = {
+  w: 372, h: 300, fonts: 14, padR: 62,
+  candles: bars([
+    [100.30, 100.40, 100.20, 100.35],
+    [100.35, 100.42, 100.25, 100.30],
+    [100.30, 100.35, 99.86, 100.08],
+    [100.08, 100.22, 100.02, 100.18]
+  ]),
+  times: ["10:00", "10:05", "10:10", "10:15"],
+  level: { price: 100.00, label: "Level 100.00" },
+  markers: [
+    { i: 2, price: 99.86, label: "low 99.86", color: DOWN, anchor: "end" },
+    { i: 2, price: 100.08, label: "close 100.08", color: UP, anchor: "end" }
+  ]
+};
+SCENES.touchInvalid = {
+  w: 372, h: 300, fonts: 14, padR: 62,
+  candles: bars([
+    [100.30, 100.40, 100.20, 100.35],
+    [100.35, 100.40, 100.25, 100.30],
+    [100.30, 100.35, 99.95, 100.00],
+    [100.00, 100.20, 99.98, 100.15]
+  ]),
+  times: ["10:00", "10:05", "10:10", "10:15"],
+  level: { price: 100.00, label: "Level 100.00" },
+  markers: [{ i: 2, price: 100.00, label: "close exactly 100.00", color: MUTED, anchor: "end", dy: 30 }]
+};
+SCENES.noHeld = {
+  w: 372, h: 300, fonts: 14, padR: 62,
+  candles: bars([
+    [99.90, 99.95, 99.75, 99.80],
+    [99.80, 100.15, 99.78, 100.10],
+    [100.10, 100.25, 100.05, 100.20],
+    [100.20, 100.30, 100.12, 100.25]
+  ]),
+  times: ["10:00", "10:05", "10:10", "10:15"],
+  level: { price: 100.00, label: "Level 100.00" },
+  markers: [{ i: 1, price: 100.10, label: "first close above", color: EVENT, anchor: "start", dy: 26 }]
+};
+SCENES.noReclaim = {
+  w: 372, h: 300, fonts: 14, padR: 62,
+  candles: bars([
+    [100.30, 100.40, 100.20, 100.35],
+    [100.35, 100.40, 100.15, 100.20],
+    [100.20, 100.25, 99.85, 99.90],
+    [99.90, 99.98, 99.80, 99.95]
+  ]),
+  times: ["10:00", "10:05", "10:10", "10:15"],
+  level: { price: 100.00, label: "Level 100.00" },
+  markers: [{ i: 3, price: 99.95, label: "close 99.95, below", color: DOWN, anchor: "end", dy: 26 }]
+};
+SCENES.earlyOrder = {
+  w: 372, h: 300, fonts: 14, padR: 62,
+  candles: bars([
+    [100.30, 100.40, 100.20, 100.35],
+    [100.35, 100.40, 100.15, 100.20],
+    [100.20, 100.25, 99.85, 99.90],
+    [99.90, 99.98, 99.80, 99.95]
+  ]),
+  times: ["10:00", "10:05", "10:10", "10:15"],
+  level: { price: 100.00, label: "Level 100.00" },
+  markers: [{ i: 2, price: 100.00, label: "! order sent here", color: EVENT, anchor: "start", dy: 26 }]
+};
+SCENES.expiredSignal = {
+  w: 372, h: 330, fonts: 14, padR: 62,
+  candles: SERIES.buySeq,
+  times: ["09:40", "09:45", "09:50", "09:55", "10:00", "10:05", "10:10", "10:15", "10:20"],
+  level: { price: 100.00, label: "Level 100.00" },
+  markers: [{ i: 4, price: 100.10, color: STOP }]
+};
+SCENES.reallowed = {
+  w: 520, h: 336, fonts: 13,
+  candles: bars([
+    [100.35, 100.45, 100.25, 100.40],
+    [100.40, 100.45, 100.28, 100.30],
+    [100.30, 100.32, 99.86, 99.90],
+    [99.90, 99.98, 99.85, 99.92],
+    [99.92, 100.16, 99.88, 100.10],
+    [100.10, 100.15, 99.95, 100.00],
+    [100.00, 100.38, 99.98, 100.35],
+    [100.35, 100.38, 99.78, 99.85],
+    [99.85, 100.25, 99.82, 100.20],
+    [100.20, 100.25, 99.95, 100.00],
+    [100.00, 100.55, 99.98, 100.50]
+  ]),
+  times: ["09:30", "09:35", "09:45", "09:50", "10:00", "10:15", "10:30", "10:45", "11:00", "11:15", "11:30"],
+  level: { price: 100.00, label: "Level 100.00" },
+  lines: [
+    { price: 101.00, label: "Target 101.00", color: TARGET },
+    { price: 99.80, label: "Stop 99.80", color: STOP }
+  ],
+  events: [
+    { i: 2, n: 1 },
+    { i: 4, n: 2 },
+    { i: 5, n: 3 },
+    { i: 7, n: 4, below: true },
+    { i: 8, n: 5 },
+    { i: 9, n: 6 }
+  ]
+};
+SCENES.reblocked = {
+  w: 372, h: 330, fonts: 14, padR: 62,
+  candles: bars([
+    [100.10, 100.15, 99.95, 100.00],
+    [100.00, 100.30, 99.95, 100.25],
+    [100.25, 100.28, 99.78, 99.85],
+    [99.85, 99.95, 99.70, 99.80],
+    [99.80, 99.88, 99.65, 99.75],
+    [99.75, 99.90, 99.60, 99.70]
+  ]),
+  times: ["10:15", "10:30", "10:45", "11:00", "11:15", "11:30"],
+  level: { price: 100.00, label: "Level 100.00", anchor: "end" },
+  lines: [{ price: 99.80, label: "Stop 99.80", color: STOP }],
+  markers: [{ i: 2, price: 99.80, label: "stopped out", color: STOP, anchor: "start", dy: 24 }]
+};
+SCENES.reconsumed = {
+  w: 372, h: 330, fonts: 14, padR: 62,
+  candles: bars([
+    [100.05, 100.10, 99.85, 99.90],
+    [99.90, 100.15, 99.85, 100.10],
+    [100.10, 100.20, 100.00, 100.05],
+    [100.05, 100.15, 99.95, 100.00]
+  ]),
+  times: ["10:00", "10:05", "10:10", "10:15"],
+  level: { price: 100.00, label: "Level 100.00" },
+  markers: [
+    { i: 1, price: 100.10, label: "1st order", color: ENTRY, anchor: "start" },
+    { i: 2, price: 100.20, label: "same bar: refused", color: STOP, anchor: "start" }
+  ]
+};
+SCENES.signalChanged = {
+  w: 372, h: 330, fonts: 14, padR: 62,
+  candles: bars([
+    [100.00, 100.30, 99.95, 100.25],
+    [100.25, 100.55, 100.20, 100.50],
+    [100.50, 100.60, 100.30, 100.35],
+    [100.35, 100.40, 100.10, 100.20]
+  ]),
+  times: ["10:30", "10:35", "10:40", "11:00"],
+  level: { price: 100.00, label: "Level 100.00" },
+  lines: [{ price: 99.80, label: "Stop 99.80", color: STOP }],
+  markers: [{ i: 3, price: 100.20, label: "call turned: closed", color: STOP, anchor: "end" }]
+};
+SCENES.targetHit = {
+  w: 372, h: 330, fonts: 14, padR: 62,
+  candles: bars([
+    [100.00, 100.35, 99.95, 100.30],
+    [100.30, 100.60, 100.25, 100.55],
+    [100.55, 100.85, 100.50, 100.80],
+    [100.80, 101.05, 100.75, 101.00]
+  ]),
+  times: ["10:30", "10:35", "11:00", "11:05"],
+  level: { price: 100.00, label: "Level 100.00" },
+  lines: [{ price: 101.00, label: "Target 101.00", color: TARGET }],
+  markers: [{ i: 3, price: 101.00, label: "target filled", color: TARGET, anchor: "end" }]
+};
+SCENES.blindReselect = {
+  w: 520, h: 360, fonts: 13,
+  candles: bars([
+    [100.30, 100.40, 100.20, 100.35],
+    [100.35, 100.42, 100.25, 100.30],
+    [100.30, 100.32, 99.88, 99.92],
+    [99.92, 100.15, 99.88, 100.10],
+    [100.10, 100.20, 99.95, 100.00],
+    [100.00, 100.40, 99.95, 100.35],
+    [100.35, 100.70, 100.30, 100.65],
+    [100.65, 101.05, 100.60, 101.00],
+    [101.00, 101.40, 100.95, 101.35],
+    [101.35, 101.40, 100.88, 101.10],
+    [101.10, 101.35, 101.05, 101.30],
+    [101.30, 101.35, 100.98, 101.00]
+  ]),
+  times: ["09:55", "10:00", "10:05", "10:15", "10:20", "10:25", "10:30", "11:00", "11:05", "11:20", "11:30", "11:40"],
+  level: { price: 101.00, label: "New lower line 101.00: buy here" },
+  lines: [
+    { price: 102.00, label: "New upper line 102.00: sell here", color: LEVEL },
+    { price: 100.00, label: "Old lower line 100.00", color: MUTED, width: 1.6, dash: "3 3" }
+  ],
+  markers: [{ i: 4, price: 100.00, label: "filled", color: ENTRY, anchor: "end" }],
+  events: [{ i: 7, n: 3 }, { i: 8, n: 4 }, { i: 10, n: 5 }]
+};
+SCENES.putback = {
+  w: 372, h: 330, fonts: 14, padR: 62,
+  candles: bars([
+    [100.10, 100.15, 99.95, 100.00],
+    [100.00, 100.30, 99.95, 100.25],
+    [100.25, 100.28, 99.78, 99.85],
+    [99.85, 99.95, 99.75, 99.80],
+    [99.80, 100.20, 99.78, 100.15],
+    [100.15, 100.20, 99.95, 100.00]
+  ]),
+  times: ["10:20", "10:30", "10:45", "11:00", "11:15", "11:30"],
+  level: { price: 100.00, label: "Level 100.00" },
+  lines: [{ price: 99.80, label: "Stop 99.80", color: STOP }],
+  markers: [
+    { i: 2, price: 99.85, label: "stopped out", color: STOP, anchor: "start", dy: 24 },
+    { i: 5, price: 100.00, label: "put back, filled", color: ENTRY, anchor: "end", dy: 24 }
+  ]
+};
+SCENES.replacement = {
+  w: 372, h: 330, fonts: 14, padR: 62,
+  candles: bars([
+    [100.10, 100.15, 99.95, 100.00],
+    [100.00, 100.35, 99.98, 100.30],
+    [100.30, 100.45, 100.25, 100.40],
+    [100.40, 100.45, 100.15, 100.20],
+    [100.20, 100.25, 99.90, 99.95],
+    [99.95, 100.20, 99.92, 100.15]
+  ]),
+  times: ["09:50", "10:00", "10:15", "10:30", "10:45", "11:00"],
+  level: { price: 100.00, label: "Level 100.00", anchor: "end" },
+  markers: [
+    { i: 0, price: 100.00, label: "order 1", color: ENTRY, anchor: "start", dy: 26 },
+    { i: 2, price: 100.45, label: "call ended: withdrawn", color: STOP, anchor: "end" },
+    { i: 5, price: 100.15, label: "replacement", color: ENTRY, anchor: "start" }
+  ]
+};
+SCENES.windowSame = {
+  w: 520, h: 292, fonts: 13,
+  candles: bars([
+    [100.35, 100.45, 100.25, 100.40],
+    [100.30, 100.32, 99.86, 99.90],
+    [100.30, 100.35, 99.78, 99.85],
+    [99.85, 100.20, 99.82, 100.15],
+    [100.15, 100.35, 100.10, 100.30]
+  ]),
+  times: ["09:30", "09:45", "09:55", "10:00", "10:05"],
+  level: { price: 100.00, label: "Level 100.00" },
+  lines: [{ price: 99.80, label: "Stop 99.80", color: STOP }],
+  markers: [
+    { i: 2, price: 99.85, label: "first trade stopped", color: STOP, anchor: "start" },
+    { i: 4, price: 100.30, label: "put back on both lanes", color: UP, anchor: "end" }
+  ],
+  caption: "Illustrative example. The same morning read once: the hold and the dip came before the stop, and the newest close is back above the level, so both called lanes put the same ticket back."
+};
+SCENES.ftmo2Stops = {
+  w: 520, h: 314, fonts: 13, decimals: 5, padR: 80,
+  candles: bars([
+    [1.25000, 1.25015, 1.24988, 1.25010],
+    [1.25010, 1.25035, 1.25005, 1.25030],
+    [1.25030, 1.25075, 1.25025, 1.25070],
+    [1.25070, 1.25080, 1.25055, 1.25075],
+    [1.25075, 1.25095, 1.25070, 1.25090],
+    [1.25090, 1.25105, 1.25085, 1.25100],
+    [1.25100, 1.25112, 1.25095, 1.25105],
+    [1.25105, 1.25118, 1.25098, 1.25110],
+    [1.25110, 1.25120, 1.25102, 1.25115],
+    [1.25115, 1.25125, 1.25110, 1.25124]
+  ]),
+  times: ["10:00", "", "10:10", "", "10:20", "", "10:30", "", "10:40", "10:45"],
+  level: { price: 1.25000, label: "Entry 1.25000" },
+  lines: [
+    { price: 1.25125, label: "Target 1.25125 = 3R", color: TARGET },
+    { price: 1.25050, label: "Floor 1.25050", color: TRAIL },
+    { price: 1.24958, label: "Stop 1.24958 = 1R", color: STOP }
+  ],
+  steps: [
+    { i: 0, price: 1.24958 },
+    { i: 2, price: 1.25050 },
+    { i: 8, price: 1.25057 }
+  ],
+  markers: [
+    { i: 2, price: 1.25075, label: "1R: floor", color: TRAIL, anchor: "start", dy: -12 },
+    { i: 4, price: 1.25095, label: "1.5R: trail on", color: TRAIL, anchor: "start", dy: -12 },
+    { i: 8, price: 1.25120, label: "trail leads here", color: MUTED, anchor: "end", dy: -12 }
+  ],
+  caption: "Illustrative example, FTMO 2's numbers: the floor move at 1R, the trail switched on at 1.5R, and the trail's first lead over the floor at 2.7R. The last step is small because a 3R target leaves little room for it."
+};
+SCENES.stopsLifecycle = {
+  w: 520, h: 288, fonts: 13, decimals: 5, padR: 80,
+  candles: bars([
+    [1.25000, 1.25020, 1.24990, 1.25010],
+    [1.25010, 1.25040, 1.25005, 1.25035],
+    [1.25035, 1.25075, 1.25030, 1.25070],
+    [1.25070, 1.25110, 1.25065, 1.25100],
+    [1.25100, 1.25130, 1.25090, 1.25125],
+    [1.25125, 1.25160, 1.25120, 1.25150],
+    [1.25150, 1.25190, 1.25145, 1.25185],
+    [1.25185, 1.25210, 1.25160, 1.25170],
+    [1.25170, 1.25230, 1.25165, 1.25225],
+    [1.25225, 1.25250, 1.25220, 1.25245]
+  ]),
+  times: ["10:00", "10:05", "10:10", "10:15", "10:20", "10:25", "10:30", "10:35", "10:40", "10:45"],
+  level: { price: 1.25000, label: "Entry 1.25000" },
+  lines: [
+    { price: 1.25250, label: "Target 1.25250 = 5R", color: TARGET },
+    { price: 1.25050, label: "Breakeven floor 1.25050", color: TRAIL },
+    { price: 1.24950, label: "Initial stop 1.24950 = 1R", color: STOP }
+  ],
+  steps: [
+    { i: 0, price: 1.24950 },
+    { i: 3, price: 1.25050 },
+    { i: 8, price: 1.25080 },
+    { i: 9, price: 1.25100 }
+  ],
+  markers: [
+    { i: 3, price: 1.25110, label: "2R: stop to floor", color: TRAIL, anchor: "end" },
+    { i: 7, price: 1.25160, label: "pullback: stop unchanged", color: MUTED, anchor: "end", dy: 18 }
+  ]
+};
+SCENES.stopAhead = {
+  w: 372, h: 320, fonts: 14, decimals: 5, padR: 66,
+  candles: bars([
+    [1.25200, 1.25220, 1.25180, 1.25210],
+    [1.25210, 1.25240, 1.25205, 1.25235],
+    [1.25235, 1.25260, 1.25230, 1.25255],
+    [1.25255, 1.25270, 1.25240, 1.25250],
+    [1.25250, 1.25260, 1.25230, 1.25240],
+    [1.25240, 1.25250, 1.25220, 1.25230]
+  ]),
+  times: ["10:10", "10:15", "10:20", "10:25", "10:30", "10:35"],
+  lines: [
+    { price: 1.25080, label: "Stop stands at 1.25080", color: STOP },
+    { price: 1.25050, label: "Floor 1.25050", color: TRAIL },
+    { price: 1.25000, label: "Entry 1.25000", color: MUTED, width: 1.6, dash: "3 3" }
+  ]
+};
+SCENES.stopBack = {
+  w: 372, h: 320, fonts: 14, decimals: 5, padR: 66,
+  candles: bars([
+    [1.25150, 1.25200, 1.25145, 1.25195],
+    [1.25195, 1.25240, 1.25190, 1.25235],
+    [1.25235, 1.25260, 1.25230, 1.25250],
+    [1.25250, 1.25255, 1.25200, 1.25205],
+    [1.25205, 1.25220, 1.25180, 1.25190]
+  ]),
+  times: ["10:20", "10:25", "10:30", "10:35", "10:40"],
+  lines: [
+    { price: 1.25090, label: "Stop stands at 1.25090", color: STOP },
+    { price: 1.25050, label: "Trail's level for best 1.25200", color: TRAIL, dash: "4 3" },
+    { price: 1.25000, label: "Entry 1.25000", color: MUTED, width: 1.6, dash: "3 3" }
+  ]
+};
+
+/* Draw every chart, label it, and number the pages. */
+document.querySelectorAll("[data-chart]").forEach(function (fig) {
+  const scene = SCENES[fig.getAttribute("data-chart")];
+  if (!scene) {
+    fig.innerHTML = '<p class="small muted">[chart data missing]</p>';
+    return;
+  }
+  fig.innerHTML = candleChart(scene);
+  const cap = document.createElement("figcaption");
+  cap.textContent = scene.caption ||
+    "Illustrative example. Prices, candles and times are invented for teaching, never taken from a real trade.";
+  fig.appendChild(cap);
+});
+const pages = Array.prototype.slice.call(document.querySelectorAll(".page"));
+pages.forEach(function (page, index) {
+  const foot = document.createElement("div");
+  foot.className = "foot";
+  foot.innerHTML = "<span>Trading Model SOP | Draft for approval &middot; version 1.1 &middot; 5 December 2026</span><span>Page " +
+    (index + 1) + " of " + pages.length + "</span>";
+  page.appendChild(foot);
+});
+document.documentElement.setAttribute("data-ready", "1");
+
+
+
+
+
+function esc(text) {
+  return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function txt(x, y, str, o) {
+  o = o || {};
+  const size = o.size || 13, anchor = o.anchor || "start", fill = o.fill || INK;
+  const weight = o.weight == null ? 600 : o.weight;
+  // The white stroke keeps a label legible where it crosses a candle. A
+  // numeral set inside a filled circle already sits on its own contrast, so it
+  // passes stroke:false and is drawn at its true weight instead of a fattened one.
+  const hallo = o.stroke === false ? "" :
+    ' paint-order="stroke" stroke="#ffffff" stroke-width="3.4" stroke-linejoin="round"';
+  return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" font-size="' + size +
+    '" font-family="Segoe UI,Arial,sans-serif" font-weight="' + weight + '" fill="' + fill +
+    '" text-anchor="' + anchor + '"' + hallo + '>' +
+    esc(str) + '</text>';
+}
+</script>
+</body>
+</html>
