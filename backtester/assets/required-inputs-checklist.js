@@ -1,0 +1,620 @@
+/*
+  Required inputs - the sidebar a reader opens from the Required inputs card.
+
+  It takes the requirement set the chosen backtest declares (a block in
+  backtester/assets/backtest-engine-v2.manifest.json), reads only the artefacts that block names, evaluates
+  them with required-inputs-model.js, and draws four columns:
+
+    Required input | Source identified | Engine input ready | Responsible agent
+
+  One line says how many rows are ready, one line says how many of the register's cross-cutting data
+  requirements are outstanding, and everything technical - the coverage layers, the loader connection, the
+  finding, the rules - sits behind one "View evidence" disclosure at the foot. A row opens on its own
+  evidence and closes again; the shared requirements are collapsed behind their own disclosure.
+
+  Nothing here reads a clock, starts a collection or writes a file. A selection with no registered
+  requirement set draws no rows and says so rather than borrowing another model's list, and an artefact
+  that will not load leaves the tick unwritten rather than guessed.
+*/
+(function (root) {
+  "use strict";
+
+  var MODEL = root.RIModel || null;
+  // Loaded by the page after required-inputs-model.js; a node test loads it the same way through require().
+  if (!MODEL && typeof require === "function") {
+    try { MODEL = require("./required-inputs-model.js"); } catch (error) { MODEL = null; }
+  }
+  var token = 0;
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) { node.className = className; }
+    if (text !== undefined && text !== null) { node.textContent = String(text); }
+    return node;
+  }
+
+  function int(value) {
+    return typeof value === "number" && isFinite(value) ? value.toLocaleString("en-GB") : "\u2014";
+  }
+
+  // --- Reading ----------------------------------------------------------
+  // Each artefact is fetched fresh; a file that will not load is named and its rows are never drawn from a
+  // remembered copy.
+  async function readArtefacts(spec) {
+    var entries = Object.keys(spec.artefacts || {});
+    var out = { artefacts: {}, failed: [] };
+    await Promise.all(entries.map(async function (key) {
+      var entry = spec.artefacts[key] || {};
+      var path = typeof entry === "string" ? entry : entry.path;
+      try {
+        var response = await fetch(path, { cache: "no-store", credentials: "same-origin" });
+        if (!response.ok) { throw new Error(path + ": HTTP " + response.status); }
+        out.artefacts[key] = await response.json();
+      } catch (error) {
+        out.artefacts[key] = null;
+        out.failed.push({ key: key, path: path, message: String(error && error.message ? error.message : error) });
+      }
+    }));
+    return out;
+  }
+
+  // --- Identity --------------------------------------------------------
+  // The binding the manifest declares is the expected identity; the period it already declares is the same
+  // period, so the two are read as one expectation rather than as a second source of truth.
+  function expectation(spec, backtest) {
+    var binding = (spec && spec.binding) || {};
+    var period = (spec && spec.expected) || {};
+    var merged = {};
+    Object.keys(period).forEach(function (key) { merged[key] = period[key]; });
+    merged.asset = binding.asset;
+    merged.backtest = binding.backtest || (backtest && backtest.id);
+    merged.candidate = binding.candidate;
+    merged.candidate_version = binding.candidate_version;
+    merged.model = binding.model || null;
+    merged.assignment = binding.assignment || null;
+    merged.requirements = binding.requirements || null;
+    merged.dataset = binding.dataset || null;
+    merged.period = { start: period.start, end: period.end, sessions: period.sessions };
+    return merged;
+  }
+
+  // Identity is the first question and the last word: when the artefacts name another backtest, this panel says
+  // so with both sides of the comparison and no row, no count and no tick is drawn beneath it.
+  function identityPanel(identity) {
+    var wrap = el("section", "ri-block ri-identity");
+    wrap.setAttribute("data-identity", identity.state);
+    wrap.append(el("h3", "ri-block-title", "Backtest identity mismatch"));
+    wrap.append(el("p", "ri-identity-statement", identity.statement));
+    var list = el("ul", "ri-identity-pairs");
+    (identity.items || []).forEach(function (item) {
+      var line = el("li", "ri-identity-pair");
+      line.setAttribute("data-state", item.state);
+      line.append(el("span", "ri-identity-field", item.field));
+      line.append(el("span", "ri-identity-expected", "expected " + (item.expected || "not declared")));
+      line.append(el("span", "ri-identity-received", "received " + (item.received || "not stated")));
+      list.append(line);
+    });
+    wrap.append(list);
+    wrap.append(el("p", "ri-quiet", "No row and no tick is drawn, and no other model's requirements, results or " +
+      "progress stand in: the selection stays on screen and refuses rather than defaulting to a model."));
+    return wrap;
+  }
+
+  // --- Evaluation (no DOM, so the node test can call it) -----------------
+  // The register document is the requirement set; the contract is the join from a chain id to the series the
+  // status measures; the status is the coverage; the assignment map and the input path are the identity and
+  // loader evidence. A missing artefact is passed as null, and the model reports it rather than assuming zero.
+  function build(loaded, spec, backtest) {
+    var view = { owners: spec.owners || {}, identity: spec.identity || {} };
+    var expected = expectation(spec, backtest);
+    // The identity is checked before a row is built: a register that belongs to another backtest is not a
+    // requirement set with a warning attached, it is no requirement set for this selection.
+    var identity = MODEL.identityCheck(expected, loaded);
+    var ctx = MODEL.context({
+      view: view,
+      backtest: { id: backtest && backtest.id, requires: spec, verdicts: "identity", notes: null },
+      contract: loaded.contract,
+      status: loaded.status,
+      register: loaded.requirements,
+      assignment: loaded.assignment,
+      inputPath: loaded.inputPath
+    }, expected);
+    var rows = identity.state === "match" ? MODEL.buildRows(loaded.requirements, ctx) : [];
+    // A refused identity has no count: a summary over the rows that were not drawn would read as an empty
+    // requirement set rather than as a refusal.
+    var sum = identity.state === "match" ? MODEL.summarise(rows, ctx) : null;
+    return { identity: identity, rows: rows, sum: sum, ctx: ctx };
+  }
+
+  // --- Drawing helpers -------------------------------------------------
+  function kv(list) {
+    var dl = el("dl", "ri-kv");
+    list.forEach(function (pair) {
+      if (pair[1] === undefined || pair[1] === null || pair[1] === "") { return; }
+      var row = el("div", "ri-kv-row");
+      row.append(el("dt", null, pair[0]));
+      var dd = el("dd", null, pair[1]);
+      if (pair[2]) { dd.setAttribute("data-tone", pair[2]); }
+      row.append(dd);
+      dl.append(row);
+    });
+    return dl;
+  }
+
+  function block(title) {
+    var wrap = el("section", "ri-block");
+    wrap.append(el("h3", "ri-block-title", title));
+    return wrap;
+  }
+
+  function chip(text, tone) {
+    var node = el("li", "ri-chip", text);
+    if (tone) { node.setAttribute("data-tone", tone); }
+    return node;
+  }
+
+  function tick(word, on) {
+    var node = el("span", "ri-tick", word);
+    node.setAttribute("data-on", on ? "true" : "false");
+    return node;
+  }
+
+
+  // --- The sentence, then the four columns ------------------------------
+  function summaryBlock(result, spec) {
+    var wrap = el("div", "ri-block");
+    wrap.append(el("p", "ri-summary-line", MODEL.headline(result.sum) + "."));
+    wrap.append(el("p", "ri-quiet", spec.summary_note ||
+      "Every count here is read from the artefacts this backtest declares. A row is ready only when every declared input is packaged on every requested session and a run of this model selected that dataset version."));
+    return wrap;
+  }
+
+  // The register's cross-cutting data requirements carry no chain id, so they are one line above the columns
+  // and one disclosure beneath it. An open one keeps the rows it reaches - and the card - out of green.
+  function sharedBlock(result) {
+    var report = result.ctx && result.ctx.shared;
+    var counted = result.sum && result.sum.shared;
+    if (!report || !counted || !report.input.total) { return null; }
+    var wrap = el("div", "ri-block");
+    wrap.setAttribute("data-shared", "true");
+    var line = el("p", "ri-shared-line", counted.line);
+    line.setAttribute("data-open", counted.open ? "true" : "false");
+    wrap.append(line);
+    wrap.append(el("p", "ri-quiet", report.rule));
+
+    var open = report.input.items.filter(function (item) { return item.open; });
+    var details = el("details", "ri-evidence");
+    details.append(el("summary", null, int(counted.open) + " outstanding requirement" +
+      (counted.open === 1 ? "" : "s") + ", and the rows each one reaches"));
+    var list = el("ul", "ri-evidence-list");
+    open.forEach(function (item) {
+      var entry = el("li", "ri-evidence-item");
+      entry.append(el("span", "ri-evidence-path", item.id + " \u00b7 " + item.category + " \u00b7 " + item.status));
+      var text = (item.statement || "") + (item.question ? " Question " + item.question + "." : "");
+      if (text) { entry.append(el("p", "ri-quote", text)); }
+      entry.append(el("p", "ri-evidence-pointer", item.appliesTo.length === report.rows
+        ? "Reaches every row of this checklist."
+        : "Reaches " + item.appliesTo.length + " rows: " + item.appliesTo.join(", ") + "."));
+      list.append(entry);
+    });
+    if (!open.length) {
+      list.append(el("li", "ri-evidence-item", "No data requirement is open, so none of them is holding a row back."));
+    }
+    details.append(list);
+    wrap.append(details);
+    if (report.input.fixed) {
+      wrap.append(el("p", "ri-quiet", int(report.input.fixed) + " of the " + int(report.input.total) +
+        " data requirements in the register are answered and hold nothing back here."));
+    }
+    return wrap;
+  }
+
+  function columnsHead(columns) {
+    var head = el("div", "ri-colhead");
+    head.setAttribute("aria-hidden", "true");
+    columns.forEach(function (label) { head.append(el("span", "ri-col", label)); });
+    return head;
+  }
+
+  function cellInput(row) {
+    var cell = el("span", "ri-cell ri-cell-input");
+    cell.append(el("span", "ri-row-label", row.numberLabel || "\u2014"));
+    cell.append(el("span", "ri-row-name", row.name));
+    return cell;
+  }
+
+  function cellState(row, kind) {
+    var cell = el("span", "ri-cell");
+    if (!row.included) { cell.append(el("span", "ri-tick", "not asked")); return cell; }
+    if (kind === "source") {
+      cell.append(tick(row.identified ? "identified" : "not identified", row.identified));
+    } else {
+      cell.append(tick(row.engineReady ? "ready" : "not ready", row.engineReady));
+    }
+    return cell;
+  }
+
+  function cellOwner(row) {
+    var cell = el("span", "ri-cell");
+    cell.append(el("span", "ri-owner-name", row.owner.label));
+    return cell;
+  }
+
+  function rowItem(row, spec) {
+    var item = el("li", "ri-row");
+    item.setAttribute("data-status", row.status);
+    item.setAttribute("data-requirement", row.factorId);
+
+    var head = el("button", "ri-row-head");
+    head.type = "button";
+    head.setAttribute("aria-expanded", "false");
+    head.append(cellInput(row));
+    head.append(cellState(row, "source"));
+    head.append(cellState(row, "engine"));
+    head.append(cellOwner(row));
+    head.append(el("span", "ri-chevron", "\u25B8"));
+    item.append(head);
+
+    var body = el("div", "ri-row-body");
+    body.hidden = true;
+    body.id = "riRow-" + String(row.factorId).replace(/[^a-z0-9]+/gi, "-");
+    head.setAttribute("aria-controls", body.id);
+    item.append(body);
+
+    head.addEventListener("click", function () {
+      var open = head.getAttribute("aria-expanded") === "true";
+      head.setAttribute("aria-expanded", open ? "false" : "true");
+      body.hidden = open;
+      if (!open && !body.firstChild) { rowBody(row, body, spec); }
+    });
+    return item;
+  }
+
+
+  // --- One row's evidence, opened on demand -----------------------------
+  function legItem(leg, row) {
+    var item = el("li", "ri-leg");
+    var head = el("div", "ri-leg-head");
+    head.append(el("code", "ri-leg-id", leg.id));
+    var verdict = el("span", "ri-verdict", leg.verdictWord);
+    verdict.setAttribute("data-verdict", leg.verdict);
+    head.append(verdict);
+    if (leg.provider || leg.instrument) {
+      head.append(el("span", "ri-leg-short", [leg.provider, leg.instrument].filter(Boolean).join(" \u00b7 ")));
+    }
+    item.append(head);
+    item.append(el("p", "ri-leg-line", leg.published
+      ? "Published identity: " + leg.published
+      : "Published identity: none on record in this checkout."));
+    if (leg.support && leg.support.state !== "supported" && leg.claimIdentified) {
+      var claim = el("p", "ri-leg-line", "Identity claim: unsupported. " + leg.support.why);
+      claim.setAttribute("data-tone", "unresolved");
+      item.append(claim);
+    }
+    item.append(kv([
+      ["Sessions", leg.sessions === null
+        ? "not measured against the requested period"
+        : int(leg.sessions) + " of " + int(row.sessions) + " carry a value",
+        leg.sessions === row.sessions ? null : "blocked"],
+      ["Packaged", leg.packagedSessions === null ? null
+        : int(leg.packagedSessions) + " of " + int(row.sessions) + " inside a dataset version",
+        leg.packagedSessions === null || leg.packagedSessions === 0 ? "blocked" : null],
+      ["Access", leg.access],
+      ["Collection", leg.collection]
+    ]));
+    if (leg.basis) { item.append(el("p", "ri-leg-line", leg.basis)); }
+    if (leg.blocker) { item.append(el("p", "ri-quote", "Status blocker: " + leg.blocker)); }
+    return item;
+  }
+
+  function requirementBlock(row) {
+    var wrap = block("The requirement behind this row");
+    row.requirements.forEach(function (requirement) {
+      var entry = el("div", "ri-leg");
+      var head = el("div", "ri-leg-head");
+      head.append(el("code", "ri-leg-id", requirement.id));
+      head.append(el("span", "ri-verdict", requirement.status || "no status read"));
+      if (requirement.category) { head.append(el("span", "ri-leg-short", requirement.category)); }
+      entry.append(head);
+      if (requirement.statement) { entry.append(el("p", "ri-quote", requirement.statement)); }
+      if (requirement.question) { entry.append(el("p", "ri-quiet", "Question " + requirement.question + ".")); }
+      wrap.append(entry);
+    });
+    return wrap;
+  }
+
+  // A row's readiness is also gated by the register's cross-cutting data requirements, and this is where a
+  // reader sees which of them reach this row. They are not this row's declared series, so they are named
+  // apart and never counted into its own dependencies.
+  function sharedDepsBlock(row) {
+    var open = row.sharedDeps.filter(function (item) { return item.open; });
+    var wrap = block("Shared requirements this row depends on (" + open.length + " of " +
+      row.sharedDeps.length + " open)");
+    var chips = el("ul", "ri-chips");
+    (open.length ? open : row.sharedDeps).forEach(function (item) {
+      chips.append(chip(item.id, item.open ? "open" : null));
+      chips.append(chip(item.category));
+      chips.append(chip(item.status, item.open ? "open" : null));
+    });
+    wrap.append(chips);
+    wrap.append(el("p", "ri-quiet", open.length
+      ? open.length + " of the " + row.sharedDeps.length + " data requirements the register makes of this " +
+        "model are open, so this row cannot be ready whatever its declared series say."
+      : "None of the " + row.sharedDeps.length + " data requirements the register makes of this model is " +
+        "open, so none of them is holding this row back."));
+    return wrap;
+  }
+
+
+  function rowEvidence(row, spec) {
+    var details = el("details", "ri-evidence");
+    details.append(el("summary", null, "View evidence"));
+    var list = el("ul", "ri-evidence-list");
+    var item = el("li", "ri-evidence-item");
+    item.append(el("span", "ri-evidence-path", "Row " + (row.numberLabel || "\u2014") + " \u00b7 " + row.factorId));
+    item.append(el("p", "ri-evidence-pointer", "Read from the artefacts this backtest declares: " +
+      Object.keys(spec.artefacts || {}).map(function (key) {
+        var entry = spec.artefacts[key] || {};
+        return typeof entry === "string" ? entry : entry.path;
+      }).join(", ") + "."));
+    list.append(item);
+    row.legs.forEach(function (leg) {
+      if (!leg.contractEvidence && !(leg.support && leg.support.ties.length)) { return; }
+      var entry = el("li", "ri-evidence-item");
+      entry.append(el("span", "ri-evidence-path", leg.id));
+      if (leg.support && leg.support.ties.length) {
+        entry.append(el("p", "ri-quote", "Tied by " + leg.support.ties.join(" and ") + "."));
+      }
+      if (leg.contractEvidence) { entry.append(el("p", "ri-quiet", leg.contractEvidence)); }
+      list.append(entry);
+    });
+    details.append(list);
+    return details;
+  }
+
+  function rowBody(row, body, spec) {
+    body.append(el("p", "ri-block-title", "What is missing"));
+    var why = el("p", "ri-why", row.reason);
+    why.setAttribute("data-tone", row.status);
+    body.append(why);
+
+    body.append(el("p", "ri-block-title", "Next action"));
+    var next = el("p", "ri-next", row.nextAction || "");
+    next.setAttribute("data-tone", row.ownerKey);
+    body.append(next);
+
+    if (row.legs.length) {
+      var legs = block("Declared dependencies");
+      var list = el("ul", "ri-legs");
+      row.legs.forEach(function (leg) { list.append(legItem(leg, row)); });
+      legs.append(list);
+      body.append(legs);
+    } else {
+      body.append(el("p", "ri-quiet", row.excluded
+        ? "No dependencies: the model excludes this requirement and it declares no inputs."
+        : "No series is declared for this requirement, so there is no dependency to resolve."));
+    }
+
+    if (row.requirements.length) { body.append(requirementBlock(row)); }
+    if (row.sharedDeps && row.sharedDeps.length) { body.append(sharedDepsBlock(row)); }
+    body.append(rowEvidence(row, spec));
+  }
+
+
+  // --- The foot: every technical sentence, behind one disclosure --------
+  function layersBlock(result) {
+    var layers = result.sum && result.sum.layers;
+    if (!layers) { return null; }
+    var wrap = block("Coverage, counted in layers");
+    [["values", layers.values], ["packaged", layers.packaged], ["ready", layers.ready]].forEach(function (pair) {
+      var row = el("p", "ri-layer");
+      row.setAttribute("data-layer", pair[0]);
+      row.append(el("span", "ri-layer-name", pair[1].label));
+      row.append(el("span", "ri-layer-word", pair[1].word));
+      wrap.append(row);
+    });
+    return wrap;
+  }
+
+  function loaderBlock(result) {
+    var loader = result.ctx && result.ctx.loader;
+    if (!loader) { return null; }
+    var wrap = block("The engine's own input path");
+    wrap.append(el("p", "ri-leg-line", loader.sentence));
+    wrap.append(kv([
+      ["Loader", loader.loader],
+      ["State", loader.state],
+      ["Verified on", loader.verifiedOn],
+      ["Dataset", loader.datasetVersion === null || loader.datasetVersion === undefined ? null
+        : "v" + loader.datasetVersion],
+      ["Packages", loader.packages === null ? null
+        : int(loader.hashes) + " of " + int(loader.packages) + " digests reproduced"]
+    ]));
+    if (loader.finding) {
+      var finding = el("div", "ri-why");
+      finding.setAttribute("data-tone", "unresolved");
+      finding.append(el("p", "ri-block-title", loader.finding.label));
+      finding.append(el("p", null, loader.finding.reading));
+      wrap.append(finding);
+    }
+    // A run that names another model is quoted with its own words and refused, so the reader can see that the
+    // page read the evidence and did not count it.
+    var engine = result.ctx && result.ctx.engine;
+    if (engine && engine.refused) {
+      var refused = el("div", "ri-why");
+      refused.setAttribute("data-tone", "unresolved");
+      refused.append(el("p", "ri-block-title", "The recorded run is not this model's run"));
+      refused.append(el("p", null, engine.refused.why.charAt(0).toUpperCase() +
+        engine.refused.why.slice(1) + ". It is not counted as this backtest's engine connection, so no row is " +
+        "ready from it."));
+      wrap.append(refused);
+    }
+    return wrap;
+  }
+
+  function otherCardsBlock(result) {
+    var shared = result.ctx && result.ctx.shared;
+    if (!shared || (!shared.modelCardLine && !shared.scoringCardLine)) { return null; }
+    var wrap = block("Requirements reported on the cards that own them");
+    [shared.modelCardLine, shared.scoringCardLine].forEach(function (line) {
+      if (line) { wrap.append(el("p", "ri-quiet", line)); }
+    });
+    wrap.append(el("p", "ri-quiet", "A model-definition requirement is read on the card that chooses the model and a label or evaluation requirement on the step that scores it. Neither is a row here and neither is counted into the readiness line above: inputs ready is not the same claim as model ready."));
+    return wrap;
+  }
+
+  function provenanceBlock(spec) {
+    var wrap = block("Read from");
+    var list = el("p", "ri-provenance");
+    Object.keys(spec.artefacts || {}).forEach(function (key) {
+      var entry = spec.artefacts[key] || {};
+      var path = typeof entry === "string" ? entry : entry.path;
+      var label = typeof entry === "string" ? key : entry.label || key;
+      list.append(el("span", null, label + ": " + path));
+    });
+    wrap.append(list);
+    return wrap;
+  }
+
+  function rulesBlock(spec) {
+    if (!spec.rules || !spec.rules.length) { return null; }
+    var wrap = block("The rules these ticks obey");
+    var list = el("ul", "ri-rules");
+    spec.rules.forEach(function (rule) { list.append(el("li", null, rule)); });
+    wrap.append(list);
+    return wrap;
+  }
+
+  function evidenceFoot(result, spec) {
+    var details = el("details", "ri-evidence");
+    details.append(el("summary", null, "View evidence"));
+    var body = el("div", "ri-evidence-list");
+    [layersBlock(result), loaderBlock(result), otherCardsBlock(result),
+      provenanceBlock(spec), rulesBlock(spec)].forEach(function (node) {
+      if (node) { body.append(node); }
+    });
+    details.append(body);
+    return details;
+  }
+
+
+  // --- The states a reader can arrive in --------------------------------
+  function notRegistered(host, spec, words) {
+    var wrap = el("div", "ri-not-registered");
+    wrap.append(el("p", "ri-block-title", spec.label || "Requirements not yet registered"));
+    wrap.append(el("p", "ri-why", spec.why ||
+      (words && words.absent_requirements) ||
+      "No requirement set is registered for the selected backtest, so no row is drawn."));
+    wrap.append(kv([
+      ["Responsible", spec.owner],
+      ["Rows drawn", "none. This page does not import another model's requirement list to fill the space."],
+      ["Named by", spec.namedBy]
+    ]));
+    host.append(wrap);
+  }
+
+  function failure(host, failed, spec) {
+    var box = el("div", "ri-error");
+    box.append(el("strong", null, "The requirement set could not be read, so no tick is drawn. "));
+    box.append(document.createTextNode("An artefact that will not load is reported here rather than read as a zero."));
+    var list = el("ul");
+    list.style.margin = "6px 0 0";
+    list.style.paddingLeft = "16px";
+    failed.forEach(function (item) {
+      var entry = el("li");
+      entry.append(el("code", null, item.path + " \u00b7 " + item.message));
+      list.append(entry);
+    });
+    box.append(list);
+    host.append(box);
+    if (spec && spec.artefacts) { host.append(provenanceBlock(spec)); }
+  }
+
+  function staleNote(host, ctx) {
+    var box = el("div", "ri-error");
+    box.append(el("strong", null, "The status artefact is not used. "));
+    box.append(document.createTextNode("It does not describe this period, so no session count is drawn from it and nothing can be ready."));
+    var list = el("ul");
+    list.style.margin = "6px 0 0";
+    list.style.paddingLeft = "16px";
+    (ctx.staleness.reasons || []).forEach(function (reason) { list.append(el("li", null, reason)); });
+    box.append(list);
+    host.append(box);
+  }
+
+
+  // --- Mount ------------------------------------------------------------
+  // The panel is redrawn on every read and every selection, so each mount takes a token: a slower read that
+  // finishes after a newer one is dropped rather than drawing the previous selection's evidence.
+  async function mount(host, options) {
+    var mine = ++token;
+    var spec = options && options.requirements;
+    var words = (options && options.words) || {};
+    host.textContent = "";
+    if (!spec || !spec.artefacts) {
+      notRegistered(host, spec || {}, words);
+      if (options && options.onSummary) { options.onSummary(null); }
+      return null;
+    }
+    var loading = el("p", "ri-loading", words.loading ||
+      "Reading the requirement set and the evidence this backtest declares\u2026");
+    host.append(loading);
+
+    var loaded = await readArtefacts(spec);
+    if (mine !== token) { return null; }
+    host.textContent = "";
+    if (loaded.failed.length) {
+      failure(host, loaded.failed, spec);
+      if (options.onSummary) { options.onSummary(null); }
+      return null;
+    }
+
+    var result;
+    try {
+      result = build(loaded.artefacts, spec, (options && options.backtest) || {});
+    } catch (error) {
+      failure(host, [{ path: "required-inputs-model.js", message: String(error && error.message ? error.message : error) }], spec);
+      if (options.onSummary) { options.onSummary(null); }
+      return null;
+    }
+    if (mine !== token) { return null; }
+
+    // Identity first: a mismatch draws the comparison and nothing else, before any summary, row or tick.
+    host.setAttribute("data-identity", result.identity.state);
+    if (result.identity.state !== "match") {
+      host.append(identityPanel(result.identity));
+      if (options && options.onSummary) { options.onSummary(null, result); }
+      return result;
+    }
+
+    if (result.ctx.staleness && result.ctx.staleness.stale) { staleNote(host, result.ctx); }
+    host.append(summaryBlock(result, spec));
+    var shared = sharedBlock(result);
+    if (shared) { host.append(shared); }
+
+    if (!result.rows.length) {
+      notRegistered(host, spec, words);
+    } else {
+      host.append(columnsHead(spec.columns || []));
+      var list = el("ul", "ri-list");
+      list.id = "riChecklist";
+      result.rows.forEach(function (row) { list.append(rowItem(row, spec)); });
+      host.append(list);
+    }
+
+    host.append(evidenceFoot(result, spec));
+    if (options && options.onSummary) { options.onSummary(result.sum, result); }
+    return result;
+  }
+
+  var api = {
+    mount: mount,
+    build: build,
+    expectation: expectation,
+    readArtefacts: readArtefacts
+  };
+
+  if (root) { root.RequiredInputs = api; }
+  // The node test needs the evaluation only; the drawing above needs a document, so nothing else is exported.
+  if (typeof module === "object" && module.exports) { module.exports = api; }
+})(typeof globalThis !== "undefined" ? globalThis : this);

@@ -28,7 +28,10 @@
     asset: null, backtest: null, gatherer: null, gathererError: null, readAt: null, tipFor: null, tipAnchor: null,
     // The required-inputs table is closed until the Required inputs card asks for it, so the diagram leads the
     // page and the table is a deliberate question rather than a wall of state.
-    requirements: false
+    requirements: false,
+    // Each panel render takes a number: a checklist that finishes after a newer render cannot write its state
+    // over the newer selection's panel.
+    progressRender: 0
   };
 
   function dimensions() {
@@ -225,65 +228,18 @@
     close.setAttribute("aria-label", table.close || "Close required inputs");
     head.append(close);
     host.append(head);
-    // No progress file means no state at all: the rows are not drawn from an empty object.
-    if (!progress) return;
-
-    const period = progress.period || {};
-    const need = progress.need || {};
-    const have = progress.have || {};
-    const engine = progress.engine || {};
-    host.append(el("p", "cr-progress-summary", fill(table.summary, {
-      packaged: reportNumber(have.sessions_packaged),
-      sessions: reportNumber(period.sessions),
-      ready: reportNumber(have.mornings_ready),
-      connected: reportNumber(engine.connected),
-      denominator: reportNumber(engine.denominator),
-      inputs: reportNumber(need.series),
-      missing: reportNumber((progress.missing || {}).sessions)
-    })));
-
-    // One row per declared input. The columns follow the order the reader asks in: what it is, what is here,
-    // what is not, and who moves next.
-    const rows = requirementRows();
-    if (!rows.length) {
-      host.append(el("p", "cr-empty", table.empty));
-    } else {
-      const wrap = el("div", "cr-req-table-wrap");
-      const grid = el("table", "cr-req-table");
-      if (table.caption) grid.append(el("caption", "cr-req-caption", table.caption));
-      const headRow = el("tr");
-      (table.columns || []).forEach(label => {
-        const cell = el("th", null, label);
-        cell.scope = "col";
-        headRow.append(cell);
-      });
-      const heading = el("thead");
-      heading.append(headRow);
-      grid.append(heading);
-      const body = el("tbody");
-      rows.forEach(row => {
-        const line = el("tr");
-        line.dataset.requirement = row.id;
-        line.dataset.state = row.state;
-        const name = el("th", null, row.label);
-        name.scope = "row";
-        line.append(name);
-        line.append(requirementCell(table.columns[1], row.collected, row.state, row.note));
-        line.append(requirementCell(table.columns[2], row.missing, row.state, null));
-        const owner = requirementCell(table.columns[3], row.owner, null, row.ownerNote);
-        owner.dataset.agent = row.ownerKey;
-        line.append(owner);
-        body.append(line);
-      });
-      grid.append(body);
-      wrap.append(grid);
-      host.append(wrap);
-    }
+    // The four columns, the shared-requirement line and every technical sentence are drawn by
+    // required-inputs-checklist.js from the requirement set this backtest declares. It reads its own
+    // artefacts, so the panel prints no count it has not read, and a status that is absent leaves the rows
+    // unwritten rather than empty.
+    const checklist = el("div", "cr-checklist");
+    checklist.id = "crChecklist";
+    host.append(checklist);
 
     // The win rates and the legacy book's own figures answer a second question, so they sit behind one
     // disclosure instead of leading the panel. A rate over no scored session prints as "no scored session"
     // rather than 0%, and the no-call and unavailable outcomes are counted apart.
-    const results = progress.results || {};
+    const results = (progress && progress.results) || {};
     const outcomes = results.outcomes || {};
     const rates = results.win_rate_pct || {};
     const scored = results.scored || {};
@@ -300,7 +256,7 @@
         scored: reportNumber(scored.combined)
       })));
     }
-    const legacy = progress.legacy || {};
+    const legacy = (progress && progress.legacy) || {};
     if (spec.legacy) {
       more.append(el("p", null, fill(spec.legacy, {
         consumed: reportNumber(legacy.consumed),
@@ -312,7 +268,8 @@
     if (results.note) more.append(el("p", "cr-readiness-note", results.note));
     host.append(more);
 
-    // The foot names the next move and the one page that answers the same question in full.
+    // The foot names the one page that answers the same question in full. The next action is printed on the
+    // row it belongs to, so this panel does not repeat one agent's sentence out of context.
     const foot = el("div", "cr-progress-foot");
     if (spec.link) {
       const anchor = el("a", "cr-link cr-link-primary", spec.link.label);
@@ -321,92 +278,54 @@
       anchor.dataset.target = "historical-data-panel";
       foot.append(anchor);
     }
-    const next = progress.next_action || null;
-    if (next && table.next) {
-      foot.append(el("p", "cr-progress-next", fill(table.next, { owner: next.owner, what: next.what })));
-    }
-    if (table.foot) {
-      foot.append(el("p", "cr-progress-foot-note", fill(table.foot, { as_of: progress.as_of })));
-    }
     host.append(foot);
     syncRequirements();
-  }
-  // A row's state is decided from the status file's own fields and its count, so a source the audit does not
-  // measure is told apart from one it measures at zero, and "the audit did not measure it" is never read as
-  // "the requirement is undefined". Only an explicit statement in the record can say a requirement is
-  // undefined; everything else reads "Not yet reported", and only a written count can read as partial.
-  function requirementUndefined(row) {
-    return row.requirement === "undefined" || row.requirement_defined === false || row.requirement_defined === "false";
-  }
 
-  function requirementState(row, period) {
-    const raw = row.sessions;
-    const sessions = raw === null || raw === undefined || raw === "" ? null : Number(raw);
-    const measured = sessions !== null && Number.isFinite(sessions);
-    if (!measured) return requirementUndefined(row) ? "undefined" : "not_reported";
-    if (!Number.isFinite(period) || period <= 0) return "not_reported";
-    if (sessions >= period) return "complete";
-    return sessions > 0 ? "partial" : "none";
+    // The checklist reads the artefacts its own block names, so the panel is complete before it is opened and
+    // a slower read is dropped by the checklist itself when the reader has already chosen something else.
+    FLOW.checklist = null;
+    const api = window.RequiredInputs;
+    if (!api) {
+      checklist.append(el("p", "ri-error",
+        "The checklist script did not load, so no requirement state is drawn rather than a guessed one."));
+      return;
+    }
+    const render = ++FLOW.progressRender;
+    const mounted = api.mount(checklist, {
+      requirements: backtest.requirements || null,
+      backtest: backtest,
+      words: table,
+      onSummary: sum => { if (render === FLOW.progressRender) FLOW.checklist = sum; }
+    });
+    // The panel refuses on its own; the head, the card and the announcement follow it, so a card is never left
+    // looking satisfied while the artefacts name another backtest.
+    Promise.resolve(mounted).then(result => {
+      if (render !== FLOW.progressRender) return;
+      if (!result || !result.identity) return;
+      // The panel's state is readable from the panel itself, whether it matched or refused.
+      host.setAttribute("data-identity", result.identity.state);
+      if (result.identity.state === "match") return;
+      const card = requirementsCard();
+      if (card) card.setAttribute("data-identity", result.identity.state);
+      const head = host.querySelector(".cr-progress-state");
+      if (head) {
+        head.dataset.state = "unknown";
+        head.textContent = "Backtest identity mismatch";
+      }
+      const announce = document.getElementById("crAnnounce");
+      if (announce) announce.textContent = result.identity.statement;
+    }).catch(() => {});
   }
-
+  // The requirement rows, their four columns and the shared-requirement line are drawn by
+  // required-inputs-checklist.js from the requirement set the selected backtest declares. This file keeps the
+  // panel's head, its results disclosure and its way back to the page, and reads no row of its own: a state
+  // the status does not measure stays unwritten there rather than being read as a zero here.
   function progressOf() {
     return FLOW.gatherer && FLOW.gatherer.progress ? FLOW.gatherer.progress : null;
   }
 
   function requirementTable() {
     return (progressSpec() || {}).table || null;
-  }
-
-  // A rule matches when every field it names is equal in the row, so the manifest decides which agent answers
-  // for an input and this file never carries the gatherer's business.
-  function ruleFor(rules, row) {
-    return (rules || []).find(rule => Object.keys(rule.when || {}).every(
-      key => String(row[key]) === String(rule.when[key])
-    )) || null;
-  }
-
-  function requirementRow(row, period, table) {
-    const state = requirementState(row, period);
-    const sessions = Number(row.sessions);
-    const values = {
-      sessions: reportNumber(Number.isFinite(sessions) ? sessions : null),
-      period: reportNumber(period),
-      missing: reportNumber(Number.isFinite(sessions) && Number.isFinite(period) ? Math.max(0, period - sessions) : null),
-      reason: typeof row.reason === "string" ? row.reason.replace(/\.$/, "") : "",
-      label: row.label || row.id || ""
-    };
-    const owner = ruleFor(table.owners, row);
-    return {
-      id: row.id || row.label || "",
-      label: row.label || row.id || "",
-      state,
-      collected: fill((table.collected || {})[state], values),
-      missing: fill((table.missing || {})[state], values),
-      note: fill((ruleFor(table.notes, row) || {}).text, values),
-      owner: owner ? owner.label : table.no_owner,
-      ownerKey: owner ? String(owner.label).toLowerCase().replace(/[^a-z]+/g, "-") : "unassigned",
-      ownerNote: owner ? fill(owner.note, values) : null
-    };
-  }
-
-  function requirementRows() {
-    const table = requirementTable();
-    const progress = progressOf();
-    if (!table || !progress) return [];
-    const declared = Number((progress.period || {}).sessions);
-    const period = Number.isFinite(declared) && declared > 0 ? declared : null;
-    return (((progress.missing || {}).series) || [])
-      .filter(row => row && typeof row === "object")
-      .map(row => requirementRow(row, period, table));
-  }
-
-  function requirementCell(label, value, state, note) {
-    const cell = el("td");
-    cell.dataset.label = label || "";
-    if (state) cell.dataset.state = state;
-    cell.append(el("span", "cr-req-value", value));
-    if (note) cell.append(el("span", "cr-req-note", note));
-    return cell;
   }
 
   function requirementsCard() {
@@ -448,16 +367,15 @@
       }
       return;
     }
-    const progress = progressOf() || {};
-    const rows = requirementRows();
-    if (announce && table.announce_open) {
-      announce.textContent = fill(table.announce_open, {
-        inputs: reportNumber(rows.length),
-        collected: reportNumber(rows.filter(row => row.state === "complete").length),
-        missing: reportNumber((progress.missing || {}).sessions)
-      });
-    }
     const host = document.getElementById("crProgress");
+    // A panel that refused its artefacts says so when it opens: the reader is not told the checklist was read
+    // when the selection's own identity stopped it.
+    const identity = host && host.getAttribute("data-identity");
+    if (announce && table.announce_open) {
+      announce.textContent = identity && identity !== "match"
+        ? `${table.announce_open} Backtest identity mismatch: no row is drawn.`
+        : table.announce_open;
+    }
     const close = host && host.querySelector("[data-requirements-close]");
     if (close) close.focus({ preventScroll: true });
     if (host) {
@@ -540,14 +458,37 @@
     return map[state] || "missing";
   }
   function assets() { const spec = buildSpec(); return (spec && spec.assets) || []; }
+  // A named selection is resolved strictly. Only the first manifest entry is a default, and only while nothing
+  // has been chosen; an id the manifest no longer offers resolves to nothing rather than to some other model.
   function currentAsset() {
     const list = assets();
-    return list.find(item => item.id === FLOW.asset) || list[0] || null;
+    if (!FLOW.asset) return list[0] || null;
+    return list.find(item => item.id === FLOW.asset) || null;
   }
   function backtestsOf(asset) { return (asset && asset.backtests) || []; }
   function currentBacktest() {
     const list = backtestsOf(currentAsset());
-    return list.find(item => item.id === FLOW.backtest) || list[0] || null;
+    if (!FLOW.backtest) return list[0] || null;
+    return list.find(item => item.id === FLOW.backtest) || null;
+  }
+
+  // The selection is remembered for the tab, so a reload or a trip to another page and back does not quietly
+  // put the reader in front of a different backtest. Only an id the manifest still offers is accepted back,
+  // and a remembered backtest that has gone is kept as a named-but-absent selection rather than defaulted.
+  var SELECTION_KEY = "crBuildSelection";
+  function rememberSelection() {
+    try {
+      window.sessionStorage.setItem(SELECTION_KEY, JSON.stringify({ asset: FLOW.asset, backtest: FLOW.backtest }));
+    } catch (error) { /* a browser that refuses storage still draws the page */ }
+  }
+  function restoreSelection() {
+    try {
+      const saved = JSON.parse(window.sessionStorage.getItem(SELECTION_KEY) || "null");
+      if (!saved || !assets().some(item => item.id === saved.asset)) return false;
+      FLOW.asset = saved.asset;
+      FLOW.backtest = saved.backtest || null;
+      return true;
+    } catch (error) { return false; }
   }
   function elementSpec(viewId) {
     const backtest = currentBacktest();
@@ -1311,6 +1252,14 @@
         backtestSelect.disabled = true;
         backtestSelect.value = "";
       } else {
+        // A remembered backtest the manifest no longer offers is shown as a named absence rather than silently
+        // replaced by the first entry: the reader sees that the selection is gone, not another model's tree.
+        if (!backtest) {
+          const absent = el("option", null, "The selected backtest is not registered");
+          absent.value = "";
+          absent.disabled = true;
+          backtestSelect.append(absent);
+        }
         offered.forEach(item => {
           const option = el("option", null, item.label);
           option.value = item.id;
@@ -1318,6 +1267,7 @@
         });
         backtestSelect.disabled = false;
         if (backtest) backtestSelect.value = backtest.id;
+        else backtestSelect.value = "";
       }
     }
     if (note) {
@@ -2075,6 +2025,11 @@
     FLOW.asset = id;
     FLOW.backtest = null;
     FLOW.selection = null;
+    // The tree's own default for the chosen asset is what the reader is now looking at, so it is remembered by
+    // name rather than as "whatever happens to be first" on the next load.
+    const chosen = backtestsOf(currentAsset())[0] || null;
+    FLOW.backtest = chosen ? chosen.id : null;
+    rememberSelection();
     renderTree();
     const announce = document.getElementById("crAnnounce");
     const asset = currentAsset();
@@ -2088,6 +2043,7 @@
   function setBacktest(id) {
     FLOW.backtest = id;
     FLOW.selection = null;
+    rememberSelection();
     renderTree();
     const backtest = currentBacktest();
     const announce = document.getElementById("crAnnounce");
@@ -2206,8 +2162,15 @@
 
     // The first asset is the default only because the manifest lists it first; nothing here chooses an
     // asset on the reader's behalf afterwards.
-    const first = assets()[0];
-    FLOW.asset = FLOW.asset || (first ? first.id : null);
+    // The selection is restored before a default is considered: a reload keeps the backtest the reader chose,
+    // and an id the manifest no longer offers resolves to nothing rather than to another model.
+    if (!restoreSelection()) {
+      const first = assets()[0];
+      FLOW.asset = FLOW.asset || (first ? first.id : null);
+      const chosen = backtestsOf(currentAsset())[0] || null;
+      FLOW.backtest = FLOW.backtest || (chosen ? chosen.id : null);
+      rememberSelection();
+    }
     await loadSources();
     await loadGatherer();
     renderSelectors();
