@@ -200,7 +200,7 @@
 
 
   the band set, the caps, the age rules and every evidence path are untouched.
-=======
+
 ## 2026-12-05 (visual SOP v1.1) - The reviewed draft is revised: FTMO 1 is the reference model, FTMO 2's stop steps become 1R and 1.5R, and the chart numerals are legible
 
 - New: `docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.1_20261205.pdf`, 32 A4 pages, 3,712,458 bytes,
