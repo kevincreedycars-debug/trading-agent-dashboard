@@ -79,6 +79,10 @@ signal bar and places nothing; a send that does not land fails the run rather th
 
 ### 2.5 Breakeven at 2R: the +0.25 net-after-costs floor
 
+Lanes 1 and 3 move the stop here at **2R**, and trail from 3R (§2.6). Lane 2 is **intended** to move it at **1R** and
+trail from **1.5R** in its own R by the owner's 2026-12-05 review (§4.5, R2), but that is not in the code: the lane
+still runs the values on this page.
+
 At **2 x the original risk** the stop moves to the breakeven floor:
 
 - **level** = the trade's own **fill** moved in its favour by the distance whose money value, at the snapshot's
@@ -96,6 +100,8 @@ At **2 x the original risk** the stop moves to the breakeven floor:
 - one amendment per position per run.
 
 ### 2.6 The trail from 3R
+
+Lane 2's trailing distance is intended to be 1.5R in its own R (§4.5, R2c); it is 3R today, as described here.
 
 From **3 x the original risk** the stop follows the market: it stands **3 x the original risk behind the furthest
 price the trade has reached** since the ticket was placed, floored by the breakeven level from §2.5. It moves only
@@ -227,13 +233,34 @@ level is still open, and realised net profit is a later, separate check.
 
 | # | item | state |
 | --- | --- | --- |
-| D1 | Lane 2 keeps a crossing-since-the-exit window on its fresh path (`--reentry-crossing`) while lane 1 was told on 2026-12-01 not to gate on the exit. Both are the owner's dated instructions, and the two lanes genuinely run different gates | intentional, but a difference a reader should see |
+| D1 | Lane 2 keeps a crossing-since-the-exit window on its fresh path (`--reentry-crossing`) while lane 1 reads the whole session (owner, 2026-12-01). **Superseded as intent by R1 below** (owner, 2026-12-05: one rule, lane 1's, on both lanes); the code still runs the two gates, so this is a named change waiting for reconciliation and deployment | intended difference removed, implementation still to follow |
 | D2 | `tests/live_trading_lane2.test.js` (10), `tests/l2l_strategy.test.js` (15), `tests/l2l_half_grid.test.js` (7) and `tests/live_trading_blind_lane.test.js` (1) assert two-candle and other pre-2026-11-24 readings. They fail identically on the commit **before** the breakeven change (`993fa5aa`), so they are stale fixtures rather than regressions | open: the fixtures need restating in the three-leg language |
 | D3 | The trader log's per-pair rows carry no symbol field (they carry `trigger_level`, `market`, `order_ticket`), so a reader or a report has to match a row to a pair by its level | open: a symbol field would remove the guesswork; the report agent reads these rows |
 | D4 | Whether the called lanes should ever end a level on a stop, as the blind lane does, is the I3-versus-I9 boundary. Implemented as "the level stays the trade's own until the call changes or the target is taken" | no change proposed: I3 is explicit and I9 does not contradict it |
 
 
   process stopped.
+
+### 4.5 Review decisions of 2026-12-05 (illustrated SOP v1.1): intended, not implemented, not deployed
+
+The owner reviewed the illustrated draft (`docs/live-trading/sop/`, version 1.0) on 2026-12-05 and issued the
+instructions below. They are recorded here as **intent**, dated, and are deliberately kept apart from §4.1 (earlier
+intent), §4.2 (the code as it stands) and §4.3 (what runs on the host). **Nothing in this section is in the code or on
+an account**; each row becomes a named change with its own tests, review and deployment after the revised draft is
+approved.
+
+| # | instruction | what it changes | state |
+| --- | --- | --- | --- |
+| R1 | **FTMO 1 is the reference model.** FTMO 2 uses the same entry and re-entry logic on its half grid: the same three-leg requirement, the same confirmation/placement/fill sequence, the same sequence consumption and re-arming, the same re-entry eligibility after a stop, the same signal validity and reset. There must be no separate crossing-after-exit restriction and no different sequence window on lane 2. Blind lane 3 keeps its own direction and level selection and follows FTMO 1's stop management | `--reentry-crossing` on lane 2 is withdrawn; lane 2 reads the session-wide window lane 1 reads (§2.9) | intended only; code unchanged (D1) |
+| R2 | **FTMO 2 stop management:** the floor at **1R** (was 2R) and the trail from **1.5R** (was 3R), each in the model's own R, with the trailing distance halved consistently to **1.5R** behind the best price. R is the order price minus the initial stop and is never redefined by a later stop move | `BREAKEVEN_R_MULTIPLE`, `TRAIL_FROM_R_MULTIPLE`, `TRAIL_BEHIND_R` become per-lane on lane 2 (1, 1.5, 1.5); lanes 1 and 3 keep 2, 3, 3 | intended only; constants are global today (`scripts/run-live-trading-trader.js`) |
+| R2a | The monetary floor is **not** halved and no fixed allowance is added: at least **+0.25 in account currency after applicable costs** on every lane | none: I7 stands as written | unchanged |
+| R2b | "Half of FTMO 1" is about the grid, not the volume or the money: size stays the instrument's minimum (0.01 lot), the +0.25 floor stays, and only the two thresholds expressed in the model's own R are halved | none | unchanged |
+| R2c | The trailing *distance* is an explicit question rather than an inferred answer: 1.5R in FTMO 2's own R (0.00063 on the worked example) versus half of lane 1's 0.00150 in price (0.00075, which would put the trail's first move at the target). **Decision A of the revised draft** | `TRAIL_BEHIND_R` on lane 2, once answered | open: needs the owner's word |
+| R3 | Presentation only: the white numerals inside the numbered chart markers are set lighter so they read at normal PDF viewing size. No rule, threshold or example changes with it | `candleChart()` numerals and `.events .n`, in the SOP source | done in the draft's source; nothing live |
+
+Still open from the same review, and deliberately not answered here: decision B (does a stop-out end a level on the
+called lanes), decision C (the trigger measured from the order price while the floor is measured from the fill),
+decision D (no timed expiry), decision E (no daily cap).
 
 ## 5. Evidence: tests, records, and how to read them
 

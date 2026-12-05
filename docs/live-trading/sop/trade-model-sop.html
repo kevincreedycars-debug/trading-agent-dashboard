@@ -61,7 +61,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
 .steps > li::before { content: counter(st); position: absolute; left: 0; top: .1mm; width: 5.4mm; height: 5.4mm; border-radius: 50%; background: #1f5fa9; color: #fff; font-size: 8.4pt; font-weight: 700; text-align: center; line-height: 5.4mm; }
 .events { list-style: none; padding-left: 0; margin: 0; }
 .events li { display: flex; gap: 2mm; margin-bottom: 1.8mm; font-size: 9pt; }
-.events .n { flex: 0 0 5mm; height: 5mm; border-radius: 50%; background: #7a4d00; color: #fff; font-size: 8.2pt; font-weight: 700; text-align: center; line-height: 5mm; }
+.events .n { flex: 0 0 5mm; height: 5mm; border-radius: 50%; background: #7a4d00; color: #fff; font-size: 8.2pt; font-weight: 400; text-align: center; line-height: 5mm; }
 .tl { display: flex; gap: 1.8mm; margin: 0 0 3mm; }
 .tl .step { flex: 1; border: 1.4px solid #cfd8e2; border-radius: 1.8mm; padding: 2.2mm 2.4mm; background: #fff; }
 .tl .step b { display: block; font-size: 7.8pt; text-transform: uppercase; letter-spacing: .07em; color: #1f5fa9; margin-bottom: .8mm; }
@@ -96,11 +96,12 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   </div>
   <div class="cover-badges">
     <span class="badge b-decision"><span class="ic">&#9873;</span>Trading Model SOP | Draft for approval</span>
-    <span class="badge b-reok"><span class="ic">&#9633;</span>Version 1.0 (draft)</span>
+    <span class="badge b-reok"><span class="ic">&#9633;</span>Version 1.1 (draft)</span>
     <span class="badge b-reok"><span class="ic">&#9633;</span>5 December 2026</span>
   </div>
   <dl class="meta">
     <dt>Status</dt><dd>Draft for approval. Not approved. It changes nothing on any account.</dd>
+    <dt>This version</dt><dd>1.1, revised after your review of 1.0 on 5 December 2026: FTMO 1 is named the reference model for entry and re-entry, FTMO 2's stop steps become 1R and 1.5R in its own R, and the numbered chart markers are set lighter.</dd>
     <dt>Written for</dt><dd>The account owner, and anyone new to these models</dd>
     <dt>Covers</dt><dd>FTMO1 (directional L2L), FTMO2 (half L2L), FTMO3 (blind L2L), and the cTrader copier</dd>
     <dt>Evidence used</dt><dd>The trade-model reference in <em>docs/live-trading/TRADE_MODEL_SOP.md</em>, the trader and strategy code it names, the lane configuration, and your dated instructions recorded there</dd>
@@ -117,8 +118,8 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <div><span><b>3.</b> Each model, step by step</span><span class="muted">10&ndash;14</span></div>
     <div><span><b>4.</b> Visual examples of valid and invalid entries</span><span class="muted">15&ndash;18</span></div>
     <div><span><b>5.</b> Re-entry examples</span><span class="muted">19&ndash;24</span></div>
-    <div><span><b>6.</b> Stop-movement examples</span><span class="muted">25&ndash;27</span></div>
-    <div><span><b>7.</b> Approval checklist and the decisions I need from you</span><span class="muted">28&ndash;30</span></div>
+    <div><span><b>6.</b> Stop-movement examples</span><span class="muted">25&ndash;29</span></div>
+    <div><span><b>7.</b> Approval checklist and the decisions I need from you</span><span class="muted">30&ndash;32</span></div>
   </div>
 </section>
 <!-- ============================== 2. HOW TO READ ============================== -->
@@ -165,11 +166,11 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
       <tr><th style="width:23%"></th><th style="width:26%">FTMO 1<br><span class="muted" style="font-weight:400">directional L2L</span></th><th style="width:26%">FTMO 2<br><span class="muted" style="font-weight:400">half L2L</span></th><th style="width:25%">FTMO 3<br><span class="muted" style="font-weight:400">blind L2L</span></th></tr>
     </thead>
     <tbody>
-      <tr><td class="k">What it is</td><td>The ladder of marked levels, traded <strong>with</strong> the daily direction call</td><td>The same rule on a <strong>half grid</strong> &mdash; a halfway line inserted between every pair of marked lines &mdash; with a wider stop</td><td>The same ladder with <strong>no direction call at all</strong>: it buys the lower line and sells the upper one</td></tr>
+      <tr><td class="k">What it is</td><td>The ladder of marked levels, traded <strong>with</strong> the daily direction call</td><td>The same rule on a <strong>half grid</strong> &mdash; a halfway line inserted between every pair of marked lines &mdash; with a stop one third of its own target instead of one fifth</td><td>The same ladder with <strong>no direction call at all</strong>: it buys the lower line and sells the upper one</td></tr>
       <tr><td class="k">Account</td><td>Own FTMO account, <span class="muted">login ending 614, FTMO-Server</span></td><td>Own FTMO account, <span class="muted">login ending 841, FTMO-Server3</span></td><td>Own FTMO account, <span class="muted">login ending 584, FTMO-Server3</span></td></tr>
       <tr><td class="k">Follows a directional signal?</td><td><strong>Yes.</strong> Only trades the direction of the daily call for that market, and only while the call is live</td><td><strong>Yes.</strong> The same call and the same window</td><td><strong>No.</strong> There is no call to follow, so there is nothing to expire</td></tr>
       <tr><td class="k">Which price levels it uses</td><td>The marked levels: ten full lines above the price and ten below</td><td>The marked levels <strong>plus a midpoint between each pair</strong>; entries and targets may sit on a midpoint, but the ten-a-side count is of marked lines only</td><td>Only <strong>two</strong> marked lines: the nearest original line above the price and the nearest below, fixed while it waits</td></tr>
-      <tr><td class="k">What it waits for before an order</td><td>Price to hold a level, leave it, and close back across it &mdash; the <strong>three-leg pattern</strong> &mdash; in the direction of the live call</td><td>The same three-leg pattern, with the extra condition that the reclaiming close must come <strong>after the previous trade ended</strong> (section 5, where this differs from FTMO 1)</td><td>The same three-leg pattern, at either of its two lines, in the direction that line implies</td></tr>
+      <tr><td class="k">What it waits for before an order</td><td>Price to hold a level, leave it, and close back across it &mdash; the <strong>three-leg pattern</strong> &mdash; in the direction of the live call</td><td><strong>The same pattern, the same window, the same re-entry rule</strong> &mdash; read on the half grid, so a midpoint can be the line that is held, left and reclaimed (this page and section 5)</td><td>The same three-leg pattern, at either of its two lines, in the direction that line implies</td></tr>
       <tr><td class="k">Markets</td><td>EUR/USD, gold (XAU/USD), US 100 index, bitcoin</td><td>The same four</td><td>The same four</td></tr>
     </tbody>
   </table>
@@ -182,16 +183,17 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
 <section class="page">
   <p class="kicker">Section 1 &middot; Model overview (continued)</p>
   <h2>How their entry and stop rules differ</h2>
-  <table class="tbl">
+  <table class="tbl compact">
     <thead>
       <tr><th style="width:23%"></th><th style="width:26%">FTMO 1</th><th style="width:26%">FTMO 2</th><th style="width:25%">FTMO 3</th></tr>
     </thead>
     <tbody>
-      <tr><td class="k">Initial stop</td><td>One fifth of the distance from the entry to the target line &mdash; <strong>5 to 1</strong></td><td>One third of that distance &mdash; <strong>3 to 1</strong>, so the stop is wider in relation to the target</td><td>One fifth &mdash; <strong>5 to 1</strong></td></tr>
+      <tr><td class="k">Initial stop</td><td>One fifth of the distance from the entry to the target line &mdash; <strong>5 to 1</strong></td><td>One third of that distance &mdash; <strong>3 to 1</strong>: a bigger fraction of its own target, but usually a <em>shorter</em> price distance, because the halfway line halves the target (section 6)</td><td>One fifth &mdash; <strong>5 to 1</strong></td></tr>
       <tr><td class="k">Target</td><td>The next marked line in the trade's direction</td><td>The next line on the half grid, which is often a midpoint</td><td>The next marked line in the trade's direction</td></tr>
-      <tr><td class="k">Stop movement</td><td>At twice the original risk the stop goes to the small-profit floor; from three times that risk it follows price</td><td>Exactly the same two steps, measured with its own wider risk</td><td>Exactly the same two steps</td></tr>
+      <tr><td class="k">Stop movement</td><td>The small-profit floor when price reaches <strong>twice</strong> the risk; the trail from <strong>three times</strong> the risk, 3R behind the best price</td><td>The same two steps, its own R: the floor at <strong>1R</strong>, the trail from <strong>1.5R</strong>, 1.5R behind the best price (section 6)</td><td>Exactly as FTMO 1: floor at 2R, trail from 3R</td></tr>
       <tr><td class="k">Closed early?</td><td>Yes, if the daily call <strong>turns against</strong> the position</td><td>The same</td><td>Never: with no call to turn, a position leaves on its stop or its target only</td></tr>
-      <tr><td class="k">After a losing stop</td><td>The pair keeps the same level as its own and can be put back there (section 5)</td><td>The same, but only after a reclaim close that comes after the stop (section 5 &mdash; the open question)</td><td>The trade <strong>ends</strong>. Two new lines are chosen and a fresh pattern is required</td></tr>
+      <tr><td class="k">Entry and re-entry</td><td><strong>The reference model.</strong> The shared rule is stated in sections 3, 4 and 5</td><td><strong>FTMO 1's rule unchanged</strong>, applied to the half grid</td><td>Its own two lines and direction; FTMO 1's stop movement and one-order rules</td></tr>
+      <tr><td class="k">After a losing stop</td><td>The pair keeps the same level as its own and can be put back there (section 5)</td><td><strong>The same as FTMO 1</strong> (section 5)</td><td>The trade <strong>ends</strong>. Two new lines are chosen and a fresh pattern is required</td></tr>
       <tr><td class="k">After a target</td><td>The level's turn is over; the next trade needs a fresh pattern under a live call</td><td>The same</td><td>Two new lines are chosen and a fresh pattern is required</td></tr>
       <tr><td class="k">How much is traded</td><td>The instrument's own smallest size (0.01 lot). No increasing, no doubling</td><td>The same</td><td>The same</td></tr>
       <tr><td class="k">Daily limit on new trades</td><td>None</td><td>None</td><td>None</td></tr>
@@ -199,8 +201,8 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     </tbody>
   </table>
   <div class="note">
-    <p style="margin-bottom:1.4mm"><strong>What is identical on all three.</strong> The three-leg entry pattern; the limit order placed back at the level; the target on the next line; the small-profit stop at twice the risk; the trail from three times the risk; one trade at a time on a pair; one order per confirming candle; the smallest available size.</p>
-    <p style="margin-bottom:0"><strong>Two words worth knowing.</strong> "L2L" means line-to-line: one marked price line to the next. "R" is the distance from the entry to the initial stop &mdash; the amount the trade risks &mdash; and is explained on page 8.</p>
+    <p style="margin-bottom:1.4mm"><strong>What is shared, and what is not.</strong> <strong>FTMO 1 is the reference model</strong>, and FTMO 2 applies its entry and re-entry rule unchanged to the half grid. Shared: the three-leg pattern; the limit placed back at the level; the target on the next line; the small-profit floor and the trail behind price; one trade at a time on a pair; one order per confirming candle; the smallest available size; no daily cap.</p>
+    <p style="margin-bottom:0"><strong>What each model keeps of its own.</strong> FTMO 1 and FTMO 3 use the marked ladder, a stop one fifth of the target and the 2R and 3R stop steps; FTMO 2 uses the half grid, a stop one third of its target, the 1R and 1.5R stop steps, and the midpoint as a possible target. FTMO 3 chooses its own two lines and needs no call. "R" is the entry-to-stop distance, explained on page 8.</p>
   </div>
 </section>
 <!-- ============================== 5. THE COPIER ============================== -->
@@ -295,17 +297,17 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <thead><tr><th style="width:26%">Price</th><th style="width:20%">Value</th><th>Where it comes from</th></tr></thead>
     <tbody>
       <tr><td class="k">Entry</td><td><strong>1.25000</strong></td><td>The level the pattern completed on. The limit sits here.</td></tr>
-      <tr><td class="k">Target</td><td><strong>1.25250</strong></td><td>The next level above the entry. Distance = 0.00250 (250 points).</td></tr>
+      <tr><td class="k">Target</td><td><strong>1.25250</strong></td><td>The next level above the entry: 0.00250 away, 250 points.</td></tr>
       <tr><td class="k">Initial stop</td><td><strong>1.24950</strong></td><td>One fifth of the distance to the target, on the other side of the entry.</td></tr>
-      <tr><td class="k">1R</td><td><strong>0.00050</strong></td><td>"R" is that stop distance: entry minus stop. It is the amount the trade risks. Everything later is measured in multiples of it.</td></tr>
+      <tr><td class="k">1R</td><td><strong>0.00050</strong></td><td>"R" is that stop distance: entry minus stop. It is the amount the trade risks. Everything later is measured in multiples of it, and it is fixed when the order is placed &mdash; moving the stop never redefines it.</td></tr>
       <tr><td class="k">2R &middot; 3R &middot; 5R</td><td>1.25100 &middot; 1.25150 &middot; 1.25250</td><td>Twice, three times and five times the risk above the entry. The target sits at 5R because the stop is one fifth of the target distance.</td></tr>
     </tbody>
   </table>
   <div class="note">
-    <p style="margin-bottom:1.4mm"><strong>What one R is worth in money.</strong> On this instrument one lot is 100,000 units, and the trade is 0.01 lot, so one whole price unit (1.00) is worth 1,000 in the account's currency. One R here is 0.00050 of price, which is <strong>$0.50</strong> of risk. The target is 5R, or <strong>$2.50</strong> before costs.</p>
-    <p style="margin-bottom:0"><strong>Why the stop is not a round number.</strong> It is not chosen, it is derived: the target is a price you marked, and the stop is the distance that makes that target worth five times the risk. On FTMO 2 the same arithmetic uses one third, so the target is worth three times the risk.</p>
+    <p style="margin-bottom:1.4mm"><strong>What one R is worth in money.</strong> One lot is 100,000 units and the trade is 0.01 lot, so one whole price unit (1.00) is worth 1,000 in the account's currency. One R here is 0.00050 of price, which is <strong>$0.50</strong> of risk; the target is 5R, or <strong>$2.50</strong> before costs.</p>
+    <p style="margin-bottom:1.4mm"><strong>Why the stop is not a round number.</strong> It is not chosen, it is derived: the target is a price you marked, and the stop is the distance that makes it worth five times the risk. On FTMO 2 the same arithmetic uses one third, so its target is worth three times the risk.</p>
+    <p style="margin-bottom:0"><strong>R is fixed at the order, and every model has its own.</strong> The reference is the price the order was placed at and the initial stop it came with; moving the stop never redefines R. FTMO 1's and FTMO 3's R is one fifth of their target, FTMO 2's one third of a target usually half as far away &mdash; so the same multiple of R is a different price distance on each model (section 6).</p>
   </div>
-  <p class="small muted">The 0.01 lot in this example is not a choice either: every lane trades the smallest size the instrument allows, and nothing in the model increases it.</p>
 </section>
 
 <!-- ============================== 9. SECTION 2D ============================== -->
@@ -320,14 +322,14 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
       <p class="small" style="margin-bottom:0">One R below the entry. This is the only protection while the trade is young, and it is also the risk everything else is measured against.</p>
     </div>
     <div class="card">
-      <h4>Step 2 &mdash; at twice the risk</h4>
-      <p class="small" style="margin-bottom:0">When price has travelled two R in your favour, the stop moves to the <strong>breakeven floor</strong>: a price just past the entry that leaves a small profit after the trade's own costs, rather than the entry itself, which the costs would turn into a small loss.</p>
+      <h4>Step 2 &mdash; the first rung</h4>
+      <p class="small" style="margin-bottom:0">When price has travelled <strong>twice</strong> R in your favour on FTMO 1 or FTMO 3 (or <strong>once</strong> R on FTMO 2), the stop moves to the <strong>breakeven floor</strong>: a price just past the entry that leaves a small profit after the trade's own costs, rather than the entry itself, which the costs would turn into a small loss.</p>
     </div>
   </div>
   <div class="duo" style="margin-top:3mm">
     <div class="card">
-      <h4>Step 3 &mdash; from three times the risk</h4>
-      <p class="small" style="margin-bottom:0">The stop then follows price, staying a fixed distance (three R) behind the best price the trade has reached. It only ever moves in the trade's favour.</p>
+      <h4>Step 3 &mdash; the trail</h4>
+      <p class="small" style="margin-bottom:0">The stop then follows price, staying a fixed distance behind the best price the trade has reached: <strong>three R</strong> on FTMO 1 and FTMO 3, <strong>one and a half R</strong> on FTMO 2, switched on at the same multiple. It only ever moves in the trade's favour.</p>
     </div>
     <div class="card">
       <h4>What is never allowed</h4>
@@ -348,7 +350,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <div class="step"><b>2. Order placed</b><span>On the next check, about 90 seconds after that close.</span></div>
     <div class="step"><b>3. Order waits</b><span>A limit resting at the level. No position, no risk.</span></div>
     <div class="step"><b>4. Fill</b><span>Price comes back to the level; the position opens.</span></div>
-    <div class="step"><b>5. Stop moves</b><span>At twice, then from three times, the original risk.</span></div>
+    <div class="step"><b>5. Stop moves</b><span>At the model's own first rung, then the trail.</span></div>
     <div class="step"><b>6. Exit</b><span>Target, stop, or the call ending or turning.</span></div>
   </div>
   <figure class="chart" data-chart="orderLifecycle"></figure>
@@ -378,7 +380,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <li><strong>Was it reclaimed?</strong> A later candle again must close back on the trade's side, and that candle must be the newest completed one, closing <em>after</em> the current call was published. All three legs must be in the same trading day.</li>
     <li><strong>The order is placed</strong> on the next check: a <strong>buy limit at the level</strong> (or a sell limit, for a short). Target: the next marked line in the trade's direction. Stop: one fifth of the entry-to-target distance, on the other side. Size: the instrument's minimum.</li>
     <li><strong>It fills</strong> only if price comes back to the level. If the target is reached first, the order is withdrawn and the level's turn is over.</li>
-    <li><strong>The stop moves</strong> at twice the original risk to the small-profit floor, and from three times the risk it follows price.</li>
+    <li><strong>The stop moves</strong> at twice the original risk to the small-profit floor, and from three times the risk it follows price. FTMO 2 uses the same two steps at 1R and 1.5R of its own (section 6).</li>
     <li><strong>It ends</strong> at the target, at the stop, or when the call ends or turns: a turned call closes the position; an ended call withdraws a working order.</li>
   </ol>
   <p class="small muted">One order per pair at a time, and one per confirming candle, even if the first was refused.</p>
@@ -387,20 +389,20 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
 <section class="page">
   <p class="kicker">Section 3 &middot; FTMO 2 &mdash; half L2L</p>
   <h2>FTMO 2, step by step</h2>
-  <p class="lead">The same three-leg pattern and the same stop movement. Two things differ: the grid has halfway lines, and the stop is wider in relation to the target.</p>
+  <p class="lead">The same rule as FTMO 1 on a half grid, with two numbers of its own: the stop is one third of its target, and its stop steps fire at 1R and 1.5R.</p>
   <figure class="chart" data-chart="ftmo2"></figure>
   <ol class="steps">
     <li><strong>Same direction rule, same window.</strong> The daily call must be live, exactly as on FTMO 1.</li>
-    <li><strong>A halfway line counts as a line.</strong> Between every pair of marked levels a midpoint is inserted (100.00 and 101.00 give 100.50). A crossing can happen at a midpoint, the order can rest at a midpoint, and the target can be a midpoint.</li>
+    <li><strong>A halfway line counts as a line.</strong> A midpoint is inserted between every pair of marked levels (100.00 and 101.00 give 100.50), and it can be crossed, entered at and aimed at.</li>
     <li><strong>Same three legs, same session.</strong> Held, left, reclaimed &mdash; judged on closes, by at least one step, all in one trading day.</li>
     <li><strong>The order is placed</strong> on the next check: a limit at the line that was reclaimed. Target: the next halfway or marked line. Stop: <strong>one third</strong> of that distance, so 3 to 1 rather than 5 to 1.</li>
     <li><strong>It fills</strong> only if price returns to the line; a target reached first withdraws the order.</li>
-    <li><strong>The same two stop steps</strong> apply at twice and at three times this lane's own (wider) risk.</li>
-    <li><strong>Re-entry differs from FTMO 1</strong> in one respect only, which section 5 shows side by side and marks as an open decision: this lane asks for a reclaim close that comes <em>after</em> the previous trade ended.</li>
+    <li><strong>The stop moves in its own R:</strong> to the small-profit floor at <strong>1R</strong>, then the trail from <strong>1.5R</strong>, 1.5R behind the best price (section 6).</li>
+    <li><strong>Re-entry is FTMO 1's rule, unchanged:</strong> a stop does not retire the level, and the same ticket goes back once a completed pattern authorises it again &mdash; no separate window on this lane (section 5).</li>
   </ol>
   <div class="note">
-    <p style="margin-bottom:1.4mm"><strong>What the wider stop does to the numbers.</strong> On this grid the target is always exactly three times the risk, so the trade risks more, in distance, for the same next line: entry 100.00, target 100.50 (the midpoint), distance 0.50, stop one third of that = 0.1667, so 99.83 rather than 99.90.</p>
-    <p style="margin-bottom:0"><strong>A consequence worth knowing.</strong> Because the target sits at exactly three times the risk, the trail's activation distance is also where the target is, so the stop on this lane will usually make only the first move at twice the risk. Section 7 asks you to confirm that.</p>
+    <p style="margin-bottom:1.4mm"><strong>What the one-third stop does to the numbers.</strong> Entry 100.00, target 100.50 (the midpoint), distance 0.50, stop one third of that = 0.1667, so 99.83; FTMO 1's stop on the same ladder is 0.20. In price, then, FTMO 2's stop is <em>shorter</em> &mdash; a third of a half-far target is less than a fifth of a full one. Only the fraction is larger.</p>
+    <p style="margin-bottom:0"><strong>What is not halved.</strong> Size (0.01 lot), the +$0.25 net floor, and the target the grid offers. "Half of FTMO 1" describes the <em>grid</em>, not the volume or the money.</p>
   </div>
 </section>
 
@@ -444,7 +446,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <p style="margin-bottom:1.4mm"><strong>Two rules that hold everywhere.</strong> One order at a time per pair: while a limit is working, nothing else is placed on that market. And one order per confirming candle: the same candle cannot authorise a second ticket later in the day, even if the first was refused or never filled.</p>
     <p style="margin-bottom:0"><strong>There is no timed expiry.</strong> No lane sets a "cancel after N minutes" instruction. An order lives until it fills, until its target is reached without it, or until the call that authorised it ends.</p>
   </div>
-  <p class="small muted">The one boundary that is not settled: whether the called lanes should also treat a stop as the end of a level, as the blind lane does. That is decision 2 in section 7.</p>
+  <p class="small muted">The one boundary that is not settled: whether the called lanes should also treat a stop as the end of a level, as the blind lane does. That is decision B in section 7.</p>
 </section>
 
 <!-- ============================== 15. SECTION 4A ============================== -->
@@ -562,7 +564,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <li><span class="n">2</span><span><strong>10:00 &mdash; reclaim and order.</strong> A close back above 100.10 completes the pattern; a buy limit goes in at 100.00.</span></li>
     <li><span class="n">3</span><span><strong>10:15 &mdash; filled.</strong> Price returns to 100.00 and the first trade opens.</span></li>
     <li><span class="n">4</span><span><strong>10:45 &mdash; stopped out.</strong> Price falls to 99.80 and the initial stop is filled. The trade is over; the level is not.</span></li>
-    <li><span class="n">5</span><span><strong>11:00 &mdash; the pattern is complete again.</strong> A close at 100.20, above the level, with a hold and a dip earlier today. On FTMO 1 that is all the gate asks for, so the same ticket is authorised again.</span></li>
+    <li><span class="n">5</span><span><strong>11:00 &mdash; the pattern is complete again.</strong> A close at 100.20, above the level, with a hold and a dip earlier today. On both called lanes that is all the gate asks for, so the same ticket is authorised again.</span></li>
     <li><span class="n">6</span><span><strong>11:15 &mdash; put back and filled.</strong> The buy limit at 100.00 fills a second time. Same level, same target, same stop distances: one trade put back, not a second trade.</span></li>
   </ol>
   <div class="note">
@@ -666,38 +668,33 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
 
 <!-- ============================== 24. SECTION 5F ============================== -->
 <section class="page">
-  <p class="kicker">Section 5 &middot; The open question</p>
-  <h2>The two called lanes disagree on one detail</h2>
-  <div class="decision">
-    <p style="margin-bottom:1mm"><span class="badge b-decision"><span class="ic">&#9873;</span>Decision required</span></p>
-    <p style="margin-bottom:0"><strong>What the page shows:</strong> the same morning, read by both lanes. FTMO 1 puts the level back; FTMO 2 refuses it. Both behaviours are implemented today, and both come from your own dated instructions. You asked for FTMO 1 not to require the dip to start after the previous exit; FTMO 2's instruction was that a new order needs a fresh crossing after the exit or the new call.</p>
-  </div>
-  <figure class="chart" data-chart="windowDiff"></figure>
+  <p class="kicker">Section 5 &middot; Re-entry, settled by your review</p>
+  <h2>One re-entry window on both called lanes</h2>
+  <p class="lead">Your review of 5 December 2026 settled this page: FTMO 1 is the reference model, and FTMO 2 reads re-entry exactly as FTMO 1 does. The morning that used to be read two ways is now read one way.</p>
+  <figure class="chart" data-chart="windowSame"></figure>
   <div class="duo">
     <div class="card">
-      <h4>FTMO 1 &mdash; window = today</h4>
+      <h4>What the rule asks for</h4>
       <p class="small" style="margin-bottom:1.4mm"><span class="badge b-reok"><span class="ic">&#8635;</span>Re-entry allowed</span></p>
-      <p class="small" style="margin-bottom:0">The hold (09:30) and the dip (09:45) are from earlier in the same day, and the newest close (10:05, at 100.30) is above the level. That is a complete pattern, so the put-back is authorised. The dip is allowed to predate the 09:55 stop.</p>
+      <p class="small" style="margin-bottom:0">The hold (09:30) and the dip (09:45) are from earlier in the same day, and the newest close (10:05, at 100.30) is above the level. That is a complete pattern, so the put-back is authorised on <strong>both</strong> called lanes. The dip is allowed to predate the 09:55 stop.</p>
     </div>
     <div class="card">
-      <h4>FTMO 2 &mdash; window = after the exit</h4>
-      <p class="small" style="margin-bottom:1.4mm"><span class="badge b-reblocked"><span class="ic">&#8856;</span>Re-entry blocked</span></p>
-      <p class="small" style="margin-bottom:0">The two newest closes (10:00 at 100.15 and 10:05 at 100.30) are both above the level, so nothing was crossed at 10:05. The lane also wants the reclaim to close after the later of the stop and the current call's publication. It waits for a dip and a fresh crossing.</p>
+      <h4>What the window is</h4>
+      <p class="small" style="margin-bottom:1.4mm">The same on both lanes: <strong>the current trading day</strong>, with the reclaiming close being the newest completed candle and made after the current call was published.</p>
+      <p class="small muted" style="margin-bottom:0">No lane needs the pattern to start after the previous exit, and no lane needs a second crossing after the exit.</p>
     </div>
   </div>
   <div class="note">
-    <p style="margin-bottom:1.4mm"><strong>The three ways to settle it.</strong></p>
-    <p style="margin-bottom:1.4mm"><strong>(a) Keep both.</strong> FTMO 1 reads the whole day; FTMO 2 requires a crossing after the exit. The two lanes stay deliberately different tests of the same idea.</p>
-    <p style="margin-bottom:1.4mm"><strong>(b) One rule for both &mdash; the day.</strong> Both lanes put the level back on any completed pattern today, whether or not the dip began before the stop.</p>
-    <p style="margin-bottom:0"><strong>(c) One rule for both &mdash; the crossing.</strong> Both lanes require a new crossing after the exit, so FTMO 1 becomes stricter than it is now.</p>
+    <p style="margin-bottom:1.4mm"><strong>Your decision, dated.</strong> 5 December 2026, at review of version 1.0: <em>&ldquo;FTMO 2 must use the same entry and re-entry logic as FTMO 1&hellip; There must not be a separate crossing-after-exit restriction or different sequence window for FTMO2.&rdquo;</em> The question this page used to ask is withdrawn.</p>
+    <p style="margin-bottom:0"><strong>What is deployed today is not yet that.</strong> The code on FTMO 2 still opens its fresh path at the later of the previous exit and the call's publication. Nothing has been changed on the account: the rule is approved in this draft and becomes live only when it is reconciled and deployed, which is a separate, reviewed change.</p>
   </div>
-  <p class="small muted">Nothing changes until you choose. This is decision 1 in section 7.</p>
+  <p class="small muted">The single-use rule is unchanged: the 10:05 candle authorises one order, and a second order needs a new confirming close (page 20).</p>
 </section>
 <!-- ============================== 25. SECTION 6A ============================== -->
 <section class="page">
-  <p class="kicker">Section 6 &middot; Stop movement</p>
-  <h2>The stop moves twice, and only forward</h2>
-  <p class="lead">Two thresholds, both measured from the entry in multiples of the original risk. Between them, and after them, the stop only ever moves in the trade's favour.</p>
+  <p class="kicker">Section 6 &middot; Stop movement &middot; FTMO 1, the reference</p>
+  <h2>FTMO 1: the stop moves twice, and only forward</h2>
+  <p class="lead">Two thresholds, both measured from the entry in multiples of the original risk, and the stop only ever moves in the trade's favour. FTMO 3 uses these same rungs; FTMO 2 uses the same shape at 1R and 1.5R of its own R, on the next page.</p>
   <figure class="chart" data-chart="stopsLifecycle"></figure>
   <table class="tbl compact">
     <thead><tr><th style="width:30%">Step</th><th style="width:26%">When it happens</th><th>Where the stop goes</th></tr></thead>
@@ -710,12 +707,71 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   </table>
   <div class="note">
     <p style="margin-bottom:1.4mm"><strong>What "three R behind the best price" actually means.</strong> The stop sits a fixed <em>distance</em> of 3R below the highest price the trade has reached since the order was placed (above the lowest, for a sell). It is not "3R of profit locked in", and it is not measured from the entry: at a best price of 1.25200 the stop is 1.25050, which is only 1R above the entry; at 1.25250 it is 1.25100, which is 2R above the entry.</p>
-    <p style="margin-bottom:0"><strong>Why the stepped line is flat for a while.</strong> Until the best price is more than 4R above the entry (here 1.25200), the trail's own level is at or below the floor, so the floor is what holds the stop. This is why the step from 1.24950 to 1.25050 happens once and then nothing moves until price has run further.</p>
+    <p style="margin-bottom:0"><strong>Why the stepped line is flat for a while.</strong> Until the best price is more than 4R above the entry (here 1.25200) the trail's own level is at or below the floor, so the floor holds the stop: that is why the step happens once and then nothing moves until price has run further.</p>
   </div>
-  <p class="small muted">One amendment per position per check: a trade that reaches the breakeven threshold and the first trail step between two checks is taken to breakeven first, and the trail follows on the next check.</p>
+  <p class="small muted">One amendment per position per check: breakeven is taken first, and the trail follows on the next check.</p>
 </section>
 
-<!-- ============================== 26. SECTION 6B ============================== -->
+<!-- ============================== 26. SECTION 6B: FTMO 2'S OWN RUNGS ============================== -->
+<section class="page">
+  <p class="kicker">Section 6 &middot; Stop movement &middot; FTMO 2</p>
+  <h2>FTMO 2: the floor at 1R, the trail from 1.5R</h2>
+  <p class="lead">The same two rungs as FTMO 1, at 1R and 1.5R of <em>this model's own</em> R. The money floor is not halved, the size is not halved, and no move may loosen a stop.</p>
+  <figure class="chart" data-chart="ftmo2Stops"></figure>
+  <table class="tbl compact">
+    <thead><tr><th style="width:29%">Step</th><th style="width:27%">When it happens</th><th>Where the stop goes</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Initial protection</td><td>At the order</td><td>One R on the losing side of the entry: <strong>1.24958</strong> here, with R = 0.00042, which is one third of the 0.00125 to the midpoint.</td></tr>
+      <tr><td class="k">Breakeven floor</td><td>When price reaches <strong>entry + 1R</strong> = 1.25042</td><td>To <strong>1.25050</strong>: the fill plus the distance that leaves +$0.25 after the trade's own costs. It is the same money rule as FTMO 1, so the same 0.00050 of price, which on this model is 1.2R rather than 1R.</td></tr>
+      <tr><td class="k">Trail</td><td>When price reaches <strong>entry + 1.5R</strong> = 1.25063, then continuously</td><td>To <strong>best price &minus; 1.5R</strong> = best price &minus; 0.00063. Never lower than the floor, and never further from price than the stop already standing.</td></tr>
+      <tr><td class="k">Never</td><td>&mdash;</td><td>Backwards, wider, or at or past the target.</td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <p style="margin-bottom:1.4mm"><strong>The trail can now act.</strong> As on FTMO 1, the trail's level sits below the floor until the best price has run past the floor by more than the trailing distance. Here that is a best price of <strong>1.25113</strong> (2.7R), and the target is 1.25125 (3R): about a third of an R in which the trail can move the stop before the target answers the trade.</p>
+    <p style="margin-bottom:0"><strong>One R, then never redefined.</strong> R is the price the order was placed at minus the initial stop it came with (1.25000 &minus; 1.24958 = 0.00042). Moving the stop to the floor, or to a trail level, does not change R.</p>
+  </div>
+</section>
+
+<!-- ============================== 27. SECTION 6C: THE NUMBERS SIDE BY SIDE ============================== -->
+<section class="page">
+  <p class="kicker">Section 6 &middot; Stop movement &middot; the two models compared</p>
+  <h2>Halving a threshold is not halving a price distance</h2>
+  <p class="lead">Both models on the same ladder, from the same entry, with the same money floor, so the two sets of rungs can be read against each other. Every number below is a price, except the floor's own +$0.25.</p>
+  <table class="tbl compact">
+    <thead><tr><th style="width:35%">Measured on one ladder, buy from 1.25000</th><th style="width:33%">FTMO 1 &mdash; reference</th><th>FTMO 2 &mdash; this draft</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Target: the next line</td><td>1.25250, a marked line</td><td>1.25125, the midpoint</td></tr>
+      <tr><td class="k">Entry to target</td><td>0.00250</td><td>0.00125 &mdash; half as far</td></tr>
+      <tr><td class="k">Stop as a fraction of that</td><td>one fifth</td><td>one third</td></tr>
+      <tr><td class="k"><strong>1R, the initial risk</strong></td><td><strong>0.00050</strong></td><td><strong>0.00042</strong></td></tr>
+      <tr><td class="k">Stop at the order</td><td>1.24950</td><td>1.24958</td></tr>
+      <tr><td class="k">Stop goes to the floor at</td><td>2R = 1.25100 (0.00100 away)</td><td>1R = 1.25042 (0.00042 away)</td></tr>
+      <tr><td class="k">Trail switches on at</td><td>3R = 1.25150 (0.00150 away)</td><td>1.5R = 1.25063 (0.00063 away)</td></tr>
+      <tr><td class="k">Trail stays behind the best price by</td><td>3R = 0.00150</td><td>1.5R = 0.00063</td></tr>
+      <tr><td class="k">Trail first overtakes the floor at</td><td>best 1.25200 (4R)</td><td>best 1.25113 (2.7R)</td></tr>
+      <tr><td class="k">The target is worth</td><td>5R</td><td>3R</td></tr>
+    </tbody>
+  </table>
+  <div class="duo">
+    <div class="card">
+      <h4>Why the two columns are not simply halved</h4>
+      <p class="small" style="margin-bottom:1.4mm">One R is not the same price on the two models. FTMO 2's R is 0.83 of FTMO 1's here, because its target is half as far away and one third of a half is less than one fifth. So its 1R trigger moves the stop 0.00042, which is 42% of FTMO 1's 2R of 0.00100 &mdash; not 50%.</p>
+      <p class="small" style="margin-bottom:0">Halving FTMO 1's <em>price distance</em> instead would move FTMO 2's stop 0.00050 above the entry, which is 1.2R on that model, not 1R. Two different rules, two different stops.</p>
+    </div>
+    <div class="card">
+      <h4>The floor is money, and it is not halved</h4>
+      <p class="small" style="margin-bottom:1.4mm">+$0.25 after the trade's own costs, on both models, worked out from the fill and the account's stated fees. On this instrument that is 0.00050 of price either way, so it stands 1.0R above the entry on FTMO 1 and 1.2R on FTMO 2.</p>
+      <p class="small" style="margin-bottom:0">No fixed point allowance is added, and the level is still rounded away from the entry, so it can leave more than $0.25 and never less.</p>
+    </div>
+  </div>
+  <div class="decision">
+    <p style="margin-bottom:1mm"><span class="badge b-decision"><span class="ic">&#9873;</span>Decision required</span></p>
+    <p style="margin-bottom:0"><strong>Decision A &mdash; the trailing distance.</strong> The activation is settled at 1.5R. What this draft halves is the <em>distance the stop keeps behind the best price</em>, in FTMO 2's own R: <strong>1.5R = 0.00063</strong>, which lets the trail move the stop between 2.7R and the target. The other reading of "half" is half of FTMO 1's 0.00150 of price, which is 0.00075 &mdash; 1.8R on FTMO 2 &mdash; and that would put the trail's first move at 1.25125, exactly the target, which is the situation your review asked to end. Confirm 1.5R, or state the distance you want.</p>
+  </div>
+</section>
+
+<!-- ============================== 28. SECTION 6D ============================== -->
 <section class="page">
   <p class="kicker">Section 6 &middot; Stop movement</p>
   <h2>When the stop must be left exactly where it is</h2>
@@ -744,16 +800,17 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <p style="margin-bottom:0"><strong>The rule in one sentence.</strong> Move the stop only when the move makes the worst case better, and leave it alone when it would make it worse.</p>
   </div>
 </section>
-<!-- ============================== 27. SECTION 6C ============================== -->
+<!-- ============================== 29. SECTION 6E ============================== -->
 <section class="page">
   <p class="kicker">Section 6 &middot; Stop movement</p>
   <h2>The money rule behind the breakeven stop</h2>
   <div class="note" style="background:#eef5ff;border-left-color:#1f5fa9">
     <p style="margin-bottom:0;font-size:11.2pt">&ldquo;On a USD account, the breakeven stop is calculated to leave at least <strong>$0.25</strong> profit after applicable trade costs, assuming execution at that stop price.&rdquo;</p>
   </div>
-  <p>Three things follow, and it is worth being precise about all three:</p>
+  <p>Four things follow, and it is worth being precise about all four:</p>
   <ul>
     <li><strong>There is no extra fixed allowance.</strong> No 20-point, pip or basis-point buffer is added. The stop is the costs plus the quarter, and nothing else.</li>
+    <li><strong>One floor for all three models.</strong> The quarter is a money figure, not a multiple of R, so it is the same +$0.25 on FTMO 1, FTMO 2 and FTMO 3, and FTMO 2's own R does not enter this calculation. Only the two <em>trigger</em> multiples differ between the models.</li>
     <li><strong>Rounding may leave slightly more.</strong> The level has to sit on the instrument's own price step, so it is rounded one step further in the trade's favour whenever the exact figure falls between two steps. It can leave more than $0.25; it cannot leave less.</li>
     <li><strong>Slippage or a gap can change the realised result.</strong> The level is placed so that the costs and the quarter are covered <em>if the stop is filled at its own price</em>. A stop filled worse than its level can realise less, or a loss. That is a property of the market, not of the calculation.</li>
   </ul>
@@ -784,11 +841,11 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   </div>
   <p class="small muted">When the exact figure lands between two price steps the level is rounded up on the profitable side. For example a requirement of $0.47 on an instrument with 0.01 steps is written one further step out, so the trade keeps $0.26 rather than $0.25 &mdash; slightly more, never less.</p>
 </section>
-<!-- ============================== 28. SECTION 7A ============================== -->
+<!-- ============================== 30. SECTION 7A ============================== -->
 <section class="page">
   <p class="kicker">Section 7 &middot; Approval checklist</p>
   <h2>What you are being asked to approve, model by model</h2>
-  <p class="lead">Tick a line when the rule as written is what you want. A line you cannot tick, or would write differently, is a decision for page 29.</p>
+  <p class="lead">Tick a line when the rule as written is what you want. A line you cannot tick, or would write differently, is a decision for page 31.</p>
   <h4>FTMO 1 &mdash; directional L2L</h4>
   <ul class="chk">
     <li><strong>Entry:</strong> three-leg pattern on five-minute closes, inside one trading day, in the direction of the live call, with the reclaiming close being the newest close and made after the call was published.</li>
@@ -801,10 +858,10 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   </ul>
   <h4>FTMO 2 &mdash; half L2L</h4>
   <ul class="chk">
-    <li><strong>Entry:</strong> the same pattern and the same call, on a grid that includes a midpoint between every pair of marked lines.</li>
+    <li><strong>Entry:</strong> the same three legs, the same order sequence, the same window and the same call as FTMO 1, on a grid that includes a midpoint between every pair of marked lines.</li>
     <li><strong>Target and stop:</strong> the next line on that grid; the stop one third of the distance.</li>
-    <li><strong>Re-entry after a stop:</strong> the level stays the trade's own, but the reclaiming close must come after the later of the stop and the current call. <em>Open question &mdash; page 24.</em></li>
-    <li><strong>Stop movement:</strong> the same two steps, at this lane's own wider risk.</li>
+    <li><strong>Re-entry after a stop:</strong> exactly as FTMO 1 &mdash; the level stays the trade's own and is put back after a completed pattern in the same day, with no crossing-after-the-exit gate.</li>
+    <li><strong>Stop movement:</strong> the small-profit floor at 1R; the trail from 1.5R, 1.5R behind the best price, never backwards. The +$0.25 floor and the size are not halved.</li>
     <li><strong>Ends and limits:</strong> as FTMO 1.</li>
   </ul>
   <h4>FTMO 3 &mdash; blind L2L</h4>
@@ -822,33 +879,35 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <li>Is not treated as a model anywhere in this rulebook.</li>
   </ul>
 </section>
-<!-- ============================== 29. SECTION 7B ============================== -->
+<!-- ============================== 31. SECTION 7B ============================== -->
 <section class="page">
   <p class="kicker">Section 7 &middot; Approval checklist</p>
   <h2>Implemented today, and the decisions I need from you</h2>
-  <p class="lead">The two are kept apart on purpose. Nothing below is presented as approved, and no rule here has been changed to match the document.</p>
+  <p class="lead">Kept apart on purpose: what runs today, what your review has already settled, and what is still open. Nothing below is presented as approved, and no rule here has been changed to match the document. FTMO 1 is the reference model; the other two are read against it.</p>
   <table class="tbl compact">
     <thead><tr><th style="width:27%">Item</th><th style="width:38%">Currently implemented</th><th>Status of the intent</th></tr></thead>
     <tbody>
-      <tr><td class="k">Re-entry window, called lanes</td><td>FTMO 1 reads the whole trading day; FTMO 2 needs a crossing after the exit or the new call</td><td>Both come from your instructions, but no single statement covers both. <strong>Decision 1.</strong></td></tr>
-      <tr><td class="k">Does a stop-out end a level?</td><td>No on FTMO 1 and 2 (the level is put back); yes on FTMO 3 (the pair is re-chosen)</td><td>Your 2026-10-05 instruction says the level stays the trade's own; the blind lane is a separate, later instruction. <strong>Decision 2.</strong></td></tr>
-      <tr><td class="k">Breakeven trigger and floor</td><td>The twice-the-risk <em>trigger</em> is measured from the order price; the profitable <em>level</em> is measured from the actual fill</td><td>Not explicitly separated in your instructions. It only differs if a limit fills away from its level. <strong>Decision 3.</strong></td></tr>
-      <tr><td class="k">Order expiry</td><td>No timed expiry on any lane: an order lives until it fills, its target is reached without it, or the call ends</td><td>Stated for the blind lane, never stated for the called lanes; no code difference was found. <strong>Decision 4.</strong></td></tr>
-      <tr><td class="k">Daily cap</td><td>None on any lane. The counter that remains is a record, not a limit</td><td>Removed by you on 2026-11-14; no unsupported difference was found. <strong>Decision 5.</strong></td></tr>
-      <tr><td class="k">The trail on FTMO 2</td><td>Implemented exactly as on the other lanes, but its activation distance equals the target, so it can rarely act</td><td>Follows from the 3:1 stop rather than from a separate instruction. <strong>Decision 6.</strong></td></tr>
+      <tr><td class="k">Re-entry window, called lanes</td><td>FTMO 1 reads the whole trading day; FTMO 2 still needs a crossing after the exit or the new call</td><td><strong>Settled at your review:</strong> one rule, FTMO 1's, on both lanes. The code is not yet that (page 24).</td></tr>
+      <tr><td class="k">FTMO 2's stop steps</td><td>Floor at 2R and trail from 3R of its own R, as on the other lanes, so the trail's first move sits at the target</td><td><strong>Settled at your review:</strong> floor at 1R, trail from 1.5R in its own R. The code is not yet that (pages 26&ndash;27).</td></tr>
+      <tr><td class="k">Does a stop-out end a level?</td><td>No on FTMO 1 and 2 (the level is put back); yes on FTMO 3 (the pair is re-chosen)</td><td>Your 2026-10-05 instruction says the level stays the trade's own; the blind lane is a separate, later instruction. <strong>Decision B.</strong></td></tr>
+      <tr><td class="k">Where the trigger is measured</td><td>The <em>trigger</em> is measured from the order price; the profitable <em>level</em> is measured from the actual fill</td><td>Not explicitly separated in your instructions. It only differs if a limit fills away from its level. <strong>Decision C.</strong></td></tr>
+      <tr><td class="k">Order expiry</td><td>No timed expiry on any lane: an order lives until it fills, its target is reached without it, or the call ends</td><td>Stated for the blind lane, never stated for the called lanes; no code difference was found. <strong>Decision D.</strong></td></tr>
+      <tr><td class="k">Daily cap</td><td>None on any lane. The counter that remains is a record, not a limit</td><td>Removed by you on 2026-11-14; no unsupported difference was found. <strong>Decision E.</strong></td></tr>
     </tbody>
   </table>
-  <div class="decision">
-    <p style="margin-bottom:1.4mm"><strong>1. Re-entry window.</strong> Keep FTMO 1 on the day and FTMO 2 on the crossing after the exit, or use one rule on both? (Page 24 shows both readings of the same morning.)</p>
-    <p style="margin-bottom:1.4mm"><strong>2. A stop-out on the called lanes.</strong> Confirm the level stays the trade's own, or end it as the blind lane does?</p>
-    <p style="margin-bottom:1.4mm"><strong>3. Trigger from the order price, floor from the fill.</strong> Confirm this asymmetry, or measure both from the same price?</p>
-    <p style="margin-bottom:1.4mm"><strong>4. Order expiry.</strong> Confirm that an order should never time out, on any lane.</p>
-    <p style="margin-bottom:1.4mm"><strong>5. Daily cap.</strong> Confirm that no lane should limit the number of trades in a day.</p>
-    <p style="margin-bottom:0"><strong>6. FTMO 2's trail.</strong> Confirm the trail stays in the rulebook on this lane even though the target normally arrives first.</p>
+  <div class="note">
+    <p style="margin-bottom:0"><strong>Recorded from your review of 5 December 2026.</strong> FTMO 1 is the reference model for entry and re-entry, and FTMO 2 uses the same logic on its half grid with no separate window; FTMO 2's stop steps are 1R and 1.5R in its own R; and the numbered chart markers are lighter. These are decisions, not deployments: the accounts keep running exactly as they run today until the reconciliation is reviewed and deployed.</p>
   </div>
-  <p class="small muted">Answering these is what turns this draft into an approved rulebook. Until then the accounts keep running exactly as they run today.</p>
+  <div class="decision">
+    <p style="margin-bottom:1.4mm"><strong>A. The trailing distance on FTMO 2.</strong> Confirm 1.5R (0.00063 behind the best price on the worked example), or give the distance you want (page 27).</p>
+    <p style="margin-bottom:1.4mm"><strong>B. A stop-out on the called lanes.</strong> Confirm the level stays the trade's own, or end it as the blind lane does?</p>
+    <p style="margin-bottom:1.4mm"><strong>C. Trigger from the order price, floor from the fill.</strong> Confirm this asymmetry, or measure both from the same price?</p>
+    <p style="margin-bottom:1.4mm"><strong>D. Order expiry.</strong> Confirm that an order should never time out, on any lane.</p>
+    <p style="margin-bottom:0"><strong>E. Daily cap.</strong> Confirm that no lane should limit the number of trades in a day.</p>
+  </div>
+  <p class="small muted">Answering A to E is what turns this draft into an approved rulebook. Until then the accounts keep running exactly as they run today.</p>
 </section>
-<!-- ============================== 30. SIGN-OFF ============================== -->
+<!-- ============================== 32. SIGN-OFF ============================== -->
 <section class="page">
   <p class="kicker">Section 7 &middot; Sign-off</p>
   <h2>Approval, and what happens after it</h2>
@@ -856,11 +915,11 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   <table class="tbl">
     <tbody>
       <tr><td class="k">Document</td><td>Trading Model SOP | Draft for approval</td></tr>
-      <tr><td class="k">Version</td><td>1.0 (draft)</td></tr>
+      <tr><td class="k">Version</td><td>1.1 (draft), revised after your review of 1.0 on 5 December 2026</td></tr>
       <tr><td class="k">Date</td><td>5 December 2026</td></tr>
       <tr><td class="k">Approved by</td><td style="height:9mm">&nbsp;</td></tr>
       <tr><td class="k">Date approved</td><td style="height:9mm">&nbsp;</td></tr>
-      <tr><td class="k">Decisions 1&ndash;6</td><td style="height:9mm">&nbsp;</td></tr>
+      <tr><td class="k">Decisions A&ndash;E</td><td style="height:9mm">&nbsp;</td></tr>
       <tr><td class="k">Notes</td><td style="height:14mm">&nbsp;</td></tr>
     </tbody>
   </table>
@@ -997,6 +1056,10 @@ function candleChart(cfg) {
       if (k === 0) d += "M" + px.toFixed(1) + "," + py.toFixed(1);
       else d += "L" + px.toFixed(1) + "," + y(steps[k - 1].price).toFixed(1) + "L" + px.toFixed(1) + "," + py.toFixed(1);
     });
+    // Carry the last level on to the right-hand edge of the plot, so a final
+    // step reads as a level the stop is holding rather than as a stray tick.
+    const last = steps[steps.length - 1];
+    d += "L" + plotR.toFixed(1) + "," + y(last.price).toFixed(1);
     out.push('<path d="' + d + '" fill="none" stroke="' + TRAIL + '" stroke-width="3.2" stroke-linejoin="round"/>');
   }
   markers.forEach(function (m) {
@@ -1015,7 +1078,7 @@ function candleChart(cfg) {
     else py = e.below ? y(candles[e.i].l) + fonts + 10 : y(candles[e.i].h) - fonts * 0.7;
     out.push('<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="9.5" fill="' + (e.color || EVENT) +
       '" stroke="#ffffff" stroke-width="1.6"/>');
-    out.push(txt(px, py + 4.6, String(e.n), { size: fonts * 0.86, fill: "#ffffff", anchor: "middle", weight: 700 }));
+    out.push(txt(px, py + 4.6, String(e.n), { size: fonts * 0.86, fill: "#ffffff", anchor: "middle", weight: 400, stroke: false }));
   });
   out.push('</svg>');
   return out.join("");
@@ -1118,7 +1181,7 @@ const SCENES = {
   }
 };
 SCENES.est1R = {
-  w: 520, h: 318, fonts: 13, decimals: 5, padR: 80,
+  w: 520, h: 256, fonts: 13, decimals: 5, padR: 80,
   candles: bars([
     [1.25020, 1.25060, 1.25010, 1.25050],
     [1.25050, 1.25060, 1.25020, 1.25030],
@@ -1494,7 +1557,7 @@ SCENES.replacement = {
     { i: 5, price: 100.15, label: "replacement", color: ENTRY, anchor: "start" }
   ]
 };
-SCENES.windowDiff = {
+SCENES.windowSame = {
   w: 520, h: 292, fonts: 13,
   candles: bars([
     [100.35, 100.45, 100.25, 100.40],
@@ -1508,12 +1571,45 @@ SCENES.windowDiff = {
   lines: [{ price: 99.80, label: "Stop 99.80", color: STOP }],
   markers: [
     { i: 2, price: 99.85, label: "first trade stopped", color: STOP, anchor: "start" },
-    { i: 4, price: 100.30, label: "FTMO 1: allowed", color: UP, anchor: "end" },
-    { i: 3, price: 100.15, label: "FTMO 2: blocked", color: LEVEL, anchor: "start" }
-  ]
+    { i: 4, price: 100.30, label: "put back on both lanes", color: UP, anchor: "end" }
+  ],
+  caption: "Illustrative example. The same morning read once: the hold and the dip came before the stop, and the newest close is back above the level, so both called lanes put the same ticket back."
+};
+SCENES.ftmo2Stops = {
+  w: 520, h: 314, fonts: 13, decimals: 5, padR: 80,
+  candles: bars([
+    [1.25000, 1.25015, 1.24988, 1.25010],
+    [1.25010, 1.25035, 1.25005, 1.25030],
+    [1.25030, 1.25075, 1.25025, 1.25070],
+    [1.25070, 1.25080, 1.25055, 1.25075],
+    [1.25075, 1.25095, 1.25070, 1.25090],
+    [1.25090, 1.25105, 1.25085, 1.25100],
+    [1.25100, 1.25112, 1.25095, 1.25105],
+    [1.25105, 1.25118, 1.25098, 1.25110],
+    [1.25110, 1.25120, 1.25102, 1.25115],
+    [1.25115, 1.25125, 1.25110, 1.25124]
+  ]),
+  times: ["10:00", "", "10:10", "", "10:20", "", "10:30", "", "10:40", "10:45"],
+  level: { price: 1.25000, label: "Entry 1.25000" },
+  lines: [
+    { price: 1.25125, label: "Target 1.25125 = 3R", color: TARGET },
+    { price: 1.25050, label: "Floor 1.25050", color: TRAIL },
+    { price: 1.24958, label: "Stop 1.24958 = 1R", color: STOP }
+  ],
+  steps: [
+    { i: 0, price: 1.24958 },
+    { i: 2, price: 1.25050 },
+    { i: 8, price: 1.25057 }
+  ],
+  markers: [
+    { i: 2, price: 1.25075, label: "1R: floor", color: TRAIL, anchor: "start", dy: -12 },
+    { i: 4, price: 1.25095, label: "1.5R: trail on", color: TRAIL, anchor: "start", dy: -12 },
+    { i: 8, price: 1.25120, label: "trail leads here", color: MUTED, anchor: "end", dy: -12 }
+  ],
+  caption: "Illustrative example, FTMO 2's numbers: the floor move at 1R, the trail switched on at 1.5R, and the trail's first lead over the floor at 2.7R. The last step is small because a 3R target leaves little room for it."
 };
 SCENES.stopsLifecycle = {
-  w: 520, h: 300, fonts: 13, decimals: 5, padR: 80,
+  w: 520, h: 288, fonts: 13, decimals: 5, padR: 80,
   candles: bars([
     [1.25000, 1.25020, 1.24990, 1.25010],
     [1.25010, 1.25040, 1.25005, 1.25035],
@@ -1595,7 +1691,7 @@ const pages = Array.prototype.slice.call(document.querySelectorAll(".page"));
 pages.forEach(function (page, index) {
   const foot = document.createElement("div");
   foot.className = "foot";
-  foot.innerHTML = "<span>Trading Model SOP | Draft for approval &middot; version 1.0 &middot; 5 December 2026</span><span>Page " +
+  foot.innerHTML = "<span>Trading Model SOP | Draft for approval &middot; version 1.1 &middot; 5 December 2026</span><span>Page " +
     (index + 1) + " of " + pages.length + "</span>";
   page.appendChild(foot);
 });
@@ -1611,10 +1707,15 @@ function esc(text) {
 function txt(x, y, str, o) {
   o = o || {};
   const size = o.size || 13, anchor = o.anchor || "start", fill = o.fill || INK;
-  const weight = o.weight || 600;
+  const weight = o.weight == null ? 600 : o.weight;
+  // The white stroke keeps a label legible where it crosses a candle. A
+  // numeral set inside a filled circle already sits on its own contrast, so it
+  // passes stroke:false and is drawn at its true weight instead of a fattened one.
+  const hallo = o.stroke === false ? "" :
+    ' paint-order="stroke" stroke="#ffffff" stroke-width="3.4" stroke-linejoin="round"';
   return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" font-size="' + size +
     '" font-family="Segoe UI,Arial,sans-serif" font-weight="' + weight + '" fill="' + fill +
-    '" text-anchor="' + anchor + '" paint-order="stroke" stroke="#ffffff" stroke-width="3.4" stroke-linejoin="round">' +
+    '" text-anchor="' + anchor + '"' + hallo + '>' +
     esc(str) + '</text>';
 }
 </script>

@@ -6,11 +6,29 @@ editable source, and the build that turns one into the other.
 | file | what it is |
 | --- | --- |
 | `trade-model-sop.html` | **The editable source.** Text, page layout and every chart's numbers live here. |
-| `Trading_Model_SOP_Draft_for_Approval_v1.0_20261205.pdf` | **The deliverable.** The rendered 30-page A4 document. |
+| `Trading_Model_SOP_Draft_for_Approval_v1.1_20261205.pdf` | **The deliverable.** The rendered 32-page A4 document, revised after the owner's review of 1.0. |
+| `Trading_Model_SOP_Draft_for_Approval_v1.0_20261205.pdf` | Version 1.0, kept unchanged as the record of what was first reviewed. |
 | `scripts/build-trade-model-sop-pdf.js` | The reproducible build: HTML &rarr; Chromium &rarr; PDF, with layout guards. |
 
 The PDF is committed, so it is served by GitHub Pages from this repository like any other
-file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.0_20261205.pdf`
+file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.1_20261205.pdf`
+
+## What changed in 1.1, and why
+
+The owner reviewed 1.0 on 5 December 2026 and accepted it apart from the changes below. Each one is recorded, dated, in
+[`../TRADE_MODEL_SOP.md`](../TRADE_MODEL_SOP.md) §4.5, marked as intent rather than deployment.
+
+1. **FTMO 1 is named the reference model.** FTMO 2 uses the same entry and re-entry rule on its half grid, with no
+   separate crossing-after-exit window. Page 24, which used to show the two lanes reading one morning differently, now
+   shows the single rule; the lane-1-versus-lane-2 decision is withdrawn.
+2. **FTMO 2's stop steps are 1R and 1.5R** in its own R, with the trailing distance halved to match. Two pages were
+   added to section 6: page 26 for those rungs and their chart, page 27 for the FTMO 1 / FTMO 2 price comparison and the
+   one question the word "half" still leaves open (decision A, the trailing distance).
+3. **The numbered chart markers are lighter**: the numerals inside the gold circles are drawn at normal weight with no
+   white outline, so they read at viewing size instead of thickening into blobs. Nothing else about the style moved.
+
+Pages 30&ndash;32 carry the revised checklist and decisions: A (FTMO 2's trailing distance), B (does a stop-out end a
+level), C (trigger from the order price, floor from the fill), D (no timed expiry), E (no daily cap).
 
 ## Rebuilding
 
@@ -27,6 +45,16 @@ node scripts/build-trade-model-sop-pdf.js --png .local/sop-preview --report .loc
 
 `--png <dir>` writes one PNG per page, which is how the pages were inspected; `--report <file>`
 writes the build's own JSON. Keep both under `.local/`, which is ignored.
+
+**The rebuild is content-identical, not byte-identical.** Chromium stamps a creation instant and a
+document id into the file, so two builds of the same source differ in their sha256 while every page
+stays the same. The hash below therefore identifies *the committed file*, and a published copy is
+checked by comparing it with that committed file rather than with a fresh build:
+
+```text
+Trading_Model_SOP_Draft_for_Approval_v1.1_20261205.pdf
+32 pages, 3,712,458 bytes, sha256 2087c94537f5426aeb20ab7d2cea20767a2bea97566a4595d2a1547c616e64ca
+```
 
 ## What the build refuses to do
 
@@ -61,14 +89,17 @@ reference: that is [`../TRADE_MODEL_SOP.md`](../TRADE_MODEL_SOP.md), which stays
 until the owner approves this version. Nothing in this folder changes a strategy, a
 configuration or a running process.
 
-Section 7 lists the six decisions that need the owner's word before anything is reconciled:
+Section 7 lists the decisions that need the owner's word before anything is reconciled:
 
-1. The lane 1 versus lane 2 re-entry window (page 24 shows both readings of one morning).
-2. Whether a stop-out ends a level on the called lanes, as it does on the blind lane.
-3. The twice-the-risk trigger measured from the order price while the floor is measured from the fill.
-4. No timed expiry on any order.
-5. No daily cap on any lane.
-6. The trail staying in the rulebook on FTMO 2, where the target normally answers the trade first.
+1. **A. FTMO 2's trailing distance:** 1.5R in its own R (page 27), or half of FTMO 1's price distance?
+2. **B.** Whether a stop-out ends a level on the called lanes, as it does on the blind lane.
+3. **C.** The trigger measured from the order price while the floor is measured from the fill.
+4. **D.** No timed expiry on any order.
+5. **E.** No daily cap on any lane.
+
+Settled at the review of 5 December 2026 and no longer asked: the lane 1 versus lane 2 re-entry window (FTMO 1 is the
+reference and both called lanes follow it), and whether FTMO 2's trail is reachable at all (its activation is now 1.5R,
+below the 3R target).
 
 ## Known limits of the evidence
 
