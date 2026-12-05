@@ -1315,6 +1315,71 @@ function reentryState(over = {}) {
   };
 }
 
+// The chart's marks, read back from its own markup: the circles (a leg's badge, the dot a badge left behind, a
+// re-entry's dot), the labels, the triangles, and the hairlines that join a moved badge to its point. A label's box is
+// estimated the way the chart itself estimates it, so a test can ask the question a reader's eye asks.
+function chartMarks(svg) {
+  const circle = [...svg.matchAll(/<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="([\d.]+)"/g)]
+    .map(match => ({ x: Number(match[1]), y: Number(match[2]), r: Number(match[3]) }));
+  const label = [...svg.matchAll(/<text x="(-?[\d.]+)" y="(-?[\d.]+)" text-anchor="(\w+)"[^>]*font-size="([\d.]+)"[^>]*>([^<]*)<\/text>/g)]
+    .map(match => {
+      const size = Number(match[4]);
+      const width = 4 + match[5].length * size * 0.62;
+      const x = Number(match[1]);
+      const anchor = match[3];
+      const left = anchor === "end" ? x - width : anchor === "start" ? x : x - width / 2;
+      return { text: match[5], x, y: Number(match[2]), box: { x: left, y: Number(match[2]) - size, width, height: size + 3 } };
+    });
+  const lead = [...svg.matchAll(/<line x1="(-?[\d.]+)" y1="(-?[\d.]+)" x2="(-?[\d.]+)" y2="(-?[\d.]+)" stroke="[^"]*" stroke-width="0.9"/g)]
+    .map(match => ({ from: { x: Number(match[1]), y: Number(match[2]) }, to: { x: Number(match[3]), y: Number(match[4]) } }));
+  const triangle = [...svg.matchAll(/<path d="M (-?[\d.]+) (-?[\d.]+) l 6 (-?\d+) l -12 0 z"/g)]
+    .map(match => {
+      const x = Number(match[1]);
+      const tip = Number(match[2]);
+      const base = tip + Number(match[3]);
+      return { box: { x: x - 6, y: Math.min(tip, base), width: 12, height: 10 } };
+    });
+  return { circle, label, lead, triangle };
+}
+
+const clash = (a, b) => Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 1 &&
+  Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 1;
+const circleBox = circle => ({ x: circle.x - circle.r, y: circle.y - circle.r, width: circle.r * 2, height: circle.r * 2 });
+const samePoint = (a, b) => Math.abs(a.x - b.x) < 0.6 && Math.abs(a.y - b.y) < 0.6;
+
+// The crowded shape the 2026-12-04 review turned up: three legs inside a point or two of one another on three
+// consecutive candles, on a page a hundred and four candles wide and a hundred and thirty points tall, so one candle is
+// six pixels and those three closes land within half a pixel of each other - the numbered circles overlap unless a
+// badge steps aside.
+function crowdedBars() {
+  const rows = [];
+  const at = minutes => new Date(Date.parse("2026-11-30T09:00:00Z") + minutes * 60000).toISOString().replace(".000Z", "+00:00");
+  // A quiet morning above the level, so the last close that held it is the 13:00 one.
+  for (let index = 0; index < 48; index += 1) rows.push(bar(at(index * 5), 3640.3, 3640.3, 0.2));
+  rows.push(bar(at(48 * 5), 3640.3, 3640.2, 0.2));    // 13:00 - held above the line
+  rows.push(bar(at(49 * 5), 3640.2, 3640.12, 0.2));   // 13:05 - left below it
+  rows.push(bar(at(50 * 5), 3640.12, 3640.22, 0.2));  // 13:10 - back above it: the newest close before the fill
+  rows.push(bar(at(51 * 5), 3640.22, 3641, 0.2));     // 13:15 - the fill's own candle
+  rows.push(bar(at(52 * 5), 3641, 3639.2, 0.2));      // 13:20 - the exit's own candle
+  // Fifty candles after the exit, each a hundred and twenty points tall: they are what squeezes the three closes
+  // together on the axis, exactly as a night with one big move does.
+  for (let index = 53; index < 103; index += 1) rows.push(bar(at(index * 5), 3640, 3640, 60));
+  return rows;
+}
+
+function crowdedCase() {
+  const bars = crowdedBars();
+  // The fill and the exit are marked well below the three legs, so nothing but the legs crowds this corner.
+  const trade = closedTrade({
+    price_open: 3630,
+    opened: { time_utc: "2026-11-30T13:16:00+00:00" },
+    closed: { time_utc: "2026-11-30T13:21:00+00:00" }
+  });
+  return caseWith({ trade, bars, feed: feedWith(bars, [trade]) });
+}
+
+
+
 test("a verified later re-entry is one small R, and none of its own annotations come with it", () => {
   const bars = [HELD, EXCURSION, RECLAIM, bar("2026-11-30T14:00:00+00:00", 3640, 3642), bar("2026-11-30T14:05:00+00:00", 3642, 3645)];
   const feed = feedWith(bars, [closedTrade(), laterEntry()]);
@@ -1362,6 +1427,72 @@ test("a placement that never became a fill, an unrelated instrument, and a re-en
   // An open position has no exit to be re-entered after, so its page marks nothing.
   assert.equal(caseWith({ trade: openPosition(), status: "open", feed, bars, state: reentryState(), snapshotUtc: "2026-11-30T21:00:00Z" }).reentries.length, 0);
 });
+test("a leg badge that would land on another leg's badge steps aside, and its point keeps its place", () => {
+  const doc = crowdedCase();
+  // The fixture is what it says it is: held, left and reclaimed on three consecutive candles, each close stated.
+  assert.equal(doc.sequence.complete, true);
+  assert.deepEqual(
+    [doc.sequence.held.time_utc, doc.sequence.excursion.time_utc, doc.sequence.reclaim.time_utc],
+    ["2026-11-30T13:00:00+00:00", "2026-11-30T13:05:00+00:00", "2026-11-30T13:10:00+00:00"]
+  );
+  const marks = chartMarks(review.chartSvg(doc));
+  const badges = marks.circle.filter(circle => circle.r === 7.5);
+  assert.equal(badges.length, 3, "three legs, three badges");
+  for (let i = 0; i < badges.length; i += 1) {
+    for (let j = i + 1; j < badges.length; j += 1) {
+      const apart = Math.hypot(badges[i].x - badges[j].x, badges[i].y - badges[j].y);
+      assert.ok(apart >= 17, `two leg badges are ${apart.toFixed(1)} px apart: one has to step aside`);
+    }
+  }
+  // A badge that moved left a dot at its own close and a hairline back to it, so the number still says which candle it
+  // belongs to. Every point is reserved - a neighbour's included - so where three legs close inside a pixel of one
+  // another all three badges step aside, each joined to its own candle.
+  const dots = marks.circle.filter(circle => circle.r === 2.6);
+  assert.equal(dots.length, 3, "all three badges step off their points");
+  for (const dot of dots) {
+    const lead = marks.lead.find(line => samePoint(line.from, dot));
+    assert.ok(lead, "a moved badge is joined to its point by a hairline");
+    assert.ok(badges.some(circle => samePoint(circle, lead.to)), "and the hairline ends at the badge it belongs to");
+  }
+  // The points themselves did not move: all three closes are within a tenth of a point of one another, so every dot
+  // still stands on its own close - within half a pixel of the others vertically, one candle apart horizontally -
+  // while the badges are 17 px or more apart.
+  const stayed = badges.filter(circle => !marks.lead.some(line => samePoint(line.to, circle)));
+  assert.equal(stayed.length, 0, "in this fixture no badge can stand on its own point");
+  for (const dot of dots) {
+    assert.ok(Math.abs(dot.y - dots[0].y) < 1.5, "a dot is still at its own close");
+    assert.ok(Math.abs(dot.x - dots[0].x) < 18, "and at one of the three candles");
+  }
+  assert.equal(new Set(dots.map(dot => dot.x.toFixed(1))).size, 3, "each dot is at its own candle");
+});
+
+test("no label is printed over a mark: not a re-entry's dot, not another leg's badge, not a triangle", () => {
+  const bars = [HELD, EXCURSION, RECLAIM, bar("2026-11-30T14:00:00+00:00", 3640, 3642), bar("2026-11-30T14:05:00+00:00", 3642, 3645)];
+  const withReentry = caseWith({
+    trade: closedTrade({ closed: { time_utc: "2026-11-30T13:21:00+00:00" }, duration_seconds: 363 }),
+    feed: feedWith(bars, [closedTrade(), laterEntry()]),
+    bars,
+    state: reentryState()
+  });
+  const open = caseWith({ trade: openPosition(), status: "open", snapshotUtc: "2026-11-30T20:50:20Z" });
+  const cases = [["the default case", caseWith()], ["a later re-entry", withReentry], ["a crowded sequence", crowdedCase()], ["an open position", open]];
+  for (const [name, doc] of cases) {
+    const marks = chartMarks(review.chartSvg(doc));
+    assert.ok(marks.label.length, `${name}: the chart carries labels to check`);
+    for (const label of marks.label) {
+      for (const circle of marks.circle) {
+        // The glyph of a badge is printed in its own circle: that one circle is where it belongs.
+        if (circle.r === 7.5 && Math.abs(label.x - circle.x) < 5 && Math.abs(label.y - (circle.y + 3.5)) < 2.5) continue;
+        assert.ok(!clash(label.box, circleBox(circle)), `${name}: "${label.text}" is printed over a mark at ${circle.x.toFixed(1)},${circle.y.toFixed(1)}`);
+      }
+      for (const triangle of marks.triangle) {
+        assert.ok(!clash(label.box, triangle.box), `${name}: "${label.text}" is printed over a triangle`);
+      }
+    }
+  }
+});
+
+
 
 test("the page leads with the direction in words and in a symbol, its lane and account, and the result", () => {
   const page = doc => review.pageHtml(doc, { index: 3, total: 3, generatedAt: "2026-12-01T21:00:00Z", window: review.reviewWindow("2026-11-30") });

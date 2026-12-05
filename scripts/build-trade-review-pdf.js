@@ -1571,8 +1571,14 @@ function chartSvg(caseDoc) {
   const backing = (x, y, width, height = 13) =>
     parts.push(`<rect x="${x.toFixed(1)}" y="${(y - height + 3).toFixed(1)}" width="${width.toFixed(1)}" height="${height}" fill="#ffffff" opacity="0.9"/>`);
   const occupied = [];
-  const register = (x, y, width, height) => occupied.push({ x, y, width, height });
-  const clear = rect => !occupied.some(other =>
+  // The entry is returned so a mark can be stood on by its own badge and by nothing else: `clear` takes the one box a
+  // candidate is allowed to touch.
+  const register = (x, y, width, height) => {
+    const entry = { x, y, width, height };
+    occupied.push(entry);
+    return entry;
+  };
+  const clear = (rect, except) => !occupied.some(other => other !== except &&
     Math.min(rect.x + rect.width, other.x + other.width) - Math.max(rect.x, other.x) > 1 &&
     Math.min(rect.y + rect.height, other.y + other.height) - Math.max(rect.y, other.y) > 1);
   const placeLabel = (candidates, label, colour, size = 10.5) => {
@@ -1634,15 +1640,60 @@ function chartSvg(caseDoc) {
     }
   }
 
-  // Where the numbered legs closed, so a label can step around them.
-  const legPoints = [sequence.held, sequence.excursion, sequence.reclaim]
-    .filter(Boolean)
-    .map(bar => ({ bar, at: bars.findIndex(row => row.time_utc === bar.time_utc), price: Number(bar.close) }))
-    .filter(point => point.at !== -1 && Number.isFinite(point.price));
-  for (const point of legPoints) {
-    const panel = geom.find(item => point.at >= item.start && point.at < item.end);
-    if (panel) register(panel.xBar(point.at) - 8.5, panel.yOf(point.price) - 8.5, 17, 17);
+  // Every point this chart marks is reserved before the first label is placed: the three legs, the fill and the exit,
+  // the carried price of a position the cutoff caught, and each later re-entry. The stop's own labels are placed before
+  // the legs are drawn, and a label that was laid down earlier than a mark cannot be printed over it - it steps to its
+  // next candidate - so the reservation comes first and the drawing follows.
+  const carriedPrice = trade.current_price === null || trade.current_price === undefined ? Number.NaN : Number(trade.current_price);
+  const barMark = (bar, extra) => {
+    if (!bar) return null;
+    const at = bars.findIndex(row => row.time_utc === bar.time_utc);
+    if (at === -1) return null;
+    const panel = geom.find(item => at >= item.start && at < item.end);
+    const price = Number(bar.close);
+    if (!panel || !Number.isFinite(price)) return null;
+    return { bar, at, panel, price, x: panel.xBar(at), y: panel.yOf(price), ...extra };
+  };
+  const legMarks = [
+    { bar: sequence.held, glyph: "1", colour: INK.navy, passed: true },
+    { bar: sequence.excursion, glyph: "2", colour: INK.red, passed: true },
+    { bar: sequence.reclaim, glyph: "3", colour: INK.green, passed: sequence.complete === true }
+  ].map(leg => barMark(leg.bar, leg)).filter(Boolean);
+  // Each leg keeps the box its badge would stand on, so no other label - and no other badge - is placed there.
+  for (const mark of legMarks) mark.dot = register(mark.x - 5, mark.y - 5, 10, 10);
+  // A later re-entry is one small dot with an R, and the dot is reserved like any other mark: the stop's labels are in
+  // this chart before the R is drawn, and page 6 of the 2026-12-04 review printed one of them through a dot.
+  const reentryMarks = reentries
+    .filter(entry => stated(entry.price))
+    .map(entry => {
+      const at = indexOfInstant(Date.parse(entry.filled_utc));
+      if (at === -1) return null;
+      const panel = geom.find(item => at >= item.start && at < item.end);
+      if (!panel) return null;
+      return { entry, panel, x: panel.xBar(at), y: panel.yOf(Number(entry.price)) };
+    })
+    .filter(Boolean);
+  for (const point of reentryMarks) point.dot = register(point.x - 4, point.y - 4, 8, 8);
+  // The triangles of the fill and the exit, and the circle on a position still open, are marks too: a leg badge that
+  // steps aside must not land on one of them.
+  const triangleBox = (index, price, up) => {
+    if (index === -1 || !stated(price)) return;
+    const panel = geom.find(item => index >= item.start && index < item.end);
+    if (!panel) return;
+    const x = panel.xBar(index);
+    const y = panel.yOf(Number(price));
+    register(x - 6, up ? y - 13 : y - 1, 12, 14);
+  };
+  triangleBox(fillIndex, trade.entry_price, true);
+  if (!isOpen) triangleBox(exitIndex, trade.exit_price, false);
+  if (isOpen && Number.isFinite(carriedPrice)) {
+    const x = geom[geom.length - 1].xBar(bars.length - 1);
+    const y = geom[geom.length - 1].yOf(carriedPrice);
+    register(x - 6, y - 6, 12, 12);
   }
+  // The legs, as points, for the labels that step around them.
+  const legPoints = legMarks;
+
   const statedLine = (price, colour, label, dash) => {
     for (const panel of geom) {
       const y = panel.yOf(price);
@@ -1707,25 +1758,35 @@ function chartSvg(caseDoc) {
   }
 
   // The three legs, where they closed: the bar that held the level, the bar that left it, and the bar that came back
-  // across it. A reclaim that did not finish across the level is drawn hollow and struck, so an incomplete sequence
-  // cannot be read as the leg that completed it.
-  const circle = (x, y, { r = 8.5, stroke = INK.ink, dash = "" } = {}) =>
-    parts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="#ffffff" stroke="${stroke}" stroke-width="1.6"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`);
-  const legMark = (bar, glyph, colour, passed = true) => {
-    if (!bar) return;
-    const at = bars.findIndex(row => row.time_utc === bar.time_utc);
-    if (at === -1) return;
-    const panel = geom.find(item => at >= item.start && at < item.end);
-    if (!panel) return;
-    const x = panel.xBar(at);
-    const y = panel.yOf(bar.close);
-    const stroke = passed ? colour : INK.faint;
-    circle(x, y, { r: 7.5, stroke, dash: passed ? "" : "2 2" });
-    text(x, y + 3.5, passed ? glyph : "\u00d7", stroke, 10.5, "middle");
+  // across it. The numbered circle is a label and the close is its point. While the point is clear the badge stands on
+  // it; where another mark or label is already there - and two legs can close one candle and a few points apart - the
+  // badge steps to the nearest free place and a hairline joins it to its own point, so no number is printed through a
+  // neighbouring leg's circle. A reclaim that did not finish across the level is drawn hollow and struck, so an
+  // incomplete sequence cannot be read as the leg that completed it.
+  const circle = (x, y, { r = 8.5, stroke = INK.ink, dash = "", fill = "#ffffff" } = {}) =>
+    parts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="1.6"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`);
+  const legMark = mark => {
+    const stroke = mark.passed ? mark.colour : INK.faint;
+    // A badge is 17 px square, and two of them a pixel apart read as one: the test asks for a 2 px margin as well.
+    const box = (x, y) => ({ x: x - 10.5, y: y - 10.5, width: 21, height: 21 });
+    const spot = [
+      [0, 0], [0, -18], [0, 20], [-18, 0], [18, 0], [-15, -15], [15, -15], [-15, 17], [15, 17], [0, -34], [0, 36]
+    ]
+      .map(([dx, dy]) => ({ x: mark.x + dx, y: mark.y + dy, dx, dy }))
+      .filter(candidate => candidate.x - 8.5 >= paneLeft - 1 && candidate.x + 8.5 <= paneRight + 1
+        && candidate.y - 8.5 >= mark.panel.top - 1 && candidate.y + 8.5 <= mark.panel.bottom + 1)
+      // Its own point is the one box the badge may stand on: every other mark, badge and label is stepped around.
+      .find(candidate => clear(box(candidate.x, candidate.y), mark.dot))
+      || { x: mark.x, y: mark.y, dx: 0, dy: 0 };
+    if (spot.dx !== 0 || spot.dy !== 0) {
+      circle(mark.x, mark.y, { r: 2.6, stroke, fill: stroke });
+      line(mark.x, mark.y, spot.x, spot.y, stroke, 0.9);
+    }
+    circle(spot.x, spot.y, { r: 7.5, stroke, dash: mark.passed ? "" : "2 2" });
+    text(spot.x, spot.y + 3.5, mark.passed ? mark.glyph : "\u00d7", stroke, 10.5, "middle");
+    register(spot.x - 8.5, spot.y - 8.5, 17, 17);
   };
-  legMark(sequence.held, "1", INK.navy);
-  legMark(sequence.excursion, "2", INK.red);
-  legMark(sequence.reclaim, "3", INK.green, sequence.complete === true);
+  for (const mark of legMarks) legMark(mark);
 
   // The account's own fill and exit: a triangle at the price each happened at, with its own instant, so the signal the
   // legs describe and the entry the account actually got are two different marks on the same chart.
@@ -1751,7 +1812,6 @@ function chartSvg(caseDoc) {
   // A position that had not closed has no exit bar: the last candle the snapshot published is marked, with the price
   // the account was carrying, so the chart ends where the review ends rather than where a trade did. A position that
   // has closed since carries no current price, and marking it at 0.00 would draw it off the pane: it gets no marker.
-  const carriedPrice = trade.current_price === null || trade.current_price === undefined ? Number.NaN : Number(trade.current_price);
   if (isOpen && Number.isFinite(carriedPrice)) {
     const panel = geom[geom.length - 1];
     const index = bars.length - 1;
@@ -1763,19 +1823,12 @@ function chartSvg(caseDoc) {
   }
 
   // One small dot and an R for each verified later re-entry, at its own fill instant and price. Nothing else of that
-  // trade is drawn: no entry line, no exit, no stop, no target, no box - its own page carries all of that.
-  for (const entry of reentries) {
-    if (!stated(entry.price)) continue;
-    const at = indexOfInstant(Date.parse(entry.filled_utc));
-    if (at === -1) continue;
-    const panel = geom.find(item => at >= item.start && at < item.end);
-    if (!panel) continue;
-    const x = panel.xBar(at);
-    const y = panel.yOf(entry.price);
-    circle(x, y, { r: 3.4, stroke: INK.ink });
-    // Registered as the dot it is, so no label is placed on top of it.
-    register(x - 4, y - 4, 8, 8);
-    placeLabel([{ x, y: y - 8 }, { x, y: y + 15 }, { x: x + 7, y: y + 4, anchor: "start" }, { x: x - 7, y: y + 4, anchor: "end" }, { x, y: y - 20 }, { x, y: y + 27 }], "R", INK.ink, 9.5);
+  // trade is drawn: no entry line, no exit, no stop, no target, no box - its own page carries all of that. The dot was
+  // reserved before the first label was placed, so no label already on the chart can stand on it; the R is placed here
+  // against the same list.
+  for (const point of reentryMarks) {
+    circle(point.x, point.y, { r: 3.4, stroke: INK.ink });
+    placeLabel([{ x: point.x, y: point.y - 8 }, { x: point.x, y: point.y + 15 }, { x: point.x + 7, y: point.y + 4, anchor: "start" }, { x: point.x - 7, y: point.y + 4, anchor: "end" }, { x: point.x, y: point.y - 20 }, { x: point.x, y: point.y + 27 }], "R", INK.ink, 9.5);
   }
 
   // The cutoff, drawn only where the published series ran past it: the chart then ends where the window ends, not at
