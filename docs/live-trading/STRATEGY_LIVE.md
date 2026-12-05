@@ -3622,6 +3622,13 @@ of 5, and the unit suite 678 of 678. Nothing scheduled, no workflow and no n8n f
 
 ## 60. Breakeven is a profit, not the entry: one floor of +$0.25 after the exit's own costs, on every lane (user instruction, 2026-12-03)
 
+> **Read with `TRADE_MODEL_SOP.md`.** This section is the dated record of the 2026-12-03 instruction (and the
+> 2026-12-05 correction that removed the 20-point allowance). The normative, model-by-model version of the same rules
+> - including the deployment of that correction to all three lanes on 2026-12-05 - is
+> [TRADE_MODEL_SOP.md](TRADE_MODEL_SOP.md) §2.5-§2.7, and the deployment itself is
+> [BREAKEVEN_FLOOR_DEPLOY_20261205.md](BREAKEVEN_FLOOR_DEPLOY_20261205.md). Where this section and that one disagree,
+> the SOP and the code are right.
+
 **What was asked.** That a stop called breakeven should not stand at the entry the trade was placed with, because the
 account's commission and the swap the position has already paid turn an entry-level stop into a small loss. Instead
 one shared level: wherever the stop has to stand for the trade to be left at least **+$0.25** after those costs, and

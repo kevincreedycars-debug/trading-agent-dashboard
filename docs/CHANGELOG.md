@@ -1,4 +1,32 @@
 # Changelog
+## 2026-12-05 (deploy) - The net floor is on all three lanes, the models have one SOP, and re-entry is audited
+
+- Deployed: `scripts/run-live-trading-trader.js` (sha256 `63aac364…9dc6`, 251,259 bytes, commit `74d5e837`) is now the
+  running file in `C:\live-trading\runtime`, `C:\ftmo2` and `C:\ftmo3` on the host. Every lane was read first (all
+  three were on the 2026-12-03 file `33966df9…58`, which is `b016efe2` with CRLF), a rollback copy per lane was taken
+  with a `.txt` naming its commit, `git fetch origin main` ran in each checkout, the commit's blob was hashed out of
+  the host's own object store, and the copy was gated on no trader process and no lock. Each lane's next tick read
+  `code.sha256 = 63aac364…` back at 15:16:30Z; state files byte-identical; no task, wrapper, order or `modify` touched.
+- Observed on a live position: lane 3's XAUUSD `206998898` re-derived its floor 3782.44 -> 3782.64 (costs 0.53 ->
+  0.33 because the allowance is gone), held stop 3797.41 untouched, decision `keep`. No stop has yet been amended by
+  this build, so broker acceptance and realised net after costs remain open.
+- New: `docs/live-trading/TRADE_MODEL_SOP.md` is the normative reference - the three models side by side, then their
+  lifecycle step by step, then intended (I1-I10, dated), implemented (functions), deployed-and-verified (host hashes)
+  and open discrepancies in separate sections, with the cTrader copier kept apart as a downstream relay. A strategy
+  change updates it in the same commit.
+- New: `docs/live-trading/REENTRY_AFTER_STOP_AUDIT_20261205.md`. 43 of 46, 45 of 48 and 97 of 98 stop-outs on the
+  three lanes were followed by another ticket on the pair (mostly the same level put back); the seven exceptions are
+  each accounted for by a recorded rule, not by a defect, and the two reporting gaps it found are handed to the report
+  agent with fields and example tickets.
+- Corrected: `BREAKEVEN_FLOOR_NET_20261205.md` §2 now says 84500 -> 84550 is 50 **price units** (5,000 broker points
+  at `point 0.01`), not 50 points, and states that the implementation works in price, with `point` only as the grid
+  step; §5's totals are the measured 1,649 = 1,602 pass + 42 fail + 5 skipped, with all 42 failures re-run on
+  `993fa5aa` and found identical; §7 and §8 now record the deployment instead of leaving it pending, and a duplicated
+  block was removed.
+- Docs: `CURRENT_STATE.md`, `CURRENT_TASK.md` and this entry; the deploy has its own page
+  (`BREAKEVEN_FLOOR_DEPLOY_20261205.md`) so the arithmetic record and the deployment record can each be read alone.
+
+
 ## 2026-12-05 - The five required-data cards become one table the drawing opens, and the nine rows are labelled as the model's declared inputs
 
 - Why: the Backtest Engine v2 page answered "what data do we need, and what have we got" in five separate cards that
