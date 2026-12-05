@@ -278,7 +278,7 @@ a marked line 700+ points away; two of them therefore change from `NOT COMPLETE`
 | scanned | 180 charts, every index row, every page | chart audit 0 problems, 0 labels dropped, 0 pages over the sheet, 60/60 index page references correct, ordering 0 problems |
 | deployed | `scripts\build-trade-review-pdf.js` copied to `C:\live-trading\runtime\scripts\` | host sha256 **`398ed6eced23f59277dfb5a36415b30e141cc0e8526e1dc09bb2fed6863ee4d9`**, identical to this branch's file (272,020 bytes); `node --check` exit 0; the file it replaced (the marker-fix builder, `9861098c...`) kept as `build-trade-review-pdf.pre-398ed6ec.js` |
 | not sent | no mail, no new delivery record | both `deliveries.jsonl` files and `delivered-revision/` are as they were; the 4 December PDFs a reader already has are not replaced |
-| not merged | `agent/daily-trade-reports` is pushed; `main` (`7e2a8992`) is untouched | `git merge-base --is-ancestor main agent/daily-trade-reports` exits 1 - **deployed, not merged** |
+| not merged | `agent/daily-trade-reports` is pushed; `main` is untouched by this work | `git merge-base --is-ancestor main agent/daily-trade-reports` exits 1 - **deployed, not merged**. `main` has moved on its own since this branch was cut (another agent's live-trading commit, `32930a43` when this was written); nothing of it was merged here, and nothing of this was merged there |
 | the schedule | untouched | `TradeReviewDaily` still runs the same wrapper at the same quarter-hourly cadence (next run 19:46 host time), and will print with the deployed builder from the 2026-12-05 window on |
 
 The redesigned 4 December PDF is open on this PC at

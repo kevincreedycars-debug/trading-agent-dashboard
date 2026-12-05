@@ -744,8 +744,10 @@ past the sheet edge, the facts column shrunk on 35 pages with a floor of 0.85, *
 `398ed6ec...63ee4d9`, identical to this branch's file, `node --check` exit 0). The builder it replaced - the marker-fix
 file, `9861098c...` - is kept beside it as `build-trade-review-pdf.pre-398ed6ec.js`, with the two older ones still there.
 The `TradeReviewDaily` task, its wrapper, its arguments, its quarter-hourly cadence and the n8n route are untouched; the
-deployed builder prints from the 2026-12-05 window on. **The branch is deployed but not merged**: `main` is still
-`7e2a8992` and `git merge-base --is-ancestor main agent/daily-trade-reports` exits 1. No mail was sent in this pass, and
-the 4 December report a reader was already emailed keeps the presentation it was sent with.
+deployed builder prints from the 2026-12-05 window on. **The branch is deployed but not merged**: `main` does not contain
+it (`git merge-base --is-ancestor main agent/daily-trade-reports` exits 1) and has moved on its own in the meantime -
+another agent's live-trading commit, `32930a43` when this was written - so nothing of `main` was merged here and nothing
+of this was merged there. No mail was sent in this pass, and the 4 December report a reader was already emailed keeps the
+presentation it was sent with.
 
 
