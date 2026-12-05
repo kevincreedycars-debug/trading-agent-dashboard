@@ -134,6 +134,35 @@ function levelsFixture() {
   };
 }
 
+// The account's own record of one finished trade on the pair this run has to amend. It carries a ticket from before
+// any in this fixture and a fee the account actually books - 0.06 on a 0.01 lot, which is the round trip on the entry
+// deal and the exit deal together - because the breakeven floor is read from those records rather than assumed, and a
+// pair whose fee is not stated is refused rather than measured against a zero.
+function closedTradesFixture() {
+  return [{
+    position_id: 500099,
+    symbol: "GBPUSD",
+    dashboard_asset: "GBP",
+    side: "buy",
+    volume: 0.01,
+    price_open: 1.24,
+    price_close: 1.26,
+    stop_loss: 1.235,
+    take_profit: 1.26,
+    profit: 20,
+    commission: -0.06,
+    swap: 0,
+    net_profit: 19.94,
+    magic: 20261004,
+    comment: "l2l-rule-gbp",
+    deal_count: 2,
+    entry_deal: 500098,
+    exit_deal: 500099,
+    opened: { time_server: stamp(-1500), time_utc: stamp(-1500) },
+    closed: { time_server: stamp(-1440), time_utc: stamp(-1440) }
+  }];
+}
+
 function feedFixture() {
   return {
     schema_version: "live-trading-feed-v4",
@@ -143,7 +172,7 @@ function feedFixture() {
     account: { login_masked: "***614", server: "FTMO-Server", currency: "USD", balance: 10000, equity: 10000 },
     orders: [],
     positions: [],
-    closed_trades: [],
+    closed_trades: closedTradesFixture(),
     instrument_count: 3,
     instruments: instruments().map(entry => ({
       symbol: entry.symbol,
@@ -301,10 +330,11 @@ test("lane 1's own command line on this fixture reaches a cancel, a close and a 
   assert.deepEqual(decisions.closes, [{ ticket: 500002, planned: true, sent: false }], "the position whose call turned is exited");
   assert.equal(decisions.moves.length, 1, "the position at twice its risk has its stop moved");
   assert.equal(decisions.moves[0].ticket, 500003);
-  // The stop goes to the floor past the fill rather than to the entry: 0.25 to keep plus the 0.2 the 20-point
-  // allowance costs at 0.01 lot is 0.45 of money, which is 45 points on this pair - 1.25045, and not the 1.25 the
-  // trade was placed at, which the fee would turn into a loss.
-  assert.equal(decisions.moves[0].new_stop, 1.25045);
+  // The stop goes to the floor past the fill rather than to the entry: the +0.25 to keep plus the 0.06 of round-trip
+  // commission the account's own record states at 0.01 lot is 0.31 of money, which is 31 points on this pair -
+  // 1.25031, and not the 1.25 the trade was placed at, which the fee would turn into a loss. The 20-point execution
+  // allowance this used to add is gone, so the level is 31 points rather than 45.
+  assert.equal(decisions.moves[0].new_stop, 1.25031);
   assert.equal(decisions.moves[0].planned, true);
   assert.equal(run.sends().length, 0, "an unarmed run states them and sends nothing");
   assert.ok(Number(run.counter()) > 0, "the terminal was read, so the fixture is a live read rather than a refusal");

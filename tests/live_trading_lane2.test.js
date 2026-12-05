@@ -61,6 +61,35 @@ function levelsFixture() {
   };
 }
 
+// The account's own record of one finished index trade, which is where the breakeven floor reads the fee from. The
+// index books no commission at all - 0.00 on every closed US100.cash trade this account carries - and that is a
+// measured zero rather than an unstated one, which is why the floor can be written from it. It is dated before every
+// placement these tests make, so it is a fee and not the exit that re-arms a pair.
+function closedIndexTrade() {
+  return {
+    position_id: 700099,
+    symbol: "US100.cash",
+    dashboard_asset: "NQ",
+    side: "buy",
+    volume: 0.1,
+    price_open: 100,
+    price_close: 101,
+    stop_loss: 99,
+    take_profit: 101,
+    profit: 1,
+    commission: 0,
+    swap: 0,
+    net_profit: 1,
+    magic: trader.HALF_LANE_MAGIC,
+    comment: "l2l-rule-nq",
+    deal_count: 2,
+    entry_deal: 700098,
+    exit_deal: 700099,
+    opened: { time_server: "2026-11-05T09:00:00+00:00", time_utc: "2026-11-05T09:00:00+00:00" },
+    closed: { time_server: "2026-11-05T10:00:00+00:00", time_utc: "2026-11-05T10:00:00+00:00" }
+  };
+}
+
 function feedFixture({ bars = crossingBars(), positions = [] } = {}) {
   return {
     schema_version: "live-trading-feed-v4",
@@ -284,6 +313,10 @@ test("a paused lane still manages what it already holds: the 2R breakeven is sti
   // the spot, and the review refuses it rather than sending it.
   const feed = feedFixture({ bars, positions: [position] });
   feed.instruments[0].quote = { bid: 104.2, ask: 104.4, spread_points: 2, market_state: "full" };
+  // The account's own record of an earlier index trade is what states this pair's fee: no commission at all on
+  // US100.cash, which is a measured zero. Without a record the floor refuses the move rather than counting the fee as
+  // nothing, so it is the account's history that lets this stop be written.
+  feed.closed_trades = [closedIndexTrade()];
   const run = runLane2({
     extraArgs: ["--pause-entries"],
     feed,
@@ -292,9 +325,11 @@ test("a paused lane still manages what it already holds: the 2R breakeven is sti
   });
   const move = run.spawns.find(spawn => spawn.action === "modify");
   assert.ok(move, "the breakeven move was still sent while entries are paused");
-  // The stop goes to the floor rather than to the entry: 0.25 to keep plus the 0.02 the 20-point allowance costs at
-  // 0.1 lot is 0.27 of money, which is 2.7 of price at a cent a point - the level that leaves +0.25 after the exit.
-  assert.equal(run.record.stops.moves[0].new_stop, 102.7);
+  // The stop goes to the floor rather than to the entry: the +0.25 to keep plus the 0.00 commission the account books
+  // on this index at 0.1 lot is 0.25 of money, which is 2.5 of price at a cent a point - 102.5, the level that leaves
+  // +0.25 after the exit. The 20-point execution allowance this used to add is gone, so the level is 2.5 points past
+  // the fill rather than 2.7, and lane 2's own triggers are untouched: the move still fires at twice its risk.
+  assert.equal(run.record.stops.moves[0].new_stop, 102.5);
   assert.equal(run.record.stops.moves[0].breakeven_net, 0.25);
   assert.equal(run.record.status, "stop_moved");
 });

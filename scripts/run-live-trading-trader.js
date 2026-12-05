@@ -97,17 +97,22 @@
 //                               unchanged, the exit readings above are untouched, and a trade that never reaches
 //                               two times its risk never sees its stop move at all.
 //   the floor a breakeven stop has to clear
-//                               the owner's instruction of 2026-12-03: a stop taken to breakeven has to leave the
-//                               trade at least +0.25 after everything the exit costs. The level is read from the
-//                               fill the terminal reports - not the price the entry was requested at - and is set
-//                               that much past it in the trade's favour: past it by the entry and exit commission
-//                               the account books, the swap the position has already paid, the execution
-//                               allowance of slippage a stop fill can take, and the 0.25 itself, rounded away
-//                               from the entry on the symbol's own point grid so the written level can only
-//                               clear more than the floor and never less. A stop already sitting at the entry is
+//                               the owner's instruction: a stop taken to breakeven has to leave the trade at
+//                               least +0.25 in the account's currency after everything the exit costs. The level
+//                               is read from the fill the terminal reports - not the price the entry was
+//                               requested at - and is set that much past it in the trade's favour: past it by the
+//                               round-trip commission the account's own closed trades state for the pair, the
+//                               swap the position has already paid when it is negative, and the 0.25 itself,
+//                               rounded away from the entry on the symbol's own point grid so the written level
+//                               can only clear more than the floor and never less. No fixed execution allowance
+//                               is added to it: the owner removed the 20-point one on 2026-12-05, and the
+//                               tool's own deviation and the symbol's stop distance are execution settings
+//                               rather than part of this number. A fee no closed trade states is refused rather
+//                               than counted as nothing, because a floor built on a zero it never measured is
+//                               the loss this reading exists to rule out. A stop already sitting at the entry is
 //                               raised to that floor, the trail is floored by it so a step forward never gives
-//                               the floor back, and the arithmetic is one function and one pair of constants for
-//                               every lane - lane 1, the half lane and the blind lane cannot drift apart.
+//                               the floor back, and the arithmetic is one function and one constant for every
+//                               lane - lane 1, the half lane and the blind lane cannot drift apart.
 //   --close-ticket <n>          a hand-run close of one ticket: this once, whatever the rule would say, and
 //                               nothing else that run. The artifacts are not read and the rule is not asked,
 //                               because the instruction is to be out of a named position rather than to judge it;
@@ -260,19 +265,22 @@ const NO_CAP_WORDS = Object.freeze(["unlimited", "none", "off", "no-cap", "nocap
 const BREAKEVEN_R_MULTIPLE = 2;
 const TRAIL_FROM_R_MULTIPLE = 3;
 const TRAIL_BEHIND_R = 3;
-// The floor a breakeven stop has to clear, and the owner's own instruction of 2026-12-03: a stop taken to
-// breakeven must leave the trade at least this much after everything the exit costs, on every lane. The three
-// costs are the commission the account books on the entry and the exit, the swap the position has already paid
-// when it is negative, and an execution allowance for the slippage a stop fill can take - the same points the
-// order tool allows a market order, because a stop is filled at the market rather than at the level it was sent
-// with. The level that clears all four is therefore a little past the entry in the trade's favour rather than the
-// entry itself, which is a level the trade pays to leave once a fee is in it.
+// The floor a breakeven stop has to clear, and the owner's own instruction: a stop taken to breakeven must leave
+// the trade at least this much after everything the exit costs, in the account's own currency, on every lane. The
+// costs are the round-trip commission the account's own records state for the pair - the fee booked on the entry
+// deal and on the exit deal - and the swap the position has already paid when it is negative. Nothing else is
+// added. The owner removed the 20-point execution allowance this floor carried from 2026-12-03 to 2026-12-05: the
+// level targets +0.25 after the trade's costs, and how far a fill actually slipped is what the realised result
+// answers, not a fixed number of points held back from the level itself.
 //
-// Both numbers are constants rather than flags, and deliberately the same on all three lanes: the called lanes and
-// the blind lane go through one function and one pair of numbers, so no lane can drift from another's stop rule,
-// which is the second half of the same instruction.
+// The order tool's own execution settings are untouched by this number and stay exactly where they were: the
+// deviation a market order may slip (`--deviation`), and the symbol's own stated stop distance (`stops_level`)
+// that decides where a stop may stand at all.
+//
+// The number is a constant rather than a flag, and deliberately the same on all three lanes: the called lanes and
+// the blind lane go through one function and one number, so no lane can drift from another's stop rule, which is
+// the second half of the same instruction.
 const MIN_BREAKEVEN_NET = 0.25;
-const BREAKEVEN_SLIPPAGE_POINTS = 20;
 // Mirrors MAGIC in tools/mt5-bridge/live-trading-order.py: a position or a pending order carrying it is one
 // this lane placed. tests/live_trading_trader.test.js holds the two files to the same number.
 const ORDER_MAGIC = 20261004;
@@ -417,12 +425,14 @@ const USAGE = [
   "  --help                     print this text",
   "",
   "Automatic, and not a flag: a position that has run to twice the risk it was placed with has its stop moved to",
-  "breakeven - to its own entry plus the floor that leaves +0.25 after the trade's own commission, swap and an",
-  "execution allowance, so the stop is a small profit rather than a small loss - and one that has run to three times",
+  "breakeven - to the level past its own fill that still leaves +0.25 in the account's currency after the",
+  "round-trip commission the account's own records state and any swap the position has already paid, so the stop is a",
+  "small profit rather than a small loss - and one that has run to three times",
   "that risk has the stop follow the market instead, staying the",
   "same distance behind the furthest price the trade has reached as it was placed behind the entry - never behind the",
   "stop that already stands, never below that floor and never past the target - through the tool's modify. A stop the",
-  "terminal already holds at the entry is raised to the floor. Nothing else about an open position",
+  "terminal already holds at the entry is raised to the floor. No fixed execution allowance is added to that floor,",
+  "and the tool's own deviation and the symbol's stop distance are left as they are. Nothing else about an open position",
   "is ever amended.",
   "",
   "Exit 0 when the run read everything and did what the rule said (which may be nothing at all), 1 when a",
@@ -1740,10 +1750,11 @@ function placementRisk(placement) {
 
 // What one lot of a symbol costs in commission for a whole trade, read off the account's own closed trades rather
 // than assumed: the tool books the fee on the deals and the snapshot pairs each position's entry and exit deals into
-// one record, so `commission` there is the round trip. The median is taken so one unusual record cannot set the
-// number for every trade after it, and `samples` says how many records it came from - none means the account has not
-// yet shown this loop what its fee is, and the move's own reason then states that no fee was counted rather than
-// hiding it behind a number nobody read.
+// one record, so `commission` there is the round trip - the entry fee and the exit fee, counted once each. The median
+// is taken so one unusual record cannot set the number for every trade after it, and `samples` says how many records
+// it came from. A stated zero is a measured zero (an instrument the account books no commission on), while no record
+// at all is not: `observed: false` travels with it and `breakevenFloor` refuses the move in words rather than
+// measuring a floor against a fee it has silently read as nothing.
 function roundTripCommission(closedTrades = [], symbol, volume) {
   const perLot = (Array.isArray(closedTrades) ? closedTrades : [])
     .filter(row => row && symbol && String(row?.symbol || "") === String(symbol))
@@ -1782,13 +1793,18 @@ function stopClearsMarket({ side, level, exitPrice, instrument } = {}) {
   return { ok: gap >= minimum - 1e-9, minimum, gap, unstated: false };
 }
 
-// The level a breakeven stop has to stand at, and the money it leaves, from the costs the owner named on 2026-12-03:
-// the commission the account books on the entry and the exit, the swap the position has already paid when it is
-// negative, the slippage a stop fill can take, and the +0.25 the trade has to be left with after all three. The money
-// one price unit is worth is the symbol's own contract size at this position's size - every pair this loop trades is
-// quoted in the account's currency, so one price unit on one lot is that many of them - and it is read from the
-// snapshot rather than assumed, so a pair whose contract size the snapshot does not state is refused rather than
-// measured against a number this loop does not have.
+// The level a breakeven stop has to stand at, and the money it leaves, from the costs the owner named: the
+// round-trip commission the account's own records state for this pair - the entry deal's fee and the exit's, which
+// the snapshot books together - and the swap the position has already paid when it is negative, plus the +0.25 the
+// trade has to be left with after them, in the account's currency. There is no fixed execution allowance in this
+// number: the owner removed the 20-point one on 2026-12-05, asked for the floor to be the costs and the +0.25 and
+// nothing else, and left the tool's own deviation and the symbol's `stops_level` as the execution settings they are.
+// The money one price unit is worth is the symbol's own contract size at this position's size - every pair this loop
+// trades is quoted in the account's currency, so one price unit on one lot is that many of them - and it is read from
+// the snapshot rather than assumed, so a pair whose contract size the snapshot does not state is refused rather than
+// measured against a number this loop does not have. A fee that is not known is refused for the same reason: the
+// caller states whether the account's records actually carried one, and a floor built on a fee read as zero would
+// leave less than the +0.25 it is meant to keep.
 //
 // The distance is rounded away from the entry on the symbol's own point grid, and the written level is checked once
 // more after the digits have been applied, so the level that is sent can only leave more than the floor and never
@@ -1800,9 +1816,10 @@ function breakevenFloor({
   instrument,
   swap = 0,
   commission = 0,
+  commissionObserved = true,
   commissionSource = null,
-  minNet = MIN_BREAKEVEN_NET,
-  slippagePoints = BREAKEVEN_SLIPPAGE_POINTS
+  accountCurrency = null,
+  minNet = MIN_BREAKEVEN_NET
 } = {}) {
   const refusalFor = (refusal, costs = null) => ({
     level: null,
@@ -1834,23 +1851,40 @@ function breakevenFloor({
   if (step === null) {
     return refusalFor(`the snapshot states neither the ${symbol} point nor its tick size, so a level on the symbol's own grid cannot be written`);
   }
-  // The three costs, and the +0.25 the trade has to be left with after them. A swap the position has earned is not
-  // counted as income here: the floor is what the trade keeps when the account stands against it, not a projection.
+  // The pair's own currency, when the snapshot states one. The floor is money in the account's currency, and a pair
+  // quoted in another one would need a conversion this file is not given - so it is refused rather than measured at a
+  // rate nobody stated. Every pair the three lanes trade is quoted in the account's currency, which is why nothing
+  // today reaches this refusal; it is here so that the assumption is checked rather than assumed.
+  const quotedIn = instrument?.currency_profit ?? instrument?.currency_margin ?? null;
+  if (quotedIn && accountCurrency && String(quotedIn) !== String(accountCurrency)) {
+    return refusalFor(
+      `this ${symbol} position is priced in ${quotedIn} and the account holds ${accountCurrency}, and the snapshot states no rate between them, so the fee this exit pays cannot be turned into the account's own money`
+    );
+  }
+  // A fee the account's records do not state is not a fee of nothing. The caller passes whether the snapshot actually
+  // carried one, and an unstated fee refuses the level here rather than being counted as zero: a floor built on a zero
+  // it never measured is a stop that still leaves a loss, which is the one thing this reading exists to rule out.
+  if (commissionObserved === false) {
+    return refusalFor(
+      `no closed ${symbol} trade states a commission, so the fee this exit pays is not known here - and a floor that counted an unknown fee as nothing would leave less than the +${Number(minNet)} it is meant to keep`
+    );
+  }
+  // The two costs, and the +0.25 the trade has to be left with after them. Nothing else is added: no execution
+  // allowance of points, no spread, no projection of a fee that has not been booked. A swap the position has earned is
+  // not counted as income here either: the floor is what the trade keeps when the account stands against it.
   const moneyPerPrice = contract * numericVolume;
   const numericSwap = Number(swap);
   const swapCost = Number.isFinite(numericSwap) && numericSwap < 0 ? Math.abs(numericSwap) : 0;
   const numericCommission = Number(commission);
   const commissionCost = Number.isFinite(numericCommission) && numericCommission > 0 ? numericCommission : 0;
-  const slippage = Number(slippagePoints) * step * moneyPerPrice;
   const costs = {
     commission: Number(commissionCost.toFixed(2)),
     swap: Number(swapCost.toFixed(2)),
-    slippage: Number(slippage.toFixed(4)),
     min_net: Number(minNet),
-    total: Number((commissionCost + swapCost + slippage).toFixed(4)),
+    total: Number((commissionCost + swapCost).toFixed(4)),
     commission_source: commissionSource
   };
-  const required = Number(minNet) + costs.total;
+  const required = Number((Number(minNet) + costs.total).toFixed(4));
   // The first whole step that covers the requirement, then up a step at a time if snapping the level to the symbol's
   // digits wrote something short: at most a couple of steps, and never a level that leaves less than the floor.
   const firstStep = Math.max(1, Math.ceil(required / moneyPerPrice / step - 1e-9));
@@ -1902,11 +1936,13 @@ function breakevenFloor({
 // next, so a reader never sees two levels for the same rung in one run.
 //
 // The level a breakeven stop is written at is the trade's own fill plus the floor that leaves +0.25 after the
-// commission the account books, the swap the position has already paid and an execution allowance - see
+// round-trip commission the account's own records state and the swap the position has already paid - see
 // `breakevenFloor` - so a stop called breakeven is a small profit rather than the small loss the fees make of an
 // entry-level stop. That floor also raises a stop the terminal already holds at its entry, and it is the lowest
 // level the trail may write. The closed trades the commission is read from are the snapshot's own records, so the
-// reading is the account's fee rather than a number this file assumes, and every lane reads it through here.
+// reading is the account's fee rather than a number this file assumes, and every lane reads it through here. A run
+// whose snapshot states no fee for the pair refuses the move in words and leaves the stop where it stands, rather
+// than counting the fee as nothing and calling a level breakeven that is not.
 function stopReview({ live, joined, state, closing = [], magic = ORDER_MAGIC, closedTrades = [], minNet = MIN_BREAKEVEN_NET } = {}) {
   const instruments = Array.isArray(joined?.instruments) ? joined.instruments : [];
   const placements = Array.isArray(state?.placements) ? state.placements : [];
@@ -2007,12 +2043,14 @@ function stopReview({ live, joined, state, closing = [], magic = ORDER_MAGIC, cl
       instrument,
       swap: row?.swap,
       commission: costs.money,
+      commissionObserved: costs.observed,
       commissionSource: costs.observed
-        ? `${costs.per_lot} per lot, read from ${costs.samples} closed trade(s) on this pair`
-        : "no closed trade on this pair states a commission, so none is counted",
+        ? `${costs.per_lot} per lot, read from ${costs.samples} closed trade(s) on this pair - the entry deal and the exit deal together`
+        : "no closed trade on this pair states a commission, so the fee this exit pays is not known",
+      accountCurrency: live?.account?.currency ?? null,
       minNet
     });
-    // The money a level on this trade would leave: the gain from the fill, less the three costs. Null when the floor
+    // The money a level on this trade would leave: the gain from the fill, less what the exit costs. Null when the floor
     // could not be measured at all, which is the one case a reader is told about rather than shown a number.
     const netAt = price => (floor.money_per_price === null || floor.costs === null || price === null || price === undefined)
       ? null
@@ -2075,7 +2113,7 @@ function stopReview({ live, joined, state, closing = [], magic = ORDER_MAGIC, cl
         );
       }
       return move(
-        `The trade on ${row?.symbol} has run to ${BREAKEVEN_R_MULTIPLE} times the ${base.risk} it was placed with: ${reading}, at or past ${trigger}, so the stop is taken to breakeven through the tool's modify - to ${floor.level}, the fill of ${fill} moved ${floor.offset} in its favour, which leaves +${floor.net} after the ${floor.costs.total} this exit costs (commission ${floor.costs.commission}, swap ${floor.costs.swap}, ${floor.costs.slippage} of execution allowance) rather than to the entry itself, which those costs would turn into a loss. From ${TRAIL_FROM_R_MULTIPLE} times that risk the stop follows the market instead, floored by this same level. The target at ${base.target} is carried through unchanged.`,
+        `The trade on ${row?.symbol} has run to ${BREAKEVEN_R_MULTIPLE} times the ${base.risk} it was placed with: ${reading}, at or past ${trigger}, so the stop is taken to breakeven through the tool's modify - to ${floor.level}, the fill of ${fill} moved ${floor.offset} in its favour, which leaves +${floor.net} after the ${floor.costs.total} this exit costs (commission ${floor.costs.commission} booked on the entry and the exit, swap ${floor.costs.swap} already paid) rather than to the entry itself, which those costs would turn into a loss. From ${TRAIL_FROM_R_MULTIPLE} times that risk the stop follows the market instead, floored by this same level. The target at ${base.target} is carried through unchanged.`,
         { rung: "breakeven", trigger_price: trigger, new_stop: floor.level, exit_price: exitPrice }
       );
     }
@@ -3914,7 +3952,7 @@ function runOnce(options, deps = {}) {
     }
     if (movedNow.length) {
       record.status = "stop_moved";
-      record.reason = `${movedNow.length} position(s) had their stop moved - to breakeven, meaning the level past their own fill that still clears +${MIN_BREAKEVEN_NET} after the commission, swap and execution allowance the exit costs, or to the trade's own risk behind the furthest price it has reached - and nothing was placed or taken out this run.`;
+      record.reason = `${movedNow.length} position(s) had their stop moved - to breakeven, meaning the level past their own fill that still leaves +${MIN_BREAKEVEN_NET} after the round-trip commission the account's own records state and any swap already paid, or to the trade's own risk behind the furthest price it has reached - and nothing was placed or taken out this run.`;
       return finish(0);
     }
     if (refusedMoves.length) {
@@ -4008,7 +4046,6 @@ module.exports = {
   TRAIL_FROM_R_MULTIPLE,
   TRAIL_BEHIND_R,
   MIN_BREAKEVEN_NET,
-  BREAKEVEN_SLIPPAGE_POINTS,
   ORDER_MAGIC,
   HALF_LANE_MAGIC,
   DEFAULT_R_MULTIPLE,
