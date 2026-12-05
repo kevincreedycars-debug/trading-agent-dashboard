@@ -1,4 +1,29 @@
 # Changelog
+## 2026-12-05 (visual SOP) - The three models have an owner-facing illustrated draft rulebook, built from source rather than described
+
+- New `docs/live-trading/sop/`: `trade-model-sop.html` is the editable source; the rendered deliverable is
+  `Trading_Model_SOP_Draft_for_Approval_v1.0_20261205.pdf`, 30 A4 pages, 3,920,002 bytes, sha256
+  `371ea8fcfa19a79932db17c49a11720c5869977efbef472124616500479301e5`, headed "Trading Model SOP | Draft for
+  approval", version 1.0, dated 5 December 2026. `README.md` records the build and how to edit both.
+- Every chart is inline SVG drawn from the numbers in the same file (`SCENES` + `candleChart()`): no images, no
+  randomness, so the same numbers always give the same picture. One `<section class="page">` is exactly one A4 page,
+  and the footer's "Page n of m" is computed at render time.
+- Contents: model overview with the cTrader copier kept apart as a downstream relay; basic concepts (buy/sell, the
+  level, close versus wick, entry/stop/target, 1R, moving a stop); each model step by step with the confirming
+  candle, the order being placed and the fill drawn as separate events; valid and invalid entries in both
+  directions; re-entry (allowed, blocked, consumed bar, signal change, target, blind re-selection, put-back versus
+  replacement, and the lane-1/lane-2 window difference marked "Decision required"); stop movement with the exact
+  thresholds and the +$0.25-after-costs worked example; the approval checklist and six numbered decisions.
+- New `scripts/build-trade-model-sop-pdf.js` and `npm run sop:pdf`: renders through Playwright/Chromium and refuses to
+  write a PDF when a page overflows its A4 box, runs into the footer band, has a chart that failed to draw, or when
+  the file does not begin `%PDF-`. All 30 pages were also rendered to PNG and inspected page by page; the final
+  build reports 0 problems.
+- Nothing live moved: no strategy, configuration, workflow, task or account was touched, and no test trade was
+  opened. `TRADE_MODEL_SOP.md` remains the normative technical reference until the owner approves this version; §7
+  of the PDF lists the six decisions (lane-1 versus lane-2 re-entry window, whether a stop-out ends a level, the
+  twice-the-risk trigger measured from the order price while the floor is measured from the fill, no timed expiry,
+  no daily cap, and FTMO 2's trail) that must be answered before anything is reconciled.
+
 ## 2026-12-05 (deploy) - The net floor is on all three lanes, the models have one SOP, and re-entry is audited
 
 - Deployed: `scripts/run-live-trading-trader.js` (sha256 `63aac364…9dc6`, 251,259 bytes, commit `74d5e837`) is now the
