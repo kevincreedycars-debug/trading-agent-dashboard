@@ -117,14 +117,15 @@ function position(over = {}) {
   };
 }
 
-function review({ bars = [], live = null, state = null, closedTrades = null, feed = null, nowMs = NOW, joined = null } = {}) {
+function review({ bars = [], live = null, state = null, closedTrades = null, feed = null, nowMs = NOW, joined = null, rungs = null } = {}) {
   return stopReview({
     live: live || { positions: [position()], account: { currency: "USD" } },
     joined: joined || { instruments: [instrument({ m5: { bars } })] },
     state: state || { placements: [placement()], moves: [] },
     closedTrades: closedTrades || [fee()],
     feed,
-    nowMs
+    nowMs,
+    rungs
   });
 }
 
@@ -221,7 +222,7 @@ test("a re-entry starts its own tracking and inherits nothing from the position 
   })[0];
   assert.equal(row.ticket, 700002);
   assert.equal(row.rung, null, "the newer ticket carries no rung of the earlier trade's");
-  assert.equal(row.best_price, null, "and no furthest price of its own yet");
+  assert.equal(row.best_price, 84600, "and only its own reading - the bar after its fill - rather than the earlier trade's 86100");
   assert.equal(row.decision, "keep");
   assert.equal(
     marketExtreme("long", instrument({ m5: { bars } }), Date.parse("2026-12-04T11:00:00Z")),
@@ -230,16 +231,90 @@ test("a re-entry starts its own tracking and inherits nothing from the position 
   );
 });
 
-function review({ bars = [], live = null, state = null, closedTrades = null, feed = null, nowMs = NOW, joined = null } = {}) {
-  return stopReview({
-    live: live || { positions: [position()], account: { currency: "USD" } },
-    joined: joined || { instruments: [instrument({ m5: { bars } })] },
-    state: state || { placements: [placement()], moves: [] },
-    closedTrades: closedTrades || [fee()],
-    feed,
-    nowMs
-  });
-}
+// --- what the row says about how it read the market ---------------------------------------------------------------
+test("the candle the fill landed in is named on the row rather than counted as a move after it", () => {
+  // The fill landed at 11:02:30, inside the 11:00 candle. That candle's high is 85200 and its low is 84500, and bar
+  // data cannot say which of the two was printed first, so the row states the candle, that it is excluded, and the
+  // window the rungs were read in - a reader shown a high without that note would take it as evidence the market ran
+  // after the fill.
+  const bars = [candle("2026-12-04T11:00:00Z", 85200, 84500), candle("2026-12-04T11:05:00Z", 84620, 84490)];
+  const row = review({
+    bars,
+    live: { positions: [position({ opened: { time_utc: "2026-12-04T11:02:30.000Z" } })], account: { currency: "USD" } }
+  })[0];
+  assert.equal(row.fill_candle.time_utc, "2026-12-04T11:00:00.000Z");
+  assert.equal(row.fill_candle.closes_at_utc, "2026-12-04T11:05:00.000Z");
+  assert.equal(row.fill_candle.ambiguous, true, "neither extreme can be dated against the fill");
+  assert.equal(row.window.overlap_excluded, true);
+  assert.equal(row.window.overlap_bar_utc, "2026-12-04T11:00:00.000Z");
+  assert.equal(row.window.bars, 1, "only the bar that opens at or after the fill is a reading");
+  assert.equal(row.window.first_bar_utc, "2026-12-04T11:05:00.000Z");
+  assert.equal(row.window.from_utc, "2026-12-04T11:02:30.000Z");
+  assert.match(row.window.note, /holds prices from both sides of it/);
+});
+
+// Lane 2's rungs, so the trail can be reached by a shorter run: the floor is 1R and the trail starts at 1.5R, both in
+// the risk this trade's fill fixed.
+const LANE2_RUNGS = { breakeven_r: 1, trail_from_r: 1.5, trail_behind_r: 1.5 };
+
+test("a sighting an earlier run wrote down keeps a rung this snapshot's own bars no longer reach", () => {
+  // The run at 11:30 saw 84950 - almost two and a half of this trade's risk - and wrote the price down. By noon this
+  // snapshot's own bars carry nothing above 84600 and the quote stands at 84700, one risk above the fill and short of
+  // the 1.5 the trail starts at: read from this snapshot alone the stop would stay where it is, and the rung the
+  // earlier run had already reached would be lost to a later run whose window has moved past it.
+  const bars = [candle("2026-12-04T11:05:00Z", 84600, 84450)];
+  const breakeven = { ticket: 700001, rung: "breakeven", new_stop: 84550, moved_at_utc: "2026-12-04T11:20:00.000Z" };
+  const fills = {
+    "700001": {
+      ticket: 700001,
+      seen_at_utc: "2026-12-04T11:00:00.000Z",
+      price_open: 84500,
+      initial_stop: 84300,
+      best: { ticket: 700001, side: "long", price: 84950, at_utc: "2026-12-04T11:30:00.000Z" }
+    }
+  };
+  const live = { positions: [position({ stop_loss: 84550 })], account: { currency: "USD" } };
+  const joined = { instruments: [instrument({ quote: { bid: 84700, ask: 84705 }, m5: { bars } })] };
+
+  const remembered = review({ bars, live, joined, rungs: LANE2_RUNGS, state: { placements: [placement()], moves: [breakeven], fills } })[0];
+  assert.equal(remembered.stored_sighting.price, 84950);
+  assert.match(remembered.best_source, /a sighting an earlier run recorded at 2026-12-04T11:30:00.000Z/);
+  assert.equal(remembered.best_price, 84950, "the earlier run's sighting is what the rungs are measured from");
+  assert.equal(remembered.decision, "move");
+  assert.equal(remembered.rung, "trail");
+  assert.equal(remembered.new_stop, 84650, "1.5 risks behind that price, above the 84550 the stop already holds");
+  assert.equal(remembered.at_r, 0.75, "the level is 0.75 of the risk above the fill, 1.5 risks below the price");
+  assert.equal(remembered.observation, null, "the sighting stands further out than this run's own reading, so nothing new is written");
+
+  const bare = review({ bars, live, joined, rungs: LANE2_RUNGS, state: { placements: [placement()], moves: [breakeven], fills: {} } })[0];
+  assert.equal(bare.stored_sighting.price, null);
+  assert.equal(bare.best_price, 84700, "without it, the snapshot's own quote is all there is");
+  assert.equal(bare.decision, "keep");
+  assert.match(bare.reason, /the trail starts at 1\.5 times the 200 its fill fixed, which is 84800/);
+  assert.equal(bare.observation.price, 84700, "and this run's own reading is written down for the next one");
+  assert.equal(bare.observation.at_utc, new Date(NOW).toISOString());
+  assert.match(bare.observation.basis, /taken with the fill already open/);
+});
+
+test("a sighting dated before the fill is refused and the row says why", () => {
+  // The price was recorded at 10:00, an hour before the position filled: it is the limit's own pre-entry price rather
+  // than this trade's run, so it is not evidence for any rung.
+  const bars = [candle("2026-12-04T11:05:00Z", 84600, 84450)];
+  const fills = {
+    "700001": { ticket: 700001, seen_at_utc: "2026-12-04T11:00:00.000Z", best: { price: 86000, at_utc: "2026-12-04T10:00:00.000Z" } }
+  };
+  const row = review({
+    bars,
+    rungs: LANE2_RUNGS,
+    live: { positions: [position({ stop_loss: 84550 })], account: { currency: "USD" } },
+    joined: { instruments: [instrument({ quote: { bid: 84700, ask: 84705 }, m5: { bars } })] },
+    state: { placements: [placement()], moves: [{ ticket: 700001, rung: "breakeven", new_stop: 84550, moved_at_utc: "2026-12-04T11:20:00.000Z" }], fills }
+  })[0];
+  assert.equal(row.stored_sighting.price, null);
+  assert.match(row.stored_sighting.refusal, /which is before the position filled at 2026-12-04T11:00:00\.000Z/);
+  assert.equal(row.best_price, 84700, "so the reading is this snapshot's own");
+  assert.equal(row.decision, "keep");
+});
 
 test("a restart keeps the original risk, and a moved stop does not redefine it", () => {
   const bars = [candle("2026-12-04T11:05:00Z", 84900, 84450)];
@@ -528,4 +603,56 @@ test("a target reading with no session or no bars retires nothing", () => {
   assert.equal(touched.first_utc, "2026-12-04T11:50:00.000Z");
   assert.equal(SESSION_START_OF(NOW), SESSION_START, "the session this file's fixtures are dated in");
 });
+
+// --- a session the snapshot cannot see the whole of: a hole, not a verdict ------------------------------------------
+// The state of the reading is stated by `targetTouchedInSession` itself: `covered` when the snapshot's oldest bar opens
+// at or before the session's first instant, `partial` when the history begins later, `no-bars` when the pair carries
+// none. Only a touch retires a level, so the last two leave the answer unknown - and an unknown answer is not a reason
+// to refuse a ticket. It is written down on the decision, and the set-up is judged exactly as it was judged before the
+// distinction existed.
+test("a snapshot whose history begins after the session opened states the hole and judges the set-up as before", () => {
+  const history = [candle("2026-12-04T11:45:00Z", 84600, 83000), candle("2026-12-04T11:50:00Z", 84550, 84450)];
+  const quietBefore = candle("2026-12-03T22:00:00Z", 84500, 84200);
+  const partial = decideWith({ bars: history });
+  const covered = decideWith({ bars: [quietBefore, ...history] });
+
+  assert.equal(partial.target_coverage.length, 1, "the stretch before the first bar is stated rather than assumed empty");
+  const hole = partial.target_coverage[0];
+  assert.equal(hole.status, "partial");
+  assert.equal(hole.symbol, "BTCUSD");
+  assert.equal(hole.side, "long");
+  assert.equal(hole.level, 84500);
+  assert.equal(hole.target, 85500);
+  assert.equal(hole.session, "2026-12-04");
+  assert.equal(hole.earliest_bar_utc, "2026-12-04T11:45:00.000Z");
+  assert.equal(hole.session_start_utc, "2026-12-03T23:00:00.000Z");
+  assert.match(hole.reason, /begins at 2026-12-04T11:45:00\.000Z, after the session opened at 2026-12-03T23:00:00\.000Z/);
+
+  // The hole changes what the run says, never what it does: the same rows, the same decision, no retirement.
+  assert.deepEqual(
+    partial.rows.map(row => [row.symbol, row.decision]),
+    covered.rows.map(row => [row.symbol, row.decision]),
+    "the set-up is judged as it was before the distinction existed"
+  );
+  assert.equal(partial.rows[0].retired, undefined, "nothing is retired on a history this run cannot answer for");
+  assert.equal(partial.retirements.length, 0);
+  assert.equal(covered.target_coverage.length, 0, "a history that reaches back past the session has no hole");
+  assert.equal(covered.rows[0].decision, partial.rows[0].decision);
+});
+
+test("a pair with no bars at all states that hole too, and a covered session that never reached the target states none", () => {
+  const none = decideWith({ bars: [] });
+  assert.equal(none.target_coverage.length, 1);
+  assert.equal(none.target_coverage[0].status, "no-bars");
+  assert.equal(none.target_coverage[0].earliest_bar_utc, null);
+  assert.match(none.target_coverage[0].reason, /carries no M5 bars for BTCUSD/);
+  assert.equal(none.retirements.length, 0);
+
+  const covered = decideWith({
+    bars: [candle("2026-12-03T22:00:00Z", 84500, 84200), candle("2026-12-04T11:50:00Z", 84550, 84450)]
+  });
+  assert.equal(covered.target_coverage.length, 0, "the session's whole history is in the snapshot and the target was not in it");
+  assert.equal(covered.retirements.length, 0);
+});
+
 

@@ -265,6 +265,17 @@ const NO_CAP_WORDS = Object.freeze(["unlimited", "none", "off", "no-cap", "nocap
 const BREAKEVEN_R_MULTIPLE = 2;
 const TRAIL_FROM_R_MULTIPLE = 3;
 const TRAIL_BEHIND_R = 3;
+// Those three numbers as a lane states them. They belong to the model rather than to this file: a lane whose lattice or
+// whose multiple of the risk is a different number of price points carries a different "twice the risk", so the rungs
+// have to be that lane's own for the instruction to mean the same thing on every account. `strategy.rungs` in
+// config/live-trading-lanes.json states them, read by `laneRungs` below. A run that names no lane, or a lane whose row
+// states none, keeps these - which is what lane 1's task means by saying nothing - and a value that is not a positive
+// number, or a trail that starts before the breakeven move, is a refusal rather than a number this file corrects.
+const DEFAULT_RUNGS = Object.freeze({
+  breakeven_r: BREAKEVEN_R_MULTIPLE,
+  trail_from_r: TRAIL_FROM_R_MULTIPLE,
+  trail_behind_r: TRAIL_BEHIND_R
+});
 // The floor a breakeven stop has to clear, and the owner's own instruction: a stop taken to breakeven must leave
 // the trade at least this much after everything the exit costs, in the account's own currency, on every lane. The
 // costs are the round-trip commission the account's own records state for the pair - the fee booked on the entry
@@ -424,16 +435,17 @@ const USAGE = [
   "  --quiet                    print nothing; the log line is still written",
   "  --help                     print this text",
   "",
-  "Automatic, and not a flag: a position that has run to twice the risk it was placed with has its stop moved to",
-  "breakeven - to the level past its own fill that still leaves +0.25 in the account's currency after the",
-  "round-trip commission the account's own records state and any swap the position has already paid, so the stop is a",
-  "small profit rather than a small loss - and one that has run to three times",
-  "that risk has the stop follow the market instead, staying the",
-  "same distance behind the furthest price the trade has reached as it was placed behind the entry - never behind the",
-  "stop that already stands, never below that floor and never past the target - through the tool's modify. A stop the",
-  "terminal already holds at the entry is raised to the floor. No fixed execution allowance is added to that floor,",
-  "and the tool's own deviation and the symbol's stop distance are left as they are. Nothing else about an open position",
-  "is ever amended.",
+  "Automatic, and not a flag: a position that has run twice the risk it was placed with - or the breakeven number",
+  "the lane's own strategy.rungs states in config/live-trading-lanes.json, where its row states one - has its stop",
+  "moved to breakeven: the level past its own",
+  "fill that still leaves +0.25 in the account's currency after the round-trip commission the account's own records state",
+  "and any swap the position has already paid, so the stop is a small profit rather than a small loss. One that has run",
+  "the trail-from multiple of that risk - three times it by default - has the stop follow the market instead, staying the",
+  "lane's trail-behind multiple of that risk behind the furthest price the trade has reached rather than a rung down from",
+  "it, never behind the stop that already stands, never below that floor and never past the target, through the tool's",
+  "modify. A stop the terminal already holds at the entry is raised to the floor. No fixed execution allowance is added",
+  "to that floor, and the tool's own deviation and the symbol's stop distance are left as they are. Nothing else about an",
+  "open position is ever amended.",
   "",
   "Exit 0 when the run read everything and did what the rule said (which may be nothing at all), 1 when a",
   "gate refused or a ticket that was sent did not land, 2 on a bad command line."
@@ -511,6 +523,67 @@ function checkLaneCommandLine(options, record) {
   }
 }
 
+// The rungs one lane trades, read from its own row. Every key is read on its own, because a lane may state only the one
+// number its model differs on - the half lattice's risk is half the full lattice's, so the trail it keeps is a different
+// number of price points while two and three still describe what its strategy does. A key the row does not state is the
+// default, and the `source` line says where each number came from, so a run's own record states the rule it traded
+// rather than leaving a reader to know the config by heart.
+function laneRungs(record, laneId = null) {
+  const stated = record?.strategy?.rungs;
+  const rows = stated && typeof stated === "object" && !Array.isArray(stated) ? stated : {};
+  const read = (key, fallback) => {
+    const raw = rows[key];
+    // Absent is the only thing that is not a statement: a key the row omits is this file's number, while a key it
+    // states as null, as an empty string or as anything else that is not a positive number is a rule nobody can read
+    // and therefore a refusal, not a quiet fallback.
+    if (!Object.prototype.hasOwnProperty.call(rows, key) || raw === undefined) return { value: fallback, from: "default" };
+    const value = Number(raw);
+    if (typeof raw !== "number" || !Number.isFinite(value) || value <= 0) {
+      throw new UsageError(
+        `strategy.rungs.${key} is ${JSON.stringify(raw)} in ${LANES_RELATIVE}${laneId ? ` for ${laneId}` : ""}, and a rung is a positive number of times the trade's own risk: ${JSON.stringify(raw)} is not one, so nothing is sent.`
+      );
+    }
+    return { value, from: "lane" };
+  };
+  const breakeven = read("breakeven_r", DEFAULT_RUNGS.breakeven_r);
+  const trailFrom = read("trail_from_r", DEFAULT_RUNGS.trail_from_r);
+  const trailBehind = read("trail_behind_r", DEFAULT_RUNGS.trail_behind_r);
+  // A stop that follows the market before it has been taken to breakeven is not this rule at all, whoever wrote the
+  // row: the two numbers are read together, so the order they are asked for in is checked here rather than discovered
+  // on a live position.
+  if (trailFrom.value < breakeven.value) {
+    throw new UsageError(
+      `strategy.rungs in ${LANES_RELATIVE}${laneId ? ` for ${laneId}` : ""} puts the trail at ${trailFrom.value}R and the breakeven move at ${breakeven.value}R: a stop that follows the market before the breakeven move is not this rule, so nothing is sent.`
+    );
+  }
+  const statedCount = [breakeven, trailFrom, trailBehind].filter(entry => entry.from === "lane").length;
+  return {
+    breakeven_r: breakeven.value,
+    trail_from_r: trailFrom.value,
+    trail_behind_r: trailBehind.value,
+    source: statedCount === 0
+      ? `the defaults in this file${laneId ? `, because ${laneId} states no strategy.rungs in ${LANES_RELATIVE}` : ", because this run names no lane"}`
+      : `${statedCount} number(s) from ${laneId ? `${laneId}'s strategy.rungs in ` : ""}${LANES_RELATIVE} and ${3 - statedCount} from the defaults in this file`
+  };
+}
+
+// The same three numbers as a review reads them, tolerant of a caller that states none: each key falls back on its own
+// rather than the whole set being replaced, so a hand run or a test that passes only the one number it asks about still
+// gets this file's other two, and a review can never be handed a NaN and quietly trail at it.
+function runRungs(rungs = null) {
+  const rows = rungs && typeof rungs === "object" && !Array.isArray(rungs) ? rungs : {};
+  const read = (key, fallback) => {
+    const value = Number(rows[key]);
+    return Number.isFinite(value) && value > 0 ? value : fallback;
+  };
+  return {
+    breakeven_r: read("breakeven_r", DEFAULT_RUNGS.breakeven_r),
+    trail_from_r: read("trail_from_r", DEFAULT_RUNGS.trail_from_r),
+    trail_behind_r: read("trail_behind_r", DEFAULT_RUNGS.trail_behind_r),
+    source: typeof rows.source === "string" ? rows.source : "the defaults in this file, because the caller stated no rungs"
+  };
+}
+
 function parseArgs(argv) {
   const options = {
     mode: "once",
@@ -559,6 +632,9 @@ function parseArgs(argv) {
     closeTicket: null,
     closeRequests: DEFAULT_CLOSE_REQUESTS,
     lane: null,
+    // The stop rungs this run trades. A run that names its lane replaces this with that lane's own numbers; a run that
+    // names none - lane 1's task says nothing, and must keep meaning what it always meant - trades the defaults.
+    rungs: { ...DEFAULT_RUNGS, source: "the defaults in this file, because this run names no lane" },
     requestsRemote: feedPublisher.DEFAULT_REMOTE,
     requestsBranch: feedPublisher.DEFAULT_BRANCH,
     state: DEFAULT_STATE,
@@ -722,7 +798,13 @@ function parseArgs(argv) {
   // A run that names its lane is held to that lane's own row before anything else happens: its magic, whether an
   // identity file is required, its grid and its multiple. This is what makes `--lane ftmo-2` alone, or with lane 1's
   // magic, a refusal rather than a run that quietly keeps lane 1's defaults on the second account.
-  if (options.lane !== null) checkLaneCommandLine(options, laneRecord(options.lane));
+  if (options.lane !== null) {
+    const lane = laneRecord(options.lane);
+    checkLaneCommandLine(options, lane);
+    // The lane's own rungs, resolved here so a row this file cannot read refuses the run before the lock, before the
+    // artifacts are read and before the terminal is touched, the way every other lane mismatch does.
+    options.rungs = laneRungs(lane, options.lane);
+  }
   // A lane with an ownership number of its own is a second account, and a second account is exactly the case the
   // identity gate exists for: the wrong terminal is one flag away and nothing else on this machine notices. So the
   // file is required rather than merely honoured, and a run that would trade another account refuses to start.
@@ -1485,6 +1567,74 @@ function marketExtreme(side, instrument, sinceMs = null) {
   return side === "long" ? Math.max(...seen) : Math.min(...seen);
 }
 
+// The M5 candle an instant falls inside, as the snapshot dates it: the bar that opens at or before the instant and
+// before the next one opens. It is the one bar a fill cannot be read through - inside a five-minute candle the prices
+// either side of a fill cannot be told apart - so it is named on the row rather than silently dropped, and the reading
+// that follows this file's rule starts at that bar rather than being presented as if the fill came before it.
+function fillCandle({ instrument, fillMs } = {}) {
+  const at = instantMs(fillMs);
+  if (at === null) return null;
+  const bars = Array.isArray(instrument?.m5?.bars) ? instrument.m5.bars : [];
+  const containing = bars.find(bar => {
+    const startsAt = Date.parse(bar?.time_utc || "");
+    return Number.isFinite(startsAt) && startsAt <= at && startsAt + BAR_SECONDS * 1000 > at;
+  });
+  if (!containing) return null;
+  const startsAt = Date.parse(containing.time_utc);
+  return {
+    time_utc: new Date(startsAt).toISOString(),
+    closes_at_utc: new Date(startsAt + BAR_SECONDS * 1000).toISOString(),
+    high: Number.isFinite(Number(containing.high)) ? Number(containing.high) : null,
+    low: Number.isFinite(Number(containing.low)) ? Number(containing.low) : null,
+    // The fill sits somewhere inside it, so neither extreme can be dated against the fill: the bar is recorded and
+    // left out of the window rather than read as post-fill evidence.
+    ambiguous: true
+  };
+}
+
+// The furthest price an earlier run of this loop saw and wrote down, when that sighting is evidence for this position:
+// it has to be for this same ticket, and it has to be dated at or after the fill, because a sighting from before the
+// fill is a limit's own pre-entry price rather than this trade's run. This is how a reading taken inside the fill candle
+// survives the moment that candle is no longer in the snapshot, and how a rung already set is not lost to a later run
+// whose window has moved past the price that set it. It never *decides* anything on its own: it joins the same
+// `bestOfReadings` the bars and the quote feed, so the rungs still need the market to have reached them.
+function storedSighting({ fillMs, state, ticket } = {}) {
+  const at = instantMs(fillMs);
+  const row = state?.fills && typeof state.fills === "object" ? state.fills[String(ticket)] : null;
+  const best = row?.best && typeof row.best === "object" ? row.best : null;
+  const price = Number(best?.price);
+  const seenAt = instantMs(best?.at_utc);
+  if (!Number.isFinite(price) || seenAt === null) return { price: null, at_utc: null, basis: null, refusal: null };
+  if (at === null) {
+    return {
+      price: null,
+      at_utc: best.at_utc ?? null,
+      basis: best.basis ?? null,
+      refusal: `ticket ${ticket} carries a recorded sighting of ${price} at ${best.at_utc}, but this run cannot date the fill, so it cannot tell whether that price was printed before it or after it`
+    };
+  }
+  if (seenAt < at) {
+    return {
+      price: null,
+      at_utc: best.at_utc ?? null,
+      basis: best.basis ?? null,
+      refusal: `ticket ${ticket} carries a recorded sighting of ${price} at ${best.at_utc}, which is before the position filled at ${new Date(at).toISOString()}: a price printed before the fill is not part of this trade's run`
+    };
+  }
+  return { price, at_utc: best.at_utc ?? null, basis: best.basis ?? null, refusal: null };
+}
+
+// The best of the readings a position's rungs may be measured from: the bars and the quote this snapshot carries from
+// the fill onwards, plus any timestamped sighting an earlier run recorded after the fill. One function, so the trail and
+// the post-fill floor cannot disagree about how far the market has run, and so a reading this loop already made cannot
+// be undone by the snapshot moving on.
+function bestOfReadings({ side, instrument, fillMs, stored = null } = {}) {
+  const live = marketExtreme(side, instrument, fillMs);
+  const readings = [live, stored === null ? null : Number(stored)].filter(value => Number.isFinite(value));
+  if (!readings.length) return null;
+  return side === "long" ? Math.max(...readings) : Math.min(...readings);
+}
+
 // A price on the grid the symbol itself quotes on, because a stop the terminal is asked for has to land on it: the
 // snapshot states the symbol's digits, and a snapshot stating neither digits nor a point leaves this empty rather
 // than guessing a scale - a stop rounded to the wrong number of decimals is a level the terminal either refuses or
@@ -2036,10 +2186,13 @@ function breakevenFloor({
   };
 }
 
-// The two amendments this loop makes to an open position: the stop taken to breakeven at twice the risk the trade
-// carries, and - from three times that risk - the stop following the market, kept the same distance behind the
-// furthest price the position has seen as its fill fixed. Read here rather than acted on, so a plan-only run states
-// the move it would send and the one reason for it, and the send itself stays in the one place the other sends are.
+// The two amendments this loop makes to an open position: the stop taken to breakeven once the trade has run the
+// lane's own breakeven multiple of the risk it carries, and - from the lane's trail-from multiple - the stop following
+// the market, kept the trail-behind multiple of that risk behind the furthest price the position has seen since its
+// fill. The multiples are the lane's (`strategy.rungs` in config/live-trading-lanes.json), because the half lattice's
+// risk is a different number of price points from the full lattice's and "twice the risk" is therefore a different
+// distance on each account. Read here rather than acted on, so a plan-only run states the move it would send and the
+// one reason for it, and the send itself stays in the one place the other sends are.
 //
 // Every number here is the position's own, and the owner's 2026-12-05 ruling is what that means: tracking starts
 // when the position actually filled rather than when the signal formed or the order was placed, R is the distance
@@ -2068,12 +2221,19 @@ function breakevenFloor({
 // reading is the account's fee rather than a number this file assumes, and every lane reads it through here. A run
 // whose snapshot states no fee for the pair refuses the move in words and leaves the stop where it stands, rather
 // than counting the fee as nothing and calling a level breakeven that is not.
-function stopReview({ live, joined, state, closing = [], magic = ORDER_MAGIC, closedTrades = [], minNet = MIN_BREAKEVEN_NET, feed = null, nowMs = null } = {}) {
+function stopReview({ live, joined, state, closing = [], magic = ORDER_MAGIC, closedTrades = [], minNet = MIN_BREAKEVEN_NET, feed = null, nowMs = null, rungs = DEFAULT_RUNGS } = {}) {
   const instruments = Array.isArray(joined?.instruments) ? joined.instruments : [];
   const placements = Array.isArray(state?.placements) ? state.placements : [];
   const alreadyMoved = movedTickets(state);
   const exiting = new Set((Array.isArray(closing) ? closing : []).map(value => Number(value)));
   const positions = (Array.isArray(live?.positions) ? live.positions : []).filter(row => Number(row?.magic) === magic);
+  // The lane's own rungs, read once for the whole review: what two and three times the risk mean here is the model's
+  // rule rather than this file's, and the half-lattice lane's risk is a different number of price points from the full
+  // lattice's, so one lane's 3R behind the high is not another's.
+  const rungsRead = runRungs(rungs);
+  const breakevenR = rungsRead.breakeven_r;
+  const trailFromR = rungsRead.trail_from_r;
+  const trailBehindR = rungsRead.trail_behind_r;
 
   return positions.map(row => {
     const ticket = Number(row?.ticket);
@@ -2114,8 +2274,16 @@ function stopReview({ live, joined, state, closing = [], magic = ORDER_MAGIC, cl
       new_stop: null,
       exit_price: null,
       best_price: null,
+      best_source: null,
       at_r: null,
       rung: null,
+      // The window the rungs are measured in, the candle the fill landed inside, the sighting an earlier run recorded,
+      // and the sighting this run writes down for the next one. None of them decides anything: they are what the row
+      // says about how it read the market, so a reader can check the reading rather than only its conclusion.
+      window: null,
+      fill_candle: null,
+      stored_sighting: null,
+      observation: null,
       decision: "keep",
       reason: null
     };
@@ -2217,35 +2385,83 @@ function stopReview({ live, joined, state, closing = [], magic = ORDER_MAGIC, cl
     base.breakeven_net = floor.net;
     base.breakeven_costs = floor.costs === null ? null : { ...floor.costs, offset: floor.offset, required: floor.required };
     base.net_at_held_stop = netAt(base.held_stop);
+    // The candle the fill landed inside, and the window the rungs are read in: the bars from the fill onwards. Both are
+    // stated on the row, because the overlap is a real limit of the reading - a five-minute candle holds prices from
+    // both sides of the fill - and a reader shown a high without that note would take it as evidence the market moved
+    // after the fill when the snapshot cannot say so. The bars named here are the ones `barsSince` returns, so this note
+    // and the reading below cannot disagree.
+    const fillBar = fillCandle({ instrument, fillMs: fillAtMs });
+    const windowBars = barsSince(instrument, fillAtMs);
+    base.fill_candle = fillBar;
+    base.window = {
+      from_utc: base.fill_at_utc,
+      bars: windowBars.length,
+      first_bar_utc: windowBars.length ? new Date(Date.parse(windowBars[0].time_utc || "")).toISOString() : null,
+      overlap_bar_utc: fillBar ? fillBar.time_utc : null,
+      overlap_excluded: Boolean(fillBar),
+      note: fillBar
+        ? `the fill landed inside the ${fillBar.time_utc} candle, which holds prices from both sides of it, so that candle is named here rather than counted as evidence of a move after the fill`
+        : `the fill did not land inside any candle this snapshot carries, so every bar from ${base.fill_at_utc} onwards is read`
+    };
+    base.stored_sighting = storedSighting({ fillMs: fillAtMs, state, ticket });
     // The furthest price this position has seen since it filled, read once: the top-up below has to know whether
     // the trail is going to move this stop in the same run, and a run makes one amendment per position. The bars
     // read here start at the fill instant, so a limit that sat under the market for an hour cannot arrive with the
     // high it printed before it was filled already counted as a run in its favour.
-    const best = marketExtreme(side, instrument, fillAtMs);
+    //
+    // A sighting an earlier run wrote down joins that reading, because a run that sampled the price inside the fill
+    // candle saw a price this snapshot's bars cannot reach once that candle is behind the window - and without it the
+    // stop would fall back to a rung it has already left, which is the one move the post-fill rule forbids.
+    const liveBest = marketExtreme(side, instrument, fillAtMs);
+    const best = bestOfReadings({ side, instrument, fillMs: fillAtMs, stored: base.stored_sighting.price });
+    // The reading itself, stated on every row rather than only on the one that moves a stop: what the furthest price
+    // since the fill is, and where it came from, is how a reader checks a "keep" as much as a "move".
+    base.best_price = best;
+    const storedLeads = base.stored_sighting.price !== null
+      && (liveBest === null || (side === "long" ? base.stored_sighting.price > liveBest : base.stored_sighting.price < liveBest));
+    base.best_source = best === null
+      ? null
+      : storedLeads
+        ? `a sighting an earlier run recorded at ${base.stored_sighting.at_utc}, which this snapshot's own bars no longer reach`
+        : "this snapshot's own bars and quote since the fill";
+    // The price this run saw, written down for the next one when it stands further out than anything recorded before it,
+    // so a rung set here is not lost to a later run whose window has moved past the moment it was set in. Only the price
+    // is remembered, never the decision: the next run still has to find the market at that price before a rung moves.
+    const seenNow = exitPrice === null ? null : {
+      ticket,
+      symbol: row?.symbol ?? null,
+      side,
+      price: exitPrice,
+      at_utc: new Date(instantMs(nowMs) === null ? Date.now() : instantMs(nowMs)).toISOString(),
+      basis: "this run's own reading of the price, taken with the fill already open"
+    };
+    if (seenNow && (base.stored_sighting.price === null || (side === "long" ? seenNow.price > base.stored_sighting.price : seenNow.price < base.stored_sighting.price))) {
+      base.observation = seenNow;
+    }
     const bestR = best === null ? null : (side === "long" ? best - fill : fill - best) / base.risk;
     const trailLevelNow = best === null
       ? null
-      : (side === "long" ? best - TRAIL_BEHIND_R * base.risk : best + TRAIL_BEHIND_R * base.risk);
+      : (side === "long" ? best - trailBehindR * base.risk : best + trailBehindR * base.risk);
     const trailMovingNow = trailLevelNow !== null
-      && bestR + 1e-9 >= TRAIL_FROM_R_MULTIPLE
+      && bestR + 1e-9 >= trailFromR
       && (base.held_stop === null
         || (side === "long" ? trailLevelNow > base.held_stop + 1e-9 : trailLevelNow < base.held_stop - 1e-9));
 
-    // The first rung: twice the risk this position carries, measured from its fill, and the stop goes to the
-    // breakeven floor - the fill plus the small distance that leaves +0.25 after the trade's own costs - rather
-    // than to the entry itself.
+    // The first rung: the lane's breakeven multiple of the risk this position carries - twice it, unless the lane's
+    // own row states another number - measured from its fill, and the stop goes to the breakeven floor: the fill plus
+    // the small distance that leaves +0.25 after the trade's own costs, rather than to the entry itself.
     if (rung === null && !atEntry) {
-      const distance = BREAKEVEN_R_MULTIPLE * base.risk;
+      const distance = breakevenR * base.risk;
       const trigger = side === "long" ? fill + distance : fill - distance;
       const reached = marketHasReached(side, trigger, instrument, fillAtMs);
       if (reached === null) {
         return keep(
-          `The trade's own ${BREAKEVEN_R_MULTIPLE}R level is ${trigger}, measured from its fill of ${fill} at ${base.fill_at_utc}, and this snapshot carries neither a quote nor a bar for ${row?.symbol} from that instant onwards: there is no market to measure that level against, so the stop stays where it was placed.`
+          `The trade's own ${breakevenR}R level is ${trigger}, measured from its fill of ${fill} at ${base.fill_at_utc}, and this snapshot carries neither a quote nor a bar for ${row?.symbol} from that instant onwards: there is no market to measure that level against, so the stop stays where it was placed.`
         );
       }
       if (reached === false) {
         return keep(
-          `The stop stays where it was placed: the market has to reach ${trigger}, ${BREAKEVEN_R_MULTIPLE} times the ${base.risk} this trade carries from its fill of ${fill}, and ${reading}. The trade's own target is ${base.target}, and the level that reaches it is the one that moves the stop.`
+          `The stop stays where it was placed: the market has to reach ${trigger}, ${breakevenR} times the ${base.risk} this trade carries from its fill of ${fill}, and ${reading}. The trade's own target is ${base.target}, and the level that reaches it is the one that moves the stop.`
         );
       }
       // A floor that could not be measured is stated rather than guessed at: a stop written from a cost this run
@@ -2253,7 +2469,7 @@ function stopReview({ live, joined, state, closing = [], magic = ORDER_MAGIC, cl
       // snapshot states what it needs.
       if (floor.level === null) {
         return keep(
-          `The trade on ${row?.symbol} has run to ${BREAKEVEN_R_MULTIPLE} times the ${base.risk} it was placed with, at or past ${trigger}, but a breakeven stop cannot be written for it here: ${floor.refusal}. The stop stays where it was placed rather than being sent at a level whose cost cannot be measured.`
+          `The trade on ${row?.symbol} has run to ${breakevenR} times the ${base.risk} it was placed with, at or past ${trigger}, but a breakeven stop cannot be written for it here: ${floor.refusal}. The stop stays where it was placed rather than being sent at a level whose cost cannot be measured.`
         );
       }
       // The level has to stand behind the market, the way round this trade's own side needs, and far enough back for
@@ -2271,7 +2487,7 @@ function stopReview({ live, joined, state, closing = [], magic = ORDER_MAGIC, cl
         );
       }
       return move(
-        `The trade on ${row?.symbol} has run to ${BREAKEVEN_R_MULTIPLE} times the ${base.risk} its fill of ${fill} at ${base.fill_at_utc} fixed: ${reading}, at or past ${trigger}, so the stop is taken to breakeven through the tool's modify - to ${floor.level}, the fill of ${fill} moved ${floor.offset} in its favour, which leaves +${floor.net} after the ${floor.costs.total} this exit costs (commission ${floor.costs.commission} booked on the entry and the exit, swap ${floor.costs.swap} already paid) rather than to the entry itself, which those costs would turn into a loss. From ${TRAIL_FROM_R_MULTIPLE} times that risk the stop follows the market instead, floored by this same level. The target at ${base.target} is carried through unchanged.`,
+        `The trade on ${row?.symbol} has run to ${breakevenR} times the ${base.risk} its fill of ${fill} at ${base.fill_at_utc} fixed: ${reading}, at or past ${trigger}, so the stop is taken to breakeven through the tool's modify - to ${floor.level}, the fill of ${fill} moved ${floor.offset} in its favour, which leaves +${floor.net} after the ${floor.costs.total} this exit costs (commission ${floor.costs.commission} booked on the entry and the exit, swap ${floor.costs.swap} already paid) rather than to the entry itself, which those costs would turn into a loss. From ${trailFromR} times that risk the stop follows the market instead, floored by this same level. The target at ${base.target} is carried through unchanged.`,
         { rung: "breakeven", trigger_price: trigger, new_stop: floor.level, exit_price: exitPrice, window_from_utc: base.fill_at_utc }
       );
     }
@@ -2305,31 +2521,31 @@ function stopReview({ live, joined, state, closing = [], magic = ORDER_MAGIC, cl
     // decides the level, the trade's own risk behind that price and on the symbol's own grid - never behind where
     // the stop already stands, so a retracement cannot walk it back, and never at or past the target, which answers
     // the trade by itself. That distance is the user's instruction: it is the risk the fill fixed, so the stop
-    // arrives at the fill exactly as the trade becomes three times its risk up and follows one-for-one from there,
-    // rather than walking up in steps of its own choosing.
+    // arrives at the fill exactly as the trade becomes the lane's trail-from multiple of its risk up and follows
+    // one-for-one from there, rather than walking up in steps of its own choosing.
     const trailFrom = side === "long"
-      ? fill + TRAIL_FROM_R_MULTIPLE * base.risk
-      : fill - TRAIL_FROM_R_MULTIPLE * base.risk;
+      ? fill + trailFromR * base.risk
+      : fill - trailFromR * base.risk;
     if (best === null) {
       return keep(
-        `This trade's stop has already been taken to breakeven, and from ${trailFrom} - ${TRAIL_FROM_R_MULTIPLE} times the ${base.risk} its fill fixed - it would follow the market, but this snapshot carries neither a quote nor a bar for ${row?.symbol} from the fill at ${base.fill_at_utc} onwards: there is no price to trail behind, so the stop stays where it stands.`
+        `This trade's stop has already been taken to breakeven, and from ${trailFrom} - ${trailFromR} times the ${base.risk} its fill fixed - it would follow the market, but this snapshot carries neither a quote nor a bar for ${row?.symbol} from the fill at ${base.fill_at_utc} onwards: there is no price to trail behind, so the stop stays where it stands.`
       );
     }
     const shownR = Number(bestR.toFixed(4));
-    if (bestR + 1e-9 < TRAIL_FROM_R_MULTIPLE) {
+    if (bestR + 1e-9 < trailFromR) {
       return keep(
-        `This trade's stop has already been taken to breakeven - at or past the fill ${fill} it opened at - and the trail starts at ${TRAIL_FROM_R_MULTIPLE} times the ${base.risk} its fill fixed, which is ${trailFrom}: the furthest price since ${base.fill_at_utc} is ${best}, ${shownR} times that risk, so the stop stays where it stands.`
+        `This trade's stop has already been taken to breakeven - at or past the fill ${fill} it opened at - and the trail starts at ${trailFromR} times the ${base.risk} its fill fixed, which is ${trailFrom}: the furthest price since ${base.fill_at_utc} is ${best}, ${shownR} times that risk, so the stop stays where it stands.`
       );
     }
-    // The level is the furthest price less the trail's own multiple of the risk - three of them, the distance the
-    // trade's fill fixed - so the stop sits exactly that distance behind the high (the low, on a short) at whatever
-    // price the trade has reached, rather than a rung down from it.
-    const atR = Number((bestR - TRAIL_BEHIND_R).toFixed(4));
+    // The level is the furthest price less the trail's own multiple of the risk - the lane's trail-behind number of
+    // them, the distance the trade's fill fixed - so the stop sits exactly that distance behind the high (the low, on
+    // a short) at whatever price the trade has reached, rather than a rung down from it.
+    const atR = Number((bestR - trailBehindR).toFixed(4));
     // The trail's own level, and the floor it is never allowed to give back: a stop that follows the market keeps the
-    // breakeven level this trade has to hold, so a trade that has run three times its risk is held no worse than the
-    // level that pays for its own exit. Without a floor for this trade - a snapshot that states no contract size, or a
-    // fill it cannot measure - the fill is the floor, which is the level this rung always used.
-    const trailLevel = side === "long" ? best - TRAIL_BEHIND_R * base.risk : best + TRAIL_BEHIND_R * base.risk;
+    // breakeven level this trade has to hold, so a trade that has run the trail's multiple of its risk is held no worse
+    // than the level that pays for its own exit. Without a floor for this trade - a snapshot that states no contract
+    // size, or a fill it cannot measure - the fill is the floor, which is the level this rung always used.
+    const trailLevel = side === "long" ? best - trailBehindR * base.risk : best + trailBehindR * base.risk;
     const keptLevel = floor.level === null ? fill : floor.level;
     const floored = floor.level !== null
       && (side === "long" ? keptLevel > trailLevel + 1e-9 : keptLevel < trailLevel - 1e-9);
@@ -2340,7 +2556,7 @@ function stopReview({ live, joined, state, closing = [], magic = ORDER_MAGIC, cl
     const held = base.held_stop;
     if (newStop === null) {
       return keep(
-        `The trail would stand ${TRAIL_BEHIND_R} times the ${base.risk} this trade's fill fixed behind ${best}, but this snapshot states neither the ${row?.symbol} digits nor its point, so a level on the symbol's own grid cannot be written: the stop stays where it stands rather than being sent at a scale the terminal would read as somewhere else.`
+        `The trail would stand ${trailBehindR} times the ${base.risk} this trade's fill fixed behind ${best}, but this snapshot states neither the ${row?.symbol} digits nor its point, so a level on the symbol's own grid cannot be written: the stop stays where it stands rather than being sent at a scale the terminal would read as somewhere else.`
       );
     }
     if (held !== null && (side === "long" ? newStop <= held + 1e-9 : newStop >= held - 1e-9)) {
@@ -2354,8 +2570,8 @@ function stopReview({ live, joined, state, closing = [], magic = ORDER_MAGIC, cl
       );
     }
     return move(
-      `The trade on ${row?.symbol} has run to ${shownR} times the ${base.risk} its fill fixed: the furthest price since ${base.fill_at_utc} is ${best} (${reading}), so the stop follows the market and stays ${TRAIL_BEHIND_R} times that risk behind it - ${newStop}, ${atR} times the risk and ${TRAIL_BEHIND_R}R below the furthest point - through the tool's modify.${floored ? ` The trail's own level would be ${priceOnDigits(instrument, trailLevel)}, but the stop keeps this trade's breakeven floor of ${keptLevel} rather than giving it back.` : ""} The stop it already holds is ${held === null ? "unstated" : held}, so this is a step forward and never one back, and the target at ${base.target} is carried through unchanged.`,
-      { rung: "trail", trigger_price: trailFrom, new_stop: newStop, exit_price: exitPrice, best_price: best, at_r: atR, window_from_utc: base.fill_at_utc }
+      `The trade on ${row?.symbol} has run to ${shownR} times the ${base.risk} its fill fixed: the furthest price since ${base.fill_at_utc} is ${best} (${reading}), so the stop follows the market and stays ${trailBehindR} times that risk behind it - ${newStop}, ${atR} times the risk and ${trailBehindR}R below the furthest point - through the tool's modify.${floored ? ` The trail's own level would be ${priceOnDigits(instrument, trailLevel)}, but the stop keeps this trade's breakeven floor of ${keptLevel} rather than giving it back.` : ""} The stop it already holds is ${held === null ? "unstated" : held}, so this is a step forward and never one back, and the target at ${base.target} is carried through unchanged.`,
+      { rung: "trail", trigger_price: trailFrom, new_stop: newStop, exit_price: exitPrice, at_r: atR, window_from_utc: base.fill_at_utc }
     );
   });
 }
@@ -3079,24 +3295,55 @@ function retiredSetup({ state, symbol, side, level, target, session } = {}) {
 // take-profit is taken on - and the window opens at the session's own first instant rather than at midnight UTC.
 // `touched` is null when the session cannot be dated or the pair carries no bars, which is not a reading that may
 // retire anything.
+//
+// `status` says whether the answer is a reading at all, because an absence of evidence is not evidence of absence: a
+// snapshot whose own history begins after the session opened has a hole in it, and a target that may have been reached
+// inside that hole leaves the session's answer unknown rather than "not reached". `covered` means the snapshot's oldest
+// bar starts at or before the session's first instant, so the session's whole history is in it - including a session
+// that has only just begun and whose first bar has not closed yet, because the history reaching back past its start is
+// what carries that fact. `partial` means the history starts later, and the stretch before its first bar cannot be read.
+// The earliest bar the snapshot carries travels with the reading, so the caller can state the hole rather than only its
+// own conclusion.
 function targetTouchedInSession({ side, target, instrument, sessionStartMs: startMs = null, nowMs = null } = {}) {
-  if (target === null || target === undefined || target === "") return { touched: null, first_utc: null, bars: 0 };
+  const unread = (status, extra = {}) => ({ touched: null, first_utc: null, bars: 0, status, earliest_utc: null, session_start_utc: null, ...extra });
+  if (target === null || target === undefined || target === "") return unread("no-target");
   const price = Number(target);
-  if (!Number.isFinite(price) || price <= 0) return { touched: null, first_utc: null, bars: 0 };
+  if (!Number.isFinite(price) || price <= 0) return unread("no-target");
   const start = instantMs(startMs);
-  if (start === null) return { touched: null, first_utc: null, bars: 0 };
+  if (start === null) return unread("no-session");
   const until = instantMs(nowMs);
+  const dated = (Array.isArray(instrument?.m5?.bars) ? instrument.m5.bars : [])
+    .map(bar => {
+      const at = Date.parse(bar?.time_utc || "");
+      return Number.isFinite(at) ? { bar, at } : null;
+    })
+    .filter(Boolean)
+    .sort((left, right) => left.at - right.at);
+  const sessionStartIso = new Date(start).toISOString();
+  if (!dated.length) return unread("no-bars", { session_start_utc: sessionStartIso });
+  const earliest = dated[0].at;
+  const status = earliest <= start ? "covered" : "partial";
+  const earliestUtc = new Date(earliest).toISOString();
   const window = barsSince(instrument, start).filter(bar => {
     const at = Date.parse(bar?.time_utc || "");
-    return until === null || at <= until;
+    return Number.isFinite(at) && (until === null || at <= until);
   });
-  if (!window.length) return { touched: null, first_utc: null, bars: 0 };
+  if (!window.length) {
+    return { touched: null, first_utc: null, bars: 0, status, earliest_utc: earliestUtc, session_start_utc: sessionStartIso };
+  }
   const reaches = bar => {
     const extreme = Number(side === "long" ? bar?.high : bar?.low);
     return Number.isFinite(extreme) && (side === "long" ? extreme >= price : extreme <= price);
   };
   const first = window.find(reaches) || null;
-  return { touched: Boolean(first), first_utc: first ? new Date(Date.parse(first.time_utc)).toISOString() : null, bars: window.length };
+  return {
+    touched: Boolean(first),
+    first_utc: first ? new Date(Date.parse(first.time_utc)).toISOString() : null,
+    bars: window.length,
+    status,
+    earliest_utc: earliestUtc,
+    session_start_utc: sessionStartIso
+  };
 }
 
 // One reading per pair, and for a confirmed row one decision. The module's stages come back unchanged -
@@ -3133,6 +3380,31 @@ function decide({ readings, state, live, options, nowMs, cycles = new Map(), cal
   // Asked at the one point a ticket would otherwise be built, so a row the reading itself refused keeps its own
   // reason. A set-up the session has already answered is retired here, and a touch this run is the first to see is
   // written down so the next run - or a restart - reads it back rather than putting the same ticket out again.
+  // The set-ups this session's own candles cannot answer for. `covered` is the snapshot whose M5 history reaches back
+  // past the session's first instant; a snapshot whose oldest bar comes later has a hole in it, and a target that may
+  // have been reached inside that hole leaves the session's answer unknown rather than "not reached". Unknown is not a
+  // reading, and it is not a retirement either: the hole travels back with the decision so this run's own record and the
+  // page can state it, and the set-up is judged exactly as it was before the distinction existed. Refusing the ticket
+  // instead would turn "this history cannot answer" into "no trade today", which is a different rule from the owner's -
+  // only a target the session is known to have reached retires a level.
+  const targetHoles = [];
+  const holeFor = (row, touch) => {
+    const entry = {
+      symbol: row.symbol,
+      side: row.side ?? null,
+      level: row.level ?? null,
+      target: row.target ?? null,
+      session: sessionKey,
+      status: touch.status,
+      session_start_utc: touch.session_start_utc ?? null,
+      earliest_bar_utc: touch.earliest_utc ?? null,
+      reason: touch.status === "no-bars"
+        ? `this snapshot carries no M5 bars for ${row.symbol}, so whether this session has reached the target ${row.target ?? "unstated"} cannot be read at all`
+        : `this snapshot's M5 history for ${row.symbol} begins at ${touch.earliest_utc}, after the session opened at ${touch.session_start_utc}: a target reached in the stretch before that bar cannot be ruled out`
+    };
+    targetHoles.push(entry);
+    return entry;
+  };
   const retirementFor = row => {
     if (!sessionKey || !row?.side) return null;
     const already = retiredSetup({
@@ -3151,7 +3423,14 @@ function decide({ readings, state, live, options, nowMs, cycles = new Map(), cal
       sessionStartMs,
       nowMs
     });
-    if (touch.touched !== true) return null;
+    if (touch.touched !== true) {
+      // A snapshot that cannot see the whole session leaves the question open, and an open question never retires a
+      // level: the hole is stated on the decision so the run's record says what it could not read, and the set-up goes
+      // on to be judged as it was judged before this distinction existed. Everything else that is not a touch - no
+      // session to measure in, no target stated - writes nothing at all.
+      if (touch.status === "partial" || touch.status === "no-bars") holeFor(row, touch);
+      return null;
+    }
     const written = {
       symbol: row.symbol,
       side: row.side,
@@ -3346,6 +3625,9 @@ function decide({ readings, state, live, options, nowMs, cycles = new Map(), cal
     open_tickets: openTickets,
     entries_paused: options.pauseEntries === true,
     retirements,
+    // The set-ups whose session answer this run could not read. Stated rather than dropped: a skip that is not a
+    // reading has to be visible as one on the page, or a hole in the history would read as a quiet session.
+    target_coverage: targetHoles,
     session: sessionKey,
     ours: (live?.ours || []).map(row => ({ ticket: row?.ticket ?? null, symbol: row?.symbol ?? null, type: row?.type ?? null }))
   };
@@ -4008,9 +4290,12 @@ function runOnce(options, deps = {}) {
       });
     }
     // The two amendments this loop makes to an open position, reviewed after the exits and before anything new
-    // is placed: a trade that has run to twice the risk it was placed with has its stop taken to breakeven, and one
-    // that has run to three times that risk has the stop follow the market - staying the trade's own risk behind the
-    // furthest price it has reached, never behind the stop already placed and never past the target. A position this
+    // is placed: a trade that has run the lane's breakeven multiple of the risk it was placed with has its stop taken
+    // to breakeven, and one that has run the lane's trail-from multiple has the stop follow the market - staying the
+    // lane's trail-behind multiple of that risk behind the furthest price it has reached, never behind the stop already
+    // placed and never past the target. The three numbers are the lane's own, from `strategy.rungs` in
+    // config/live-trading-lanes.json, and they travel with the call rather than being read here, so the review and the
+    // record it writes cannot disagree about which lattice's "twice the risk" they measured. A position this
     // same run is
     // already exiting is left to that exit rather than having its stop moved on the way out, which is why the
     // closing tickets are handed to the review rather than left to the market to settle. This is the third kind of
@@ -4023,6 +4308,9 @@ function runOnce(options, deps = {}) {
       state,
       closing: positionReview.filter(row => row.decision === "close").map(row => row.ticket),
       magic: options.magic,
+      // The lane's rungs, resolved once when the command line named the lane: the same three numbers the record
+      // states above, so what the review measured against and what the run says it traded are one thing.
+      rungs: options.rungs,
       // The account's own closed trades, which is where the commission a round trip costs is read from: the
       // breakeven floor is the trade's fill plus what its exit costs, and the snapshot's own records are the only
       // place this loop can see that fee rather than assume it. The feed travels too, because the fill instant a
@@ -4097,6 +4385,14 @@ function runOnce(options, deps = {}) {
       // the session reached retires that level, direction and target until the session rolls.
       session: decision.session ?? null,
       retired: Array.isArray(decision.retirements) ? decision.retirements.length : 0,
+      // The rungs the stops were measured with, and where each number came from - the lane's own row or this file's
+      // defaults - because a reader comparing two lanes' records should see the rule each one traded rather than
+      // assume the same "twice the risk" on both.
+      rungs: options.rungs,
+      // The set-ups this run could not answer for: a snapshot whose history begins after the session opened leaves a
+      // target-touch question open, and the set-up is skipped as unknown rather than retired as reached. Stated here so
+      // a hole in the history reads as a hole rather than as a quiet session with nothing to do.
+      target_coverage: decision.target_coverage,
       ours: decision.ours,
       rows: decision.rows
     };
@@ -4227,15 +4523,43 @@ function runOnce(options, deps = {}) {
     const observedFills = options.confirmLive
       ? stops.map(row => row.fill_record).filter(record => record && Number.isFinite(Number(record.ticket)) && record.seen_at_utc)
       : [];
+    // The prices this run read for a position that is already open, written down so a later run can still measure the
+    // rungs from a high this snapshot's own bars no longer reach. A sighting taken inside the fill candle is the case
+    // that matters, because that candle is the one the reading may not use once it is behind the window; without this
+    // the stop would fall back to a rung it has already left, which is the one move the post-fill rule forbids. Only the
+    // price and its instant are remembered, never the rung: a later run still has to find the market there first.
+    const observedSightings = options.confirmLive
+      ? stops.map(row => row.observation).filter(record => record && Number.isFinite(Number(record.ticket)) && Number.isFinite(Number(record.price)) && record.at_utc)
+      : [];
     const newRetirements = options.confirmLive && Array.isArray(decision.retirements) ? decision.retirements : [];
     if (observedFills.length) {
       state.fills = { ...(state.fills || {}) };
-      observedFills.forEach(record => { state.fills[String(record.ticket)] = record; });
+      // A fill record and a sighting are about the same ticket and live in its one row, so a fill this run saw fills
+      // that ticket's own columns in without dropping the sighting an earlier run wrote beside them.
+      observedFills.forEach(record => {
+        const key = String(record.ticket);
+        state.fills[key] = { ...(state.fills[key] && typeof state.fills[key] === "object" ? state.fills[key] : {}), ...record };
+      });
     }
+    // Only a sighting further out than the one already recorded replaces it, so a run that sees less of the market than
+    // an earlier one cannot walk the record back, for the same reason the stop itself is never walked back.
+    const writtenSightings = [];
+    observedSightings.forEach(sighting => {
+      const key = String(sighting.ticket);
+      const held = state.fills && typeof state.fills === "object" && state.fills[key] && typeof state.fills[key] === "object" ? state.fills[key] : {};
+      const previous = held.best && typeof held.best === "object" ? held.best : null;
+      const further = previous === null
+        || !Number.isFinite(Number(previous.price))
+        || (sighting.side === "long" ? Number(sighting.price) > Number(previous.price) : Number(sighting.price) < Number(previous.price));
+      if (!further) return;
+      state.fills = state.fills && typeof state.fills === "object" ? state.fills : {};
+      state.fills[key] = { ...held, best: sighting };
+      writtenSightings.push(sighting);
+    });
     if (newRetirements.length) {
       state.retired = (state.retired || []).concat(newRetirements);
     }
-    if (attempted.length || sentCancellations.length || sentCloses.length || landedMoves.length || observedFills.length || newRetirements.length) {
+    if (attempted.length || sentCancellations.length || sentCloses.length || landedMoves.length || observedFills.length || writtenSightings.length || newRetirements.length) {
       state.placements = state.placements.concat(attempted);
       state.cancellations = (state.cancellations || []).concat(sentCancellations);
       state.closes = (state.closes || []).concat(sentCloses);
@@ -4245,7 +4569,7 @@ function runOnce(options, deps = {}) {
     record.state = {
       path: relativePath(statePath),
       written: attempted.length > 0 || sentCancellations.length > 0 || sentCloses.length > 0 || landedMoves.length > 0
-        || observedFills.length > 0 || newRetirements.length > 0,
+        || observedFills.length > 0 || writtenSightings.length > 0 || newRetirements.length > 0,
       held: state.placements.length,
       cancellations_held: (state.cancellations || []).length,
       closes_held: (state.closes || []).length,
@@ -4254,6 +4578,7 @@ function runOnce(options, deps = {}) {
       retired_held: (state.retired || []).length
     };
     record.fills = observedFills;
+    record.sightings = writtenSightings;
     record.retired = newRetirements;
     record.placements = placements;
 
@@ -4396,6 +4721,12 @@ module.exports = {
   BREAKEVEN_R_MULTIPLE,
   TRAIL_FROM_R_MULTIPLE,
   TRAIL_BEHIND_R,
+  DEFAULT_RUNGS,
+  laneRungs,
+  runRungs,
+  fillCandle,
+  storedSighting,
+  bestOfReadings,
   MIN_BREAKEVEN_NET,
   ORDER_MAGIC,
   HALF_LANE_MAGIC,
