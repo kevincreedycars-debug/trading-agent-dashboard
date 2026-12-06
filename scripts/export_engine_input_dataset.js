@@ -22,6 +22,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const sessionPackage = require('../lib/data_gatherer_first_slice/session_package');
+// The session input cutoff is read from the shared contract, not re-derived: the exporter must hold
+// an operand to the same instant the package builder held the session's level to.
+const { sessionInputCutoffAtUtc } = sessionPackage;
 const datasetSeal = require('../lib/data_gatherer_first_slice/dataset_seal');
 const { ASSIGNMENT_DIR, WINDOW, readDefinition, secret } = require('./run_data_gatherer_dgs2_first_slice');
 
@@ -78,15 +81,32 @@ async function fetchStoredPackages({ fetchImpl = fetch, window, definition, comp
 
 // The stored observation list is the operand evidence: every row is a dated original FRED print the
 // package already carries, with its own release instant. Nothing is fetched to build an operand.
-function operandsFor(observations, upToDate) {
+//
+// An operand is usable only if the publisher had released it by the session's 05:00 Europe/London
+// input cutoff, which is the same rule `selectObservation` applies when the package picks the
+// session's level. Selecting by observation date instead - `row.date <= sessionDate` - admitted the
+// observation dated the session date itself. The H.15 print for a date appears at 16:15 ET on that
+// date, 16h15m after the winter cutoff, and ALFRED stamps that observation's first vintage at 00:00
+// America/New_York on the next business day (`AVAILABILITY_RULE` in
+// lib/data_gatherer_first_slice/dgs2_slice.js) - 24h after the cutoff. The declared transform
+// therefore read one value that did not exist at the input instant, and did so for 517 of the 521
+// stored sessions. The date rule is replaced rather than kept beside the cutoff rule, because two
+// rules for one input is how the two halves of this pipeline came to disagree.
+function operandsFor(observations, sessionDate) {
+  const cutoffAtUtc = sessionInputCutoffAtUtc(sessionDate);
+  const cutoffMs = Date.parse(cutoffAtUtc);
   const rows = (Array.isArray(observations) ? observations : [])
-    .filter((row) => row && typeof row.value === 'number' && Number.isFinite(row.value) && row.date <= upToDate)
+    .filter((row) => row && typeof row.value === 'number' && Number.isFinite(row.value))
+    // A row with no parseable release instant cannot be shown to have been available, so it is not
+    // an operand. This is the same refusal `selectObservation` makes, for the same reason.
+    .filter((row) => Number.isFinite(Date.parse(row.release_at_utc || '')))
+    .filter((row) => Date.parse(row.release_at_utc) <= cutoffMs)
     .sort((left, right) => String(left.date).localeCompare(String(right.date)));
   const winnowed = rows.slice(Math.max(0, rows.length - ENGINE_DECLARED.min_operands));
   return winnowed.map((row) => ({
     value: row.value,
-    observed_at_utc: isoInstant(row.release_at_utc) || `${row.date}T00:00:00.000Z`,
-    published_at_utc: isoInstant(row.release_at_utc) || `${row.date}T00:00:00.000Z`,
+    observed_at_utc: isoInstant(row.release_at_utc),
+    published_at_utc: isoInstant(row.release_at_utc),
     vintage: `first-publication:${row.date}`,
     source_observation_id: row.source_observation_id || null,
     clock_verified: row.clock_verified === true

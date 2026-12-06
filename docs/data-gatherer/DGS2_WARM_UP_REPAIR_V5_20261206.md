@@ -144,6 +144,17 @@ The rolling window is visible: from `2024-12-03` on, six completed observations 
 The one session that stays short is the first, and its sixth operand would be the observation dated
 `2024-11-22` — one business day before the floor. It was not read, and the floor was not lowered to read it.
 
+> **Correction, 2026-12-06, recorded after this section was written.** The counts in the table above, and the export
+> output below, were produced by `operandsFor` choosing operands with `row.date <= session_date`. That rule admits the
+> observation dated the session date itself, and ALFRED stamps that observation's first vintage on the *next* business
+> day at 00:00 America/New_York — in winter 16h15m **after** the 05:00 London cutoff, when the H.15 print appears at
+> 16:15 ET on the session date. So the newest operand of a session was a value that did not exist at the input instant.
+> The exporter now holds operands to the same release instant `selectObservation` already holds the session's level to.
+> Under that rule the first session has **4** operands and the second **5**, **519 of 521** sessions reach six, and
+> every operand window named here moves back by one observation. The packages are unaffected: no stored level ever came
+> from an observation dated on or after its session (0 of 521). The full record, and what is still missing, is
+> `DGS2_CUTOFF_OPERAND_REPAIR_V6_20261206.md`. Versions 1 to 5 and their seals are unchanged.
+
 The engine-input export, run read-only over storage (no `--out`, so it wrote nothing):
 
 ```

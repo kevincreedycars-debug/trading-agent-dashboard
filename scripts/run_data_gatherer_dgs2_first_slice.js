@@ -292,8 +292,10 @@ function printSlice(result) {
       : 'none'
   );
   // The declared 6-interval transform can only run on six operands, so the run states the coverage it
-  // reached. The exporter is required lazily because export_engine_input_dataset requires this file at
-  // load time; inside printSlice the cycle is already resolved.
+  // reached. An operand counts only if it was released by the session's 05:00 London cutoff, the rule
+  // `operandsFor` applies and the rule the package builder uses to pick the session's own level; the
+  // exporter is required lazily because export_engine_input_dataset requires this file at load time,
+  // and inside printSlice the cycle is already resolved.
   const exportInput = require('./export_engine_input_dataset');
   const packages = Array.isArray(result.entries) ? result.entries : [];
   const operands = packages.map(entry => {

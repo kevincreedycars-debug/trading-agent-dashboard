@@ -12,7 +12,13 @@ superseded by the authorised full-window collection, which is the current state:
 
 - **DGS2 is collected for all 521 requested sessions (2024-12-02..2026-11-30) as dataset version 4**, one run
   `23402d5c-…`, 522 observations and 1,044 availability evidence rows in 9 ingests. Versions 1, 2 and 3 are
-  preserved; a re-run is a replay (`packages_inserted: 0`, `packages_skipped: 521`).
+  preserved; a re-run is a replay (`packages_inserted: 0`, `packages_skipped: 521`). It was then re-collected once, as
+  **version 5**, with a wider read so the declared six-observation transform has four preceding observations before
+  the first session (`DGS2_WARM_UP_REPAIR_V5_20261206.md`); versions 1 to 4 stay readable and a re-run is again a
+  replay. The exporter's operand rule was afterwards corrected to the session's 05:00 London cutoff — it had been
+  selecting by observation date, which read one value that did not yet exist at that instant
+  (`DGS2_CUTOFF_OPERAND_REPAIR_V6_20261206.md`). Under the corrected rule **519 of 521** sessions carry a change and
+  two are short of the six operands; no stored level was affected.
 - **Two deployed workflows, both manual/on-demand with no schedule:** the frozen first slice
   (`Bt1TfA0XXUNqiysi`) and the full window (`z86AFKZOhXoE3VxU`). Both check the operation identity in their plan
   node before any provider request; `tests/data_gatherer_identity_guard.test.js` and executions 7637/7638 show a
@@ -84,7 +90,8 @@ Historical data interface change is authorised.
 ```powershell
 npm run data-gatherer:check
 npm run check:data-gatherer-dgs2      # the generated workflow matches the committed bundle, 371c3ced…
-npm run test:data-gatherer-dgs2       # offline: fixture, workflow, adapters, read-back, verifier and seal units
+npm run test:data-gatherer-dgs2       # offline: fixture, workflow, adapters, read-back, verifier, operand and seal units
+npm run audit:gatherer-operand-cutoff # read-only, needs storage: the transform's operands against the session cutoff
 npm run verify:dataset-identity       # storage still reproduces datasets/front.v3.seal.json
 npm run check:data-gatherer-dgs2-status
 node --test tests/data_gatherer_package.test.js tests/data_gatherer_source_adapters.test.js tests/data_gatherer_first_slice.test.js
