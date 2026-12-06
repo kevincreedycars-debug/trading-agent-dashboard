@@ -32,6 +32,47 @@
   a stop (its account was flat), and the parity's live evidence is lane 2's next entry rather than a fill. The record is
   `docs/live-trading/INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md`.
 
+## 2026-12-06 (engine consumer) - The engine reads the gatherer's prepared packages under the corrected identity, records exactly what it consumed, and refuses to score
+
+- Why: the handoff between the gatherer and the engine was a document, not a consumer. The only run that had touched
+  stored packages was the legacy book's development run, and it recorded its own refusal under `usd_candidate_25f_v1`.
+  Nothing read the DGS2 slice for the target identity, so nothing could say which package versions the controller
+  consumed or why no morning is ready.
+- `lib/layer1_backtesting/challenger_input_consumer.js`: the engine-side half of the handoff. `verifyIdentity` checks
+  the whole selection before a value is read - candidate `USD-L1-LONDON-PIT-CONDITIONAL` 0.1.0, executable
+  `usd-layer1-challenger-v1`, assignment `usd-l1-london-pit-conditional` v0.1.2 (62 requirements, 25 chains), dataset
+  `dgs2-session-package-v1` v3, the requested period 2024-12-01 to 2026-11-30 at 521 sessions, and the three evidence
+  timestamps - and returns every disagreement as `{field, expected, received, why}` rather than a boolean. A wrong
+  model, a missing status or a period that has moved draws no row: `refused.stage` names the gate.
+- The packages are read through `gatherer_dataset.resolve`, the loader the input path already uses, and the values on
+  the rows are the gatherer's prepared values. This module transforms nothing, computes no five-day change, fills no
+  gap and calls no model. A caller may pass a document in place of the stored dataset only when it is labelled a
+  fixture, and `write` refuses to publish a fixture record, so a test cannot become the published evidence.
+- `openRun` holds the identity digest a job started under and `sealRun` refuses to finish under another, so a selection
+  that moves while a read is in flight cannot write its rows under the new selection.
+- `data/usd-layer1-inputs/challenger-input-consumption-v1.json`: six stored packages, all six joined to the controller's
+  consumption record on session date, package id **and** content digest (`matched: 6`, `digest_mismatched: 0`), zero
+  prepared values (each package says how far behind the reading is and that sentence is carried verbatim), six rows
+  whose `clock_verified` is false. Four readiness answers are published apart: collection `PARTIAL` 6 of 521,
+  verification `PARTIAL`, consumption `CONSUMED`, model `BLOCKED`, and **no morning is ready**. `scoring.allowed` is
+  false with `X-06`, `X-07`, `X-11` and `TGT-03` named, because a score here would be a rule the research never wrote.
+- Five gaps are recorded rather than implemented, each with an owner: the challenger's per-input preparation contract
+  for `us_2y_d5_bps` has no accepted declaration anywhere (the H1 contract and the unratified draft are refused
+  substitutes), so the rung ladder is not run on a borrowed contract; the uncomputed value, the bounded release clock,
+  the version-3 package-identity overlap (`overlap: 0`) and the 515 remaining sessions stay with the gatherer's own
+  plan.
+- `scripts/consume_gatherer_dataset.js` plus `consume:gatherer-dataset` / `check:consume-gatherer-dataset`; `--check`
+  rebuilds in memory and compares bytes. `tests/challenger_input_consumer.test.js` is 15 of 15 and proves the
+  boundaries: another model's status is refused with no row, a missing identity is reported rather than defaulted, a
+  dataset version the loader does not hold is refused before scoring, a labelled fixture is consumed but never counted
+  as coverage or a result (and cannot be written), an unlabelled document cannot bypass the loader, switching
+  selection leaves no previous row, a run cannot seal under a different identity, and the module requires `fs`,
+  `path` and four local modules - no network, no store, no scoring - so opening a dashboard panel collects nothing.
+- Next: table 8 of the resolution log ("exact requested period bounds, eligible-start population and holiday policy -
+  owner and Astra") is the one open question this consumer cannot close, and `X-06` is still what stops
+  `CONFIG_BLOCKED`. The Astra brief for `X-06`, `X-07`, `X-11` and `TGT-03` is
+  `docs/research/usd-session/v2/ASTRA_BRIEF_CANDIDATE_RULES_20261206.md`.
+
 ## 2026-12-06 (the invalid late fill is closed) - Decision D settled: a fill that won the race to a cancellation is closed at the market, and only when the order of events is established
 
 - **The owner settled decision D on 2026-12-06.** A position that fills between a set-up's ending and the
@@ -136,6 +177,7 @@
 - Evidence and handover: `docs/live-trading/POST_FILL_AND_SESSION_TARGET_AUDIT_20261205.md`; the two rules are recorded
   as dated intent in `docs/live-trading/TRADE_MODEL_SOP.md` Â§4.6, Â§4.7 and Â§4.8. Nothing live moved: no strategy,
   configuration, workflow, task or account was touched, and no position was opened or closed.
+
 ## 2026-12-06 (component panels) - Every card says what it needs, what happens next and who handles it, and no card prints another model's readiness
 
 - Why: the panel behind each card answered "what does this need, and is it there" but not "what happens next" or "who
