@@ -384,9 +384,23 @@ test("nothing in this inventory authorises collection", () => {
   ]) {
     assert.equal(record.authorisation[flag], false, `${flag} must stay false`);
   }
-  // Only preparation was authorised: writing files, not fetching or writing rows.
+  // Only preparation was authorised in the reviewed configuration: writing files, not fetching or writing rows.
   assert.equal(record.authorisation.first_slice_preparation_authorised, true);
-  assert.match(record.authorisation.statement, /^Nothing here authorises collection\./);
+  assert.match(record.authorisation.statement, /^No gap in the reviewed configuration is authorised/);
+  // One owner instruction is recorded outside the configuration, and it is named as what it is: DGS2 only,
+  // carried out as version 4, cited to a file that is absent from this checkout, and not source approval.
+  assert.equal(record.recorded_authorisations.length, 1);
+  const instruction = record.recorded_authorisations[0];
+  assert.equal(instruction.decision, "D1");
+  assert.equal(instruction.attribution, "OWNER_INSTRUCTION");
+  assert.equal(instruction.citation.committed_path, null);
+  assert.equal(instruction.citation.present_in_this_checkout, false);
+  assert.equal(instruction.carried_out.dataset_version, 4);
+  assert.equal(instruction.carried_out.sessions, 521);
+  assert.ok(
+    instruction.does_not_authorise.some((entry) => /any series other than DGS2/.test(entry)),
+    "the instruction must not be readable as covering another series"
+  );
 
   assert.equal(record.decisions.length, DECISIONS.length);
   const requirementIds = new Set(register.requirements.map((requirement) => requirement.id));

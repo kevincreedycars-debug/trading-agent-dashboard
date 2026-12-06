@@ -1,0 +1,105 @@
+{
+  "schema_version": "data-provider-access-probe-v1",
+  "probed_at_utc": "2026-12-06T17:54:05.634Z",
+  "research_only": true,
+  "secrets_published": 0,
+  "note": "one bounded read-only request per provider route, using the credentials the collectors use. A credential in the store is not an entitlement; the verdict says which of the two the request established.",
+  "results": [
+    {
+      "id": "fred",
+      "provider": "FRED (Federal Reserve Bank of St. Louis)",
+      "credential": "FRED_API_KEY",
+      "route": "https://api.stlouisfed.org/fred/series/observations?series_id=DGS2&sort_order=desc&limit=1&file_type=json&api_key=[REDACTED]",
+      "status": 200,
+      "bytes": 369,
+      "rows": 1,
+      "verdict": "ACCESS_ACTIVE",
+      "note": "series observations returned; the same key and route the DGS2 collector uses",
+      "probed_at_utc": "2026-12-06T17:53:59.546Z"
+    },
+    {
+      "id": "alfred",
+      "provider": "ALFRED (vintages, same FRED account)",
+      "credential": "FRED_API_KEY",
+      "route": "https://api.stlouisfed.org/fred/series/vintagedates?series_id=DGS2&sort_order=desc&limit=2&file_type=json&api_key=[REDACTED]",
+      "status": 200,
+      "bytes": 183,
+      "rows": 2,
+      "verdict": "ACCESS_ACTIVE",
+      "note": "vintage dates returned, so the archival side of the same account is live",
+      "probed_at_utc": "2026-12-06T17:54:00.947Z"
+    },
+    {
+      "id": "treasury",
+      "provider": "U.S. Department of the Treasury (daily yield curve CSV)",
+      "credential": null,
+      "route": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&field_tdr_date_value=2026&page=1&_format=csv",
+      "status": 200,
+      "bytes": 18821,
+      "rows": 231,
+      "verdict": "PUBLIC_NO_CREDENTIAL",
+      "note": "public government file; no credential involved, so this is a publisher-access fact and not an entitlement",
+      "probed_at_utc": "2026-12-06T17:54:01.264Z"
+    },
+    {
+      "id": "cboe",
+      "provider": "Cboe Global Markets (VIX history CSV)",
+      "credential": null,
+      "route": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",
+      "status": 200,
+      "bytes": null,
+      "rows": null,
+      "verdict": "PUBLIC_NO_CREDENTIAL",
+      "note": "HEAD only, so no file body was downloaded; redistribution terms are not established by a 200",
+      "probed_at_utc": "2026-12-06T17:54:01.399Z"
+    },
+    {
+      "id": "bundesbank",
+      "provider": "Deutsche Bundesbank (BBSIS 2.0-year ZAR, SDMX CSV)",
+      "credential": null,
+      "route": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A?startPeriod=2024-01-02&endPeriod=2024-01-05&format=csv&lang=en",
+      "status": 200,
+      "bytes": 470,
+      "rows": 11,
+      "verdict": "PUBLIC_NO_CREDENTIAL",
+      "note": "four-business-day window; the ZAR derived yield, which D6 proposes as the US-DE leg",
+      "probed_at_utc": "2026-12-06T17:54:01.566Z"
+    },
+    {
+      "id": "oanda",
+      "provider": "OANDA (v20 REST)",
+      "credential": "OANDA_API_TOKEN",
+      "route": "https://api-fxtrade.oanda.com/v3/accounts",
+      "status": 200,
+      "bytes": 257,
+      "rows": null,
+      "verdict": "ACCESS_ACTIVE",
+      "note": "account list returned, so the token is live. That proves broker pricing access, not a licence for any official index",
+      "probed_at_utc": "2026-12-06T17:54:02.755Z"
+    },
+    {
+      "id": "alpha_vantage",
+      "provider": "Alpha Vantage",
+      "credential": "ALPHA_VANTAGE_API_KEY",
+      "route": "https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=SPY&outputsize=compact&datatype=json&apikey=[REDACTED]",
+      "status": 200,
+      "bytes": 21389,
+      "rows": 100,
+      "verdict": "ACCESS_ACTIVE",
+      "note": "one daily series returned; a single request, well inside the free per-day allowance",
+      "probed_at_utc": "2026-12-06T17:54:04.097Z"
+    },
+    {
+      "id": "forex_factory_rapidapi",
+      "provider": "Forex Factory calendar via RapidAPI (forex-factory-scraper1)",
+      "credential": "RAPIDAPI_KEY",
+      "route": "https://forex-factory-scraper1.p.rapidapi.com/getCalendar?date=2024-01-11",
+      "status": 403,
+      "bytes": 49,
+      "rows": null,
+      "verdict": "NOT_ENTITLED",
+      "note": "You are not subscribed to this API.",
+      "probed_at_utc": "2026-12-06T17:54:05.634Z"
+    }
+  ]
+}

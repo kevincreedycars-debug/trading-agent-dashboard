@@ -16,6 +16,7 @@ Every number below comes from committed files. Nothing was fetched, written, dep
 | Storage measurement | `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-storage-snapshot.json` (0fbcf1e774bb...) |
 | Refused as requirement sources | `backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json`, `backtester/packages/USD-L1-25F-H1-v0.1.0/rows.json`, `data/usd-layer1-backtester/backtesting-screen-v1.json`, `data/usd-layer1-backtester/h1-v1/`, `h1.coverage` |
 | Authorised collections | 0 |
+| Recorded owner instructions | D1 (2026-12-05, OWNER_INSTRUCTION) |
 
 The H1 model package, the H1 coverage screen and the legacy nine-input bundle are refused as requirement or input sources. Their presence, mutation or removal cannot alter one row of section 3.
 
@@ -169,7 +170,7 @@ Stored series the assignment prohibits for this use:
 
 ## 7. Gaps, and why none of them may be collected yet
 
-11 factors have no eligible stored series and 0 gap is authorised. Nothing here authorises collection. The gate records bulk collection, first-slice network collection, first-slice Supabase writes and deployment as unauthorised, source approval as not given and the source plan as pending sample verification, so the authorised gap list is empty and no retrieval was run against it.
+11 factors have no eligible stored series and 0 gap is authorised. No gap in the reviewed configuration is authorised: the gate flags in assignment.config.json record the 2026-12-01 review, none of them grants a fetch or a write, and every owner_decision above is null. One owner instruction is recorded separately - D1, 2026-12-05 - and it authorised the DGS2 component's 521-session collection, which storage now holds as version 4. That instruction is not source approval and confers nothing on the other series, so the authorised gap list stays empty and 11 gaps remain uncollected.
 
 | Factor | Storage state | What is missing | Blocking decision | Authorised |
 | --- | --- | --- | --- | --- |
@@ -201,6 +202,12 @@ Stored series the assignment prohibits for this use:
 | D10 | a positioning or safe-haven flow source | drop for this cycle | CH-F16, EV-07 | not recorded | no |
 | D11 | Cboe VIX with D5 | include in D5 | CH-F1, CH-F14 | not recorded | no |
 
+`not recorded` means the reviewed configuration records no owner answer for that decision. It is not a statement that the owner gave none: one instruction was given outside the configuration and is recorded separately here, because folding it into `owner_decision` would have rewritten the 2026-12-01 review and folding it into `authorises_collection` would have granted it to the eleven gaps it does not cover.
+
+| Decision | Recorded | Attribution | What it authorised | Carried out | Citation |
+| --- | --- | --- | --- | --- | --- |
+| D1 | 2026-12-05 | OWNER_INSTRUCTION | deployment of the collection workflow; network collection from FRED/ALFRED already in use for the six stored sessions; the full 2024-12-01..2026-11-30 window rather than the six-session slice; storage of the result as dataset version 4 | version 4, 521 sessions, inventory/usd-25f-storage-after-v4.json | **not committed**: the cited file is not in the committed tree, so this row records the instruction as relayed and names the gap rather than promoting an uncommitted file to authority |
+
 ## 9. First slice, sealed and reconciled
 
 | Check | Result | Detail |
@@ -225,7 +232,7 @@ That is one component over six sessions. It says nothing about the other factors
 - **stored revisions are the vintage the cutoff would have seen** - The macro tables hold one row per date without a vintage column, so a later revision cannot be separated from the first print.
 - **the calendar and event requirements are satisfied** - The dated historical event table ends 2024-01-31 and lies wholly outside the window, and the only event rows inside the window come from commercial calendar feeds, which are not the dated official captures CH-F23 and CH-F24 require.
 - **the label exists** - The official ICE DXY cash index is absent, and every stored dollar index is a prohibited substitute.
-- **any gap may now be collected** - Every gate flag that would authorise a fetch or a write is set to false and no owner decision is recorded.
+- **any gap may now be collected** - Every gate flag in assignment.config.json that would authorise a fetch or a write is still false, and the only recorded owner instruction covers the DGS2 component (CH-F2), which is not one of the 11 gaps listed above.
 
 Refresh it by re-measuring storage and rebuilding:
 
@@ -234,4 +241,4 @@ node scripts/inspect_data_gatherer_storage.js --check
 node scripts/build_usd_25f_central_inventory.js --check
 ```
 
-Inventory digest: `bb0e6247633c098f9cd1dcde7cafb24d92fe6f667a439cafada97d7d597626a4`.
+Inventory digest: `16009e319e01047495ae40e48ed7d13c91ae0068fd407ea8fef40addcc653535`.

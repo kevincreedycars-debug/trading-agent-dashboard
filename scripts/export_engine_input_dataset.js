@@ -18,7 +18,6 @@
 // without them. The file is engine input evidence, not a published data product: the redistribution
 // right for the ALFRED archival is still unresolved and is recorded in the bundle's blocked list.
 
-const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -38,10 +37,6 @@ const ENGINE_DECLARED = Object.freeze({
   min_operands: 6
 });
 
-function sha256(text) {
-  return crypto.createHash('sha256').update(text).digest('hex');
-}
-
 // Postgres returns `2026-11-23T05:00:00+00:00` where the builder hashed `2026-11-23T05:00:00.000Z`,
 // so the instant is normalised before it is hashed. Same rule as the read-back verifier.
 function isoInstant(value) {
@@ -51,16 +46,14 @@ function isoInstant(value) {
 }
 
 function contentSha256Of(document) {
-  if (!document || !document.package) throw new Error('a stored package document is required');
-  const { package_id: packageId, content_sha256: contentSha, ...inner } = document.package;
-  return sha256(sessionPackage.stableStringify({ ...document, package: { ...inner, generated_at_utc: null } }));
+  return datasetSeal.contentSha256Of(document);
 }
 
 function readConfig() {
   return JSON.parse(fs.readFileSync(path.join(ASSIGNMENT_DIR, 'assignment.config.json'), 'utf8'));
 }
 
-async function fetchStoredPackages({ fetchImpl = fetch, window, definition, component } = {}) {
+async function fetchStoredPackages({ fetchImpl = fetch, window, definition, component, table = TABLE, packageVersion = null } = {}) {
   if (!definition || !component) throw new Error('a slice definition is required');
   const url = secret('SUPABASE_URL').replace(/\/$/, '');
   const key = secret('SUPABASE_SERVICE_ROLE_KEY');
@@ -70,15 +63,16 @@ async function fetchStoredPackages({ fetchImpl = fetch, window, definition, comp
     `component_id=eq.${encodeURIComponent(component.id)}`,
     `session_date=gte.${window.start}`,
     `session_date=lte.${window.end}`,
+    ...(Number.isInteger(packageVersion) ? [`package_version=eq.${packageVersion}`] : []),
     'select=*'
   ].join('&');
-  const response = await fetchImpl(`${url}/rest/v1/${TABLE}?${query}`, {
+  const response = await fetchImpl(`${url}/rest/v1/${table}?${query}`, {
     headers: { apikey: key, Authorization: `Bearer ${key}` }
   });
   const text = await response.text();
-  if (!response.ok) throw new Error(`GET ${TABLE} -> ${response.status} ${text.slice(0, 300)}`);
+  if (!response.ok) throw new Error(`GET ${table} -> ${response.status} ${text.slice(0, 300)}`);
   const rows = JSON.parse(text);
-  if (!Array.isArray(rows)) throw new Error(`GET ${TABLE} did not return an array`);
+  if (!Array.isArray(rows)) throw new Error(`GET ${table} did not return an array`);
   return rows.sort((left, right) => String(left.session_date).localeCompare(String(right.session_date)));
 }
 
@@ -261,21 +255,42 @@ function summarise(dataset, file) {
 async function main({ window = WINDOW, fetchImpl = fetch, out = null, check = false } = {}) {
   const definition = readDefinition();
   const config = readConfig();
-  const rows = await fetchStoredPackages({ fetchImpl, window, definition, component: definition.component });
+  let rows = await fetchStoredPackages({ fetchImpl, window, definition, component: definition.component });
   const versions = [...new Set(rows.map((row) => row.dataset_version || row.package_version))];
   if (versions.length !== 1) {
     throw new Error(`the window holds ${versions.length} dataset versions; an export is one sealed version`);
   }
-  const sealFile = SEAL_FILE(ENGINE_INPUT, versions[0]);
+  const version = versions[0];
+  const sealFile = SEAL_FILE(ENGINE_INPUT, version);
   const sealed = datasetSeal.readSealFile(path.join(path.resolve(__dirname, '..'), sealFile));
   if (!sealed.present) {
     throw new Error(`no seal at ${sealFile}; run npm run seal:dataset-identity -- --write first, so the export names one package set`);
   }
   if (sealed.error) throw new Error(`${sealFile} cannot be read: ${sealed.error}`);
+  // The seal names the scope it fixes. Reading a narrower window than the seal covers and calling the
+  // result "the sealed version" would describe six packages as if they were the 521 the seal names, so
+  // the read is widened to the sealed scope rather than the seal being compared against a subset.
+  const sealedScope = datasetSeal.scopeOf(sealed.seal);
+  let scopeWindow = window;
+  if (sealedScope && sealedScope.window && (sealedScope.window.start !== window.start || sealedScope.window.end !== window.end)) {
+    scopeWindow = { ...sealedScope.window };
+    rows = await fetchStoredPackages({ fetchImpl, window: scopeWindow, definition, component: definition.component });
+    const scopeVersions = [...new Set(rows.map((row) => row.dataset_version || row.package_version))];
+    if (scopeVersions.length !== 1 || scopeVersions[0] !== version) {
+      throw new Error(
+        `the seal fixes version ${version} over ${scopeWindow.start}..${scopeWindow.end}; storage holds ` +
+          `version(s) ${scopeVersions.join(', ')} over that window`
+      );
+    }
+    process.stdout.write(
+      `read widened to the sealed scope ${scopeWindow.start}..${scopeWindow.end} ` +
+        `(${sealedScope.sessions_expected} sessions declared by the seal)\n`
+    );
+  }
   const dataset = buildDataset({
     rows,
     definition,
-    window,
+    window: scopeWindow,
     readAt: new Date().toISOString(),
     seal: sealed.seal,
     sealFile

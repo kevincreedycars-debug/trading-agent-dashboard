@@ -228,6 +228,53 @@ const DECISIONS = Object.freeze([
   { id: "D11", subject: "Cboe VIX with D5", recommendation: "include in D5", gates: ["CH-F1", "CH-F14"] }
 ]);
 
+/**
+ * Owner instructions that were recorded outside the reviewed configuration.
+ *
+ * The gate flags in assignment.config.json are the reviewed state of 2026-12-01 and they are not edited
+ * here. One later instruction exists: the owner authorised the DGS2 component's full 521-session
+ * collection on 2026-12-05, and it was carried out. Reporting that as "no authorisation" because the
+ * decision table's `owner_decision` is null would be false; reporting it as source approval would also
+ * be false. It is recorded as what it is, with its citation and its limits, and it confers nothing on
+ * the other series.
+ */
+const RECORDED_AUTHORISATIONS = Object.freeze([
+  {
+    decision: "D1",
+    attribution: "OWNER_INSTRUCTION",
+    recorded_at: "2026-12-05",
+    subject: "the DGS2 component, full 521-session window, collected with existing access only",
+    authorises: [
+      "deployment of the collection workflow",
+      "network collection from FRED/ALFRED already in use for the six stored sessions",
+      "the full 2024-12-01..2026-11-30 window rather than the six-session slice",
+      "storage of the result as dataset version 4"
+    ],
+    carried_out: {
+      dataset_version: 4,
+      sessions: 521,
+      ingestion_run_id: "23402d5c-e217-4721-ac1d-fc66b167b34b",
+      seal: "datasets/front.v4.seal.json",
+      observed_in: "inventory/usd-25f-storage-after-v4.json"
+    },
+    does_not_authorise: [
+      "any series other than DGS2",
+      "a purchase, subscription, trial or API-credit spend",
+      "public redistribution of raw values",
+      "source approval, readiness or any model decision"
+    ],
+    citation: {
+      committed_path: null,
+      present_in_this_checkout: false,
+      cited_by: "docs/data-gatherer/DGS2_FULL_WINDOW_COLLECTION_20261206.md",
+      cited_path: "data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json",
+      note:
+        "the cited file is not in the committed tree, so this row records the instruction as relayed and names the gap rather than promoting an uncommitted file to authority"
+    }
+  }
+]);
+
+
 
 
 function readText(root, relative) {
@@ -603,7 +650,7 @@ function build({ root = ROOT } = {}) {
     owner_decisions_recorded: DECISIONS.filter((decision) => decision.owner_decision).length,
     authorised_collections: [],
     statement:
-      "Nothing here authorises collection. The gate records bulk collection, first-slice network collection, first-slice Supabase writes and deployment as unauthorised, source approval as not given and the source plan as pending sample verification, so the authorised gap list is empty and no retrieval was run against it."
+      "No gap in the reviewed configuration is authorised: the gate flags in assignment.config.json record the 2026-12-01 review, none of them grants a fetch or a write, and every owner_decision above is null. One owner instruction is recorded separately - D1, 2026-12-05 - and it authorised the DGS2 component's 521-session collection, which storage now holds as version 4. That instruction is not source approval and confers nothing on the other series, so the authorised gap list stays empty and 11 gaps remain uncollected."
   };
 
   const sealed = sealFile.value;
@@ -788,7 +835,8 @@ function build({ root = ROOT } = {}) {
     },
     {
       claim: "any gap may now be collected",
-      why_not: "Every gate flag that would authorise a fetch or a write is set to false and no owner decision is recorded."
+      why_not:
+        "Every gate flag in assignment.config.json that would authorise a fetch or a write is still false, and the only recorded owner instruction covers the DGS2 component (CH-F2), which is not one of the 11 gaps listed above."
     }
   ];
 
@@ -816,6 +864,7 @@ function build({ root = ROOT } = {}) {
     collection_gaps: collectionGaps,
     authorised_gaps: [],
     authorisation,
+    recorded_authorisations: RECORDED_AUTHORISATIONS,
     first_slice: firstSlice,
     decisions: DECISIONS.map((decision) => ({
       id: decision.id,
@@ -889,7 +938,13 @@ function matrix(record) {
         ["Requirements register", `\`${record.inputs.requirements_register.path}\` (${record.inputs.requirements_register.sha256.slice(0, 12)}...)`],
         ["Storage measurement", `\`${record.inputs.storage_snapshot.path}\` (${record.inputs.storage_snapshot.sha256.slice(0, 12)}...)`],
         ["Refused as requirement sources", record.identity.refused_inputs.map((entry) => `\`${entry}\``).join(", ")],
-        ["Authorised collections", `${record.authorised_gaps.length}`]
+        ["Authorised collections", `${record.authorised_gaps.length}`],
+        [
+          "Recorded owner instructions",
+          record.recorded_authorisations
+            .map((entry) => `${entry.decision} (${entry.recorded_at}, ${entry.attribution})`)
+            .join("; ") || "none"
+        ]
       ]
     ),
     ""
@@ -1062,6 +1117,26 @@ function matrix(record) {
         decision.gates.join(", "),
         decision.owner_decision || "not recorded",
         decision.authorises_collection ? "yes" : "no"
+      ])
+    ),
+    ""
+  );
+  push(
+    "`not recorded` means the reviewed configuration records no owner answer for that decision. It is not a statement that the owner gave none: one instruction was given outside the configuration and is recorded separately here, because folding it into `owner_decision` would have rewritten the 2026-12-01 review and folding it into `authorises_collection` would have granted it to the eleven gaps it does not cover.",
+    ""
+  );
+  push(
+    table(
+      ["Decision", "Recorded", "Attribution", "What it authorised", "Carried out", "Citation"],
+      record.recorded_authorisations.map((entry) => [
+        entry.decision,
+        entry.recorded_at,
+        entry.attribution,
+        entry.authorises.join("; "),
+        `version ${entry.carried_out.dataset_version}, ${entry.carried_out.sessions} sessions, ${entry.carried_out.observed_in}`,
+        entry.citation.committed_path
+          ? `\`${entry.citation.committed_path}\``
+          : `**not committed**: ${entry.citation.note}`
       ])
     ),
     ""

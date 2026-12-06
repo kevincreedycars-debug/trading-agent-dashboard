@@ -251,6 +251,200 @@ test('the attempts ledger keeps the never-stored ids beside the seal, not inside
   assert.equal(ledger.observation_receipts.differing.length, 0);
 });
 
+test('the session set is checked against the declared window, not against itself', () => {
+  const expected = sessionPackage.listSessionDates('2026-11-23', '2026-11-30');
+  assert.deepEqual(expected, ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-30']);
+  const rows = STORED;
+  const partial = seal.sessionSetProblems({ expectedSessions: expected, rows });
+  assert.equal(partial.expected, 6);
+  assert.equal(partial.stored, 2);
+  assert.equal(partial.missing.length, 4);
+  assert.match(partial.problems.join(' '), /4 declared session\(s\) have no stored package: 2026-11-23/);
+
+  const complete = seal.sessionSetProblems({
+    expectedSessions: expected,
+    rows: expected.map((date) => ({ session_date: date }))
+  });
+  assert.deepEqual(complete.problems, []);
+  assert.equal(complete.unique, 6);
+  assert.equal(complete.session_set_sha256, partial.session_set_sha256, 'the digest covers the declared set');
+
+  const duplicated = seal.sessionSetProblems({
+    expectedSessions: expected,
+    rows: [...expected.map((date) => ({ session_date: date })), { session_date: '2026-11-24' }]
+  });
+  assert.match(duplicated.problems.join(' '), /hold more than one stored row/);
+  assert.deepEqual(duplicated.duplicates, [{ session_date: '2026-11-24', rows: 2 }]);
+
+  const outside = seal.sessionSetProblems({
+    expectedSessions: expected,
+    rows: [...expected.map((date) => ({ session_date: date })), { session_date: '2026-12-01' }]
+  });
+  assert.match(outside.problems.join(' '), /outside the declared window/);
+  assert.deepEqual(outside.extra, ['2026-12-01']);
+});
+
+test('a scope records the window, the session rule and what storage had to reproduce', () => {
+  const window = { start: '2026-11-23', end: '2026-11-30' };
+  const expected = sessionPackage.listSessionDates(window.start, window.end);
+  const rows = expected.map((date) => ({ ...STORED[0], session_date: date, ingestion_run_id: 'run-1' }));
+  const { scope, problems } = seal.scopeDocument({
+    windowName: 'first-slice',
+    window,
+    expectedSessions: expected,
+    rows,
+    digests: { reproduced: rows.length, failed: [] }
+  });
+  assert.deepEqual(problems, []);
+  assert.equal(scope.schema_version, seal.SCOPE_SCHEMA_VERSION);
+  assert.equal(scope.window_name, 'first-slice');
+  assert.deepEqual(scope.window, window);
+  assert.equal(scope.sessions_stored, 6);
+  assert.equal(scope.sessions_expected, 6);
+  assert.equal(scope.duplicate_sessions.length, 0);
+  assert.equal(scope.missing_sessions.length, 0);
+  assert.equal(scope.digests_reproduced, 6);
+  assert.deepEqual(scope.ingestion_run_ids, ['run-1']);
+  assert.match(scope.session_rule, /weekday session starts/);
+
+  // Two runs in one scope cannot be sealed as one dataset.
+  const twoRuns = seal.scopeDocument({
+    windowName: 'first-slice',
+    window,
+    expectedSessions: expected,
+    rows: [...rows.slice(1), { ...rows[0], ingestion_run_id: 'run-2' }],
+    digests: { reproduced: 6, failed: [] }
+  });
+  assert.match(twoRuns.problems.join(' '), /ingestion runs wrote this scope/);
+
+  // A digest that does not reproduce is named by session before a seal can be written.
+  const failedDigest = seal.scopeDocument({
+    windowName: 'first-slice',
+    window,
+    expectedSessions: expected,
+    rows,
+    digests: { reproduced: 5, failed: [{ session_date: '2026-11-30' }] }
+  });
+  assert.match(failedDigest.problems.join(' '), /do not reproduce: 2026-11-30/);
+});
+
+test('a stored scope is compared field by field, and an older seal without one stays valid', () => {
+  const window = { start: '2026-11-23', end: '2026-11-30' };
+  const expected = sessionPackage.listSessionDates(window.start, window.end);
+  const rows = expected.map((date) => ({ ...STORED[0], session_date: date, ingestion_run_id: 'run-1' }));
+  const build = (extra = {}) =>
+    seal.scopeDocument({
+      windowName: 'first-slice',
+      window,
+      expectedSessions: expected,
+      rows,
+      digests: { reproduced: 6, failed: [] },
+      ...extra
+    }).scope;
+  const baseline = build();
+  assert.deepEqual(seal.scopeProblems(baseline, build()), []);
+  assert.deepEqual(seal.scopeProblems(null, baseline), [], 'a version-3 seal records no scope and is not refused for it');
+  assert.match(seal.scopeProblems(baseline, null).join(' '), /carries a scope and the candidate carries none/);
+  const widerRows = sessionPackage
+    .listSessionDates('2024-12-02', '2026-11-30')
+    .map((date) => ({ ...STORED[0], session_date: date, ingestion_run_id: 'run-1' }));
+  const wider = seal.scopeDocument({
+    windowName: 'full',
+    window: { start: '2024-12-02', end: '2026-11-30' },
+    expectedSessions: sessionPackage.listSessionDates('2024-12-02', '2026-11-30'),
+    rows: widerRows,
+    digests: { reproduced: widerRows.length, failed: [] }
+  }).scope;
+  assert.equal(widerRows.length, 521, 'the full window is 521 weekday session starts');
+  assert.equal(wider.sessions_expected, 521);
+  assert.match(seal.scopeProblems(baseline, wider).join(' '), /2024-12-02\.\.2026-11-30/);
+  assert.equal(seal.scopeOf({ dataset_version: 3 }), null);
+  assert.equal(seal.scopeOf({ scope: baseline }).window_name, 'first-slice');
+});
+
+test('a six-session window is a subset of a wider sealed version only if it is unchanged', () => {
+  const wider = [rowFor(build('2026-11-23')), ...STORED];
+  const subset = seal.subsetOfSeal(sealed(), wider);
+  assert.equal(subset.is_subset, true);
+  assert.equal(subset.checked, 2);
+  const moved = wider.map((row) =>
+    row.session_date === '2026-11-30' ? { ...row, content_sha256: 'd'.repeat(64), package_id: 'us_2y_yield-' + 'd'.repeat(16) } : row
+  );
+  const changed = seal.subsetOfSeal(sealed(), moved);
+  assert.equal(changed.is_subset, false);
+  assert.deepEqual(changed.changed.map((entry) => entry.session_date), ['2026-11-30']);
+  const absent = seal.subsetOfSeal(sealed(), [wider[0]]);
+  assert.equal(absent.is_subset, false);
+  assert.deepEqual(absent.missing, ['2026-11-27', '2026-11-30']);
+});
+
+test('a narrower window is reported as a member set, never as the dataset', () => {
+  const membership = seal.membersOfSeal(sealed(), STORED);
+  assert.equal(membership.all_members, true);
+  assert.equal(membership.checked, 2);
+  const wider = seal.membersOfSeal(sealed(), [...STORED, rowFor(build('2026-11-23'))]);
+  assert.equal(wider.all_members, false);
+  assert.deepEqual(wider.not_named, ['2026-11-23']);
+  const moved = seal.membersOfSeal(sealed(), [STORED[0], { ...STORED[1], content_sha256: 'e'.repeat(64) }]);
+  assert.equal(moved.all_members, false);
+  assert.deepEqual(moved.changed.map((entry) => entry.session_date), ['2026-11-30']);
+});
+
+test('the committed full-window seal names 521 packages and a scope it can re-check', () => {
+  const file = path.join(root, 'datasets', 'front.v4.seal.json');
+  assert.ok(fs.existsSync(file), 'datasets/front.v4.seal.json must be committed');
+  const document = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.deepEqual(seal.sealProblems(document), []);
+  assert.equal(document.dataset_version, 4);
+  assert.equal(document.identity.package_count, 521);
+  assert.match(document.manifest.run_key, /^dgs2\|v0\.1\.2\|ALFRED_VINTAGE_SWEEP\|2024-12-01\.\.2026-11-30\|/);
+  assert.equal(document.manifest.packages_built, 521);
+  assert.equal(document.manifest.packages_written, 521);
+  assert.equal(document.manifest.observations_seen, 522);
+  assert.deepEqual(document.scope.window, { start: '2024-12-01', end: '2026-11-30' });
+  assert.equal(document.scope.sessions_expected, 521);
+  assert.equal(document.scope.sessions_stored, 521);
+  assert.equal(document.scope.unique_sessions, 521);
+  assert.deepEqual(document.scope.duplicate_sessions, []);
+  assert.deepEqual(document.scope.missing_sessions, []);
+  assert.deepEqual(document.scope.extra_sessions, []);
+  assert.equal(document.scope.digests_reproduced, 521);
+  assert.deepEqual(document.scope.digests_failed, []);
+  assert.equal(document.scope.ingestion_run_ids.length, 1);
+  assert.match(document.scope.ingestion_run_ids[0], /^[0-9a-f-]{36}$/);
+
+  // The recorded session set is the collector's own rule over the scope window, recomputed here.
+  const expected = sessionPackage.listSessionDates(document.scope.window.start, document.scope.window.end);
+  assert.equal(expected.length, 521);
+  assert.equal(
+    document.scope.session_set_sha256,
+    seal.sessionSetProblems({ expectedSessions: expected, rows: document.identity.packages }).session_set_sha256
+  );
+  assert.deepEqual(
+    document.identity.packages.map((entry) => entry.session_date),
+    expected,
+    'the sealed sessions are the declared sessions, in order'
+  );
+  for (const entry of document.identity.packages) {
+    assert.equal(entry.package_id, `us_2y_yield-${entry.content_sha256.slice(0, 16)}`);
+  }
+  const manifestSessions = JSON.parse(
+    fs.readFileSync(path.join(root, 'automation', 'n8n', 'data-gatherer-dgs2-full-window.manifest.json'), 'utf8')
+  ).slice.sessions;
+  assert.deepEqual(
+    [...manifestSessions].sort().join(),
+    document.identity.packages.map((entry) => entry.session_date).sort().join(),
+    'the deployed workflow evidence names the same 521 sessions'
+  );
+});
+
+test('the version-3 seal is left exactly as it was', () => {
+  const document = JSON.parse(fs.readFileSync(path.join(root, 'datasets', 'front.v3.seal.json'), 'utf8'));
+  assert.equal(document.identity.identity_sha256, 'b5ebda2f9cfeafa39e3f78cfe221a0c7c5db7b92fca80e8b49941a5a88aeacb6');
+  assert.equal(document.identity.package_count, 6);
+  assert.equal(document.scope, undefined, 'version 3 was sealed before scopes were recorded, and is not rewritten');
+});
+
 test('an attempt is classified by its own receipt, never by another attempt', () => {
   assert.equal(seal.classifyAttempt({ http_status: 500 }), 'FAILED');
   assert.equal(seal.classifyAttempt({ http_status: 200 }), 'NO_WRITE_RECEIPT');

@@ -301,9 +301,9 @@ node scripts/inspect_data_gatherer_storage.js --check
 node scripts/inspect_data_gatherer_storage.js --check --after
 node scripts/build_usd_25f_central_inventory.js --check
 node scripts/build_usd_25f_astra_package.js --check
-npm run test:data-gatherer-dgs2        # 108 tests
+npm run test:data-gatherer-dgs2        # 115 tests
 npm run test:usd-l1-platform           # 92 tests, the inventory and the Astra package included
-npm run verify:dataset-identity        # refuses: storage's current version is 4, and no v4 seal exists (§9)
+npm run verify:dataset-identity        # the v4 seal, reproduced over its own 521-session scope (§9)
 node --test tests/data_gatherer_identity_guard.test.js   # 14 tests, the command-line guard
 ```
 
@@ -313,17 +313,60 @@ storage holds now (§1). The same separation applies to the guard: `tests/data_g
 counts `fetchImpl` calls on the command line, while §4's evidence is the node list read back from n8n — neither
 proof substitutes for the other.
 
-**The dataset seal refuses, and the refusal is correct.** `seal_dataset_version.js` derives the version from the
-packages it reads inside its own window, and that window is the six-session first slice (2026-11-23..2026-11-30).
-Those six sessions now hold version-4 packages — `package_version` 4, the same six package ids and the same content
-digest as version 3, so the full-window collection reproduced the earlier six byte for byte. The tool therefore looks
-for `datasets/front.v4.seal.json`, finds none, and exits 1 with `no seal at datasets/front.v4.seal.json`. It was
-**not** written during this work: a `--write` would freeze six packages as version 4 while storage's version 4 is 521
-packages, and a seal is immutable once written ("it can never be changed afterwards"). Sealing version 4 has to
-describe the 521-session set, which means deciding how a seal scopes a version wider than its window — a tool
-decision, not a reproduction step. `datasets/front.v3.seal.json` is unchanged and still fixes version 3 to its six
-packages, and the identity the inventory reads is untouched. Live-query counts by version: 521 current packages, all
-version 4.
+**The dataset seal now covers the full window.** `seal_dataset_version.js` used to derive the version from the
+packages inside its own window, and that window was the six-session first slice (2026-11-23..2026-11-30), so it
+looked for `datasets/front.v4.seal.json` under a six-package scope and refused with
+`no seal at datasets/front.v4.seal.json`. The tool now takes `--window full`, records the scope it sealed (the
+window, the declared session set, the stored count, duplicates, missing and extra sessions, the reproduced digest
+count and the ingestion run), and checks live storage against that scope instead of against a default window. It
+was extended first and written second:
+
+| Check before writing | Result |
+|---|---|
+| Stored packages inside 2024-12-01..2026-11-30 | **521**, all `package_version` 4 |
+| Declared sessions for that window (`listSessionDates`) | **521** |
+| Stored vs declared | 0 missing, 0 extra, 0 duplicate sessions |
+| Stored `content_sha256` re-derived from each document | **521 of 521** reproduce |
+| Ingestion runs behind the set | **1** — `23402d5c-e217-4721-ac1d-fc66b167b34b` |
+| Session set against the deployed workflow's own 521-session manifest | **identical** |
+| Run row | `observations_seen` 522, `packages_built` 521, `packages_written` 521 |
+
+Only then was `datasets/front.v4.seal.json` written: `identity_sha256 a0ec8618…`, `manifest_sha256 1f640b22…`,
+521 packages, session set `96894af3…`. `datasets/front.v3.seal.json` is byte-unchanged and carries no scope block,
+which is correct for a seal written before scopes were recorded. The three checks are separate commands because
+they answer three different questions:
+
+```
+npm run verify:dataset-identity                          # the sealed version, over its own 521-session scope
+npm run verify:dataset-identity-subset                   # are the six first-slice packages still in the sealed set?
+npm run verify:dataset-identity-earlier                  # are the version-1..3 rows still stored as they were sealed?
+```
+
+**One earlier claim in this document was wrong, and the tool found it.** The first version of this section said the
+six sessions "reproduced byte for byte" under version 4 with "the same six package ids and the same content digest
+as version 3". They do not. The version-4 packages carry a bounded 30-day evidence window while versions 1-3
+carried every row the slice read, so for those six sessions the version-4 package id, content digest and
+source-content digest all differ. What is true — and now measured rather than assumed — is that the version-3 rows
+are still stored unchanged: `--earlier` reproduces `front.v3.seal.json` from six archived version-3 rows with 6 of
+6 digests intact, and reports it as superseded in the current view by version 4. A seal fixes bytes; a newer
+version supersedes a session without erasing what the older version wrote.
+
+**The sealed set exports, and four sessions cannot compute the declared change.** `node scripts/export_engine_input_dataset.js`
+widens its read to the sealed scope, re-derives every digest and refuses a drifted row: 521 packages read, **521
+hashes reproduced**, seal status `SEALED_IDENTITY_REPRODUCED`. The engine-input records carry a value for **517 of
+521** sessions. The four without one are 2024-12-02, 2024-12-03, 2024-12-04 and 2024-12-05, and the reason is not a
+missing source value: the declared transform needs six observations behind the reading, and the warm-up the
+collection used starts seven calendar days before the first session, so those four sessions have 2, 3, 4 and 5
+preceding observations respectively. Each record names the absence in `value_absent_reason` rather than filling it.
+Repairing it means collecting more warm-up as a **new version**, which is not authorised here; it is recorded as an
+open item with that recommendation.
+
+**The other providers were audited, not collected.** `docs/data-gatherer/PROVIDER_ACCESS_AUDIT_20261206.md` records
+one bounded read-only probe per provider route (FRED and ALFRED active, OANDA and Alpha Vantage active, Treasury,
+Cboe and Bundesbank public, the Forex Factory RapidAPI host `NOT_ENTITLED`), separates "credential exists" from
+"entitlement active", and maps all 25 factors to the access that actually exists. Nothing was purchased or
+subscribed to produce it.
+
 
 A re-run of the collection command is a replay: it reports `packages_inserted: 0` and `packages_skipped: 521` and
 writes nothing. `collection` in this document means "a stored package exists for a session"; it does not mean

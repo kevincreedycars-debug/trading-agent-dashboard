@@ -18,13 +18,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const seal = require('../lib/data_gatherer_first_slice/dataset_seal');
-const { WINDOW, readDefinition, secret } = require('./run_data_gatherer_dgs2_first_slice');
+const { FULL_WINDOW, WINDOW, readDefinition, secret } = require('./run_data_gatherer_dgs2_first_slice');
 const { ATTEMPTS_FILE, INPUT } = require('./seal_dataset_version');
 
 const root = path.resolve(__dirname, '..');
 const SCHEMA_VERSION = 'data-gatherer-dgs2-status-export-v1';
 const OUT_FILE = 'automation/n8n/data-gatherer-dgs2-status-export.v1.json';
-const SEAL_FILE = 'datasets/front.v3.seal.json';
+// The seal this status must reproduce is the one for the version storage holds. Naming version 3 here
+// was right while version 3 was current and became a false statement the moment version 4 was stored:
+// a status pinned to an older version describes a dataset that storage no longer returns.
+const sealFileFor = (version) => `datasets/${INPUT}.v${version}.seal.json`;
 const TABLE = 'data_gatherer_current_session_packages';
 
 async function fetchJson({ fetchImpl = fetch, pathAndQuery }) {
@@ -67,7 +70,7 @@ function sessionRow(row) {
   };
 }
 
-function identityBlock({ definition, rows, sealDocument }) {
+function identityBlock({ definition, rows, sealDocument, sealFile }) {
   const versions = [...new Set(rows.map((row) => row.package_version))];
   if (versions.length !== 1 || versions[0] !== sealDocument.dataset_version) {
     throw new Error(`storage holds version(s) ${versions.join(', ')}, but the seal fixes version ${sealDocument.dataset_version}`);
@@ -88,7 +91,7 @@ function identityBlock({ definition, rows, sealDocument }) {
     manifest_sha256: sealDocument.identity.manifest_sha256,
     package_count: sealDocument.identity.package_count,
     sealed_at_utc: sealDocument.sealed_at_utc,
-    seal_file: SEAL_FILE,
+    seal_file: sealFile,
     manifest: {
       run_key: sealDocument.manifest.run_key,
       ingestion_run_id: sealDocument.manifest.ingestion_run_id,
@@ -101,7 +104,7 @@ function identityBlock({ definition, rows, sealDocument }) {
 }
 
 
-function buildStatus({ definition, rows, sealDocument, attempts, window = WINDOW, exportedAtUtc }) {
+function buildStatus({ definition, rows, sealDocument, sealFile, attempts, window = FULL_WINDOW, exportedAtUtc }) {
   if (!Array.isArray(rows) || !rows.length) throw new Error('no stored session rows were returned');
   if (!sealDocument) throw new Error('a seal is required: a status that names no sealed identity is what this export corrects');
   const sessions = rows.map(sessionRow).sort((left, right) => left.session_date.localeCompare(right.session_date));
@@ -117,7 +120,7 @@ function buildStatus({ definition, rows, sealDocument, attempts, window = WINDOW
       label: 'DGS2 - 2-year constant maturity par yield, H.15 release 18'
     },
     window,
-    dataset: identityBlock({ definition, rows, sealDocument }),
+    dataset: identityBlock({ definition, rows, sealDocument, sealFile }),
     coverage: {
       packaged_sessions: sessions.length,
       requested_sessions: 521,
@@ -130,6 +133,7 @@ function buildStatus({ definition, rows, sealDocument, attempts, window = WINDOW
     attempts: attempts
       ? {
           file: ATTEMPTS_FILE,
+          covers: 'versions 1-3 (2026-12-02 and 2026-12-03); the version-4 collection is recorded on its own ingestion run',
           total: attempts.counts.total,
           counts: attempts.counts,
           never_stored_ids: attempts.package_ids_never_stored.reduce((sum, entry) => sum + entry.package_ids.length, 0),
@@ -147,14 +151,14 @@ function buildStatus({ definition, rows, sealDocument, attempts, window = WINDOW
     ],
     blocked: [
       'public raw redistribution of the FRED/ALFRED series is not established: this status carries no source value',
-      'collection beyond the six packaged sessions is not authorised: decision D1 in 09_COLLECTION_EXPANSION_DECISIONS.md is open',
-      'complete-model coverage is 0 of 521 sessions: one component of the nine declared inputs is packaged'
+      'one component of the nine declared inputs is packaged: the other sources remain unauthorised and their decisions open',
+      'complete-model coverage is 0 of 521 sessions: a packaged session is not a ready morning'
     ]
   };
 }
 
 
-async function fetchSessionRows({ fetchImpl, definition, window = WINDOW }) {
+async function fetchSessionRows({ fetchImpl, definition, window = FULL_WINDOW }) {
   const query = [
     `assignment_id=eq.${encodeURIComponent(definition.assignment.id)}`,
     `assignment_version=eq.${encodeURIComponent(definition.assignment.version)}`,
@@ -169,16 +173,30 @@ async function fetchSessionRows({ fetchImpl, definition, window = WINDOW }) {
 async function main({ fetchImpl = fetch, argv = process.argv.slice(2) } = {}) {
   const check = argv.includes('--check');
   const definition = readDefinition();
-  const sealed = seal.readSealFile(path.join(root, SEAL_FILE));
-  if (!sealed.present) throw new Error(`no seal at ${SEAL_FILE}`);
-  if (sealed.error) throw new Error(`${SEAL_FILE} cannot be read: ${sealed.error}`);
-  const rows = await fetchSessionRows({ fetchImpl, definition });
+  // One read over the assignment's own window, then the seal for the version that read returns. The
+  // seal's scope decides the rows the status is built from, so a status can never describe six packages
+  // while claiming to be the dataset the seal names.
+  const probe = await fetchSessionRows({ fetchImpl, definition, window: FULL_WINDOW });
+  if (!Array.isArray(probe) || !probe.length) throw new Error('storage returned no session package');
+  const versions = [...new Set(probe.map((row) => row.package_version))];
+  if (versions.length !== 1) throw new Error(`storage holds more than one dataset version (${versions.join(', ')})`);
+  const sealFile = sealFileFor(versions[0]);
+  const sealed = seal.readSealFile(path.join(root, sealFile));
+  if (!sealed.present) throw new Error(`no seal at ${sealFile}`);
+  if (sealed.error) throw new Error(`${sealFile} cannot be read: ${sealed.error}`);
+  const scope = seal.scopeOf(sealed.seal);
+  const window = scope && scope.window ? { ...scope.window } : { ...FULL_WINDOW };
+  const rows = window.start === FULL_WINDOW.start && window.end === FULL_WINDOW.end
+    ? probe
+    : await fetchSessionRows({ fetchImpl, definition, window });
   const ledger = readJson(ATTEMPTS_FILE);
   const status = buildStatus({
     definition,
     rows,
     sealDocument: sealed.seal,
+    sealFile,
     attempts: ledger ? ledger.attempts : null,
+    window,
     exportedAtUtc: new Date().toISOString()
   });
   const target = path.join(root, OUT_FILE);
