@@ -11,8 +11,8 @@
 // asserted by name: the walkthrough has to keep
 // saying that a filled ticket is not evidence the rule makes money, and it has to keep naming the one machine
 // fact that does not match the rule - the task registered before the per-pair hold, which still passes the older
-// `--max-open 1`. The last case holds the tab to being read-only: nothing inside the view is a control, and
-// opening it asks the network for nothing.
+// `--max-open 1`. The last case holds the tab to being read-only: nothing inside the view is a control, its one anchor
+// is the draft rulebook's PDF rather than anything on an order path, and opening the tab asks the network for nothing.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -108,9 +108,16 @@ function logicReadout() {
       label: text(node.querySelector(".live-trade-logic-limit-label"))
     })),
     files: rows("Where this lives"),
+    sop: text(card("The written rulebook, as a PDF")),
     note: text(card("One thing is out of step on this machine")),
     caution: text(card("What this page does not claim")),
-    controls: view.querySelectorAll("button, input, select, textarea, a, [contenteditable]").length
+    // The tab's one anchor: the draft SOP's PDF, stated as an href rather than followed. Everything else that could be
+    // pressed is counted beside it, so the read-only case can hold the page to "no control, and one document link".
+    links: Array.from(view.querySelectorAll("a")).map(node => ({
+      href: node.getAttribute("href"),
+      text: text(node)
+    })),
+    controls: view.querySelectorAll("button, input, select, textarea, [contenteditable]").length
   };
 }
 
@@ -156,6 +163,7 @@ test("the System section carries the live rule, and the tab renders the walkthro
       "What has to be true before anything is sent",
       "The account's own limits",
       "Where this lives",
+      "The written rulebook, as a PDF",
       "One thing is out of step on this machine",
       "What this page does not claim"
     ]);
@@ -170,6 +178,16 @@ test("the System section carries the live rule, and the tab renders the walkthro
     // The tags are the short answers a reader scans for, and each card opens on the fact it carries.
     assert.ok(logic.tags.includes("One trade per market"));
     assert.ok(logic.tags.includes("Not a signal"));
+    // The rulebook is linked rather than copied into the page, and it is labelled as the draft it still is: one anchor,
+    // the PDF committed beside its own source, and a card that says so because one figure in it is in force rather than
+    // agreed. A page that presented the document as approved would be claiming a decision the owner has not made.
+    assert.deepEqual(logic.links.map(link => link.href), [
+      "docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.7_20261206.pdf"
+    ]);
+    assert.match(logic.links[0].text, /Open the draft SOP, version 1\.7 \(PDF, 34 pages, 6 December 2026\)/);
+    assert.ok(logic.tags.includes("Draft, not approved"));
+    assert.match(logic.sop, /decision A on page 33/);
+    assert.match(logic.sop, /in force at 1\.5R of its own risk without being approved/);
 
     // The view travels with the rail the way the other views do: opening another tab closes it, and coming back
     // renders the same walkthrough rather than an empty panel.
@@ -178,7 +196,7 @@ test("the System section carries the live rule, and the tab renders the walkthro
     assert.equal(moved, false, "opening Architecture closes the rule view");
     await page.click('.tab-button[data-tab="live-trade-logic"]');
     const again = await page.evaluate(() => document.querySelectorAll("#liveTradeLogicPanel .live-trade-logic-card").length);
-    assert.equal(again, 8, "and coming back renders the same walkthrough");
+    assert.equal(again, 9, "and coming back renders the same walkthrough");
   } finally {
     await browser.close();
     await server.close();
@@ -352,7 +370,7 @@ test("the walkthrough keeps both honesty cards: no edge claimed, and the machine
   }
 });
 
-test("the tab is read-only: nothing inside the view is a control, and opening it sends nothing", async () => {
+test("the tab is read-only: no control in the view, one link to the draft PDF, and opening it sends nothing", async () => {
   const server = await startServer();
   const browser = await chromium.launch({ headless: true });
   try {
@@ -368,7 +386,13 @@ test("the tab is read-only: nothing inside the view is a control, and opening it
     await page.waitForSelector("#liveTradeLogicPanel .live-trade-logic-steps li", { timeout: 20000 });
     const logic = await page.evaluate(logicReadout);
 
-    assert.equal(logic.controls, 0, "the walkthrough carries no button, field, link or editable region");
+    assert.equal(logic.controls, 0, "the walkthrough carries no button, field or editable region");
+    // The one anchor is the draft rulebook's PDF - a file in this repository, opened by the reader, that no code here
+    // touches. It is asserted by its href rather than by its presence alone, so a second link to somewhere else, or a
+    // link swapped for something on the order path, would fail here.
+    assert.deepEqual(logic.links.map(link => link.href), [
+      "docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.7_20261206.pdf"
+    ]);
     assert.deepEqual(
       requested.filter(entry => entry.method !== "GET"),
       [],
@@ -429,7 +453,7 @@ test("the walkthrough holds its shape from a wide window down to a phone", async
 
       assert.equal(measured.sideways, false, `at ${width}px the page must not scroll sideways`);
       assert.deepEqual(measured.overflowing, [], `at ${width}px no line of the walkthrough may outgrow its card`);
-      assert.equal(measured.cards, 8, `at ${width}px all eight cards stand`);
+      assert.equal(measured.cards, 9, `at ${width}px all nine cards stand`);
       assert.equal(measured.steps, 11, `at ${width}px the eleven steps stand`);
       assert.equal(measured.limits, 5, `at ${width}px the five account limits stand`);
       assert.equal(measured.endings, 5, `at ${width}px the five endings stand`);

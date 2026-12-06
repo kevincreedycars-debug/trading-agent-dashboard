@@ -1,4 +1,22 @@
 # Changelog
+## 2026-12-06 (SOP 1.7 is linked from the Live Trade Logic tab, and stays labelled a draft)
+
+- **The link.** `renderLiveTradeLogic` (`script.js`) now closes the tab with one more card, *The written rulebook, as a
+  PDF*, whose single anchor is `docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.7_20261206.pdf`. Nothing is
+  copied into the page: the document stays the one place the rule is written out, so the two cannot drift. Cache-busters
+  in `index.html` are `script.js?v=20261206-sop-draft-pdf-link` and `styles.css?v=20261206-sop-draft-pdf-link`.
+- **The status is draft, in the words a reader sees.** The card's tag reads *Draft, not approved* and its footnote names
+  the one open figure: FTMO 2's trailing distance runs at 1.5R of its own risk (0.00063) without being approved, so
+  decision A on page 33 is 0.00063 as it runs against 0.00075, and the document is not presented as approved while that
+  stands. No price distance was invented for the card and no lane row was touched.
+- **Read-only still holds.** The tab's anchor is a file in this repository and reaches no order path; `tests/
+  live_trade_logic_tab.browser.test.js` now counts buttons and fields separately from links and holds the view to
+  exactly one anchor - the PDF's own `href` - so a second link, or a link to anywhere else, fails the case. Cards 9
+  rather than 8 in the same case, and the link is measured at 1440, 900 and 390px with the page still not scrolling
+  sideways. Suite 5/5; `node --test tests/live_trading_lane_rungs.test.js tests/live_trading_post_fill.test.js` 27/27,
+  because no trading code changed.
+- **Checked against the file it links.** A local server serving the repository root hands the anchor's `href` back as
+  `200 application/pdf` (4,050,655 bytes), which is the v1.7 deliverable `docs/live-trading/sop/README.md` names.
 ## 2026-12-06 (later the same evening; the blind lane's direction, and SOP 1.6) - the page said "buy the lower line, sell the upper"; the lane has always asked all four, and nothing about a level carries a side
 
 - **The question, and the answer.** Asked whether "buys the lower line and sells the upper line" described how the

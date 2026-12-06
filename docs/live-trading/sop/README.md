@@ -19,6 +19,11 @@ editable source, and the build that turns one into the other.
 The PDF is committed, so it is served by GitHub Pages from this repository like any other
 file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.7_20261206.pdf`
 
+The dashboard's **Live Trade Logic** tab links that file under the heading *The written rulebook, as a PDF*
+(`LIVE_TRADE_LOGIC_SOP` in `script.js`). The card's tag reads *Draft, not approved* and the footnote names the one open
+figure - FTMO 2's trailing distance, decision A on page 33 - so the page never presents this document as approved. Like
+the rest of that tab it is copy and a link to a file in this repository: it reaches no order path and cannot trade.
+
 ## What changed in 1.7, and why
 
 The stop pages were saying two different things with the same number. "Trail from 3R" is when the trail
