@@ -128,3 +128,47 @@ It does not edit `gatherer-status-v2.json` or the run manifest, does not write i
 behalf, does not regenerate the gatherer's workflow (see `WORKFLOW_STALENESS_FINDING_20261206.md` in this folder),
 does not overwrite a sealed dataset, does not change the requested period, does not run a duplicate collection,
 and does not clear the engine's guard by changing the version number it compares against.
+
+## 8. Delivery status of this note, and what has already arrived (2026-12-06, later the same day)
+
+**This note is not yet delivered in the sense that matters.** It is committed on branch
+`codex/challenger-input-consumer` and carried by an open pull request, so at the time of writing it is **not on `main`**,
+which is the surface the gathering agent reads. A search of every tracked file finds this note, its companion finding
+and the engine's brief, and **no gatherer document replying to any of them** — there is no acknowledgment to read.
+
+**Delivery is also not required for the part that has arrived.** The collection asked for by the earlier full-window
+request (`data/usd-layer1-inputs/gatherer-collection-request-v1.json`) has been carried out by the gatherer
+independently. The evidence is in the engine's own read, not in a claim:
+
+| Fact | Value, from the same version-4 read |
+| --- | --- |
+| packages returned | 521 |
+| `received_at_utc` on the records | `2026-12-06T15:50:48Z` and immediately after — the rows were written that afternoon |
+| read instant | `2026-12-06T17:44:48Z` |
+| `status_agreement` / digests | 521 of 521 reproduced |
+| published status `published_at` | `2026-12-02`, unchanged |
+| published `identity.dataset.version` | `"3"`, unchanged |
+| published `state` and packages | `building`, "6 of 521 requested sessions are packaged" |
+
+So the split is precise: **collection is fulfilled; republication is outstanding.** The engine's guard reports it as a
+single disagreement rather than as a missing dataset:
+
+```
+ok: false; refused at: identity
+rows drawn: 0; scoring allowed: false
+  dataset.version: expected "3", received "4" - the status and the dataset document disagree about which version holds these packages
+```
+
+That is the identity join doing its job, and it is not cleared from this side.
+
+**What remains outstanding is unchanged and smaller than when the note was written.**
+
+1. Reconciliation of version 4 against live storage and republication of the 521 identities through the gatherer's own
+   status builder (§2) — the only item that blocks the engine's next step.
+2. The retention answer (§3), which the row count by `package_version` in §1 would settle directly.
+3. The operand counts behind the four absent values (§4).
+
+**No instruction is issued here, and nothing above restarts or duplicates the gatherer's work.** No re-collection is
+asked for, no table is written on its behalf, no status field is edited, and the workflow finding stays with its owner.
+If the gatherer's own republication lands first, it satisfies this note on its own terms and the note closes without
+anything being re-asked.

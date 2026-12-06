@@ -20,15 +20,62 @@ twenty-five-factor draft is `DRAFT_UNAPPROVED_NOT_FROZEN` with ratification `PEN
 records that its own choices change the model. Adopting any of them is the substitution the 2026-12-05 correction
 refused. Decisions already given are not reopened here; this brief only collects the open ones.
 
+### How to read this brief: four kinds of statement, kept apart
+
+Everything below is one of four kinds, and the labels are not interchangeable:
+
+- **Observed** - a measurement someone made and can re-run, reported with the command or file that produced it.
+  Nothing observed is a choice, and a measurement of the past is not a forecast.
+- **Proposed** - a choice put forward for review. It carries no force until it is reviewed, registered and frozen; a
+  proposal written in this brief or anywhere else is still a proposal.
+- **Fitted** - a number estimated from development data. It exists only with the estimation record that produced it,
+  the window it was estimated on, and the version of the rule it belongs to.
+- **Validated** - a frozen artefact evaluated on data not used to build it, against margins declared before the
+  evaluation ran. **Nothing about this candidate is in this class**, and this brief publishes no accuracy figure.
+
+A sentence without one of these labels is a requirement or a definition, not a result.
+
+### What Astra is invited to do, and what a proposal is worth
+
+Astra may propose model rules and a development procedure - a rule-based scoring scheme with declared cut points, or a
+fitted one with its centring, scaling and coefficients, plus the split and the warm-up they are to be estimated on. That
+proposal is the expected answer to X-06 and X-07, and it is welcome in whatever form is easiest to review: a written
+rule, a versioned configuration, or a draft artefact with its reasoning.
+
+Three limits apply to it, and none of them is a reason not to propose:
+
+- **A proposal is not an approval.** It is reviewed independently, and it becomes the candidate's rule only when it is
+  registered against `X-06`/`X-07`/`X-11`/`TGT-03` and frozen with the digests of the files that carry it.
+- **No support may be manufactured.** A proposal states what it rests on - a mechanism, a published regularity, a
+  structural argument, or an explicit "this is a prior with no evidence yet". An invented citation or a fabricated
+  backtest is worse than an admitted prior.
+- **Another model's numbers stay another model's.** Adopting `usd-layer1-challenger-v0`'s thresholds, the draft v2
+  book's rules or the H1 package's inputs is a proposal to adopt a substitute, and it is refused as the candidate's
+  rule; it may be reviewed as a proposal only if it is labelled as one, with its own justification.
+
+
 ### What the store holds today, measured rather than assumed (2026-12-06)
 
-The requested period has since been exported from the gatherer's storage under a strict version pin, and the
-measurement informs X-07 without settling it. Dataset version 4: **521 packages; 517 derived values available** over
-2024-12-01 to 2026-11-30, one version and nothing mixed into it, and 521 of 521 content digests reproduced inside the
-export. The four without a value are the window's first four session starts, 2024-12-02 to 2024-12-05: the declared
-transform is a change over five completed observation intervals and those mornings do not have the six operands ahead
-of them, so the value is absent by rule rather than missing by accident. Four of 521 is a small gap, and it is still
-not complete usable coverage; the brief reports the two numbers rather than one.
+**Observed.** The requested period has since been exported from the gatherer's storage under a strict version pin (read
+from `data_gatherer_current_session_packages` at 2026-12-06T17:44:48Z), and the measurement informs X-07 without
+settling it. Dataset version 4: **521 packages; 517 derived values available** over 2024-12-01 to 2026-11-30, one version
+and nothing mixed into it, and 521 of 521 content digests reproduced inside the export. Four of 521 is a small gap, and
+it is still not complete usable coverage; the brief reports the two numbers rather than one.
+
+**The four absent values are an unresolved historical-input issue, not a settled explanation.** The observation is
+precise and reproducible: the four sessions without a value are 2024-12-02, 2024-12-03, 2024-12-04 and 2024-12-05, and
+each carries fewer than the six operands its declared transform reads - a change over five completed observation
+intervals. What that measurement does **not** establish is why the operands are absent, and three causes remain open,
+only one of which is outside the collector's control:
+
+1. **Warm-up** - history before 2024-12-02 was never collected, so the first four mornings cannot have their operands.
+2. **Publication timing** - the operands exist but were not published or not stored at the moment the package was built.
+3. **Transform/lookup logic** - the history is present and the operand list attached to the package is truncated
+   between storage and the package document.
+
+The gatherer establishes which one applies, through its own reconciliation; this brief neither guesses nor asks for a
+value to be filled. Until that answer arrives the four sessions are reported as absent-with-a-reason and stay in the
+period.
 
 Three consequences follow, and none of them is a decision.
 
@@ -37,12 +84,11 @@ Three consequences follow, and none of them is a decision.
   sessions, which is not the per-source warm-up the assignment declares.
 - One stored component is what the executable vehicle declares, and it is not a count of the candidate's factors.
   `usd-layer1-challenger-v1`, the frozen proxy, declares **nine inputs** across its nine mechanisms, and this dataset
-  carries one of them (`us_2y_d5_bps`). The intended candidate's authoritative checklist is its register's
-  **twenty-five adjudicated factor chains** (`chains`, ids such as `live.f1-vix-level`) over the twenty-three prepared
-  fields `contract-v1.json` names. One of nine is not one of twenty-five: the proxy's input count describes the
-  vehicle, and nothing here replaces, samples or discharges the 25-chain checklist. A different nine exists in
-  `USD-L1-25F-H1-v0.1.0` (nine declared series, a separate hypothesis package); it is neither the proxy's nine nor the
-  candidate's checklist.
+  carries one of them (`us_2y_d5_bps`). The candidate's own checklist is its register's **twenty-five adjudicated
+  factor chains** (`chains`, ids such as `live.f1-vix-level`) and its **62 requirements**. **No mapping from those
+  chains to the 23-row units table, to `contract-v1.json`'s nine H1 inputs, or to the draft v2 book's inputs appears
+  in the register**, and this brief supplies none: those are other models' contracts. One of nine is not one of
+  twenty-five, and a prepared field inside another book's contract is not one of the candidate's inputs.
 - The engine's consumer refuses dataset version 4 at the **identity** stage, before any value: the published
   `gatherer-status-v2.json` still names six packages of version 3, so the status and the dataset document disagree
   about which version holds these packages. That is the identity join working as intended. It clears when the
@@ -77,7 +123,8 @@ omission.
 `intercept/beta/gamma` and the `THETA` cut points are its parameters) or a rule-based one with declared cut points and
 no fitting (in which case X-06 reduces to the cut points, the gate and the fallback order). Whether a gate artefact
 exists, and whether `FALLBACK_PRIORITY` permits any substitution given that a declared substitute is a proxy and not the
-input.
+input. A rule-based declaration is a **complete** answer here - it is not a weaker answer than a fitted one - and it is
+the cheaper thing to review first.
 
 **What may only be estimated on development data.** If the candidate is fitted: the centring and scaling constants and
 the coefficients, estimated on the development window only. If it is rule-based: the cut points may be calibrated on
@@ -109,6 +156,30 @@ instruction, with per-source warm-up declared in the assignment configuration (2
 90 calendar days for events). That is a collection scope, not a development/holdout split, and it is not shortened to
 match source availability. Measured against storage on 2026-12-06, dataset version 4 holds 521 session packages and
 517 derived values; that is the scope arriving, still not a split.
+
+**A holdout audit: which dates and outcomes have already been examined.** Before any period can be called an
+untouched holdout, the examination that has already happened has to be on the record. Measured in this repository on
+2026-12-06:
+
+| What was examined | On which dates | By what | Evidence |
+|---|---|---|---|
+| Outcomes, to the end of the measured window | 486 sessions, 2024-12-02 → 2026-10-12 | the proxy's control contract, run where its evidence exists (486 ready, 0 blocked) | `data/usd-layer1-backtester/input-status-v1.json`, block `valid` |
+| The last 35 sessions' outcomes | 2026-10-13 → 2026-11-30 | the outcome-tape fetch of 2026-12-05, priced at both 05:00 London boundaries | `data/usd-layer1-backtester/h1-v1/oanda-outcome-tape-fetch-2026-12-05T16-44-37-234Z.json`; `DECISION_PACK_20261205.md` row D-10 |
+| A split over the same mornings, by another model | 725 mornings, 2024-01-02 → 2026-10-12 (325 development, 400 "unseen") | the 25-factor engine's own run | `data/usd-layer1-backtester/run-v1.json`, `sessions[].split` |
+| Stored inputs, no outcomes | 6 sessions 2026-11-23 → 2026-11-30 (version 3); 521 sessions (version 4) | the gatherer, read back by the engine's consumer | `data/usd-layer1-backtester/gatherer/front.v3.json`; `data/usd-layer1-inputs/challenger-input-consumption-v1.json` |
+
+Three statements follow, and the first is a correction:
+
+- **No date range inside 2024-12-01 to 2026-11-30 can be described as an untouched holdout for this candidate today.**
+  The outcome of every session in the requested period has been looked at at least once - 486 of them by the proxy's
+  control contract, the last 35 by the tape fetch that closed D-10. The candidate has no outcomes of its own yet because
+  it has no rule, but the data are not blind, and describing them as virgin would be a claim this audit contradicts.
+- The 25-factor engine's 400 "unseen" mornings are **that model's** split. They are not this candidate's holdout, and
+  inheriting the label would inherit another book's evaluation along with it.
+- X-07 therefore has two honest shapes: name the dates already examined and by which model, then freeze a holdout in
+  which the *candidate's* rule was never fitted or selected - stated as independence of the candidate, not as virginity
+  of the data; or declare the first evaluation **retrospective**, disclose the re-use, and publish it under X-11's
+  margins. What is not available is a period nobody has looked at.
 
 **What requires a design decision.** The three sets of dates and their boundaries; whether any embargo or purge separates
 them; what the exposure registry counts and where it lives; and the eligible-start population and holiday policy that
@@ -243,6 +314,26 @@ easy to blur:
 The version-3 consumption record already published
 (`data/usd-layer1-inputs/challenger-input-consumption-v1.json`) stays as it is until that check passes against a
 republication the gatherer owns; a pass is not assumed from the version number agreeing.
+
+## Review, testing and publication - what gates what
+
+Three permissions are separate, and none of them may be inferred from another:
+
+- **Implementation and testing need no profitability demonstration.** A model with a declared rule may be built,
+  wired and run over the period the moment its rules are frozen. Requiring a candidate to show a profit before it may
+  be implemented would mean only pre-selected survivors are ever tested, which is the opposite of an honest
+  development procedure. A losing, flat or blocked result is a result and is reported as one.
+- **No headline accuracy figure before independent review.** Any accuracy, hit-rate or comparison number stays internal
+  until a reviewer independent of the development has seen the frozen artefact, the split, the denominator, the
+  coverage and X-11's margins beside it. The figure that travels is the reviewed one; the working figure is not
+  published as a headline.
+- **Loading is not readiness.** The consumer reading 521 packages is an input-plumbing result. It says nothing about
+  whether a morning is ready, whether the candidate can call, or whether a score is permitted - and the consumer keeps
+  reporting `scoring.allowed: false` while `X-06`, `X-07`, `X-11` and `TGT-03` are unresolved.
+
+`X-06`, `X-07`, `X-11` and `TGT-03` stay `UNRESOLVED` until each is answered **and registered** against its row. A
+proposal that arrives before that is welcome and is recorded as a proposal; a proposal that arrives with a supporting
+argument is still not an answer until it is reviewed and frozen.
 
 ## What this brief does not do
 
