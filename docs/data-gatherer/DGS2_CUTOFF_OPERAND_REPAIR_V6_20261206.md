@@ -208,6 +208,26 @@ npm run test:data-gatherer-dgs2                      # 125 tests, including the 
 npm run check:data-gatherer-dgs2                     # n8n bundle unchanged, sha256 69850b97...
 ```
 
+Validation as run for this repair, off storage on the machine that made the change:
+
+```
+test:data-gatherer-dgs2            # tests 125, pass 125, fail 0
+data-gatherer:check                # PASS on v0.1.0, v0.1.1, v0.1.2
+check:data-gatherer-dgs2           # ok true, bundle_sha256 69850b974a877a54c3c70de1dbfb437d9b621c4e593b60cdc090c4fa5a441b51
+check:usd-25f-inventory            # reproduces its committed digest
+export:engine-input-dataset        # 521 packages read, 521 hashes reproduced,
+                                   # identity a0ec861869adcbe6f8b05ecbbb514b8e5fbedfea9d15fabcec0fc7781ebc6658
+                                   # SEALED_IDENTITY_REPRODUCED, 519 records carry a value
+audit:gatherer-operand-cutoff      # sessions where operandsFor departs from rule B: 0 []
+                                   # 511 of 517 differing sessions swap exactly one observation at each end
+```
+
+The bundle hash is the one already recorded for the published n8n target: this repair touched the exporter, not the
+workflow. The identity is the seal `front.v5` was written with, so the export proves the dataset and the seal, not this
+repair's correctness; the correctness argument is §3's measurement and the tests. Committed as `4b299a67` on
+`agent/historical-data-gatherer`; the branch has no upstream and earlier commits on it are unpushed, so nothing was
+pushed from here.
+
 ## 8. Open items
 
 1. **Owner decision on the read floor.** Grant or refuse a read floor of `2024-11-21` for a version-6 re-collection.
