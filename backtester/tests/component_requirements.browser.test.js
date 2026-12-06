@@ -89,6 +89,10 @@ test("every card of the drawing carries the requirements panel for its own step"
       assert.equal(await panel.getAttribute("data-element"), id, `the panel under ${id} must name ${id}`);
       assert.equal(await panel.getAttribute("data-backtest"), backtest.id, `the panel under ${id} must name ${backtest.id}`);
       assert.equal(await page.locator("#crStepRequirements .creq-title").innerText(), register.title);
+      // And it says which backtest and model it is answering for, so the card's identity travels with it.
+      const context = await page.locator("#crStepRequirements .creq-context").innerText();
+      assert.ok(context.includes(backtest.label), `the ${id} panel must name the selected backtest`);
+      assert.ok(context.includes(register.identity.model), `the ${id} panel must name the executable model`);
 
       // The table says what it is and what its columns mean, so it can be read without the colour of a tag. The
       // page sets its column heads in caps; the words themselves are the register's.
@@ -292,13 +296,134 @@ test("on a phone the panel stacks into a labelled list rather than sending the r
     );
     const labels = await page.locator("#crStepRequirements .creq-row td").evaluateAll(nodes => nodes.map(node => node.dataset.label));
     assert.ok(labels.includes(register.columns[1]), "a stacked value must keep its column's name");
-    assert.ok(labels.includes(register.columns[2]), "a stacked value must keep its column's name");
+    assert.ok(labels.includes(register.columns[2]), "the next action keeps its column's name when stacked");
+    assert.ok(labels.includes(register.columns[3]), "the owner keeps its column's name when stacked");
     assert.equal(await page.locator("#crStepRequirements .creq-row").count(), register.elements.history.rows.length);
     assert.equal(await page.locator("#crStepRequirements .creq-copy").isVisible(), true);
 
     // The sheet is put away, not left open behind the drawing.
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("#crInspector").evaluate(node => node.classList.contains("is-open")), false, "the sheet must close with the panel");
+
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+test("switching between two backtests of the same asset reloads the panel rather than inheriting it", async () => {
+  const server = await serve();
+  const browser = await chromium.launch({ headless: true });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    // A second registration for the same asset, added only to this browser's copy of the manifest: two dropdown
+    // entries for USD are what the page has to survive, and the second one must inherit nothing from the first.
+    const twoBacktests = JSON.parse(JSON.stringify(manifest));
+    const second = JSON.parse(JSON.stringify(backtest));
+    second.id = "usd-25-factor-backtest-second-registration";
+    second.label = "USD 25-factor backtest (second registration)";
+    twoBacktests.build.assets[0].backtests.push(second);
+    await page.route("**/backtest-engine-v2.manifest.json", route =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(twoBacktests) }));
+
+    await page.goto(`${base}/backtest-engine-v2.html`);
+    await ready(page);
+    assert.deepEqual(
+      await page.$$eval("#crBacktest option", options => options.map(option => option.textContent)),
+      [backtest.label, second.label],
+      "the backtest list offers both registrations for the same asset"
+    );
+
+    // The registered backtest draws the register's rows on its own cards.
+    await page.locator('[data-node="history"]').click();
+    await page.waitForSelector("#crStepRequirements .creq:not(.creq-empty)");
+    assert.equal(await page.locator("#crStepRequirements .creq").getAttribute("data-backtest"), backtest.id);
+    assert.deepEqual(
+      await page.locator("#crStepRequirements .creq-row").evaluateAll(nodes => nodes.map(node => node.dataset.requirement)),
+      register.elements.history.rows.map(row => row.id)
+    );
+
+    // The second registration of the same asset is another backtest: the panel refuses it, borrows no row, and
+    // still says who answers for it rather than leaving the reader with an empty box.
+    await page.selectOption("#crBacktest", second.id);
+    await page.locator('[data-node="history"]').click();
+    await page.waitForSelector("#crStepRequirements .creq-empty");
+    assert.equal(await page.locator("#crStepRequirements .creq").getAttribute("data-reason"), "mismatch");
+    assert.equal(await page.locator("#crStepRequirements .creq-title").innerText(), register.empty.mismatch.title);
+    assert.equal(await page.locator("#crStepRequirements .creq-row").count(), 0, "a second registration of the same asset inherits no component row");
+    assert.match(await page.locator("#crStepRequirements .creq-empty-owner").innerText(), /./, "an empty panel still names the agent");
+    assert.match(await page.locator("#crStepRequirements .creq-empty-next").innerText(), /^Next action:/);
+
+    // A reload keeps the registered selection rather than quietly returning to the default backtest, and the
+    // panel is drawn again for the backtest that is actually selected.
+    await page.reload();
+    await ready(page);
+    assert.equal(await page.inputValue("#crBacktest"), second.id, "a reload must keep the backtest the reader chose");
+    await page.locator('[data-node="history"]').click();
+    await page.waitForSelector("#crStepRequirements .creq-empty");
+    assert.equal(await page.locator("#crStepRequirements .creq").getAttribute("data-reason"), "mismatch");
+
+    // The factor checklist under Required inputs refuses for the same reason, so the two tables cannot disagree
+    // about which backtest they are describing.
+    await page.locator('[data-node="required"]').click();
+    await page.waitForSelector("#crRequiredRequirements .creq-empty");
+    assert.equal(await page.locator("#crRequiredRequirements .creq-row").count(), 0);
+    assert.equal(await page.locator("#crRequiredRequirements .creq").getAttribute("data-reason"), "mismatch");
+
+    // Back to the registered backtest, the rows are drawn again rather than left as the refusal.
+    await page.selectOption("#crBacktest", backtest.id);
+    await page.locator('[data-node="history"]').click();
+    await page.waitForSelector("#crStepRequirements .creq:not(.creq-empty)");
+    assert.equal(await page.locator("#crStepRequirements .creq").getAttribute("data-backtest"), backtest.id);
+    assert.equal(await page.locator("#crStepRequirements .creq-row").count(), register.elements.history.rows.length);
+
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+test("a slow register read cannot paint a panel for a selection the reader has already left", async () => {
+  const server = await serve();
+  const browser = await chromium.launch({ headless: true });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    // The register is the slowest read on the page. Delaying it is how a late response is made to race the
+    // reader, so the test can prove the panel drops it rather than drawing the previous selection's rows.
+    await page.route("**/component-requirements.register.json", async route => {
+      await new Promise(resolve => setTimeout(resolve, 700));
+      await route.continue();
+    });
+
+    await page.goto(`${base}/backtest-engine-v2.html`);
+    await ready(page);
+    await page.locator('[data-node="results"]').click();
+    await page.locator('[data-node="history"]').click();
+    // Another asset and back while the read is still in flight: the page draws no tree for an asset with no
+    // registered backtest, and the panel follows the tree rather than staying behind.
+    await page.selectOption("#crAsset", "EUR");
+    await page.waitForFunction(() => document.querySelectorAll(".cr-node").length === 0);
+    assert.equal(await page.locator(".creq").count(), 0, "an asset with no backtest draws no requirement panel");
+    await page.selectOption("#crAsset", "USD");
+    await page.locator('[data-node="matrix"]').click();
+
+    await page.waitForSelector("#crStepRequirements .creq");
+    const panel = page.locator("#crStepRequirements .creq");
+    assert.equal(await panel.getAttribute("data-element"), "matrix", "the panel names the step the reader is on");
+    assert.equal(await panel.getAttribute("data-backtest"), backtest.id, "and the backtest the reader is on");
+    assert.equal(await page.locator("#crInspectorBody .creq").count(), 1, "the dropped read leaves no second panel behind");
+    assert.deepEqual(
+      await page.locator("#crStepRequirements .creq-row").evaluateAll(nodes => nodes.map(node => node.dataset.requirement)),
+      register.elements.matrix.rows.map(row => row.id),
+      "the rows are the current step's, not the step the reader left"
+    );
 
     assert.deepEqual(errors, []);
   } finally {

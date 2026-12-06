@@ -2,13 +2,14 @@
   "schema_version": "backtest-engine-component-requirements-v1",
   "asset": "USD",
   "backtest": "usd-25-factor-research",
-  "title": "Component requirements",
-  "intro": "What this component needs, whether the evidence says it has it, and which agent answers for the next step. Every status is read from the same published evidence as the card above, so the table cannot claim more than the card does.",
-  "columns": ["Requirement", "Status", "Responsible agent"],
+  "title": "Component tasks for this step",
+  "intro": "What this step needs, what is ready or missing, what happens next and who handles it. These are the step's own tasks: the Required inputs table above is the 25-chain factor checklist, and this panel never draws a second list of factors beside it. Every status is read from the same published evidence as the card, so the table cannot claim more than the card does.",
+  "columns": ["What is needed", "Status", "Next action", "Who handles it"],
   "identity": {
     "asset": "USD",
     "backtest": "usd-25-factor-research",
-    "backtest_label": "USD 25-factor research",
+    "backtest_label": "USD 25-factor backtest",
+    "model_label": "USD 25-factor model",
     "candidate": "USD-L1-LONDON-PIT-CONDITIONAL",
     "candidate_version": "0.1.0",
     "model": "usd-layer1-challenger-v1",
@@ -60,12 +61,26 @@
       "It does not claim the responsible agent has been contacted, has acknowledged the work, or has started it.",
       "A status is only as current as the stamp of the artefact it was read from."
     ],
-    "evidence_line": "Evidence"
+    "evidence_line": "Evidence",
+    "deliverable": "Expected deliverable: {requirement} evidenced in the artefact this brief names.",
+    "completion": "Completion check: this row reads Ready on this panel for {backtest}, and the evidence behind it is published.",
+    "unreported": "Not yet reported."
   },
   "empty": {
+    "select": {
+      "title": "Select a backtest.",
+      "body": "No asset and backtest are selected, so no row is drawn. The panel does not fall back to a default model's requirements, and it does not read as ready."
+    },
+    "mismatch": {
+      "title": "Backtest identity mismatch.",
+      "body": "This register is written for another backtest, so no row is drawn for the selection on the page. No other model's requirements or evidence stand in for it."
+    },
     "title": "Requirements not yet defined",
     "body": "No component requirement register names this backtest, so no row is drawn. The page does not borrow another backtest's requirements to fill the space.",
-    "unreadable": "The component requirement register could not be read, so no row is drawn rather than a remembered one."
+    "unreadable": "The component requirement register could not be read, so no row is drawn rather than a remembered one.",
+    "unreported": "Not yet reported.",
+    "next_action": "Next action: the backtest owner registers this step's requirements, or decides they are not required for it.",
+    "next_owner": "Who handles it: model definition and research (Astra), with the backtest coordinator for the engine side."
   },
   "rules": [
     "A row's status is the worst of the dependencies it names, read from the same artefact the card above reads. A row is never greener than a dependency it stands on.",
@@ -78,67 +93,67 @@
     "strategy": {
       "link": true,
       "rows": [
-        { "id": "cr-strategy-rules", "requirement": "Frozen decision rules with the voting families declared", "deps": ["rulebook", "families"], "owner": "astra" },
-        { "id": "cr-strategy-spec", "requirement": "The written rules checked against the implementation", "deps": ["spec"], "owner": "astra" },
-        { "id": "cr-strategy-adapters", "requirement": "A registered Cloud adapter per model, carrying its workflow identity", "deps": ["adapters"], "owner": "coordinator" },
-        { "id": "cr-strategy-identity", "requirement": "Candidate identity bound to this backtest: spec id, version and model", "deps": ["spec-id", "spec-version", "model-identity"], "owner": "astra" },
+        { "id": "cr-strategy-rules", "requirement": "Frozen decision rules with the voting families declared", "deps": ["rulebook", "families"], "owner": "astra", "next": "Publish the voting families with the frozen rules, so the book has a structure to test." },
+        { "id": "cr-strategy-spec", "requirement": "The written rules checked against the implementation", "deps": ["spec"], "owner": "astra", "next": "Compare the written specification with what the implementation does, and publish the result." },
+        { "id": "cr-strategy-adapters", "requirement": "A registered Cloud adapter per model, carrying its workflow identity", "deps": ["adapters"], "owner": "coordinator", "next": "Register one Cloud adapter per model with its workflow identity, then re-read the card." },
+        { "id": "cr-strategy-identity", "requirement": "Candidate identity bound to this backtest: spec id, version and model", "deps": ["spec-id", "spec-version", "model-identity"], "owner": "astra", "next": "Bind the specification id, its version and this model in the registry the page reads." },
         { "id": "cr-strategy-adjudication", "requirement": "A rule validated well enough to issue a forecast", "deps": ["adjudication"], "owner": "astra", "decision": true, "next": "Decide whether the candidate's sign, weight and threshold are validated: raise rule_defined above No, or keep CONFIG_BLOCKED and record the decision." }
       ]
     },
     "required": {
       "link": false,
       "rows": [
-        { "id": "cr-required-catalogue", "requirement": "Every required key resolved to one published source identity", "deps": ["catalogue"], "owner": "data" },
-        { "id": "cr-required-captures", "requirement": "Stored values shown to have existed at the 05:00 cutoff", "deps": ["captures"], "owner": "data" },
-        { "id": "cr-required-gatherer", "requirement": "The gatherer deployment that measures this model's inputs", "deps": ["gatherer"], "owner": "data" },
+        { "id": "cr-required-catalogue", "requirement": "Every required key resolved to one published source identity", "deps": ["catalogue"], "owner": "data", "next": "Resolve each remaining key to one published source identity, then re-publish the contract." },
+        { "id": "cr-required-captures", "requirement": "Stored values shown to have existed at the 05:00 cutoff", "deps": ["captures"], "owner": "data", "next": "Store each value from a capture taken at or before 05:00 Europe/London, and keep its receipt." },
+        { "id": "cr-required-gatherer", "requirement": "The gatherer deployment that measures this model's inputs", "deps": ["gatherer"], "owner": "data", "next": "Publish the gatherer deployment and its status for this model's input contract." },
         { "id": "cr-required-dataset", "requirement": "Every model-required series packaged on every requested session", "deps": ["gatherer-data"], "owner": "data", "next": "Close the 8 model-required source series (fred VIXCLS, DGS2, DFII10 and 5 more) on 521 sessions, then re-publish the status as ready." }
       ]
     },
     "history": {
       "link": false,
       "rows": [
-        { "id": "cr-history-panel", "requirement": "A committed morning panel stamped against the 05:00 London cutoff", "deps": ["panel", "cutoff"], "owner": "data" },
+        { "id": "cr-history-panel", "requirement": "A committed morning panel stamped against the 05:00 London cutoff", "deps": ["panel", "cutoff"], "owner": "data", "next": "Commit the morning panel with its 05:00 Europe/London cutoff stamp and its row count." },
         { "id": "cr-history-receipts", "requirement": "A retrieval receipt per morning, so a value is shown to have been available", "deps": ["receipts"], "owner": "data", "next": "Capture each input at or before 05:00 Europe/London and store the receipt, or label the morning a reconstruction." },
-        { "id": "cr-history-gatherer", "requirement": "The gatherer deployment that measures this model's inputs", "deps": ["gatherer"], "owner": "data" },
+        { "id": "cr-history-gatherer", "requirement": "The gatherer deployment that measures this model's inputs", "deps": ["gatherer"], "owner": "data", "next": "Publish the gatherer deployment and its status for this model's input contract." },
         { "id": "cr-history-dataset", "requirement": "The gatherer dataset complete enough to replay the window", "deps": ["gatherer-data"], "owner": "data", "next": "Package the 8 model-required series across the 521-session period and publish the status as ready." }
       ]
     },
     "validate": {
       "link": true,
       "rows": [
-        { "id": "cr-validate-sweep", "requirement": "Refusal accounting in the run ledger", "deps": ["sweep"], "owner": "astra" },
-        { "id": "cr-validate-receipttest", "requirement": "A receipt test that separates a capture from a reconstruction", "deps": ["receipttest"], "owner": "data" },
+        { "id": "cr-validate-sweep", "requirement": "Refusal accounting in the run ledger", "deps": ["sweep"], "owner": "astra", "next": "Record each refusal with its cause in the run ledger, then publish the ledger." },
+        { "id": "cr-validate-receipttest", "requirement": "A receipt test that separates a capture from a reconstruction", "deps": ["receipttest"], "owner": "data", "next": "Add the receipt test to the verification suite and publish its result." },
         { "id": "cr-validate-availability", "requirement": "Historical availability established for the panel", "deps": ["availability"], "owner": "data", "next": "Produce the retrieval receipts the availability claim needs, then re-publish the claim as established." }
       ]
     },
     "blocked": {
       "link": true,
       "rows": [
-        { "id": "cr-blocked-named", "requirement": "Every blocked morning names its cause", "deps": ["named"], "owner": "astra" },
-        { "id": "cr-blocked-cells", "requirement": "Every blocked cell counted and named against its missing dataset", "deps": ["cells"], "owner": "data" }
+        { "id": "cr-blocked-named", "requirement": "Every blocked morning names its cause", "deps": ["named"], "owner": "astra", "next": "Name the cause on every blocked morning in the run ledger." },
+        { "id": "cr-blocked-cells", "requirement": "Every blocked cell counted and named against its missing dataset", "deps": ["cells"], "owner": "data", "next": "Count the blocked cells and name the dataset each one is waiting for." }
       ]
     },
     "call": {
       "link": true,
       "rows": [
-        { "id": "cr-call-controller", "requirement": "A paired controller deployed in n8n Cloud", "deps": ["controller"], "owner": "coordinator" },
-        { "id": "cr-call-children", "requirement": "Child adapters answering under that parent", "deps": ["children"], "owner": "coordinator" },
-        { "id": "cr-call-verdict", "requirement": "The call recomputed from the cutoff inputs alone", "deps": ["verdict"], "owner": "astra" }
+        { "id": "cr-call-controller", "requirement": "A paired controller deployed in n8n Cloud", "deps": ["controller"], "owner": "coordinator", "next": "Deploy the paired controller and publish its workflow id." },
+        { "id": "cr-call-children", "requirement": "Child adapters answering under that parent", "deps": ["children"], "owner": "coordinator", "next": "Attach the child adapters to the parent and publish the pair's identity." },
+        { "id": "cr-call-verdict", "requirement": "The call recomputed from the cutoff inputs alone", "deps": ["verdict"], "owner": "astra", "next": "Recompute the call from the cutoff inputs and publish the comparison with the recorded call." }
       ]
     },
     "matrix": {
       "link": true,
       "rows": [
-        { "id": "cr-matrix-declared", "requirement": "The market and test matrix declared in configuration", "deps": ["declared"], "owner": "astra" },
-        { "id": "cr-matrix-direction", "requirement": "Direction cells scored", "deps": ["direction"], "owner": "astra" },
-        { "id": "cr-matrix-tick", "requirement": "Level cells measured by tick replay", "deps": ["tick"], "owner": "astra" },
+        { "id": "cr-matrix-declared", "requirement": "The market and test matrix declared in configuration", "deps": ["declared"], "owner": "astra", "next": "Declare the markets and the tests in configuration, then publish it." },
+        { "id": "cr-matrix-direction", "requirement": "Direction cells scored", "deps": ["direction"], "owner": "astra", "next": "Score the direction cells on the declared window and publish the counts." },
+        { "id": "cr-matrix-tick", "requirement": "Level cells measured by tick replay", "deps": ["tick"], "owner": "astra", "next": "Replay the level cells on the tick archive and publish their result." },
         { "id": "cr-matrix-allcells", "requirement": "Every selected cell measurable on a dataset the market holds", "deps": ["allcells"], "owner": "data", "next": "Supply the dataset each of the 11 blocked cells names, so the cell can be measured instead of blocked." }
       ]
     },
     "prices": {
       "link": true,
       "rows": [
-        { "id": "cr-prices-series", "requirement": "An outcome series per selected market", "deps": ["series"], "owner": "data" },
+        { "id": "cr-prices-series", "requirement": "An outcome series per selected market", "deps": ["series"], "owner": "data", "next": "Publish an outcome series for each selected market, stamped with its source." },
         { "id": "cr-prices-tape", "requirement": "A bid/ask five-minute archive covering each instrument", "deps": ["tape"], "owner": "data", "next": "Archive bid and ask on a five-minute grid for the 4 instruments, so level simulation has a tape to read." },
         { "id": "cr-prices-ladder", "requirement": "A pre-session level ladder across the window", "deps": ["ladder"], "owner": "astra", "next": "Generate a ladder snapshot before each session in the 521-session window; the archive holds 1." }
       ]
@@ -146,16 +161,16 @@
     "baseline": {
       "link": true,
       "rows": [
-        { "id": "cr-baseline-parity", "requirement": "The parity gate between the Cloud bundle and the local controller", "deps": ["parity"], "owner": "coordinator" },
-        { "id": "cr-baseline-checked", "requirement": "Decisions and results compared across the pair", "deps": ["checked"], "owner": "coordinator" },
-        { "id": "cr-baseline-comparison", "requirement": "The model comparison published with research models and fixtures labelled apart", "deps": ["comparison"], "owner": "astra" }
+        { "id": "cr-baseline-parity", "requirement": "The parity gate between the Cloud bundle and the local controller", "deps": ["parity"], "owner": "coordinator", "next": "Run the parity gate between the Cloud bundle and the local controller and publish the result." },
+        { "id": "cr-baseline-checked", "requirement": "Decisions and results compared across the pair", "deps": ["checked"], "owner": "coordinator", "next": "Compare decisions and results across the pair and publish the comparison." },
+        { "id": "cr-baseline-comparison", "requirement": "The model comparison published with research models and fixtures labelled apart", "deps": ["comparison"], "owner": "astra", "next": "Publish the comparison with research models and fixtures labelled apart from the baseline." }
       ]
     },
     "results": {
       "link": true,
       "rows": [
-        { "id": "cr-results-evidence", "requirement": "The published evidence file this page reads", "deps": ["evidence"], "owner": "astra" },
-        { "id": "cr-results-counts", "requirement": "Readiness counts published for the matrix", "deps": ["counts"], "owner": "astra" },
+        { "id": "cr-results-evidence", "requirement": "The published evidence file this page reads", "deps": ["evidence"], "owner": "astra", "next": "Publish the evidence file this page reads, with its own generation stamp." },
+        { "id": "cr-results-counts", "requirement": "Readiness counts published for the matrix", "deps": ["counts"], "owner": "astra", "next": "Publish the readiness counts for the matrix from the run, not from the plan." },
         { "id": "cr-results-ready", "requirement": "A completed backtest to publish", "deps": ["ready"], "owner": "astra", "next": "Finish enough of the 24 cells to publish a completed backtest: 4 are scored and 0 are ready." },
         { "id": "cr-results-advantage", "requirement": "Predictive advantage established", "deps": ["advantage"], "owner": "astra", "next": "Establish edge from scored sessions before any claim of advantage; the matrix reports measurement status only." }
       ]

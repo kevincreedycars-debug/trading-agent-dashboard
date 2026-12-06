@@ -60,7 +60,7 @@ test("the register is the requirement set for this page's own asset and backtest
   );
 });
 
-test("every row names dependencies of its own element and an owner the register lists", () => {
+test("every row names dependencies of its own element, a next action and an owner the register lists", () => {
   Object.keys(register.elements).forEach(elementId => {
     const declared = (backtest.elements[elementId].dependencies || []).map(dep => dep.id);
     rows(elementId).forEach(row => {
@@ -70,9 +70,67 @@ test("every row names dependencies of its own element and an owner the register 
       row.deps.forEach(dep => {
         assert.equal(declared.includes(dep), true, `${elementId}/${row.id} names ${dep}, which its element depends on`);
       });
+      assert.equal(
+        typeof row.next === "string" && row.next.length > 0,
+        true,
+        `${elementId}/${row.id} states the next action, so the panel never has to invent one`
+      );
       assert.equal(Object.prototype.hasOwnProperty.call(register.owners, row.owner), true, `${elementId}/${row.id} has a registered owner`);
     });
   });
+});
+
+test("the table speaks in the four columns a reader asks for, and the five statuses are the only ones", () => {
+  assert.deepEqual(
+    register.columns,
+    ["What is needed", "Status", "Next action", "Who handles it"],
+    "the table answers what is needed, what its status is, what happens next and who handles it"
+  );
+  assert.deepEqual(
+    register.statuses.map(status => status.label),
+    ["Ready", "In progress", "Missing", "Needs a decision", "Not yet checked"],
+    "the panel uses the five agreed statuses and no others"
+  );
+  // The panel's own vocabulary has to agree with the register, or a browser would read one word and a node test another.
+  register.statuses.forEach(status => {
+    assert.equal(status.word.length > 0, true, `${status.key} carries the word a sentence uses`);
+    assert.equal(status.meaning.length > 0, true, `${status.key} says what it means`);
+  });
+});
+
+test("the register is bound to this backtest's own identity, not to another model's", () => {
+  const identity = register.identity;
+  const published = manifest.build.gatherer.identity;
+  assert.equal(register.backtest, backtest.id);
+  assert.equal(identity.backtest, backtest.id);
+  assert.equal(identity.candidate, published.research_specification.id, "the candidate is the registered specification");
+  assert.equal(identity.model, published.executable_model.id, "the model is the one the gatherer publishes");
+  assert.deepEqual(identity.assignment, published.gatherer_assignment, "the assignment is the registered one");
+  assert.equal(identity.requirements.chains, 25, "the requirement set is the 25-chain register, not a component list");
+  assert.equal(identity.backtest_label, backtest.label, "the brief names the backtest the page offers");
+  assert.equal(identity.model_label, "USD 25-factor model");
+  assert.equal(backtest.model_label, identity.model_label, "the page and the register use one user-facing model name");
+  assert.match(identity.register_path, /usd-l1-london-pit-conditional/, "the register points at this assignment's own package");
+  // Nothing here names the other book: a requirement set that mentioned H1 or the older book would be another model's.
+  const text = JSON.stringify(register);
+  assert.equal(/\bH1\b/.test(text), false, "no component requirement is drawn from the H1 book");
+  assert.equal(/older book/i.test(text), false, "no component requirement is drawn from the older book");
+});
+
+test("an empty panel asks for a selection or names the mismatch, and still says what happens next", () => {
+  ["select", "mismatch", "unreadable", "unreported", "next_action", "next_owner"].forEach(key => {
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(register.empty, key),
+      true,
+      `the register supplies the "${key}" wording, so an empty panel is never a blank box`
+    );
+  });
+  assert.equal(register.empty.select.title, "Select a backtest.");
+  assert.equal(register.empty.mismatch.title, "Backtest identity mismatch.");
+  assert.equal(register.empty.title, "Requirements not yet defined");
+  assert.equal(register.empty.unreported, "Not yet reported.");
+  // An empty panel that named no owner would leave the reader guessing who to ask.
+  assert.match(register.empty.next_owner, /Astra|coordinator/i);
 });
 
 test("a row is the weakest dependency it names, never the best", () => {
@@ -137,17 +195,18 @@ test("a decision is its own state: an owner has to choose before any work can st
 test("a register written for another asset or backtest draws no row at all", () => {
   const otherBacktest = evaluate("strategy", { backtest: { id: "some-other-backtest" } });
   assert.equal(otherBacktest.state, "undefined");
-  assert.equal(otherBacktest.reason, "unregistered");
+  assert.equal(otherBacktest.reason, "mismatch");
   assert.deepEqual(otherBacktest.rows, []);
   assert.equal(otherBacktest.expected.backtest, register.backtest);
   assert.equal(otherBacktest.received.backtest, "some-other-backtest");
 
   const otherAsset = evaluate("strategy", { asset: "EUR" });
-  assert.equal(otherAsset.reason, "unregistered");
+  assert.equal(otherAsset.reason, "mismatch");
   assert.deepEqual(otherAsset.rows, []);
 
   const noSelection = api.evaluate(register, { element: { id: "strategy" }, deps: [] });
-  assert.equal(noSelection.reason, "unregistered", "nothing selected is not this register's backtest either");
+  assert.equal(noSelection.reason, "select", "nothing selected asks for a selection rather than defaulting to a model");
+  assert.deepEqual(noSelection.rows, []);
 });
 
 test("an element the register does not name, and a register that will not read, are refused rather than guessed", () => {
@@ -202,6 +261,37 @@ test("a brief with nothing open asks for no work and says so", () => {
   result.rows.forEach(row => assert.equal(text.includes(row.requirement), true));
 });
 
+test("the brief carries the dataset, the action, the deliverable and the completion check", () => {
+  const result = evaluate("history", { deps: reports("history", "missing") });
+  const text = api.brief(result, register, { backtest });
+  const open = result.rows.filter(row => row.status !== "ready");
+  assert.ok(open.length, "the history card has open work to brief");
+
+  assert.equal(text.includes(register.identity.dataset.id), true, "the brief names the dataset the selection reads");
+  assert.equal(
+    text.includes(register.identity.period.start) && text.includes(register.identity.period.end),
+    true,
+    "the brief names the period it applies to"
+  );
+  assert.equal(text.includes(register.identity.candidate), true, "the brief names the registered candidate");
+  assert.equal(text.includes(register.identity.model), true, "the brief names the executable model");
+  assert.equal(text.includes(register.identity.model_label), true, "and the model's user-facing name");
+  open.forEach(row => {
+    assert.equal(text.includes("Next: " + row.next), true, `${row.id} carries the specific action, not just a status`);
+    assert.equal(
+      text.includes(row.requirement),
+      true,
+      `${row.id} carries the requirement it is about`
+    );
+  });
+  assert.equal(text.includes("Expected deliverable:"), true, "each task says what it should produce");
+  assert.equal(text.includes("Completion check:"), true, "each task says how completion is checked");
+  assert.equal(text.includes(backtest.label), true, "the completion check names the backtest it is checked against");
+
+  // Evidence the page has not read is reported as such: a brief for an unread card never leaves the field blank.
+  const unread = api.brief(evaluate("history", { deps: [] }), register, { backtest });
+  assert.equal(unread.includes(register.empty.unreported), true, "unsupplied evidence reads Not yet reported.");
+});
 test("every row in the brief carries the status word the panel shows", () => {
   const result = evaluate("matrix", { status: "in_progress" });
   const text = api.brief(result, register, { backtest });

@@ -3,24 +3,27 @@
 
   Each card on the drawing answers one question ("what does this step read, and is it there"), and each card
   owns a different set of dependencies. A reader who wants to hand work to another agent has to be able to ask,
-  for any card, the same three things: what does this component require, what does the evidence say about it,
-  and who answers for the next step. This module draws that answer once and the page mounts it in two places:
+  for any card, the same four things: what is needed, what the evidence says about it, what happens next, and who
+  handles it. This module draws that answer once and the page mounts it in two places:
 
     - under the inspector body, for every step that opens in the inspector; and
     - under the required-inputs table, for the Required inputs card, which opens that table rather than the
       inspector.
 
-  The register it reads (component-requirements.register.json) names a requirement and the dependencies it
-  stands on; this file never invents a status. A row's status is the worst of the dependency reports the page
-  already computed for the same card, a dependency the page cannot see leaves the row unchecked rather than
-  ready, and a row registered as a decision reads Needs a decision instead of Missing because nothing is being
-  collected and an owner has to choose. A register that names another asset or backtest draws no row at all, so
-  one model's requirements are never carried into another's.
+  The register it reads (component-requirements.register.json) names a task and the dependencies it stands on;
+  this file never invents a status or an action. A row's status is the worst of the dependency reports the page
+  already computed for the same card, the next action is the register's own sentence, and a dependency the page
+  cannot see leaves the row unchecked rather than ready. A row registered as a decision reads Needs a decision
+  instead of Missing because nothing is being collected and an owner has to choose. The register is written for
+  one asset and one backtest: a selection it does not name draws no row at all - "Select a backtest." when nothing
+  is chosen, "Backtest identity mismatch." when something else is - so one model's requirements are never carried
+  into another's and an empty panel never reads as ready.
 
-  The "Copy task brief" button writes a self-contained brief to the clipboard: the registered backtest's identity,
-  the open requirements with the agent responsible for each, and what the brief does not claim. It says the work
-  was requested, never that it was received or started. Opening the panel, expanding it or copying the brief reads
-  nothing new: no collection is started, no run is queued and no score is computed.
+  The "Copy task brief" button writes a self-contained brief to the clipboard: the registered backtest and model
+  identity, the dataset and period, the open tasks with their evidence, the specific action, the agent responsible,
+  and the deliverable and completion check for each. It says the work was requested, never that it was received or
+  started. Opening the panel, expanding it or copying the brief reads nothing new: no collection is started, no run
+  is queued and no score is computed.
 */
 (function (root) {
   "use strict";
@@ -41,16 +44,25 @@
   // The fallback wording is used only when the register itself cannot be read, so the panel still refuses in a
   // sentence rather than standing empty.
   var FALLBACK = {
-    title: "Component requirements",
+    title: "Component tasks for this step",
+    selectTitle: "Select a backtest.",
+    selectBody: "No asset and backtest are selected, so no row is drawn. The panel does not fall back to a default model's requirements, and it does not read as ready.",
+    mismatchTitle: "Backtest identity mismatch.",
+    mismatchBody: "This register is written for another backtest, so no row is drawn for the selection on the page. No other model's requirements or evidence stand in for it.",
     emptyTitle: "Requirements not yet defined",
     emptyBody: "No component requirement register names this backtest, so no row is drawn. The page does not borrow another backtest's requirements to fill the space.",
     emptyUnreadable: "The component requirement register could not be read, so no row is drawn rather than a remembered one.",
     emptyUndeclared: "This element has no registered requirement row, so none is drawn rather than one borrowed from another element.",
+    emptyNext: "Next action: the responsible agent registers this step's requirements, or decides they are not required for it.",
+    emptyOwner: "Who handles it: model definition and research, with the backtest coordinator for the engine side.",
     copy: "Copy task brief",
     copied: "Task brief copied.",
     failed: "The browser refused the clipboard, so the brief is shown below to copy by hand.",
-    next: "Next: not stated in this register; the responsible agent sets it from the evidence.",
-    columns: ["Requirement", "Status", "Responsible agent"]
+    next: "not stated in this register, so the responsible agent sets it from the evidence.",
+    nextUnreported: "Not yet reported.",
+    deliverable: "Expected deliverable: {requirement} evidenced in the artefact this brief names.",
+    completion: "Completion check: this row reads Ready on this panel for {backtest}, and the evidence behind it is published.",
+    columns: ["What is needed", "Status", "Next action", "Who handles it"]
   };
   var registry = null;
 
@@ -97,7 +109,10 @@
     if (identity.candidate) {
       lines.push("Candidate: " + identity.candidate + (identity.candidate_version ? ", specification " + identity.candidate_version : ""));
     }
-    if (model.id || model.version) { lines.push("Executable model: " + (model.id || model.version)); }
+    if (model.id || model.version) {
+      lines.push("Executable model: " + (model.id || model.version) +
+        (identity.model_label ? " (" + identity.model_label + ")" : ""));
+    }
     if (assignment.id) { lines.push("Assignment: " + assignment.id + (assignment.version ? " " + assignment.version : "")); }
     if (requirements.version) {
       lines.push("Requirement set: " + requirements.version +
@@ -111,15 +126,22 @@
     return lines;
   }
 
-  function readingLine(row) {
+  // A dependency the page has read prints its status word; one it has not prints "Not yet reported." rather than
+  // borrowing the nearest word. A brief must never leave a field blank for the reader to fill in.
+  function readingLine(row, register) {
     if (!row.readings.length) { return ""; }
+    var copy = (register && register.copy) || {};
+    var empty = (register && register.empty) || {};
+    var unreported = copy.unreported || empty.unreported || FALLBACK.nextUnreported;
     return row.readings.map(function (reading) {
-      return reading.label + " (" + (WORDS[reading.status] || WORDS.unchecked).label + ")";
+      var word = reading.read ? (WORDS[reading.status] || WORDS.unchecked).label : unreported;
+      return reading.label + " (" + word + ")";
     }).join("; ");
   }
 
   function brief(result, register, options) {
     var copy = (register && register.copy) || {};
+    var empty = (register && register.empty) || {};
     var element = (result && result.element) || {};
     var sum = (result && result.sum) || { total: 0, ready: 0, open: 0 };
     var rows = (result && result.rows) || [];
@@ -141,13 +163,17 @@
       lines.push(copy.none_open || "No action is requested: every requirement this component registers is ready.");
     } else {
       lines.push((copy.open_heading || "Open requirements") + " (" + open.length + " of " + rows.length + ")");
+      var named = (options && options.backtest && (options.backtest.label || options.backtest.id)) || "the selected backtest";
+      var unreported = copy.unreported || empty.unreported || FALLBACK.nextUnreported;
       open.forEach(function (row, index) {
         lines.push((index + 1) + ". " + row.requirement);
         lines.push("   Status: " + row.label);
         lines.push("   Owner: " + row.owner.label + (row.owner.role ? " (" + row.owner.role + ")" : ""));
-        lines.push("   " + (row.next ? "Next: " + row.next : FALLBACK.next));
-        var reading = readingLine(row);
-        if (reading) { lines.push("   Read from: " + reading); }
+        lines.push("   Next: " + nextLine(row, register));
+        var reading = readingLine(row, register);
+        lines.push("   Evidence: " + (reading || unreported));
+        lines.push("   " + fill(copy.deliverable || FALLBACK.deliverable, { requirement: row.requirement }));
+        lines.push("   " + fill(copy.completion || FALLBACK.completion, { backtest: named }));
       });
     }
     lines.push("");
@@ -206,19 +232,33 @@
     return { text: parts.join(" \u00b7 "), state: "action" };
   }
 
+  // The next action is the register's own sentence, printed on every row. A row whose evidence this page cannot
+  // read says so instead of an action it cannot know; a row the register left without one says that too, rather
+  // than standing empty and letting the reader supply an owner of their own.
+  function nextLine(row, register) {
+    if (row.next) { return row.next; }
+    var unread = (row.readings || []).filter(function (reading) { return !reading.read; });
+    var copy = (register && register.copy) || {};
+    var empty = (register && register.empty) || {};
+    if (unread.length) { return copy.unreported || empty.unreported || FALLBACK.nextUnreported; }
+    return FALLBACK.next;
+  }
+
   function table(result, register) {
     var columns = (register && register.columns) || FALLBACK.columns;
     var wrap = el("div", "creq-table-wrap");
     var node = el("table", "creq-table");
     node.append(el("caption", "creq-caption",
-      "One row per requirement this component registers. The status is the weakest dependency the requirement " +
-      "names, read from the same evidence as the card, so Available on the card reads here as Ready."));
+      "One row per task this component registers. The status is the weakest dependency the requirement names, " +
+      "read from the same evidence as the card, so Available on the card reads here as Ready. The next action is " +
+      "the register's own sentence, and the last column names the one agent who answers for it."));
     var head = el("thead");
     var headRow = el("tr");
     columns.forEach(function (name, index) {
       var cell = el("th", null, name);
       cell.scope = "col";
       if (index === 1) { cell.className = "creq-col-status"; }
+      if (index === 2) { cell.className = "creq-col-next"; }
       headRow.append(cell);
     });
     head.append(headRow);
@@ -231,12 +271,16 @@
       var name = el("th", null, row.requirement);
       name.scope = "row";
       line.append(name);
-      var status = el("td");
+      var status = el("td", "creq-cell-status");
       status.setAttribute("data-label", columns[1]);
       status.append(statusMark(row.status, row.label));
       line.append(status);
-      var who = el("td");
-      who.setAttribute("data-label", columns[2]);
+      var next = el("td", "creq-cell-next");
+      next.setAttribute("data-label", columns[2]);
+      next.append(el("span", "creq-next", nextLine(row, register)));
+      line.append(next);
+      var who = el("td", "creq-cell-owner");
+      who.setAttribute("data-label", columns[3] || columns[2]);
       who.append(el("span", "creq-owner", row.owner.label));
       if (row.owner.role) { who.append(el("span", "creq-owner-role", row.owner.role)); }
       line.append(who);
@@ -263,9 +307,9 @@
       item.append(head);
       item.append(el("p", "creq-action-owner", row.owner.label + (row.owner.role ? " \u00b7 " + row.owner.role : "")));
       if (row.status !== "ready") {
-        item.append(el("p", "creq-action-next", row.next ? "Next: " + row.next : FALLBACK.next));
+        item.append(el("p", "creq-action-next", "Next: " + nextLine(row, register)));
       }
-      var reading = readingLine(row);
+      var reading = readingLine(row, register);
       if (reading) { item.append(el("p", "creq-action-deps", "Read from: " + reading)); }
       list.append(item);
     });
@@ -321,16 +365,27 @@
 
   function panel(result, register, options) {
     var line = stateLine(result, register);
+    var identity = (register && register.identity) || {};
+    var chosen = (options && options.backtest) || {};
     var wrap = el("section", "creq");
     wrap.setAttribute("data-element", result.element.id || "");
     wrap.setAttribute("data-state", line.state);
-    wrap.setAttribute("data-backtest", (options && options.backtest && options.backtest.id) || "");
+    wrap.setAttribute("data-backtest", chosen.id || "");
+    wrap.setAttribute("data-model", identity.model || "");
     var head = el("div", "creq-head");
     head.append(el("h3", "creq-title", (register && register.title) || FALLBACK.title));
     var state = el("p", "creq-state", line.text);
     state.setAttribute("data-state", line.state);
     head.append(state);
     wrap.append(head);
+    // Every card says which backtest and which model it is answering for, so a reader who copies or reads one
+    // panel knows the identity behind it without going back to the header.
+    var name = chosen.label || identity.backtest_label;
+    if (name) {
+      wrap.append(el("p", "creq-context",
+        "For " + name + (identity.model_label ? ", model " + identity.model_label : "") +
+        (identity.model ? " (" + identity.model + ")" : "") + "."));
+    }
     if (register && register.intro) { wrap.append(el("p", "creq-intro", register.intro)); }
     wrap.append(table(result, register));
     wrap.append(actions(result, register));
@@ -339,19 +394,28 @@
   }
 
   // A register that is missing, unreadable or written for another backtest draws this instead of rows: the panel
-  // names why, and borrows nothing to fill the space.
+  // names why, names the next action and the agent who answers for it, and borrows nothing to fill the space. An
+  // empty panel must never look like a blank page that might be ready.
   function emptyPanel(result, register) {
     var empty = (register && register.empty) || {};
+    var named = empty[result.reason] && typeof empty[result.reason] === "object" ? empty[result.reason] : null;
+    var title = (named && named.title) || (result.reason === "select" ? FALLBACK.selectTitle
+      : result.reason === "mismatch" ? FALLBACK.mismatchTitle
+      : (empty.title || FALLBACK.emptyTitle));
+    var body = (named && named.body) || (result.reason === "unreadable" ? (empty.unreadable || FALLBACK.emptyUnreadable)
+      : result.reason === "undeclared" ? FALLBACK.emptyUndeclared
+      : result.reason === "select" ? FALLBACK.selectBody
+      : result.reason === "mismatch" ? FALLBACK.mismatchBody
+      : (empty.body || FALLBACK.emptyBody));
     var wrap = el("section", "creq creq-empty");
     wrap.setAttribute("data-element", (result.element && result.element.id) || "");
     wrap.setAttribute("data-state", "undefined");
     wrap.setAttribute("data-reason", result.reason);
-    wrap.append(el("h3", "creq-title", empty.title || FALLBACK.emptyTitle));
-    var body = result.reason === "unreadable" ? (empty.unreadable || FALLBACK.emptyUnreadable)
-      : result.reason === "undeclared" ? FALLBACK.emptyUndeclared
-      : (empty.body || FALLBACK.emptyBody);
+    wrap.append(el("h3", "creq-title", title));
     wrap.append(el("p", "creq-intro", body));
-    if (result.reason === "unregistered" && result.expected) {
+    wrap.append(el("p", "creq-empty-next", empty.next_action || FALLBACK.emptyNext));
+    wrap.append(el("p", "creq-empty-owner", empty.next_owner || FALLBACK.emptyOwner));
+    if (result.reason === "mismatch" && result.expected) {
       wrap.append(el("p", "creq-note",
         "The register names " + result.expected.backtest + " on " + result.expected.asset +
         "; this page has " + (result.received.backtest || "no backtest") + " on " + (result.received.asset || "no asset") +
@@ -444,8 +508,9 @@
     return sum;
   }
 
-  // The register is the requirement set for one backtest of one asset. When the selection names another, this is
-  // no requirement set for it: the panel refuses before a row, a count or a tick is drawn.
+  // The register is the requirement set for one backtest of one asset. When nothing is selected, the panel asks for
+  // a selection; when the selection names another backtest, this is no requirement set for it. Either way the panel
+  // refuses before a row, a count or a tick is drawn, and it does not default to the first model it knows.
   function evaluate(register, options) {
     var opts = options || {};
     var element = opts.element || { id: null, title: "", kind: "" };
@@ -454,14 +519,17 @@
     if (!register || !register.elements) {
       return { state: "undefined", reason: "unreadable", element: element, rows: [] };
     }
-    if (!backtest || !asset || register.backtest !== backtest.id || register.asset !== asset) {
+    if (!backtest || !asset) {
+      return { state: "undefined", reason: "select", element: element, rows: [] };
+    }
+    if (register.backtest !== backtest.id || register.asset !== asset) {
       return {
         state: "undefined",
-        reason: "unregistered",
+        reason: "mismatch",
         element: element,
         rows: [],
         expected: { asset: register.asset, backtest: register.backtest },
-        received: { asset: asset, backtest: backtest ? backtest.id : null }
+        received: { asset: asset, backtest: backtest.id || null }
       };
     }
     var spec = register.elements[element.id];
