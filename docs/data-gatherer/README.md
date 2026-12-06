@@ -23,10 +23,12 @@ stored beside versions 1 and 2 at 18 packages under one run `e185b357-…`, from
 and 7537 (six skips, nothing inserted) — and it reads back checkably. **DGS2: six sessions packaged out of 521
 requested.** That is one component's packaging progress, not model coverage: the complete model needs nine
 declared H1 inputs and six-observation lookbacks over every one of the 521 session starts, so complete-model
-coverage is **0 of 521 sessions ready**. The requirements register maps this component to one requirement
-(`CH-F2`, unresolved) on one chain, `live.f2-us-2y-delta`, shared through the front-end chains
-`rates.us-front-end-delta` and `rates.relative-front-end-delta`: one of nine declared inputs and one of the
-25 factors. The engine's own input loader now selects dataset version 3 and reads all six packages with their
+coverage is **0 of 521 sessions ready**. The requirements register maps this component to requirement `CH-F2`
+(unresolved) on chain `live.f2-us-2y-delta`, and names DGS2 again in `CH-F3`, `CH-F18` and `CH-F21`: four of the 62
+requirements, not a share of a model. The nine-input H1 contract and the 25-factor book are separate work, and neither
+is the denominator for this lane — the target is `USD-L1-LONDON-PIT-CONDITIONAL` through `usd-layer1-challenger-v1`
+(`docs/research/usd-session/v2/TARGET_MODEL_IDENTITY_20261205.md`). The engine's own input loader now selects dataset
+version 3 and reads all six packages with their
 identities and digests (`npm run verify:gatherer-input-path` in the dashboard repository), and every one of
 those six mornings is still blocked, so no value in it can produce a call. `08_FIRST_SLICE_PLAN.md` §12.7
 records the eight executions and
@@ -55,7 +57,11 @@ from 2024-10-28 - are reported side by side and none is widened.
 input evidence and not republished. v0.1.2 keeps its own four flags false, because that is what the review of
 2026-12-01 authorised; a flag is effective when either record grants it, so the request is
 `AUTHORISED_NOT_STARTED` with `collected: false`, and removing the authorisation record - or a single grant in it -
-puts the request back to `STAGED_NOT_AUTHORISED` and names the flags that are then missing.
+puts the request back to `STAGED_NOT_AUTHORISED` and names the flags that are then missing. The record now carries a
+`scope_binding`: the four grants apply to `USD-L1-LONDON-PIT-CONDITIONAL` through `usd-layer1-challenger-v1` for
+requirement `CH-F2`, they do not transfer to the 23-input draft or the H1 package, and a different model needs its own
+request and its own recorded authorisation. The builder refuses a record that names no model, and refuses one bound to
+another model, rather than reinterpreting the grant.
 
 Version 4 is one dataset rather than two exports: the 6 stored sessions and the 515 missing ones are derived
 together in a single run under one vintage bound, the stored sessions are re-derived rather than copied in beside

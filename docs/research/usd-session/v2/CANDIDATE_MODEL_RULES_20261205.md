@@ -3,6 +3,13 @@
 2026-12-05 · proposal for ratification · research only · companion artefact
 `data/usd-layer1-inputs/model-candidate-v2-proposal.json`
 
+> **Identity correction, 2026-12-05.** This document is **not the target**. The target is the adjudication's candidate
+> `USD-L1-LONDON-PIT-CONDITIONAL` (specification 0.1.0) with `usd-layer1-challenger-v1` as its executable research
+> vehicle, frozen 2026-11-10 — see `TARGET_MODEL_IDENTITY_20261205.md`. The twenty-five-factor book and its 23-input
+> table are preserved here as **separate work**: they are not to be ratified or implemented as this challenger merely
+> because they already carry voting rules, and D-1 below is a recommendation about a proposal, not a decision about the
+> target. The target's own register still leaves `X-06`, `X-07`, `X-11` and `TGT-03` unresolved.
+
 ## What this is, and what it is not
 
 The 25-factor research programme ended in a complete adjudication with **no validated sign, weight or

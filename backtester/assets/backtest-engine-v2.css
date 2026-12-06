@@ -1049,3 +1049,218 @@
   .cr-tip{max-height:min(60vh,360px)}
 }
 
+
+/* --- Required inputs: the checklist sidebar ------------------------------------------------
+   Four columns, one summary line and one shared-requirement line. Everything technical - the
+   coverage layers, the loader connection, the finding and the rules - is behind a collapsed
+   disclosure, and a row opens on its own evidence. A tick is a word before it is a colour, so a
+   reader who cannot separate green from amber from red still gets the answer. */
+.cr-checklist{margin:0}
+.ri-list{margin:0;padding:0;list-style:none;display:grid;gap:7px}
+.ri-row{border:1px solid var(--cr-line);border-left-width:3px;border-radius:10px;background:rgba(10,19,32,.62);overflow:hidden}
+.ri-row[data-status="blocked"]{border-left-color:var(--cr-blocked)}
+.ri-row[data-status="partial"]{border-left-color:var(--cr-pending)}
+.ri-row[data-status="ready"]{border-left-color:var(--cr-complete)}
+.ri-row[data-status="excluded"]{border-left-color:var(--cr-inactive);opacity:.78}
+.ri-colhead{display:grid;grid-template-columns:minmax(0,1.6fr) 108px 104px 118px 12px;gap:8px;padding:0 10px 4px 9px;color:var(--cr-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase}
+.ri-col{min-width:0}
+.ri-row-head{display:grid;grid-template-columns:minmax(0,1.6fr) 108px 104px 118px 12px;gap:8px;align-items:start;width:100%;padding:9px 10px 9px 9px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ri-row-head:hover{background:rgba(30,48,72,.45)}
+.ri-row-head:focus-visible{outline:2px solid #a8c8ff;outline-offset:-2px}
+.ri-cell{display:flex;flex-wrap:wrap;gap:4px;align-items:baseline;min-width:0}
+.ri-cell-input{flex-direction:column;gap:2px}
+.ri-row-label{color:var(--cr-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.ri-row-name{color:var(--cr-ink);font-size:13px;font-weight:600;line-height:1.35}
+.ri-owner-name{color:var(--cr-ink-muted);font-size:11.5px;line-height:1.4}
+.ri-chevron{grid-area:chevron;align-self:start;color:var(--cr-ink-faint);font-size:11px}
+.ri-row-head[aria-expanded="true"] .ri-chevron{transform:rotate(90deg)}
+.ri-tick{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border:1px solid var(--cr-line);border-radius:999px;color:var(--cr-ink-faint);background:rgba(8,15,26,.8);font-family:"IBM Plex Mono",Consolas,monospace;font-size:11px;line-height:1.4;white-space:nowrap}
+.ri-tick::before{content:"\2715";font-size:10px}
+.ri-tick[data-on="true"]{border-color:rgba(91,214,168,.45);color:#8ce7c1;background:rgba(24,74,58,.4)}
+.ri-tick[data-on="true"]::before{content:"\2713"}
+.ri-row-body{padding:2px 11px 12px 51px;border-top:1px solid rgba(120,150,190,.14)}
+.ri-row-body[hidden]{display:none}
+.ri-block{margin:10px 0 0}
+.ri-block-title{margin:0 0 5px;color:var(--cr-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase}
+.ri-why{margin:10px 0 0;padding:8px 10px;border:1px solid rgba(244,147,143,.3);border-radius:8px;background:rgba(70,24,26,.34);color:#f3c7c4;font-size:12.5px;line-height:1.5}
+.ri-why[data-tone="partial"]{border-color:rgba(232,185,95,.3);background:rgba(66,50,18,.34);color:#f0d9ae}
+.ri-why[data-tone="ready"]{border-color:rgba(91,214,168,.3);background:rgba(18,58,46,.34);color:#b7e9d5}
+.ri-why[data-tone="excluded"]{border-color:var(--cr-line);background:rgba(20,30,44,.5);color:var(--cr-ink-muted)}
+.ri-why[data-tone="unresolved"]{border-color:rgba(185,164,240,.34);background:rgba(38,30,62,.4);color:#d8c9ff}
+.ri-next{margin:0;padding:8px 10px;border:1px solid rgba(120,150,190,.28);border-radius:8px;background:rgba(14,24,38,.6);color:var(--cr-ink-mid);font-size:12.5px;line-height:1.5}
+.ri-next[data-tone="model"]{border-color:rgba(185,164,240,.34);color:#d8c9ff}
+.ri-next[data-tone="gatherer"]{border-color:rgba(232,185,95,.3);color:#f0d9ae}
+.ri-next[data-tone="controller"]{border-color:rgba(168,200,255,.3);color:#cbd9ea}
+.ri-quiet{margin:0;color:var(--cr-ink-faint);font-size:11.5px;line-height:1.5}
+.ri-quote{margin:5px 0 0;padding-left:8px;border-left:2px solid rgba(120,150,190,.24);color:var(--cr-ink-muted);font-size:11.5px;line-height:1.5}
+
+.ri-legs{margin:0;padding:0;list-style:none;display:grid;gap:7px}
+.ri-leg{padding:8px 9px;border:1px solid var(--cr-line);border-radius:8px;background:rgba(8,15,26,.6)}
+.ri-leg-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.ri-leg-id{color:#a8c8ff;font-family:"IBM Plex Mono",Consolas,monospace;font-size:12px}
+.ri-leg-short{color:var(--cr-ink-faint);font-size:11.5px}
+.ri-leg-line{margin:4px 0 0;color:var(--cr-ink-mid);font-size:12px;line-height:1.45}
+.ri-leg-line[data-tone="unresolved"]{color:#d8c9ff}
+.ri-verdict{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border:1px solid var(--cr-line);border-radius:999px;font-family:"IBM Plex Mono",Consolas,monospace;font-size:10.5px;letter-spacing:.03em;text-transform:uppercase}
+.ri-verdict[data-verdict="named"]{border-color:rgba(91,214,168,.45);color:#8ce7c1}
+.ri-verdict[data-verdict="contested"],.ri-verdict[data-verdict="named_unmeasured"],.ri-verdict[data-verdict="named_licensed"]{border-color:rgba(232,185,95,.45);color:#f0d9ae}
+.ri-verdict[data-verdict="not_named"],.ri-verdict[data-verdict="unknown"]{border-color:rgba(244,147,143,.42);color:#f3c7c4}
+.ri-verdict[data-verdict="excluded"]{color:var(--cr-inactive)}
+.ri-kv{margin:6px 0 0;display:grid;gap:3px}
+.ri-kv-row{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;font-size:11.5px;line-height:1.45}
+.ri-kv-row dt{color:var(--cr-ink-faint)}
+.ri-kv-row dd{margin:0;color:var(--cr-ink-mid);font-variant-numeric:tabular-nums}
+.ri-kv-row dd[data-tone="blocked"]{color:#f7b3b0}
+.ri-kv-row dd[data-tone="unresolved"]{color:#d8c9ff}
+.ri-chips{display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0;list-style:none}
+.ri-chip{padding:1px 6px;border:1px solid var(--cr-line);border-radius:5px;color:var(--cr-ink-muted);font-family:"IBM Plex Mono",Consolas,monospace;font-size:10.5px;line-height:1.5}
+.ri-chip[data-tone="open"]{border-color:rgba(232,185,95,.4);color:#f0d9ae}
+.ri-evidence{margin:10px 0 0;border:1px solid var(--cr-line);border-radius:8px;background:rgba(8,15,26,.5)}
+.ri-evidence > summary{padding:7px 9px;color:var(--cr-ink-muted);font-family:"IBM Plex Mono",Consolas,monospace;font-size:11.5px;cursor:pointer;list-style:none}
+.ri-evidence > summary::-webkit-details-marker{display:none}
+.ri-evidence > summary::before{content:"\25B8";display:inline-block;width:12px;color:var(--cr-ink-faint)}
+.ri-evidence[open] > summary::before{content:"\25BE"}
+.ri-evidence > summary:focus-visible{outline:2px solid #a8c8ff;outline-offset:-2px}
+
+/* --- Component requirements: one panel behind every step ---------------------------------------
+   The same panel sits at the foot of the inspector for whichever step was opened, and under the
+   required-inputs table for the Required inputs card, which opens that table rather than the step
+   detail. A row is one requirement, the word for its state and the agent who answers for the next
+   step; the dependencies behind the word, the next step itself and the register's own rules wait
+   behind one disclosure, and the foot is the brief button and one evidence link. The word is the
+   state and the shape beside it repeats the word, so the panel reads in greyscale and to a screen
+   reader without the colour. */
+.creq{margin:14px 0 0;padding:12px 13px 13px;border:1px solid var(--cr-line);border-radius:12px;background:rgba(8,15,26,.62)}
+.creq-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.creq-title{margin:0;color:var(--cr-ink);font-size:14px;letter-spacing:.01em}
+.creq-state{flex:1 1 220px;min-width:0;margin:0;color:var(--cr-ink-muted);font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
+.creq-state[data-state="ready"]{color:var(--cr-complete)}
+.creq-state[data-state="action"]{color:var(--cr-pending)}
+.creq-intro{margin:6px 0 0;color:var(--cr-ink-muted);font-size:12px;line-height:1.5}
+.creq-context{margin:5px 0 0;color:var(--cr-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:11px;line-height:1.5;word-break:break-word}
+.creq-note{margin:6px 0 0;color:var(--cr-ink-faint);font-size:11.5px;line-height:1.5}
+.creq-empty{border-color:rgba(244,147,143,.34)}
+.creq-empty .creq-title{color:#f7c9c6}
+.creq-loading{margin:0;color:var(--cr-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:11.5px}
+
+.creq-table-wrap{margin:10px 0 0;overflow-x:auto}
+.creq-table{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.45}
+.creq-caption{caption-side:top;padding:0 0 8px;color:var(--cr-ink-faint);font-size:11.5px;line-height:1.5;text-align:left}
+.creq-table thead th{padding:0 12px 7px 0;border-bottom:1px solid var(--cr-line-strong);color:var(--cr-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:10.5px;letter-spacing:.06em;text-align:left;text-transform:uppercase}
+.creq-table tbody th,.creq-table tbody td{padding:8px 12px 8px 0;border-bottom:1px solid var(--cr-line);vertical-align:top;text-align:left}
+.creq-table tbody th{width:44%;color:var(--cr-ink);font-size:12.5px;font-weight:600}
+.creq-table tbody tr:last-child th,.creq-table tbody tr:last-child td{border-bottom:0}
+.creq-table tbody td:last-child,.creq-table thead th:last-child{padding-right:0}
+.creq-next{display:block;color:#d8c9ff;font-size:12px;line-height:1.45}
+.creq-cell-next{width:30%}
+.creq-empty-next,.creq-empty-owner{margin:6px 0 0;color:var(--cr-ink-muted);font-size:11.5px;line-height:1.5}
+.creq-empty-owner{color:var(--cr-ink-faint)}
+.creq-owner{display:block;color:var(--cr-ink-mid);font-size:12px}
+.creq-owner-role{display:block;color:var(--cr-ink-faint);font-size:11.5px}
+.creq-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;line-height:1.4}
+.creq-status-word{min-width:0}
+.creq-status-mark{flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:currentColor}
+.creq-status[data-status="ready"]{color:var(--cr-complete)}
+.creq-status[data-status="in_progress"]{color:var(--cr-pending)}
+.creq-status[data-status="in_progress"] .creq-status-mark{background:transparent;border:2px solid currentColor}
+.creq-status[data-status="missing"]{color:var(--cr-blocked)}
+.creq-status[data-status="missing"] .creq-status-mark{width:0;height:0;border:0;border-right:5px solid transparent;border-bottom:9px solid currentColor;border-left:5px solid transparent;border-radius:0;background:transparent}
+.creq-status[data-status="decision"]{color:var(--cr-stale)}
+.creq-status[data-status="decision"] .creq-status-mark{border-radius:1px;transform:rotate(45deg)}
+.creq-status[data-status="unchecked"]{color:var(--cr-ink-faint)}
+.creq-status[data-status="unchecked"] .creq-status-mark{background:transparent;border:1px solid currentColor}
+
+.creq-more{margin:11px 0 0;color:var(--cr-ink-muted);font-size:12px}
+.creq-more > summary{padding:2px 0;color:#8fc7e8;font-weight:600;cursor:pointer;list-style:none}
+.creq-more > summary::-webkit-details-marker{display:none}
+.creq-more > summary::before{content:"\25B8";display:inline-block;width:12px;color:var(--cr-ink-faint)}
+.creq-more[open] > summary::before{content:"\25BE"}
+.creq-more > summary:focus-visible{outline:2px solid #a8c8ff;outline-offset:2px}
+.creq-actions{margin:9px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.creq-action{padding:8px 9px;border:1px solid var(--cr-line);border-left-width:3px;border-radius:8px;background:rgba(10,19,32,.6)}
+.creq-action[data-status="ready"]{border-left-color:var(--cr-complete)}
+.creq-action[data-status="in_progress"]{border-left-color:var(--cr-pending)}
+.creq-action[data-status="missing"]{border-left-color:var(--cr-blocked)}
+.creq-action[data-status="decision"]{border-left-color:var(--cr-stale)}
+.creq-action[data-status="unchecked"]{border-left-color:var(--cr-unknown)}
+.creq-action-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:0}
+.creq-action-name{color:var(--cr-ink);font-size:12.5px;font-weight:600;line-height:1.4}
+.creq-action-owner,.creq-action-next,.creq-action-deps{margin:4px 0 0;color:var(--cr-ink-muted);font-size:11.5px;line-height:1.45}
+.creq-action-next{color:#d8c9ff}
+.creq-action-deps{color:var(--cr-ink-faint)}
+.creq-rules{margin:9px 0 0;padding-left:16px;display:grid;gap:4px;color:var(--cr-ink-faint);font-size:11.5px;line-height:1.5}
+
+.creq-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0 0}
+.creq-copy{flex:0 0 auto}
+.creq-link{color:#86b8f2;font-size:12px;line-height:1.4}
+.creq-link::after{content:"\2197";margin-left:4px;font-size:11px}
+.creq-link:focus-visible{outline:2px solid #a8c8ff;outline-offset:2px}
+.creq-say{flex:1 1 100%;margin:0;color:var(--cr-ink-faint);font-size:11.5px;line-height:1.45}
+.creq-say:empty{display:none}
+.creq-brief{flex:1 1 100%;max-height:240px;margin:0;padding:9px 10px;overflow:auto;border:1px solid var(--cr-line);border-radius:8px;background:rgba(4,8,14,.82);color:var(--cr-ink-mid);font-family:"IBM Plex Mono",Consolas,monospace;font-size:11px;line-height:1.5;white-space:pre-wrap}
+.creq-brief[hidden]{display:none}
+
+/* A phone stacks the three columns into a labelled list rather than scrolling the table sideways: the
+   requirement keeps its place as a heading, and the state and its owner repeat their column names. */
+@media(max-width:620px){
+  .creq-table-wrap{overflow-x:visible}
+  .creq-table,.creq-table tbody,.creq-table tr,.creq-table th,.creq-table td{display:block;width:auto}
+  .creq-caption{display:block;width:auto}
+  .creq-table thead{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .creq-table tbody tr{padding:9px 0;border-bottom:1px solid var(--cr-line)}
+  .creq-table tbody tr:last-child{border-bottom:0}
+  .creq-table tbody th,.creq-table tbody td{width:auto;padding:0;border-bottom:0}
+  .creq-table tbody th{padding-bottom:6px;font-size:13px}
+  .creq-table tbody td{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:2px 8px;padding:2px 0}
+  .creq-table tbody td::before{content:attr(data-label);color:var(--cr-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+  .creq-owner-role{grid-column:2}
+  .creq-copy{width:100%}
+  .creq-link{width:100%}
+}
+.ri-evidence-list{margin:0;padding:0 9px 9px;list-style:none;display:grid;gap:7px}
+.ri-evidence-item{padding-top:7px;border-top:1px solid rgba(120,150,190,.12)}
+.ri-evidence-path{display:block;color:#a8c8ff;font-family:"IBM Plex Mono",Consolas,monospace;font-size:11px;word-break:break-word}
+.ri-evidence-pointer{display:block;margin:0;color:var(--cr-ink-faint);font-size:11px;line-height:1.5}
+.ri-layer{display:grid;grid-template-columns:118px minmax(0,1fr);gap:8px;align-items:baseline;margin:0;font-size:12px;line-height:1.45}
+.ri-layer-name{color:var(--cr-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase}
+.ri-layer-word{margin:0;color:var(--cr-ink-mid)}
+.ri-layer[data-layer="values"] .ri-layer-word{color:#f0d9ae}
+.ri-layer[data-layer="packaged"] .ri-layer-word{color:#a8c8ff}
+.ri-layer[data-layer="ready"] .ri-layer-word{color:#d8c9ff}
+.ri-rules{margin:0;padding-left:16px;display:grid;gap:5px;color:var(--cr-ink-muted);font-size:11.5px;line-height:1.5}
+.ri-provenance{margin:0;color:var(--cr-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:10.5px;line-height:1.6;word-break:break-word}
+.ri-provenance span{display:block}
+.ri-summary-line{margin:0 0 4px;color:var(--cr-ink);font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums}
+.ri-shared-line{margin:0 0 4px;color:var(--cr-ink-mid);font-size:12.5px;line-height:1.5;font-variant-numeric:tabular-nums}
+.ri-shared-line[data-open="true"]{color:#d8c9ff}
+.ri-not-registered{display:grid;gap:8px;margin:0 0 12px;padding:11px 12px;border:1px solid rgba(185,164,240,.34);border-radius:10px;background:rgba(38,30,62,.34)}
+.ri-error{margin:0;padding:10px 11px;border:1px solid rgba(244,147,143,.45);border-radius:8px;background:rgba(70,24,26,.4);color:#f7c9c6;font-size:12.5px;line-height:1.55}
+.ri-error code{font-family:"IBM Plex Mono",Consolas,monospace;font-size:11.5px}
+/* The identity panel: expected beside received, and every pair that disagrees marked. */
+.ri-identity{display:grid;gap:8px;margin:0 0 12px;padding:11px 12px;border:1px solid rgba(244,147,143,.45);border-radius:10px;background:rgba(70,24,26,.4)}
+.ri-identity .ri-block-title{color:#f7c9c6}
+.ri-identity-statement{margin:0;color:#f7c9c6;font-size:12.5px;line-height:1.55}
+.ri-identity-pairs{display:grid;gap:3px;margin:0;padding:0;list-style:none}
+.ri-identity-pair{display:grid;grid-template-columns:minmax(140px,1fr) minmax(0,1.4fr) minmax(0,1.4fr);gap:8px;padding:3px 0;border-bottom:1px solid rgba(244,147,143,.18);font-family:"IBM Plex Mono",Consolas,monospace;font-size:11px;line-height:1.45;color:#f2d6d4}
+.ri-identity-pair[data-state="match"]{color:var(--cr-ink-muted)}
+.ri-identity-pair[data-state="declared"]{color:var(--cr-ink-faint)}
+.ri-identity-pair[data-state="mismatch"] .ri-identity-received{color:#ffb3ae}
+.ri-identity-field{font-weight:600}
+.ri-identity-expected,.ri-identity-received{word-break:break-word}
+.ri-loading{margin:0;color:var(--cr-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:11.5px}
+@media (max-width:1000px){
+  .ri-row-body{padding-left:12px}
+}
+@media (max-width:700px){
+  .ri-colhead{display:none}
+  .ri-row-head{grid-template-columns:minmax(0,1fr) 12px}
+  .ri-cell{grid-column:1}
+  .ri-chevron{grid-column:2;grid-row:1 / span 4}
+  .ri-row-body{padding-left:12px}
+  .ri-kv-row,.ri-layer{grid-template-columns:minmax(0,1fr);gap:1px}
+  .ri-identity-pair{grid-template-columns:minmax(0,1fr);gap:2px}
+}
+@media (prefers-reduced-motion:reduce){
+  .ri-chevron{transition:none}
+}
+

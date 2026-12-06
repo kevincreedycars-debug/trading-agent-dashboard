@@ -116,6 +116,19 @@ test("an input that names no dataset keeps reading the bundle set it read before
   assert.equal(front.bundle.present, true);
 });
 
+// The selection the controller makes is the only dataset this input may read. A version that is not held, or a
+// file whose own version is not the one selected, blocks the input: it is never scored from a bundle that was
+// not selected, and the H1 bundle set does not stand in for it.
+test("an incompatible dataset version blocks the input instead of falling back to another dataset", () => {
+  const front = preparedFront({ datasets: { front: 9 } });
+  assert.equal(front.dataset.state, "refused");
+  assert.equal(front.dataset.version, null);
+  assert.equal(front.bundle.present, false);
+  assert.equal(front.bundle.records, 0);
+  assert.match(front.bundle.errors.join(" "), /no gatherer dataset version 9 exists for front/);
+  assert.notEqual(front.bundle.path, `${DEFAULT_EVIDENCE_DIR}/front.json`);
+});
+
 test("only the named input is routed to the gatherer; the rest are untouched", () => {
   const window = { start: "2026-11-30", end: "2026-11-30", sessions: ["2026-11-30"] };
   const prepared = prepareInputs({

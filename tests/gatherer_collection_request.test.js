@@ -189,7 +189,8 @@ test("the request asks for a collection and claims none: packaging is not readin
   assert.match(byId.A2.detail, /`stored_level.value` is a number/);
   assert.match(byId.A3.detail, /never zero-filled and never carried forward/);
   assert.match(byId.A4.detail, /`clock_verified` stays false/);
-  assert.match(byId.A5.detail, /one of the nine declared H1 inputs/);
+  assert.match(byId.A5.detail, /one series is not the model/);
+  assert.match(byId.A5.detail, /requirements that read DGS2/);
   assert.match(byId.A8.detail, /`package_ids_source: storage_read`/);
   // The refusals include the two that matter most: no overwrite of version 3, no invented values.
   assert.ok(REQUEST.refusals.some((line) => /version 3 is not overwritten/.test(line)));
@@ -272,4 +273,53 @@ test("building the request leaves the dataset file byte for byte as committed", 
   const after = sha256(fs.readFileSync(path.join(ROOT, DATASET_FILE)));
   assert.equal(after, before);
   assert.match(REQUEST.refusals.find((line) => line.includes(DATASET_FILE)), /not rewritten by hand/);
+});
+
+test("the request is bound to the target model, and a grant for another model is refused", () => {
+  // The window is for one named candidate and one executable book, and the candidate declares no rule.
+  assert.equal(REQUEST.target_model.candidate.id, "USD-L1-LONDON-PIT-CONDITIONAL");
+  assert.equal(REQUEST.target_model.candidate.specification_version, "0.1.0");
+  assert.equal(REQUEST.target_model.candidate.rule_defined, false);
+  assert.equal(REQUEST.target_model.challenger.id, "usd-layer1-challenger-v1");
+  assert.equal(REQUEST.target_model.challenger.is_the_candidate, false);
+  // The component is bound to the requirement its own register names, not to a book's input count.
+  assert.equal(REQUEST.target_model.requirement.primary, "CH-F2");
+  assert.deepEqual(REQUEST.target_model.requirement.chain, ["live.f2-us-2y-delta"]);
+  assert.ok(REQUEST.target_model.requirement.named_by.includes("CH-F18"));
+  assert.equal(REQUEST.target_model.compatible, true);
+  // The identity correction changes no data: the sealed set and the target version stay as they were.
+  assert.equal(REQUEST.target_model.recollection.required, false);
+  assert.equal(REQUEST.target_model.recollection.sealed_sessions, REQUEST.held.sessions);
+  assert.equal(REQUEST.target_model.recollection.sealed_set_sha256, REQUEST.held.set_sha256);
+  assert.equal(REQUEST.authority.scope.requirement, "CH-F2");
+  assert.equal(REQUEST.authority.scope.applies_to_model.challenger.id, "usd-layer1-challenger-v1");
+
+  // A grant bound to the 23-input book cannot be applied to this request: that is a different model's authority.
+  const bookBound = clone(SOURCE);
+  bookBound.authorisation.scope_binding.applies_to_model.challenger_id = "usd_candidate_25f_v1";
+  assert.throws(() => buildRequest(bookBound), /bound to a different model/);
+  assert.throws(() => buildRequest(bookBound), /refused as the target challenger/);
+
+  // Nor can a grant that names no model at all be applied.
+  const unspecified = clone(SOURCE);
+  delete unspecified.authorisation.scope_binding;
+  assert.throws(() => buildRequest(unspecified), /carries no scope binding/);
+
+  // A request that quietly swaps the executable book is caught on re-reading, not trusted.
+  const swapped = clone(REQUEST);
+  swapped.target_model.challenger.id = "usd_l1_25f_h1";
+  swapped.target_model.challenger.is_the_candidate = true;
+  swapped.request_sha256 = sha256(
+    JSON.stringify(Object.fromEntries(Object.entries(swapped).filter(([key]) => key !== "request_sha256")))
+  );
+  const assessed = assessRequest(swapped, SOURCE);
+  assert.equal(assessed.ok, false);
+  assert.ok(assessed.problems.some((line) => /model binding does not hold/.test(line)));
+  assert.ok(assessed.problems.some((line) => /claims the executable book is the candidate/.test(line)));
+
+  // The doc says the same, so a reader cannot mistake the vehicle for the candidate.
+  assert.match(DOC, /Which model this data is for/);
+  assert.match(DOC, /USD-L1-LONDON-PIT-CONDITIONAL/);
+  assert.match(DOC, /usd-layer1-challenger-v1/);
+  assert.match(DOC, /does not transfer to/);
 });

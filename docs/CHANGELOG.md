@@ -103,6 +103,98 @@
 - Evidence and handover: `docs/live-trading/POST_FILL_AND_SESSION_TARGET_AUDIT_20261205.md`; the two rules are recorded
   as dated intent in `docs/live-trading/TRADE_MODEL_SOP.md` Â§4.6, Â§4.7 and Â§4.8. Nothing live moved: no strategy,
   configuration, workflow, task or account was touched, and no position was opened or closed.
+## 2026-12-06 (component panels) - Every card says what it needs, what happens next and who handles it, and no card prints another model's readiness
+
+- Why: the panel behind each card answered "what does this need, and is it there" but not "what happens next" or "who
+  handles it", and its table carried three columns. Worse, the Required inputs head printed the gatherer status's
+  `progress` block, and that block counts `usd_l1_25f_h1` - the H1 package - so another model's series list, session
+  counts and scored figures stood under the USD 25-factor backtest as if they were its readiness.
+- `backtester/assets/backtest-engine-v2.js`: `renderProgress` now reads the model the progress block names and compares
+  it with `build.gatherer.identity.executable_model`. When they differ, no readiness count, win rate, outcome count or
+  legacy-consumption line is printed; the head says "No readiness count is printed: the published progress figures
+  name usd_l1_25f_h1, and this backtest's model is usd-layer1-challenger-v1", and the disclosure says whose figures
+  they are. The checklist below still draws this backtest's own 25 registered chains from its own requirement set, and
+  the requirements panel still mounts under the table, so nothing is hidden that belongs to this backtest.
+- `backtester/assets/component-requirements.register.json`: the table is now the four columns asked for -
+  `What is needed | Status | Next action | Who handles it` - and all 35 rows state a next action; the title and intro
+  say these are the step's component tasks, not a second factor list (the Required inputs checklist stays primary);
+  `empty` supplies "Select a backtest.", "Backtest identity mismatch.", "Requirements not yet defined" and "Not yet
+  reported.", each with a next action and the agent who answers for it. User-facing names are "USD 25-factor backtest"
+  and "USD 25-factor model"; no technical id moved (`usd-25-factor-research`, `USD-L1-LONDON-PIT-CONDITIONAL` 0.1.0,
+  `usd-layer1-challenger-v1` frozen 2026-11-10, `usd-l1-london-pit-conditional` v0.1.2, 25 chains / 62 requirements,
+  dataset `dgs2-session-package-v1` v3, 521 sessions 2024-12-01 to 2026-11-30).
+- `backtester/assets/component-requirements.js`: the four-column table keeps `data-label` on every cell so the phone
+  layout stacks with the column names; a dependency the page has not read prints "Not yet reported." rather than a
+  guessed action; an empty panel names the next action and the owner and never reads as ready; `evaluate` separates a
+  missing selection from an identity mismatch instead of defaulting to a model; every panel carries the backtest and
+  model it answers for; the brief adds the dataset and period, the specific action, the evidence, and a deliverable and
+  completion check per task.
+- `backtester/assets/backtest-engine-v2.js`: a card opened with no registered backtest now mounts the same panel, so the
+  reader is told "Select a backtest." and who answers for it rather than meeting an empty box. Opening a panel still
+  starts no collection, queues no run and computes no score.
+- `backtester/assets/backtest-engine-v2.manifest.json` labels the one research backtest "USD 25-factor backtest" and
+  records `model_label` "USD 25-factor model" beside the unchanged identity block.
+- Tests: `backtester/tests/component_requirements.test.js` 14 of 14 and
+  `backtester/tests/component_requirements.browser.test.js` 6 of 6 (every card, the four columns, the phone stack,
+  switching between two registrations of the same asset where the second inherits no row and the factor checklist
+  refuses it too, and a delayed register read that cannot paint the panel the reader has left). The engine suites and
+  `required_inputs_identity.test.js` are 68 of 68, and `backtest_engine_v2.browser.test.js` now asserts the refused H1
+  counts instead of asserting them as this backtest's readiness. The local unit suite runs 1571 of 1611 in both runs of
+  this change, with the same 36 failures in six files this change does not touch (`l2l_strategy`, `live_trading_lane2`,
+  `l2l_half_grid`, `data_gatherer_n8n_workflow`, `live_trading_blind_lane`, `live_trading_deviation_sequence`).
+- Next: the data gatherer owes a progress block for `usd-layer1-challenger-v1` (its own declared series and session
+  counts), which is the only way the head can publish a readiness count again; Astra owes the decision on the
+  candidate's unresolved rows `X-06`, `X-07`, `X-11` and `TGT-03`, without which "Ready" cannot be claimed for the
+  rulebook task on the Strategy card.
+## 2026-12-05 (identity correction) - The target is the candidate and its frozen vehicle, and the candidate has no complete rule
+
+- Why: the delivery pack had drifted into treating the twenty-five-factor book as the intended candidate. The owner's
+  clarification of 2026-12-05 corrects the identity: the target is `USD-L1-LONDON-PIT-CONDITIONAL` (specification
+  0.1.0) run through `usd-layer1-challenger-v1`, frozen 2026-11-10. The book with the 23-input table and the nine-series
+  H1 package are separate work, not substitutes for the challenger, however many voting rules they carry.
+- `lib/layer1_backtesting/target_model_identity.js`: the identity is imported from the modules the backtester already
+  uses - the candidate's id, status and unresolved list from `model_identity.js`, the vehicle's version, parent, frozen
+  date, nine mechanisms, seven families, nine inputs and every inherited threshold from `challenger_v1.js`. It throws if
+  the challenger names a different candidate or specification, and it throws if the candidate ever declares executable
+  rules, so the correction cannot be inherited by accident.
+- `data/usd-layer1-inputs/target-model-identity-v1.json` and
+  `docs/research/usd-session/v2/TARGET_MODEL_IDENTITY_20261205.md`, built by
+  `node scripts/build_target_model_identity.js [--check]`: the answer to whether the target has complete executable
+  rules is **no**, and the missing rules are the candidate's own register's rows, verbatim - `X-06` (centring/scaling
+  constants, coefficients, `THETA_DOWN/THETA_UP`, gate artefact, `FALLBACK_PRIORITY`, model hashes), `X-07` (sample,
+  split, holdout, exposure registry, warm-up), `X-11` (`DELTA_MIN`, equivalence margin, coverage floor, calibration
+  criterion) and `TGT-03` (`EPS_LABEL`), all `UNRESOLVED`. `usd-layer1-challenger-v1` executes on challenger v0's
+  inherited thresholds, so it is a labelled research proxy and not the candidate's rule.
+- Two refusals are recorded with the files they quote, and the builder fails when those files move: the draft rulebook
+  is refused while it is `DRAFT_UNAPPROVED_NOT_FROZEN` with ratification `PENDING`, and the H1 package is refused on its
+  own sentence that its choices "change the model relative to the original intended specification".
+- `data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json` gains a `scope_binding`: the four grants apply to
+  the candidate through `usd-layer1-challenger-v1` for requirement `CH-F2`, they do not transfer to
+  `usd_candidate_25f_v1`/`usd-l1-factor-rulebook-v2.0.0-draft` or `usd_l1_25f_h1`/`USD-L1-25F-H1-v0.1.0`, and a
+  different model needs its own request and its own recorded authorisation. No grant changes.
+- The DGS2 request is rebound, not re-collected: a `target_model` block names the candidate, the vehicle, the
+  requirement `CH-F2` on `live.f2-us-2y-delta` (also named by `CH-F3`, `CH-F18`, `CH-F21` - four of 62 requirements),
+  `compatible: true` and `recollection.required: false`. `scopeOf` refuses a record with no scope binding or one bound
+  to another model; `assessRequest` refuses a request whose model binding does not hold. Acceptance A5 now says one
+  series is not the model because four requirements read DGS2, rather than because "DGS2 is one of the nine declared
+  H1 inputs". Request sha256 `1cb37e52…f9de4`; status still `AUTHORISED_NOT_STARTED`, `collected: false`, 515 of 521
+  sessions, dataset version 4.
+- Corrected in place rather than rewritten: `DECISION_PACK_20261205.md` gains an identity-correction section that
+  supersedes D-1's identity claim and reclassifies D-2 as separate work; `CANDIDATE_MODEL_RULES_20261205.md` gains a
+  banner saying it is not the target; `docs/data-gatherer/README.md` stops calling DGS2 "one of nine declared inputs
+  and one of the 25 factors". D-11 (independent review before headline accuracy publication) is recorded as already
+  given - a standing constraint, not a permission request.
+- Validation: `tests/target_model_identity.test.js` 8/8 (new), `tests/gatherer_collection_request.test.js` 10/10
+  (9 -> 10), `tests/model_candidate_v2_review.test.js` 9/9 after its consumer scan learned that the identity module
+  names the draft only to refuse it, and `npm run test:usd-session` 263/263 (245 -> 263). `node
+  scripts/build_target_model_identity.js --check` and `node scripts/build_gatherer_collection_request.js --check`
+  reproduce both artefacts; `npm run data-gatherer:check` passes v0.1.0/v0.1.1/v0.1.2. The backtesting screen is
+  rebuilt (`52ca6ab6…`, was `edb99dbe…`) because its package scan indexes `lib/layer1_backtesting`, where the new
+  module now names the H1 package in its refusal, and the three artefacts that chain the screen digest moved with it
+  (`input-status-v1.json`, `input-reconciliation-v1.json`, `market-readiness-v1.json` - digests and byte counts only,
+  no count or status). `npm test` is 1702 of 1746: the 40 failures are the pre-existing live-trading, l2l and browser
+  suites, none of them in a file this change touches. No FRED or ALFRED call, no storage write, no deployment and no
+  purchase.
 
 ## 2026-12-05 (later the same day) - The collection authorisation is recorded where it was given, and the 521 sessions are one dataset rather than 6 plus 515
 
