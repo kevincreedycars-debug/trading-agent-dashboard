@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>USD L1 conditional backtest · what it is waiting for</title>
+<style>
+:root{color-scheme:dark;--bg:#080e16;--panel:#101b29;--panel2:#0c1622;--line:#304358;--text:#e8eef5;--muted:#b2c1d0;--amber:#f2c167;--blue:#8acfff;--green:#8fe0b0;--red:#f2a08a;--warn:#ffd2be}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:28px 24px 60px}h1,h2,h3,h4,p{margin:0 0 12px;overflow-wrap:anywhere}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.15}h2{font-size:21px;margin-top:26px}h3{font-size:16px}h4{font-size:15px}a{color:var(--blue)}
+header{display:flex;gap:24px;justify-content:space-between;align-items:flex-start;margin-bottom:18px}
+header>*{min-width:0}.links{display:flex;gap:16px;flex-wrap:wrap}.links>*{min-width:0;overflow-wrap:anywhere}
+.eyebrow{font:12px/1.5 "IBM Plex Mono",monospace;letter-spacing:.12em;color:var(--amber);text-transform:uppercase}
+.muted,small{color:var(--muted)}
+.notice{border:1px solid #81642f;background:#211e17;padding:18px;margin:18px 0;color:#ffe0a2;overflow-wrap:anywhere}
+.notice.critical{border-color:#9b5744;background:#281a18;color:var(--warn)}
+.versionbar{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 4px}
+.tag{border:1px solid var(--line);background:var(--panel2);padding:5px 9px;font:12px/1.4 "IBM Plex Mono",monospace;color:var(--muted)}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 10px}
+.metric,.panel,.card{border:1px solid var(--line);background:var(--panel);padding:18px;min-width:0;overflow-wrap:anywhere}
+.metric strong{display:block;font:26px/1.3 "IBM Plex Mono",monospace;overflow-wrap:anywhere}
+.metric span{color:var(--muted)}
+.panel{margin-top:18px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+.cards .card{margin:0}
+.task{margin-bottom:16px}
+.task:last-child{margin-bottom:0}
+.state{display:inline-block;border:1px solid var(--line);background:var(--panel2);padding:3px 8px;font:12px/1.4 "IBM Plex Mono",monospace;color:var(--muted);margin-bottom:10px}
+.state.open{color:var(--warn);border-color:#81642f}
+.state.blocked{color:var(--red);border-color:#9b5744}
+.state.ready{color:var(--green);border-color:#3f6b52}
+.field{margin:0 0 8px;overflow-wrap:anywhere}
+.field b{color:var(--muted);font-weight:500}
+details{border:1px solid var(--line);background:var(--panel2);padding:12px 14px;margin:14px 0 0}
+details summary{cursor:pointer;color:var(--blue)}
+details table{margin-top:10px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;vertical-align:top}
+th{color:var(--muted);font-weight:500}
+.mono{font-family:"IBM Plex Mono",monospace;font-size:13px}
+footer{margin-top:26px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);overflow-wrap:anywhere}
+@media(max-width:820px){.cards{grid-template-columns:1fr}.metrics{grid-template-columns:1fr}}
+@media(max-width:720px){main{padding:18px 12px 40px}header{flex-direction:column;gap:10px}}
+</style>
+</head>
+<body><main>
+<header>
+  <div>
+    <p class="eyebrow">USD Layer 1 · 05:00 London · Conditional candidate · Research only</p>
+    <h1>The conditional backtest: what it is waiting for</h1>
+    <p class="muted">One selection, its own requirements. This page answers three questions about it and nothing else: what is missing, who handles it, and what the engine last did with it.</p>
+  </div>
+  <nav class="links" aria-label="Related pages">
+    <a href="index.html#backtesting">Open the Backtesting tab ↗</a>
+    <a href="index.html">Dashboard home ↗</a>
+    <a href="data/usd-layer1-inputs/challenger-input-consumption-v1.json">Published consumption record ↗</a>
+    <a href="data/usd-layer1-inputs/target-model-identity-v1.json">Published identity ↗</a>
+  </nav>
+</header>
+
+<div class="versionbar" id="versionbar"></div>
+
+<div class="notice critical">
+  <strong>Read this first.</strong> A stored package is not a verified one, a consumed one is not a ready morning, and
+  none of them is a result. This page prints the two published records - the engine's consumption record and the target
+  identity - and substitutes nothing for either. It shares no checklist with the 25-factor book's backtest page: that
+  book's requirements, progress and rules are another model's and never appear here as this backtest's.
+</div>
+
+<div class="metrics" id="metrics"></div>
+
+<div class="panel" id="next-action"></div>
+
+<h2>The five answers, kept apart</h2>
+<p class="muted" id="answers-note"></p>
+<div class="cards" id="answers"></div>
+
+<h2>The component tasks · what is missing, and who handles it</h2>
+<p class="muted" id="tasks-note"></p>
+<div class="panel" id="tasks"></div>
+
+<details id="technical">
+  <summary>Technical evidence · the identity, the loader and the join</summary>
+  <div id="technical-body"></div>
+</details>
+
+<details id="limits">
+  <summary>What this page does not prove</summary>
+  <ul id="limits-body"></ul>
+</details>
+
+<footer id="footer"></footer>
+</main>
+<script>
+"use strict";
+// Two published records, and nothing else. No licensed values are fetched: the consumption record carries identities,
+// digests, counts and statuses, and this page prints those.
+const RECORD_URL="data/usd-layer1-inputs/challenger-input-consumption-v1.json";
+const IDENTITY_URL="data/usd-layer1-inputs/target-model-identity-v1.json";
+
+function el(tag,text,parent,cls){
+  const node=document.createElement(tag);
+  if(text!==undefined&&text!==null)node.append(document.createTextNode(String(text)));
+  if(cls)node.className=cls;
+  if(parent)parent.append(node);
+  return node;
+}
+function clear(host){while(host.firstChild)host.removeChild(host.firstChild);}
+function field(host,label,text){
+  const p=el("p",null,host,"field");
+  el("b",label,p);
+  p.append(document.createTextNode(text===null||text===undefined||text===""?"not reported":String(text)));
+  return p;
+}
+function stateClass(state){
+  const s=String(state||"").toUpperCase();
+  if(/^(READY|COMPLETE|CONSUMED|COLLECTED|FULL)$/.test(s))return "ready";
+  if(/(BLOCKED|NOT_READY|ABSENT|REFUSED)$/.test(s))return "blocked";
+  return "open";
+}
+function stateTag(host,state){
+  return el("span",state||"not reported",host,"state "+stateClass(state));
+}
+function table(host,head,rows){
+  const t=el("table",null,host);
+  const hr=el("tr",null,el("thead",null,t));
+  for(const h of head)el("th",h,hr);
+  const body=el("tbody",null,t);
+  for(const row of rows){
+    const tr=el("tr",null,body);
+    for(const cell of row)el("td",cell,tr);
+  }
+  return t;
+}
+function renderIdentity(selected,declared){
+  const bar=document.getElementById("versionbar");
+  clear(bar);
+  const tag=text=>el("span",text,bar,"tag");
+  if(!selected){tag("no identity published");return;}
+  const candidate=selected.candidate||{};
+  const vehicle=selected.executable_model||{};
+  const assignment=selected.assignment||{};
+  const dataset=selected.dataset||{};
+  const period=selected.period||{};
+  tag(candidate.id+" · spec "+(candidate.specification_version||"?"));
+  tag("run subject "+(vehicle.id||"unnamed")+(vehicle.frozen_on?" · frozen "+vehicle.frozen_on:""));
+  tag("assignment "+(assignment.id||"?")+" "+(assignment.version||"?"));
+  tag((assignment.requirements||"?")+" requirements · "+(assignment.chains||"?")+" factor chains");
+  tag("dataset "+(dataset.id||"?")+" v"+(dataset.version||"?")+" · "+(dataset.packages===undefined?"?":dataset.packages)+" packages stored");
+  tag("period "+(period.start||"?")+" → "+(period.end||"?")+" · "+(period.sessions||"?")+" session starts");
+  if(candidate.config_status||(declared&&declared.candidate&&declared.candidate.config_status))
+    tag("candidate "+(candidate.config_status||declared.candidate.config_status)+" · rule "+(candidate.rule_defined?"defined":"not defined"));
+}
+
+function renderMetrics(record){
+  const host=document.getElementById("metrics");
+  clear(host);
+  const readiness=record.readiness||{};
+  const collection=readiness.collection||{};
+  const model=readiness.model||{};
+  const morning=readiness.morning||{};
+
+  const c1=el("div",null,host,"metric");
+  el("strong",(collection.sessions_collected===undefined?"—":collection.sessions_collected)+" of "+(collection.sessions_requested||"?"),c1);
+  el("span","session starts carry a stored package at the published version",c1);
+  el("p",collection.wording||"no collection wording published",c1,"muted");
+
+  const c2=el("div",null,host,"metric");
+  el("strong",model.state||"—",c2);
+  el("span","model rules"+(model.rules_defined?" are defined":" are not defined"),c2);
+  el("p",(model.blocked_requirements||[]).length?("open: "+(model.blocked_requirements||[]).join(", ")):"no open requirement is named",c2,"muted");
+
+  const c3=el("div",null,host,"metric");
+  el("strong",morning.ready_sessions===undefined?"—":morning.ready_sessions,c3);
+  el("span","mornings ready for a call",c3);
+  el("p",morning.wording||"no readiness wording published",c3,"muted");
+}
+function renderNextAction(record){
+  const host=document.getElementById("next-action");
+  clear(host);
+  el("h2","Next action on this backtest",host);
+  if(record.refused){
+    const refused=record.refused;
+    el("div","Refused at: "+(refused.stage||"identity")+". Nothing was drawn from the dataset, so this page prints no value and no coverage for it.",host,"notice critical");
+    table(host,["Field","Expected","Received","Why"],(refused.problems||[]).map(p=>[p.field,p.expected,p.received,p.why]));
+    el("p",record.next_action||"no next action published",host);
+    return;
+  }
+  el("p",record.next_action||"no next action published",host);
+  el("p","Recorded by the engine's consumer in its own words. This page does not choose it, shorten it, or act on it.",host,"muted");
+}
+
+function renderAnswers(record){
+  const host=document.getElementById("answers");
+  clear(host);
+  const readiness=record.readiness||{};
+  document.getElementById("answers-note").textContent=readiness.note||"";
+  for(const key of ["collection","verification","consumption","model","morning"]){
+    const answer=readiness[key];
+    if(!answer)continue;
+    const card=el("div",null,host,"card");
+    stateTag(el("h3",answer.label||key,card),answer.state||"not reported");
+    el("p",answer.wording||"no wording published",card);
+  }
+}
+
+function renderTasks(record){
+  const host=document.getElementById("tasks");
+  clear(host);
+  const gaps=record.gaps||[];
+  document.getElementById("tasks-note").textContent=gaps.length
+    ? "One card per gap the consumption record names, in the record's own words. The owner is the record's, not this page's; the evidence sits behind each disclosure."
+    : "The consumption record names no gap. That is not the same as a ready backtest: the five answers above and the model state still govern.";
+  for(const gap of gaps){
+    const card=el("div",null,host,"card task");
+    stateTag(el("h3",gap.what||gap.id,card),gap.state||"not reported");
+    field(card,"What is missing: ",gap.blocked);
+    field(card,"Who handles it: ",gap.owner);
+    const d=el("details",null,card);
+    el("summary","Why it is not fixed here, and the evidence behind this card",d);
+    el("p",gap.why||"no reason published",d);
+    if((gap.evidence||[]).length){
+      const ul=el("ul",null,d);
+      for(const entry of gap.evidence)el("li",entry,ul,"mono");
+    }
+  }
+}
+function renderTechnical(record){
+  const host=document.getElementById("technical-body");
+  clear(host);
+  const identity=record.identity||{};
+  const loader=record.loader||{};
+  const join=record.join||{};
+  const scoring=record.scoring||{};
+  const validation=record.validation||{};
+  const consumed=record.consumed_at_identity||{};
+  const candidate=identity.candidate||{};
+  const vehicle=identity.executable_model||{};
+  const assignment=identity.assignment||{};
+  const dataset=identity.dataset||{};
+  const period=identity.period||{};
+
+  el("h3","The selection this record was made under",host);
+  table(host,["Field","Value"],[
+    ["candidate",(candidate.id||"?")+" · spec "+(candidate.specification_version||"?")],
+    ["executable model",(vehicle.id||"?")+" · frozen "+(vehicle.frozen_on||"?")],
+    ["assignment",(assignment.id||"?")+" "+(assignment.version||"?")],
+    ["dataset",(dataset.id||"?")+" v"+(dataset.version||"?")],
+    ["period",(period.start||"?")+" → "+(period.end||"?")+" · "+(period.sessions||"?")+" session starts"],
+    ["identity digest",consumed.digest||"not reported"]
+  ]);
+
+  el("h3","The reader that touched the store",host);
+  table(host,["Field","Value"],[
+    ["module",loader.module||"not reported"],
+    ["entry",loader.entry||"not reported"],
+    ["dataset path",loader.dataset_path||"not reported"],
+    ["file sha256",loader.file_sha256||"not reported"],
+    ["selection",loader.selection?loader.selection.key+" v"+loader.selection.version:"not reported"],
+    ["packages joined on identity",(join.matched===undefined?"—":join.matched)+" matched · "+(join.digest_mismatched===undefined?"—":join.digest_mismatched)+" digest mismatch · "+(join.not_consumed===undefined?"—":join.not_consumed)+" not consumed"]
+  ]);
+
+  el("h3","What the engine is permitted to do",host);
+  table(host,["Field","Value"],[
+    ["rows drawn",String((record.rows||[]).length)],
+    ["scoring allowed",String(Boolean(scoring.allowed))],
+    ["blocked by",(scoring.blocked_by||[]).map(entry=>entry.id+(entry.requirement?" ("+[].concat(entry.requirement).join(", ")+")":"")).join(" · ")||"no blocker named"],
+    ["ladder run",validation.run?"yes":"no — "+(validation.why||"no reason published")]
+  ]);
+}
+
+function renderLimits(record){
+  const host=document.getElementById("limits-body");
+  clear(host);
+  for(const line of record.what_it_does_not_prove||[])el("li",line,host);
+  el("li","That this page is complete: it prints the published record, and the record prints only what the engine read at the version the gatherer's status declared.",host);
+}
+
+function renderFooter(record){
+  const host=document.getElementById("footer");
+  clear(host);
+  el("p","Source: "+RECORD_URL+" (as of "+(record.as_of||"an unpublished date")+") and "+IDENTITY_URL+". Written by the consumer only when a consumption runs; never assembled by hand here.",host);
+  el("p","Commit, merge and publication are separate things. This page being published does not merge a branch, approve a model choice, or make the backtest ready.",host,"muted");
+}
+function failed(what,error){
+  for(const id of ["metrics","next-action","answers","tasks","technical-body","limits-body","footer"]){
+    const host=document.getElementById(id);
+    if(host){
+      clear(host);
+      el("p",what+" could not be loaded ("+error+"). Nothing is substituted for it.",host,"notice critical");
+    }
+  }
+}
+
+Promise.all([
+  fetch(RECORD_URL).then(response=>{
+    if(!response.ok)throw new Error("record: HTTP "+response.status);
+    return response.json();
+  }),
+  fetch(IDENTITY_URL).then(response=>{
+    if(!response.ok)throw new Error("identity: HTTP "+response.status);
+    return response.json();
+  })
+]).then(([record,identity])=>{
+  renderIdentity(record.identity,identity&&identity.target?identity.target:null);
+  renderMetrics(record);
+  renderNextAction(record);
+  renderAnswers(record);
+  renderTasks(record);
+  renderTechnical(record);
+  renderLimits(record);
+  renderFooter(record);
+}).catch(error=>failed("The published records",error.message));
+</script>
+</body>
+</html>
