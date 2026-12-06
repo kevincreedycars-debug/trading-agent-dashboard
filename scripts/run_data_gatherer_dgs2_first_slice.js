@@ -10,7 +10,27 @@
 //
 //   (default)                  the six-session first slice, 2026-11-23..2026-11-30, package version 3
 //   --window full --package-version 4
-//                              the assignment's own 521-session period, 2024-12-02..2026-11-30
+//                              the assignment's own 521-session period, 2024-12-02..2026-11-30, built
+//                              without a warm-up: this is the definition version 4 was collected under
+//   --window full --package-version 5
+//                              version 5: the same 521 sessions with a 7-day warm-up, so the first
+//                              sessions' declared 6-interval change has the operands the archive can
+//                              supply. --warm-up-days N overrides the 7, and --warm-up-days 0
+//                              reproduces the version 4 plan. A warm-up reads observations, never
+//                              sessions: the session list is the assignment's own and no package is
+//                              added for a warm-up date. It starts N calendar days before the *first
+//                              session* and may not reach past the request bound the recorded
+//                              authorisation names (2024-11-25): a plan that would read wider than the
+//                              record is refused, not silently shortened.
+//
+//                              That bound, not the warm-up length, decides the last session's coverage.
+//                              Inside 2024-11-25..2024-12-02 the archive holds five DGS2 business days
+//                              (2024-11-28 is Thanksgiving), so 2024-12-02 carries 5 of the 6 declared
+//                              operands; sessions 2024-12-03..2024-12-05 are repaired to 6. A sixth
+//                              operand for 2024-12-02 would have to come from a release before
+//                              2024-11-25 - the nearest preceding business day is 2024-11-22 - which
+//                              the recorded authorisation does not cover. The run prints this coverage
+//                              rather than implying the repair was complete.
 //
 // The operation identity is resolved from the assignment's own files and checked before a provider
 // is contacted. A missing field refuses, a conflicting claim refuses, and no other model, version or
@@ -30,10 +50,19 @@ const root = path.resolve(__dirname, '..');
 const ASSIGNMENT_DIR = path.join(root, identity.ASSIGNMENT_DIR);
 const WINDOW = { start: '2026-11-23', end: '2026-11-30' };
 const FULL_WINDOW = { start: identity.EXPECTED.period.start, end: identity.EXPECTED.period.end };
-// Version 4 is the full-window dataset. It carries a bounded evidence window per package, because
-// repeating two years of observations in each of 521 packages is duplication, not evidence.
-const FULL_WINDOW_PACKAGE_VERSION = 4;
+// Version 5 is the full-window dataset with a warm-up: version 4 read its first four sessions as
+// though the archive began on 2024-12-02, so those packages carried 2-5 operands for a transform that
+// declares 6. The warm-up reads the seven calendar days before the first session (2024-11-25 onwards,
+// the bound the recorded authorisation names) as operands only. Sessions, the session list and the
+// declared transform are unchanged.
+const FULL_WINDOW_PACKAGE_VERSION = 5;
 const FULL_WINDOW_EVIDENCE_DAYS = 30;
+const FULL_WINDOW_WARM_UP_DAYS = 7;
+// The recorded collection authorisation grants "one ALFRED request over 2024-11-25..2026-11-30"
+// (data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json, network_collection_authorised).
+// Seven days before the first session is exactly that bound, so the warm-up can be planned but not
+// widened: a request that reached past it would read more of the archive than was authorised.
+const FULL_WINDOW_WARM_UP_FLOOR = '2024-11-25';
 
 function localSecret(name) {
   const script = path.join(root, 'scripts', 'local-credentials', 'get-secret.ps1');
@@ -108,6 +137,7 @@ async function buildLiveSlice({
   sourceManifestId,
   packageVersion,
   evidenceWindowDays,
+  warmUpDays = 0,
   requested = {}
 } = {}) {
   // Before a file is read, a credential resolved or a request sent. A conflicting or incomplete
@@ -115,7 +145,12 @@ async function buildLiveSlice({
   const operation = resolveOperation({ window, requested });
   const definition = readDefinition();
   const sessions = slice.sliceSessions(definition, operation.window);
-  const plan = sliceBuild.alfredRequestPlan({ window: operation.window, sessions });
+  const plan = sliceBuild.alfredRequestPlan({
+    window: operation.window,
+    sessions,
+    warmUpDays,
+    warmUpFloor: warmUpDays > 0 ? FULL_WINDOW_WARM_UP_FLOOR : null
+  });
   const key = apiKey || secret('FRED_API_KEY');
   const manifestId = sourceManifestId === undefined
     ? await resolveManifestId({ fetchImpl })
@@ -158,7 +193,9 @@ async function buildLiveSlice({
     generatedAtUtc: new Date().toISOString(),
     requestCount: 3,
     packageVersion: packageVersion === undefined ? sliceBuild.PACKAGE_VERSION : packageVersion,
-    evidenceWindowDays: evidenceWindowDays === undefined ? null : evidenceWindowDays
+    evidenceWindowDays: evidenceWindowDays === undefined ? null : evidenceWindowDays,
+    warmUpDays,
+    warmUpFloor: warmUpDays > 0 ? FULL_WINDOW_WARM_UP_FLOOR : null
   });
 
   return { ...artifacts, retrieval, requestPlan: plan, operation };
@@ -247,7 +284,37 @@ function printSlice(result) {
   console.log('input cutoff:', result.inputCutoffSession, result.inputCutoffAtUtc);
   console.log('package version:', payload.packages.length ? payload.packages[0].package_version : 'none');
   console.log('evidence window days:', run.metadata.evidence_window_days === undefined ? 'all rows (v1-v3)' : run.metadata.evidence_window_days);
-  console.log('initial rows:', result.initialRowCount, 'released inside the window:', result.releasedInWindow);
+  console.log(
+    'warm-up:',
+    result.warmUpDays > 0
+      ? `${result.warmUpDays} day(s) from ${run.metadata.warm_up_start} to ${run.metadata.warm_up_end} ` +
+        `(operands only; the recorded authorisation's request floor is ${FULL_WINDOW_WARM_UP_FLOOR})`
+      : 'none'
+  );
+  // The declared 6-interval transform can only run on six operands, so the run states the coverage it
+  // reached. The exporter is required lazily because export_engine_input_dataset requires this file at
+  // load time; inside printSlice the cycle is already resolved.
+  const exportInput = require('./export_engine_input_dataset');
+  const packages = Array.isArray(result.entries) ? result.entries : [];
+  const operands = packages.map(entry => {
+    // The operand pool is the package document's own observation list, the same list the stored
+    // package carries, so the count here is the count the exporter will later compute.
+    const document = entry.package;
+    const pool = document && Array.isArray(document.observations) ? document.observations : [];
+    return [entry.session_date, exportInput.operandsFor(pool, entry.session_date).length];
+  });
+  const minOperands = exportInput.ENGINE_DECLARED.min_operands;
+  const uncovered = operands.filter(([, count]) => count < minOperands);
+  if (operands.length) {
+    const listed = uncovered.slice(0, 6).map(([sessionDate, count]) => `${sessionDate} (${count})`);
+    if (uncovered.length > listed.length) listed.push(`+${uncovered.length - listed.length} more`);
+    console.log(
+      'declared operands:',
+      `${operands.length - uncovered.length}/${operands.length} session(s) reach ${minOperands}`,
+      uncovered.length ? `short: ${listed.join(', ')}` : 'none short'
+    );
+  }
+  console.log('initial rows:', result.initialRowCount, 'released inside the window:', result.releasedInWindow, 'released in the warm-up:', result.releasedBeforeWindow);
   console.log('run:', run.run_key);
   console.log('payload counts: obs', payload.observations.length, 'evidence', payload.evidence.length, 'packages', payload.packages.length);
   console.log('payload bytes:', Buffer.byteLength(JSON.stringify(payload)));
@@ -337,6 +404,7 @@ async function main({
   packageVersion,
   window,
   evidenceWindowDays,
+  warmUpDays,
   requested
 } = {}) {
   const argv = process.argv;
@@ -354,11 +422,22 @@ async function main({
           ? null
           : positiveInteger(argumentValue(argv, 'evidence-window-days'), '--evidence-window-days')
       : evidenceWindowDays;
+  // A warm-up is declared only for the version that needs it, and only when asked for: a v1-v4 rebuild
+  // has to reproduce the request plan it stored, so the default for those versions stays 0.
+  const chosenWarmUp =
+    warmUpDays === undefined
+      ? argumentValue(argv, 'warm-up-days') !== null
+        ? positiveInteger(argumentValue(argv, 'warm-up-days'), '--warm-up-days')
+        : fullWindow && chosenVersion === FULL_WINDOW_PACKAGE_VERSION
+          ? FULL_WINDOW_WARM_UP_DAYS
+          : 0
+      : warmUpDays;
 
   const result = await buildLiveSlice({
     window: chosenWindow,
     packageVersion: chosenVersion,
     evidenceWindowDays: chosenEvidence,
+    warmUpDays: chosenWarmUp,
     requested: requested === undefined ? identityClaimFromArgv(argv) : requested
   });
   printSlice(result);
@@ -393,6 +472,8 @@ module.exports = {
   FULL_WINDOW,
   FULL_WINDOW_EVIDENCE_DAYS,
   FULL_WINDOW_PACKAGE_VERSION,
+  FULL_WINDOW_WARM_UP_DAYS,
+  FULL_WINDOW_WARM_UP_FLOOR,
   WINDOW,
   buildLiveSlice,
   identityClaimFromArgv,

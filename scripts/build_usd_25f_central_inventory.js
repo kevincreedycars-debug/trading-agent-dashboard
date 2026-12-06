@@ -232,11 +232,15 @@ const DECISIONS = Object.freeze([
  * Owner instructions that were recorded outside the reviewed configuration.
  *
  * The gate flags in assignment.config.json are the reviewed state of 2026-12-01 and they are not edited
- * here. One later instruction exists: the owner authorised the DGS2 component's full 521-session
- * collection on 2026-12-05, and it was carried out. Reporting that as "no authorisation" because the
- * decision table's `owner_decision` is null would be false; reporting it as source approval would also
- * be false. It is recorded as what it is, with its citation and its limits, and it confers nothing on
- * the other series.
+ * here. Two later instructions exist. On 2026-12-05 the owner authorised the DGS2 component's full
+ * 521-session collection, and it was carried out as version 4. On 2026-12-06 the owner directed the
+ * warm-up repair of the same window, and it was carried out as version 5. Reporting either as "no
+ * authorisation" because the decision table's `owner_decision` is null would be false; reporting either
+ * as source approval would also be false. Both are recorded as what they are, with their citations and
+ * their limits, and neither confers anything on the other series.
+ *
+ * The two are separate rows rather than one amended row on purpose: version 5 re-read the same window,
+ * so folding it into D1 would have changed what D1 says it authorised after the fact.
  */
 const RECORDED_AUTHORISATIONS = Object.freeze([
   {
@@ -270,6 +274,39 @@ const RECORDED_AUTHORISATIONS = Object.freeze([
       cited_path: "data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json",
       note:
         "the cited file is not in the committed tree, so this row records the instruction as relayed and names the gap rather than promoting an uncommitted file to authority"
+    }
+  },
+  {
+    decision: "D1-WARMUP",
+    attribution: "OWNER_INSTRUCTION",
+    recorded_at: "2026-12-06",
+    subject:
+      "the DGS2 component's warm-up repair: the same 521-session window re-collected as dataset version 5, existing access only",
+    authorises: [
+      "one re-collection of the same 2024-12-01..2026-11-30 window from FRED/ALFRED already in use for it",
+      "a seven-day warm-up counted back from the first session rather than from the window start, so the read floor is 2024-11-25 and no earlier date is read",
+      "storage of the result as dataset version 5, leaving versions 1 to 4 readable"
+    ],
+    carried_out: {
+      dataset_version: 5,
+      sessions: 521,
+      ingestion_run_id: "a586f1f2-bc6d-47ed-9aae-95a61f5404ac",
+      seal: "datasets/front.v5.seal.json",
+      observed_in: "docs/data-gatherer/DGS2_WARM_UP_REPAIR_V5_20261206.md, section 3"
+    },
+    does_not_authorise: [
+      "any series other than DGS2",
+      "any date before 2024-11-25, so the first window session still carries five operands where six are declared",
+      "a change to the packages versions 1 to 4 hold, a source approval, a readiness claim or a redistribution right",
+      "a purchase, subscription, trial or API-credit spend"
+    ],
+    citation: {
+      committed_path: null,
+      present_in_this_checkout: false,
+      cited_by: "docs/data-gatherer/DGS2_WARM_UP_REPAIR_V5_20261206.md",
+      cited_path: null,
+      note:
+        "this instruction reached the repository as a working-session direction on 2026-12-06 rather than as a committed file, so it is recorded as relayed for the same reason D1 is; it does not widen D1's bounds and it does not restate D1's version number"
     }
   }
 ]);
@@ -650,7 +687,7 @@ function build({ root = ROOT } = {}) {
     owner_decisions_recorded: DECISIONS.filter((decision) => decision.owner_decision).length,
     authorised_collections: [],
     statement:
-      "No gap in the reviewed configuration is authorised: the gate flags in assignment.config.json record the 2026-12-01 review, none of them grants a fetch or a write, and every owner_decision above is null. One owner instruction is recorded separately - D1, 2026-12-05 - and it authorised the DGS2 component's 521-session collection, which storage now holds as version 4. That instruction is not source approval and confers nothing on the other series, so the authorised gap list stays empty and 11 gaps remain uncollected."
+      "No gap in the reviewed configuration is authorised: the gate flags in assignment.config.json record the 2026-12-01 review, none of them grants a fetch or a write, and every owner_decision above is null. Two owner instructions are recorded separately. D1, 2026-12-05, authorised the DGS2 component's 521-session collection, which storage holds as version 4. D1-WARMUP, 2026-12-06, authorised re-collecting that same window with a seven-day warm-up, which storage holds as version 5. Neither is source approval and neither confers anything on the other series, so the authorised gap list stays empty and 11 gaps remain uncollected."
   };
 
   const sealed = sealFile.value;
@@ -836,7 +873,7 @@ function build({ root = ROOT } = {}) {
     {
       claim: "any gap may now be collected",
       why_not:
-        "Every gate flag in assignment.config.json that would authorise a fetch or a write is still false, and the only recorded owner instruction covers the DGS2 component (CH-F2), which is not one of the 11 gaps listed above."
+        "Every gate flag in assignment.config.json that would authorise a fetch or a write is still false. Both recorded owner instructions cover the DGS2 component (CH-F2) and nothing else - CH-F2 is not one of the 11 gaps listed above, and the second instruction re-read the same window rather than adding a series."
     }
   ];
 
@@ -1122,7 +1159,7 @@ function matrix(record) {
     ""
   );
   push(
-    "`not recorded` means the reviewed configuration records no owner answer for that decision. It is not a statement that the owner gave none: one instruction was given outside the configuration and is recorded separately here, because folding it into `owner_decision` would have rewritten the 2026-12-01 review and folding it into `authorises_collection` would have granted it to the eleven gaps it does not cover.",
+    "`not recorded` means the reviewed configuration records no owner answer for that decision. It is not a statement that the owner gave none: two instructions were given outside the configuration and are recorded separately here, because folding them into `owner_decision` would have rewritten the 2026-12-01 review and folding them into `authorises_collection` would have granted them to the eleven gaps they do not cover.",
     ""
   );
   push(

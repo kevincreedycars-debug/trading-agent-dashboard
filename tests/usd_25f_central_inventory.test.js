@@ -387,11 +387,11 @@ test("nothing in this inventory authorises collection", () => {
   // Only preparation was authorised in the reviewed configuration: writing files, not fetching or writing rows.
   assert.equal(record.authorisation.first_slice_preparation_authorised, true);
   assert.match(record.authorisation.statement, /^No gap in the reviewed configuration is authorised/);
-  // One owner instruction is recorded outside the configuration, and it is named as what it is: DGS2 only,
-  // carried out as version 4, cited to a file that is absent from this checkout, and not source approval.
-  assert.equal(record.recorded_authorisations.length, 1);
-  const instruction = record.recorded_authorisations[0];
-  assert.equal(instruction.decision, "D1");
+  // Two owner instructions are recorded outside the configuration, and each is named as what it is: DGS2 only,
+  // carried out at a named version, cited to a file that is absent from this checkout, and not source approval.
+  assert.equal(record.recorded_authorisations.length, 2);
+  const instruction = record.recorded_authorisations.find((entry) => entry.decision === "D1");
+  assert.ok(instruction, "the version-4 instruction must still be recorded");
   assert.equal(instruction.attribution, "OWNER_INSTRUCTION");
   assert.equal(instruction.citation.committed_path, null);
   assert.equal(instruction.citation.present_in_this_checkout, false);
@@ -400,6 +400,23 @@ test("nothing in this inventory authorises collection", () => {
   assert.ok(
     instruction.does_not_authorise.some((entry) => /any series other than DGS2/.test(entry)),
     "the instruction must not be readable as covering another series"
+  );
+  // The warm-up repair is its own row: re-reading the same window is not the earlier row's version 4.
+  const repair = record.recorded_authorisations.find((entry) => entry.decision === "D1-WARMUP");
+  assert.ok(repair, "the version-5 repair must be recorded as its own instruction");
+  assert.equal(repair.attribution, "OWNER_INSTRUCTION");
+  assert.equal(repair.recorded_at, "2026-12-06");
+  assert.equal(repair.citation.committed_path, null);
+  assert.equal(repair.carried_out.dataset_version, 5);
+  assert.equal(repair.carried_out.sessions, 521);
+  assert.equal(repair.carried_out.seal, "datasets/front.v5.seal.json");
+  assert.ok(
+    repair.does_not_authorise.some((entry) => /any date before 2024-11-25/.test(entry)),
+    "the repair must not be readable as authorising a read before the recorded floor"
+  );
+  assert.ok(
+    repair.does_not_authorise.some((entry) => /any series other than DGS2/.test(entry)),
+    "the repair must not be readable as covering another series"
   );
 
   assert.equal(record.decisions.length, DECISIONS.length);

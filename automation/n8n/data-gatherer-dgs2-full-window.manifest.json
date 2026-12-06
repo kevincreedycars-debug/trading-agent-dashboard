@@ -41,7 +41,8 @@
         ],
         "note": "7636 collected the full 521-session window through the workflow and stored nothing new because the same run already existed; 7637 (wrong model) and 7637/7638 (partial identity) stopped at the plan node, and their execution data shows only the webhook and plan nodes ran"
       }
-    }
+    },
+    "definition_drift": "the deployed workflow carries the sources as they were when it was built. The bundle has since gained warm-up support, which defaults to 0, so this version 4 definition and the deployed one compute the same rows, packages and run key for version 4. The version 5 definition (warm_up_days 7) is committed but not deployed: it needs its own workflow id and activation, which is an owner action"
   },
   "identity": {
     "assignment_id": "usd-l1-london-pit-conditional",
@@ -73,7 +74,7 @@
   },
   "bundle": {
     "version": "data-gatherer-dgs2-first-slice-v1",
-    "sha256": "28c5a162bab628953a7734305f4f65eaee87b7571159bd2d092e2680ed09abc6",
+    "sha256": "69850b974a877a54c3c70de1dbfb437d9b621c4e593b60cdc090c4fa5a441b51",
     "source_files": [
       {
         "path": "lib/data_gatherer_first_slice/sha256.js",
@@ -102,7 +103,7 @@
       },
       {
         "path": "lib/data_gatherer_first_slice/slice_build.js",
-        "sha256": "83c736513130c9114d06a7647d068995eb38611e1da8f15655aa88170acd6a93",
+        "sha256": "d2f1af117080cf713bb1c43f90de2d09c4ee08c32d442da5fbd0512c074a5641",
         "stub": false
       },
       {
@@ -112,12 +113,12 @@
       },
       {
         "path": "automation/n8n/templates/data-gatherer-dgs2-runtime.tmpl",
-        "sha256": "00db774d22171cfbd0c6e5bfc47504d748f0cb42c8fdc47615effdb7ab935a06",
+        "sha256": "2c522bf4a258b1682057026c2d50607f9d0956917fda830149872cbf21431428",
         "stub": false
       },
       {
         "path": "automation/n8n/templates/data-gatherer-dgs2-plan.js",
-        "sha256": "a7960ca278bb02235a53b5e46b4c04b02b84fb2a1a0871275c3315b3c35ea737",
+        "sha256": "4f1c09537215ab04639c396f94d8d3f179459e2d859bab74a18123ae98b495ee",
         "stub": false
       },
       {
@@ -127,7 +128,7 @@
       },
       {
         "path": "automation/n8n/templates/data-gatherer-dgs2-build.js",
-        "sha256": "e9ff4196626932d3db5385ea88db56e842d3a06b4311c3091f87df82cadb2da0",
+        "sha256": "0260cd525fffd62fa42ace6d6d7d065c56d3f0eb985a2696943fd024bd430ccd",
         "stub": false
       },
       {
@@ -155,6 +156,8 @@
     },
     "package_version": 4,
     "evidence_window_days": 30,
+    "warm_up_days": 0,
+    "warm_up_floor": null,
     "sessions": [
       "2024-12-02",
       "2024-12-03",

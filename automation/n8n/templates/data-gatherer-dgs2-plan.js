@@ -13,6 +13,13 @@ const PACKAGE_VERSION = __PACKAGE_VERSION__;
 // null keeps every row in each package (versions 1-3); a number bounds the evidence a package carries
 // to the lookback window that ends at its own session (version 4 of the full window).
 const EVIDENCE_WINDOW_DAYS = __EVIDENCE_WINDOW_DAYS__;
+// 0 for a run that declares no warm-up (versions 1-4); version 5 reads the calendar days before its
+// first session as operands for the transform the first sessions declare. Warm-up observations are not
+// sessions: they add no package and are never selected as a session's reading.
+const WARM_UP_DAYS = __WARM_UP_DAYS__;
+// null for a run that reads only what the window granted; the date the recorded collection
+// authorisation bounds its archive request at, so a warm-up cannot widen the read past the record.
+const WARM_UP_FLOOR = __WARM_UP_FLOOR__;
 const IDENTITY = __IDENTITY__;
 
 // The identity gate. An incomplete identity refuses here, and so does a definition that describes a
@@ -48,7 +55,7 @@ if (!Array.isArray(sessions) || sessions.length === 0) {
 const withTransport = query => Object.assign({ file_type: "json" }, query);
 // The vintage-dates read is bounded on the last session's date, so the requested sessions decide
 // which vintages ALFRED is asked about, not the archive's newest vintage.
-const plan = DataGathererDgs2Runtime.queries(WINDOW, sessions);
+const plan = DataGathererDgs2Runtime.queries(WINDOW, sessions, WARM_UP_DAYS, WARM_UP_FLOOR);
 
 return [
   {
@@ -64,6 +71,8 @@ return [
       source_manifest_name: SOURCE_MANIFEST_NAME,
       package_version: PACKAGE_VERSION,
       evidence_window_days: EVIDENCE_WINDOW_DAYS,
+      warm_up_days: WARM_UP_DAYS,
+      warm_up_floor: WARM_UP_FLOOR,
       // realtime_end stays unbound until the vintage archive has been read.
       queries: plan,
       vintage_dates_path: plan.vintage_dates.path,

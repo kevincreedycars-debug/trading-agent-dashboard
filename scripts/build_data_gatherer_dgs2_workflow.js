@@ -29,8 +29,8 @@ const WORKFLOW_FILE = path.join(OUT, 'data-gatherer-dgs2-first-slice.workflow.js
 
 // Two workflow definitions are built from this one file. The first slice is the frozen six-session
 // preparation slice (versions 1-3 are stored); the full window is the authorised 521-session
-// collection that writes dataset version 4. They are separate n8n workflows with separate webhook
-// paths, so running the full window cannot overwrite or reinterpret the stored first slice.
+// collection that wrote dataset version 4, and its version 5 repair reads a warm-up. They are separate
+// n8n workflows with separate webhook paths, so running one cannot overwrite or reinterpret another.
 const TARGETS = Object.freeze({
   'first-slice': Object.freeze({
     id: 'first-slice',
@@ -40,6 +40,7 @@ const TARGETS = Object.freeze({
     window: Object.freeze({ start: '2026-11-23', end: '2026-11-30' }),
     package_version: sliceBuild.PACKAGE_VERSION,
     evidence_window_days: null,
+    warm_up_days: 0,
     webhook_path: 'data-gatherer-dgs2-first-slice',
     webhook_id: 'd3f7c1a2-6b04-5e91-8c47-2a9d5e0b7f13',
     webhook_credential_name: 'DGS2 first slice webhook (data gatherer)'
@@ -52,9 +53,31 @@ const TARGETS = Object.freeze({
     window: Object.freeze({ start: identity.EXPECTED.period.start, end: identity.EXPECTED.period.end }),
     package_version: 4,
     evidence_window_days: 30,
+    // The version 4 definition is kept without a warm-up: it is the definition the stored version 4
+    // was collected under, and the sealed version has to stay reproducible from it.
+    warm_up_days: 0,
     webhook_path: 'data-gatherer-dgs2-full-window',
     webhook_id: 'a4c8e2f5-1d73-4b60-9e58-3c1f7d0a6b42',
     webhook_credential_name: 'DGS2 full window webhook (data gatherer)'
+  }),
+  // The repair: the same 521 sessions, the same declared transform, plus the seven calendar days
+  // before the first session as operands. Built here so the defintion that produced version 5 is
+  // committed beside the one that produced version 4, rather than the repair existing only in a shell.
+  'full-window-v5': Object.freeze({
+    id: 'full-window-v5',
+    name: 'Data gatherer - DGS2 full window (version 5, warm-up, manual)',
+    workflow_file: path.join(OUT, 'data-gatherer-dgs2-full-window-v5.workflow.json'),
+    manifest_file: path.join(OUT, 'data-gatherer-dgs2-full-window-v5.manifest.json'),
+    window: Object.freeze({ start: identity.EXPECTED.period.start, end: identity.EXPECTED.period.end }),
+    package_version: 5,
+    evidence_window_days: 30,
+    warm_up_days: 7,
+    // The recorded collection authorisation grants one request over 2024-11-25..2026-11-30. Seven
+    // days before the first session is exactly that bound, so the plan can reach it but not past it.
+    warm_up_floor: '2024-11-25',
+    webhook_path: 'data-gatherer-dgs2-full-window-v5',
+    webhook_id: 'c91d5b47-8e02-4a37-b6d1-7f0e4c2a9d58',
+    webhook_credential_name: 'DGS2 full window v5 webhook (data gatherer)'
   })
 });
 
@@ -130,7 +153,20 @@ const FULL_WINDOW_DEPLOYMENT = Object.freeze({
       note:
         '7636 collected the full 521-session window through the workflow and stored nothing new because the same run already existed; 7637 (wrong model) and 7637/7638 (partial identity) stopped at the plan node, and their execution data shows only the webhook and plan nodes ran'
     }
-  }
+  },
+  definition_drift:
+    'the deployed workflow carries the sources as they were when it was built. The bundle has since gained warm-up support, which defaults to 0, so this version 4 definition and the deployed one compute the same rows, packages and run key for version 4. The version 5 definition (warm_up_days 7) is committed but not deployed: it needs its own workflow id and activation, which is an owner action'
+});
+
+const FULL_WINDOW_V5_DEPLOYMENT = Object.freeze({
+  active: false,
+  status: 'COMMITTED_NOT_DEPLOYED',
+  recurrence: 'none: no schedule, cron or interval node exists in this definition',
+  on_demand: true,
+  deployed_definition_matches_committed: false,
+  verified: null,
+  note:
+    'built and committed so the definition that produced dataset version 5 is reproducible from the repository. It has no n8n workflow id and no webhook credential yet, and its webhook path answers nothing until an owner creates and activates it. The version 5 collection was run through scripts/run_data_gatherer_dgs2_first_slice.js, which carries the same bundle, so the rows are the same code path'
 });
 
 const ASSIGNMENT_DIR = 'docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2';
@@ -278,6 +314,8 @@ function planCode(bundle, definition, operationIdentity, target) {
     .replace('__SERIES_ID__', JSON.stringify(definition.component.series_key))
     .replace('__PACKAGE_VERSION__', JSON.stringify(target.package_version))
     .replace('__EVIDENCE_WINDOW_DAYS__', JSON.stringify(target.evidence_window_days))
+    .replace('__WARM_UP_DAYS__', JSON.stringify(target.warm_up_days || 0))
+    .replace('__WARM_UP_FLOOR__', JSON.stringify(target.warm_up_floor || null))
     .replace('__IDENTITY__', JSON.stringify(operationIdentity, null, 2));
   return `${bundle}\n${glue}`;
 }
@@ -598,7 +636,11 @@ function main() {
   const workflowId = process.env.DATA_GATHERER_WORKFLOW_ID || (previous.workflow && previous.workflow.workflow_id) || null;
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(target.workflow_file, text, 'utf8');
-  const deployment = target.id === 'first-slice' ? DEPLOYMENT : FULL_WINDOW_DEPLOYMENT;
+  const deployment = target.id === 'first-slice'
+    ? DEPLOYMENT
+    : target.id === 'full-window-v5'
+      ? FULL_WINDOW_V5_DEPLOYMENT
+      : FULL_WINDOW_DEPLOYMENT;
   writeJson(target.manifest_file, {
     schema_version: 'data-gatherer-dgs2-n8n-workflow-v1',
     workflow: {
@@ -642,6 +684,8 @@ function main() {
       window: target.window,
       package_version: target.package_version,
       evidence_window_days: target.evidence_window_days,
+      warm_up_days: target.warm_up_days || 0,
+      warm_up_floor: target.warm_up_floor || null,
       sessions: slice.sliceSessions(definition, target.window),
       source_manifest_name: SOURCE_MANIFEST_NAME,
       retrieval_mode: 'ALFRED_VINTAGE_SWEEP'
@@ -655,7 +699,7 @@ function main() {
     nodes: document.nodes.map(node => ({ name: node.name, type: node.type })),
     notes: [
       'The Code nodes carry the same bundle as scripts/run_data_gatherer_dgs2_first_slice.js, so the two paths compute the same rows, packages and run key.',
-      `The plan node fixes package_version ${target.package_version}${target.evidence_window_days ? ` with a ${target.evidence_window_days}-day evidence window per package` : ''}, and checks the operation identity before any provider request.`,
+      `The plan node fixes package_version ${target.package_version}${target.evidence_window_days ? ` with a ${target.evidence_window_days}-day evidence window per package` : ''}${target.warm_up_days ? ` and reads the ${target.warm_up_days} calendar days before the first session as warm-up operands (never as sessions)` : ''}, and checks the operation identity before any provider request.`,
       'The bundle replaces node:crypto with the portable SHA-256; tests/data_gatherer_sha256_portable.test.js pins it to the native digest.',
       'Two triggers only: the manual one and one header-auth webhook. No schedule, no polling and no Execute Command node, so nothing wakes itself and no run happens without an operator or a caller.',
       'The workflow is created inactive exactly as it is built. n8n answers no webhook while a workflow is inactive, so installing this file does not create a reachable route: activation is a separate, owner-level action, and the evidence artefact records whether it happened.',

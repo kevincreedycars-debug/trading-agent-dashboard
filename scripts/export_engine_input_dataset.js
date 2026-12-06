@@ -329,6 +329,9 @@ async function main({ window = WINDOW, fetchImpl = fetch, out = null, check = fa
   return dataset;
 }
 
+// One entry point only. A second `require.main` block used to sit below this one and called `main({ out })`
+// without `check`, so `--check` compared the written file against the seal and then overwrote it - the check
+// wrote. The duplicate is removed rather than left beside this one.
 if (require.main === module) {
   const args = process.argv.slice(2);
   const outIndex = args.indexOf('--out');
@@ -341,15 +344,6 @@ if (require.main === module) {
       process.stderr.write(`export_engine_input_dataset: ${error.message}\n`);
       process.exitCode = 1;
     });
-}
-
-if (require.main === module) {
-  const outIndex = process.argv.indexOf('--out');
-  const out = outIndex > 0 ? path.resolve(process.argv[outIndex + 1]) : null;
-  main({ out }).catch((error) => {
-    process.stderr.write(`export_engine_input_dataset: ${error.message}\n`);
-    process.exitCode = 1;
-  });
 }
 
 module.exports = {

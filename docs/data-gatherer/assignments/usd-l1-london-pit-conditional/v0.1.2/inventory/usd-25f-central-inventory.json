@@ -3385,7 +3385,7 @@
     "source_status": "PROPOSED_PENDING_SAMPLE_VERIFICATION",
     "owner_decisions_recorded": 0,
     "authorised_collections": [],
-    "statement": "No gap in the reviewed configuration is authorised: the gate flags in assignment.config.json record the 2026-12-01 review, none of them grants a fetch or a write, and every owner_decision above is null. One owner instruction is recorded separately - D1, 2026-12-05 - and it authorised the DGS2 component's 521-session collection, which storage now holds as version 4. That instruction is not source approval and confers nothing on the other series, so the authorised gap list stays empty and 11 gaps remain uncollected."
+    "statement": "No gap in the reviewed configuration is authorised: the gate flags in assignment.config.json record the 2026-12-01 review, none of them grants a fetch or a write, and every owner_decision above is null. Two owner instructions are recorded separately. D1, 2026-12-05, authorised the DGS2 component's 521-session collection, which storage holds as version 4. D1-WARMUP, 2026-12-06, authorised re-collecting that same window with a seven-day warm-up, which storage holds as version 5. Neither is source approval and neither confers anything on the other series, so the authorised gap list stays empty and 11 gaps remain uncollected."
   },
   "recorded_authorisations": [
     {
@@ -3418,6 +3418,37 @@
         "cited_by": "docs/data-gatherer/DGS2_FULL_WINDOW_COLLECTION_20261206.md",
         "cited_path": "data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json",
         "note": "the cited file is not in the committed tree, so this row records the instruction as relayed and names the gap rather than promoting an uncommitted file to authority"
+      }
+    },
+    {
+      "decision": "D1-WARMUP",
+      "attribution": "OWNER_INSTRUCTION",
+      "recorded_at": "2026-12-06",
+      "subject": "the DGS2 component's warm-up repair: the same 521-session window re-collected as dataset version 5, existing access only",
+      "authorises": [
+        "one re-collection of the same 2024-12-01..2026-11-30 window from FRED/ALFRED already in use for it",
+        "a seven-day warm-up counted back from the first session rather than from the window start, so the read floor is 2024-11-25 and no earlier date is read",
+        "storage of the result as dataset version 5, leaving versions 1 to 4 readable"
+      ],
+      "carried_out": {
+        "dataset_version": 5,
+        "sessions": 521,
+        "ingestion_run_id": "a586f1f2-bc6d-47ed-9aae-95a61f5404ac",
+        "seal": "datasets/front.v5.seal.json",
+        "observed_in": "docs/data-gatherer/DGS2_WARM_UP_REPAIR_V5_20261206.md, section 3"
+      },
+      "does_not_authorise": [
+        "any series other than DGS2",
+        "any date before 2024-11-25, so the first window session still carries five operands where six are declared",
+        "a change to the packages versions 1 to 4 hold, a source approval, a readiness claim or a redistribution right",
+        "a purchase, subscription, trial or API-credit spend"
+      ],
+      "citation": {
+        "committed_path": null,
+        "present_in_this_checkout": false,
+        "cited_by": "docs/data-gatherer/DGS2_WARM_UP_REPAIR_V5_20261206.md",
+        "cited_path": null,
+        "note": "this instruction reached the repository as a working-session direction on 2026-12-06 rather than as a committed file, so it is recorded as relayed for the same reason D1 is; it does not widen D1's bounds and it does not restate D1's version number"
       }
     }
   ],
@@ -3672,7 +3703,7 @@
     },
     {
       "claim": "any gap may now be collected",
-      "why_not": "Every gate flag in assignment.config.json that would authorise a fetch or a write is still false, and the only recorded owner instruction covers the DGS2 component (CH-F2), which is not one of the 11 gaps listed above."
+      "why_not": "Every gate flag in assignment.config.json that would authorise a fetch or a write is still false. Both recorded owner instructions cover the DGS2 component (CH-F2) and nothing else - CH-F2 is not one of the 11 gaps listed above, and the second instruction re-read the same window rather than adding a series."
     }
   ],
   "inputs": {
@@ -3710,5 +3741,5 @@
     "A stored row is not a usable input. Identity, clock, revision and publication timing are separate checks and this record closes none of them by itself.",
     "The required variables come from this assignment's register alone. The H1 model paths are refused as inputs, so an H1 change cannot move them."
   ],
-  "inventory_sha256": "16009e319e01047495ae40e48ed7d13c91ae0068fd407ea8fef40addcc653535"
+  "inventory_sha256": "955b3038b6405bdbfe6fe84cff674979434a0c598963429697052683e201aba7"
 }

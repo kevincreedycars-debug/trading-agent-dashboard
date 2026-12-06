@@ -788,6 +788,158 @@ test('the query plan asks ALFRED for both output types and leaves the vintage en
   assert.ok(!Object.values(queries).some(step => 'api_key' in step.query), 'api_key belongs to the transport');
 });
 
+// ---------------------------------------------------------------------------------------------
+// The version 5 repair: a declared warm-up. Version 4's first four sessions carried 2-5 operands for
+// a transform that declares 6, because realtime_start was pinned to the first session and ALFRED
+// filters output_type=4 rows on their first release instant.
+// ---------------------------------------------------------------------------------------------
+const FULL_WINDOW = { start: '2024-12-02', end: '2026-11-30' };
+
+test('a declared warm-up reaches back before the first session in the request plan and in the filter', () => {
+  assert.equal(sliceBuild.requireWindow(FULL_WINDOW).warm_up_start, FULL_WINDOW.start, 'no warm-up is the default');
+  assert.equal(sliceBuild.requireWindow(FULL_WINDOW).warm_up_days, 0);
+  const warm = sliceBuild.requireWindow(FULL_WINDOW, 7);
+  assert.equal(warm.warm_up_start, '2024-11-25', 'seven days before the first session');
+  assert.equal(warm.observation_start, '2024-11-25');
+  assert.equal(warm.start, FULL_WINDOW.start, 'the session window itself does not move');
+  assert.equal(sliceBuild.requireWindow(FULL_WINDOW, 3).warm_up_start, '2024-11-29');
+  // A warm-up longer than the declared observation lead would promise rows the request cannot carry.
+  assert.throws(() => sliceBuild.requireWindow(FULL_WINDOW, 30), /before the observation window/);
+  assert.throws(() => sliceBuild.requireWindow(FULL_WINDOW, -1), /non-negative integer/);
+
+  const plan = sliceBuild.alfredRequestPlan({ window: FULL_WINDOW, warmUpDays: 7 });
+  assert.equal(plan.initial_release.realtimeStart, '2024-11-25');
+  assert.equal(plan.vintage_matrix.realtimeStart, '2024-11-25');
+  assert.equal(sliceBuild.alfredRequestPlan({ window: FULL_WINDOW }).initial_release.realtimeStart, FULL_WINDOW.start);
+
+  const queries = sliceBuild.alfredRequestQueries({ window: FULL_WINDOW, warmUpDays: 7 });
+  assert.equal(queries.initial_release.query.realtime_start, '2024-11-25');
+  assert.equal(queries.vintage_matrix.query.realtime_start, '2024-11-25');
+  assert.equal(queries.initial_release.query.observation_start, '2024-11-25');
+  assert.equal(
+    sliceBuild.alfredRequestQueries({ window: FULL_WINDOW }).initial_release.query.realtime_start,
+    FULL_WINDOW.start,
+    'a run that declares no warm-up keeps the request version 4 sent'
+  );
+});
+
+test('the warm-up counts back from the first session and cannot reach past the recorded authorisation', () => {
+  // The assignment's window opens on 2024-12-01, a Sunday, and its first session is the next day. Seven
+  // days before the *session* is 2024-11-25, the bound the recorded collection authorisation grants;
+  // seven days before the window's calendar start would be a day earlier than the record allows.
+  const assignmentWindow = { start: '2024-12-01', end: '2026-11-30' };
+  const sessions = ['2024-12-02', '2024-12-03', '2024-12-04'];
+  const plan = sliceBuild.alfredRequestPlan({ window: assignmentWindow, sessions, warmUpDays: 7 });
+  assert.equal(plan.initial_release.realtimeStart, '2024-11-25');
+  assert.equal(sliceBuild.alfredRequestPlan({ window: assignmentWindow, sessions }).initial_release.realtimeStart, '2024-12-01');
+  assert.equal(sliceBuild.requireWindow(assignmentWindow, 7).warm_up_start, '2024-11-24', 'without sessions the window start is the basis');
+
+  // Reading past the recorded bound is refused, not clamped: a wider read needs a wider record first.
+  assert.throws(
+    () => sliceBuild.alfredRequestPlan({ window: assignmentWindow, sessions, warmUpDays: 8, warmUpFloor: '2024-11-25' }),
+    /before the recorded collection authorisation's request bound 2024-11-25/
+  );
+  assert.equal(
+    sliceBuild.alfredRequestPlan({ window: assignmentWindow, sessions, warmUpDays: 7, warmUpFloor: '2024-11-25' }).initial_release
+      .realtimeStart,
+    '2024-11-25',
+    'the authorised bound itself is allowed'
+  );
+  assert.throws(
+    () => sliceBuild.assertWarmUpWithinFloor({ warmUpDays: 1, warmUpStart: '2024-11-25', warmUpFloor: 'late November' }),
+    /warmUpFloor must be an ISO date/
+  );
+  assert.doesNotThrow(() => sliceBuild.assertWarmUpWithinFloor({ warmUpDays: 0, warmUpStart: '2024-12-01', warmUpFloor: null }));
+});
+
+test('the warm-up keeps releases dated before the first session, and a run that declares none drops them', () => {
+  const archive = {
+    realtime_end: FULL_WINDOW.end,
+    observations: [
+      { date: '2024-11-26', release_date: '2024-11-27' },
+      { date: '2024-11-29', release_date: '2024-11-29' },
+      { date: '2024-12-02', release_date: '2024-12-02' }
+    ]
+  };
+  const warm = sliceBuild.restrictInitialReleaseToWindow({
+    initialRelease: archive,
+    window: FULL_WINDOW,
+    warmUpDays: 7
+  });
+  assert.deepEqual(warm.observations.map(row => row.date), ['2024-11-26', '2024-11-29', '2024-12-02']);
+  const cold = sliceBuild.restrictInitialReleaseToWindow({ initialRelease: archive, window: FULL_WINDOW });
+  assert.deepEqual(cold.observations.map(row => row.date), ['2024-12-02']);
+});
+
+
+
+test('a declared warm-up adds operands without adding a session or altering an in-window reading', () => {
+  const warmUpRow = { date: '2026-11-19', raw_value: '4.58', release_date: '2026-11-21' };
+  const observations = [...initialRelease().observations, warmUpRow];
+  const vintageDates = ['2026-11-21', ...VINTAGE_DATES];
+  const raw = {
+    initialRelease: {
+      realtime_start: '2026-11-21',
+      realtime_end: '2026-12-01',
+      observations: observations.map(row => ({
+        date: row.date,
+        value: row.raw_value,
+        realtime_start: row.release_date,
+        realtime_end: '2026-12-01'
+      }))
+    },
+    vintageMatrix: {
+      realtime_start: '2026-11-21',
+      realtime_end: '2026-12-01',
+      observations: vintageMatrix({ observations, vintageDates }).observations.map(row => ({
+        date: row.date,
+        ...row.raw_values
+      }))
+    }
+  };
+  const responses = normalized(raw.initialRelease, raw.vintageMatrix);
+  const definition = slice.sliceDefinition({ config: config(), fixture: fixture() });
+  const sessions = slice.sliceSessions(definition, WINDOW);
+  const build = warmUpDays => sliceBuild.buildSliceArtifacts({
+    definition,
+    sessions,
+    window: WINDOW,
+    initialRelease: responses.initialRelease,
+    vintageMatrix: responses.vintageMatrix,
+    retrieval: { status: 'OK', retrieved_at_utc: RETRIEVED_AT, request_id: 'test:alfred' },
+    packageVersion: warmUpDays ? 5 : 4,
+    evidenceWindowDays: 30,
+    warmUpDays,
+    generatedAtUtc: GENERATED_AT
+  });
+  const warm = build(2);
+  const cold = build(0);
+
+  // The warm-up reads a row the version 4 run could not: 2026-11-19 was released 2026-11-21, before
+  // the first session, and is an operand for the first sessions' change.
+  assert.equal(warm.releasedBeforeWindow, 1);
+  assert.equal(cold.releasedBeforeWindow, 0);
+  assert.ok(warm.rows.some(row => row.observation_date === '2026-11-19'));
+  assert.ok(!cold.rows.some(row => row.observation_date === '2026-11-19'));
+
+  // It is not a session, and it adds no package.
+  assert.ok(!warm.sessions.includes('2026-11-19'));
+  assert.deepEqual(warm.sessions, cold.sessions);
+  assert.deepEqual(warm.entries.map(entry => entry.session_date), cold.entries.map(entry => entry.session_date));
+
+  // Nothing inside the window changed, so no session's reading can have moved.
+  const inWindow = rows => rows.filter(row => row.observation_date >= WINDOW.start);
+  assert.deepEqual(inWindow(warm.rows), inWindow(cold.rows));
+
+  // The run receipt states the warm-up, and a version that declared none carries no such field.
+  assert.equal(warm.run.metadata.warm_up_days, 2);
+  assert.equal(warm.run.metadata.warm_up_start, '2026-11-21');
+  assert.equal(warm.run.metadata.warm_up_release_rows, 1);
+  assert.match(warm.run.metadata.warm_up_rule, /never selected as a session reading/);
+  assert.equal(cold.run.metadata.warm_up_days, undefined);
+  assert.equal(cold.run.metadata.warm_up_start, undefined);
+});
+
 
 test('the vintage end binding stops at the last session input cutoff and refuses a stale archive', () => {
   const queries = sliceBuild.alfredRequestQueries({ window: WINDOW });

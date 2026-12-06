@@ -149,9 +149,17 @@ __MODULES__
 
   // The ALFRED query plan for the window, with realtime_end still unbound. The vintage-dates read is
   // bounded on the last requested session's date, so the answer reaches back past that cutoff instead
-  // of starting at the newest vintage in the archive.
-  function queries(window, sessionDates) {
-    return sliceBuild.alfredRequestQueries({ window: window, sessions: sessionDates });
+  // of starting at the newest vintage in the archive. A declared warm-up moves realtime_start back to
+  // the warm-up start so releases dated before the first session are returned too; 0 keeps the plan a
+  // version 1-4 run had. The floor is the recorded authorisation's request bound: a warm-up that would
+  // reach past it is refused rather than silently shortened.
+  function queries(window, sessionDates, warmUpDays, warmUpFloor) {
+    return sliceBuild.alfredRequestQueries({
+      window: window,
+      sessions: sessionDates,
+      warmUpDays: warmUpDays === undefined ? 0 : warmUpDays,
+      warmUpFloor: warmUpFloor === undefined ? null : warmUpFloor
+    });
   }
 
   // Closes the request window on the vintage archived by the last session's input cutoff and names the
@@ -179,7 +187,11 @@ __MODULES__
       // the library default instead of guessing.
       packageVersion: payload.packageVersion,
       // null keeps every row in each package (versions 1-3); a number bounds it (version 4).
-      evidenceWindowDays: payload.evidenceWindowDays === undefined ? null : payload.evidenceWindowDays
+      evidenceWindowDays: payload.evidenceWindowDays === undefined ? null : payload.evidenceWindowDays,
+      // 0 for every version that declared no warm-up; version 5 reads the days before its first
+      // session as operands only.
+      warmUpDays: payload.warmUpDays === undefined ? 0 : payload.warmUpDays,
+      warmUpFloor: payload.warmUpFloor === undefined ? null : payload.warmUpFloor
     });
     return {
       bundle_version: BUNDLE_VERSION,

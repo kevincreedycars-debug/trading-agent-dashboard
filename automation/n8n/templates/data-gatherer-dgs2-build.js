@@ -70,7 +70,11 @@ const result = DataGathererDgs2Runtime.build({
   packageVersion: plan.package_version,
   // null on the first slice: every row the slice read is carried in each package. A bounded number
   // on the full window, so 521 packages do not each repeat the whole two years.
-  evidenceWindowDays: plan.evidence_window_days === undefined ? null : plan.evidence_window_days
+  evidenceWindowDays: plan.evidence_window_days === undefined ? null : plan.evidence_window_days,
+  // 0 unless the plan node declared a warm-up (version 5 and later of the full window).
+  warmUpDays: plan.warm_up_days === undefined ? 0 : plan.warm_up_days,
+  // The recorded authorisation's request bound, so a warm-up cannot widen the read past the record.
+  warmUpFloor: plan.warm_up_floor === undefined ? null : plan.warm_up_floor
 });
 
 if (!result.verdict.ok) {
