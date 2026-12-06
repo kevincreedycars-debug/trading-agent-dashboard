@@ -237,14 +237,15 @@ The four questions asked of every rule, kept apart on purpose.
 
 | lane | checkout | trader file | verified by |
 | --- | --- | --- | --- |
-| ftmo-1 | `C:\live-trading\runtime`, HEAD `411d141a` (detached) | `63aac364…`, 251,259 B | file hash, `node --check` exit 0, and the next tick's heartbeat `code.sha256 = 63aac364…` at 15:16:30Z |
-| ftmo-2 | `C:\ftmo2`, HEAD `e3406286` (detached) | `63aac364…`, 251,259 B | the same, 15:16:31Z |
-| ftmo-3 | `C:\ftmo3`, HEAD `e3406286` (detached) | `63aac364…`, 251,259 B | the same, plus one open position's floor re-derived live at 15:16:30Z |
+| ftmo-1 | `C:\live-trading\runtime`, HEAD `411d141a` | `50b4ee61…`, 328,565 B | `git diff --quiet origin/main` empty on all eleven runtime files, `node --check` exit 0, and the 16:31:30Z tick's heartbeat `code.sha256 = 50b4ee61…` with `status: nothing_to_place`, `rungs 2/3/3` from its own row and `reentry: sequence` |
+| ftmo-2 | `C:\ftmo2`, HEAD `e3406286` | `50b4ee61…`, 328,565 B | the same, plus a re-registered wrapper carrying `--reentry-sequence` and the 16:31:31Z tick reading `rungs 1/1.5/1.5` from its own row and `reentry: sequence` |
+| ftmo-3 | `C:\ftmo3`, HEAD `e3406286` | `50b4ee61…`, 328,565 B | the same, plus the 16:36:30Z tick reading its two open positions `keep` with the 2R rungs measured from each fill |
 
-Deployment record: `BREAKEVEN_FLOOR_DEPLOY_20261205.md`. What "verified" means there and what it does not: the file
-and the running code are the same bytes and the ticks read it. **No stop has yet been amended by this build on a
-live position** - the one open position (lane 3, XAUUSD) has not reached 2R - so broker acceptance of a new floor
-level is still open, and realised net profit is a later, separate check.
+Deployment record: `INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md`. What "verified" means there and what it does not:
+the file and the running code are the same bytes and the ticks read it. **No invalid late fill has yet been closed on an
+account and no stop has yet been amended by this build on a live position** (the one open position, lane 3's XAUUSD, has
+not reached 2R since the build landed), so broker acceptance of a closure and of a new floor level on this build is still
+open, and realised net profit is a later, separate check.
 
 ### 4.4 Discrepancies and unresolved questions
 
@@ -258,28 +259,27 @@ level is still open, and realised net profit is a later, separate check.
 
   process stopped.
 
-### 4.5 Review decisions of 2026-12-05 (illustrated SOP v1.1): intended, not implemented, not deployed
+### 4.5 Review decisions of 2026-12-05 (illustrated SOP v1.1): settled, and deployed on 2026-12-06
 
 The owner reviewed the illustrated draft (`docs/live-trading/sop/`, version 1.0) on 2026-12-05 and issued the
 instructions below. They are recorded here as **intent**, dated, and are deliberately kept apart from §4.1 (earlier
 intent), §4.2 (the code as it stands) and §4.3 (what runs on the host). The parts of R1 and R2 that a lane's own numbers
-answer are implemented on this branch and recorded separately in **§4.9**; **nothing here is on an account**, and no
-strategy on a host has been changed.
+answer are recorded separately in **§4.9** and reached all three lanes in the deployment of 2026-12-06.
 
 | # | instruction | what it changes | state |
 | --- | --- | --- | --- |
-| R1 | **FTMO 1 is the reference model.** FTMO 2 uses the same entry and re-entry logic on its half grid: the same three-leg requirement, the same confirmation/placement/fill sequence, the same sequence consumption and re-arming, the same re-entry eligibility after a stop, the same signal validity and reset. There must be no separate crossing-after-exit restriction and no different sequence window on lane 2. Blind lane 3 keeps its own direction and level selection and follows FTMO 1's stop management | `--reentry-crossing` on lane 2 is withdrawn; lane 2 reads the session-wide window lane 1 reads (§2.9) | prepared on this branch: `strategy.reentry: "sequence"` on both called rows and a registration that refuses any other gate (§4.9, L4); no task written |
-| R2 | **FTMO 2 stop management:** the floor at **1R** (was 2R) and the trail from **1.5R** (was 3R), each in the model's own R, with the trailing distance halved consistently to **1.5R** behind the best price. R is the order price minus the initial stop and is never redefined by a later stop move | `BREAKEVEN_R_MULTIPLE`, `TRAIL_FROM_R_MULTIPLE`, `TRAIL_BEHIND_R` become per-lane on lane 2 (1, 1.5, 1.5); lanes 1 and 3 keep 2, 3, 3 | prepared on this branch: `strategy.rungs` per lane, read by `laneRungs`, with the old constants left as the defaults (§4.9, L1–L3); no task written |
+| R1 | **FTMO 1 is the reference model.** FTMO 2 uses the same entry and re-entry logic on its half grid: the same three-leg requirement, the same confirmation/placement/fill sequence, the same sequence consumption and re-arming, the same re-entry eligibility after a stop, the same signal validity and reset. There must be no separate crossing-after-exit restriction and no different sequence window on lane 2. Blind lane 3 keeps its own direction and level selection and follows FTMO 1's stop management | `--reentry-crossing` on lane 2 is withdrawn; lane 2 reads the session-wide window lane 1 reads (§2.9) | **deployed 2026-12-06**: `strategy.reentry: "sequence"` on both called rows, a registration that refuses any other gate (§4.9, L4), and lane 2's task re-registered to carry `--reentry-sequence` |
+| R2 | **FTMO 2 stop management:** the floor at **1R** (was 2R) and the trail from **1.5R** (was 3R), each in the model's own R, with the trailing distance halved consistently to **1.5R** behind the best price. R is the order price minus the initial stop and is never redefined by a later stop move | `BREAKEVEN_R_MULTIPLE`, `TRAIL_FROM_R_MULTIPLE`, `TRAIL_BEHIND_R` become per-lane on lane 2 (1, 1.5, 1.5); lanes 1 and 3 keep 2, 3, 3 | **deployed 2026-12-06**: `strategy.rungs` per lane, read by `laneRungs`, and lane 2's own tick reads `rungs 1/1.5/1.5` from its row |
 | R2a | The monetary floor is **not** halved and no fixed allowance is added: at least **+0.25 in account currency after applicable costs** on every lane | none: I7 stands as written | unchanged |
 | R2b | "Half of FTMO 1" is about the grid, not the volume or the money: size stays the instrument's minimum (0.01 lot), the +0.25 floor stays, and only the two thresholds expressed in the model's own R are halved | none | unchanged |
-| R2c | The trailing *distance* is an explicit question rather than an inferred answer: 1.5R in FTMO 2's own R (0.00063 on the worked example) versus half of lane 1's 0.00150 in price (0.00075, which would put the trail's first move at the target). **Decision A of the revised draft** | `TRAIL_BEHIND_R` on lane 2, once answered | answered as **1.5R in the lane's own R** and stated in lane 2's row (§4.9, L2); no task written |
+| R2c | The trailing *distance* is an explicit question rather than an inferred answer: 1.5R in FTMO 2's own R (0.00063 on the worked example) versus half of lane 1's 0.00150 in price (0.00075, which would put the trail's first move at the target). **Decision A of the revised draft** | `TRAIL_BEHIND_R` on lane 2, once answered | answered as **1.5R in the lane's own R**, stated in lane 2's row (§4.9, L2) and deployed 2026-12-06 |
 | R3 | Presentation only: the white numerals inside the numbered chart markers are set lighter so they read at normal PDF viewing size. No rule, threshold or example changes with it | `candleChart()` numerals and `.events .n`, in the SOP source | done in the draft's source; nothing live |
 
 Still open from the same review, and deliberately not answered here: decision B (does a stop-out end a level on the
 called lanes), decision C (the trigger measured from the order price while the floor is measured from the fill),
 decision D (no timed expiry), decision E (no daily cap).
 
-### 4.6 Instruction of 2026-12-05: a stop's tracking starts at the actual fill (intended, not deployed)
+### 4.6 Instruction of 2026-12-05: a stop's tracking starts at the actual fill (implemented and deployed)
 
 Raised from the daily reports: stops that appeared to move before price had travelled the required distance after
 entry. The audit is `docs/live-trading/POST_FILL_AND_SESSION_TARGET_AUDIT_20261205.md`; the illustrated rule is page 9
@@ -287,28 +287,28 @@ of SOP v1.2.
 
 | # | instruction | what it changes | state |
 | --- | --- | --- | --- |
-| P1 | Tracking starts when **that position actually fills**, not when the signal forms or the order is placed. Favourable movement is measured from the actual fill | the window `stopReview` reads; `fillReading` in `scripts/run-live-trading-trader.js` | **prepared on `live-trading/post-fill-stop-and-session-retirement-20261205`, not deployed** |
-| P2 | **R** is the distance between the actual fill and the original initial stop, fixed for that position. Moving a stop never redefines it | `fillRisk`; the rung triggers are priced from the fill, not from the order's level | same branch |
+| P1 | Tracking starts when **that position actually fills**, not when the signal forms or the order is placed. Favourable movement is measured from the actual fill | the window `stopReview` reads; `fillReading` in `scripts/run-live-trading-trader.js` | deployed 2026-12-06 |
+| P2 | **R** is the distance between the actual fill and the original initial stop, fixed for that position. Moving a stop never redefines it | `fillRisk`; the rung triggers are priced from the fill, not from the order's level | deployed 2026-12-06 |
 | P3 | FTMO 1 and blind L2L: breakeven at 2R, trail at 3R. FTMO 2's 1R and 1.5R (R2) stay pending approval | unchanged constants for lanes 1 and 3 | unchanged |
-| P4 | Only favourable prices observed **after that position filled** count. Every position, including a re-entry, starts its own tracking; a restart restores that position's own history, never another trade's | per-ticket `state.fills`, read back after a restart | same branch |
-| P5 | The candle a fill landed in cannot be ordered against the fill, so it is **excluded and labelled uncertain** rather than read as post-entry evidence. Where the fill instant cannot be established at all, the run records the sighting and moves nothing | `barsSince` takes only bars that start at or after the window; a bar with no readable time is not evidence | same branch |
+| P4 | Only favourable prices observed **after that position filled** count. Every position, including a re-entry, starts its own tracking; a restart restores that position's own history, never another trade's | per-ticket `state.fills`, read back after a restart | deployed 2026-12-06 |
+| P5 | The candle a fill landed in cannot be ordered against the fill, so it is **excluded and labelled uncertain** rather than read as post-entry evidence. Where the fill instant cannot be established at all, the run records the sighting and moves nothing | `barsSince` takes only bars that start at or after the window; a bar with no readable time is not evidence | deployed 2026-12-06 |
 | P6 | The cost-adjusted floor stays at least **+0.25 net after applicable costs**, with no fixed point allowance; eligibility does not mean a stop may be placed before broker constraints allow it; a stop is never loosened | unchanged (I7, §2.5) | unchanged |
 | P7 | Quote basis, stated once: a long exits at the **bid**, a short at the **ask**; bars are read at the high for a long and the low for a short | documented in §4.8 and SOP page 9 | documentation only |
 
-### 4.7 Instruction of 2026-12-05: a target already reached in the session retires the set-up (intended, not deployed)
+### 4.7 Instruction of 2026-12-05: a target already reached in the session retires the set-up (implemented and deployed)
 
 Raised from the same reports: an FTMO 1 BTCUSD long apparently entered after its target had been reached earlier in the
 session. The evidence timeline is in the audit above; the illustrated rule is page 23 of SOP v1.2.
 
 | # | instruction | what it changes | state |
 | --- | --- | --- | --- |
-| S1 | If the session has already reached the set-up's target, no subsequent **entry or re-entry** is allowed for that same level, direction and target in that session, even if no trade was taken earlier | `decide` refuses with `retired: true` and records a row in `state.retired` | **prepared on the same branch, not deployed** |
-| S2 | The session is **session history**, not the position's own: the day is Europe/Prague, the clock the daily limits roll on, never an assumed midnight | `strategy.sessionStartMs` | same branch |
-| S3 | Check target history before placing; if the target is reached while an order is pending, cancel it and retire the set-up | `reviewPendings` now judges the target over the session rather than from the ticket's own placement | same branch |
-| S4 | Retirement survives a restart, and refreshing the same signal does not revive it | `state.retired`, keyed `symbol|side|level|target` + session | same branch |
-| S5 | A stop-out alone does not retire the set-up; unrelated levels, targets and the opposite direction are not retired | the identity above; no stop-driven retirement | same branch |
-| S6 | For blind L2L, level re-selection must not recreate the retired set-up: a line with both sides retired is not selected, and a pair whose both sides are retired is re-selected | `blindWatchPairs` | same branch |
-| S7 | The five-minute check means an order **can** fill between a target touch and its cancellation. **Settled by the owner on 2026-12-06**: such a position is cancelled first and then **closed at the market**, because its set-up was answered before it existed. It is not left reported-only. Two distinctions travel with the ruling: an ordering the snapshot cannot establish is **not** an invalidation (the position keeps its own stop and target and the row names the hole), and a target the market reached **after** a valid fill is the ordinary way a trade wins and is never closed as an invalid one | `reconcileInvalidations`, `targetOrdering`, `state.invalidation`; a close verified against the account | **implemented and tested on this branch; deployed nowhere yet** (§4.10) |
+| S1 | If the session has already reached the set-up's target, no subsequent **entry or re-entry** is allowed for that same level, direction and target in that session, even if no trade was taken earlier | `decide` refuses with `retired: true` and records a row in `state.retired` | deployed 2026-12-06 |
+| S2 | The session is **session history**, not the position's own: the day is Europe/Prague, the clock the daily limits roll on, never an assumed midnight | `strategy.sessionStartMs` | deployed 2026-12-06 |
+| S3 | Check target history before placing; if the target is reached while an order is pending, cancel it and retire the set-up | `reviewPendings` now judges the target over the session rather than from the ticket's own placement | deployed 2026-12-06 |
+| S4 | Retirement survives a restart, and refreshing the same signal does not revive it | `state.retired`, keyed `symbol|side|level|target` + session | deployed 2026-12-06 |
+| S5 | A stop-out alone does not retire the set-up; unrelated levels, targets and the opposite direction are not retired | the identity above; no stop-driven retirement | deployed 2026-12-06 |
+| S6 | For blind L2L, level re-selection must not recreate the retired set-up: a line with both sides retired is not selected, and a pair whose both sides are retired is re-selected | `blindWatchPairs` | deployed 2026-12-06 |
+| S7 | The five-minute check means an order **can** fill between a target touch and its cancellation. **Settled by the owner on 2026-12-06**: such a position is cancelled first and then **closed at the market**, because its set-up was answered before it existed. It is not left reported-only. Two distinctions travel with the ruling: an ordering the snapshot cannot establish is **not** an invalidation (the position keeps its own stop and target and the row names the hole), and a target the market reached **after** a valid fill is the ordinary way a trade wins and is never closed as an invalid one | `reconcileInvalidations`, `targetOrdering`, `state.invalidation`; a close verified against the account | **deployed 2026-12-06 to all three lanes** (§4.10, `INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md`) |
 
 ### 4.8 Quote and time basis for both readings (documentation)
 
@@ -330,18 +330,19 @@ session. The evidence timeline is in the audit above; the illustrated rule is pa
   safe reading of "the session" in this file is this function's; no document here states a different boundary, and a
   disagreement between a page's wording and this line is a page defect.
 
-### 4.9 Instruction of 2026-12-05: each lane states its own rungs, and lane 2 re-enters on lane 1's gate (implemented on this branch, not deployed)
+### 4.9 Instruction of 2026-12-05: each lane states its own rungs, and lane 2 re-enters on lane 1's gate (implemented and deployed)
 
-The parts of R1 and R2 (§4.5) that are a lane's own numbers rather than a shared rule. **Nothing here is on an
-account**: no task, wrapper, state file or scheduled run carries these values, and §4.3 stands unchanged.
+The parts of R1 and R2 (§4.5) that are a lane's own numbers rather than a shared rule. **All three lanes run these rows
+since the deployment of 2026-12-06**: each lane's own tick reads its rung set from the row and states which one it used
+(`INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md`).
 
 | # | instruction | what it changes | state |
 | --- | --- | --- | --- |
-| L1 | A stop rung belongs to the **lane**, not to the trader file: `strategy.rungs` states `breakeven_r`, `trail_from_r` and `trail_behind_r` as multiples of that lane's own risk | `laneRungs` in `scripts/run-live-trading-trader.js`; the run's own record carries the three numbers and a `source` line saying which came from the row | implemented and tested; deployed nowhere |
-| L2 | **Lane 1 states 2 / 3 / 3** (the reference model) and **lane 2 states 1 / 1.5 / 1.5**, each in its own R, with the money floor shared; **lane 3 states none** and takes the defaults, which are lane 1's | the two rows in `config/live-trading-lanes.json` | rows stated; no task written from them yet |
-| L3 | **Absent is not invalid.** A key a row omits takes the trader's default; a key it *states* that is not a positive number, or a trail that starts before the breakeven move, is a refusal with nothing sent | `laneRungs` | same branch |
-| L4 | **Lane 2 enters and re-enters on lane 1's session-wide gate**: `strategy.reentry: "sequence"` on both called rows, and a registration that would write any other gate — `-ReentryCrossing`, or none at all — is refused **before the task is written**, naming the flag to pass | the put-back guard in `scripts/register-live-trading-trader-task.ps1`; the two rows | same branch |
-| L5 | The read-back **states both**, so a disagreement is visible rather than inferred: `entry_deviation`, `entry_reentry_crossing`, `entry_reentry_sequence`, `entry_blind`, the derived `put_back_gate`, the row's own `lanes_reentry`, and `rungs_breakeven_r` / `rungs_trail_from_r` / `rungs_trail_behind_r` (`null` where the row states none, never this file's defaults) | the `behaviour` block of `scripts/export-live-trading-effective-config.ps1` | same branch |
+| L1 | A stop rung belongs to the **lane**, not to the trader file: `strategy.rungs` states `breakeven_r`, `trail_from_r` and `trail_behind_r` as multiples of that lane's own risk | `laneRungs` in `scripts/run-live-trading-trader.js`; the run's own record carries the three numbers and a `source` line saying which came from the row | implemented, tested and deployed 2026-12-06 |
+| L2 | **Lane 1 states 2 / 3 / 3** (the reference model) and **lane 2 states 1 / 1.5 / 1.5**, each in its own R, with the money floor shared; **lane 3 states none** and takes the defaults, which are lane 1's | the two rows in `config/live-trading-lanes.json` | rows stated and registered from, lane by lane |
+| L3 | **Absent is not invalid.** A key a row omits takes the trader's default; a key it *states* that is not a positive number, or a trail that starts before the breakeven move, is a refusal with nothing sent | `laneRungs` | deployed 2026-12-06 |
+| L4 | **Lane 2 enters and re-enters on lane 1's session-wide gate**: `strategy.reentry: "sequence"` on both called rows, and a registration that would write any other gate — `-ReentryCrossing`, or none at all — is refused **before the task is written**, naming the flag to pass | the put-back guard in `scripts/register-live-trading-trader-task.ps1`; the two rows | deployed 2026-12-06 |
+| L5 | The read-back **states both**, so a disagreement is visible rather than inferred: `entry_deviation`, `entry_reentry_crossing`, `entry_reentry_sequence`, `entry_blind`, the derived `put_back_gate`, the row's own `lanes_reentry`, and `rungs_breakeven_r` / `rungs_trail_from_r` / `rungs_trail_behind_r` (`null` where the row states none, never this file's defaults) | the `behaviour` block of `scripts/export-live-trading-effective-config.ps1` | deployed 2026-12-06 |
 
 What each lane's task will carry once it is registered from these rows:
 
@@ -352,10 +353,10 @@ What each lane's task will carry once it is registered from these rows:
 | FTMO 3 (blind) | none stated: the trader's 2 / 3 / 3 | none: the blind rule re-arms its own levels | `--blind`, no deviation flag |
 
 Still open and **not** changed by any of this: **decision D** is no longer open - the owner settled it on 2026-12-06
-(§4.7 S7, §4.10) - but its implementation is **not deployed**: no lane runs it until the branch is merged and each
-lane's task is deployed from that commit.
+(§4.7 S7, §4.10) - and it is **deployed** to all three lanes from the merged commit, so every lane now closes a
+confirmed invalid late fill instead of only reporting it.
 
-### 4.10 Instruction of 2026-12-06: an invalidated set-up that fills is closed at the market (implemented on this branch, not deployed)
+### 4.10 Instruction of 2026-12-06: an invalidated set-up that fills is closed at the market (implemented and deployed)
 
 The ruling in §4.7 S7, carried out as one act in three parts rather than as a new strategy. Nothing here decides a
 trade: the reasons are `reviewPendings`'s own, the prices are `fillReading`'s and `targetTouchedInSession`'s, and the
@@ -363,16 +364,16 @@ ownership is the magic every other send in the file already uses.
 
 | # | instruction | what it changes | state |
 | --- | --- | --- | --- |
-| D1 | **Cancel** the pending order whose set-up has ended, on the same three readings as before: a target the session reached, a call that ended or turned, a line that left the marked set | `reviewPendings`, unchanged in its reasons; each row now states `basis`, `target` and `reached_at_utc` beside them | implemented and tested; deployed nowhere |
-| D2 | **Reconcile the cancellation against the broker's own account**, not against the tool's answer: the ticket is read again and is either a working order, a position, or neither | `reconcileInvalidations`: one read per run over every row still owed an answer | same branch |
-| D3 | If the cancellation **lost the race to a fill**, close **that exact ticket** at the market - and only that one: the position must carry this lane's magic, the row's symbol and the row's side, or nothing is sent | `reconcileInvalidations`' `foreign()` gate, then the tool's `close` with `--magic` and `--expect-identity` | same branch |
-| D4 | The close is **verified through broker state**: a second read must no longer show the ticket. A close the account still shows is not a close, and the run fails loudly rather than reporting one | the confirming read; `record.invalidations.verify`; the run's `send_failed` status | same branch |
-| D5 | **Retry safely.** One attempt per ticket per run; a rejection, an unverified close or an unreadable terminal leaves the row `waiting` and the next tick asks again. A row that is `done` is history and is never re-sent | `state.invalidation`, `attempts`, `last_attempt_at_utc`; `openInvalidations` | same branch |
-| D6 | **Preserve existing protection while the closure is outstanding.** A position on its way out is not amended (it is in `stopReview`'s `closing` list) and is not judged for a second exit by `reviewPositions` | `alreadyExiting` in `runOnce` | same branch |
-| D7 | **Never an unrelated ticket, lane or account.** A ticket on another magic, another symbol or the other side is reported `not-ours` and the row waits | the `foreign()` gate; the tool's own `--magic` and identity guards behind it | same branch |
-| D8 | **The row is persisted before the cancellation is sent**, so a run that dies between the send and the reconciliation leaves something for the next tick to pick up; a restart reads the row back instead of starting the race again | `state.invalidation`, written before the send | same branch |
-| D9 | **Event ordering is a fact, not an inference.** For a target-based ending the run establishes whether the target was reached **before** the fill: before, and the fill is invalid and closed; after, and the fill is valid and left to its own stop and target | `targetOrdering` over the session window (§4.8) | same branch |
-| D10 | **An ordering nobody can read is not an invalidation.** A history that begins after the session opened, a fill instant the snapshot cannot date and a window with no bars all leave the position untouched, with `outcome: ordering-unknown` and the hole named in words | `targetOrdering`'s `null`; the row's `reason`; the heartbeat's `invalidations.outcomes` | same branch |
+| D1 | **Cancel** the pending order whose set-up has ended, on the same three readings as before: a target the session reached, a call that ended or turned, a line that left the marked set | `reviewPendings`, unchanged in its reasons; each row now states `basis`, `target` and `reached_at_utc` beside them | implemented, tested and deployed 2026-12-06 |
+| D2 | **Reconcile the cancellation against the broker's own account**, not against the tool's answer: the ticket is read again and is either a working order, a position, or neither | `reconcileInvalidations`: one read per run over every row still owed an answer | deployed 2026-12-06 |
+| D3 | If the cancellation **lost the race to a fill**, close **that exact ticket** at the market - and only that one: the position must carry this lane's magic, the row's symbol and the row's side, or nothing is sent | `reconcileInvalidations`' `foreign()` gate, then the tool's `close` with `--magic` and `--expect-identity` | deployed 2026-12-06 |
+| D4 | The close is **verified through broker state**: a second read must no longer show the ticket. A close the account still shows is not a close, and the run fails loudly rather than reporting one | the confirming read; `record.invalidations.verify`; the run's `send_failed` status | deployed 2026-12-06 |
+| D5 | **Retry safely.** One attempt per ticket per run; a rejection, an unverified close or an unreadable terminal leaves the row `waiting` and the next tick asks again. A row that is `done` is history and is never re-sent | `state.invalidation`, `attempts`, `last_attempt_at_utc`; `openInvalidations` | deployed 2026-12-06 |
+| D6 | **Preserve existing protection while the closure is outstanding.** A position on its way out is not amended (it is in `stopReview`'s `closing` list) and is not judged for a second exit by `reviewPositions` | `alreadyExiting` in `runOnce` | deployed 2026-12-06 |
+| D7 | **Never an unrelated ticket, lane or account.** A ticket on another magic, another symbol or the other side is reported `not-ours` and the row waits | the `foreign()` gate; the tool's own `--magic` and identity guards behind it | deployed 2026-12-06 |
+| D8 | **The row is persisted before the cancellation is sent**, so a run that dies between the send and the reconciliation leaves something for the next tick to pick up; a restart reads the row back instead of starting the race again | `state.invalidation`, written before the send | deployed 2026-12-06 |
+| D9 | **Event ordering is a fact, not an inference.** For a target-based ending the run establishes whether the target was reached **before** the fill: before, and the fill is invalid and closed; after, and the fill is valid and left to its own stop and target | `targetOrdering` over the session window (§4.8) | deployed 2026-12-06 |
+| D10 | **An ordering nobody can read is not an invalidation.** A history that begins after the session opened, a fill instant the snapshot cannot date and a window with no bars all leave the position untouched, with `outcome: ordering-unknown` and the hole named in words | `targetOrdering`'s `null`; the row's `reason`; the heartbeat's `invalidations.outcomes` | deployed 2026-12-06 |
 
 What each lane will run once deployed: nothing about this is per lane. The three lanes' rows state no invalidation
 option, because the ruling is the model's rather than a lane's choice - only the rungs and the put-back gate are per
@@ -413,16 +414,16 @@ closes a directional position while the blind lane inherits no call requirement.
 - **Live Trade Logic page** (`tests/live_trade_logic_tab.browser.test.js`): 5 passing; it asserts the walkthrough's
   own numbers, that the words "20-point" are gone from it, and that the loop no longer names
   `BREAKEVEN_SLIPPAGE_POINTS`.
-- **The full local suite** (`npm test`) reads 1,770 tests: **1,719 pass, 46 fail, 5 skipped, 0 cancelled, 0 todo**
-  (1,719 + 46 + 5 = 1,770). The five skips are the four confidence-calibration checker tests (corpora frozen off the
-  tree) and one saved-feed test (evidence absent on a bare checkout). **None of the 46 is attributable to this branch's
-  change**: with its three source files set aside (`config/live-trading-lanes.json`,
-  `scripts/export-live-trading-effective-config.ps1`, `scripts/register-live-trading-trader-task.ps1`) the same
-  file-level failures reproduce — 44 of the 46 in the same run of the same files — and the two remaining are page tests
-  (`refresh_progress.browser.test.js`, `live_trading_rule_panel.browser.test.js`) that fail in isolation on either side
-  of the change, so their failing is a property of the host rather than of the change. The 44 are the known set: 34 in
-  `l2l_strategy` / `l2l_half_grid` / the lane 2 and deviation-sequence suites (§4.6's note), and ten page, data and
-  artefact tests that fail on the commit before this one as well.
+- **The full local suite** (`npm test`) reads 1,785 tests: **1,735 pass, 45 fail, 5 skipped, 0 cancelled, 0 todo**
+  (1,735 + 45 + 5 = 1,785). The five skips are the four confidence-calibration checker tests (corpora frozen off the
+  tree) and one saved-feed test (evidence absent on a bare checkout). **None of the 45 is attributable to this branch's
+  change**: they are the known stale-fixture and page set (`l2l_strategy`, `l2l_half_grid`, the lane 2 and
+  deviation-sequence suites, and the page, data and artefact tests that fail on the commit before this one as well), and
+  none of them is in the trader, post-fill, lane-rungs, invalidation-race, effective-config, registration, lane-isolation
+  or Live Trade Logic suites.
+- **The deployment of 2026-12-06** (`INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md`): the merged commit's eleven runtime
+  files copied into each lane from that checkout's own object store, `git diff --quiet origin/main` empty on every path on
+  every lane, and each lane's next scheduled tick carrying `code.sha256 = 50b4ee61…` with its own rung set in the log.
 - **Host records are the authority for what ran**: `tmp/live-trading-trader.log` (one JSON record per tick, carrying
   `code.sha256`), `tmp/live-trading-trader-state.json` (placements, cancellations, closes, moves, blind pairs) and
   the heartbeat's `stops.rows`. The published page is a **copy**, and is never the evidence for a broker fact.
