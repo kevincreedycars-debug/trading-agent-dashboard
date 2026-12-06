@@ -6,14 +6,45 @@ editable source, and the build that turns one into the other.
 | file | what it is |
 | --- | --- |
 | `trade-model-sop.html` | **The editable source.** Text, page layout and every chart's numbers live here. |
-| `Trading_Model_SOP_Draft_for_Approval_v1.3_20261206.pdf` | **The deliverable.** The rendered 34-page A4 document, revised after the owner's instructions of 5 and 6 December 2026. |
+| `Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf` | **The deliverable.** The rendered 34-page A4 document, revised after the owner's instructions of 5 and 6 December 2026 and after the deployment of the same day: the pages that said *prepared on the branch, not deployed* now say what each lane reads back. |
+| `Trading_Model_SOP_Draft_for_Approval_v1.3_20261206.pdf` | Version 1.3, kept unchanged as the record of what was shown before the deployment was made. |
 | `Trading_Model_SOP_Draft_for_Approval_v1.2_20261205.pdf` | Version 1.2, kept unchanged as the record of what was reviewed before decisions A and D were answered. |
 | `Trading_Model_SOP_Draft_for_Approval_v1.1_20261205.pdf` | Version 1.1, kept unchanged as the record of what was reviewed before those instructions. |
 | `Trading_Model_SOP_Draft_for_Approval_v1.0_20261205.pdf` | Version 1.0, kept unchanged as the record of what was first reviewed. |
 | `scripts/build-trade-model-sop-pdf.js` | The reproducible build: HTML &rarr; Chromium &rarr; PDF, with layout guards. |
 
 The PDF is committed, so it is served by GitHub Pages from this repository like any other
-file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.3_20261206.pdf`
+file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf`
+
+## What changed in 1.4, and why
+
+Nothing in the rulebook changed. What changed is the tense: the four rule rows on page 33 said *settled and prepared
+on the branch, not deployed*, and the line under the decision box said *no lane runs them yet*. Both were true when
+1.3 was written and were not true by 16:29Z on 6 December 2026, when the deployment recorded in
+[`../INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md`](../INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md) put the same
+build on all three lanes.
+
+1. **Page 1 (cover).** The badge and the version line said 1.1 while the sign-off page said 1.3 and the running footer
+   said 1.2. All three now say 1.4, 6 December 2026.
+2. **Page 23 (a target already reached in the session).** The closure is marked deployed on all three lanes, and the
+   page says what is still owed: no fill has yet had to be closed that way on an account, so the terminal's acceptance
+   of it is unobserved.
+3. **Page 29 (Decision A, the trailing distance).** The *Decision required* badge becomes *Settled 5 December 2026*:
+   1.5R in FTMO 2's own R, stated in the lane's own row and deployed, with the reading that was rejected kept on the
+   page, because it is the reason the number is what it is.
+4. **Page 33 (implemented today, and the decisions).** The four rows now say what each lane reads back: lane 2's task
+   re-registered to carry the sequence gate, its ticks reading `sequence` and `1 / 1.5 / 1.5`, and the fill-based rungs
+   and the session retirement deployed on all three lanes. The note and the closing line say the same thing.
+5. **Page 34 (sign-off), and every page footer.** Version 1.4, 6 December 2026.
+
+No page was added or removed: 34 pages, the same chart set, the same Contents. **Nothing in this folder changes a
+strategy, a configuration or a running process.** The deployment it describes had already been made, lane by lane,
+from `origin/main`.
+
+The build is not byte-reproducible: Chromium stamps the PDF with its own creation time, so a rebuild of the same
+source produces the same 34 pages, the same 33 charts and the same byte length, and a different sha256. The committed
+file is the record, and its own hash is `919e1705f38e58a766c873c442fb7d5f92b1957b548f7636d5ab85ad56c6e247`
+(4,050,815 bytes). Read the build's report for the checks it made, not the hash for a match.
 
 ## What changed in 1.3, and why
 

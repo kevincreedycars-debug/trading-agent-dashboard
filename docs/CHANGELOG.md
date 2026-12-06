@@ -1,4 +1,30 @@
 # Changelog
+## 2026-12-06 (SOP v1.4, published) - The illustrated SOP stops saying "prepared, not deployed": version 1.4 says what each lane reads back, and one version number now runs from the cover to the last footer
+
+- **What moved, and why it had to.** Versions 1.2 and 1.3 were written while the closure sat on a branch, so pages 23,
+  29 and 33 told a reader the rules were prepared and pending. The deployment of 6 December is on the
+  record (`docs/live-trading/INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md`, merge `a0eea055`, eleven files per lane,
+  trader `50b4ee61…` on all three), so the pages now state the deployment instead of the intention: page 23 says the
+  invalid-fill closure is deployed on all three lanes, page 33's four rows read "deployed 6 December 2026" with each
+  lane's own read-back (lane 1 `2 / 3 / 3`, lane 2 `1 / 1.5 / 1.5` with the sequence gate on its task, lane 3 the
+  trader's defaults), and page 34's closing line and sign-off row carry 1.4.
+- **Decision A is closed rather than open.** Page 29's box was a `div.decision` asking for a ruling; it is a plain note
+  now, head-badged "Settled 5 December 2026": FTMO 2's trailing distance is **1.5R in its own R** (`0.00063`), and the
+  reading that was rejected - half of FTMO 1's `0.00150` price distance, `0.00075` = 1.8R on FTMO 2, which would put the
+  trail's first move exactly at the target - is kept on the page with the reason, so the next reader does not re-open it.
+- **Three version numbers disagreed before this change**: the cover read 1.1, the sign-off table 1.3 and every page
+  footer 1.2. They read 1.4 and "6 December 2026" everywhere now.
+- **What did not move.** No chart, rule, threshold or written procedure changed; no code, configuration, workflow, task or
+  account was touched by this reconciliation, and no test trade was opened. v1.0 to v1.3 stay committed beside v1.4 as
+  records of what was approved at the time (`docs/live-trading/sop/README.md` says which is which).
+- **The build.** `npm run sop:pdf` reports 34 pages, 33 charts, `problems: []`, status `ok`, and writes
+  `docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf` (4,050,815 bytes, sha256 `919e1705…`);
+  `scripts/build-trade-model-sop-pdf.js`'s default output name moved to that file. Two runs of identical HTML give the
+  same byte count and a different hash because Chromium stamps the PDF, so the README says to read the report and not
+  compare hashes.
+- **Where the prose points.** `docs/live-trading/TRADE_MODEL_SOP.md` §4.9's P3 row says lane 2 was deployed 2026-12-06 and
+  lanes 1 and 3 are unchanged, §4.10 names the v1.4 PDF, the two cross-references to the illustrated copy say "(v1.4)",
+  and §6's file index gains the two 6 December audits and the v1.4 PDF.
 ## 2026-12-06 (deployed, all three lanes) - The invalid-late-fill closure, the fill-based rungs and lane 2's gate reached FTMO 1, FTMO 2 and FTMO 3, and the fault in the first copy is on the record
 
 - **Merged and published first.** `live-trading/post-fill-stop-and-session-retirement-20261205` was merged with

@@ -283,13 +283,13 @@ decision D (no timed expiry), decision E (no daily cap).
 
 Raised from the daily reports: stops that appeared to move before price had travelled the required distance after
 entry. The audit is `docs/live-trading/POST_FILL_AND_SESSION_TARGET_AUDIT_20261205.md`; the illustrated rule is page 9
-of SOP v1.2.
+of the illustrated SOP (v1.4).
 
 | # | instruction | what it changes | state |
 | --- | --- | --- | --- |
 | P1 | Tracking starts when **that position actually fills**, not when the signal forms or the order is placed. Favourable movement is measured from the actual fill | the window `stopReview` reads; `fillReading` in `scripts/run-live-trading-trader.js` | deployed 2026-12-06 |
 | P2 | **R** is the distance between the actual fill and the original initial stop, fixed for that position. Moving a stop never redefines it | `fillRisk`; the rung triggers are priced from the fill, not from the order's level | deployed 2026-12-06 |
-| P3 | FTMO 1 and blind L2L: breakeven at 2R, trail at 3R. FTMO 2's 1R and 1.5R (R2) stay pending approval | unchanged constants for lanes 1 and 3 | unchanged |
+| P3 | FTMO 1 and blind L2L: breakeven at 2R, trail at 3R. FTMO 2's 1R and 1.5R are R2 (§4.9), its own row | unchanged constants for lanes 1 and 3 | lane 2 deployed 2026-12-06; lanes 1 and 3 unchanged |
 | P4 | Only favourable prices observed **after that position filled** count. Every position, including a re-entry, starts its own tracking; a restart restores that position's own history, never another trade's | per-ticket `state.fills`, read back after a restart | deployed 2026-12-06 |
 | P5 | The candle a fill landed in cannot be ordered against the fill, so it is **excluded and labelled uncertain** rather than read as post-entry evidence. Where the fill instant cannot be established at all, the run records the sighting and moves nothing | `barsSince` takes only bars that start at or after the window; a bar with no readable time is not evidence | deployed 2026-12-06 |
 | P6 | The cost-adjusted floor stays at least **+0.25 net after applicable costs**, with no fixed point allowance; eligibility does not mean a stop may be placed before broker constraints allow it; a stop is never loosened | unchanged (I7, §2.5) | unchanged |
@@ -298,7 +298,7 @@ of SOP v1.2.
 ### 4.7 Instruction of 2026-12-05: a target already reached in the session retires the set-up (implemented and deployed)
 
 Raised from the same reports: an FTMO 1 BTCUSD long apparently entered after its target had been reached earlier in the
-session. The evidence timeline is in the audit above; the illustrated rule is page 23 of SOP v1.2.
+session. The evidence timeline is in the audit above; the illustrated rule is page 23 of the illustrated SOP (v1.4).
 
 | # | instruction | what it changes | state |
 | --- | --- | --- | --- |
@@ -375,10 +375,10 @@ ownership is the magic every other send in the file already uses.
 | D9 | **Event ordering is a fact, not an inference.** For a target-based ending the run establishes whether the target was reached **before** the fill: before, and the fill is invalid and closed; after, and the fill is valid and left to its own stop and target | `targetOrdering` over the session window (§4.8) | deployed 2026-12-06 |
 | D10 | **An ordering nobody can read is not an invalidation.** A history that begins after the session opened, a fill instant the snapshot cannot date and a window with no bars all leave the position untouched, with `outcome: ordering-unknown` and the hole named in words | `targetOrdering`'s `null`; the row's `reason`; the heartbeat's `invalidations.outcomes` | deployed 2026-12-06 |
 
-What each lane will run once deployed: nothing about this is per lane. The three lanes' rows state no invalidation
+What each lane runs: nothing about this is per lane. The three lanes' rows state no invalidation
 option, because the ruling is the model's rather than a lane's choice - only the rungs and the put-back gate are per
 lane (§4.9). The illustrated draft carries the same ruling on its pages 23, 33 and 34 of
-`docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.3_20261206.pdf` (34 pages, 4,049,834 bytes,
+`docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf` (34 pages, 4,050,815 bytes,
 sha256 `7f2c7f93…b44bf1b4d9`). The evidence is `tests/live_trading_invalidation_race.test.js` (15): the race closed and
 verified, the after-fill target left alone, the hole in the history, a foreign magic, a foreign symbol, the other side,
 a cancellation that did not land, a close the account did not confirm and the retry after it, a row that is already
@@ -439,5 +439,8 @@ closes a directional position while the blind lane inherits no call requirement.
 | `BREAKEVEN_FLOOR_NET_20261205.md` | the floor's own arithmetic and worked example |
 | `BREAKEVEN_FLOOR_DEPLOY_20261205.md` | the deployment of that floor to all three lanes |
 | `REENTRY_AFTER_STOP_AUDIT_20261205.md` | the audit behind §2.8, with the seven cases that looked like missed entries |
+| `POST_FILL_AND_SESSION_TARGET_AUDIT_20261205.md` | the audit behind §4.6 and §4.7: the BTCUSD case, the session boundary and what was wrong on all three lanes |
+| `INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md` | the deployment of §4.6, §4.7, §4.9 and §4.10 to all three lanes: per-lane hashes, lane 2's re-registered task, the fault in the first copy, and what the ticks read afterwards |
+| `sop/Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf` | the owner-facing illustrated copy, brought to the same tense on 2026-12-06: pages 1, 23, 29, 33 and 34, and every page footer, say what the lanes read back instead of what was prepared. v1.0-v1.3 are kept unchanged as the record of what was shown before each step |
 | the published **Live Trade Logic** page (`script.js`, `LIVE_TRADE_LOGIC`) | the operator-facing summary. It must agree with this file; where it does not, this file and the code are right and the page is the defect |
 

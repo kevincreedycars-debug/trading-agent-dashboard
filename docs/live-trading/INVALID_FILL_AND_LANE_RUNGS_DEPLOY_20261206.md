@@ -145,7 +145,6 @@ sighting rows it keeps for the two open positions so their rungs are measured fr
 cancellation, close or move was recorded by those ticks (`placements` still 200, `status: nothing_to_place`).
 
 ## 8. Still unproved
-
 - **No invalid late fill has been closed on an account.** The closure is tested (`tests/live_trading_invalidation_race.test.js`,
   15 tests) and deployed; whether the terminal accepts the close, and what the account books it as, is an observation
   that has not yet been made.
@@ -154,3 +153,17 @@ cancellation, close or move was recorded by those ticks (`placements` still 200,
 - **FTMO 2's 1R / 1.5R rungs have not moved a stop**: its account was flat at the deployment, so the first exercise of
   those numbers is still ahead.
 - **The parity is proved at registration and in a hand run**, not by a live lane 2 fill: its next entry is the evidence.
+
+## 9. Where the written rules now point
+
+The illustrated SOP was written while this deployment was still prepared on a branch, so its page 23 said the closure was
+"not deployed", page 33 said what each lane "will run once deployed", and page 29 still asked the owner to rule on FTMO 2's
+trailing distance. Version 1.4 -
+`docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf`, 34 pages, 4,050,815 bytes, built by
+`npm run sop:pdf` with `problems: []` and status `ok` - says what this record proves instead: the closure is deployed on
+all three lanes (page 23, with the 15:54-16:29Z `strategy.sessionStartMs is not a function` fault and its consequence kept
+on the page), each lane's own read-back is stated on page 33 (FTMO 1 `2 / 3 / 3`; FTMO 2 `1 / 1.5 / 1.5` with
+`reentry: sequence`; FTMO 3 the trader's defaults), and page 29 records decision A as settled on 5 December 2026 at 1.5R in
+FTMO 2's own R (`0.00063`), keeping the rejected 1.8R reading as its reason. Nothing in this section changes anything above
+it: no file on a lane was touched by the reconciliation, and v1.0 to v1.3 stay committed beside v1.4 as records of what
+was approved at the time.
