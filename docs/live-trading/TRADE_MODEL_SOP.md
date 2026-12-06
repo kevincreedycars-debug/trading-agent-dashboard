@@ -259,7 +259,7 @@ open, and realised net profit is a later, separate check.
 
   process stopped.
 
-### 4.5 Review decisions of 2026-12-05 (illustrated SOP v1.1): settled, and deployed on 2026-12-06
+### 4.5 Review decisions of 2026-12-05 (illustrated SOP v1.1): settled except R2c, and deployed on 2026-12-06
 
 The owner reviewed the illustrated draft (`docs/live-trading/sop/`, version 1.0) on 2026-12-05 and issued the
 instructions below. They are recorded here as **intent**, dated, and are deliberately kept apart from §4.1 (earlier
@@ -272,7 +272,7 @@ answer are recorded separately in **§4.9** and reached all three lanes in the d
 | R2 | **FTMO 2 stop management:** the floor at **1R** (was 2R) and the trail from **1.5R** (was 3R), each in the model's own R, with the trailing distance halved consistently to **1.5R** behind the best price. R is the order price minus the initial stop and is never redefined by a later stop move | `BREAKEVEN_R_MULTIPLE`, `TRAIL_FROM_R_MULTIPLE`, `TRAIL_BEHIND_R` become per-lane on lane 2 (1, 1.5, 1.5); lanes 1 and 3 keep 2, 3, 3 | **deployed 2026-12-06**: `strategy.rungs` per lane, read by `laneRungs`, and lane 2's own tick reads `rungs 1/1.5/1.5` from its row |
 | R2a | The monetary floor is **not** halved and no fixed allowance is added: at least **+0.25 in account currency after applicable costs** on every lane | none: I7 stands as written | unchanged |
 | R2b | "Half of FTMO 1" is about the grid, not the volume or the money: size stays the instrument's minimum (0.01 lot), the +0.25 floor stays, and only the two thresholds expressed in the model's own R are halved | none | unchanged |
-| R2c | The trailing *distance* is an explicit question rather than an inferred answer: 1.5R in FTMO 2's own R (0.00063 on the worked example) versus half of lane 1's 0.00150 in price (0.00075, which would put the trail's first move at the target). **Decision A of the revised draft** | `TRAIL_BEHIND_R` on lane 2, once answered | answered as **1.5R in the lane's own R**, stated in lane 2's row (§4.9, L2) and deployed 2026-12-06 |
+| R2c | The trailing *distance* is an explicit question rather than an inferred answer: 1.5R in FTMO 2's own R (0.00063 on the worked example) versus half of lane 1's 0.00150 in price (0.00075, which would put the trail's first move at the target). **Decision A of the revised draft** | `TRAIL_BEHIND_R` on lane 2, once answered | **no approving instruction found** (2026-12-06 verification, `SESSION_BOUNDARY_TRACE_20261206.md` §3): in force since 2026-12-06 as **1.5R in the lane's own R** because R2 said the distance was "halved" and the halving was applied to the 3R trail (§4.9, L2), not because the owner chose between the two readings. Live: `trail_behind_r: 1.5` on lane 2's row, written to `C:\ftmo2` at 2026-12-06T15:53:06Z and read back at 16:29:30Z and 17:51:31Z. Still owed: one line choosing 0.00063 (the trail can act inside the last 0.00012 before the target) or 0.00075 (it cannot) |
 | R3 | Presentation only: the white numerals inside the numbered chart markers are set lighter so they read at normal PDF viewing size. No rule, threshold or example changes with it | `candleChart()` numerals and `.events .n`, in the SOP source | done in the draft's source; nothing live |
 
 Still open from the same review, and deliberately not answered here: decision B (does a stop-out end a level on the
@@ -321,14 +321,22 @@ session. The evidence timeline is in the audit above; the illustrated rule is pa
   (`opened.time_utc`, the terminal's `position.time` written twice); else the broker's clock converted with the feed's
   `server_offset_seconds` (never this host's zone); else the loop's own first sighting of that ticket, recorded in
   `state.fills`. That last one is at or after the fill, so it can only delay a move, never advance one.
-- **The session that retires a set-up.** `strategy.sessionStartMs` — the trading session is the **Europe/Prague
-  calendar day**, the clock the account's own daily limits roll on (23:00 UTC in winter, 22:00 UTC in summer and in the
-  DST weeks around the change), never an assumed UTC midnight: the function walks back in five-minute steps from the
-  run's own instant to the first instant whose Prague date differs from the day's, which is that day's midnight. The
-  first M5 bar of the session is therefore the bar that opens at or after Prague midnight (23:05Z on a winter day whose
-  midnight is 23:00Z), and `targetTouchedInSession` reads from that midnight rather than from the first bar. The one
-  safe reading of "the session" in this file is this function's; no document here states a different boundary, and a
-  disagreement between a page's wording and this line is a page defect.
+- **The session that retires a set-up, in plain words.** Our trading day starts at **23:00 UK time** and ends at
+  **23:00 UK time**, because the account's own daily limits roll on the broker server's calendar day:
+  `Europe/Prague`, one or two hours ahead of UTC and therefore always the same instant as midnight in the UK. In
+  winter the day opens at 23:00Z, in summer at 22:00Z, and it is 23:00 in London either way — including the two
+  weekends when the clocks change, because both zones move on the same instant. Nothing else in the live system
+  defines a trading day: the feed's `server_offset_seconds` dates bars only, and no lane selects a session of its own.
+  The trace is `docs/live-trading/SESSION_BOUNDARY_TRACE_20261206.md`.
+- **How `sessionStartMs` states it, and the one bar it misses.** The function walks back in five-minute steps from
+  the run's own instant to the first instant whose Prague date differs from the day's, which is that day's midnight
+  **at the caller's own phase, not on the bar grid**: a run at 17:51:31.400Z is given 23:01:31.400Z for a session
+  that opened at 23:00Z. `targetTouchedInSession` then reads the bars `barsSince` admits — bars dated at or after
+  that instant — so the bar that opens at 23:00Z, the trading day's first five minutes, is never read. It is a
+  narrow hole and it is permissive: a target touched only inside that first bar cannot retire a set-up. The
+  2026-12-04 BTCUSD example is unaffected (its first touch is on the bar that opens at 23:05Z and its last at
+  13:40Z), and every lane's tick states the session its own reading used. The remedy, if the owner asks for it, is
+  to floor the walk to the five-minute grid so the window opens exactly at 23:00Z.
 
 ### 4.9 Instruction of 2026-12-05: each lane states its own rungs, and lane 2 re-enters on lane 1's gate (implemented and deployed)
 
@@ -378,8 +386,10 @@ ownership is the magic every other send in the file already uses.
 What each lane runs: nothing about this is per lane. The three lanes' rows state no invalidation
 option, because the ruling is the model's rather than a lane's choice - only the rungs and the put-back gate are per
 lane (§4.9). The illustrated draft carries the same ruling on its pages 23, 33 and 34 of
-`docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf` (34 pages, 4,050,815 bytes,
-sha256 `7f2c7f93…b44bf1b4d9`). The evidence is `tests/live_trading_invalidation_race.test.js` (15): the race closed and
+`docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf` (34 pages, 4,051,155 bytes,
+sha256 `0ac9a045…f98fa100`; re-issued on the evening of 2026-12-06 with page 29's Decision A wording corrected to
+*in force, not yet your instruction* - the same day's earlier build was 4,050,815 bytes, sha256 `919e1705…56c6e247`,
+and is what the served copy matched before the correction). The evidence is `tests/live_trading_invalidation_race.test.js` (15): the race closed and
 verified, the after-fill target left alone, the hole in the history, a foreign magic, a foreign symbol, the other side,
 a cancellation that did not land, a close the account did not confirm and the retry after it, a row that is already
 done, an unarmed run, an unreadable account, the restart that picks the row back up, and the direction change that

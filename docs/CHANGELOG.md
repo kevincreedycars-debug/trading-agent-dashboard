@@ -1,4 +1,40 @@
 # Changelog
+## 2026-12-06 (SOP v1.4 re-issued; the trading day and Decision A traced) - Page 29 no longer says the trailing distance was settled, and the record now states where the trading day begins and what the lanes read back
+
+- **One sentence removed from page 29, and why.** The first v1.4 said decision A was "settled 5 December 2026". The
+  search for the instruction that settled it found none: the review of 2026-12-05 says the trailing distance was
+  "halved consistently to 1.5R" and its own R2c left the distance as a question, so the 1.5R reading was inferred from
+  the word "halved" rather than chosen by the owner. The page now badges the box "In force 6 December 2026" and asks for
+  the one line that would make it the owner's word. The bullet above that calls decision A "closed" is corrected by this
+  entry; nothing else on the page moved.
+- **The choice, in one number.** Lane 2's trail first overtakes its floor at `1.25113` (2.7R). At `0.00063` (1.5R of
+  FTMO 2's own R, live since 6 December) the stop can still move inside the last `0.00012` before the `1.25125` target;
+  at `0.00075` (half lane 1's price distance, 1.8R on FTMO 2) it cannot - its first move lands exactly on the target,
+  which is the situation the review asked to end.
+- **The trading day, traced and written down.** `docs/live-trading/SESSION_BOUNDARY_TRACE_20261206.md`: the day is the
+  broker server's `Europe/Prague` calendar day, which is the same instant as UK midnight - 23:00 UK to 23:00 UK, opening
+  23:00Z in winter and 22:00Z in summer, with no special case for the changeovers because Prague and London shift
+  together. One key (`SESSION_TIMEZONE`, `lib/l2l_strategy.js:311`) decides the daily counters, the deviation and
+  put-back windows and the retirement check, and every lane states it three ways in its tick (`caps.trade_day`,
+  `caps.trade_day_timezone`, `crossing.since_utc` with `since_basis: "session"`).
+- **One narrow hole, stated rather than fixed.** `sessionStartMs` walks back from the caller's own instant, so a run at
+  17:51:31.400Z opens the window at 23:01:31.400Z and the bar that opens at 23:00Z is never read by the retirement
+  check. A target touched only inside that first bar cannot retire a set-up. It is permissive, it does not touch the
+  2026-12-04 BTCUSD example (both touches are later in the day), and it is left alone because the fix would change what
+  the running check reads.
+- **What the lanes read back, in one table.** `docs/live-trading/INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md` §10:
+  each lane's head, the three file hashes on disk, its effective rungs and gate, its invalid-fill close flag, its task
+  trigger and last run, and its tick's own `session` / `trade_day` / `retired` / `fills_held` line. Lane 1 and lane 2
+  are flat; lane 3 holds `206998898` (filled 2026-12-04T19:44:37Z) and `207120766` (filled 2026-12-06T13:05:34Z), both
+  tracked from their fill instants, both `keep` because neither has reached 2R.
+- **What is still unproved** is §11 of the same file: no retirement row on any lane, no FTMO 2 stop moved by its
+  `1 / 1.5 / 1.5` rungs, the closure deployed and unexercised (`invalidations.reviewed: 0`), and the schedule known
+  from the task's own trigger rather than from an uptime measurement.
+- **The rebuild.** `npm run sop:pdf` again reports 34 pages, 33 charts, `problems: []`, status `ok`, writing
+  `docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf` at 4,051,155 bytes, sha256
+  `0ac9a045...`. The earlier build of the same day was 4,050,815 bytes, sha256 `919e1705...`, and was the copy the
+  Pages URL served; the replacement is pushed and the served copy is compared against the committed file afterwards.
+  `docs/live-trading/sop/README.md`, `TRADE_MODEL_SOP.md` 4.5 R2c and 4.10 all name the new hash and say which is which.
 ## 2026-12-06 (SOP v1.4, published) - The illustrated SOP stops saying "prepared, not deployed": version 1.4 says what each lane reads back, and one version number now runs from the cover to the last footer
 
 - **What moved, and why it had to.** Versions 1.2 and 1.3 were written while the closure sat on a branch, so pages 23,

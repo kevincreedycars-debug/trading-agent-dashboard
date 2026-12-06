@@ -158,12 +158,67 @@ cancellation, close or move was recorded by those ticks (`placements` still 200,
 
 The illustrated SOP was written while this deployment was still prepared on a branch, so its page 23 said the closure was
 "not deployed", page 33 said what each lane "will run once deployed", and page 29 still asked the owner to rule on FTMO 2's
-trailing distance. Version 1.4 -
-`docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf`, 34 pages, 4,050,815 bytes, built by
+trailing distance. Version 1.4 - re-issued on the evening of 2026-12-06, so the copy served is
+`docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf`, 34 pages, 4,051,155 bytes, built by
 `npm run sop:pdf` with `problems: []` and status `ok` - says what this record proves instead: the closure is deployed on
 all three lanes (page 23, with the 15:54-16:29Z `strategy.sessionStartMs is not a function` fault and its consequence kept
 on the page), each lane's own read-back is stated on page 33 (FTMO 1 `2 / 3 / 3`; FTMO 2 `1 / 1.5 / 1.5` with
-`reentry: sequence`; FTMO 3 the trader's defaults), and page 29 records decision A as settled on 5 December 2026 at 1.5R in
-FTMO 2's own R (`0.00063`), keeping the rejected 1.8R reading as its reason. Nothing in this section changes anything above
-it: no file on a lane was touched by the reconciliation, and v1.0 to v1.3 stay committed beside v1.4 as records of what
-was approved at the time.
+`reentry: sequence`; FTMO 3 the trader's defaults), and page 29 records decision A as **in force at 1.5R in
+FTMO 2's own R (`0.00063`) but not separately instructed** (see `SESSION_BOUNDARY_TRACE_20261206.md` §3), keeping the
+1.8R reading as its reason and asking for the one line that would settle it. The same day's earlier build
+(4,050,815 bytes) said *settled 5 December 2026*; that sentence is what the correction removed. Nothing in this section
+changes anything above it: no file on a lane was touched by the reconciliation, and v1.0 to v1.3 stay committed beside
+v1.4 as records of what was approved at the time.
+
+## 10. Read back from the running lanes, 2026-12-06 17:41-17:51Z
+
+Read over the host's own session (ssh to `158.220.87.240`), not from a branch: each lane's files hashed on disk, its
+task listed with its trigger and last run, and the last tick of its trader log parsed.
+
+| lane | running version | effective thresholds | entry / re-entry gate | invalid-fill close | scheduled runtime |
+| --- | --- | --- | --- | --- | --- |
+| FTMO 1 | `C:\live-trading\runtime`, head `411d141a`; trader `50b4ee61…e49bd5`, 328,565 bytes, written 15:53:05Z; `lib/l2l_strategy.js` `3f288763…c2e358`; `tools/mt5-bridge/live-trading-order.py` `56c20c87…e6b01e` | floor 2R, trail from 3R, 3R behind | `reentry: sequence` | enabled | `LiveTradingTraderTick019`, every 5 min, last 17:47:18Z |
+| FTMO 2 | `C:\ftmo2`, head `e3406286`; same three files, same hashes, written 15:53:06Z / 16:29:30Z | floor 1R, trail from 1.5R, 1.5R behind | `reentry: sequence` | enabled | `LiveTradingTraderTick-ftmo2`, every 5 min, last 17:48:30Z |
+| FTMO 3 | `C:\ftmo3`, head `e3406286`; same three files, same hashes, written 15:53:07Z / 16:29:35Z | the trader's defaults 2 / 3 / 3 (its row states none) | `--blind`, `reentry: level`, no deviation gate | enabled | `LiveTradingTraderTick-ftmo3`, every 5 min, last 17:49:16Z |
+
+Each lane's tick at 17:51:30Z/17:51:31.400Z reports `armed: true`, `entries_paused: false`,
+`caps.trade_day: "2026-12-06"`, `caps.trade_day_timezone: "Europe/Prague"`, `session: "2026-12-06"`, `retired: 0`,
+`close_requests.enabled: true`, and its rungs with the source line that names its own row (lane 3: "the defaults in this
+file, because ftmo-3 states no strategy.rungs").
+
+**Post-fill tracking is running, and the evidence is lane 3's two open positions.** Both stop rows carry a fill instant
+read from the terminal's own snapshot, a window that opens at that instant and excludes the candle the fill landed in,
+`risk` fixed from the fill against the stop the trade was placed with, and `decision: keep` with the level it is waiting
+for: XAUUSD `206998898`, entry 3783.11 filled 3783.22 at 2026-12-04T19:44:37Z, stop 3797.406, risk 14.186, needs
+3754.848, holding 25 bars since the fill; BTCUSD `207120766`, entry 46741.91 filled 46743.89 at 2026-12-06T13:05:34Z,
+stop 47323.858, risk 579.968, needs 45583.954, holding 57 bars. Neither has reached its 2R rung, so nothing was amended
+and nothing needed to be. The state file confirms `fills tracked=2`, last written 17:46:32Z.
+
+**Broker-confirmed facts, separated from runtime claims.** The snapshot each tick reads shows lane 3 holding those two
+tickets (XAUUSD short 0.01, BTCUSD short 0.01), lane 1's account flat with 0 positions and 0 orders, and lane 2's flat
+with 0 positions and 0 orders. `close_requests.published: 0` on all three, `invalidations.reviewed: 0`, `closed: 0`,
+`outcomes: {}` — the closure path is deployed and unexercised, exactly as §8 says. Nothing here is a fill the trader
+booked; every fill instant above comes from the terminal's snapshot, not from the trader's own journal.
+
+**One config file, three rows.** `config/live-trading-lanes.json` is byte-identical on all three lanes
+(`f77d803e…a252bd`, 5,406 bytes), so the rungs are not a per-host file: each lane reads its own row. That is also why
+lane 2's `1 / 1.5 / 1.5` is a one-line change to a shared file, and why a change to it would reach every lane's next
+tick.
+
+**The published copy.** Before this evening's correction the Pages URL served 4,050,815 bytes, sha256
+`919e1705…56c6e247`, byte-identical to the committed v1.4 of 6 December. It now serves the re-issued file described
+in §9, and the same comparison is repeated after the push.
+
+
+## 11. Still unproved after this read-back
+
+- **No retirement row exists on any lane** (`state.retired` holds 0 everywhere): the retirement path is deployed, read
+  back in the tick (`retired: 0`) and unexercised in production.
+- **FTMO 2's 1 / 1.5 / 1.5 rungs have still not moved a stop**: its account was flat at every read-back today.
+- **The closure is deployed and unexercised**: `invalidations.reviewed: 0`, `closed: 0`, `outcomes: {}` on all lanes.
+- **The first five minutes of the trading day are not read** by the retirement check (phase-shifted session window,
+  `SESSION_BOUNDARY_TRACE_20261206.md` §2). Stated, not fixed: fixing it changes what the running check reads.
+- **Decision A is in force without an approving instruction** (`TRADE_MODEL_SOP.md` 4.5 R2c).
+- **The schedule is the task's own read-back** (trigger `PT5M`, last run, exit code `267009` = still running), not an
+  independent uptime measurement.
+

@@ -29,9 +29,12 @@ build on all three lanes.
 2. **Page 23 (a target already reached in the session).** The closure is marked deployed on all three lanes, and the
    page says what is still owed: no fill has yet had to be closed that way on an account, so the terminal's acceptance
    of it is unobserved.
-3. **Page 29 (Decision A, the trailing distance).** The *Decision required* badge becomes *Settled 5 December 2026*:
-   1.5R in FTMO 2's own R, stated in the lane's own row and deployed, with the reading that was rejected kept on the
-   page, because it is the reason the number is what it is.
+3. **Page 29 (Decision A, the trailing distance).** The *Decision required* badge becomes *In force 6 December 2026*:
+   1.5R in FTMO 2's own R is stated in the lane's own row and has run since that day, with the reading that was set
+   aside kept on the page, because it is the reason the number is what it is. The page does **not** say the distance
+   was settled: no instruction choosing between 0.00063 and 0.00075 exists (see
+   [`../SESSION_BOUNDARY_TRACE_20261206.md`](../SESSION_BOUNDARY_TRACE_20261206.md) §3), so it asks for the one line
+   that would make it the owner's word.
 4. **Page 33 (implemented today, and the decisions).** The four rows now say what each lane reads back: lane 2's task
    re-registered to carry the sequence gate, its ticks reading `sequence` and `1 / 1.5 / 1.5`, and the fill-based rungs
    and the session retirement deployed on all three lanes. The note and the closing line say the same thing.
@@ -43,8 +46,11 @@ from `origin/main`.
 
 The build is not byte-reproducible: Chromium stamps the PDF with its own creation time, so a rebuild of the same
 source produces the same 34 pages, the same 33 charts and the same byte length, and a different sha256. The committed
-file is the record, and its own hash is `919e1705f38e58a766c873c442fb7d5f92b1957b548f7636d5ab85ad56c6e247`
-(4,050,815 bytes). Read the build's report for the checks it made, not the hash for a match.
+file is the record, and its own hash is `0ac9a04500a316891d2e274906380fce6260cbbbddcd5a9467134029f98fa100`
+(4,051,155 bytes), re-issued on the evening of 2026-12-06 when page 29's Decision A wording was corrected from
+*settled* to *in force*. The earlier build of the same day was 4,050,815 bytes, sha256
+`919e1705f38e58a766c873c442fb7d5f92b1957b548f7636d5ab85ad56c6e247`, and it is the copy the live Pages URL served
+before the correction. Read the build's report for the checks it made, not the hash for a match.
 
 ## What changed in 1.3, and why
 

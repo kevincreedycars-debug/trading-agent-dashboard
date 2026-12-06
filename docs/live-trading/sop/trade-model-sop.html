@@ -809,8 +809,8 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     </div>
   </div>
   <div class="note">
-    <p style="margin-bottom:1mm"><span class="badge b-reok"><span class="ic">&#9633;</span>Settled 5 December 2026</span></p>
-    <p style="margin-bottom:0"><strong>Decision A &mdash; the trailing distance, settled at 1.5R.</strong> What the draft halved is the <em>distance the stop keeps behind the best price</em>, in FTMO 2's own R: <strong>1.5R = 0.00063</strong>, which lets the trail move the stop between 2.7R and the target. The other reading of "half" is half of FTMO 1's 0.00150 of price, which is 0.00075 &mdash; 1.8R on FTMO 2 &mdash; and that would have put the trail's first move at 1.25125, exactly the target, which is the situation your review asked to end. The lane's own row states 1R / 1.5R / 1.5R and is deployed; the first FTMO 2 fill is what exercises it.</p>
+    <p style="margin-bottom:1mm"><span class="badge b-reok"><span class="ic">&#9633;</span>In force 6 December 2026</span></p>
+    <p style="margin-bottom:0"><strong>Decision A &mdash; the trailing distance, in force at 1.5R and still owed one line from you.</strong> What you halved is the <em>distance the stop keeps behind the best price</em>; the reading applied is in FTMO 2's own R: <strong>1.5R = 0.00063</strong>, so the trail can move the stop between 2.7R and the target. The other reading of "half" is half of FTMO 1's 0.00150 of price, which is 0.00075 &mdash; 1.8R on FTMO 2 &mdash; and that would have put the trail's first move at 1.25125, exactly the target, which is the situation your review asked to end. The lane's own row states 1R / 1.5R / 1.5R and has run since 6 December 2026; no separate instruction fixed its third number, so the difference is the 0.00012 between 1.25113 and the target, one line settles it, and the first FTMO 2 fill is the evidence owed.</p>
   </div>
 </section>
 
@@ -931,7 +931,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <thead><tr><th style="width:27%">Item</th><th style="width:38%">Currently implemented</th><th>Status of the intent</th></tr></thead>
     <tbody>
       <tr><td class="k">Re-entry window, called lanes</td><td>One rule on both called lanes: the whole trading day, three legs complete before the ticket</td><td><strong>Settled at your review; deployed 6 December 2026</strong> (page 26). Lane 2's task carries the sequence gate and its ticks read <em>sequence</em>.</td></tr>
-      <tr><td class="k">FTMO 2's stop steps</td><td>Floor at 1R and trail from 1.5R of its own R, the trail 1.5R behind the best price</td><td><strong>Settled; deployed 6 December 2026</strong> (pages 28&ndash;29). Its ticks read 1 / 1.5 / 1.5; the first FTMO 2 fill exercises it.</td></tr>
+      <tr><td class="k">FTMO 2's stop steps</td><td>Floor at 1R and trail from 1.5R of its own R, the trail 1.5R behind the best price</td><td><strong>Settled; deployed 6 December 2026</strong> (pages 28&ndash;29). Its ticks read 1 / 1.5 / 1.5; the distance is unconfirmed (page 29).</td></tr>
       <tr><td class="k">Where a stop's rungs are measured</td><td>From the actual fill only: pre-fill prices are not counted and the fill candle is excluded</td><td><strong>Settled 5 December 2026; deployed on all three lanes 6 December 2026</strong> (pages 9, 27&ndash;28).</td></tr>
       <tr><td class="k">A target already reached in the session</td><td>The set-up retires for the session, and a fill that beats the cancellation is closed at the market</td><td><strong>Settled 5 and 6 December 2026; deployed on all three lanes 6 December 2026</strong> (page 23). No such fill yet.</td></tr>
       <tr><td class="k">Does a stop-out end a level?</td><td>No on FTMO 1 and 2 (the level is put back); yes on FTMO 3 (the pair is re-chosen)</td><td><strong>Settled by your instruction of 5 December 2026:</strong> a stop-out retires nothing. The blind lane's re-selection is a separate instruction.</td></tr>
@@ -943,12 +943,12 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <p style="margin-bottom:0"><strong>Recorded from your review and your two instructions of 5 December 2026.</strong> FTMO 1 is the reference model for entry and re-entry, and FTMO 2 applies the same logic on its half grid; FTMO 2's stop steps are 1R and 1.5R in its own R; the numbered chart markers are lighter. A stop's tracking starts when that position fills, R is the fill against the original stop, and only post-fill prices count. A set-up whose target the session has reached is retired for that session, across a restart. All four are deployed; the first live fill that exercises each is the evidence still owed.</p>
   </div>
   <div class="decision">
-    <p style="margin-bottom:1.4mm"><strong>A. The trailing distance on FTMO 2 &mdash; answered.</strong> 1.5R in its own R (page 29), stated in the lane's own row.</p>
+    <p style="margin-bottom:1.4mm"><strong>A. The trailing distance &mdash; in force, not yet your instruction.</strong> 1.5R in its own R since 6 December 2026 (page 29); 0.00075 was set aside.</p>
     <p style="margin-bottom:1.4mm"><strong>B. Order expiry.</strong> Confirm that an order should never time out, on any lane.</p>
     <p style="margin-bottom:1.4mm"><strong>C. Daily cap.</strong> Confirm that no lane should limit the number of trades in a day.</p>
     <p style="margin-bottom:0"><strong>D. A fill between a target-check and its cancel &mdash; answered.</strong> The position is closed at the market when the target was reached before the fill. A target reached after a valid fill is an ordinary win; an order whose event order cannot be established is reported, not closed.</p>
   </div>
-  <p class="small muted">B and C are the two questions still open. A and D are answered, tested and deployed since 6 December 2026; the first fill that exercises each is the evidence owed.</p>
+  <p class="small muted">B and C are still open. D is answered and deployed; A runs at 1.5R and needs one line to be yours.</p>
 </section>
 <!-- ============================== 32. SIGN-OFF ============================== -->
 <section class="page">
@@ -962,7 +962,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
       <tr><td class="k">Date</td><td>6 December 2026</td></tr>
       <tr><td class="k">Approved by</td><td style="height:9mm">&nbsp;</td></tr>
       <tr><td class="k">Date approved</td><td style="height:9mm">&nbsp;</td></tr>
-      <tr><td class="k">Decisions A and D</td><td>Answered on 5 and 6 December 2026, recorded in section 7</td></tr>
+      <tr><td class="k">Decisions A and D</td><td>D answered 6 December 2026; A in force at 1.5R since the same day and awaiting one line (section 7)</td></tr>
       <tr><td class="k">Decisions B and C</td><td style="height:9mm">&nbsp;</td></tr>
       <tr><td class="k">Notes</td><td style="height:14mm">&nbsp;</td></tr>
     </tbody>
