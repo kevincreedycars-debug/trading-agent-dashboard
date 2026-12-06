@@ -1156,16 +1156,21 @@ function checkCell(parent,label,child){
   return cell;
 }
 // ----------------------------------------------------------------------------------------------------------------
-// The selection a reader arrives with. The engine page's own controls name an asset and a backtest, so `asset` and
-// `model` are the two the engine is expected to send; `dataset` and `period` are accepted as well, so a link that
-// carries them is answered rather than quietly dropped. The four names are the whole contract with the engine:
-//   backtesting.html?asset=USD&model=usd_l1_25f_h1&dataset=…&period=2024-12-01..2026-11-30#datasources
+// The selection a reader arrives with. The engine page's own controls name an asset, a backtest and the model that
+// backtest runs, so `asset`, `backtest` and `model` are the three it sends; `dataset` and `period` travel beside them,
+// so a link that carries them is answered rather than quietly dropped. The five names are the whole contract with
+// the engine:
+//   backtesting.html?asset=USD&backtest=usd-25-factor-research&model=usd-layer1-challenger-v1&dataset=…&period=…#datasources
 // A value this page publishes and the link names differently is a mismatch, and a mismatch withholds the checklist
 // instead of printing this page's answers under someone else's heading. A value this page publishes nothing for is
 // shown as it arrived and labelled not compared: nothing can be shown to differ from a value that does not exist.
-// Absent is not a mismatch. It is the page's own default, and every tile says so.
-const CONTEXT_KEYS=["asset","model","dataset","period"];
-const CONTEXT_LABEL={asset:"asset",model:"model",dataset:"dataset",period:"period"};
+// `backtest` is the one exception, and it is the reason the key is compared at all: this page carries one test and
+// registers no backtest of its own, so a backtest a link names can never be confirmed here. Treating that name as
+// merely unconfirmed would print this page's rows - one model's requirements - as the arriving backtest's, so a named
+// backtest with no registration to answer it is a mismatch and the rows are withheld. Absent is not a mismatch: it is
+// the page's own default where it has one, and a stated absence where it publishes nothing, and every tile says which.
+const CONTEXT_KEYS=["asset","backtest","model","dataset","period"];
+const CONTEXT_LABEL={asset:"asset",backtest:"backtest",model:"model",dataset:"dataset",period:"period"};
 const PAGE_ASSET="USD";
 function contextNormal(key,value){
   const text=String(value===null||value===undefined?"":value).trim();
@@ -1190,6 +1195,9 @@ function readArrival(ds){
   const period=ds.period||{};
   const own={
     asset:PAGE_ASSET,
+    // The page carries one test and publishes no backtest registration for it, so this stays empty rather than
+    // borrowing either the arriving id or the model's own name.
+    backtest:"",
     model:sel.key||(ds.model&&ds.model.subject)||"",
     dataset:"",
     period:period.start&&period.end?period.start+".."+period.end:""
@@ -1203,6 +1211,9 @@ function readArrival(ds){
     const agrees=value?contextAgrees(key,own[key],value):null;
     if(!value)state[key]="default";
     else if(agrees===false){state[key]="mismatch";mismatch.push(key)}
+    // A backtest this page registers nothing for is not "not yet compared": the rows below answer for this page's
+    // own test, so a name it cannot answer is refused rather than shown above rows that belong to another model.
+    else if(key==="backtest"){state[key]="mismatch";mismatch.push(key)}
     else state[key]=agrees===null?"unconfirmed":"link";
   }
   return {own:own,arriving:arriving,state:state,passed:passed,mismatch:mismatch};
@@ -1221,11 +1232,15 @@ function listWords(words){
 }
 function contextLine(arrival){
   const named=arrival.passed.map(key=>CONTEXT_LABEL[key]);
-  const missing=CONTEXT_KEYS.filter(key=>arrival.state[key]==="default").map(key=>CONTEXT_LABEL[key]);
+  // A key this page publishes a value for and a link did not name shows that value; a key it publishes nothing for
+  // (the dataset it has never consumed, the backtest it does not register) says so rather than defaulting it.
+  const missing=CONTEXT_KEYS.filter(key=>arrival.state[key]==="default"&&arrival.own[key]).map(key=>CONTEXT_LABEL[key]);
+  const unpublished=CONTEXT_KEYS.filter(key=>arrival.state[key]==="default"&&!arrival.own[key]).map(key=>CONTEXT_LABEL[key]);
   const unconfirmed=CONTEXT_KEYS.filter(key=>arrival.state[key]==="unconfirmed").map(key=>CONTEXT_LABEL[key]);
-  if(!named.length)return "No selection came with this link, so the four values above are this page's own defaults: "+arrival.own.asset+", model "+arrival.own.model+", no dataset identity published for that model, and the period it was measured over. A link that names its selection replaces them.";
+  if(!named.length)return "No selection came with this link, so the five values above are this page's own defaults: "+arrival.own.asset+", model "+arrival.own.model+", no dataset or backtest identity published for that model, and the period it was measured over. A link that names its selection replaces them.";
   let text="Your link named "+listWords(named)+".";
   if(missing.length)text+=" Also shown: this page's own default for "+listWords(missing)+".";
+  if(unpublished.length)text+=" Nothing is published here for "+listWords(unpublished)+", and the tiles above say so rather than assuming a value.";
   if(unconfirmed.length)text+=" Not compared, because this page publishes no value of its own for "+listWords(unconfirmed)+".";
   return text;
 }
@@ -1257,12 +1272,19 @@ function renderTestContext(host,ds,s,arrival){
   const item=(key,label,value,caption)=>{
     const c=el("div",null,box,"ds-context-item");
     el("span",label,c,"ds-context-label");
-    el("span",tagWord[arrival.state[key]]||"this page's default",c,"ds-context-tag ds-context-tag-"+arrival.state[key]);
+    // A key this page publishes nothing for is labelled as that absence, not as a default it does not have.
+    const tag=arrival.state[key]==="default"&&!arrival.own[key]?"not published here":(tagWord[arrival.state[key]]||"this page's default");
+    el("span",tag,c,"ds-context-tag ds-context-tag-"+arrival.state[key]);
     el("strong",value,c,"ds-context-value");
     if(caption)el("span",caption,c,"ds-context-caption");
     return c;
   };
   item("asset","Asset",arrival.own.asset+" · the 05:00 London directional call",(s&&s.summary&&s.summary.session)||"the session contract is not reported");
+  // The backtest is named here because it is the key that decides whose requirements the rows below are. This page
+  // registers no backtest, so the tile states that absence and no arriving backtest is ever shown as this page's own.
+  item("backtest","Backtest",arrival.own.backtest||"No backtest identity published",
+    arrival.own.backtest?"the backtest these rows are registered for"
+      :"this page registers no backtest, so a backtest a link names is not answered with the rows below");
   item("model","Model",arrival.own.model||"Not reported",(sel.version||model.version||"no version reported")+" · run subject "+(sel.subject_state||model.subject_state||"not reported")+(sel.provisional?" (proposed)":""));
   item("dataset","Dataset",arrival.own.dataset||arrival.arriving.dataset||"No dataset identity published",
     arrival.own.dataset?"consumed by the selected model"
@@ -1272,18 +1294,26 @@ function renderTestContext(host,ds,s,arrival){
   return box;
 }
 // An arrival the page cannot answer. Nothing of this test is printed - not the checklist, not the five answers, not
-// the diagnostics - because each of them would answer a question the reader did not ask.
+// the diagnostics - because each of them would answer a question the reader did not ask, and the checklist in
+// particular would present one model's requirements as another's.
 function renderSelectionMismatch(host,ds,arrival){
   const period=ds.period||{};
   const box=el("div",null,host,"ds-mismatch");
   el("h3","No checklist for the selection this link names",box);
   el("p","This page carries one test and one checklist: "+arrival.own.asset+" · "+arrival.own.model+" · "+(period.start&&period.end?period.start+" → "+period.end:"no period reported")+". Your link named something else, so the checklist, the five answers and the diagnostics are withheld rather than printed under your heading: each of them measures the test above.",box);
   table(box,["Selection","Your link","This page"],arrival.mismatch.map(key=>[CONTEXT_LABEL[key],arrival.arriving[key],arrival.own[key]||"Not published by this page"]));
+  // The difference is stated as the identity gap it is. A backtest this page registers nothing for, or a model that is
+  // not the one its payload names, has no checklist here, and filling the space with this page's rows would be the one
+  // thing the withholding exists to prevent.
+  const named=[];
+  if(arrival.arriving.backtest)named.push("backtest "+arrival.arriving.backtest);
+  if(arrival.arriving.model)named.push("model "+arrival.arriving.model);
+  el("p","This is an identity gap between two pages, not a missing dataset. This page publishes no checklist for "+(named.length?listWords(named):"the arriving selection")+": the rows it does hold are "+arrival.own.model+"'s, so they are withheld rather than relabelled as another model's requirements and progress. The arriving selection's requirements stay on the page that registers them, until a panel for that selection is published here.",box);
   const line=el("p",null,box);
-  const again=el("a","Open the diagram and choose a selection this page carries",line);
+  const again=el("a","Open the Backtest Engine v2 diagram with this selection",line);
   again.href="backtest-engine-v2.html"+contextQuery(arrival);
   again.rel="prev";
-  el("p","A link that names one asset and one backtest is what this page answers: the diagram's asset and backtest controls already carry both, and dataset and period are read the same way when a link supplies them.",box,"caption");
+  el("p","The diagram names the registered backtest and draws its own requirement rows; this link hands it back exactly the values that arrived, so the same selection is on both sides of the handoff.",box,"caption");
   return box;
 }
 function renderRequirementsChecklist(host,ds){
@@ -1375,7 +1405,7 @@ function renderHistoricalData(host,s){
   if(!ds){el("p","This payload carries no data-source block. Nothing is substituted for it.",host);return}
   // A selection this page cannot answer is answered with nothing, not with this page's own numbers.
   if(arrival.mismatch.length){renderSelectionMismatch(host,ds,arrival);return}
-  el("p","Reached from Configurable inputs → Historical data. The checklist and the five answers below are the same block the Backtest Engine v2 diagram reads.",host,"caption");
+  el("p","Reached from Configurable inputs → Historical data. The checklist and the five answers below belong to the one test this page publishes, and to no other: a link that names a different backtest or model is refused above rather than answered with them.",host,"caption");
   renderTestContext(host,ds,s,arrival);
   renderRequirementsChecklist(host,ds);
   renderProgressSummary(host,ds);

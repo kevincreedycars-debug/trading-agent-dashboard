@@ -80,12 +80,14 @@ test("the Historical data view leads with the test's context and one row per reg
     assert.match(context, new RegExp(`${ds.period.sessions} sessions`));
     assert.match(context, new RegExp(ds.summary.selected_model.key));
 
-    // 1b. All four values a reader can arrive with are shown, and a link that names none of them says so once, in
-    //     words, so a default is never mistaken for a selection.
+    // 1b. All five values a reader can arrive with are shown, and a link that names none of them says so once, in
+    //     words, so a default is never mistaken for a selection. The dataset and the backtest are shown as absences
+    //     rather than defaults, because this page publishes no value of its own for either.
     const tileLabels = await page.locator(".ds-context-item .ds-context-label").evaluateAll((nodes) => nodes.map((node) => node.textContent.trim()));
-    assert.deepEqual(tileLabels, ["Asset", "Model", "Dataset", "Period"]);
-    assert.equal(await page.locator(".ds-context-tag-default").count(), 4);
+    assert.deepEqual(tileLabels, ["Asset", "Backtest", "Model", "Dataset", "Period"]);
+    assert.equal(await page.locator(".ds-context-tag-default").count(), 5);
     assert.match(await page.locator(".ds-context-note").innerText(), /this page's own defaults/);
+    assert.match(await page.locator(".ds-context").innerText(), /No backtest identity published/);
 
     // 1c. A link that names nothing has nothing to hand back, so the way back stays the diagram's own plain address:
     //     the page never invents a query string, and the diagram's test pins this exact href as the way back.
@@ -238,7 +240,7 @@ test("the Historical data view leads with the test's context and one row per reg
     await page.goto(`${base}/backtesting.html?asset=USD&model=${encodeURIComponent(ownModel)}&period=${ownPeriod}#datasources`, { waitUntil: "networkidle", timeout: 60000 });
     await page.waitForSelector(".ds-check-list .ds-check", { timeout: 30000 });
     assert.equal(await page.locator(".ds-context-tag-link").count(), 3, "asset, model and period are labelled as arriving from the link");
-    assert.equal(await page.locator(".ds-context-tag-default").count(), 1, "the dataset, which this page publishes nothing for, stays a stated default");
+    assert.equal(await page.locator(".ds-context-tag-default").count(), 2, "the dataset and the backtest, which this page publishes nothing for, stay stated absences");
     assert.match(await page.locator(".ds-context-note").innerText(), /Your link named asset, model and period\./);
     const backHref = await page.locator("#back-to-v2").getAttribute("href");
     for (const [key, value] of Object.entries({ asset: "USD", model: ownModel, period: ownPeriod })) {
@@ -263,6 +265,25 @@ test("the Historical data view leads with the test's context and one row per reg
     const withheldBack = await page.locator("#back-to-v2").getAttribute("href");
     assert.ok(withheldBack.includes("asset=BTCUSD") && withheldBack.includes("model=btc_l1_1f_h4"), withheldBack);
     assert.equal(/period=/.test(withheldBack), false, "this page's period is not attached to another selection");
+
+    // 16. The diagram's challenger backtest names its own model, and this page publishes no checklist for it. The link
+    //     is answered with the identity gap - both names, nothing measured - rather than with this page's factors
+    //     relabelled as the challenger's, and the way back keeps every value the reader arrived with.
+    const challenger = "usd-layer1-challenger-v1";
+    await page.goto(`${base}/backtesting.html?asset=USD&backtest=usd-25-factor-research&model=${challenger}&dataset=dgs2-session-package-v1&period=${ownPeriod}#datasources`, { waitUntil: "networkidle", timeout: 60000 });
+    await page.waitForSelector("#view .ds-mismatch", { timeout: 30000 });
+    assert.equal(await page.locator(".ds-check-list .ds-check").count(), 0, "no factor of this page's is printed as the challenger's requirement");
+    assert.equal(await page.locator("#data-progress").count(), 0, "and no progress of this page's is printed as its progress");
+    const gap = (await page.locator("#view .ds-mismatch").innerText()).replace(/\s+/g, " ");
+    assert.match(gap, /identity gap between two pages/);
+    assert.match(gap, new RegExp(challenger));
+    assert.match(gap, new RegExp(ownModel));
+    assert.match(gap, /usd-25-factor-research/);
+    assert.doesNotMatch(gap, /sessions packaged/, "no measured count arrives with the refused selection");
+    const gapBack = await page.locator("#back-to-v2").getAttribute("href");
+    for (const value of ["asset=USD", "backtest=usd-25-factor-research", `model=${challenger}`, "dataset=dgs2-session-package-v1", `period=${ownPeriod}`]) {
+      assert.ok(gapBack.includes(value), `the way back carries ${value}: ${gapBack}`);
+    }
 
     assert.deepEqual(pageErrors, []);
   } finally {

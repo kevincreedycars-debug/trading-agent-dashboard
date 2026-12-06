@@ -178,9 +178,11 @@
   // nine of them - and nothing else. Two neighbouring pieces of work are not done here and must not be
   // overwritten here: the factor-level checklist publishes its own rows under `progress.missing.series` and its
   // own wording (including any extra column) through `build.progress.table` in the manifest, so it extends this
-  // table without touching this file; and the Historical data page owns the full requirement list, which this
-  // panel links to (`build.progress.link`) rather than re-implementing. The column set, the row labels, the
-  // state words and the owner rules all come from the manifest, so neither workstream needs a change here.
+  // table without touching this file; and the Historical data page owns the long-form input record for its own
+  // test, which this panel links to (`build.progress.link`) rather than re-implementing. That page answers for a
+  // different model, so it withholds its rows for this backtest's selection rather than lending them; the link
+  // names the selection for exactly that comparison. The column set, the row labels, the state words and the owner
+  // rules all come from the manifest, so neither workstream needs a change here.
   function progressSpec() {
     return (buildSpec() && buildSpec().progress) || null;
   }
@@ -297,15 +299,15 @@
     host.append(more);
     }
 
-    // The foot names the one page that answers the same question in full. The next action is printed on the
-    // row it belongs to, so this panel does not repeat one agent's sentence out of context.
+    // The panel names the one page that answers the same question in full. The next action is printed on the row it
+    // belongs to, so this panel does not repeat one agent's sentence out of context.
     const foot = el("div", "cr-progress-foot");
     if (spec.link) {
       const anchor = el("a", "cr-link cr-link-primary", spec.link.label);
-      // The panel is one click from this diagram, so it is opened with the values both pages publish - the asset,
-      // the dataset, the period and this page's backtest - rather than with an address that names none and leaves
-      // the reader to find the selection again. The model travels only in the direction the panel publishes one;
-      // `HANDOFF_KEYS` states why.
+      // The panel is one click from this diagram, so it is opened with the values both pages compare - the asset,
+      // this page's backtest, the model that backtest runs, the dataset and the period. The model travels on purpose:
+      // the panel's checklist belongs to a different model, so naming this one is what makes it state the identity
+      // gap and withhold its rows, instead of printing them under this backtest's name (`HANDOFF_KEYS`).
       anchor.href = contextHref(spec.link.href);
       anchor.dataset.kind = "page";
       anchor.dataset.target = "historical-data-panel";
@@ -533,24 +535,23 @@
   }
 
   // --- The selection as one link -----------------------------------------
-  // The diagram and the Historical data panel sit one click apart. That panel answers four query keys - asset,
-  // model, dataset and period - and withholds its checklist for a value it does not publish rather than printing
-  // its own answers under someone else's heading (backtesting.html, `contextAgrees`). A link arriving here is
-  // therefore compared against this backtest's registered identity and never adopted: a value that names
-  // something else is stated as a problem, so neither page prints the other's evidence under its own heading.
+  // The diagram and the Historical data panel sit one click apart, and they answer for different models: this page
+  // registers the backtest and the executable model it runs (`usd-layer1-challenger-v1`), while the panel publishes
+  // the H1 screening test's payload and its 25 factors. So the link carries this backtest's own model id. Naming it is
+  // what lets the panel see that the arriving selection is not the test it publishes and withhold its rows; leaving it
+  // out would let the panel answer with its own model's checklist, which is another model's requirements printed under
+  // this backtest's name. The panel compares five query keys - asset, backtest, model, dataset and period - and withholds
+  // its checklist, its counts and its inventory for any of them it cannot answer (backtesting.html, `readArrival`).
+  // A link arriving here is compared against this backtest's registered identity and never adopted (`arrivalProblem`),
+  // so neither page prints the other's evidence under its own heading.
   var CONTEXT_KEYS = ["asset", "backtest", "model", "dataset", "period"];
-  // The four the panel answers, and the keys an arriving link is judged on (`arrivalProblem`). `model` is judged
-  // here although the outbound link leaves it out: a link written in the panel's vocabulary may name a model, and
-  // this page states the disagreement rather than taking the arriving value up as its own.
+  // The keys an arriving link is judged on that need a sentence. `asset` and `backtest` are judged by registration
+  // instead: an id the manifest does not offer is a named absence, not a fallback to the first entry.
   var LINK_KEYS = ["asset", "model", "dataset", "period"];
-  // What this page hands the panel: the values both pages publish. The model is left out on purpose, because the
-  // two pages publish it in different vocabularies - this diagram registers the executable model the backtest runs
-  // (`usd-layer1-challenger-v1`), while the panel answers for the run subject its own payload names
-  // (`usd_l1_25f_h1`). Naming this page's executable id would read as another model's selection to the panel and
-  // withhold the checklist the link promises, so the link carries what agrees and lets each page state its own model.
-  // `backtest` travels beside the three the panel answers so a reader of the address sees which registered backtest
-  // the link belongs to; the panel does not have to interpret it.
-  var HANDOFF_KEYS = ["asset", "backtest", "dataset", "period"];
+  // What this page hands the panel: every value the panel compares, and the same five it answers. The model travels in
+  // both directions because the two pages do not answer for the same one; a handoff that dropped it would be asking the
+  // panel to fill the gap with whatever its own payload names.
+  var HANDOFF_KEYS = CONTEXT_KEYS;
   function arrivalParams() {
     try { return new URLSearchParams(window.location.search || ""); } catch (error) { return null; }
   }
@@ -1921,18 +1922,20 @@
     summary.append(el("p", "cr-status-line", elementSentence(report)));
     summary.append(el("p", "cr-readiness-note", phrase("green")));
     body.append(summary);
-    // The Historical data inspector is where a reader asks "what do we actually need, and where is it". The
-    // panel that answers it lives on backtesting.html, so the link is made here rather than left to the rail.
+    // The Historical data inspector is where a reader asks "what do we actually need, and where is it". The panel
+    // that answers it for its own test lives on backtesting.html, so the link is made here rather than left to the
+    // rail, and it carries this backtest's selection for the same comparison the card's foot asks for.
     if (view.id === "history") {
       const spec = progressSpec() || {};
-      const link = spec.link || { label: "View required data and progress", href: "backtesting.html#datasources" };
+      const link = spec.link || { label: "Open the Historical data panel", href: "backtesting.html#datasources" };
       const panelBlock = block(spec.link_block || "Required data and progress");
       const anchor = el("a", "cr-link cr-link-primary", link.label);
-      anchor.href = link.href;
+      anchor.href = contextHref(link.href);
       anchor.dataset.kind = "page";
       anchor.dataset.target = "historical-data-panel";
       panelBlock.append(anchor);
-      if (spec.link_note) panelBlock.append(el("p", "cr-readiness-note", spec.link_note));
+      const note = fill(spec.link_note, { model: registeredContext().model });
+      if (note) panelBlock.append(el("p", "cr-readiness-note", note));
       body.append(panelBlock);
     }
     body.append(buildDependencies(report));
