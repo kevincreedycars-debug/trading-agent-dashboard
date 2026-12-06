@@ -6,7 +6,8 @@ editable source, and the build that turns one into the other.
 | file | what it is |
 | --- | --- |
 | `trade-model-sop.html` | **The editable source.** Text, page layout and every chart's numbers live here. |
-| `Trading_Model_SOP_Draft_for_Approval_v1.6_20261206.pdf` | **The deliverable.** The rendered 34-page A4 document. Two changes since 1.4: the session is **05:00 to 05:00 in London** (1.5), and the blind model's page states its entry rule as the lane has always run it &mdash; **the three-leg pattern sets the side, not which of the two lines a price sits on** (1.6). |
+| `Trading_Model_SOP_Draft_for_Approval_v1.7_20261206.pdf` | **The deliverable.** The rendered 34-page A4 document. One change since 1.6: the stop pages now state a stage's **activation** separately from the trail's **distance**, so the +$0.25 floor, the 2R and 3R rungs (1R and 1.5R on FTMO 2) and "3R behind the best price" are no longer read as one number. Decision A is narrowed to the one figure that is still open. |
+| `Trading_Model_SOP_Draft_for_Approval_v1.6_20261206.pdf` | Version 1.6, kept unchanged as the record of the blind-direction correction (`../BLIND_DIRECTION_AUDIT_20261206.md`). |
 | `Trading_Model_SOP_Draft_for_Approval_v1.5_20261206.pdf` | Version 1.5, kept unchanged as the record of the session change as it was first published; its blind page still carried the older "buys the lower line, sells the upper one" wording, corrected in 1.6 (`../BLIND_DIRECTION_AUDIT_20261206.md`). |
 | `Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf` | Version 1.4, kept unchanged as the record of the deployment read-back before the session rule changed. |
 | `Trading_Model_SOP_Draft_for_Approval_v1.3_20261206.pdf` | Version 1.3, kept unchanged as the record of what was shown before the deployment was made. |
@@ -16,7 +17,36 @@ editable source, and the build that turns one into the other.
 | `scripts/build-trade-model-sop-pdf.js` | The reproducible build: HTML &rarr; Chromium &rarr; PDF, with layout guards. |
 
 The PDF is committed, so it is served by GitHub Pages from this repository like any other
-file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.6_20261206.pdf`
+file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.7_20261206.pdf`
+
+## What changed in 1.7, and why
+
+The stop pages were saying two different things with the same number. "Trail from 3R" is when the trail
+switches on; "3R behind the best price" is how far the stop then stands below the highest price since the
+fill. On FTMO 1 they are both 3R because that is what the owner instructed on 2026-11-04 - *"turn the stop to
+a trailing stop from when it hits 3R"*, and not one R behind the highest price - and on FTMO 2 the activation
+(1.5R in its own R) is equally his. Nothing about the FTMO 2 *distance* was ever his word: the row runs
+1.5R = 0.00063 because R2 said the distance was "halved" and the halving was applied to the 3R trail. The
+trace is [`../SESSION_BOUNDARY_TRACE_20261206.md`](../SESSION_BOUNDARY_TRACE_20261206.md) §6 and
+[`../TRADE_MODEL_SOP.md`](../TRADE_MODEL_SOP.md) R2c.
+
+1. **Pages 27 and 28 (stop movement, FTMO 1 and FTMO 3; then FTMO 2).** Each table is rebuilt as *Price
+   reaches | Stage | Stop moves to | Reason*, with one row per event: nothing yet, the breakeven floor, the
+   trail switching on, the trail following price. The row for the activation says in so many words that
+   nothing is sent yet, because the trail's own level at 2R, 3R or 1.5R is still behind the floor.
+2. **Page 28 (FTMO 2).** The note separates what the review of 5 December 2026 fixed (the two thresholds)
+   from what it did not (the distance), with the worked numbers: entry 1.25000, R = 0.00042, floor 1.25050,
+   trail on at 1.25063, first effective step just above 1.25113, target 1.25125.
+3. **Page 23 (step by step), page 13 (model summary), page 31 (section 7 bullets) and page 33 (checklist).**
+   The same split in one line each, so "1.5R behind the best price" is never presented as approved.
+4. **Page 33, decision A.** Now one number only - 0.00063 (in force) against 0.00075 (half of FTMO 1's
+   0.00150, which lands the trail's first move exactly on the target) - and the status row says
+   thresholds settled, distance unsettled.
+5. **Page 1 (cover), the sign-off table and every footer.** The version reads 1.7.
+
+No trading code changed and nothing was deployed: `node --test tests/live_trading_lane_rungs.test.js
+tests/live_trading_post_fill.test.js` reads 27/27, and the rungs it pins are the ones the pages now
+describe.
 
 ## What changed in 1.6, and why
 
@@ -242,13 +272,14 @@ configuration or a running process.
 
 Section 7 lists the decisions that need the owner's word before anything is reconciled:
 
-1. **B.** No timed expiry on any order.
-2. **C.** No daily cap on any lane.
+1. **A.** FTMO 2's trailing *distance* - one number, 0.00063 (in force) or 0.00075, its activation being
+   already his.
+2. **B.** No timed expiry on any order.
+3. **C.** No daily cap on any lane.
 
-Answered and no longer asked: **A**, FTMO 2's trailing distance, is **1.5R in its own R** (page 29) and is stated in
-lane 2's own row; **D**, a position filled between a target check and its cancellation, is **closed at the market**
-when the target was reached before the fill (page 23), and left alone when it was reached after it or the order of
-events cannot be established.
+Answered and no longer asked: **D**, a position filled between a target check and its cancellation, is
+**closed at the market** when the target was reached before the fill (page 23), and left alone when it was
+reached after it or the order of events cannot be established.
 
 Settled at the review of 5 December 2026 and no longer asked: the lane 1 versus lane 2 re-entry window (FTMO 1 is the
 reference and both called lanes follow it), whether FTMO 2's trail is reachable at all (its activation is now 1.5R,
