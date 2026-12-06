@@ -316,7 +316,7 @@ function build() {
   out.push("| Source identification | a source has been named and evidenced | recorded per factor below |");
   out.push("| Source approval | Astra or the owner has accepted that source and its terms | **not given for any factor**; the plan is `PROPOSED_PENDING_SAMPLE_VERIFICATION` |");
   out.push("| Collection | values have been retrieved for this window | DGS2 only (one of the series this register names) |");
-  out.push("| Storage | values sit in the warehouse under a dataset version | dataset version 5 holds 521 DGS2 sessions; versions 1 to 4 are preserved |");
+  out.push("| Storage | values sit in the warehouse under a dataset version | dataset version 6 holds 521 DGS2 sessions and every one carries a computed change; versions 1 to 5 are preserved |");
   out.push("| Engine readiness | every declared input exists and is verified for a morning | **0 of 521 mornings** |");
   out.push("");
   out.push("## 1. The 25 factors at a glance");

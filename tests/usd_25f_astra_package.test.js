@@ -76,7 +76,7 @@ test('the package keeps identification, approval, collection, storage and readin
   assert.match(text, /not given for any factor/i);
   assert.match(text, /PROPOSED_PENDING_SAMPLE_VERIFICATION/);
   assert.match(text, /\*\*0 of 521 mornings\*\*/);
-  assert.match(text, /dataset version 5 holds 521 DGS2 sessions/);
+  assert.match(text, /dataset version 6 holds 521 DGS2 sessions and every one carries a computed change/);
   // It names the backtest the way a reader is told to call it.
   assert.match(text, /USD 25-factor backtest/);
 });

@@ -78,6 +78,27 @@ const TARGETS = Object.freeze({
     webhook_path: 'data-gatherer-dgs2-full-window-v5',
     webhook_id: 'c91d5b47-8e02-4a37-b6d1-7f0e4c2a9d58',
     webhook_credential_name: 'DGS2 full window v5 webhook (data gatherer)'
+  }),
+  // Version 6: the same 521 sessions and the same declared transform, with the warm-up widened to
+  // eleven calendar days (read floor 2024-11-21) so 2024-12-02 and 2024-12-03 reach six released
+  // operands. The observation request starts with the warm-up rather than at the fixed seven-day
+  // lead, because ALFRED filters rows on the observation date: a seven-day observation window cannot
+  // return an observation dated 2024-11-21 however wide realtime_start is set.
+  'full-window-v6': Object.freeze({
+    id: 'full-window-v6',
+    name: 'Data gatherer - DGS2 full window (version 6, eleven-day warm-up, manual)',
+    workflow_file: path.join(OUT, 'data-gatherer-dgs2-full-window-v6.workflow.json'),
+    manifest_file: path.join(OUT, 'data-gatherer-dgs2-full-window-v6.manifest.json'),
+    window: Object.freeze({ start: identity.EXPECTED.period.start, end: identity.EXPECTED.period.end }),
+    package_version: 6,
+    evidence_window_days: 30,
+    warm_up_days: 11,
+    // The owner lowered the read floor to 2024-11-21 on 2026-12-06 for this version only. Version 5
+    // keeps its own floor, so its stored bytes stay reproducible from its own definition.
+    warm_up_floor: '2024-11-21',
+    webhook_path: 'data-gatherer-dgs2-full-window-v6',
+    webhook_id: 'f27b6e03-5a41-4d8c-b9e7-3c6a1d5804fe',
+    webhook_credential_name: 'DGS2 full window v6 webhook (data gatherer)'
   })
 });
 
@@ -155,7 +176,7 @@ const FULL_WINDOW_DEPLOYMENT = Object.freeze({
     }
   },
   definition_drift:
-    'the deployed workflow carries the sources as they were when it was built. The bundle has since gained warm-up support, which defaults to 0, so this version 4 definition and the deployed one compute the same rows, packages and run key for version 4. The version 5 definition (warm_up_days 7) is committed but not deployed: it needs its own workflow id and activation, which is an owner action'
+    'the deployed workflow carries the sources as they were when it was built. The bundle has since gained warm-up support (default 0) and a wider observation lead for a warm-up longer than seven days, neither of which changes a version 4 run: with warm_up_days 0 the request plan, the filter and the payload hash are the ones this definition describes. The version 5 and version 6 definitions are committed but not deployed: each needs its own workflow id and activation, which is an owner action'
 });
 
 const FULL_WINDOW_V5_DEPLOYMENT = Object.freeze({
@@ -167,6 +188,17 @@ const FULL_WINDOW_V5_DEPLOYMENT = Object.freeze({
   verified: null,
   note:
     'built and committed so the definition that produced dataset version 5 is reproducible from the repository. It has no n8n workflow id and no webhook credential yet, and its webhook path answers nothing until an owner creates and activates it. The version 5 collection was run through scripts/run_data_gatherer_dgs2_first_slice.js, which carries the same bundle, so the rows are the same code path'
+});
+
+const FULL_WINDOW_V6_DEPLOYMENT = Object.freeze({
+  active: false,
+  status: 'COMMITTED_NOT_DEPLOYED',
+  recurrence: 'none: no schedule, cron or interval node exists in this definition',
+  on_demand: true,
+  deployed_definition_matches_committed: false,
+  verified: null,
+  note:
+    'built and committed so the definition that produced dataset version 6 is reproducible from the repository. It has no n8n workflow id and no webhook credential, and its webhook path answers nothing until an owner creates and activates it. The version 6 collection was run through scripts/run_data_gatherer_dgs2_first_slice.js, which carries the same bundle and the same warm-up plan, so the stored rows are the same code path'
 });
 
 const ASSIGNMENT_DIR = 'docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2';
@@ -640,7 +672,9 @@ function main() {
     ? DEPLOYMENT
     : target.id === 'full-window-v5'
       ? FULL_WINDOW_V5_DEPLOYMENT
-      : FULL_WINDOW_DEPLOYMENT;
+      : target.id === 'full-window-v6'
+        ? FULL_WINDOW_V6_DEPLOYMENT
+        : FULL_WINDOW_DEPLOYMENT;
   writeJson(target.manifest_file, {
     schema_version: 'data-gatherer-dgs2-n8n-workflow-v1',
     workflow: {

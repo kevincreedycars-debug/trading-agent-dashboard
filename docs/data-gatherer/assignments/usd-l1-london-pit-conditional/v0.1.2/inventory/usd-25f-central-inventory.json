@@ -3371,6 +3371,660 @@
       "authorised_to_collect": false
     }
   ],
+  "collection_progress": {
+    "schema_version": "usd-25f-collection-progress-v1",
+    "note": "The checklist a dashboard paints: status and rag per component and per factor, derived from stored counts and sealed dataset versions, never from a sentence. A collected component is not a ready factor.",
+    "status_vocabulary": {
+      "collected": {
+        "rag": "green",
+        "meaning": "every variable the factor declares is collected for the requested window"
+      },
+      "in_progress": {
+        "rag": "amber",
+        "meaning": "at least one of the factor's inputs is collected and at least one is not"
+      },
+      "not_started": {
+        "rag": "red",
+        "meaning": "none of the factor's declared variables is collected for the window"
+      }
+    },
+    "components": [
+      {
+        "component_id": "us_2y_yield",
+        "series_key": "DGS2",
+        "source": "FRED DGS2 with ALFRED vintage evidence",
+        "dataset_version": 6,
+        "seal": "datasets/front.v6.seal.json",
+        "sessions_requested": 521,
+        "sessions_stored": 521,
+        "sessions_with_a_computed_change": 521,
+        "record": "docs/data-gatherer/DGS2_WARM_UP_COLLECTION_V6_20261206.md",
+        "collects_for": [
+          "CH-F2",
+          "CH-F3",
+          "CH-F18",
+          "CH-F21"
+        ],
+        "status": "collected",
+        "rag": "green"
+      }
+    ],
+    "factors": [
+      {
+        "code": "F1",
+        "id": "live.f1-vix-level",
+        "name": "VIX level and risk regime",
+        "status": "in_progress",
+        "rag": "amber",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "requirement_ids": [
+          "CH-F1"
+        ],
+        "required_variables": [
+          "VIX index level",
+          "prior observation history"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_identity_match"
+      },
+      {
+        "code": "F14",
+        "id": "risk.vix-level-and-change-at-cutoff",
+        "name": "VIX level and change at the cutoff",
+        "status": "in_progress",
+        "rag": "amber",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "requirement_ids": [
+          "CH-F14"
+        ],
+        "required_variables": [
+          "VIX level",
+          "VIX change"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_partial"
+      },
+      {
+        "code": "F2",
+        "id": "live.f2-us-2y-delta",
+        "name": "US 2Y yield delta",
+        "status": "in_progress",
+        "rag": "amber",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; the DGS2 component is collected for its requirement and the factor's other declared variables are not",
+        "dgs2_component": "collected (version 6, 521 of 521 sessions)",
+        "requirement_ids": [
+          "CH-F2"
+        ],
+        "required_variables": [
+          "DGS2 level",
+          "prior observations"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_identity_match"
+      },
+      {
+        "code": "F3",
+        "id": "live.f3-us-de-2y-spread-delta",
+        "name": "US-DE 2Y spread delta",
+        "status": "in_progress",
+        "rag": "amber",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; the DGS2 component is collected for its requirement and the factor's other declared variables are not",
+        "dgs2_component": "collected (version 6, 521 of 521 sessions)",
+        "requirement_ids": [
+          "CH-F3"
+        ],
+        "required_variables": [
+          "DGS2",
+          "German 2Y series (unresolved instrument)",
+          "both legs' observation times"
+        ],
+        "stored_series": 2,
+        "storage_state": "stored_partial"
+      },
+      {
+        "code": "F4",
+        "id": "live.f4-real-yield-delta",
+        "name": "US 10Y real yield delta",
+        "status": "in_progress",
+        "rag": "amber",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "requirement_ids": [
+          "CH-F4"
+        ],
+        "required_variables": [
+          "DFII10",
+          "optional DFII5",
+          "matched DGS10/DGS5"
+        ],
+        "stored_series": 2,
+        "storage_state": "stored_partial"
+      },
+      {
+        "code": "F20",
+        "id": "rates.real-yield-delta",
+        "name": "Real yield delta (10Y and 5Y)",
+        "status": "in_progress",
+        "rag": "amber",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "requirement_ids": [
+          "CH-F20"
+        ],
+        "required_variables": [
+          "DFII5",
+          "DFII10",
+          "matched nominal legs"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_partial"
+      },
+      {
+        "code": "F18",
+        "id": "rates.us-front-end-delta",
+        "name": "US front-end delta (2Y and 3M)",
+        "status": "in_progress",
+        "rag": "amber",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; the DGS2 component is collected for its requirement and the factor's other declared variables are not",
+        "dgs2_component": "collected (version 6, 521 of 521 sessions)",
+        "requirement_ids": [
+          "CH-F18"
+        ],
+        "required_variables": [
+          "DGS2",
+          "named 3M bill series",
+          "quote conventions"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_partial"
+      },
+      {
+        "code": "F19",
+        "id": "rates.relative-front-end-delta",
+        "name": "Relative front-end delta",
+        "status": "in_progress",
+        "rag": "amber",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "requirement_ids": [
+          "CH-F19"
+        ],
+        "required_variables": [
+          "FOREIGN_SERIES[country,tenor,curve_type]",
+          "US leg",
+          "country weights"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_partial"
+      },
+      {
+        "code": "F21",
+        "id": "rates.term-premium-and-curve",
+        "name": "Term premium and curve",
+        "status": "in_progress",
+        "rag": "amber",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; the DGS2 component is collected for its requirement and the factor's other declared variables are not",
+        "dgs2_component": "collected (version 6, 521 of 521 sessions)",
+        "requirement_ids": [
+          "CH-F21"
+        ],
+        "required_variables": [
+          "DGS10",
+          "DGS2",
+          "optional term-premium model output and parameters"
+        ],
+        "stored_series": 3,
+        "storage_state": "stored_partial"
+      },
+      {
+        "code": "F22",
+        "id": "rates.credit-spread-delta",
+        "name": "Credit spread delta",
+        "status": "not_started",
+        "rag": "red",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "requirement_ids": [
+          "CH-F22"
+        ],
+        "required_variables": [
+          "named HY OAS series",
+          "index composition/version",
+          "release age"
+        ],
+        "stored_series": 0,
+        "storage_state": "absent"
+      },
+      {
+        "code": "F5",
+        "id": "live.f5-dxy-delta",
+        "name": "DXY / broad dollar delta",
+        "status": "in_progress",
+        "rag": "amber",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "requirement_ids": [
+          "CH-F5"
+        ],
+        "required_variables": [
+          "DTWEXBGS level",
+          "prior observations"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_identity_match"
+      },
+      {
+        "code": "F6",
+        "id": "live.f6-gold-delta",
+        "name": "Gold delta",
+        "status": "in_progress",
+        "rag": "amber",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "requirement_ids": [
+          "CH-F6"
+        ],
+        "required_variables": [
+          "GOLD_SOURCE",
+          "GOLD_INSTRUMENT",
+          "trading hours",
+          "roll/adjustment convention"
+        ],
+        "stored_series": 2,
+        "storage_state": "stored_substitute_only"
+      },
+      {
+        "code": "F9",
+        "id": "live.f9-dollar-smile",
+        "name": "Dollar smile regime",
+        "status": "in_progress",
+        "rag": "amber",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "requirement_ids": [
+          "CH-F9"
+        ],
+        "required_variables": [],
+        "stored_series": 0,
+        "storage_state": "no_own_series"
+      },
+      {
+        "code": "F10",
+        "id": "live.f10-equity-versus-usd",
+        "name": "Equity versus USD",
+        "status": "in_progress",
+        "rag": "amber",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "requirement_ids": [
+          "CH-F10"
+        ],
+        "required_variables": [
+          "QQQ price/return payload",
+          "price timestamp",
+          "distribution/roll/basis convention",
+          "entitlement"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_partial"
+      },
+      {
+        "code": "F7",
+        "id": "live.f7-economic-surprise",
+        "name": "US economic surprise",
+        "status": "not_started",
+        "rag": "red",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "requirement_ids": [
+          "CH-F7"
+        ],
+        "required_variables": [
+          "first actual",
+          "pre-release consensus and as-of time",
+          "prior value known",
+          "event/component/unit/period",
+          "standardisation scale"
+        ],
+        "stored_series": 0,
+        "storage_state": "absent"
+      },
+      {
+        "code": "F8",
+        "id": "live.f8-fed-bias",
+        "name": "Fed bias text",
+        "status": "not_started",
+        "rag": "red",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "requirement_ids": [
+          "CH-F8"
+        ],
+        "required_variables": [
+          "official statements/projections/minutes/speeches",
+          "release timestamps",
+          "prior comparator",
+          "extractor id/version",
+          "expectation reference"
+        ],
+        "stored_series": 0,
+        "storage_state": "absent"
+      },
+      {
+        "code": "F25",
+        "id": "macro.release-surprise-at-first-print",
+        "name": "Release surprise at first print",
+        "status": "not_started",
+        "rag": "red",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "requirement_ids": [
+          "CH-F25"
+        ],
+        "required_variables": [
+          "first actual",
+          "pre-release consensus",
+          "component/unit/period",
+          "release timestamps"
+        ],
+        "stored_series": 0,
+        "storage_state": "absent"
+      },
+      {
+        "code": "F11",
+        "id": "fx.usd-session-momentum",
+        "name": "USD session momentum",
+        "status": "in_progress",
+        "rag": "amber",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "requirement_ids": [
+          "CH-F11"
+        ],
+        "required_variables": [
+          "DXY observations at trailing endpoints"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_substitute_only"
+      },
+      {
+        "code": "F12",
+        "id": "fx.usd-overnight-range-position",
+        "name": "USD overnight range position",
+        "status": "in_progress",
+        "rag": "amber",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "requirement_ids": [
+          "CH-F12"
+        ],
+        "required_variables": [
+          "DXY observations in the frozen window",
+          "cutoff quote C"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_substitute_only"
+      },
+      {
+        "code": "F13",
+        "id": "fx.usd-session-volatility-regime",
+        "name": "USD session volatility regime",
+        "status": "in_progress",
+        "rag": "amber",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "requirement_ids": [
+          "CH-F13"
+        ],
+        "required_variables": [
+          "DXY observations on the frozen sampling grid"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_substitute_only"
+      },
+      {
+        "code": "F16",
+        "id": "risk.usd-safe-haven-demand",
+        "name": "USD safe-haven demand",
+        "status": "not_started",
+        "rag": "red",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "requirement_ids": [
+          "CH-F16"
+        ],
+        "required_variables": [
+          "BASIS_SOURCE and tenor/convention",
+          "SKEW_SOURCE pair/tenor/delta/orientation",
+          "or timestamped flow/positioning"
+        ],
+        "stored_series": 0,
+        "storage_state": "absent"
+      },
+      {
+        "code": "F15",
+        "id": "risk.risk-on-off-cross-asset-state",
+        "name": "Risk-on/off cross-asset state",
+        "status": "in_progress",
+        "rag": "amber",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "requirement_ids": [
+          "CH-F15"
+        ],
+        "required_variables": [
+          "retained VIX/equity/gold/credit components",
+          "optional venue-verified BTC or futures",
+          "component ages"
+        ],
+        "stored_series": 3,
+        "storage_state": "stored_partial"
+      },
+      {
+        "code": "F23",
+        "id": "calendar.known-releases-between-cutoff-and-endpoint",
+        "name": "Known releases inside the window",
+        "status": "not_started",
+        "rag": "red",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "requirement_ids": [
+          "CH-F23"
+        ],
+        "required_variables": [
+          "event identity",
+          "event type",
+          "scheduled instant with IANA offset",
+          "schedule vintage",
+          "coverage/universe state",
+          "phase/package id"
+        ],
+        "stored_series": 0,
+        "storage_state": "absent"
+      },
+      {
+        "code": "F24",
+        "id": "calendar.days-since-and-until-high-impact-events",
+        "name": "Distance from high-impact events",
+        "status": "not_started",
+        "rag": "red",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "requirement_ids": [
+          "CH-F24"
+        ],
+        "required_variables": [
+          "next known event instant by type",
+          "last known release instant by type",
+          "importance classification"
+        ],
+        "stored_series": 0,
+        "storage_state": "absent"
+      },
+      {
+        "code": "F17",
+        "id": "data.quality-gate-for-abstention",
+        "name": "Data quality gate for abstention",
+        "status": "in_progress",
+        "rag": "amber",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "requirement_ids": [
+          "CH-F17"
+        ],
+        "required_variables": [
+          "source identity state",
+          "clock states",
+          "completeness state",
+          "age in seconds",
+          "criticality"
+        ],
+        "stored_series": 0,
+        "storage_state": "metadata_ledger_present"
+      }
+    ],
+    "collection_gaps": [
+      {
+        "chain": "F22",
+        "status": "not_started",
+        "rag": "red",
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D5"
+        ]
+      },
+      {
+        "chain": "F6",
+        "status": "not_started",
+        "rag": "red",
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D7"
+        ]
+      },
+      {
+        "chain": "F7",
+        "status": "not_started",
+        "rag": "red",
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D3"
+        ]
+      },
+      {
+        "chain": "F8",
+        "status": "not_started",
+        "rag": "red",
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D9"
+        ]
+      },
+      {
+        "chain": "F25",
+        "status": "not_started",
+        "rag": "red",
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D3"
+        ]
+      },
+      {
+        "chain": "F11",
+        "status": "not_started",
+        "rag": "red",
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D2"
+        ]
+      },
+      {
+        "chain": "F12",
+        "status": "not_started",
+        "rag": "red",
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D2"
+        ]
+      },
+      {
+        "chain": "F13",
+        "status": "not_started",
+        "rag": "red",
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D2"
+        ]
+      },
+      {
+        "chain": "F16",
+        "status": "not_started",
+        "rag": "red",
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D10"
+        ]
+      },
+      {
+        "chain": "F23",
+        "status": "not_started",
+        "rag": "red",
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D4"
+        ]
+      },
+      {
+        "chain": "F24",
+        "status": "not_started",
+        "rag": "red",
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D4"
+        ]
+      }
+    ],
+    "summary": {
+      "factors": 25,
+      "collected": 0,
+      "in_progress": 18,
+      "not_started": 7,
+      "ready": 0,
+      "note": "0 of 25 factors are ready. The DGS2 component is collected for the four requirements that name it, which is one of nine declared inputs and one requirement's worth of evidence per affected factor."
+    },
+    "rules": [
+      "a factor is ready only when every variable it declares is collected and verified for all 521 session starts",
+      "one collected component never marks a factor ready",
+      "a gap is in_progress only while a collection that covers it is running, and this file is written when none is"
+    ]
+  },
   "authorised_gaps": [],
   "authorisation": {
     "bulk_collection_authorised": false,
@@ -3385,7 +4039,7 @@
     "source_status": "PROPOSED_PENDING_SAMPLE_VERIFICATION",
     "owner_decisions_recorded": 0,
     "authorised_collections": [],
-    "statement": "No gap in the reviewed configuration is authorised: the gate flags in assignment.config.json record the 2026-12-01 review, none of them grants a fetch or a write, and every owner_decision above is null. Two owner instructions are recorded separately. D1, 2026-12-05, authorised the DGS2 component's 521-session collection, which storage holds as version 4. D1-WARMUP, 2026-12-06, authorised re-collecting that same window with a seven-day warm-up, which storage holds as version 5. Neither is source approval and neither confers anything on the other series, so the authorised gap list stays empty and 11 gaps remain uncollected."
+    "statement": "No gap in the reviewed configuration is authorised: the gate flags in assignment.config.json record the 2026-12-01 review, none of them grants a fetch or a write, and every owner_decision above is null. Three owner instructions are recorded separately. D1, 2026-12-05, authorised the DGS2 component's 521-session collection, which storage held as version 4. D1-WARMUP, 2026-12-06, authorised re-collecting that same window with a seven-day warm-up, which storage held as version 5. D1-WARMUP-FLOOR, also 2026-12-06, lowered that read floor to 2024-11-21 and authorised the corrected version 6, which is what storage holds now: 521 of 521 sessions carry a computed change. None of the three is source approval and none confers anything on any other series, so the authorised gap list stays empty and 11 gaps remain uncollected."
   },
   "recorded_authorisations": [
     {
@@ -3449,6 +4103,38 @@
         "cited_by": "docs/data-gatherer/DGS2_WARM_UP_REPAIR_V5_20261206.md",
         "cited_path": null,
         "note": "this instruction reached the repository as a working-session direction on 2026-12-06 rather than as a committed file, so it is recorded as relayed for the same reason D1 is; it does not widen D1's bounds and it does not restate D1's version number"
+      }
+    },
+    {
+      "decision": "D1-WARMUP-FLOOR",
+      "attribution": "OWNER_INSTRUCTION",
+      "recorded_at": "2026-12-06",
+      "subject": "the DGS2 component's read-floor correction: the same 521-session window re-collected as dataset version 6, existing access and private storage only",
+      "authorises": [
+        "lowering the DGS2 observation read floor from 2024-11-25 to 2024-11-21, for version 6 only",
+        "one re-collection of the same 2024-12-01..2026-11-30 window from the FRED/ALFRED access already in use",
+        "storage of the result as dataset version 6, leaving versions 1 to 5 readable"
+      ],
+      "carried_out": {
+        "dataset_version": 6,
+        "sessions": 521,
+        "ingestion_run_id": "74fe6daa-7371-4ef5-8a8b-1c148d3ae72d",
+        "seal": "datasets/front.v6.seal.json",
+        "records_with_a_computed_change": 521,
+        "observed_in": "docs/data-gatherer/DGS2_WARM_UP_COLLECTION_V6_20261206.md"
+      },
+      "does_not_authorise": [
+        "any series other than DGS2",
+        "a read floor earlier than 2024-11-21, or any change to the bounds versions 4 and 5 were collected under",
+        "a change to the scored period, to a model calculation, to a source approval, to a readiness claim or to any redistribution right",
+        "a purchase, subscription, trial or API-credit spend"
+      ],
+      "citation": {
+        "committed_path": null,
+        "present_in_this_checkout": false,
+        "cited_by": "docs/data-gatherer/DGS2_WARM_UP_COLLECTION_V6_20261206.md",
+        "cited_path": null,
+        "note": "relayed in the working session of 2026-12-06 and recorded here as relayed, for the same reason D1 and D1-WARMUP are; it widens D1's read bound by four calendar days and authorises no new series"
       }
     }
   ],
@@ -3703,7 +4389,7 @@
     },
     {
       "claim": "any gap may now be collected",
-      "why_not": "Every gate flag in assignment.config.json that would authorise a fetch or a write is still false. Both recorded owner instructions cover the DGS2 component (CH-F2) and nothing else - CH-F2 is not one of the 11 gaps listed above, and the second instruction re-read the same window rather than adding a series."
+      "why_not": "Every gate flag in assignment.config.json that would authorise a fetch or a write is still false. All three recorded owner instructions cover the DGS2 component (CH-F2) and nothing else - CH-F2 is not one of the gaps listed above, and the second and third re-read the same window under different read floors rather than adding a series."
     }
   ],
   "inputs": {
@@ -3725,7 +4411,7 @@
     },
     "decisions": {
       "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/09_COLLECTION_EXPANSION_DECISIONS.md",
-      "sha256": "1bf0680ba5b46424cbc08de6e1540959143215c0487f789c1d539f72a04efac2"
+      "sha256": "f2540e5fceabe4741b29eeb26dc4ab8bafff74febcfc3c34174f4b6b544f754e"
     },
     "seal": {
       "path": "datasets/front.v3.seal.json",
@@ -3741,5 +4427,5 @@
     "A stored row is not a usable input. Identity, clock, revision and publication timing are separate checks and this record closes none of them by itself.",
     "The required variables come from this assignment's register alone. The H1 model paths are refused as inputs, so an H1 change cannot move them."
   ],
-  "inventory_sha256": "955b3038b6405bdbfe6fe84cff674979434a0c598963429697052683e201aba7"
+  "inventory_sha256": "f0c911ca446dd9dbcf119107d29356e7177a75ce556f002e175ccd536024afc7"
 }

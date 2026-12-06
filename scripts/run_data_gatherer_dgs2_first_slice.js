@@ -20,17 +20,20 @@
 //                              sessions: the session list is the assignment's own and no package is
 //                              added for a warm-up date. It starts N calendar days before the *first
 //                              session* and may not reach past the request bound the recorded
-//                              authorisation names (2024-11-25): a plan that would read wider than the
-//                              record is refused, not silently shortened.
+//                              authorisation names: a plan that would read wider than the record is
+//                              refused, not silently shortened.
+//   --window full --package-version 6
+//                              version 6: the same 521 sessions with an 11-day warm-up (read floor
+//                              2024-11-21), authorised by the owner on 2026-12-06 so that
+//                              2024-12-02 and 2024-12-03 reach the six operands their declared
+//                              transform needs. Version 5's floor (2024-11-25) left those two
+//                              sessions with four and five, because 2024-11-28 was Thanksgiving and
+//                              the two preceding business days sat outside the read.
 //
-//                              That bound, not the warm-up length, decides the last session's coverage.
-//                              Inside 2024-11-25..2024-12-02 the archive holds five DGS2 business days
-//                              (2024-11-28 is Thanksgiving), so 2024-12-02 carries 5 of the 6 declared
-//                              operands; sessions 2024-12-03..2024-12-05 are repaired to 6. A sixth
-//                              operand for 2024-12-02 would have to come from a release before
-//                              2024-11-25 - the nearest preceding business day is 2024-11-22 - which
-//                              the recorded authorisation does not cover. The run prints this coverage
-//                              rather than implying the repair was complete.
+//                              The floor, not the warm-up length, decides the first sessions' coverage:
+//                              each version's floor is held in FULL_WINDOW_PLANS so a rebuild at an
+//                              older version number reproduces the read that version made, and a plan
+//                              that would read wider than its own recorded bound is refused.
 //
 // The operation identity is resolved from the assignment's own files and checked before a provider
 // is contacted. A missing field refuses, a conflicting claim refuses, and no other model, version or
@@ -50,19 +53,35 @@ const root = path.resolve(__dirname, '..');
 const ASSIGNMENT_DIR = path.join(root, identity.ASSIGNMENT_DIR);
 const WINDOW = { start: '2026-11-23', end: '2026-11-30' };
 const FULL_WINDOW = { start: identity.EXPECTED.period.start, end: identity.EXPECTED.period.end };
-// Version 5 is the full-window dataset with a warm-up: version 4 read its first four sessions as
+// Version 5 was the full-window dataset with a warm-up: version 4 read its first four sessions as
 // though the archive began on 2024-12-02, so those packages carried 2-5 operands for a transform that
-// declares 6. The warm-up reads the seven calendar days before the first session (2024-11-25 onwards,
-// the bound the recorded authorisation names) as operands only. Sessions, the session list and the
-// declared transform are unchanged.
-const FULL_WINDOW_PACKAGE_VERSION = 5;
+// declares 6. Version 6 widens that warm-up to eleven calendar days because the first two sessions
+// still carried four and five operands: the seven-day floor (2024-11-25) stopped the read two business
+// days short of what a six-operand transform needs on 2024-12-02 and 2024-12-03.
+const FULL_WINDOW_PACKAGE_VERSION = 6;
 const FULL_WINDOW_EVIDENCE_DAYS = 30;
-const FULL_WINDOW_WARM_UP_DAYS = 7;
-// The recorded collection authorisation grants "one ALFRED request over 2024-11-25..2026-11-30"
-// (data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json, network_collection_authorised).
-// Seven days before the first session is exactly that bound, so the warm-up can be planned but not
-// widened: a request that reached past it would read more of the archive than was authorised.
-const FULL_WINDOW_WARM_UP_FLOOR = '2024-11-25';
+const FULL_WINDOW_WARM_UP_DAYS = 11;
+// Each full-window version keeps the read it was collected under. The version number is what a reader
+// checks the stored bytes against, so a rebuild at an older number reproduces that version's request
+// rather than inheriting the current one: version 5 stays at seven days and 2024-11-25, and only
+// version 6 reads as far back as 2024-11-21.
+//
+// The recorded collection authorisations: D1 grants one ALFRED request over 2024-11-25..2026-11-30
+// (data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json, network_collection_authorised),
+// and the owner's instruction of 2026-12-06 lowers that floor to 2024-11-21 for version 6 only. A
+// request that reached past the floor of its own version would read more of the archive than was
+// authorised, so the plan is refused rather than shortened.
+const FULL_WINDOW_WARM_UP_FLOOR = '2024-11-21';
+const FULL_WINDOW_PLANS = Object.freeze({
+  4: Object.freeze({ warmUpDays: 0, warmUpFloor: null, evidenceWindowDays: FULL_WINDOW_EVIDENCE_DAYS }),
+  5: Object.freeze({ warmUpDays: 7, warmUpFloor: '2024-11-25', evidenceWindowDays: FULL_WINDOW_EVIDENCE_DAYS }),
+  6: Object.freeze({ warmUpDays: FULL_WINDOW_WARM_UP_DAYS, warmUpFloor: FULL_WINDOW_WARM_UP_FLOOR, evidenceWindowDays: FULL_WINDOW_EVIDENCE_DAYS })
+});
+
+/** The plan a full-window version was collected under, or null for a version that has none. */
+function fullWindowPlan(version) {
+  return FULL_WINDOW_PLANS[version] || null;
+}
 
 function localSecret(name) {
   const script = path.join(root, 'scripts', 'local-credentials', 'get-secret.ps1');
@@ -138,6 +157,9 @@ async function buildLiveSlice({
   packageVersion,
   evidenceWindowDays,
   warmUpDays = 0,
+  // The floor belongs to the plan, not to this module: version 5 was collected under 2024-11-25 and
+  // version 6 under 2024-11-21, and a rebuild has to reproduce the read its own version made.
+  warmUpFloor = null,
   requested = {}
 } = {}) {
   // Before a file is read, a credential resolved or a request sent. A conflicting or incomplete
@@ -145,11 +167,12 @@ async function buildLiveSlice({
   const operation = resolveOperation({ window, requested });
   const definition = readDefinition();
   const sessions = slice.sliceSessions(definition, operation.window);
+  const floor = warmUpDays > 0 ? warmUpFloor || FULL_WINDOW_WARM_UP_FLOOR : null;
   const plan = sliceBuild.alfredRequestPlan({
     window: operation.window,
     sessions,
     warmUpDays,
-    warmUpFloor: warmUpDays > 0 ? FULL_WINDOW_WARM_UP_FLOOR : null
+    warmUpFloor: floor
   });
   const key = apiKey || secret('FRED_API_KEY');
   const manifestId = sourceManifestId === undefined
@@ -195,10 +218,10 @@ async function buildLiveSlice({
     packageVersion: packageVersion === undefined ? sliceBuild.PACKAGE_VERSION : packageVersion,
     evidenceWindowDays: evidenceWindowDays === undefined ? null : evidenceWindowDays,
     warmUpDays,
-    warmUpFloor: warmUpDays > 0 ? FULL_WINDOW_WARM_UP_FLOOR : null
+    warmUpFloor: floor
   });
 
-  return { ...artifacts, retrieval, requestPlan: plan, operation };
+  return { ...artifacts, retrieval, requestPlan: plan, operation, warmUpFloor: floor };
 }
 
 // The write path. The identity is asserted again here, because a payload built by a different caller
@@ -288,7 +311,7 @@ function printSlice(result) {
     'warm-up:',
     result.warmUpDays > 0
       ? `${result.warmUpDays} day(s) from ${run.metadata.warm_up_start} to ${run.metadata.warm_up_end} ` +
-        `(operands only; the recorded authorisation's request floor is ${FULL_WINDOW_WARM_UP_FLOOR})`
+        `(operands only; this version's recorded request floor is ${result.warmUpFloor})`
       : 'none'
   );
   // The declared 6-interval transform can only run on six operands, so the run states the coverage it
@@ -414,32 +437,35 @@ async function main({
   const fullWindow = chosenWindow.start === FULL_WINDOW.start && chosenWindow.end === FULL_WINDOW.end;
   const chosenVersion =
     packageVersion === undefined ? packageVersionFromArgv(argv) : packageVersion;
+  // What this version was collected under, when the version is one of the full-window ones.
+  const versionPlan = fullWindow ? fullWindowPlan(chosenVersion) : null;
   const chosenEvidence =
     evidenceWindowDays === undefined
-      ? fullWindow && chosenVersion === FULL_WINDOW_PACKAGE_VERSION
-        ? argumentValue(argv, 'evidence-window-days') === null
-          ? FULL_WINDOW_EVIDENCE_DAYS
-          : positiveInteger(argumentValue(argv, 'evidence-window-days'), '--evidence-window-days')
-        : argumentValue(argv, 'evidence-window-days') === null
-          ? null
-          : positiveInteger(argumentValue(argv, 'evidence-window-days'), '--evidence-window-days')
+      ? argumentValue(argv, 'evidence-window-days') === null
+        ? versionPlan
+          ? versionPlan.evidenceWindowDays
+          : null
+        : positiveInteger(argumentValue(argv, 'evidence-window-days'), '--evidence-window-days')
       : evidenceWindowDays;
-  // A warm-up is declared only for the version that needs it, and only when asked for: a v1-v4 rebuild
-  // has to reproduce the request plan it stored, so the default for those versions stays 0.
+  // A warm-up is declared only for a version that records one, and only when asked for: a v1-v4
+  // rebuild has to reproduce the request plan it stored, so the default for those versions stays 0.
   const chosenWarmUp =
     warmUpDays === undefined
       ? argumentValue(argv, 'warm-up-days') !== null
         ? positiveInteger(argumentValue(argv, 'warm-up-days'), '--warm-up-days')
-        : fullWindow && chosenVersion === FULL_WINDOW_PACKAGE_VERSION
-          ? FULL_WINDOW_WARM_UP_DAYS
+        : versionPlan
+          ? versionPlan.warmUpDays
           : 0
       : warmUpDays;
+  // The floor follows the version, not the current default, unless a caller states one explicitly.
+  const chosenFloor = chosenWarmUp > 0 ? (versionPlan && versionPlan.warmUpFloor) || FULL_WINDOW_WARM_UP_FLOOR : null;
 
   const result = await buildLiveSlice({
     window: chosenWindow,
     packageVersion: chosenVersion,
     evidenceWindowDays: chosenEvidence,
     warmUpDays: chosenWarmUp,
+    warmUpFloor: chosenFloor,
     requested: requested === undefined ? identityClaimFromArgv(argv) : requested
   });
   printSlice(result);
@@ -474,10 +500,12 @@ module.exports = {
   FULL_WINDOW,
   FULL_WINDOW_EVIDENCE_DAYS,
   FULL_WINDOW_PACKAGE_VERSION,
+  FULL_WINDOW_PLANS,
   FULL_WINDOW_WARM_UP_DAYS,
   FULL_WINDOW_WARM_UP_FLOOR,
   WINDOW,
   buildLiveSlice,
+  fullWindowPlan,
   identityClaimFromArgv,
   main,
   packageVersionFromArgv,

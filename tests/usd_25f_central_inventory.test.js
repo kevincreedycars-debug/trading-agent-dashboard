@@ -387,9 +387,9 @@ test("nothing in this inventory authorises collection", () => {
   // Only preparation was authorised in the reviewed configuration: writing files, not fetching or writing rows.
   assert.equal(record.authorisation.first_slice_preparation_authorised, true);
   assert.match(record.authorisation.statement, /^No gap in the reviewed configuration is authorised/);
-  // Two owner instructions are recorded outside the configuration, and each is named as what it is: DGS2 only,
+  // Three owner instructions are recorded outside the configuration, and each is named as what it is: DGS2 only,
   // carried out at a named version, cited to a file that is absent from this checkout, and not source approval.
-  assert.equal(record.recorded_authorisations.length, 2);
+  assert.equal(record.recorded_authorisations.length, 3);
   const instruction = record.recorded_authorisations.find((entry) => entry.decision === "D1");
   assert.ok(instruction, "the version-4 instruction must still be recorded");
   assert.equal(instruction.attribution, "OWNER_INSTRUCTION");
@@ -417,6 +417,29 @@ test("nothing in this inventory authorises collection", () => {
   assert.ok(
     repair.does_not_authorise.some((entry) => /any series other than DGS2/.test(entry)),
     "the repair must not be readable as covering another series"
+  );
+  // The read-floor correction is a third row: it widened the bound the second row recorded, so it may not be
+  // folded into it without changing what that row says it authorised.
+  const floor = record.recorded_authorisations.find((entry) => entry.decision === "D1-WARMUP-FLOOR");
+  assert.ok(floor, "the version-6 read-floor correction must be recorded as its own instruction");
+  assert.equal(floor.attribution, "OWNER_INSTRUCTION");
+  assert.equal(floor.recorded_at, "2026-12-06");
+  assert.equal(floor.citation.committed_path, null);
+  assert.equal(floor.carried_out.dataset_version, 6);
+  assert.equal(floor.carried_out.sessions, 521);
+  assert.equal(floor.carried_out.seal, "datasets/front.v6.seal.json");
+  assert.equal(floor.carried_out.records_with_a_computed_change, 521);
+  assert.ok(
+    floor.does_not_authorise.some((entry) => /earlier than 2024-11-21/.test(entry)),
+    "the correction must not be readable as authorising an earlier read floor"
+  );
+  assert.ok(
+    floor.does_not_authorise.some((entry) => /scored period/.test(entry)),
+    "the correction must not be readable as moving the scored period or a model calculation"
+  );
+  assert.ok(
+    floor.does_not_authorise.some((entry) => /any series other than DGS2/.test(entry)),
+    "the correction must not be readable as covering another series"
   );
 
   assert.equal(record.decisions.length, DECISIONS.length);
@@ -598,3 +621,55 @@ test("the builder refuses a snapshot or a decisions file that is not about this 
     assert.throws(() => build({ root }), /no row for D11/);
   });
 });
+
+// The checklist feed a dashboard paints: colour per component and per factor, derived from stored counts
+// and sealed versions. The point of the test is the negative one - a collected component never makes the
+// factor ready, and no factor is reported ready while the other declared variables are absent.
+test("the checklist feed reports the DGS2 component collected and no factor ready", () => {
+  const progress = record.collection_progress;
+  assert.equal(progress.schema_version, "usd-25f-collection-progress-v1");
+  assert.equal(progress.components.length, 1);
+  const [dgs2] = progress.components;
+  assert.equal(dgs2.series_key, "DGS2");
+  assert.equal(dgs2.dataset_version, 6);
+  assert.equal(dgs2.status, "collected");
+  assert.equal(dgs2.rag, "green");
+  assert.equal(dgs2.sessions_stored, 521);
+  assert.equal(dgs2.sessions_requested, 521);
+  assert.equal(dgs2.sessions_with_a_computed_change, 521);
+  assert.deepEqual(dgs2.collects_for, ["CH-F2", "CH-F3", "CH-F18", "CH-F21"]);
+  for (const id of dgs2.collects_for) {
+    assert.ok(register.requirements.some((requirement) => requirement.id === id), `${id} must exist in the register`);
+  }
+
+  assert.equal(progress.factors.length, record.factors.length);
+  assert.equal(progress.summary.ready, 0);
+  for (const row of progress.factors) {
+    assert.equal(row.ready, false, `${row.code} must not be reported ready`);
+    assert.ok(["collected", "in_progress", "not_started"].includes(row.status), `${row.code} has an unknown status`);
+    assert.equal(row.rag, progress.status_vocabulary[row.status].rag, `${row.code} colour must follow its status`);
+    assert.match(row.why_not_ready, /readiness needs every variable/);
+  }
+  // The four factors whose requirement names DGS2 say so, and are amber rather than green.
+  const servesDgs2 = progress.factors.filter((row) => row.dgs2_component.startsWith("collected"));
+  for (const code of ["F2", "F3", "F18", "F21"]) {
+    const row = progress.factors.find((entry) => entry.code === code);
+    assert.ok(row, `${code} must be in the feed`);
+    assert.ok(servesDgs2.includes(row), `${code} reads DGS2 and must say its component is collected`);
+    assert.equal(row.status, "in_progress");
+    assert.equal(row.rag, "amber");
+  }
+  // A factor with nothing collected stays red, and a factor that is collected is never green here.
+  assert.equal(progress.factors.filter((row) => row.status === "collected").length, 0);
+  assert.equal(progress.factors.filter((row) => row.status === "not_started").length, progress.summary.not_started);
+  assert.ok(progress.summary.not_started > 0, "some factors have nothing collected");
+
+  assert.equal(progress.collection_gaps.length, record.collection_gaps.length);
+  for (const gap of progress.collection_gaps) {
+    assert.equal(gap.status, "not_started", `${gap.chain} is not being collected`);
+    assert.equal(gap.rag, "red");
+    assert.equal(gap.authorised_to_collect, false);
+  }
+  assert.match(inventory.matrix(record), /## 3a\. Collection progress \(checklist feed\)/);
+});
+

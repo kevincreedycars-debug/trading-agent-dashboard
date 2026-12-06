@@ -10,6 +10,14 @@ began on the first session instead of before it. This record covers the repair: 
 fixes it, what version 5 actually read and stored, the seal that fixes it, and the two things the repair does
 not fix. It is not a source approval, a readiness claim, an accuracy claim or a redistribution right.
 
+> **Dated correction, 2026-12-06 (later).** Two later changes supersede the figures below, and the text is left as
+> the version-5 measurement. First, the engine-input export's operand rule was corrected to the session's 05:00 London
+> cutoff, which moved version 5 from 520 to **519 of 521** records carrying a value
+> (`DGS2_CUTOFF_OPERAND_REPAIR_V6_20261206.md`). Second, the owner lowered the read floor from 2024-11-25 to
+> **2024-11-21** and dataset **version 6** was collected with an eleven-day warm-up: **521 of 521** sessions now carry a
+> computed change, with the same dataset identity `a0ec8618…`, so no stored level moved
+> (`DGS2_WARM_UP_COLLECTION_V6_20261206.md`). Version 5 remains sealed and reproducible from its own plan.
+
 ---
 
 ## 1. The defect in version 4, measured

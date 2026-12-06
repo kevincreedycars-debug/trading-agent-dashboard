@@ -92,14 +92,14 @@ quote precision, not from outcomes. A missing or invalid endpoint produces `UNSC
 interpolated or substituted.
 
 **What is already collected for this period.** One component — the US 2Y nominal yield (`DGS2`, `CH-F2`) — is
-collected and sealed as dataset version 5: 521/521 sessions, all 521 package digests reproduced, 519 sessions carry a
-value under the declared transform. The two named absences are the sessions starting 2024-12-02 and 2024-12-03, where
-the six-observation window reaches past the authorised read floor: 2024-12-02 offers four observations (11-25, 11-26,
-11-27, 11-29) and 2024-12-03 offers five (adds 12-02). Both are short by the observations dated 2024-11-22 and
-2024-11-21, which the 2024-11-25 floor did not read; 2024-11-28 was Thanksgiving and has no H.15 value. That is an
-**engine-input** shortfall for two sessions, reported as such
-(`DGS2_CUTOFF_OPERAND_REPAIR_V6_20261206.md`). It is not a source-approval or source-availability result, and it does
-not move the period above.
+collected and sealed as dataset version 6: 521/521 sessions, all 521 package digests reproduced, and **all 521 sessions
+carry a value** under the declared transform. The operand window was the last thing to close: dataset version 5 left the
+sessions starting 2024-12-02 and 2024-12-03 short of six observations because its read floor (2024-11-25) sat after the
+two business days the transform needs, and 2024-11-28 was Thanksgiving with no H.15 value. Version 6 was collected
+under an owner-authorised floor of 2024-11-21, and each added observation (2024-11-21, 2024-11-22) was checked against
+the affected sessions' cutoffs before it was used. That is an **engine-input** result for one component: it is not a
+source-approval or source-availability result, it does not move the period above, and it says nothing about the other
+eight declared inputs (`DGS2_WARM_UP_COLLECTION_V6_20261206.md`).
 
 ---
 
@@ -510,7 +510,7 @@ Nothing here is redistributable; raw values stay private.
 
 | Stored series | Vendor symbol | Rows | First → last observation | Inside window | Duplicate dates | What it is relative to the requirement |
 |---|---|---:|---|---:|---:|---|
-| `us_2y_yield` | `DGS2` | 998 | 2022-10-03 → 2026-09-30 | 458 | 0 | Identity match for CH-F2; separately re-collected and sealed as dataset version 5 for the whole window |
+| `us_2y_yield` | `DGS2` | 998 | 2022-10-03 → 2026-09-30 | 458 | 0 | Identity match for CH-F2; separately re-collected and sealed as dataset version 6 for the whole window, 521/521 sessions with a computed change |
 | `us_10y_yield` | `DGS10` | 998 | 2022-10-03 → 2026-09-30 | 458 | 0 | Identity match for F21's nominal legs; stops 2026-09-30 |
 | `us_10y_real_yield` | `DFII10` | 998 | 2022-10-03 → 2026-09-30 | 458 | 0 | Partial for F4/F20 (10Y leg only) |
 | `vix_level` | `VIXCLS` | 1031 | 2022-10-03 → 2026-09-30 | 472 | 0 | Identity match for F1; stops 2026-09-30 |
@@ -693,7 +693,9 @@ them with reasons.
 ### 8.4 Owner decisions already recorded, and what is still withheld
 
 Only one collection authorisation is recorded for this assignment's data: **D1 — collect the US 2Y nominal series for
-the full requested window**, given on 2026-12-05, and it is now executed and sealed as dataset version 5. Every other
+the full requested window**, given on 2026-12-05, extended on 2026-12-06 by `D1-WARMUP` (a seven-day warm-up) and
+`D1-WARMUP-FLOOR` (that warm-up widened to a read floor of 2024-11-21), and executed and sealed as dataset version 6.
+Every other
 decision affecting sources is **not** given: the target and stamp (D5), the consensus route (D3), the gold instrument
 (D7), the equity instrument (D8), the text comparator (D9), the positioning source (D10), fiscal and growth coordinates
 (D11), and any paid access. Astra must not read silence as consent, and must not treat a recommendation as an
@@ -835,7 +837,7 @@ post-collection snapshot at 16:05:00Z), the seeded dataset seal `front.v5` (521/
 |---|---|
 | Source-package status | **Awaiting owner handoff to Astra** |
 | Not to be read as | "Astra is running", "sources approved", "sources resolved" |
-| Engine-input status | Separate. US 2Y nominal (`CH-F2`) sealed at version 5, 521/521 sessions, one session with a declared five-of-six transform input. Every other factor remains uncollected. |
+| Engine-input status | Separate. US 2Y nominal (`CH-F2`) sealed at version 6, 521/521 sessions, every session carrying a computed change under the declared six-operand transform. Every other factor remains uncollected, and a factor is never ready because this one component is complete. |
 
 
 

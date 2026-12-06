@@ -67,7 +67,22 @@ ICE or consensus would stop a component that is already approved to prepare and 
 5. Leave ICE, consensus, calendar vintages and everything else exactly where they are: proposed, unproved,
    unsent.
 
-## 4. The version-3 identity question, answered from stored evidence
+## 3a. Owner instructions recorded after the 2026-12-01 review
+
+The gate flags in `assignment.config.json` are the reviewed state of 2026-12-01 and are not edited here. Three
+owner instructions came later. They are listed together because this document is where the inventory checks that a
+recorded instruction has a row; each is relayed rather than committed, and none is source approval.
+
+| Instruction | Date | Subject | What it authorised | Carried out as | Limits |
+|---|---|---|---|---|---|
+| `D1` | 2026-12-05 | the DGS2 component, full 521-session window, existing access only | deployment of the collection workflow; one network collection from FRED/ALFRED already in use; the full 2024-12-01..2026-11-30 window; storage as dataset version 4 | version 4, 521 sessions, run `23402d5c-e217-4721-ac1d-fc66b167b34b`, `datasets/front.v4.seal.json` | DGS2 only; no purchase, subscription, trial or credit spend; no source approval or readiness claim; no public redistribution |
+| `D1-WARMUP` | 2026-12-06 | the same window re-collected with a warm-up | one re-collection of the same window; a seven-day warm-up counted back from the first session, so the read floor is 2024-11-25 and no earlier date is read; storage as dataset version 5 | version 5, 521 sessions, run `a586f1f2-bc6d-47ed-9aae-95a61f5404ac`, `datasets/front.v5.seal.json` | as D1; explicitly no date before 2024-11-25, so the first two sessions still fell short of six operands |
+| `D1-WARMUP-FLOOR` | 2026-12-06 | the read-floor correction | lowering the DGS2 observation read floor from 2024-11-25 to 2024-11-21 for one further re-collection; storage as dataset version 6, leaving versions 1 to 5 readable | version 6, 521 sessions, 521 of 521 with a computed change, run `74fe6daa-7371-4ef5-8a8b-1c148d3ae72d`, `datasets/front.v6.seal.json` | DGS2 only; no floor earlier than 2024-11-21; no change to the scored period or to any model calculation; no source approval, readiness claim or redistribution right |
+
+`D1-WARMUP-FLOOR` widens `D1`'s read bound by four calendar days for one component and authorises no new series. The
+scored window, the 521 session starts and the declared transform are unchanged by all three.
+
+
 
 The earlier draft recorded that dataset version 3 had "held two different package sets". That was the
 right thing to publish at the time - two sets of ids existed, and no evidence in the checkout said which

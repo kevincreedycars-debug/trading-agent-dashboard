@@ -11,6 +11,15 @@
 | Authority | none claimed: this is a defect repair inside the existing read, not a collection |
 | Companion record | `DGS2_WARM_UP_REPAIR_V5_20261206.md` (the warm-up collection that produced version 5) |
 
+> **Status at 2026-12-06, later.** This record is left as the measurement it was. The owner then authorised the read
+> floor this document asked for, and the collection is recorded in
+> [`DGS2_WARM_UP_COLLECTION_V6_20261206.md`](DGS2_WARM_UP_COLLECTION_V6_20261206.md): dataset **version 6**, warm-up
+> eleven days with a floor of 2024-11-21, **521 of 521** sessions carrying a computed change, versions 1 to 5 still
+> sealed and reproducing. Everything below that describes version 5 and the 519-of-521 figure is the version-5
+> measurement, kept because it is what justified the request. The bundle hash quoted in §4 moved when the request plan
+> learned to start its observation window at a warm-up wider than the fixed lead; it is now
+> `b7af99b1c1e6b7a292bb203870135cf9591d1699c90266bb787f58540a07ae68`.
+
 ## 1. The finding
 
 The warm-up repair of 2026-12-06 widened the read so that the declared six-observation transform would have four
@@ -231,11 +240,13 @@ up with it, taking the remote head to this change.
 
 ## 8. Open items
 
-1. **Owner decision on the read floor.** Grant or refuse a read floor of `2024-11-21` for a version-6 re-collection.
-   Until then the two sessions stay absent, and this record is the reason. The request is also carried where the
-   coordinator reads it: `inventory/usd-25f-handoff-20261206.json`,
-   `open_items.superseded_at_version_5_and_by_the_operand_cutoff_repair.pending_owner_decision`, beside the corrected
-   519-of-521 figures, because that file was still telling the coordinator 517 of 521 with four absent sessions.
+1. **Owner decision on the read floor — GRANTED, and carried out.** The owner authorised a read floor of `2024-11-21`
+   and dataset version 6 on 2026-12-06. The collection is recorded in
+   [`DGS2_WARM_UP_COLLECTION_V6_20261206.md`](DGS2_WARM_UP_COLLECTION_V6_20261206.md): 521 of 521 sessions carry a
+   computed change, the added observations were verified against each affected session's cutoff before use, and
+   versions 1 to 5 still reproduce. The request and its bounds are preserved in the coordinator handoff,
+   `inventory/usd-25f-handoff-20261206.json`, whose `current_state` block now carries the machine-readable current
+   version, coverage, calculation identity and remaining gaps.
 2. **The figures corrected elsewhere.** `DGS2_WARM_UP_REPAIR_V5_20261206.md` §4 is a measurement record, so its
    original text is left standing and a dated correction is added above the export output it qualifies. The Astra
    assignment (`13_ASTRA_SOURCE_RESEARCH_ASSIGNMENT_20261206.md`) is a current-state handoff, so its sentence is

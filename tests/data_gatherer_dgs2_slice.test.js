@@ -803,8 +803,16 @@ test('a declared warm-up reaches back before the first session in the request pl
   assert.equal(warm.observation_start, '2024-11-25');
   assert.equal(warm.start, FULL_WINDOW.start, 'the session window itself does not move');
   assert.equal(sliceBuild.requireWindow(FULL_WINDOW, 3).warm_up_start, '2024-11-29');
-  // A warm-up longer than the declared observation lead would promise rows the request cannot carry.
-  assert.throws(() => sliceBuild.requireWindow(FULL_WINDOW, 30), /before the observation window/);
+  // A warm-up wider than the fixed seven-day lead widens the observation window with it: ALFRED
+  // filters rows on the observation date, so a request whose observation range stopped at the lead
+  // could not return the earlier warm-up rows however wide realtime_start was set.
+  const wide = sliceBuild.requireWindow(FULL_WINDOW, 11);
+  assert.equal(wide.warm_up_start, '2024-11-21', 'eleven days before the first session');
+  assert.equal(wide.observation_start, '2024-11-21', 'the observation window follows the warm-up');
+  assert.equal(sliceBuild.requireWindow(FULL_WINDOW, 30).observation_start, '2024-11-02');
+  // The guard still refuses a warm-up counted back from a basis earlier than the window start, so a
+  // plan can never promise rows outside its own range.
+  assert.throws(() => sliceBuild.requireWindow(FULL_WINDOW, 7, '2024-11-20'), /before the observation window/);
   assert.throws(() => sliceBuild.requireWindow(FULL_WINDOW, -1), /non-negative integer/);
 
   const plan = sliceBuild.alfredRequestPlan({ window: FULL_WINDOW, warmUpDays: 7 });
@@ -850,6 +858,60 @@ test('the warm-up counts back from the first session and cannot reach past the r
     /warmUpFloor must be an ISO date/
   );
   assert.doesNotThrow(() => sliceBuild.assertWarmUpWithinFloor({ warmUpDays: 0, warmUpStart: '2024-12-01', warmUpFloor: null }));
+});
+
+test('version 6 reads as far back as its own floor and version 5 keeps the floor it was collected under', () => {
+  const assignmentWindow = { start: '2024-12-01', end: '2026-11-30' };
+  const sessions = ['2024-12-02', '2024-12-03', '2024-12-04'];
+  // Version 6: eleven days before the first session, 2024-11-21, allowed by the owner's instruction of
+  // 2026-12-06. Both the observation range and realtime_start reach it, so ALFRED can return the rows
+  // the first two sessions need as operands.
+  const six = sliceBuild.alfredRequestPlan({
+    window: assignmentWindow,
+    sessions,
+    warmUpDays: 11,
+    warmUpFloor: '2024-11-21'
+  });
+  assert.equal(six.window.warm_up_start, '2024-11-21');
+  assert.equal(six.window.observation_start, '2024-11-21');
+  assert.equal(six.initial_release.observationStart, '2024-11-21');
+  assert.equal(six.initial_release.realtimeStart, '2024-11-21');
+  assert.equal(six.vintage_matrix.realtimeStart, '2024-11-21');
+  // Version 5's floor still refuses the wider read: a version's plan may not read past the bound its
+  // own record names, so re-running version 5 cannot silently become version 6.
+  assert.throws(
+    () => sliceBuild.alfredRequestPlan({ window: assignmentWindow, sessions, warmUpDays: 11, warmUpFloor: '2024-11-25' }),
+    /before the recorded collection authorisation's request bound 2024-11-25/
+  );
+  // The filter follows the plan: an observation dated 2024-11-21 released that day survives version
+  // 6's warm-up and is dropped from version 5's.
+  const archive = {
+    realtime_end: '2026-11-30',
+    observations: [
+      { date: '2024-11-21', release_date: '2024-11-21' },
+      { date: '2024-11-25', release_date: '2024-11-26' },
+      { date: '2024-12-02', release_date: '2024-12-02' }
+    ]
+  };
+  const wide = sliceBuild.restrictInitialReleaseToWindow({ initialRelease: archive, window: assignmentWindow, warmUpDays: 11, warmUpFrom: '2024-12-02' });
+  assert.deepEqual(wide.observations.map(row => row.date), ['2024-11-21', '2024-11-25', '2024-12-02']);
+  const narrow = sliceBuild.restrictInitialReleaseToWindow({ initialRelease: archive, window: assignmentWindow, warmUpDays: 7, warmUpFrom: '2024-12-02' });
+  assert.deepEqual(narrow.observations.map(row => row.date), ['2024-11-25', '2024-12-02']);
+  // The runner keeps one plan per version, so a rebuild at an older version number reproduces that
+  // version's read rather than inheriting the current floor.
+  const runner = require('../scripts/run_data_gatherer_dgs2_first_slice');
+  assert.deepEqual(JSON.parse(JSON.stringify(runner.fullWindowPlan(5))), {
+    warmUpDays: 7,
+    warmUpFloor: '2024-11-25',
+    evidenceWindowDays: 30
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(runner.fullWindowPlan(6))), {
+    warmUpDays: 11,
+    warmUpFloor: '2024-11-21',
+    evidenceWindowDays: 30
+  });
+  assert.equal(runner.FULL_WINDOW_PACKAGE_VERSION, 6);
+  assert.equal(runner.fullWindowPlan(4).warmUpDays, 0);
 });
 
 test('the warm-up keeps releases dated before the first session, and a run that declares none drops them', () => {

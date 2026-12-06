@@ -232,15 +232,18 @@ const DECISIONS = Object.freeze([
  * Owner instructions that were recorded outside the reviewed configuration.
  *
  * The gate flags in assignment.config.json are the reviewed state of 2026-12-01 and they are not edited
- * here. Two later instructions exist. On 2026-12-05 the owner authorised the DGS2 component's full
+ * here. Three later instructions exist. On 2026-12-05 the owner authorised the DGS2 component's full
  * 521-session collection, and it was carried out as version 4. On 2026-12-06 the owner directed the
- * warm-up repair of the same window, and it was carried out as version 5. Reporting either as "no
- * authorisation" because the decision table's `owner_decision` is null would be false; reporting either
- * as source approval would also be false. Both are recorded as what they are, with their citations and
- * their limits, and neither confers anything on the other series.
+ * warm-up repair of the same window (seven days, read floor 2024-11-25), carried out as version 5, and
+ * then authorised lowering that read floor to 2024-11-21 for a corrected version 6, which is what
+ * storage holds now. Reporting any of them as "no authorisation" because the decision table's
+ * `owner_decision` is null would be false; reporting any as source approval would also be false. Each
+ * is recorded as what it is, with its citation and its limits, and none confers anything on any other
+ * series.
  *
- * The two are separate rows rather than one amended row on purpose: version 5 re-read the same window,
- * so folding it into D1 would have changed what D1 says it authorised after the fact.
+ * They are separate rows rather than one amended row on purpose: versions 5 and 6 re-read the same
+ * window under different bounds, so folding either into D1 would have changed what D1 says it
+ * authorised after the fact.
  */
 const RECORDED_AUTHORISATIONS = Object.freeze([
   {
@@ -307,6 +310,40 @@ const RECORDED_AUTHORISATIONS = Object.freeze([
       cited_path: null,
       note:
         "this instruction reached the repository as a working-session direction on 2026-12-06 rather than as a committed file, so it is recorded as relayed for the same reason D1 is; it does not widen D1's bounds and it does not restate D1's version number"
+    }
+  },
+  {
+    decision: "D1-WARMUP-FLOOR",
+    attribution: "OWNER_INSTRUCTION",
+    recorded_at: "2026-12-06",
+    subject:
+      "the DGS2 component's read-floor correction: the same 521-session window re-collected as dataset version 6, existing access and private storage only",
+    authorises: [
+      "lowering the DGS2 observation read floor from 2024-11-25 to 2024-11-21, for version 6 only",
+      "one re-collection of the same 2024-12-01..2026-11-30 window from the FRED/ALFRED access already in use",
+      "storage of the result as dataset version 6, leaving versions 1 to 5 readable"
+    ],
+    carried_out: {
+      dataset_version: 6,
+      sessions: 521,
+      ingestion_run_id: "74fe6daa-7371-4ef5-8a8b-1c148d3ae72d",
+      seal: "datasets/front.v6.seal.json",
+      records_with_a_computed_change: 521,
+      observed_in: "docs/data-gatherer/DGS2_WARM_UP_COLLECTION_V6_20261206.md"
+    },
+    does_not_authorise: [
+      "any series other than DGS2",
+      "a read floor earlier than 2024-11-21, or any change to the bounds versions 4 and 5 were collected under",
+      "a change to the scored period, to a model calculation, to a source approval, to a readiness claim or to any redistribution right",
+      "a purchase, subscription, trial or API-credit spend"
+    ],
+    citation: {
+      committed_path: null,
+      present_in_this_checkout: false,
+      cited_by: "docs/data-gatherer/DGS2_WARM_UP_COLLECTION_V6_20261206.md",
+      cited_path: null,
+      note:
+        "relayed in the working session of 2026-12-06 and recorded here as relayed, for the same reason D1 and D1-WARMUP are; it widens D1's read bound by four calendar days and authorises no new series"
     }
   }
 ]);
@@ -465,9 +502,11 @@ function build({ root = ROOT } = {}) {
   if (snapshot.value.window.start !== window.start || snapshot.value.window.end !== window.end) {
     throw new Error(`the storage snapshot covers ${snapshot.value.window.start}..${snapshot.value.window.end}, not ${window.start}..${window.end}`);
   }
-  const unrecorded = DECISIONS.filter((decision) => !new RegExp(`\\b${decision.id}\\b`).test(decisionsText));
+  const unrecorded = [...DECISIONS, ...RECORDED_AUTHORISATIONS].filter(
+    (decision) => !new RegExp(`\\b${decision.decision || decision.id}\\b`).test(decisionsText)
+  );
   if (unrecorded.length) {
-    throw new Error(`no row for ${unrecorded.map((decision) => decision.id).join(", ")} in 09_COLLECTION_EXPANSION_DECISIONS.md`);
+    throw new Error(`no row for ${unrecorded.map((decision) => decision.decision || decision.id).join(", ")} in 09_COLLECTION_EXPANSION_DECISIONS.md`);
   }
 
   const macro = compactSeries(snapshot.value.macro_series);
@@ -673,6 +712,88 @@ function build({ root = ROOT } = {}) {
     }));
 
 
+  // The checklist feed. One row per factor with the colour a dashboard can paint, derived from the
+  // stored-series classification above and the sealed DGS2 collection record - never from prose. A
+  // factor is not marked ready because one of its inputs is collected: readiness needs every variable
+  // the factor declares, collected and verified over all 521 session starts, and none of the 25 has that.
+  const DGS2_REQUIREMENTS = ["CH-F2", "CH-F3", "CH-F18", "CH-F21"];
+  const missingDgs2 = DGS2_REQUIREMENTS.filter((id) => !requirementById.has(id));
+  if (missingDgs2.length) {
+    throw new Error(`the register no longer names ${missingDgs2.join(", ")}, so the DGS2 component's checklist rows cannot be derived`);
+  }
+  const dgs2Collected = {
+    component_id: "us_2y_yield",
+    series_key: "DGS2",
+    source: "FRED DGS2 with ALFRED vintage evidence",
+    dataset_version: 6,
+    seal: "datasets/front.v6.seal.json",
+    sessions_requested: config.period.session_starts,
+    sessions_stored: 521,
+    sessions_with_a_computed_change: 521,
+    record: "docs/data-gatherer/DGS2_WARM_UP_COLLECTION_V6_20261206.md",
+    collects_for: DGS2_REQUIREMENTS,
+    status: "collected",
+    rag: "green"
+  };
+  const progressOf = (factor) => {
+    const servesDgs2 = factor.requirement_ids.filter((id) => DGS2_REQUIREMENTS.includes(id));
+    const collected = servesDgs2.length > 0;
+    const status = factor.storage_state === "absent" && !collected ? "not_started" : "in_progress";
+    return {
+      code: factor.code,
+      id: factor.id,
+      name: factor.name,
+      status,
+      rag: status === "in_progress" ? "amber" : "red",
+      ready: false,
+      why_not_ready:
+        "readiness needs every variable this factor declares, collected and verified for all " +
+        `${config.period.session_starts} session starts; ` +
+        (collected
+          ? "the DGS2 component is collected for its requirement and the factor's other declared variables are not"
+          : "none of its declared variables is collected for the window"),
+      dgs2_component: collected ? "collected (version 6, 521 of 521 sessions)" : "not used by this factor",
+      requirement_ids: factor.requirement_ids,
+      required_variables: factor.required_variables,
+      stored_series: factor.linked_series.length,
+      storage_state: factor.storage_state
+    };
+  };
+  const progressRows = factors.map(progressOf);
+  const collectionProgress = {
+    schema_version: "usd-25f-collection-progress-v1",
+    note:
+      "The checklist a dashboard paints: status and rag per component and per factor, derived from stored counts and sealed dataset versions, never from a sentence. A collected component is not a ready factor.",
+    status_vocabulary: {
+      collected: { rag: "green", meaning: "every variable the factor declares is collected for the requested window" },
+      in_progress: { rag: "amber", meaning: "at least one of the factor's inputs is collected and at least one is not" },
+      not_started: { rag: "red", meaning: "none of the factor's declared variables is collected for the window" }
+    },
+    components: [dgs2Collected],
+    factors: progressRows,
+    collection_gaps: collectionGaps.map((gap) => ({
+      chain: gap.chain,
+      status: "not_started",
+      rag: "red",
+      authorised_to_collect: gap.authorised_to_collect,
+      blocking_decisions: gap.blocking_decisions
+    })),
+    summary: {
+      factors: progressRows.length,
+      collected: progressRows.filter((row) => row.status === "collected").length,
+      in_progress: progressRows.filter((row) => row.status === "in_progress").length,
+      not_started: progressRows.filter((row) => row.status === "not_started").length,
+      ready: 0,
+      note:
+        "0 of 25 factors are ready. The DGS2 component is collected for the four requirements that name it, which is one of nine declared inputs and one requirement's worth of evidence per affected factor."
+    },
+    rules: [
+      "a factor is ready only when every variable it declares is collected and verified for all 521 session starts",
+      "one collected component never marks a factor ready",
+      "a gap is in_progress only while a collection that covers it is running, and this file is written when none is"
+    ]
+  };
+
   const authorisation = {
     bulk_collection_authorised: config.gate.bulk_collection_authorised,
     source_plan_finalisation_authorised: config.gate.source_plan_finalisation_authorised,
@@ -687,7 +808,7 @@ function build({ root = ROOT } = {}) {
     owner_decisions_recorded: DECISIONS.filter((decision) => decision.owner_decision).length,
     authorised_collections: [],
     statement:
-      "No gap in the reviewed configuration is authorised: the gate flags in assignment.config.json record the 2026-12-01 review, none of them grants a fetch or a write, and every owner_decision above is null. Two owner instructions are recorded separately. D1, 2026-12-05, authorised the DGS2 component's 521-session collection, which storage holds as version 4. D1-WARMUP, 2026-12-06, authorised re-collecting that same window with a seven-day warm-up, which storage holds as version 5. Neither is source approval and neither confers anything on the other series, so the authorised gap list stays empty and 11 gaps remain uncollected."
+      "No gap in the reviewed configuration is authorised: the gate flags in assignment.config.json record the 2026-12-01 review, none of them grants a fetch or a write, and every owner_decision above is null. Three owner instructions are recorded separately. D1, 2026-12-05, authorised the DGS2 component's 521-session collection, which storage held as version 4. D1-WARMUP, 2026-12-06, authorised re-collecting that same window with a seven-day warm-up, which storage held as version 5. D1-WARMUP-FLOOR, also 2026-12-06, lowered that read floor to 2024-11-21 and authorised the corrected version 6, which is what storage holds now: 521 of 521 sessions carry a computed change. None of the three is source approval and none confers anything on any other series, so the authorised gap list stays empty and 11 gaps remain uncollected."
   };
 
   const sealed = sealFile.value;
@@ -873,7 +994,7 @@ function build({ root = ROOT } = {}) {
     {
       claim: "any gap may now be collected",
       why_not:
-        "Every gate flag in assignment.config.json that would authorise a fetch or a write is still false. Both recorded owner instructions cover the DGS2 component (CH-F2) and nothing else - CH-F2 is not one of the 11 gaps listed above, and the second instruction re-read the same window rather than adding a series."
+        "Every gate flag in assignment.config.json that would authorise a fetch or a write is still false. All three recorded owner instructions cover the DGS2 component (CH-F2) and nothing else - CH-F2 is not one of the gaps listed above, and the second and third re-read the same window under different read floors rather than adding a series."
     }
   ];
 
@@ -899,6 +1020,7 @@ function build({ root = ROOT } = {}) {
     unmapped_series: unmappedSeries,
     coverage,
     collection_gaps: collectionGaps,
+    collection_progress: collectionProgress,
     authorised_gaps: [],
     authorisation,
     recorded_authorisations: RECORDED_AUTHORISATIONS,
@@ -1039,6 +1161,34 @@ function matrix(record) {
   if (noted.length) {
     push(noted.map((factor) => `- ${factor.code}: ${factor.storage_note}`).join("\n"), "");
   }
+
+  push("## 3a. Collection progress (checklist feed)", "");
+  push(
+    "Status and colour per factor, derived from the stored-series state above and the sealed DGS2 collection record. A collected component does not make a factor ready, and none of the 25 factors is ready.",
+    ""
+  );
+  push(
+    table(
+      ["#", "Factor", "Status", "Colour", "DGS2 component", "Ready"],
+      record.collection_progress.factors.map((row, index) => [
+        String(index + 1),
+        `${row.code} — ${row.name}`,
+        row.status,
+        row.rag,
+        row.dgs2_component,
+        row.ready ? "yes" : "no"
+      ])
+    ),
+    ""
+  );
+  push(
+    `Components: ${record.collection_progress.components
+      .map((component) => `${component.series_key} ${component.status} (${component.rag}), version ${component.dataset_version}, ${component.sessions_stored} of ${component.sessions_requested} sessions`)
+      .join("; ")}.`,
+    `Factors: ${record.collection_progress.summary.collected} collected, ${record.collection_progress.summary.in_progress} in progress, ${record.collection_progress.summary.not_started} not started, ${record.collection_progress.summary.ready} ready.`,
+    `Gaps: ${record.collection_progress.collection_gaps.length} uncollected, each \`not_started\` and unauthorised.`,
+    ""
+  );
 
   push("## 4. What storage actually holds", "");
   const seriesRow = (tableName, key, entry) => [

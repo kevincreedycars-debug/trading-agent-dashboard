@@ -16,7 +16,7 @@ Every number below comes from committed files. Nothing was fetched, written, dep
 | Storage measurement | `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-storage-snapshot.json` (0fbcf1e774bb...) |
 | Refused as requirement sources | `backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json`, `backtester/packages/USD-L1-25F-H1-v0.1.0/rows.json`, `data/usd-layer1-backtester/backtesting-screen-v1.json`, `data/usd-layer1-backtester/h1-v1/`, `h1.coverage` |
 | Authorised collections | 0 |
-| Recorded owner instructions | D1 (2026-12-05, OWNER_INSTRUCTION); D1-WARMUP (2026-12-06, OWNER_INSTRUCTION) |
+| Recorded owner instructions | D1 (2026-12-05, OWNER_INSTRUCTION); D1-WARMUP (2026-12-06, OWNER_INSTRUCTION); D1-WARMUP-FLOOR (2026-12-06, OWNER_INSTRUCTION) |
 
 The H1 model package, the H1 coverage screen and the legacy nine-input bundle are refused as requirement or input sources. Their presence, mutation or removal cannot alter one row of section 3.
 
@@ -92,6 +92,42 @@ A state describes eligibility, not presence: `absent` means no stored series is 
 - F23: 253 event rows fall inside the window, but every one of them comes from a commercial calendar feed; no dated official capture, schedule vintage or IANA offset is recorded, so none of them is eligible for CH-F23 and the state stays absent.
 - F24: The only in-window event material is those same commercial feed rows and no importance classification is recorded, so the distance requirement cannot be computed from them.
 - F17: CH-F17 is FIXED and its inputs are the gatherer's own clock and completeness states, which exist as data_gatherer_source_observations and data_gatherer_availability_evidence rows, not as a market series.
+
+## 3a. Collection progress (checklist feed)
+
+Status and colour per factor, derived from the stored-series state above and the sealed DGS2 collection record. A collected component does not make a factor ready, and none of the 25 factors is ready.
+
+| # | Factor | Status | Colour | DGS2 component | Ready |
+| --- | --- | --- | --- | --- | --- |
+| 1 | F1 — VIX level and risk regime | in_progress | amber | not used by this factor | no |
+| 2 | F14 — VIX level and change at the cutoff | in_progress | amber | not used by this factor | no |
+| 3 | F2 — US 2Y yield delta | in_progress | amber | collected (version 6, 521 of 521 sessions) | no |
+| 4 | F3 — US-DE 2Y spread delta | in_progress | amber | collected (version 6, 521 of 521 sessions) | no |
+| 5 | F4 — US 10Y real yield delta | in_progress | amber | not used by this factor | no |
+| 6 | F20 — Real yield delta (10Y and 5Y) | in_progress | amber | not used by this factor | no |
+| 7 | F18 — US front-end delta (2Y and 3M) | in_progress | amber | collected (version 6, 521 of 521 sessions) | no |
+| 8 | F19 — Relative front-end delta | in_progress | amber | not used by this factor | no |
+| 9 | F21 — Term premium and curve | in_progress | amber | collected (version 6, 521 of 521 sessions) | no |
+| 10 | F22 — Credit spread delta | not_started | red | not used by this factor | no |
+| 11 | F5 — DXY / broad dollar delta | in_progress | amber | not used by this factor | no |
+| 12 | F6 — Gold delta | in_progress | amber | not used by this factor | no |
+| 13 | F9 — Dollar smile regime | in_progress | amber | not used by this factor | no |
+| 14 | F10 — Equity versus USD | in_progress | amber | not used by this factor | no |
+| 15 | F7 — US economic surprise | not_started | red | not used by this factor | no |
+| 16 | F8 — Fed bias text | not_started | red | not used by this factor | no |
+| 17 | F25 — Release surprise at first print | not_started | red | not used by this factor | no |
+| 18 | F11 — USD session momentum | in_progress | amber | not used by this factor | no |
+| 19 | F12 — USD overnight range position | in_progress | amber | not used by this factor | no |
+| 20 | F13 — USD session volatility regime | in_progress | amber | not used by this factor | no |
+| 21 | F16 — USD safe-haven demand | not_started | red | not used by this factor | no |
+| 22 | F15 — Risk-on/off cross-asset state | in_progress | amber | not used by this factor | no |
+| 23 | F23 — Known releases inside the window | not_started | red | not used by this factor | no |
+| 24 | F24 — Distance from high-impact events | not_started | red | not used by this factor | no |
+| 25 | F17 — Data quality gate for abstention | in_progress | amber | not used by this factor | no |
+
+Components: DGS2 collected (green), version 6, 521 of 521 sessions.
+Factors: 0 collected, 18 in progress, 7 not started, 0 ready.
+Gaps: 11 uncollected, each `not_started` and unauthorised.
 
 ## 4. What storage actually holds
 
@@ -170,7 +206,7 @@ Stored series the assignment prohibits for this use:
 
 ## 7. Gaps, and why none of them may be collected yet
 
-11 factors have no eligible stored series and 0 gap is authorised. No gap in the reviewed configuration is authorised: the gate flags in assignment.config.json record the 2026-12-01 review, none of them grants a fetch or a write, and every owner_decision above is null. Two owner instructions are recorded separately. D1, 2026-12-05, authorised the DGS2 component's 521-session collection, which storage holds as version 4. D1-WARMUP, 2026-12-06, authorised re-collecting that same window with a seven-day warm-up, which storage holds as version 5. Neither is source approval and neither confers anything on the other series, so the authorised gap list stays empty and 11 gaps remain uncollected.
+11 factors have no eligible stored series and 0 gap is authorised. No gap in the reviewed configuration is authorised: the gate flags in assignment.config.json record the 2026-12-01 review, none of them grants a fetch or a write, and every owner_decision above is null. Three owner instructions are recorded separately. D1, 2026-12-05, authorised the DGS2 component's 521-session collection, which storage held as version 4. D1-WARMUP, 2026-12-06, authorised re-collecting that same window with a seven-day warm-up, which storage held as version 5. D1-WARMUP-FLOOR, also 2026-12-06, lowered that read floor to 2024-11-21 and authorised the corrected version 6, which is what storage holds now: 521 of 521 sessions carry a computed change. None of the three is source approval and none confers anything on any other series, so the authorised gap list stays empty and 11 gaps remain uncollected.
 
 | Factor | Storage state | What is missing | Blocking decision | Authorised |
 | --- | --- | --- | --- | --- |
@@ -208,6 +244,7 @@ Stored series the assignment prohibits for this use:
 | --- | --- | --- | --- | --- | --- |
 | D1 | 2026-12-05 | OWNER_INSTRUCTION | deployment of the collection workflow; network collection from FRED/ALFRED already in use for the six stored sessions; the full 2024-12-01..2026-11-30 window rather than the six-session slice; storage of the result as dataset version 4 | version 4, 521 sessions, inventory/usd-25f-storage-after-v4.json | **not committed**: the cited file is not in the committed tree, so this row records the instruction as relayed and names the gap rather than promoting an uncommitted file to authority |
 | D1-WARMUP | 2026-12-06 | OWNER_INSTRUCTION | one re-collection of the same 2024-12-01..2026-11-30 window from FRED/ALFRED already in use for it; a seven-day warm-up counted back from the first session rather than from the window start, so the read floor is 2024-11-25 and no earlier date is read; storage of the result as dataset version 5, leaving versions 1 to 4 readable | version 5, 521 sessions, docs/data-gatherer/DGS2_WARM_UP_REPAIR_V5_20261206.md, section 3 | **not committed**: this instruction reached the repository as a working-session direction on 2026-12-06 rather than as a committed file, so it is recorded as relayed for the same reason D1 is; it does not widen D1's bounds and it does not restate D1's version number |
+| D1-WARMUP-FLOOR | 2026-12-06 | OWNER_INSTRUCTION | lowering the DGS2 observation read floor from 2024-11-25 to 2024-11-21, for version 6 only; one re-collection of the same 2024-12-01..2026-11-30 window from the FRED/ALFRED access already in use; storage of the result as dataset version 6, leaving versions 1 to 5 readable | version 6, 521 sessions, docs/data-gatherer/DGS2_WARM_UP_COLLECTION_V6_20261206.md | **not committed**: relayed in the working session of 2026-12-06 and recorded here as relayed, for the same reason D1 and D1-WARMUP are; it widens D1's read bound by four calendar days and authorises no new series |
 
 ## 9. First slice, sealed and reconciled
 
@@ -233,7 +270,7 @@ That is one component over six sessions. It says nothing about the other factors
 - **stored revisions are the vintage the cutoff would have seen** - The macro tables hold one row per date without a vintage column, so a later revision cannot be separated from the first print.
 - **the calendar and event requirements are satisfied** - The dated historical event table ends 2024-01-31 and lies wholly outside the window, and the only event rows inside the window come from commercial calendar feeds, which are not the dated official captures CH-F23 and CH-F24 require.
 - **the label exists** - The official ICE DXY cash index is absent, and every stored dollar index is a prohibited substitute.
-- **any gap may now be collected** - Every gate flag in assignment.config.json that would authorise a fetch or a write is still false. Both recorded owner instructions cover the DGS2 component (CH-F2) and nothing else - CH-F2 is not one of the 11 gaps listed above, and the second instruction re-read the same window rather than adding a series.
+- **any gap may now be collected** - Every gate flag in assignment.config.json that would authorise a fetch or a write is still false. All three recorded owner instructions cover the DGS2 component (CH-F2) and nothing else - CH-F2 is not one of the gaps listed above, and the second and third re-read the same window under different read floors rather than adding a series.
 
 Refresh it by re-measuring storage and rebuilding:
 
@@ -242,4 +279,4 @@ node scripts/inspect_data_gatherer_storage.js --check
 node scripts/build_usd_25f_central_inventory.js --check
 ```
 
-Inventory digest: `955b3038b6405bdbfe6fe84cff674979434a0c598963429697052683e201aba7`.
+Inventory digest: `f0c911ca446dd9dbcf119107d29356e7177a75ce556f002e175ccd536024afc7`.
