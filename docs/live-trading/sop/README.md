@@ -37,8 +37,9 @@ trace is [`../SESSION_BOUNDARY_TRACE_20261206.md`](../SESSION_BOUNDARY_TRACE_202
 2. **Page 28 (FTMO 2).** The note separates what the review of 5 December 2026 fixed (the two thresholds)
    from what it did not (the distance), with the worked numbers: entry 1.25000, R = 0.00042, floor 1.25050,
    trail on at 1.25063, first effective step just above 1.25113, target 1.25125.
-3. **Page 23 (step by step), page 13 (model summary), page 31 (section 7 bullets) and page 33 (checklist).**
-   The same split in one line each, so "1.5R behind the best price" is never presented as approved.
+3. **Page 10 (moving the stop), page 13 (FTMO 2 step by step), page 4 (model summary), page 32 (model by
+   model) and page 33 (checklist).** The same split in one line each, so "1.5R behind the best price" is
+   never presented as approved.
 4. **Page 33, decision A.** Now one number only - 0.00063 (in force) against 0.00075 (half of FTMO 1's
    0.00150, which lands the trail's first move exactly on the target) - and the status row says
    thresholds settled, distance unsettled.
