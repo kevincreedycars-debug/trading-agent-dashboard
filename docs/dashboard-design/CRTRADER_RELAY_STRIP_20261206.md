@@ -55,6 +55,17 @@ failing on the live tip; the research-library file fails on its private store ha
 assertion prints the new ids and hashes). The hover check in this file is load-tolerant - three attempts at 9s - after
 it timed out once while the suite was running eight browsers at a time.
 
+## Publication
+
+- Commit `9c1c0417` — "dashboard-design: a fourth strip in the trader rack, the cTrader relay's own lamp, page and
+  test only" — rebased onto live tip `029c15ed` and pushed to `main`. Four files: `index.html`, `styles.css`,
+  `lib/ctrader_relay_status_widget.js`, `tests/ctrader_relay_status_bar.browser.test.js`, plus this note. No data file,
+  no other lane, no engine page.
+- Commit `c29bf42b` — this note's "Served after the change" record, docs only.
+- Focused results at the time of the push: `tests/ctrader_relay_status_bar.browser.test.js` 7/7;
+  `tests/live_trading_status_bar.browser.test.js` 8/8; `tests/system_factory.browser.test.js` 15/15; the three
+  together under parallel load 30/30; full suite 178 tests, 173 passed, 5 failed, all five pre-existing (see above).
+
 ## Served after the change
 
 Read over HTTPS on 2026-12-06 at 17:41Z, with `HEAD` at `9c1c0417` on `origin/main`:
