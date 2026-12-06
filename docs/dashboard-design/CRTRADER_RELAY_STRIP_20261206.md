@@ -57,7 +57,24 @@ it timed out once while the suite was running eight browsers at a time.
 
 ## Served after the change
 
-Filled in at publication: page size and digest, and the rack now holding four strips on the live site.
+Read over HTTPS on 2026-12-06 at 17:41Z, with `HEAD` at `9c1c0417` on `origin/main`:
+
+- `/index.html`: HTTP 200, **39,018 bytes**, 581 lines, sha256 `c546d05fbdcb6525…` - 1,201 bytes and 19 lines more
+  than the 37,817-byte page read before the change, all of it the strip, its card and the one script tag.
+  `/styles.css`: 314,951 bytes, sha256 `54f1cd45d54b8650…`, and it carries both new rules
+  (`.trader-status-strips a.live-trader-status` and the 22px rack rows).
+- The rack on the live page holds **four** strips: Live L2L Directional, Live 0.5L2L Directional, Live L2L Blind and
+  cTrader Relay, each 243x30 CSS px with one right edge at 1424px, rows at y 52, 87, 122, 157 - so the fourth sits in
+  the box the three already used rather than below them.
+- The relay strip read **Active** (`class="live-trader-status live"`), its card carried four lines beginning
+  "Copies Live L2L Directional (FTMO 1) to cTrader demo", and its target was `#live-ctrader-copier`. No page error.
+  The one console 404 was `https://kevincreedycars-debug.github.io/api/l2l-levels`, which the level store asks for on
+  the live host and which this change does not touch.
+- The drift guard is the first two tests in `tests/ctrader_relay_status_bar.browser.test.js`. The first says the
+  rack's fourth strip must be an `<a>` at `#live-ctrader-copier`, labelled `cTrader Relay`, reading as its name and
+  one word, wearing the rack's live tone, with nothing inside it that could act on an order. The second says it must
+  sit as the fourth row of the rack - one width, one right edge, the 5px gap under the third, still at the top right.
+  Remove the strip, rename it, unlink it, move it out of the rack or let it grow past its 30px row and the suite fails.
 
 ## Held: the requirements-page identity work
 
