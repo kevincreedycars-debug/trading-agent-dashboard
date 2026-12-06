@@ -532,3 +532,78 @@ test("the Historical data inspector reaches the required-data panel and back", a
     assert.deepEqual(errors, []);
   } finally { await browser.close(); server.close(); }
 });
+
+// The diagram's own "View required data and progress" link sits inside the required-inputs panel, one click from the
+// panel it opens. It is followed here as a reader follows it, and the panel must answer with its checklist. A link
+// that named this page's executable model would read as another model's selection to the panel (`contextAgrees` in
+// backtesting.html) and withhold the very checklist the link promises, so the two pages publish the model in their
+// own vocabularies and the link carries only the values both of them publish.
+test("the diagram's progress link opens the panel's checklist rather than a refusal", async () => {
+  const server = await serve();
+  const browser = await chromium.launch({ headless: true });
+  const url = file => `http://127.0.0.1:${server.address().port}/${file}`;
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(url("backtest-engine-v2.html"));
+    await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
+    await page.locator("[data-node=\"required\"]").click();
+    await page.waitForFunction(() => document.querySelectorAll(".ri-row").length > 0);
+
+    // The link names the asset, this page's backtest and the agreed period and dataset, and it names no model,
+    // because the panel answers for the model its own payload publishes rather than for this page's executable.
+    const href = await page.locator("#crProgress [data-target=\"historical-data-panel\"]").first().getAttribute("href");
+    assert.match(href, /^backtesting\.html\?/, `the link names its selection: ${href}`);
+    assert.match(href, /asset=USD/, href);
+    assert.match(href, /backtest=usd-25-factor-research/, href);
+    assert.match(href, /period=2024-12-01\.\.2026-11-30/, href);
+    assert.equal(/\bmodel=/.test(href), false, `the model stays this page's own: ${href}`);
+    assert.equal(/#datasources$/.test(href), true, `the panel's own anchor stays last: ${href}`);
+
+    // Followed, the panel draws its own checklist and states no mismatch: the reader who asked for the required data
+    // gets the rows, and the model it answers for is the one the panel published in its own right.
+    await page.goto(url(href));
+    await page.waitForSelector(".ds-check-list .ds-check", { timeout: 30000 });
+    assert.equal(await page.locator(".ds-check-list .ds-check").count(), 25);
+    assert.equal(await page.locator("#view .ds-mismatch").count(), 0, "no refusal stands where a checklist was promised");
+    assert.match(await page.locator(".ds-context-note").innerText(), /this page's own default for/);
+    // The way back carries the selection the reader came with.
+    const back = await page.locator("#back-to-v2").getAttribute("href");
+    assert.match(back, /asset=USD/);
+    assert.match(back, /period=2024-12-01\.\.2026-11-30/);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); server.close(); }
+});
+
+// The handoff runs both ways. The panel publishes its own model name, and a link that carries that name back to this
+// page arrives in a vocabulary this page does not register - so the page states the difference beside the selection
+// it kept, rather than adopting the arriving value or drawing nothing.
+test("a link written in the panel's model vocabulary is stated on the diagram, not adopted", async () => {
+  const server = await serve();
+  const browser = await chromium.launch({ headless: true });
+  const url = file => `http://127.0.0.1:${server.address().port}/${file}`;
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    // The four keys the panel answers, carrying the model the panel's own payload names rather than the executable
+    // this diagram registers.
+    await page.goto(url("backtest-engine-v2.html?asset=USD&backtest=usd-25-factor-research&model=usd_l1_25f_h1&period=2024-12-01..2026-11-30"));
+    await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
+
+    // The note names both values and says which one the page kept.
+    const note = page.locator("#crSelectNote");
+    assert.equal(await note.getAttribute("data-state"), "problem", "a link that names another model is stated, not passed over");
+    const stated = (await note.innerText()).replace(/\s+/g, " ");
+    assert.match(stated, /names model usd_l1_25f_h1/);
+    assert.match(stated, /this backtest registers usd-layer1-challenger-v1/);
+    assert.match(stated, /does not adopt another model's/);
+
+    // The registered backtest is still the one drawn, and the selection it keeps is the one in the dropdowns.
+    assert.equal(await page.locator(".cr-node").count() > 0, true, "the registered tree is drawn beside the stated link problem");
+    assert.equal(await page.locator("#crBacktest").inputValue(), "usd-25-factor-research");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); server.close(); }
+});
+

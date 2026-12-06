@@ -2,8 +2,9 @@
 
 // The conditional backtest's own status page. One selection, its own requirements: the page answers what is missing,
 // who handles it and what the engine last did, and it answers only from the engine's consumption record and the target
-// identity. It must never borrow the 25-factor book's checklist, contract or screen payload, because those are another
-// model's artefacts, and a page that reads them would present another model's requirements as this candidate's.
+// identity. It must never borrow the USD 25-factor backtest's checklist, contract or screen payload: those belong to
+// that backtest's selection, so a page that read them would present another selection's requirements as this
+// candidate's.
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -20,8 +21,9 @@ const source = fs.readFileSync(path.join(rootDir, PAGE), "utf8");
 const record = JSON.parse(fs.readFileSync(path.join(rootDir, RECORD_URL), "utf8"));
 const identity = JSON.parse(fs.readFileSync(path.join(rootDir, IDENTITY_URL), "utf8"));
 
-// The artefacts that belong to the other book. None of them may be fetched, linked or quoted on this page.
-const OTHER_MODEL = [
+// The artefacts that belong to the USD 25-factor backtest's own page. None of them may be fetched, linked or quoted
+// here: this page answers for the conditional candidate, and its evidence is its own record.
+const OTHER_BACKTEST = [
   "usd_l1_25f_h1",
   "backtesting-screen-v1.json",
   "contract-v1.json",
@@ -74,10 +76,11 @@ test("the page names the two published records and the artefacts of no other mod
   assert.deepEqual(fetched, ["RECORD_URL", "IDENTITY_URL"]);
   assert.ok(source.includes(`const RECORD_URL="${RECORD_URL}"`), "the record URL must be the consumption record");
   assert.ok(source.includes(`const IDENTITY_URL="${IDENTITY_URL}"`), "the identity URL must be the target identity");
-  for (const artefact of OTHER_MODEL) {
-    assert.equal(source.includes(artefact), false, `${artefact} belongs to another model and must not appear`);
+  for (const artefact of OTHER_BACKTEST) {
+    assert.equal(source.includes(artefact), false, `${artefact} belongs to another backtest's selection and must not appear`);
   }
   assert.equal((source.match(/<details/g) || []).length >= 2, true, "the evidence must sit behind at least two disclosures");
+  assert.ok(source.includes('id="scope"'), "the scope label must have a place on the page, above the rows");
   assert.match(source, /It shares\s+no checklist with the 25-factor book's backtest page/, "the page must say whose requirements it does not use");
 });
 
@@ -125,6 +128,37 @@ test("the page shows what is missing, who handles it and the engine's own next a
     assert.match(versionbar, /62 requirements · 25 factor chains/);
     assert.match(versionbar, /dgs2-session-package-v1 v3/);
     assert.match(versionbar, /usd-layer1-challenger-v1/);
+
+    // The scope label, between the tags and the rows: the version the engine last read, why version 4 is refused, and
+    // the record's own numbers behind both claims.
+    const scope = (await page.locator("#scope").innerText()).replace(/\s+/g, " ");
+    const dataset = record.identity.dataset;
+    const agreement = record.loader.status_agreement;
+    assert.match(
+      scope,
+      new RegExp(`Last validated engine input: version ${dataset.version}, ${dataset.packages} packages`),
+      "the scope label must name the last validated engine input"
+    );
+    assert.match(scope, new RegExp(`${record.join.matched} of ${dataset.packages} joined`), "the join count must be the record's own");
+    assert.match(
+      scope,
+      new RegExp(`${agreement.matched} of ${dataset.packages} identified, ${agreement.unidentified} unidentified`),
+      "the gatherer's published ids must be stated as a different set, not as this run's packages"
+    );
+    assert.match(scope, /Version 4: measured, refused, and not counted here\./, "version 4 must be named as measured and kept out");
+    assert.match(scope, /521 packages and 517 derived values/, "the version-4 measurement must not be rounded away");
+    assert.match(scope, /V4_RECONCILIATION_REQUEST_20261206\.md/, "the page must point at where the version-4 measurement is held");
+    assert.match(scope, /USD 25-factor model/, "the scope label must name the model this candidate runs on");
+    assert.match(
+      scope,
+      new RegExp(`${record.scoring.blocked_by[0].requirement.join(", ")} unresolved`),
+      "the requirements that block scoring must be named in the scope label"
+    );
+    assert.equal(
+      JSON.stringify(record).includes("521 packages"),
+      false,
+      "the version-4 measurement is not in either published record, so the page must attribute it to the note rather than to the record"
+    );
 
     // The published numbers, not a summary of them.
     const metrics = (await page.locator("#metrics").innerText()).replace(/\s+/g, " ");

@@ -3,8 +3,8 @@
 
   Each card on the drawing answers one question ("what does this step read, and is it there"), and each card
   owns a different set of dependencies. A reader who wants to hand work to another agent has to be able to ask,
-  for any card, the same four things: what is needed, what the evidence says about it, what happens next, and who
-  handles it. This module draws that answer once and the page mounts it in two places:
+  for any card, the same three things: what is missing, what happens next, and who handles it. This module draws
+  that answer once and the page mounts it in two places:
 
     - under the inspector body, for every step that opens in the inspector; and
     - under the required-inputs table, for the Required inputs card, which opens that table rather than the
@@ -62,7 +62,7 @@
     nextUnreported: "Not yet reported.",
     deliverable: "Expected deliverable: {requirement} evidenced in the artefact this brief names.",
     completion: "Completion check: this row reads Ready on this panel for {backtest}, and the evidence behind it is published.",
-    columns: ["What is needed", "Status", "Next action", "Who handles it"]
+    columns: ["What is missing", "Next action", "Who handles it"]
   };
   var registry = null;
 
@@ -249,16 +249,17 @@
     var wrap = el("div", "creq-table-wrap");
     var node = el("table", "creq-table");
     node.append(el("caption", "creq-caption",
-      "One row per task this component registers. The status is the weakest dependency the requirement names, " +
-      "read from the same evidence as the card, so Available on the card reads here as Ready. The next action is " +
-      "the register's own sentence, and the last column names the one agent who answers for it."));
+      "One row per task this component registers, in three columns: the requirement with the status the evidence " +
+      "gives it, the next action in the register's own sentence, and the one agent who answers for it. A status is " +
+      "the weakest dependency the requirement names, read from the same evidence as the card, so Available on the " +
+      "card reads here as Ready - and a requirement that is ready has nothing missing, which its own status says."));
     var head = el("thead");
     var headRow = el("tr");
     columns.forEach(function (name, index) {
       var cell = el("th", null, name);
       cell.scope = "col";
-      if (index === 1) { cell.className = "creq-col-status"; }
-      if (index === 2) { cell.className = "creq-col-next"; }
+      if (index === 1) { cell.className = "creq-col-next"; }
+      if (index === 2) { cell.className = "creq-col-owner"; }
       headRow.append(cell);
     });
     head.append(headRow);
@@ -268,19 +269,19 @@
       var line = el("tr", "creq-row");
       line.dataset.requirement = row.id;
       line.dataset.status = row.status;
-      var name = el("th", null, row.requirement);
+      // The requirement is the row's own heading, and its status sits directly beneath it: the first column answers
+      // both "what is this" and "what is missing", so a reader never has to hold two columns side by side.
+      var name = el("th", "creq-cell-missing");
       name.scope = "row";
+      name.append(el("span", "creq-requirement", row.requirement));
+      name.append(statusMark(row.status, row.label));
       line.append(name);
-      var status = el("td", "creq-cell-status");
-      status.setAttribute("data-label", columns[1]);
-      status.append(statusMark(row.status, row.label));
-      line.append(status);
       var next = el("td", "creq-cell-next");
-      next.setAttribute("data-label", columns[2]);
+      next.setAttribute("data-label", columns[1] || FALLBACK.columns[1]);
       next.append(el("span", "creq-next", nextLine(row, register)));
       line.append(next);
       var who = el("td", "creq-cell-owner");
-      who.setAttribute("data-label", columns[3] || columns[2]);
+      who.setAttribute("data-label", columns[2] || FALLBACK.columns[2]);
       who.append(el("span", "creq-owner", row.owner.label));
       if (row.owner.role) { who.append(el("span", "creq-owner-role", row.owner.role)); }
       line.append(who);

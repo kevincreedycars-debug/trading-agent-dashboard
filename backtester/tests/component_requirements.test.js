@@ -80,11 +80,11 @@ test("every row names dependencies of its own element, a next action and an owne
   });
 });
 
-test("the table speaks in the four columns a reader asks for, and the five statuses are the only ones", () => {
+test("the table speaks in the three columns a reader asks for, and the five statuses are the only ones", () => {
   assert.deepEqual(
     register.columns,
-    ["What is needed", "Status", "Next action", "Who handles it"],
-    "the table answers what is needed, what its status is, what happens next and who handles it"
+    ["What is missing", "Next action", "Who handles it"],
+    "the table answers what is missing, what happens next and who handles it; the status sits under the requirement it describes rather than in a column of its own"
   );
   assert.deepEqual(
     register.statuses.map(status => status.label),
@@ -110,6 +110,14 @@ test("the register is bound to this backtest's own identity, not to another mode
   assert.equal(identity.backtest_label, backtest.label, "the brief names the backtest the page offers");
   assert.equal(identity.model_label, "USD 25-factor model");
   assert.equal(backtest.model_label, identity.model_label, "the page and the register use one user-facing model name");
+  // The scope label names the dataset version the engine actually read, and says version 4 is not counted yet: a
+  // reader must not have to infer the dataset scope from a version number alone.
+  assert.equal(
+    register.intro.includes("Last validated engine input: version " + identity.dataset.version + ", six packages"),
+    true,
+    "the panel must state the last validated engine input where the reader meets the rows"
+  );
+  assert.match(register.intro, /Version 4 is measured and not yet reconciled/, "a version-4 package is never counted as this register's");
   assert.match(identity.register_path, /usd-l1-london-pit-conditional/, "the register points at this assignment's own package");
   // Nothing here names the other book: a requirement set that mentioned H1 or the older book would be another model's.
   const text = JSON.stringify(register);

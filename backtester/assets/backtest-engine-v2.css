@@ -1143,7 +1143,7 @@
 .creq-empty .creq-title{color:#f7c9c6}
 .creq-loading{margin:0;color:var(--cr-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:11.5px}
 
-.creq-table-wrap{margin:10px 0 0;overflow-x:auto}
+.creq-table-wrap{margin:10px 0 0;overflow-x:auto;container-type:inline-size}
 .creq-table{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.45}
 .creq-caption{caption-side:top;padding:0 0 8px;color:var(--cr-ink-faint);font-size:11.5px;line-height:1.5;text-align:left}
 .creq-table thead th{padding:0 12px 7px 0;border-bottom:1px solid var(--cr-line-strong);color:var(--cr-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:10.5px;letter-spacing:.06em;text-align:left;text-transform:uppercase}
@@ -1153,6 +1153,10 @@
 .creq-table tbody td:last-child,.creq-table thead th:last-child{padding-right:0}
 .creq-next{display:block;color:#d8c9ff;font-size:12px;line-height:1.45}
 .creq-cell-next{width:30%}
+/* The first column answers two questions at once: the requirement is the row's heading and the status sits under
+   it, so "what is missing" is answered where the reader is already looking rather than in a column of its own. */
+.creq-requirement{display:block;color:var(--cr-ink);font-size:12.5px;font-weight:600;line-height:1.45}
+.creq-table tbody th .creq-status{display:flex;margin-top:5px}
 .creq-empty-next,.creq-empty-owner{margin:6px 0 0;color:var(--cr-ink-muted);font-size:11.5px;line-height:1.5}
 .creq-empty-owner{color:var(--cr-ink-faint)}
 .creq-owner{display:block;color:var(--cr-ink-mid);font-size:12px}
@@ -1200,9 +1204,11 @@
 .creq-brief{flex:1 1 100%;max-height:240px;margin:0;padding:9px 10px;overflow:auto;border:1px solid var(--cr-line);border-radius:8px;background:rgba(4,8,14,.82);color:var(--cr-ink-mid);font-family:"IBM Plex Mono",Consolas,monospace;font-size:11px;line-height:1.5;white-space:pre-wrap}
 .creq-brief[hidden]{display:none}
 
-/* A phone stacks the three columns into a labelled list rather than scrolling the table sideways: the
-   requirement keeps its place as a heading, and the state and its owner repeat their column names. */
-@media(max-width:620px){
+/* A narrow panel - a phone, or the inspector column of a desktop - stacks the three columns into a labelled list
+   rather than scrolling the table sideways: the requirement keeps its place as a heading with its status beneath it,
+   and the next action and the owner repeat their column names. The measure is the panel's own width, not the
+   window's, because this table also lives in a 270px inspector beside a 1440px page. */
+@container (max-width:560px){
   .creq-table-wrap{overflow-x:visible}
   .creq-table,.creq-table tbody,.creq-table tr,.creq-table th,.creq-table td{display:block;width:auto}
   .creq-caption{display:block;width:auto}
@@ -1211,6 +1217,8 @@
   .creq-table tbody tr:last-child{border-bottom:0}
   .creq-table tbody th,.creq-table tbody td{width:auto;padding:0;border-bottom:0}
   .creq-table tbody th{padding-bottom:6px;font-size:13px}
+  .creq-table tbody th .creq-requirement{font-size:13px}
+  .creq-table tbody th .creq-status{margin-top:4px}
   .creq-table tbody td{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:2px 8px;padding:2px 0}
   .creq-table tbody td::before{content:attr(data-label);color:var(--cr-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
   .creq-owner-role{grid-column:2}

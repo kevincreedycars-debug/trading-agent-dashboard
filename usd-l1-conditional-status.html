@@ -15,6 +15,9 @@ header>*{min-width:0}.links{display:flex;gap:16px;flex-wrap:wrap}.links>*{min-wi
 .notice{border:1px solid #81642f;background:#211e17;padding:18px;margin:18px 0;color:#ffe0a2;overflow-wrap:anywhere}
 .notice.critical{border-color:#9b5744;background:#281a18;color:var(--warn)}
 .versionbar{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 4px}
+.scope{display:grid;gap:7px;margin:10px 0 0;padding:12px 14px;border:1px solid var(--line);background:var(--panel2)}
+.scope p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.55;overflow-wrap:anywhere}
+.scope b{color:var(--text);font-weight:600}
 .tag{border:1px solid var(--line);background:var(--panel2);padding:5px 9px;font:12px/1.4 "IBM Plex Mono",monospace;color:var(--muted)}
 .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 10px}
 .metric,.panel,.card{border:1px solid var(--line);background:var(--panel);padding:18px;min-width:0;overflow-wrap:anywhere}
@@ -59,12 +62,14 @@ footer{margin-top:26px;padding-top:16px;border-top:1px solid var(--line);color:v
 </header>
 
 <div class="versionbar" id="versionbar"></div>
+<div class="scope" id="scope"></div>
 
 <div class="notice critical">
   <strong>Read this first.</strong> A stored package is not a verified one, a consumed one is not a ready morning, and
   none of them is a result. This page prints the two published records - the engine's consumption record and the target
   identity - and substitutes nothing for either. It shares no checklist with the 25-factor book's backtest page: that
-  book's requirements, progress and rules are another model's and never appear here as this backtest's.
+  page's checklist, progress count and decision rules are read from the USD 25-factor backtest's own artefacts and
+  never stand here as this candidate's evidence.
 </div>
 
 <div class="metrics" id="metrics"></div>
@@ -132,6 +137,41 @@ function table(host,head,rows){
   }
   return t;
 }
+// The scope label, printed from the record rather than typed here. Two versions are in play and only one of them is
+// read: version 3 is the set of packages the loader and the controller record join on, version 4 is a measured and
+// still unreconciled identity set that this page refuses. A reader who cannot see both numbers cannot tell a stale
+// package from a refused one, so both are stated where the tags end and the rows begin.
+function renderScope(record){
+  const host=document.getElementById("scope");
+  clear(host);
+  const dataset=(record.identity&&record.identity.dataset)||{};
+  const agreement=(record.loader&&record.loader.status_agreement)||{};
+  const join=record.join||{};
+  const scoring=record.scoring||{};
+  const version=dataset.version===undefined||dataset.version===null?"?":String(dataset.version);
+  const packages=dataset.packages===undefined||dataset.packages===null?"?":String(dataset.packages);
+  const unresolved=[...new Set((scoring.blocked_by||[]).reduce((ids,entry)=>ids.concat(entry.requirement||[]),[]))];
+  const say=(label,text)=>{
+    const p=el("p",null,host);
+    el("b",label+" ",p);
+    p.append(document.createTextNode(text));
+  };
+  say("Last validated engine input:",
+    "version "+version+", "+packages+" packages - "+join.matched+" of "+packages+" joined against the collection "+
+    "record, "+join.digest_mismatched+" digest mismatched. The gatherer publishes a different set of ids under that "+
+    "same version ("+agreement.matched+" of "+packages+" identified, "+agreement.unidentified+" unidentified), so the "+
+    "version number names a run and not this set of packages.");
+  say("Version 4: measured, refused, and not counted here.",
+    "A full-window read pinned to version 4 returned 521 packages and 517 derived values. The gatherer has not "+
+    "reconciled or republished those identities yet, so this page, its record and the engine stay on version "+version+
+    ". The refusal is the identity join doing its job, not a missing dataset. The measurement is held in the "+
+    "coordinator's note V4_RECONCILIATION_REQUEST_20261206.md, in neither of the two records this page reads.");
+  say("What neither version changes:",
+    "scoring is not allowed on version "+version+" or on version 4 for this candidate under the USD 25-factor model"+
+    (unresolved.length?" ("+unresolved.join(", ")+" unresolved)":"")+
+    ". A consumed package is not a ready morning, and a ready morning is not a result.");
+}
+
 function renderIdentity(selected,declared){
   const bar=document.getElementById("versionbar");
   clear(bar);
@@ -283,7 +323,7 @@ function renderFooter(record){
   el("p","Commit, merge and publication are separate things. This page being published does not merge a branch, approve a model choice, or make the backtest ready.",host,"muted");
 }
 function failed(what,error){
-  for(const id of ["metrics","next-action","answers","tasks","technical-body","limits-body","footer"]){
+  for(const id of ["scope","metrics","next-action","answers","tasks","technical-body","limits-body","footer"]){
     const host=document.getElementById(id);
     if(host){
       clear(host);
@@ -303,6 +343,7 @@ Promise.all([
   })
 ]).then(([record,identity])=>{
   renderIdentity(record.identity,identity&&identity.target?identity.target:null);
+  renderScope(record);
   renderMetrics(record);
   renderNextAction(record);
   renderAnswers(record);
