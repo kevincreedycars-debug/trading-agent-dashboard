@@ -226,8 +226,8 @@ The bundle hash is the one already recorded for the published n8n target: this r
 workflow. The identity is the seal `front.v5` was written with, so the export proves the dataset and the seal, not this
 repair's correctness; the correctness argument is §3's measurement and the tests. Committed on
 `agent/historical-data-gatherer` and pushed to `origin` on that branch: the remote branch already existed at `dcefef1e`
-(the version-4 seal), the version-5 commit `adeab86d` and the two repair commits went up with it, taking the remote head
-to this change.
+(the version-4 seal), so the version-5 commit `adeab86d`, the repair commits and the coordinator-handoff correction went
+up with it, taking the remote head to this change.
 
 ## 8. Open items
 
