@@ -65,7 +65,7 @@ Each lane, in the order ftmo-1 → ftmo-2 → ftmo-3, with the rollback copies t
 | `tools/mt5-bridge/live-trading-order.py` after | `56C20C8786153C07A9EB06B1F71B7E0578B6DC53715A58B51AAA4DD36FE6B01E`, 63,330 B |
 | `node --check` on the trader | exit 0 on all three |
 | `ast.parse` on the order tool | exit 0 on all three |
-| state file hash | unchanged on all three (`87CF3FFA…`, `C95A1A8E…`, `8D13C1CE…`): nothing was migrated, reset or re-placed, and no stop was loosened |
+| state file hash | unchanged on all three (`87CF3FFA…`, `C95A1A8E…`, `8D13C1CE…`) immediately after the copy: nothing was migrated, reset or re-placed, and no stop was loosened |
 
 The eleven files are the trader's own runtime closure, not a preference: `scripts/run-live-trading-trader.js`,
 `scripts/publish-live-trading-feed.js`, `scripts/ensure-l2l-coverage.js`, `scripts/validate_live_trading_feed.js`,
@@ -127,7 +127,24 @@ Rollback for any lane, if it were needed: copy `tmp\rollback\run-live-trading-tr
 and re-register from it. Nothing in this deployment needs a state change to be undone: no failed tick wrote the state
 file (a run that dies before its sends writes nothing), and the state hashes are the ones the lanes held at 15:42Z.
 
-## 7. Still unproved
+## 7. The ticks after the copy, as each lane's own log has them
+
+Read at 16:49:55Z, two ticks per lane:
+
+| lane | last two ticks | status | error | rungs read | reentry | account | invalidations |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ftmo-1 | 16:41:30Z, 16:46:30Z | `nothing_to_place` | none | 2 / 3 / 3 from its own row | `sequence` | 0 positions, 0 orders | 0 reviewed, 0 closed |
+| ftmo-2 | 16:41:31Z, 16:46:31Z | `nothing_to_place` | none | 1 / 1.5 / 1.5 from its own row | `sequence` | 0 positions, 0 orders | 0 reviewed, 0 closed |
+| ftmo-3 | 16:41:30Z, 16:46:30Z | `nothing_to_place` | none | 2 / 3 / 3 (the defaults) | `level` (blind: no call) | **2 positions**, 0 orders | 0 reviewed, 0 closed |
+
+The heartbeat of each lane carries `code.sha256 = 50b4ee61…`, `armed: true`, and `close_requests.enabled: true` with
+`published: 0`. Lane 1's and lane 2's state files are byte-identical to their pre-deployment hashes (`87CF3FFA…`,
+`C95A1A8E…`) with `placements` still 200. Lane 3's state file hash moved from `8D13C1CE…` to `3526D378…` on its first
+fully-new tick, and that move is the documented behaviour rather than an action: the new build writes the `fills` and
+sighting rows it keeps for the two open positions so their rungs are measured from their own fills, and no placement,
+cancellation, close or move was recorded by those ticks (`placements` still 200, `status: nothing_to_place`).
+
+## 8. Still unproved
 
 - **No invalid late fill has been closed on an account.** The closure is tested (`tests/live_trading_invalidation_race.test.js`,
   15 tests) and deployed; whether the terminal accepts the close, and what the account books it as, is an observation
