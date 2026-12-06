@@ -280,6 +280,11 @@
     }
     host.append(foot);
     syncRequirements();
+    // The Required inputs card opens this table rather than a step's detail, so the requirements panel is mounted
+    // under the table itself. It draws the card's own dependency reports, which are the same ones the checklist
+    // above reads, so the two never publish different numbers.
+    const requiredView = VIEW.find(v => v.id === "required");
+    mountRequirements(host, "crRequiredRequirements", requiredView, elementReport("required"));
 
     // The checklist reads the artefacts its own block names, so the panel is complete before it is opened and
     // a slower read is dropped by the checklist itself when the reader has already chosen something else.
@@ -1690,6 +1695,37 @@
     return box;
   }
 
+  // The component requirements panel is one shared component drawn in two places: at the foot of the inspector for
+  // the step that was opened, and under the required-inputs table for the Required inputs card, which opens that
+  // table rather than a step's detail. It reads the same dependency reports the card above it reads, so a row here
+  // and a row there cannot disagree; opening it, expanding it or copying its brief starts no collection, queues no
+  // run and computes no score.
+  function mountRequirements(host, id, view, report) {
+    if (!host || !view) return null;
+    const panel = el("div", "cr-requirements");
+    panel.id = id;
+    host.append(panel);
+    const api = window.ComponentRequirements;
+    if (!api) {
+      panel.append(el("p", "cr-empty", "The component requirements script did not load, so no requirement row is drawn rather than a guessed one."));
+      return null;
+    }
+    const asset = currentAsset();
+    const backtest = currentBacktest();
+    if (!asset || !backtest) return null;
+    return api.mount(panel, {
+      element: {
+        id: view.id,
+        title: view.title,
+        kind: view.plug ? "Replaceable module" : "Engine step",
+        statusLabel: buildLabel(report.status)
+      },
+      asset: asset.id,
+      backtest: backtest,
+      deps: report.deps || []
+    });
+  }
+
   function select(id) {
     hideTip();
     // Choosing a step asks the inspector a different question, so the required-inputs table is put away rather
@@ -1748,6 +1784,9 @@
     }); body.append(progress);
     const sources=el("details","cr-component"); sources.append(el("summary",null,"Evidence sources and timestamps"));
     const sourceHost=document.getElementById("crSources"); if(sourceHost) { const copy=sourceHost.cloneNode(true); copy.removeAttribute("id"); copy.hidden=false; sources.append(copy); } body.append(sources);
+    // The same panel that answers "what does this component require" for the Required inputs card answers it here
+    // too, so a reader who opened this step does not have to go back to the table to ask.
+    mountRequirements(body, "crStepRequirements", view, report);
     document.getElementById("crAnnounce").textContent=view.title+", "+buildLabel(report.status);
     openSheet(); drawWires();
   }

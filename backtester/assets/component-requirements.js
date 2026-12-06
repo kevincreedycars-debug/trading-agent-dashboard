@@ -1,0 +1,495 @@
+/*
+  Component requirements - the one panel behind every element of the Backtest Engine v2 drawing.
+
+  Each card on the drawing answers one question ("what does this step read, and is it there"), and each card
+  owns a different set of dependencies. A reader who wants to hand work to another agent has to be able to ask,
+  for any card, the same three things: what does this component require, what does the evidence say about it,
+  and who answers for the next step. This module draws that answer once and the page mounts it in two places:
+
+    - under the inspector body, for every step that opens in the inspector; and
+    - under the required-inputs table, for the Required inputs card, which opens that table rather than the
+      inspector.
+
+  The register it reads (component-requirements.register.json) names a requirement and the dependencies it
+  stands on; this file never invents a status. A row's status is the worst of the dependency reports the page
+  already computed for the same card, a dependency the page cannot see leaves the row unchecked rather than
+  ready, and a row registered as a decision reads Needs a decision instead of Missing because nothing is being
+  collected and an owner has to choose. A register that names another asset or backtest draws no row at all, so
+  one model's requirements are never carried into another's.
+
+  The "Copy task brief" button writes a self-contained brief to the clipboard: the registered backtest's identity,
+  the open requirements with the agent responsible for each, and what the brief does not claim. It says the work
+  was requested, never that it was received or started. Opening the panel, expanding it or copying the brief reads
+  nothing new: no collection is started, no run is queued and no score is computed.
+*/
+(function (root) {
+  "use strict";
+
+  var REGISTER_URL = "backtester/assets/component-requirements.register.json";
+  // Worst first. A row can only be as good as the weakest dependency it names.
+  var ORDER = ["unchecked", "missing", "in_progress", "ready"];
+  // The page's dependency reports use the build vocabulary; the panel uses the requirement vocabulary. The two
+  // meet here and nowhere else, so a new build state has to be given a requirement word deliberately.
+  var FROM_BUILD = { available: "ready", in_progress: "in_progress", missing: "missing" };
+  var WORDS = {
+    ready: { label: "Ready", word: "ready" },
+    in_progress: { label: "In progress", word: "in progress" },
+    missing: { label: "Missing", word: "missing" },
+    decision: { label: "Needs a decision", word: "needing a decision" },
+    unchecked: { label: "Not yet checked", word: "not yet checked" }
+  };
+  // The fallback wording is used only when the register itself cannot be read, so the panel still refuses in a
+  // sentence rather than standing empty.
+  var FALLBACK = {
+    title: "Component requirements",
+    emptyTitle: "Requirements not yet defined",
+    emptyBody: "No component requirement register names this backtest, so no row is drawn. The page does not borrow another backtest's requirements to fill the space.",
+    emptyUnreadable: "The component requirement register could not be read, so no row is drawn rather than a remembered one.",
+    emptyUndeclared: "This element has no registered requirement row, so none is drawn rather than one borrowed from another element.",
+    copy: "Copy task brief",
+    copied: "Task brief copied.",
+    failed: "The browser refused the clipboard, so the brief is shown below to copy by hand.",
+    next: "Next: not stated in this register; the responsible agent sets it from the evidence.",
+    columns: ["Requirement", "Status", "Responsible agent"]
+  };
+  var registry = null;
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) { node.className = className; }
+    if (text !== undefined && text !== null) { node.textContent = String(text); }
+    return node;
+  }
+
+  function fill(template, values) {
+    if (typeof template !== "string") { return ""; }
+    return template.replace(/\{(\w+)\}/g, function (whole, name) {
+      return values && values[name] !== undefined && values[name] !== null ? String(values[name]) : whole;
+    });
+  }
+
+  function words(register, key) {
+    var entry = ((register && register.statuses) || []).filter(function (item) { return item.key === key; })[0];
+    return entry || WORDS[key] || { label: key, word: key };
+  }
+
+  function owner(register, key) {
+    var entry = ((register && register.owners) || {})[key];
+    if (entry && entry.label) { return { key: key, label: entry.label, role: entry.role || "" }; }
+    // An unregistered owner is shown as unassigned rather than as somebody else's name.
+    return { key: key || null, label: "Unassigned", role: "" };
+  }
+
+  // --- The brief --------------------------------------------------------
+  // Plain text on purpose: it pastes into a message, a note or a task queue without carrying markup. It names the
+  // registered backtest by id and label - an agent receiving it never has to guess which model was meant - and it
+  // says what it is not claiming, so a status read on this page is not read downstream as a run.
+  function identityLines(register, options) {
+    var identity = (register && register.identity) || {};
+    var backtest = (options && options.backtest) || {};
+    var dataset = identity.dataset || {};
+    var period = identity.period || {};
+    var assignment = identity.assignment || {};
+    var requirements = identity.requirements || {};
+    var model = typeof identity.model === "string" ? { id: identity.model } : (identity.model || {});
+    var lines = [];
+    lines.push("Registered backtest: " + (backtest.label || backtest.id || "not named") + " (" + (backtest.id || "no id") + "), asset " + (identity.asset || "not registered"));
+    if (identity.candidate) {
+      lines.push("Candidate: " + identity.candidate + (identity.candidate_version ? ", specification " + identity.candidate_version : ""));
+    }
+    if (model.id || model.version) { lines.push("Executable model: " + (model.id || model.version)); }
+    if (assignment.id) { lines.push("Assignment: " + assignment.id + (assignment.version ? " " + assignment.version : "")); }
+    if (requirements.version) {
+      lines.push("Requirement set: " + requirements.version +
+        (requirements.chains ? ", " + requirements.chains + " chains and " + requirements.requirements + " requirements" : ""));
+    }
+    if (dataset.id) {
+      lines.push("Dataset: " + dataset.id + (dataset.version ? " v" + dataset.version : "") +
+        (period.start ? ", " + period.start + " to " + period.end : "") +
+        (period.sessions ? ", " + period.sessions + " sessions" : ""));
+    }
+    return lines;
+  }
+
+  function readingLine(row) {
+    if (!row.readings.length) { return ""; }
+    return row.readings.map(function (reading) {
+      return reading.label + " (" + (WORDS[reading.status] || WORDS.unchecked).label + ")";
+    }).join("; ");
+  }
+
+  function brief(result, register, options) {
+    var copy = (register && register.copy) || {};
+    var element = (result && result.element) || {};
+    var sum = (result && result.sum) || { total: 0, ready: 0, open: 0 };
+    var rows = (result && result.rows) || [];
+    var open = rows.filter(function (row) { return row.status !== "ready"; });
+    var lines = [];
+    lines.push("TASK BRIEF \u00b7 " + (register && register.title ? register.title : FALLBACK.title));
+    lines.push("Component: " + (element.title || "not named") + (element.kind ? " (" + element.kind + ")" : "") +
+      (element.statusLabel ? ", card reads " + element.statusLabel : ""));
+    identityLines(register, options).forEach(function (line) { lines.push(line); });
+    lines.push("");
+    lines.push((copy.request || "This is a request for work. It does not claim the task was received, accepted or started."));
+    lines.push("");
+    lines.push("STATUS");
+    lines.push(fill((register && register.summary && register.summary.line) || "{ready} of {total} ready", { ready: sum.ready, total: sum.total }) +
+      (sum.open ? "; " + sum.open + " open on this component." : " on this component."));
+    lines.push("");
+    if (!open.length) {
+      lines.push((copy.none_open_heading || "Open requirements (none)").toUpperCase());
+      lines.push(copy.none_open || "No action is requested: every requirement this component registers is ready.");
+    } else {
+      lines.push((copy.open_heading || "Open requirements") + " (" + open.length + " of " + rows.length + ")");
+      open.forEach(function (row, index) {
+        lines.push((index + 1) + ". " + row.requirement);
+        lines.push("   Status: " + row.label);
+        lines.push("   Owner: " + row.owner.label + (row.owner.role ? " (" + row.owner.role + ")" : ""));
+        lines.push("   " + (row.next ? "Next: " + row.next : FALLBACK.next));
+        var reading = readingLine(row);
+        if (reading) { lines.push("   Read from: " + reading); }
+      });
+    }
+    lines.push("");
+    lines.push((copy.all_heading || "All requirements on this component").toUpperCase());
+    rows.forEach(function (row) {
+      lines.push("- " + row.requirement + " \u00b7 " + row.label + " \u00b7 " + row.owner.label);
+    });
+    lines.push("");
+    lines.push((copy.not_claimed_heading || "What this brief does not claim").toUpperCase());
+    (copy.not_claimed || []).forEach(function (line) { lines.push("- " + line); });
+    var evidence = (register && register.evidence) || null;
+    if (evidence) {
+      lines.push("");
+      lines.push((copy.evidence_line || "Evidence").toUpperCase());
+      lines.push(evidence.label + (evidence.href ? " \u00b7 " + evidence.href : ""));
+      if (evidence.register_path) { lines.push("Register file: " + evidence.register_path); }
+    }
+    return lines.join("\n");
+  }
+
+  // The clipboard is the browser's, and a refusal is reported rather than swallowed: the brief is then shown under
+  // the button so the reader can copy it by hand.
+  function writeClipboard(text) {
+    var clip = root.navigator && root.navigator.clipboard;
+    if (clip && typeof clip.writeText === "function") {
+      return clip.writeText(text).then(function () { return true; }, function () { return false; });
+    }
+    return Promise.resolve(false);
+  }
+
+  // --- Drawing ----------------------------------------------------------
+  // The word is the status. The mark beside it repeats the word in a shape, so a reader who cannot separate the
+  // hues still sees which row is open, and a screen reader hears the word rather than the shape.
+  function statusMark(status, label) {
+    var wrap = el("span", "creq-status");
+    wrap.setAttribute("data-status", status);
+    var mark = el("span", "creq-status-mark");
+    mark.setAttribute("aria-hidden", "true");
+    wrap.append(mark, el("span", "creq-status-word", label || (WORDS[status] || WORDS.unchecked).label));
+    return wrap;
+  }
+
+  // The one line above the table counts what is here and what is not, in that order, and says so in the same words
+  // the rows use. It never prints a count it has not read.
+  function stateLine(result, register) {
+    var sum = result.sum;
+    var summary = (register && register.summary) || {};
+    if (!sum.open) {
+      return { text: summary.all_ready || "Every requirement this component registers is ready.", state: "ready" };
+    }
+    var parts = [fill(summary.line || "{ready} of {total} ready", { ready: sum.ready, total: sum.total })];
+    ["decision", "missing", "in_progress", "unchecked"].forEach(function (key) {
+      var count = sum.byStatus[key] || 0;
+      if (count) { parts.push(count + " " + (WORDS[key] || WORDS.unchecked).word); }
+    });
+    return { text: parts.join(" \u00b7 "), state: "action" };
+  }
+
+  function table(result, register) {
+    var columns = (register && register.columns) || FALLBACK.columns;
+    var wrap = el("div", "creq-table-wrap");
+    var node = el("table", "creq-table");
+    node.append(el("caption", "creq-caption",
+      "One row per requirement this component registers. The status is the weakest dependency the requirement " +
+      "names, read from the same evidence as the card, so Available on the card reads here as Ready."));
+    var head = el("thead");
+    var headRow = el("tr");
+    columns.forEach(function (name, index) {
+      var cell = el("th", null, name);
+      cell.scope = "col";
+      if (index === 1) { cell.className = "creq-col-status"; }
+      headRow.append(cell);
+    });
+    head.append(headRow);
+    node.append(head);
+    var body = el("tbody");
+    result.rows.forEach(function (row) {
+      var line = el("tr", "creq-row");
+      line.dataset.requirement = row.id;
+      line.dataset.status = row.status;
+      var name = el("th", null, row.requirement);
+      name.scope = "row";
+      line.append(name);
+      var status = el("td");
+      status.setAttribute("data-label", columns[1]);
+      status.append(statusMark(row.status, row.label));
+      line.append(status);
+      var who = el("td");
+      who.setAttribute("data-label", columns[2]);
+      who.append(el("span", "creq-owner", row.owner.label));
+      if (row.owner.role) { who.append(el("span", "creq-owner-role", row.owner.role)); }
+      line.append(who);
+      body.append(line);
+    });
+    node.append(body);
+    wrap.append(node);
+    return wrap;
+  }
+
+  // Everything technical sits behind one disclosure: what each requirement reads, its owner's next step, and the
+  // register's own rules. A rule is printed rather than paraphrased, so the panel and the register cannot drift.
+  function actions(result, register) {
+    var more = el("details", "creq-more");
+    more.append(el("summary", null, "What each requirement needs"));
+    var list = el("ul", "creq-actions");
+    result.rows.forEach(function (row) {
+      var item = el("li", "creq-action");
+      item.dataset.requirement = row.id;
+      item.dataset.status = row.status;
+      var head = el("p", "creq-action-head");
+      head.append(el("span", "creq-action-name", row.requirement));
+      head.append(statusMark(row.status, row.label));
+      item.append(head);
+      item.append(el("p", "creq-action-owner", row.owner.label + (row.owner.role ? " \u00b7 " + row.owner.role : "")));
+      if (row.status !== "ready") {
+        item.append(el("p", "creq-action-next", row.next ? "Next: " + row.next : FALLBACK.next));
+      }
+      var reading = readingLine(row);
+      if (reading) { item.append(el("p", "creq-action-deps", "Read from: " + reading)); }
+      list.append(item);
+    });
+    more.append(list);
+    var rules = (register && register.rules) || [];
+    if (rules.length) {
+      var ruleList = el("ul", "creq-rules");
+      rules.forEach(function (rule) { ruleList.append(el("li", null, rule)); });
+      more.append(ruleList);
+    }
+    return more;
+  }
+
+  // One button and one secondary link: the brief is the action, and the evidence is one page that owns the
+  // source-by-source list behind every row.
+  function foot(result, register, options) {
+    var copy = (register && register.copy) || {};
+    var wrap = el("div", "creq-foot");
+    var button = el("button", "cr-btn creq-copy", copy.label || FALLBACK.copy);
+    button.type = "button";
+    var say = el("p", "creq-say");
+    say.setAttribute("role", "status");
+    say.setAttribute("aria-live", "polite");
+    var out = el("pre", "creq-brief");
+    out.hidden = true;
+    button.addEventListener("click", function () {
+      var text = brief(result, register, options);
+      writeClipboard(text).then(function (copied) {
+        if (copied) {
+          say.textContent = copy.copied || FALLBACK.copied;
+          out.textContent = "";
+          out.hidden = true;
+          return;
+        }
+        // The brief is shown only when the clipboard refused it, so the reader is never told it was copied when
+        // it was not.
+        say.textContent = copy.failed || FALLBACK.failed;
+        out.textContent = text;
+        out.hidden = false;
+      });
+    });
+    wrap.append(button);
+    if (result.link && result.link.href) {
+      var link = el("a", "creq-link", result.link.label || "Requirements register");
+      link.href = result.link.href;
+      link.dataset.kind = "page";
+      if (result.link.note) { link.title = result.link.note; }
+      wrap.append(link);
+    }
+    wrap.append(say, out);
+    return wrap;
+  }
+
+  function panel(result, register, options) {
+    var line = stateLine(result, register);
+    var wrap = el("section", "creq");
+    wrap.setAttribute("data-element", result.element.id || "");
+    wrap.setAttribute("data-state", line.state);
+    wrap.setAttribute("data-backtest", (options && options.backtest && options.backtest.id) || "");
+    var head = el("div", "creq-head");
+    head.append(el("h3", "creq-title", (register && register.title) || FALLBACK.title));
+    var state = el("p", "creq-state", line.text);
+    state.setAttribute("data-state", line.state);
+    head.append(state);
+    wrap.append(head);
+    if (register && register.intro) { wrap.append(el("p", "creq-intro", register.intro)); }
+    wrap.append(table(result, register));
+    wrap.append(actions(result, register));
+    wrap.append(foot(result, register, options));
+    return wrap;
+  }
+
+  // A register that is missing, unreadable or written for another backtest draws this instead of rows: the panel
+  // names why, and borrows nothing to fill the space.
+  function emptyPanel(result, register) {
+    var empty = (register && register.empty) || {};
+    var wrap = el("section", "creq creq-empty");
+    wrap.setAttribute("data-element", (result.element && result.element.id) || "");
+    wrap.setAttribute("data-state", "undefined");
+    wrap.setAttribute("data-reason", result.reason);
+    wrap.append(el("h3", "creq-title", empty.title || FALLBACK.emptyTitle));
+    var body = result.reason === "unreadable" ? (empty.unreadable || FALLBACK.emptyUnreadable)
+      : result.reason === "undeclared" ? FALLBACK.emptyUndeclared
+      : (empty.body || FALLBACK.emptyBody);
+    wrap.append(el("p", "creq-intro", body));
+    if (result.reason === "unregistered" && result.expected) {
+      wrap.append(el("p", "creq-note",
+        "The register names " + result.expected.backtest + " on " + result.expected.asset +
+        "; this page has " + (result.received.backtest || "no backtest") + " on " + (result.received.asset || "no asset") +
+        " selected. No row is drawn, and no other backtest's requirements stand in."));
+    }
+    return wrap;
+  }
+
+  // --- Mount -------------------------------------------------------------
+  // The panel is redrawn on every read and every selection, so the token lives on the host it is drawing into: a
+  // slower read that finishes after a newer one is dropped, and one panel's redraw never cancels another's.
+  async function mount(host, options) {
+    if (!host) { return null; }
+    var mine = (Number(host.getAttribute("data-creq-token")) || 0) + 1;
+    host.setAttribute("data-creq-token", String(mine));
+    host.textContent = "";
+    host.append(el("p", "creq-loading", "Reading the component requirements\u2026"));
+    var register = null;
+    try { register = await read(); } catch (error) { register = null; }
+    if (host.getAttribute("data-creq-token") !== String(mine)) { return null; }
+    host.textContent = "";
+    var result = evaluate(register, options);
+    host.append(result.state === "defined" ? panel(result, register, options) : emptyPanel(result, register));
+    return result;
+  }
+
+  // The register is read once per page load, and only when a panel is first drawn. A failed read is not cached,
+  // so a later mount asks again rather than repeating an old refusal.
+  function read() {
+    if (!registry) {
+      registry = fetch(REGISTER_URL, { cache: "no-store", credentials: "same-origin" })
+        .then(function (response) {
+          if (!response.ok) { throw new Error(REGISTER_URL + ": HTTP " + response.status); }
+          return response.json();
+        })
+        .catch(function (error) { registry = null; throw error; });
+    }
+    return registry;
+  }
+
+  // --- Evaluation (no DOM, so the node test can call it) ----------------
+  function byId(reports) {
+    var map = {};
+    (reports || []).forEach(function (report) {
+      if (report && report.id) { map[report.id] = report; }
+    });
+    return map;
+  }
+
+  // A row is the worst of its readings. A dependency the page does not report is not a pass: it is unchecked,
+  // which outranks nothing, so a partially visible row can never read ready.
+  function evaluateRow(row, reports, register) {
+    var readings = (row.deps || []).map(function (id) {
+      var report = reports[id];
+      return {
+        id: id,
+        read: Boolean(report),
+        status: report ? (FROM_BUILD[report.status] || "unchecked") : "unchecked",
+        label: report ? (report.label || id) : id
+      };
+    });
+    var status = readings.length
+      ? readings.reduce(function (worst, reading) {
+          return ORDER.indexOf(reading.status) < ORDER.indexOf(worst) ? reading.status : worst;
+        }, "ready")
+      : "unchecked";
+    // A decision is a different state, not a softer missing: the work cannot start until an owner chooses.
+    if (row.decision && status === "missing") { status = "decision"; }
+    var declared = words(register, status);
+    return {
+      id: row.id,
+      requirement: row.requirement,
+      status: status,
+      label: declared.label || WORDS[status].label,
+      word: declared.word || WORDS[status].word,
+      decision: Boolean(row.decision),
+      next: row.next || null,
+      owner: owner(register, row.owner),
+      readings: readings
+    };
+  }
+
+  function summarise(rows) {
+    var sum = { total: rows.length, ready: 0, open: 0, unchecked: 0, byStatus: {} };
+    rows.forEach(function (row) {
+      sum.byStatus[row.status] = (sum.byStatus[row.status] || 0) + 1;
+      if (row.status === "ready") { sum.ready += 1; } else { sum.open += 1; }
+      if (row.status === "unchecked") { sum.unchecked += 1; }
+    });
+    return sum;
+  }
+
+  // The register is the requirement set for one backtest of one asset. When the selection names another, this is
+  // no requirement set for it: the panel refuses before a row, a count or a tick is drawn.
+  function evaluate(register, options) {
+    var opts = options || {};
+    var element = opts.element || { id: null, title: "", kind: "" };
+    var backtest = opts.backtest || null;
+    var asset = opts.asset || null;
+    if (!register || !register.elements) {
+      return { state: "undefined", reason: "unreadable", element: element, rows: [] };
+    }
+    if (!backtest || !asset || register.backtest !== backtest.id || register.asset !== asset) {
+      return {
+        state: "undefined",
+        reason: "unregistered",
+        element: element,
+        rows: [],
+        expected: { asset: register.asset, backtest: register.backtest },
+        received: { asset: asset, backtest: backtest ? backtest.id : null }
+      };
+    }
+    var spec = register.elements[element.id];
+    if (!spec || !spec.rows || !spec.rows.length) {
+      return { state: "undefined", reason: "undeclared", element: element, rows: [] };
+    }
+    var reports = byId(opts.deps);
+    var rows = spec.rows.map(function (row) { return evaluateRow(row, reports, register); });
+    return {
+      state: "defined",
+      element: element,
+      rows: rows,
+      sum: summarise(rows),
+      // The register may suppress the technical link where the panel already stands beside one.
+      link: spec.link === false ? null : (register.evidence || null)
+    };
+  }
+
+  // --- Public ------------------------------------------------------------
+  var api = {
+    url: REGISTER_URL,
+    read: read,
+    evaluate: evaluate,
+    brief: brief,
+    mount: mount
+  };
+
+  if (root) { root.ComponentRequirements = api; }
+  // The node test needs the evaluation and the brief only; drawing needs a document.
+  if (typeof module === "object" && module.exports) { module.exports = api; }
+})(typeof globalThis !== "undefined" ? globalThis : this);

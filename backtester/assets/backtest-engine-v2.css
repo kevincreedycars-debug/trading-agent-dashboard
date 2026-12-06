@@ -1121,6 +1121,97 @@
 .ri-evidence > summary::before{content:"\25B8";display:inline-block;width:12px;color:var(--cr-ink-faint)}
 .ri-evidence[open] > summary::before{content:"\25BE"}
 .ri-evidence > summary:focus-visible{outline:2px solid #a8c8ff;outline-offset:-2px}
+
+/* --- Component requirements: one panel behind every step ---------------------------------------
+   The same panel sits at the foot of the inspector for whichever step was opened, and under the
+   required-inputs table for the Required inputs card, which opens that table rather than the step
+   detail. A row is one requirement, the word for its state and the agent who answers for the next
+   step; the dependencies behind the word, the next step itself and the register's own rules wait
+   behind one disclosure, and the foot is the brief button and one evidence link. The word is the
+   state and the shape beside it repeats the word, so the panel reads in greyscale and to a screen
+   reader without the colour. */
+.creq{margin:14px 0 0;padding:12px 13px 13px;border:1px solid var(--cr-line);border-radius:12px;background:rgba(8,15,26,.62)}
+.creq-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.creq-title{margin:0;color:var(--cr-ink);font-size:14px;letter-spacing:.01em}
+.creq-state{flex:1 1 220px;min-width:0;margin:0;color:var(--cr-ink-muted);font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
+.creq-state[data-state="ready"]{color:var(--cr-complete)}
+.creq-state[data-state="action"]{color:var(--cr-pending)}
+.creq-intro{margin:6px 0 0;color:var(--cr-ink-muted);font-size:12px;line-height:1.5}
+.creq-note{margin:6px 0 0;color:var(--cr-ink-faint);font-size:11.5px;line-height:1.5}
+.creq-empty{border-color:rgba(244,147,143,.34)}
+.creq-empty .creq-title{color:#f7c9c6}
+.creq-loading{margin:0;color:var(--cr-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:11.5px}
+
+.creq-table-wrap{margin:10px 0 0;overflow-x:auto}
+.creq-table{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.45}
+.creq-caption{caption-side:top;padding:0 0 8px;color:var(--cr-ink-faint);font-size:11.5px;line-height:1.5;text-align:left}
+.creq-table thead th{padding:0 12px 7px 0;border-bottom:1px solid var(--cr-line-strong);color:var(--cr-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:10.5px;letter-spacing:.06em;text-align:left;text-transform:uppercase}
+.creq-table tbody th,.creq-table tbody td{padding:8px 12px 8px 0;border-bottom:1px solid var(--cr-line);vertical-align:top;text-align:left}
+.creq-table tbody th{width:44%;color:var(--cr-ink);font-size:12.5px;font-weight:600}
+.creq-table tbody tr:last-child th,.creq-table tbody tr:last-child td{border-bottom:0}
+.creq-table tbody td:last-child,.creq-table thead th:last-child{padding-right:0}
+.creq-owner{display:block;color:var(--cr-ink-mid);font-size:12px}
+.creq-owner-role{display:block;color:var(--cr-ink-faint);font-size:11.5px}
+.creq-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;line-height:1.4}
+.creq-status-word{min-width:0}
+.creq-status-mark{flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:currentColor}
+.creq-status[data-status="ready"]{color:var(--cr-complete)}
+.creq-status[data-status="in_progress"]{color:var(--cr-pending)}
+.creq-status[data-status="in_progress"] .creq-status-mark{background:transparent;border:2px solid currentColor}
+.creq-status[data-status="missing"]{color:var(--cr-blocked)}
+.creq-status[data-status="missing"] .creq-status-mark{width:0;height:0;border:0;border-right:5px solid transparent;border-bottom:9px solid currentColor;border-left:5px solid transparent;border-radius:0;background:transparent}
+.creq-status[data-status="decision"]{color:var(--cr-stale)}
+.creq-status[data-status="decision"] .creq-status-mark{border-radius:1px;transform:rotate(45deg)}
+.creq-status[data-status="unchecked"]{color:var(--cr-ink-faint)}
+.creq-status[data-status="unchecked"] .creq-status-mark{background:transparent;border:1px solid currentColor}
+
+.creq-more{margin:11px 0 0;color:var(--cr-ink-muted);font-size:12px}
+.creq-more > summary{padding:2px 0;color:#8fc7e8;font-weight:600;cursor:pointer;list-style:none}
+.creq-more > summary::-webkit-details-marker{display:none}
+.creq-more > summary::before{content:"\25B8";display:inline-block;width:12px;color:var(--cr-ink-faint)}
+.creq-more[open] > summary::before{content:"\25BE"}
+.creq-more > summary:focus-visible{outline:2px solid #a8c8ff;outline-offset:2px}
+.creq-actions{margin:9px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.creq-action{padding:8px 9px;border:1px solid var(--cr-line);border-left-width:3px;border-radius:8px;background:rgba(10,19,32,.6)}
+.creq-action[data-status="ready"]{border-left-color:var(--cr-complete)}
+.creq-action[data-status="in_progress"]{border-left-color:var(--cr-pending)}
+.creq-action[data-status="missing"]{border-left-color:var(--cr-blocked)}
+.creq-action[data-status="decision"]{border-left-color:var(--cr-stale)}
+.creq-action[data-status="unchecked"]{border-left-color:var(--cr-unknown)}
+.creq-action-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:0}
+.creq-action-name{color:var(--cr-ink);font-size:12.5px;font-weight:600;line-height:1.4}
+.creq-action-owner,.creq-action-next,.creq-action-deps{margin:4px 0 0;color:var(--cr-ink-muted);font-size:11.5px;line-height:1.45}
+.creq-action-next{color:#d8c9ff}
+.creq-action-deps{color:var(--cr-ink-faint)}
+.creq-rules{margin:9px 0 0;padding-left:16px;display:grid;gap:4px;color:var(--cr-ink-faint);font-size:11.5px;line-height:1.5}
+
+.creq-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0 0}
+.creq-copy{flex:0 0 auto}
+.creq-link{color:#86b8f2;font-size:12px;line-height:1.4}
+.creq-link::after{content:"\2197";margin-left:4px;font-size:11px}
+.creq-link:focus-visible{outline:2px solid #a8c8ff;outline-offset:2px}
+.creq-say{flex:1 1 100%;margin:0;color:var(--cr-ink-faint);font-size:11.5px;line-height:1.45}
+.creq-say:empty{display:none}
+.creq-brief{flex:1 1 100%;max-height:240px;margin:0;padding:9px 10px;overflow:auto;border:1px solid var(--cr-line);border-radius:8px;background:rgba(4,8,14,.82);color:var(--cr-ink-mid);font-family:"IBM Plex Mono",Consolas,monospace;font-size:11px;line-height:1.5;white-space:pre-wrap}
+.creq-brief[hidden]{display:none}
+
+/* A phone stacks the three columns into a labelled list rather than scrolling the table sideways: the
+   requirement keeps its place as a heading, and the state and its owner repeat their column names. */
+@media(max-width:620px){
+  .creq-table-wrap{overflow-x:visible}
+  .creq-table,.creq-table tbody,.creq-table tr,.creq-table th,.creq-table td{display:block;width:auto}
+  .creq-caption{display:block;width:auto}
+  .creq-table thead{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .creq-table tbody tr{padding:9px 0;border-bottom:1px solid var(--cr-line)}
+  .creq-table tbody tr:last-child{border-bottom:0}
+  .creq-table tbody th,.creq-table tbody td{width:auto;padding:0;border-bottom:0}
+  .creq-table tbody th{padding-bottom:6px;font-size:13px}
+  .creq-table tbody td{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:2px 8px;padding:2px 0}
+  .creq-table tbody td::before{content:attr(data-label);color:var(--cr-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+  .creq-owner-role{grid-column:2}
+  .creq-copy{width:100%}
+  .creq-link{width:100%}
+}
 .ri-evidence-list{margin:0;padding:0 9px 9px;list-style:none;display:grid;gap:7px}
 .ri-evidence-item{padding-top:7px;border-top:1px solid rgba(120,150,190,.12)}
 .ri-evidence-path{display:block;color:#a8c8ff;font-family:"IBM Plex Mono",Consolas,monospace;font-size:11px;word-break:break-word}
