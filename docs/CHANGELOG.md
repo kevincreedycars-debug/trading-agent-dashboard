@@ -32,9 +32,9 @@
   old-definition row, silence versus missing history, and post-fill stop history staying separate from session history.
   The suites that pinned the old boundary were restated: `live_trading_trader` 86/86, `live_trading_post_fill` 20/20,
   `live_trading_deviation_sequence` 74/1 (the same pre-existing failure), `live_trading_blind_lane` 15/1 (the same). Full
-  local suite: 1,860 tests, 1,808 pass, 47 fail, 5 skipped; the failures are the known moving set (browser, report and
-  stale-fixture suites) and none is in a touched file - a baseline run of the same suite on the commit before this
-  change failed 51, so the count moves between runs by itself.
+  local suite: 1,860 tests, 1,809 pass, 46 fail, 5 skipped; the 46 are the known moving set (browser, report and
+  stale-fixture suites) and none of the touched suites fails except those two pre-existing ones - a baseline run of the
+  same suite on the pre-change commit reported 51 failing names, so the count moves between runs by itself.
 - **Deployed, lane by lane, and read back.** `lib/l2l_strategy.js` `b4d50272…de48677` (103,065 bytes) and
   `scripts/run-live-trading-trader.js` `c7c62987…b723f5a3` (337,315 bytes) copied into each lane from `0f56fce7`;
   `node --check` exit 0 on all three; each lane's next tick reports that hash and

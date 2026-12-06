@@ -236,7 +236,7 @@ stands is `TRADE_MODEL_SOP.md` Â§4.8, and the illustrated copy is version 1.5.
 
 | what | value |
 | --- | --- |
-| commit carrying the change | `0f56fce7`, on `live-trading/sop-v1.4-deployed-reconciliation-20261206` (= `origin/main` when written) |
+| commit carrying the change | `0f56fce7`, on `live-trading/sop-v1.4-deployed-reconciliation-20261206`, published to `main` as merge `87971686` |
 | `lib/l2l_strategy.js` | `b4d50272be66201cde3426fc898b53bd297c121f336518325ac5cc3dbde48677`, 103,065 bytes (was `3f288763â€¦c2e358`, 97,463) |
 | `scripts/run-live-trading-trader.js` | `c7c62987895bab7e6760273579a181d2eb0e69a330212cf8e6fbd5b723f5a39a`, 337,315 bytes (was `50b4ee61â€¦e49bd5`, 328,565) |
 | the copy | both files scp'd to `C:\live-trading\deploy-20261206-london\`, then `Copy-Item -Force` into the lane, one lane at a time: FTMO 1 at 18:55Z, FTMO 2 and FTMO 3 at 19:05Z |
