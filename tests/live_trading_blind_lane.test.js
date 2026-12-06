@@ -178,6 +178,53 @@ test("a sell reclaim of the upper watched line is the mirror image, with the nex
   assert.deepEqual([reading.plan.entry, reading.plan.stop, reading.plan.target], [1.12, 1.124, 1.1]);
 });
 
+// The side is the side of the pattern that completed, not the side of the pair the line sits on. Either watched
+// line can be bought or sold, and neither carries a permanent direction: the same 1.10 can be bought on one day
+// and sold on the next, and which of the four readings fires is decided by the closes alone.
+test("either watched line can be bought or sold: the upper line bought, the lower line sold", () => {
+  // A fourth rung at 1.14, so a buy at the upper line has the next marked line above it to aim at.
+  const levels = [{ price: 1.14, role: "seed" }, ...EUR_LEVELS];
+  const pair = { price: 1.11, lower: { price: 1.1 }, upper: { price: 1.12 } };
+
+  // Held above 1.12 (1.125), left below it (1.115), closed back above it (1.122): a bullish deviation at the
+  // upper line, so the ticket is a buy limit there and the target is the next marked line above it.
+  const bullishAtUpper = blindPlanFor([
+    bar(20, 1.125, 1.1255, 1.1245, 1.125),
+    bar(15, 1.125, 1.1255, 1.1145, 1.115),
+    bar(10, 1.115, 1.1225, 1.1148, 1.122)
+  ], { levels, pair });
+  assert.equal(bullishAtUpper.stage, "confirmed", bullishAtUpper.reason);
+  assert.equal(bullishAtUpper.side, "long");
+  assert.equal(bullishAtUpper.level.price, 1.12, "the upper line of the pair was the line bought");
+  assert.deepEqual(
+    [bullishAtUpper.plan.entry, bullishAtUpper.plan.stop, bullishAtUpper.plan.target],
+    [1.12, 1.116, 1.14]
+  );
+
+  // Held below 1.10 (1.095), left above it (1.105), closed back below it (1.098): a bearish deviation at the
+  // lower line, so the ticket is a sell limit there and the target is the next marked line below it.
+  const bearishAtLower = blindPlanFor([
+    bar(20, 1.095, 1.0955, 1.0945, 1.095),
+    bar(15, 1.095, 1.1055, 1.0948, 1.105),
+    bar(10, 1.105, 1.1052, 1.0975, 1.098)
+  ], { levels, pair });
+  assert.equal(bearishAtLower.stage, "confirmed", bearishAtLower.reason);
+  assert.equal(bearishAtLower.side, "short");
+  assert.equal(bearishAtLower.level.price, 1.1, "the lower line of the pair was the line sold");
+  assert.deepEqual(
+    [bearishAtLower.plan.entry, bearishAtLower.plan.stop, bearishAtLower.plan.target],
+    [1.1, 1.104, 1.08]
+  );
+
+  // All four readings are asked every run, so the two above are candidates rather than an allowance: the row
+  // states each of them and its stage, whichever one wins.
+  assert.equal(bullishAtUpper.probes.length, 4);
+  assert.deepEqual(
+    bullishAtUpper.probes.map(probe => `${probe.level}/${probe.side}/${probe.stage}`),
+    ["1.1/long/waiting", "1.1/short/waiting", "1.12/long/confirmed", "1.12/short/waiting"]
+  );
+});
+
 // ---- The refusals the owner named -------------------------------------------------------------------------------
 test("a wick, a close exactly on the line and a first approach from the far side each complete no leg", () => {
   // A wick through the upper line with the close back below it: no close, no leg. All three closes are above 1.10,
@@ -698,6 +745,9 @@ test("a deviation expires with the session that made it: Friday's reclaim read o
 });
 
 test("the expiry is stated in the deviation's own legs, and a caller that states the instant gets it on both paths", () => {
+  // `blindPlan` turns the session expiry on for itself; `buildPlan` answers the caller, so a probe that wants the
+  // expiry has to ask for it beside the instant. This fixture asked for the instant alone and read Friday's legs as
+  // a live reading - the switch was doing its job, the caller was not stating what it wanted.
   const probe = strategy.buildPlan({
     symbol: "EURUSD",
     direction: "BULLISH",
@@ -707,6 +757,7 @@ test("the expiry is stated in the deviation's own legs, and a caller that states
     nowMs: Date.parse("2026-11-15T15:57:22Z"),
     rMultiple: 5,
     requireDeviation: true,
+    sessionExpiry: true,
     watch: [1.1]
   });
   assert.equal(probe.stage, "waiting");
