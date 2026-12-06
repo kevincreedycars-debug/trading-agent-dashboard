@@ -1,0 +1,101 @@
+{
+  "schema_version": "usd-25f-gatherer-handoff-v1",
+  "research_only": true,
+  "written_at": "2026-12-06",
+  "from": "data gatherer lane (agent/historical-data-gatherer)",
+  "to": "coordinator, for the USD 25-factor backtest",
+  "delivery": {
+    "mechanism": "committed file, plus the evidence document named below",
+    "mailbox_not_used": "scripts/coordination.js needs docs/orchestration/projects.json, which this repository does not contain (a mailbox submitted from here would invent a registry); the handoff is therefore a file the coordinator can read and diff",
+    "branch": "agent/historical-data-gatherer",
+    "commit": "f94a52ec",
+    "pushed": true
+  },
+  "selected_backtest": {
+    "user_facing_name": "USD 25-factor backtest",
+    "assignment_id": "usd-l1-london-pit-conditional",
+    "assignment_version": "v0.1.2",
+    "asset": "USD",
+    "candidate": "USD-L1-LONDON-PIT-CONDITIONAL",
+    "model": "usd-layer1-challenger-v1",
+    "requirements_register": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json",
+    "requirements_sha256": "7ed23d1d9b83e1641299e29ca88aec672dbca2e28993f42e1a7c758c2b31eab2",
+    "requirements": 62,
+    "factors": 25,
+    "window": { "start": "2024-12-01", "end": "2026-11-30", "first_eligible_session": "2024-12-02", "session_starts": 521 }
+  },
+  "dataset": {
+    "component_id": "dgs2-session-package-v1",
+    "series": "FRED DGS2 (H.15 release 18) with ALFRED vintage evidence",
+    "dataset_version": 4,
+    "run_id": "23402d5c-e217-4721-ac1d-fc66b167b34b",
+    "run_key": "dgs2|v0.1.2|ALFRED_VINTAGE_SWEEP|2024-12-01..2026-11-30|36c6a744103d7a85176b6d4cc72618bb279040d1",
+    "packages": 521,
+    "sessions": 521,
+    "observations": 522,
+    "availability_evidence_rows": 1044,
+    "checkpoints": 521,
+    "realtime_end": "2026-11-30",
+    "first_session": "2024-12-02",
+    "last_session": "2026-11-30",
+    "status_counts": { "PUBLISHED_CURRENT": 473, "PREVIOUS_RELEASE_STILL_CURRENT": 48 },
+    "preserved_versions": [1, 2, 3],
+    "replay": { "second_run_packages_inserted": 0, "packages_skipped": 521 },
+    "is_complete_dataset": false,
+    "component_complete": true,
+    "readiness": "0 of 521 mornings ready; input_verification PARTIALLY_VERIFIED throughout"
+  },
+  "collection_paths": {
+    "command_line": "node scripts/run_data_gatherer_dgs2_first_slice.js --window full --package-version 4 --persist",
+    "deployed_workflow": {
+      "name": "Data gatherer - DGS2 full window (version 4, manual)",
+      "workflow_id": "z86AFKZOhXoE3VxU",
+      "deployment_status": "ACTIVE_ON_DEMAND",
+      "schedule": "none",
+      "webhook": "/webhook/data-gatherer-dgs2-full-window (header auth)",
+      "executions": { "collected": "7636", "refused_wrong_model": "7637", "refused_partial_identity": "7638" }
+    }
+  },
+  "identity_guard": {
+    "contract": "lib/data_gatherer_identity_core.js",
+    "resolver": "lib/data_gatherer_identity.js",
+    "entry_points": ["scripts/run_data_gatherer_dgs2_first_slice.js", "automation/n8n/data-gatherer-dgs2-full-window.workflow.json (plan node)"],
+    "refusals": ["MISSING_IDENTITY", "WRONG_ASSIGNMENT", "WRONG_VERSION", "WRONG_MODEL", "WRONG_ASSET", "WRONG_CANDIDATE", "WRONG_REQUIREMENTS", "OUT_OF_PERIOD"],
+    "proved_zero_requests_zero_writes": "tests/data_gatherer_identity_guard.test.js, and n8n executions 7637 and 7638 which ran only the webhook and plan nodes"
+  },
+  "storage_evidence": [
+    {
+      "snapshot": "inventory/usd-25f-storage-snapshot.json",
+      "observed_at_utc": "2026-12-06T14:00:41.929Z",
+      "content_sha256": "543e23945ab986878e68be3bdeb212d77816cd612abbe0cc77d8564a87772e15",
+      "meaning": "what was already stored, before this collection"
+    },
+    {
+      "snapshot": "inventory/usd-25f-storage-after-v4.json",
+      "observed_at_utc": "2026-12-06T16:05:00.372Z",
+      "content_sha256": "4c617b21fad64e865c9541845453c1d1b671f47d7bf078b7adb81bc910fec179",
+      "meaning": "what storage held after the version-4 collection"
+    }
+  ],
+  "unresolved_requirements": {
+    "register_counts": { "FIXED": 25, "UNRESOLVED": 36, "CONDITIONAL": 1 },
+    "dgs2_requirements_still_unresolved": ["CH-F2", "CH-F3", "CH-F18", "CH-F21"],
+    "label": "absent: no official ICE DXY index is stored, five substitutes are prohibited and two of them are stored",
+    "factor_review": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/11_ASTRA_SOURCE_REVIEW_PACKAGE.md"
+  },
+  "dashboard_should_read": [
+    "inventory/usd-25f-central-inventory.json",
+    "inventory/usd-25f-storage-snapshot.json",
+    "inventory/usd-25f-storage-after-v4.json",
+    "11_ASTRA_SOURCE_REVIEW_PACKAGE.md",
+    "automation/n8n/data-gatherer-dgs2-full-window.manifest.json",
+    "automation/n8n/data-gatherer-dgs2-first-slice.manifest.json"
+  ],
+  "evidence_document": "docs/data-gatherer/DGS2_FULL_WINDOW_COLLECTION_20261206.md",
+  "not_claimed": [
+    "any source approval, licence or sample verification",
+    "any readiness, accuracy or 'sources approved' statement",
+    "that the 521 packaged sessions are verified mornings",
+    "that DGS2 satisfies the four register requirements that read it"
+  ]
+}
