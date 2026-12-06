@@ -205,9 +205,12 @@ booked; every fill instant above comes from the terminal's snapshot, not from th
 lane 2's `1 / 1.5 / 1.5` is a one-line change to a shared file, and why a change to it would reach every lane's next
 tick.
 
-**The published copy.** Before this evening's correction the Pages URL served 4,050,815 bytes, sha256
-`919e1705…56c6e247`, byte-identical to the committed v1.4 of 6 December. It now serves the re-issued file described
-in §9, and the same comparison is repeated after the push.
+**The published copy, compared after the push.** Before this evening's correction the Pages URL served 4,050,815 bytes,
+sha256 `919e1705…56c6e247`, byte-identical to the committed v1.4 of 6 December. After the re-issued file was committed
+(`75276790`) and fast-forwarded onto `origin/main` (`543745ef`), the same URL was downloaded again and hashed:
+**4,051,155 bytes, sha256 `0ac9a04500a316891d2e274906380fce6260cbbbddcd5a9467134029f98fa100` — identical to the
+committed file**, so the link in §9 now opens the corrected copy and not the one that said "settled".
+
 
 
 ## 11. Still unproved after this read-back

@@ -35,6 +35,11 @@
   `0ac9a045...`. The earlier build of the same day was 4,050,815 bytes, sha256 `919e1705...`, and was the copy the
   Pages URL served; the replacement is pushed and the served copy is compared against the committed file afterwards.
   `docs/live-trading/sop/README.md`, `TRADE_MODEL_SOP.md` 4.5 R2c and 4.10 all name the new hash and say which is which.
+- **The local suite, and what its failures are.** `npm test` reads 1,852 tests: 1,801 pass, 46 fail, 5 skipped, and the
+  failures are the machine baseline this repository already records (about 45 known, in `live_trading_lane2`, the
+  browser suites and a CRLF artefact), none of them in a file this change touched - the commit moves eight documentation
+  and PDF paths and no code. A second run of the same tree reported 52 failures, so the count itself moves between runs;
+  no test reads the SOP HTML or PDF at all.
 ## 2026-12-06 (SOP v1.4, published) - The illustrated SOP stops saying "prepared, not deployed": version 1.4 says what each lane reads back, and one version number now runs from the cover to the last footer
 
 - **What moved, and why it had to.** Versions 1.2 and 1.3 were written while the closure sat on a branch, so pages 23,

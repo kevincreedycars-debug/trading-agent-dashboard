@@ -50,7 +50,10 @@ file is the record, and its own hash is `0ac9a04500a316891d2e274906380fce6260cbb
 (4,051,155 bytes), re-issued on the evening of 2026-12-06 when page 29's Decision A wording was corrected from
 *settled* to *in force*. The earlier build of the same day was 4,050,815 bytes, sha256
 `919e1705f38e58a766c873c442fb7d5f92b1957b548f7636d5ab85ad56c6e247`, and it is the copy the live Pages URL served
-before the correction. Read the build's report for the checks it made, not the hash for a match.
+before the correction. Read the build's report for the checks it made, not the hash for a match. After the re-issued file
+was pushed (`543745ef` on `origin/main`), the Pages URL was downloaded again and hashed: 4,051,155 bytes, sha256
+`0ac9a04500a316891d2e274906380fce6260cbbbddcd5a9467134029f98fa100`, byte-identical to the committed file - so the link
+above serves the corrected copy.
 
 ## What changed in 1.3, and why
 
