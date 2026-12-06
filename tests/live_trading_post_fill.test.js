@@ -5,7 +5,8 @@
 // session rather than entered or re-entered later in it.
 //
 // Every fixture here is dated at the same instant, so a window is a statement rather than "whenever this ran": the run
-// is at 2026-12-04T12:00Z, and the trading session (Europe/Prague midnight) opened at 2026-12-03T23:00Z.
+// is at 2026-12-04T12:00Z, and the trading session (05:00 to 05:00 London, GMT in December) opened at
+// 2026-12-04T05:00Z and closes at 2026-12-05T05:00Z.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
@@ -31,7 +32,7 @@ const {
 const { sessionStartMs: SESSION_START_OF } = require("../lib/l2l_strategy.js");
 
 const NOW = Date.parse("2026-12-04T12:00:00Z");
-const SESSION_START = Date.parse("2026-12-03T23:00:00Z");
+const SESSION_START = Date.parse("2026-12-04T05:00:00Z");
 
 function candle(timeUtc, high, low) {
   return { time_utc: timeUtc, open: low, high, low, close: low };
@@ -522,11 +523,12 @@ function decideWith({ bars, state, readings = [reading()], options = OPTIONS } =
 }
 
 test("a target the session has already reached retires the set-up for the rest of it", () => {
-  // The session opened at 23:00Z. Its very first candle traded up to 85600, through the 85500 the long set-up aims
-  // at, and price then came back down to the entry level. Nothing was taken at the time, and the set-up is still
-  // confirmed at 11:50 - but the move it was left for has already been made, so no ticket goes out for it.
+  // The session opened at 05:00Z (05:00 London in December). Its very first candle - the opening bar - traded up to
+  // 85600, through the 85500 the long set-up aims at, and price then came back down to the entry level. Nothing was
+  // taken at the time, and the set-up is still confirmed at 11:50 - but the move it was left for has already been
+  // made, so no ticket goes out for it.
   const bars = [
-    candle("2026-12-03T23:05:00Z", 85600, 84400),
+    candle("2026-12-04T05:00:00Z", 85600, 84400),
     candle("2026-12-04T11:45:00Z", 84600, 84400),
     candle("2026-12-04T11:50:00Z", 84550, 84450)
   ];
@@ -536,8 +538,11 @@ test("a target the session has already reached retires the set-up for the rest o
   assert.equal(decision.rows[0].retired, true);
   assert.match(decision.rows[0].reason, /retired for this session/);
   assert.equal(decision.retirements.length, 1, "and the retirement is written down");
-  assert.equal(decision.retirements[0].first_touch_utc, "2026-12-03T23:05:00.000Z");
-  assert.equal(decision.retirements[0].session, "2026-12-04", "the session is the Prague day, not a UTC midnight");
+  assert.equal(decision.retirements[0].first_touch_utc, "2026-12-04T05:00:00.000Z");
+  assert.equal(decision.retirements[0].session, "2026-12-04", "the session is the London date its 05:00 boundary fell on");
+  assert.equal(decision.retirements[0].session_basis, "london-05:00");
+  assert.equal(decision.retirements[0].session_start_utc, "2026-12-04T05:00:00.000Z");
+  assert.equal(decision.retirements[0].session_end_utc, "2026-12-05T05:00:00.000Z");
   assert.equal(decision.session, "2026-12-04");
 
   // The retirement survives a restart, and a refreshed signal for the same set-up does not revive it: the row is
@@ -552,7 +557,7 @@ test("a stop-out alone does not retire the set-up, and neither does another leve
   // The session's own low ran well past the stop below the entry, which is a stop-out and not an answer to the
   // target: the set-up keeps its ticket.
   const stoppedOut = [
-    candle("2026-12-03T23:05:00Z", 84600, 83000),
+    candle("2026-12-04T05:00:00Z", 84600, 83000),
     candle("2026-12-04T11:50:00Z", 84550, 84450)
   ];
   const decision = decideWith({ bars: stoppedOut });
@@ -560,7 +565,7 @@ test("a stop-out alone does not retire the set-up, and neither does another leve
   assert.equal(decision.retirements.length, 0);
 
   const rows = [
-    { symbol: "BTCUSD", side: "long", level: 84500, target: 85500, session: "2026-12-04", first_touch_utc: "2026-12-03T23:05:00.000Z" }
+    { symbol: "BTCUSD", side: "long", level: 84500, target: 85500, session: "2026-12-04", session_basis: "london-05:00", first_touch_utc: "2026-12-04T05:00:00.000Z" }
   ];
   const ask = over => retiredSetup({ state: { retired: rows }, session: "2026-12-04", symbol: "BTCUSD", side: "long", level: 84500, target: 85500, ...over });
   assert.ok(ask({}), "the same set-up is retired");
@@ -582,9 +587,9 @@ test("a stop-out alone does not retire the set-up, and neither does another leve
 
 test("a target reached before the limit was even left still takes that limit out", () => {
   // The window a standing limit's target is judged in is the session, not the instant the ticket went out: the touch
-  // at 23:05 happened hours before this limit was placed at 10:00, and it answers the same move.
+  // at 05:05 - its opening bar - happened hours before this limit was placed at 10:00, and it answers the same move.
   const bars = [
-    candle("2026-12-03T23:05:00Z", 85600, 84400),
+    candle("2026-12-04T05:05:00Z", 85600, 84400),
     candle("2026-12-04T11:50:00Z", 84550, 84450)
   ];
   const live = {
@@ -682,7 +687,7 @@ test("a target reading with no session or no bars retires nothing", () => {
 // distinction existed.
 test("a snapshot whose history begins after the session opened states the hole and judges the set-up as before", () => {
   const history = [candle("2026-12-04T11:45:00Z", 84600, 83000), candle("2026-12-04T11:50:00Z", 84550, 84450)];
-  const quietBefore = candle("2026-12-03T22:00:00Z", 84500, 84200);
+  const quietBefore = candle("2026-12-04T02:00:00Z", 84500, 84200);
   const partial = decideWith({ bars: history });
   const covered = decideWith({ bars: [quietBefore, ...history] });
 
@@ -695,8 +700,9 @@ test("a snapshot whose history begins after the session opened states the hole a
   assert.equal(hole.target, 85500);
   assert.equal(hole.session, "2026-12-04");
   assert.equal(hole.earliest_bar_utc, "2026-12-04T11:45:00.000Z");
-  assert.equal(hole.session_start_utc, "2026-12-03T23:00:00.000Z");
-  assert.match(hole.reason, /begins at 2026-12-04T11:45:00\.000Z, after the session opened at 2026-12-03T23:00:00\.000Z/);
+  assert.equal(hole.session_start_utc, "2026-12-04T05:00:00.000Z");
+  assert.match(hole.reason, /begins at 2026-12-04T11:45:00\.000Z, after the session opened at 2026-12-04T05:00:00\.000Z/);
+  assert.match(hole.reason, /not a statement that the target was untouched/);
 
   // The hole changes what the run says, never what it does: the same rows, the same decision, no retirement.
   assert.deepEqual(

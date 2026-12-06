@@ -18,7 +18,7 @@ document that disagrees with the code: the code, the tests and this page move to
 | checkout / task | `C:\live-trading\runtime`, `LiveTradingTraderTick019` | `C:\ftmo2`, `LiveTradingTraderTick-ftmo2` | `C:\ftmo3`, `LiveTradingTraderTick-ftmo3` | `ctrader-copier-poll`, `ctrader-copier-dashboard` |
 | magic | 20261004 | 20261005 | 20261006 | none (client order id `lim-<ticket>`) |
 | grid / R | full, 5 | half (a midpoint between every pair of marks), 3 | full, 5 | inherits FTMO 1 |
-| direction from | the Layer 1 call, live only inside its window | the Layer 1 call, live only inside its window | none: long at the lower line, short at the upper line | none of its own |
+| direction from | the Layer 1 call, live only inside its window | the Layer 1 call, live only inside its window | none: the side of the three-leg pattern that completes at either watched line | none of its own |
 | entry gate | three-leg M5 deviation, session window (`--reentry-sequence`) | three-leg M5 deviation, window = later of the exit and the call's seal (`--reentry-crossing`) | three-leg M5 deviation, window = the exit, session expiry on (`--blind`) | none: copies what FTMO 1 does |
 | sizing | the instrument's own minimum (0.01) | the instrument's own minimum (0.01) | the instrument's own minimum (0.01) | source lots x source contract / destination units per lot, floored to its step |
 | caps | `--max-per-day unlimited`, one trade per pair | same | same | one copy per source position; duplicates refused |
@@ -38,7 +38,7 @@ Every step names the three models side by side, then the code that does it and w
 | model | where the direction comes from | when it stops being a direction |
 | --- | --- | --- |
 | 1, 2 | the published Layer 1 call for the pair's dashboard asset (`EUR`, `GOLD`, `NQ`, `BTC`) | a call carries `sealed_at` and `expires_at`; outside that window it is not a direction and the pair places nothing |
-| 3 | nowhere: the pair's two lines decide | never: there is no call to expire |
+| 3 | nowhere: whichever of the pair's two lines completes its three legs sets the side | never: there is no call to expire |
 
 A call that reads no direction (`NEUTRAL`, or an asset with no call) is not a live call, so the pair places nothing,
 and a working limit whose call has ended is taken back out (§2.9).
@@ -49,14 +49,16 @@ and a working limit whose call has ended is taken back out (§2.9).
 | --- | --- | --- | --- |
 | 1 | the marked ladder | ten full lines (the coverage row the page prints) | the line the newest completed M5 candle deviated past, in the call's direction |
 | 2 | the marked ladder **plus one midpoint between each adjacent pair** | ten full lines, counted on the marked ladder only | the same, on the half grid: a midpoint can be crossed, entered at and aimed at |
-| 3 | the marked ladder | the nearest original full L2L above price and the nearest below, **fixed while it waits** | long at the lower line, short at the upper; the pair is re-selected only on the events in §2.10 |
+| 3 | the marked ladder | the nearest original full L2L above price and the nearest below, **fixed while it waits** | either of the two watched lines, either side: the pattern that completes first sets it; the pair is re-selected only on the events in §2.10 |
 
 ### 2.3 The deviation sequence (the entry gate, unchanged since 2026-11-24)
 
 On completed M5 candles only, inside one session:
 
-- **bullish (long):** the level was held from below, a close went below it, and a later close came back above it;
-- **bearish (short):** the level was held from above, a close went above it, and a later close came back below it.
+- **bullish (long):** the level was held above (a close finished at least one point above it), a close went below it,
+  and a later close came back above it;
+- **bearish (short):** the level was held below (a close finished at least one point below it), a close went above it,
+  and a later close came back below it.
 
 Wicks do not qualify, and a close exactly on the line is not beyond it: the reclaiming close must clear the level by
 at least one point of the instrument's own grid. A still-forming candle is never read. The default is
@@ -235,17 +237,23 @@ The four questions asked of every rule, kept apart on purpose.
 
 ### 4.3 Deployed and verified (the host, read back)
 
+Two builds have been read back on the host. The first deployed the invalid-fill close and the per-lane rungs (2026-12-06,
+morning); the second deployed the 05:00-to-05:00 London session (same day, evening). Each lane's row states both.
+
 | lane | checkout | trader file | verified by |
 | --- | --- | --- | --- |
-| ftmo-1 | `C:\live-trading\runtime`, HEAD `411d141a` | `50b4ee61…`, 328,565 B | `git diff --quiet origin/main` empty on all eleven runtime files, `node --check` exit 0, and the 16:31:30Z tick's heartbeat `code.sha256 = 50b4ee61…` with `status: nothing_to_place`, `rungs 2/3/3` from its own row and `reentry: sequence` |
-| ftmo-2 | `C:\ftmo2`, HEAD `e3406286` | `50b4ee61…`, 328,565 B | the same, plus a re-registered wrapper carrying `--reentry-sequence` and the 16:31:31Z tick reading `rungs 1/1.5/1.5` from its own row and `reentry: sequence` |
-| ftmo-3 | `C:\ftmo3`, HEAD `e3406286` | `50b4ee61…`, 328,565 B | the same, plus the 16:36:30Z tick reading its two open positions `keep` with the 2R rungs measured from each fill |
+| ftmo-1 | `C:\live-trading\runtime`, HEAD `411d141a` | `c7c62987…`, 337,315 B (was `50b4ee61…`, 328,565 B) | `node --check` exit 0 on both deployed files, and the 19:11:30Z tick's heartbeat `code.sha256 = c7c62987…` with `status: nothing_to_place`, `caps.trade_day_timezone: "Europe/London"`, `trade_day_start_hour: 5`, `trade_day_basis: "london-05:00"`, `trade_day_window 05:00Z..05:00Z`, and `session: "2026-12-06"`. Earlier the same day: `rungs 2/3/3` from its own row and `reentry: sequence` |
+| ftmo-2 | `C:\ftmo2`, HEAD `e3406286` | `c7c62987…`, 337,315 B | the same, at 19:11:31Z, plus `rungs 1/1.5/1.5` from its own row and `reentry: sequence` on the re-registered wrapper |
+| ftmo-3 | `C:\ftmo3`, HEAD `e3406286` | `c7c62987…`, 337,315 B | the same, at 19:16:30Z, plus its two open positions read `keep` with `fill_at_utc` unchanged (XAUUSD `206998898` 2026-12-04T19:44:37Z, BTCUSD `207120766` 2026-12-06T13:05:34Z), `rule.retired: 0`, `rule.target_coverage: 0`, `invalidations.reviewed: 0`, `closes: []`, `outcomes: {}` |
 
-Deployment record: `INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md`. What "verified" means there and what it does not:
-the file and the running code are the same bytes and the ticks read it. **No invalid late fill has yet been closed on an
-account and no stop has yet been amended by this build on a live position** (the one open position, lane 3's XAUUSD, has
-not reached 2R since the build landed), so broker acceptance of a closure and of a new floor level on this build is still
-open, and realised net profit is a later, separate check.
+Deployment records: `INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md` (both builds, lane by lane). Each lane keeps the
+file it replaced in `tmp\pre-london-session-20261206\`. Inside a lane the trader and strategy files are written directly
+rather than through `git pull`, so `git status` there shows them as modified against the lane's own HEAD - the hash is
+the record, not the checkout. What "verified" means, and what it does not: the bytes on disk and the bytes the running
+code reports are the same, and the ticks read them. **No invalid late fill has yet been closed on an account and no stop
+has yet been amended by either build on a live position** (lane 3's two open positions have not reached their rungs since
+the builds landed), so broker acceptance of a closure and of a new floor level are still open, and realised net profit is
+a later, separate check.
 
 ### 4.4 Discrepancies and unresolved questions
 
@@ -259,7 +267,7 @@ open, and realised net profit is a later, separate check.
 
   process stopped.
 
-### 4.5 Review decisions of 2026-12-05 (illustrated SOP v1.1): settled, and deployed on 2026-12-06
+### 4.5 Review decisions of 2026-12-05 (illustrated SOP v1.1): settled except R2c, and deployed on 2026-12-06
 
 The owner reviewed the illustrated draft (`docs/live-trading/sop/`, version 1.0) on 2026-12-05 and issued the
 instructions below. They are recorded here as **intent**, dated, and are deliberately kept apart from §4.1 (earlier
@@ -272,7 +280,7 @@ answer are recorded separately in **§4.9** and reached all three lanes in the d
 | R2 | **FTMO 2 stop management:** the floor at **1R** (was 2R) and the trail from **1.5R** (was 3R), each in the model's own R, with the trailing distance halved consistently to **1.5R** behind the best price. R is the order price minus the initial stop and is never redefined by a later stop move | `BREAKEVEN_R_MULTIPLE`, `TRAIL_FROM_R_MULTIPLE`, `TRAIL_BEHIND_R` become per-lane on lane 2 (1, 1.5, 1.5); lanes 1 and 3 keep 2, 3, 3 | **deployed 2026-12-06**: `strategy.rungs` per lane, read by `laneRungs`, and lane 2's own tick reads `rungs 1/1.5/1.5` from its row |
 | R2a | The monetary floor is **not** halved and no fixed allowance is added: at least **+0.25 in account currency after applicable costs** on every lane | none: I7 stands as written | unchanged |
 | R2b | "Half of FTMO 1" is about the grid, not the volume or the money: size stays the instrument's minimum (0.01 lot), the +0.25 floor stays, and only the two thresholds expressed in the model's own R are halved | none | unchanged |
-| R2c | The trailing *distance* is an explicit question rather than an inferred answer: 1.5R in FTMO 2's own R (0.00063 on the worked example) versus half of lane 1's 0.00150 in price (0.00075, which would put the trail's first move at the target). **Decision A of the revised draft** | `TRAIL_BEHIND_R` on lane 2, once answered | answered as **1.5R in the lane's own R**, stated in lane 2's row (§4.9, L2) and deployed 2026-12-06 |
+| R2c | The trailing *distance* is an explicit question rather than an inferred answer: 1.5R in FTMO 2's own R (0.00063 on the worked example) versus half of lane 1's 0.00150 in price (0.00075, which would put the trail's first move at the target). **Decision A of the revised draft** | `TRAIL_BEHIND_R` on lane 2, once answered | **no approving instruction found** (2026-12-06 verification, `SESSION_BOUNDARY_TRACE_20261206.md` §6): in force since 2026-12-06 as **1.5R in the lane's own R** because R2 said the distance was "halved" and the halving was applied to the 3R trail (§4.9, L2), not because the owner chose between the two readings. Live: `trail_behind_r: 1.5` on lane 2's row, written to `C:\ftmo2` at 2026-12-06T15:53:06Z and read back at 16:29:30Z and 17:51:31Z. Still owed: one line choosing 0.00063 (the trail can act inside the last 0.00012 before the target) or 0.00075 (it cannot) |
 | R3 | Presentation only: the white numerals inside the numbered chart markers are set lighter so they read at normal PDF viewing size. No rule, threshold or example changes with it | `candleChart()` numerals and `.events .n`, in the SOP source | done in the draft's source; nothing live |
 
 Still open from the same review, and deliberately not answered here: decision B (does a stop-out end a level on the
@@ -303,7 +311,7 @@ session. The evidence timeline is in the audit above; the illustrated rule is pa
 | # | instruction | what it changes | state |
 | --- | --- | --- | --- |
 | S1 | If the session has already reached the set-up's target, no subsequent **entry or re-entry** is allowed for that same level, direction and target in that session, even if no trade was taken earlier | `decide` refuses with `retired: true` and records a row in `state.retired` | deployed 2026-12-06 |
-| S2 | The session is **session history**, not the position's own: the day is Europe/Prague, the clock the daily limits roll on, never an assumed midnight | `strategy.sessionStartMs` | deployed 2026-12-06 |
+| S2 | The session is **session history**, not the position's own, and it is **05:00 to 05:00 in London** on the next local date (owner, 2026-12-06). It used to be `Europe/Prague` - the broker server's calendar day - which was a reading of that clock in the first session code of 2026-11-13, never an instruction; the trace is `SESSION_BOUNDARY_TRACE_20261206.md` §1 | `strategy.sessionWindow` / `sessionStartMs` | deployed 2026-12-06 |
 | S3 | Check target history before placing; if the target is reached while an order is pending, cancel it and retire the set-up | `reviewPendings` now judges the target over the session rather than from the ticket's own placement | deployed 2026-12-06 |
 | S4 | Retirement survives a restart, and refreshing the same signal does not revive it | `state.retired`, keyed `symbol|side|level|target` + session | deployed 2026-12-06 |
 | S5 | A stop-out alone does not retire the set-up; unrelated levels, targets and the opposite direction are not retired | the identity above; no stop-driven retirement | deployed 2026-12-06 |
@@ -321,14 +329,32 @@ session. The evidence timeline is in the audit above; the illustrated rule is pa
   (`opened.time_utc`, the terminal's `position.time` written twice); else the broker's clock converted with the feed's
   `server_offset_seconds` (never this host's zone); else the loop's own first sighting of that ticket, recorded in
   `state.fills`. That last one is at or after the fill, so it can only delay a move, never advance one.
-- **The session that retires a set-up.** `strategy.sessionStartMs` — the trading session is the **Europe/Prague
-  calendar day**, the clock the account's own daily limits roll on (23:00 UTC in winter, 22:00 UTC in summer and in the
-  DST weeks around the change), never an assumed UTC midnight: the function walks back in five-minute steps from the
-  run's own instant to the first instant whose Prague date differs from the day's, which is that day's midnight. The
-  first M5 bar of the session is therefore the bar that opens at or after Prague midnight (23:05Z on a winter day whose
-  midnight is 23:00Z), and `targetTouchedInSession` reads from that midnight rather than from the first bar. The one
-  safe reading of "the session" in this file is this function's; no document here states a different boundary, and a
-  disagreement between a page's wording and this line is a page defect.
+- **The session that retires a set-up, in plain words.** Our session opens at **05:00 London** and closes at **05:00
+  London** on the next local date - the owner's answer of 2026-12-06. In winter that is 05:00Z to 05:00Z, in summer
+  04:00Z to 04:00Z, and the two changeover sessions are 23 hours (28 March 2026) and 25 (24 October 2026). Nothing is
+  hardcoded to one UTC instant and nothing converts a broker timestamp: the zone is named (`Europe/London`), and the
+  same one window governs the closes a crossing is judged on, the put-back gate and the retirement check. Every lane
+  states it in each tick as `caps.trade_day`, `caps.trade_day_basis: "london-05:00"` and
+  `caps.trade_day_window.start_utc`/`.end_utc`. The trace is `docs/live-trading/SESSION_BOUNDARY_TRACE_20261206.md`,
+  including why earlier pages said `Europe/Prague` (§1) and the question that settled it (§2).
+- **How the window is resolved, and the opening bar.** `sessionStartMs` computes 05:00 London on the key's own date
+  from the calendar and verifies it back through the same formatter, so a run that starts a minute, half an hour or
+  three hours late is given the same window and the session's **first five minutes are inside it**. It used to walk
+  back in five-minute steps from the caller's own instant, which opened the window at the run's phase (`23:01:31.400Z`
+  for a session that began at `23:00Z`) and left the opening bar unread. 05:00 London is already on the five-minute
+  grid, so the flooring in the code is a guard rather than a correction.
+- **A retirement row says which definition wrote it.** Each row carries `session_basis` and `session_end_utc` beside the
+  key. A row written before this change is migrated **by the instant it carries**, not by its key - 23:30Z on
+  6 December was session `2026-12-07` under the broker-midnight reading and is `2026-12-06` now - so a retirement
+  already in force keeps its force for the rest of its session and lapses at the new boundary; a row carrying no
+  instant at all falls back to the old key comparison rather than being dropped. All three lanes read back empty
+  `state.retired` and `state.invalidation` before the change, so nothing live hung on the old boundary.
+- **Silence is not "untouched".** A session window with no bars is read from the snapshot: a bar printed on another
+  pair in the same stretch means the market was open and this pair's history is the hole (`state: pair-missing`); no
+  bar anywhere means the market itself was shut (`market-shut`, a closure rather than a hole); a snapshot beginning
+  after the session opened, with no other pair printing, is `unexplained` rather than either. A hole's reason says in
+  words that it is not a statement that the target was untouched. Post-fill stop history is untouched by any of this:
+  it still starts at the position's own fill and still excludes the candle the fill landed in.
 
 ### 4.9 Instruction of 2026-12-05: each lane states its own rungs, and lane 2 re-enters on lane 1's gate (implemented and deployed)
 
@@ -378,8 +404,10 @@ ownership is the magic every other send in the file already uses.
 What each lane runs: nothing about this is per lane. The three lanes' rows state no invalidation
 option, because the ruling is the model's rather than a lane's choice - only the rungs and the put-back gate are per
 lane (§4.9). The illustrated draft carries the same ruling on its pages 23, 33 and 34 of
-`docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf` (34 pages, 4,050,815 bytes,
-sha256 `7f2c7f93…b44bf1b4d9`). The evidence is `tests/live_trading_invalidation_race.test.js` (15): the race closed and
+`docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf` (34 pages, 4,051,155 bytes,
+sha256 `0ac9a045…f98fa100`; re-issued on the evening of 2026-12-06 with page 29's Decision A wording corrected to
+*in force, not yet your instruction* - the same day's earlier build was 4,050,815 bytes, sha256 `919e1705…56c6e247`,
+and is what the served copy matched before the correction). The evidence is `tests/live_trading_invalidation_race.test.js` (15): the race closed and
 verified, the after-fill target left alone, the hole in the history, a foreign magic, a foreign symbol, the other side,
 a cancellation that did not land, a close the account did not confirm and the retry after it, a row that is already
 done, an unarmed run, an unreadable account, the restart that picks the row back up, and the direction change that

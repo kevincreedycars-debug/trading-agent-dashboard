@@ -1,4 +1,121 @@
 # Changelog
+## 2026-12-06 (later the same evening; the blind lane's direction, and SOP 1.6) - the page said "buy the lower line, sell the upper"; the lane has always asked all four, and nothing about a level carries a side
+
+- **The question, and the answer.** Asked whether "buys the lower line and sells the upper line" described how the
+  blind lane picks a candidate or a restriction it enforces, and held to the owner's rule - bullish above → below →
+  above is a buy, bearish below → above → below is a sell - the answer is that the sentence was **a drafting error in
+  the documents**. `blindPlan` (`lib/l2l_strategy.js`) asks `buildPlan` **both directions on both watched rungs**, four
+  probes per instrument per run, and `levelWasLeft` decides the legs; the only restriction the lane adds is
+  `watch: [rung.price]`, which says *where* a ticket may be stated, never which way a line faces. Audit and the four
+  priced readings: `docs/live-trading/BLIND_DIRECTION_AUDIT_20261206.md` §1.
+- **It was already live.** On 2026-11-19 lane 3 placed EURUSD **short at 1.09782** - the pair's *lower* line
+  (`BLIND_STOP_OUT_DEPLOY_20261119.md`) - a reading the old sentence ruled out and the deployed build took anyway.
+  Nothing was noticed at the time because the row, not the page, was read.
+- **Where it was wrong, and what it says now.** `LIVE_L2L_BLIND_RULESET.md` §1 and §4 (the "buy limit at the lower
+  line, a sell limit at the upper line" paragraph) and §9's closing note; `TRADE_MODEL_SOP.md` §1, §2.2 and §2.3 (whose
+  "held from below / held from above" named the far side); SOP pages 3, 4, 14, 24 and 32, and the two charts' labels
+  that printed "buy here" and "sell here" on the two lines. All now state the pattern as the direction and the pair as
+  the bound on eligible lines.
+- **Tests.** `tests/live_trading_blind_lane.test.js`: one new reading - "either watched line can be bought or sold: the
+  upper line bought, the lower line sold" (buy limit 1.12 → target 1.14; sell limit 1.10 → target 1.08) - and one
+  fixture repaired: the expiry test passed `nowMs` without `sessionExpiry`, so `buildPlan` had no switch to hang the
+  session on and read Friday's legs as live. Suite 17/17, previously 15/1.
+- **Illustrated copy: 1.6.** `docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.6_20261206.pdf`, 34 pages,
+  33 charts, `problems: []`, 4,048,494 bytes, sha256 `97947cda…b71d42a6`; the sign-off table's stale "1.4" is corrected
+  to the version the cover and footers carry. v1.5 stays committed as the record of what was published before the
+  correction. Nothing was deployed, no lane was read, no order, position or stop was touched, and FTMO 2's trailing
+  distance (`0.00063` in force, `0.00075` set aside) is still owed one line from the owner.
+
+## 2026-12-06 (evening; the session is 05:00 to 05:00 London) - the owner answered the boundary question, and all three lanes now read the whole session, opening bar included
+
+- **The question, and the answer.** No recorded instruction defined the live session: `Europe/Prague` had been written
+  into the module on 2026-11-13 as the broker's own calendar day, and the 05:00 London window in the repository belonged
+  to the USD research, which `VPS_DEPLOYMENT_STATUS_20261024.md` says in terms is "deliberately **not** part of live
+  execution and nothing on the host reads it". Asked plainly - midnight to midnight London, or 05:00 to 05:00 - the
+  owner answered **05:00 to 05:00 London, for both the target-already-hit check and the session the levels are judged
+  in**. Trace: `docs/live-trading/SESSION_BOUNDARY_TRACE_20261206.md` §1-2.
+- **One window, resolved from the calendar.** `lib/l2l_strategy.js`: `SESSION_TIMEZONE = "Europe/London"`,
+  `SESSION_START_HOUR = 5`, `SESSION_BASIS = "london-05:00"`; `tradingSessionKey` is the local date the 05:00 boundary
+  fell on; `sessionStartMs`/`sessionEndMs` resolve both ends from the calendar and verify them back through the same
+  formatter; `sessionWindow()` states key, basis and both instants. Winter opens 05:00Z, summer 04:00Z, and the two
+  changeover sessions measure 23 and 25 hours. `tradeDayKey` in the trader delegates to the module, so the daily counter
+  and the retirement check cannot be two different days, and each tick now states `trade_day_start_hour`,
+  `trade_day_basis` and `trade_day_window.start_utc`/`.end_utc` beside `trade_day` and `trade_day_timezone`.
+- **The opening bar is read.** `sessionStartMs` no longer walks back from the caller's own instant: a run at
+  `17:51:31.400Z` used to open the window at `23:01:31.400Z` and never read the bar that opened at `23:00Z`. The window
+  now starts at the boundary itself, so a run that starts a minute or three hours late reads the same session, opening
+  bar included. The permissive hole the previous entry left open is closed.
+- **Retirement rows carry the definition they were written under** (`session_basis`, `session_end_utc`), and a row
+  written before the change is migrated by the instant it carries rather than by its key - 23:30Z on 6 December was
+  session `2026-12-07` then and is `2026-12-06` now - so a retirement in force keeps its force and lapses at the new
+  boundary. No row had to be migrated in production: all three lanes read back empty `state.retired` and
+  `state.invalidation` at 18:52Z.
+- **Silence is not "untouched".** A session window with no bars is read from the snapshot: another pair printing in the
+  same stretch means this pair's history is the hole (`pair-missing`); no bar anywhere is a market closure
+  (`market-shut`, not a hole); a snapshot beginning after the session opened with no other pair printing is
+  `unexplained`. Hole reasons now say in words that they are not a statement that the target was untouched.
+- **Tests.** New `tests/live_trading_session_boundary.test.js` (8): the boundary in both offsets, a target touched only
+  in the opening bar, runs starting minutes late, the 23- and 25-hour changeovers, restart recovery, migration of an
+  old-definition row, silence versus missing history, and post-fill stop history staying separate from session history.
+  The suites that pinned the old boundary were restated: `live_trading_trader` 86/86, `live_trading_post_fill` 20/20,
+  `live_trading_deviation_sequence` 74/1 (the same pre-existing failure), `live_trading_blind_lane` 15/1 (the same). Full
+  local suite: 1,860 tests, 1,809 pass, 46 fail, 5 skipped; the 46 are the known moving set (browser, report and
+  stale-fixture suites) and none of the touched suites fails except those two pre-existing ones - a baseline run of the
+  same suite on the pre-change commit reported 51 failing names, so the count moves between runs by itself.
+- **Deployed, lane by lane, and read back.** `lib/l2l_strategy.js` `b4d50272…de48677` (103,065 bytes) and
+  `scripts/run-live-trading-trader.js` `c7c62987…b723f5a3` (337,315 bytes) copied into each lane from `0f56fce7`;
+  `node --check` exit 0 on all three; each lane's next tick reports that hash and
+  `trade_day_timezone Europe/London`, `trade_day_basis london-05:00`, `trade_day_window 05:00Z..05:00Z` - FTMO 1 at
+  19:11:30Z, FTMO 2 at 19:11:31Z, FTMO 3 at 19:16:30Z. Record: `INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md` §12.
+  No order was placed, cancelled or amended, no position was closed and no test trade was opened; lane 3's two
+  positions stay `keep` with their fill instants unchanged.
+- **The illustrated copy is version 1.5**, `docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.5_20261206.pdf`
+  (34 pages, 4,052,686 bytes, sha256 `0aea89d2…dee0ea4f`, `problems: []`, status `ok`): page 23 states the London window
+  and says in one sentence why the earlier pages said Prague, and the cover and footers move to 1.5. v1.4 and earlier
+  stay committed unchanged.
+- **Still owed, unchanged:** one line choosing FTMO 2's trailing distance (`0.00063`, in force, or `0.00075`), decision A
+  in `TRADE_MODEL_SOP.md` 4.5 R2c.
+## 2026-12-06 (SOP v1.4 re-issued; the trading day and Decision A traced) - Page 29 no longer says the trailing distance was settled, and the record now states where the trading day begins and what the lanes read back
+
+- **One sentence removed from page 29, and why.** The first v1.4 said decision A was "settled 5 December 2026". The
+  search for the instruction that settled it found none: the review of 2026-12-05 says the trailing distance was
+  "halved consistently to 1.5R" and its own R2c left the distance as a question, so the 1.5R reading was inferred from
+  the word "halved" rather than chosen by the owner. The page now badges the box "In force 6 December 2026" and asks for
+  the one line that would make it the owner's word. The bullet above that calls decision A "closed" is corrected by this
+  entry; nothing else on the page moved.
+- **The choice, in one number.** Lane 2's trail first overtakes its floor at `1.25113` (2.7R). At `0.00063` (1.5R of
+  FTMO 2's own R, live since 6 December) the stop can still move inside the last `0.00012` before the `1.25125` target;
+  at `0.00075` (half lane 1's price distance, 1.8R on FTMO 2) it cannot - its first move lands exactly on the target,
+  which is the situation the review asked to end.
+- **The trading day, traced and written down.** `docs/live-trading/SESSION_BOUNDARY_TRACE_20261206.md`: the day is the
+  broker server's `Europe/Prague` calendar day, which is the same instant as UK midnight - 23:00 UK to 23:00 UK, opening
+  23:00Z in winter and 22:00Z in summer, with no special case for the changeovers because Prague and London shift
+  together. One key (`SESSION_TIMEZONE`, `lib/l2l_strategy.js:311`) decides the daily counters, the deviation and
+  put-back windows and the retirement check, and every lane states it three ways in its tick (`caps.trade_day`,
+  `caps.trade_day_timezone`, `crossing.since_utc` with `since_basis: "session"`).
+- **One narrow hole, stated rather than fixed.** `sessionStartMs` walks back from the caller's own instant, so a run at
+  17:51:31.400Z opens the window at 23:01:31.400Z and the bar that opens at 23:00Z is never read by the retirement
+  check. A target touched only inside that first bar cannot retire a set-up. It is permissive, it does not touch the
+  2026-12-04 BTCUSD example (both touches are later in the day), and it is left alone because the fix would change what
+  the running check reads.
+- **What the lanes read back, in one table.** `docs/live-trading/INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md` §10:
+  each lane's head, the three file hashes on disk, its effective rungs and gate, its invalid-fill close flag, its task
+  trigger and last run, and its tick's own `session` / `trade_day` / `retired` / `fills_held` line. Lane 1 and lane 2
+  are flat; lane 3 holds `206998898` (filled 2026-12-04T19:44:37Z) and `207120766` (filled 2026-12-06T13:05:34Z), both
+  tracked from their fill instants, both `keep` because neither has reached 2R.
+- **What is still unproved** is §11 of the same file: no retirement row on any lane, no FTMO 2 stop moved by its
+  `1 / 1.5 / 1.5` rungs, the closure deployed and unexercised (`invalidations.reviewed: 0`), and the schedule known
+  from the task's own trigger rather than from an uptime measurement.
+- **The rebuild.** `npm run sop:pdf` again reports 34 pages, 33 charts, `problems: []`, status `ok`, writing
+  `docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf` at 4,051,155 bytes, sha256
+  `0ac9a045...`. The earlier build of the same day was 4,050,815 bytes, sha256 `919e1705...`, and was the copy the
+  Pages URL served; the replacement is pushed and the served copy is compared against the committed file afterwards.
+  `docs/live-trading/sop/README.md`, `TRADE_MODEL_SOP.md` 4.5 R2c and 4.10 all name the new hash and say which is which.
+- **The local suite, and what its failures are.** `npm test` reads 1,852 tests: 1,801 pass, 46 fail, 5 skipped, and the
+  failures are the machine baseline this repository already records (about 45 known, in `live_trading_lane2`, the
+  browser suites and a CRLF artefact), none of them in a file this change touched - the commit moves eight documentation
+  and PDF paths and no code. A second run of the same tree reported 52 failures, so the count itself moves between runs;
+  no test reads the SOP HTML or PDF at all.
 ## 2026-12-06 (SOP v1.4, published) - The illustrated SOP stops saying "prepared, not deployed": version 1.4 says what each lane reads back, and one version number now runs from the cover to the last footer
 
 - **What moved, and why it had to.** Versions 1.2 and 1.3 were written while the closure sat on a branch, so pages 23,

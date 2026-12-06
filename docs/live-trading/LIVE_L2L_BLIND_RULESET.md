@@ -34,11 +34,15 @@ Blind removes that vote and nothing else. Neither Layer 1 nor Layer 2 is read. I
 per instrument** — the nearest original full L2L above the price and the nearest one below — selects that pair at
 startup and again after every exit at a target or a stop, after every confirmed cancellation of an unfilled order and
 whenever one of the two leaves the marked set, and holds those two prices fixed in between. Only those two lines can
-arm. The side of a ticket comes from the closes themselves: a close back above the lower rung that had been held above
-and left below is one buy limit, a close back below the upper rung that had been held below and left above is one sell
-limit, and the first of the two to complete its three legs sets the direction. A complete reclaim at any third marked
-line produces no order. No macro series, no Layer 1 call and no other lane's reading enters the decision — which is also
-why a blind ticket can sit opposite a lane 1 ticket on the same instrument on the same day.
+arm, and **either of them can arm either side**. The side of a ticket comes from the closes and from nothing else: at
+either watched rung, a close back **above** it that had been held above and left below completes a bullish deviation
+and states one **buy** limit at that rung; a close back **below** it that had been held below and left above completes
+a bearish one and states one **sell** limit there. Whichever of the four readings completes its three legs first sets
+the direction and the entry price together, and the other three are refused and restated on the row. A rung carries no
+side of its own — the lower line is bought or sold according to which pattern completes at it, and the upper line is
+the same — and a complete reclaim at any third marked line produces no order. No macro series, no Layer 1 call and no
+other lane's reading enters the decision — which is also why a blind ticket can sit opposite a lane 1 ticket on the
+same instrument on the same day.
 
 What it keeps, unchanged: the ladder, the M5-close discipline, the limit *at* the line rather than a breakout
 order, the target one original rung away in the trade's direction — which for a reclaim of the nearer watched line is
@@ -172,10 +176,12 @@ line**, inside **one trading session**:
 
 The session is the **Europe/Prague calendar day** — `SESSION_TIMEZONE` in the reclaim branch's module and
 `TRADE_DAY_TIMEZONE` in the runner, which agree — and it is the same day FTMO's own daily loss and trade-count
-limits roll on. `origin/main`'s module has no session logic at all yet, so this page describes the branch's rule and
-the branch is the thing to merge. A leg from before the session opened is another day's evidence and is not this
-reading's, and a block of bars that names a symbol has to name the same one for every leg or the reading is refused
-rather than stitched from two pairs.
+limits roll on. *(Superseded on 2026-12-06: the owner answered the boundary question with **05:00 to 05:00 London**.
+The rest of this section's reading — that the three legs have to be one session's — stands unchanged; only the boundary
+moved. See `TRADE_MODEL_SOP.md` §4.8 and `SESSION_BOUNDARY_TRACE_20261206.md`.)* `origin/main`'s module has no session
+logic at all yet, so this page describes the branch's rule and the branch is the thing to merge. A leg from before the
+session opened is another day's evidence and is not this reading's, and a block of bars that names a symbol has to name
+the same one for every leg or the reading is refused rather than stitched from two pairs.
 
 What is not a reclaim, by the owner's own sentences and by the module that implements them:
 
@@ -188,12 +194,15 @@ What is not a reclaim, by the owner's own sentences and by the module that imple
 | `102 → 99 → 101` | a reclaim — held, left, reclaimed |
 | Closes spanning the Prague midnight | nothing. Two closes in two sessions are not one crossing |
 
-**The side comes from the closes, and the pair bounds it.** A bullish reclaim can only be stated at the lower watched
-rung — the line the market held above, left below and came back above — and a bearish one only at the upper rung: a
-**buy limit at the lower line**, a **sell limit at the upper line**. That is what the pair buys for the rule: the
-direction is decided by which of the two lines completes its three legs first, and nothing is read from Layer 1 — not
-the direction, not its absence. A reclaim at any third rung is not a candidate at all, and section 10 carries the test
-that proves it.
+**The side comes from the closes; the pair bounds only which lines may state it.** At either watched rung price can
+hold one side, leave it and come back: a close back **above** a rung that had been held above and left below is a
+**buy limit at that rung**, and a close back **below** a rung that had been held below and left above is a **sell
+limit at that rung**. Neither rung carries a direction of its own — the lower line is bought when its bullish pattern
+completes and sold when its bearish one does, the upper line is the same, and the same rung can be bought on one day
+and sold on another. Four readings are therefore asked on every run, two at each rung, and whichever completes its
+three legs first sets the direction and the entry together. Nothing is read from Layer 1 — not the direction, not its
+absence. What the pair bounds is *where* a ticket may be stated, not which way it faces: a complete reclaim at any
+third rung is not a candidate at all, and section 10 carries the test that proves it.
 
 Two readings of the pair are settled here rather than left to the build:
 
@@ -455,7 +464,10 @@ difference between watching two lines and watching the ladder, and section 10 ca
 
 What none of the three examples contains is a Layer 1 direction. If the day's call on EURUSD had been long, lane 1
 would have taken the buy at 1.11887 and never the sell at 1.12729; blind takes whichever of its two watched lines
-completes its three legs first, and refuses the other until the pair has been selected again.
+completes its three legs first, and refuses the other until the pair has been selected again. The examples pair a buy
+at the lower line with a sell at the upper one only because those are the closes they show: a buy at the upper line and
+a sell at the lower one are the same arithmetic mirrored, and the lane asks all four readings on every run — see
+`tests/live_trading_blind_lane.test.js`, "either watched line can be bought or sold".
 
 ## 10. What the approval authorised, and what the build did
 

@@ -55,6 +55,7 @@ const {
   runOnce,
   main,
   TRADE_DAY_TIMEZONE,
+  TRADE_DAY_START_HOUR,
   tradeDayKey,
   placementsToday,
   codeIdentity
@@ -2511,39 +2512,45 @@ test("a stop move the tool refused does not spend the rung, and the next run ask
 });
 
 
-// The daily cap is a Prague trading day, not a UTC day: the clock the account's own day and loss limits roll on.
-// The four instants below sit in the two hours where the two clocks disagree, which is where a UTC cut let the
-// loop spend a second cap on the same FTMO day.
-test("the daily cap counts placements in the Europe/Prague day, DST included", () => {
-  assert.equal(TRADE_DAY_TIMEZONE, "Europe/Prague");
+// The daily cap is a London session, not a UTC day and not the broker's midnight: 05:00 to 05:00 London, the window
+// the strategy's own levels are judged in (owner, 2026-12-06). The instants below state both offsets and both clock
+// changes, because a boundary that is right in winter and wrong in summer is not a boundary.
+test("the daily cap counts placements in the 05:00-to-05:00 London session, DST included", () => {
+  assert.equal(TRADE_DAY_TIMEZONE, "Europe/London");
+  assert.equal(TRADE_DAY_START_HOUR, 5);
 
-  // Winter: Prague is UTC+1, so 23:30Z on the 15th is already 00:30 on the 16th there.
-  const winterLate = "2026-01-15T23:30:00.000Z";
-  assert.equal(tradeDayKey(winterLate), "2026-01-16");
+  // Winter: London is UTC+0, so the session opens at 05:00Z on the 15th and runs to 05:00Z on the 16th.
+  const winterLate = "2026-01-15T05:30:00.000Z";
+  assert.equal(tradeDayKey(winterLate), "2026-01-15");
+  assert.equal(tradeDayKey("2026-01-15T04:55:00Z"), "2026-01-14", "before the boundary is still the day before");
+  assert.equal(tradeDayKey("2026-01-15T05:00:00Z"), "2026-01-15");
   const winterState = { placements: [{ symbol: "BTCUSD", placed: true, placed_at_utc: winterLate }] };
-  // 00:10Z on the 16th is 01:10 in Prague, so it is still that same Prague day - and it was *not* the same UTC
-  // day as the placement, which is the case the old counter got wrong.
-  assert.equal(placementsToday(winterState, Date.parse("2026-01-16T00:10:00Z")), 1);
-  assert.equal(placementsToday(winterState, Date.parse("2026-01-17T00:10:00Z")), 0);
-  // The other side of the same night: 22:50Z on the 15th is 23:50 Prague on the 15th, a different Prague day.
-  assert.equal(placementsToday(winterState, Date.parse("2026-01-15T22:50:00Z")), 0);
+  // 04:10Z on the 16th is still inside the session that opened at 05:00Z on the 15th - and it is *not* the same UTC
+  // day as the placement, which is the case a midnight counter gets wrong.
+  assert.equal(placementsToday(winterState, Date.parse("2026-01-16T04:10:00Z")), 1);
+  assert.equal(placementsToday(winterState, Date.parse("2026-01-16T05:10:00Z")), 0);
+  assert.equal(placementsToday(winterState, Date.parse("2026-01-15T04:50:00Z")), 0);
 
-  // Summer: Prague is UTC+2, so the same wall-clock hour arrives at 22:00Z instead.
-  const summerLate = "2026-07-14T22:30:00.000Z";
-  assert.equal(tradeDayKey(summerLate), "2026-07-15");
-  assert.equal(placementsToday({ placements: [{ placed: true, placed_at_utc: summerLate }] }, Date.parse("2026-07-15T00:30:00Z")), 1);
-  assert.equal(placementsToday({ placements: [{ placed: true, placed_at_utc: summerLate }] }, Date.parse("2026-07-14T20:00:00Z")), 0);
+  // Summer: London is UTC+1, so the same wall-clock hour arrives at 04:00Z instead.
+  const summerLate = "2026-07-14T04:30:00.000Z";
+  assert.equal(tradeDayKey(summerLate), "2026-07-14");
+  assert.equal(tradeDayKey("2026-07-14T03:55:00Z"), "2026-07-13");
+  assert.equal(placementsToday({ placements: [{ placed: true, placed_at_utc: summerLate }] }, Date.parse("2026-07-15T03:30:00Z")), 1);
+  assert.equal(placementsToday({ placements: [{ placed: true, placed_at_utc: summerLate }] }, Date.parse("2026-07-15T04:30:00Z")), 0);
 
-  // Spring forward, 2026-03-29 (01:00Z jumps 02:00 CET to 03:00 CEST): neither side of the change moves the day.
-  assert.equal(tradeDayKey("2026-03-29T00:59:00Z"), "2026-03-29");
-  assert.equal(tradeDayKey("2026-03-29T01:00:00Z"), "2026-03-29");
-  assert.equal(tradeDayKey("2026-03-29T23:30:00Z"), "2026-03-30");
-  // Autumn back, 2026-10-25 (01:00Z takes 03:00 CEST back to 02:00 CET): the repeated hour stays one day.
-  assert.equal(tradeDayKey("2026-10-24T23:30:00Z"), "2026-10-25");
-  assert.equal(tradeDayKey("2026-10-25T00:59:00Z"), "2026-10-25");
-  assert.equal(tradeDayKey("2026-10-25T01:00:00Z"), "2026-10-25");
-  assert.equal(tradeDayKey("2026-10-25T22:59:00Z"), "2026-10-25");
-  assert.equal(tradeDayKey("2026-10-25T23:30:00Z"), "2026-10-26");
+  // Spring forward, 2026-03-29 (01:00Z jumps 01:00 GMT to 02:00 BST): the session that opens that morning opens at
+  // 05:00 BST, which is 04:00Z, and the session before it opened at 05:00Z. The changeover session is 23 hours long.
+  assert.equal(tradeDayKey("2026-03-29T03:59:00Z"), "2026-03-28");
+  assert.equal(tradeDayKey("2026-03-29T04:00:00Z"), "2026-03-29");
+  assert.equal(tradeDayKey("2026-03-28T05:00:00Z"), "2026-03-28");
+  // Autumn back, 2026-10-25 (01:00Z takes 02:00 BST back to 01:00 GMT): the repeated hour stays one session, and the
+  // session that opens that morning opens at 05:00 GMT, which is 05:00Z. That one is 25 hours long.
+  assert.equal(tradeDayKey("2026-10-24T03:59:00Z"), "2026-10-23");
+  assert.equal(tradeDayKey("2026-10-24T04:00:00Z"), "2026-10-24");
+  assert.equal(tradeDayKey("2026-10-25T00:59:00Z"), "2026-10-24");
+  assert.equal(tradeDayKey("2026-10-25T01:30:00Z"), "2026-10-24", "the repeated hour is still the same session");
+  assert.equal(tradeDayKey("2026-10-25T04:59:00Z"), "2026-10-24");
+  assert.equal(tradeDayKey("2026-10-25T05:00:00Z"), "2026-10-25");
 
   // A placement whose stamp cannot be read is not one of today's, and a re-entry is still not a trade the day
   // opened: both rules the UTC counter had are kept rather than lost in the change of clock.
@@ -2560,14 +2567,18 @@ test("the daily cap counts placements in the Europe/Prague day, DST included", (
   assert.equal(placementsToday(mixed, Date.parse("2026-10-05T06:00:00Z")), 1);
 });
 
-// The count is on the row the loop writes as well as in the decision, so a reader of the log knows which Prague day
-// the number belongs to and does not have to infer it from the runner's version.
-test("the run record states the trade day and the clock it was counted on", () => {
+// The count is on the row the loop writes as well as in the decision, so a reader of the log knows which session the
+// number belongs to, on whose clock, and where that session's two ends fell - without inferring any of it.
+test("the run record states the trade day, its clock and both ends of the window", () => {
   const dir = tempDir();
   const spawn = fakeSpawn({ status: { positions: [], orders: [], history: [] } });
   const result = runOnce(optionsFor(dir, {}), { spawn, now: () => NOW });
   assert.equal(result.record.caps.trade_day, "2026-10-05");
-  assert.equal(result.record.caps.trade_day_timezone, "Europe/Prague");
+  assert.equal(result.record.caps.trade_day_timezone, "Europe/London");
+  assert.equal(result.record.caps.trade_day_start_hour, 5);
+  assert.equal(result.record.caps.trade_day_basis, "london-05:00");
+  assert.equal(result.record.caps.trade_day_window.start_utc, "2026-10-05T04:00:00.000Z", "05:00 BST");
+  assert.equal(result.record.caps.trade_day_window.end_utc, "2026-10-06T04:00:00.000Z");
   // The owner removed the daily entry limit on 2026-11-14, so the record says no cap rather than four: the day and
   // its clock are still stated, because the count beside them is reporting rather than a gate.
   assert.equal(result.record.caps.max_per_day, null);
@@ -3012,10 +3023,13 @@ test("the blind lane refuses --reentry-sequence rather than stating a second gat
 });
 
 test("the session's first candle is where the sequence window opens, and an instant that cannot be read has none", () => {
-  // Prague is the loop's own clock, so 06:00Z on 5 October is already 08:00 there and the session began at 22:00Z
-  // the evening before, on the same five-minute grid the candles are published on.
-  assert.equal(new Date(SESSION_START(Date.parse("2026-10-05T06:00:00Z"))).toISOString(), "2026-10-04T22:00:00.000Z");
-  assert.equal(new Date(SESSION_START(Date.parse("2026-10-05T23:00:00Z"))).toISOString(), "2026-10-05T22:00:00.000Z");
+  // London is the loop's own clock, so 06:00Z on 5 October is 07:00 BST and the session began at 05:00 BST, which is
+  // 04:00Z - on the same five-minute grid the candles are published on.
+  assert.equal(new Date(SESSION_START(Date.parse("2026-10-05T06:00:00Z"))).toISOString(), "2026-10-05T04:00:00.000Z");
+  assert.equal(new Date(SESSION_START(Date.parse("2026-10-05T23:00:00Z"))).toISOString(), "2026-10-05T04:00:00.000Z");
+  // After the clocks go back the same wall-clock hour is 05:00Z: the boundary is the platform's arithmetic, not a
+  // stored offset.
+  assert.equal(new Date(SESSION_START(Date.parse("2026-10-26T06:00:00Z"))).toISOString(), "2026-10-26T05:00:00.000Z");
   assert.equal(SESSION_START(Number.NaN), null);
   assert.equal(SESSION_START("not a time"), null);
 });
