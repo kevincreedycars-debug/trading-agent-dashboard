@@ -1,0 +1,1467 @@
+{
+  "schema_version": "usd-25f-central-inventory-v1",
+  "title": "USD 25-factor backtest - central data inventory",
+  "assignment": {
+    "id": "usd-l1-london-pit-conditional",
+    "version": "v0.1.2",
+    "model": "USD-L1-25F-H1-v0.1.0",
+    "model_status": "pre-evaluation hypothesis; fixture acceptance only",
+    "gate": "ASTRA_CONFIRMED",
+    "next_gate": "SOURCES_RESOLVED",
+    "cohort_type": "RETROSPECTIVE_RECONSTRUCTION",
+    "period_mode": "FIXED_RANGE",
+    "period": {
+      "start": "2024-12-01",
+      "end": "2026-11-30",
+      "calendar_days": 730
+    },
+    "requirements": 62,
+    "questions": 13,
+    "ambiguities": 16,
+    "source_plan": "PROPOSED_PENDING_SAMPLE_VERIFICATION",
+    "review_source_approval": false,
+    "bulk_collection_authorised": false,
+    "licence_lanes": {
+      "retrieval_and_private_research": "UNRESOLVED_PER_SOURCE",
+      "storage_in_supabase": "UNRESOLVED_PER_SOURCE",
+      "public_raw_redistribution": "UNRESOLVED_PER_SOURCE",
+      "public_derived_results_and_status": "UNRESOLVED_PER_SOURCE",
+      "public_raw_redistribution_required_for_private_collection": false,
+      "rights_matrix_file": "acquisition/samples/rights-lane-matrix.json"
+    }
+  },
+  "statement": "This inventory is derived. It copies the measured coverage the H1 screen published, the nine declared feature contracts and the 25 adjudicated factors, and it adds no measurement of its own. A session is ready only when all nine declared inputs satisfy the amended contract on that morning; nothing here claims a factor is predictive, weighted or approved.",
+  "requested_window": {
+    "start": "2024-12-02",
+    "end": "2026-11-30",
+    "declared_session_starts": 521,
+    "measured_session_starts": 486,
+    "unmeasured_session_starts": 35,
+    "first_measured": "2024-12-02",
+    "last_measured": "2026-10-12",
+    "unmeasured_range": {
+      "first": "2026-10-13",
+      "last": "2026-11-30"
+    },
+    "measured_share": "93.3%",
+    "measured_mornings": {
+      "count": 725,
+      "first": "2024-01-02",
+      "last": "2026-10-12"
+    },
+    "measured_basis": "h1.coverage measured 2026-11-17 over 725 scheduled weekday mornings"
+  },
+  "warm_up": {
+    "mornings_before_first_session": 239,
+    "first": "2024-01-02",
+    "last": "2024-11-29",
+    "note": "Warm-up mornings are operands, never scored sessions: they are already measured, they are not counted in the 521 requested starts, and they supply the six-observation lookback the first requested session needs."
+  },
+  "coverage_wording": {
+    "component": "DGS2: 6 sessions packaged out of 521 requested.",
+    "model": "Complete-model coverage 0 of 521 sessions ready.",
+    "separation": "The first is one component's packaging progress. The second is the model's coverage over the measured mornings. Neither is a readiness claim about a factor."
+  },
+  "inputs": [
+    {
+      "key": "vix",
+      "display_name": "VIX close",
+      "contract": {
+        "declared": {
+          "source": "Cboe",
+          "instrument": "VIX spot close",
+          "transform": "index points, latest completed close",
+          "max_age_hours": 96
+        },
+        "effective": {
+          "source": "Cboe",
+          "instrument": "VIX spot close",
+          "transform": "index points, latest completed close",
+          "max_age_hours": 96
+        },
+        "amended": false,
+        "delta": [],
+        "alignment": "matches_declared_inputs_json"
+      },
+      "amendment": null,
+      "legacy_field": "inputs.vix_level",
+      "factors": [
+        {
+          "id": "live.f1-vix-level",
+          "name": "VIX level and risk regime",
+          "role": "regime gate"
+        },
+        {
+          "id": "risk.vix-level-and-change-at-cutoff",
+          "name": "VIX level and change at the cutoff",
+          "role": "shared F1"
+        },
+        {
+          "id": "risk.risk-on-off-cross-asset-state",
+          "name": "Risk-on / risk-off cross-asset state",
+          "role": "shared F1"
+        }
+      ],
+      "factor_count": 3,
+      "measured": {
+        "code": "evidence_satisfied",
+        "identity_state": "verified_original",
+        "identity_note": "The legacy field is a named alias, not a verified original observation.",
+        "scheduled": 725,
+        "present": 725,
+        "original": 725,
+        "lookback": 725,
+        "fresh": 725,
+        "clocked": 725,
+        "receipt": 0,
+        "schedule_complete": 725,
+        "eligible": 725,
+        "sealed_eligible": 0,
+        "missing": 8,
+        "incomplete": 0,
+        "blocked": 0,
+        "evidence": {
+          "mode": "historical_reconstruction",
+          "file": "data/usd-layer1-backtester/h1-v1/vix.json",
+          "present": true,
+          "valid": true,
+          "records": 725
+        }
+      },
+      "requested_window": {
+        "measured_sessions": 486,
+        "blocked_sessions": 0,
+        "valued_sessions": 486,
+        "first_blocked": null,
+        "last_blocked": null,
+        "blocked_share": "0.0%"
+      },
+      "reuse": {
+        "classification": "reusable_eligible_original",
+        "label": "reusable: original evidence",
+        "note": "Every scheduled morning satisfies the contract, so no fallback and no substitution is needed.",
+        "basis": "725 imported record(s) satisfy the amended contract; 0 morning(s) stay blocked."
+      },
+      "remaining_requirement": "FRED VIXCLS is an alias for the Cboe VIX close, but the archive stores neither the Cboe record nor a receipt clock. The 05:00 availability is unproven.",
+      "gap": null,
+      "decisions": [
+        {
+          "id": "D11",
+          "recommendation": "collect with D5",
+          "status": "recommended_not_approved",
+          "owner_decision": null
+        }
+      ]
+    },
+    {
+      "key": "front",
+      "display_name": "DGS2 5d",
+      "contract": {
+        "declared": {
+          "source": "Federal Reserve H.15",
+          "instrument": "DGS2",
+          "transform": "5 completed observation intervals, bp",
+          "max_age_hours": 96
+        },
+        "effective": {
+          "source": "Federal Reserve H.15",
+          "instrument": "DGS2",
+          "transform": "5 completed observation intervals, bp",
+          "max_age_hours": 96
+        },
+        "amended": false,
+        "delta": [],
+        "alignment": "matches_declared_inputs_json"
+      },
+      "amendment": null,
+      "legacy_field": "inputs.us_2y_d5_bps",
+      "factors": [
+        {
+          "id": "live.f2-us-2y-delta",
+          "name": "US 2Y yield, five-session change",
+          "role": "decomposition only, DGS2 is counted inside F19"
+        },
+        {
+          "id": "rates.us-front-end-delta",
+          "name": "US front-end rate change",
+          "role": "shared F2"
+        }
+      ],
+      "factor_count": 2,
+      "measured": {
+        "code": "evidence_satisfied",
+        "identity_state": "verified_original",
+        "identity_note": "The legacy field is a named alias, not a verified original observation.",
+        "scheduled": 725,
+        "present": 725,
+        "original": 725,
+        "lookback": 725,
+        "fresh": 725,
+        "clocked": 725,
+        "receipt": 0,
+        "schedule_complete": 725,
+        "eligible": 725,
+        "sealed_eligible": 0,
+        "missing": 64,
+        "incomplete": 0,
+        "blocked": 0,
+        "evidence": {
+          "mode": "historical_reconstruction",
+          "file": "data/usd-layer1-backtester/h1-v1/front.json",
+          "present": true,
+          "valid": true,
+          "records": 725
+        }
+      },
+      "requested_window": {
+        "measured_sessions": 486,
+        "blocked_sessions": 0,
+        "valued_sessions": 486,
+        "first_blocked": null,
+        "last_blocked": null,
+        "blocked_share": "0.0%"
+      },
+      "reuse": {
+        "classification": "reusable_eligible_original",
+        "label": "reusable: original evidence",
+        "note": "Every scheduled morning satisfies the contract, so no fallback and no substitution is needed.",
+        "basis": "725 imported record(s) satisfy the amended contract; 0 morning(s) stay blocked."
+      },
+      "remaining_requirement": "Only the five-interval change is stored. The five DGS2 observations, their vintages and clocks are absent, so the change cannot be reconciled to H1's declared transform.",
+      "gap": null,
+      "decisions": [
+        {
+          "id": "D1",
+          "recommendation": "approve now",
+          "status": "recommended_not_approved",
+          "owner_decision": null
+        }
+      ]
+    },
+    {
+      "key": "spread",
+      "display_name": "US-DE 2Y spread 5d",
+      "contract": {
+        "declared": {
+          "source": "H.15 + Bundesbank BBSIS",
+          "instrument": "DGS2 minus DE sovereign Svensson 2.0-year zero-coupon spot",
+          "transform": "5 common observation intervals, change of spread in bp",
+          "max_age_hours": 96
+        },
+        "effective": {
+          "source": "H.15 + Bundesbank BBSIS",
+          "instrument": "DGS2 minus DE sovereign Svensson 2.0-year zero-coupon spot",
+          "transform": "5 common observation intervals, change of spread in bp",
+          "max_age_hours": 96
+        },
+        "amended": false,
+        "delta": [],
+        "alignment": "matches_declared_inputs_json"
+      },
+      "amendment": null,
+      "legacy_field": "inputs.us_de_2y_spread_d5_bps (absent from run-v1 inputs; only a same-day level appears in saved_inputs)",
+      "factors": [
+        {
+          "id": "live.f3-us-de-2y-spread-delta",
+          "name": "US minus Germany 2Y spread, five-session change",
+          "role": "shared F19"
+        },
+        {
+          "id": "rates.relative-front-end-delta",
+          "name": "US minus Germany front-end spread",
+          "role": "rates vote"
+        }
+      ],
+      "factor_count": 2,
+      "measured": {
+        "code": "partial_evidence",
+        "identity_state": "verified_original",
+        "identity_note": "The legacy field is a named alias, not a verified original observation.",
+        "scheduled": 725,
+        "present": 725,
+        "original": 725,
+        "lookback": 725,
+        "fresh": 697,
+        "clocked": 725,
+        "receipt": 0,
+        "schedule_complete": 725,
+        "eligible": 697,
+        "sealed_eligible": 0,
+        "missing": 64,
+        "incomplete": 0,
+        "blocked": 28,
+        "evidence": {
+          "mode": "historical_reconstruction",
+          "file": "data/usd-layer1-backtester/h1-v1/spread.json",
+          "present": true,
+          "valid": true,
+          "records": 725
+        }
+      },
+      "requested_window": {
+        "measured_sessions": 486,
+        "blocked_sessions": 19,
+        "valued_sessions": 486,
+        "first_blocked": "2025-01-22",
+        "last_blocked": "2026-09-09",
+        "blocked_share": "3.9%"
+      },
+      "reuse": {
+        "classification": "reusable_partial",
+        "label": "partly reusable",
+        "note": "The imported values are usable; the named mornings still need the missing evidence before the model can score them.",
+        "basis": "697 imported record(s) satisfy the amended contract; 28 morning(s) stay blocked."
+      },
+      "remaining_requirement": "No DGS2-minus-Bundesbank spread is present in the H1 input fields. The archive cannot construct the declared five common-interval change or its clocks.",
+      "gap": {
+        "code": "partial_evidence",
+        "affected_sessions": 28,
+        "first": "2024-01-03",
+        "last": "2026-09-09",
+        "missing_evidence": "No DGS2-minus-Bundesbank spread is present in the H1 input fields. The archive cannot construct the declared five common-interval change or its clocks.",
+        "obtain": "Acquire H.15 DGS2 and Bundesbank BBSIS 2.0-year Svensson zero-coupon spot histories. Compute the spread only on common observation dates and retain all five operands, publication times and collector receipts.",
+        "target_file": "data/usd-layer1-backtester/h1-v1/spread.json"
+      },
+      "decisions": [
+        {
+          "id": "D6",
+          "recommendation": "confirm the Bundesbank ZAR leg",
+          "status": "recommended_not_approved",
+          "owner_decision": null
+        },
+        {
+          "id": "D1",
+          "recommendation": "the US leg is the DGS2 component",
+          "status": "recommended_not_approved",
+          "owner_decision": null
+        }
+      ]
+    },
+    {
+      "key": "real",
+      "display_name": "DFII10 5d",
+      "contract": {
+        "declared": {
+          "source": "Federal Reserve H.15",
+          "instrument": "DFII10",
+          "transform": "5 completed observation intervals, bp",
+          "max_age_hours": 96
+        },
+        "effective": {
+          "source": "U.S. Department of the Treasury",
+          "instrument": "DFII10",
+          "transform": "5 completed observation intervals, bp",
+          "max_age_hours": 96
+        },
+        "amended": true,
+        "delta": [
+          {
+            "field": "source",
+            "declared": "Federal Reserve H.15",
+            "effective": "U.S. Department of the Treasury"
+          }
+        ],
+        "alignment": "amended"
+      },
+      "amendment": {
+        "version": "v0.1.2",
+        "id": "H1-A02",
+        "decided_on": "2026-11-20",
+        "status": "proposed_pending_owner"
+      },
+      "legacy_field": "inputs.us_10y_real_d5_bps",
+      "factors": [
+        {
+          "id": "live.f4-real-yield-delta",
+          "name": "US 10Y real yield, five-session change",
+          "role": "rates vote"
+        },
+        {
+          "id": "rates.real-yield-delta",
+          "name": "US real yield change",
+          "role": "shared F4"
+        }
+      ],
+      "factor_count": 2,
+      "measured": {
+        "code": "evidence_satisfied",
+        "identity_state": "amended_source",
+        "identity_note": "H1-A02 (v0.1.2, proposed pending owner) replaces the supplied source. The instrument is named on every record.",
+        "scheduled": 725,
+        "present": 725,
+        "original": 725,
+        "lookback": 725,
+        "fresh": 725,
+        "clocked": 725,
+        "receipt": 0,
+        "schedule_complete": 725,
+        "eligible": 725,
+        "sealed_eligible": 0,
+        "missing": 64,
+        "incomplete": 0,
+        "blocked": 0,
+        "evidence": {
+          "mode": "historical_reconstruction",
+          "file": "data/usd-layer1-backtester/h1-v1/real.json",
+          "present": true,
+          "valid": true,
+          "records": 725
+        }
+      },
+      "requested_window": {
+        "measured_sessions": 486,
+        "blocked_sessions": 0,
+        "valued_sessions": 486,
+        "first_blocked": null,
+        "last_blocked": null,
+        "blocked_share": "0.0%"
+      },
+      "reuse": {
+        "classification": "reusable_original_pending_amendment",
+        "label": "reusable only if the amendment is accepted",
+        "note": "The values satisfy the contract as amended; the amendment is proposed and the owner has not accepted it.",
+        "basis": "725 imported record(s) satisfy the amended contract; 0 morning(s) stay blocked."
+      },
+      "remaining_requirement": "The archive stores only the five-interval change. The five DFII10 observations and their vintages were absent until the 2026-11-20 acquisition read the Treasury's Daily Treasury Real Yield Curve history directly.",
+      "gap": null,
+      "decisions": [
+        {
+          "id": "D5",
+          "recommendation": "extend D1 to the remaining FRED series",
+          "status": "recommended_not_approved",
+          "owner_decision": null
+        }
+      ]
+    },
+    {
+      "key": "broad",
+      "display_name": "DTWEXBGS 5d",
+      "contract": {
+        "declared": {
+          "source": "Federal Reserve H.10",
+          "instrument": "DTWEXBGS",
+          "transform": "5 observation intervals, simple return in percent",
+          "max_age_hours": 192
+        },
+        "effective": {
+          "source": "Federal Reserve H.10",
+          "instrument": "DTWEXBGS",
+          "transform": "5 observation intervals, simple return in percent",
+          "max_age_hours": 192
+        },
+        "amended": false,
+        "delta": [],
+        "alignment": "matches_declared_inputs_json"
+      },
+      "amendment": null,
+      "legacy_field": "inputs.broad_dollar_d5_pct",
+      "factors": [
+        {
+          "id": "live.f5-dxy-delta",
+          "name": "Broad dollar momentum",
+          "role": "USD momentum vote"
+        }
+      ],
+      "factor_count": 1,
+      "measured": {
+        "code": "partial_evidence",
+        "identity_state": "verified_original",
+        "identity_note": "The legacy field is a named alias, not a verified original observation.",
+        "scheduled": 725,
+        "present": 725,
+        "original": 725,
+        "lookback": 725,
+        "fresh": 564,
+        "clocked": 725,
+        "receipt": 0,
+        "schedule_complete": 725,
+        "eligible": 564,
+        "sealed_eligible": 0,
+        "missing": 35,
+        "incomplete": 0,
+        "blocked": 161,
+        "evidence": {
+          "mode": "historical_reconstruction",
+          "file": "data/usd-layer1-backtester/h1-v1/broad.json",
+          "present": true,
+          "valid": true,
+          "records": 725
+        }
+      },
+      "requested_window": {
+        "measured_sessions": 486,
+        "blocked_sessions": 107,
+        "valued_sessions": 486,
+        "first_blocked": "2024-12-02",
+        "last_blocked": "2026-10-12",
+        "blocked_share": "22.0%"
+      },
+      "reuse": {
+        "classification": "reusable_partial",
+        "label": "partly reusable",
+        "note": "The imported values are usable; the named mornings still need the missing evidence before the model can score them.",
+        "basis": "564 imported record(s) satisfy the amended contract; 161 morning(s) stay blocked."
+      },
+      "remaining_requirement": "Only the five-interval return is stored. The five DTWEXBGS observations and their vintages are absent, so the return and its clocks cannot be verified.",
+      "gap": {
+        "code": "partial_evidence",
+        "affected_sessions": 161,
+        "first": "2024-01-02",
+        "last": "2026-10-12",
+        "missing_evidence": "Only the five-interval return is stored. The five DTWEXBGS observations and their vintages are absent, so the return and its clocks cannot be verified.",
+        "obtain": "Acquire the H.10 DTWEXBGS daily series with ALFRED vintages and the five raw observations behind each return. Record publication and receipt clocks.",
+        "target_file": "data/usd-layer1-backtester/h1-v1/broad.json"
+      },
+      "decisions": [
+        {
+          "id": "D5",
+          "recommendation": "extend D1 to the remaining FRED series",
+          "status": "recommended_not_approved",
+          "owner_decision": null
+        }
+      ]
+    },
+    {
+      "key": "ice",
+      "display_name": "DXY.cash 05:00 return",
+      "contract": {
+        "declared": {
+          "source": "ICE",
+          "instrument": "US Dollar Index spot",
+          "transform": "previous eligible London 05:00 fixing to current 05:00, simple return in percent",
+          "max_age_hours": 0
+        },
+        "effective": {
+          "source": "FTMO Global Markets Ltd",
+          "instrument": "DXY.cash (spot CFD on the dollar index basket)",
+          "transform": "previous eligible London 05:00 price to current 05:00, simple return in percent",
+          "max_age_hours": 0
+        },
+        "amended": true,
+        "delta": [
+          {
+            "field": "source",
+            "declared": "ICE",
+            "effective": "FTMO Global Markets Ltd"
+          },
+          {
+            "field": "instrument",
+            "declared": "US Dollar Index spot",
+            "effective": "DXY.cash (spot CFD on the dollar index basket)"
+          },
+          {
+            "field": "transform",
+            "declared": "previous eligible London 05:00 fixing to current 05:00, simple return in percent",
+            "effective": "previous eligible London 05:00 price to current 05:00, simple return in percent"
+          }
+        ],
+        "alignment": "amended"
+      },
+      "amendment": {
+        "version": "v0.1.1",
+        "id": "H1-A01",
+        "decided_on": "2026-11-18",
+        "status": "accepted_by_owner"
+      },
+      "legacy_field": "none (run-v1 stores no ICE DXY fixing)",
+      "factors": [
+        {
+          "id": "fx.usd-session-momentum",
+          "name": "USD session momentum",
+          "role": "USD momentum vote"
+        }
+      ],
+      "factor_count": 1,
+      "measured": {
+        "code": "partial_evidence",
+        "identity_state": "amended_source",
+        "identity_note": "H1-A01 (v0.1.1, accepted by owner) replaces the supplied source. The instrument is named on every record. It is a broker CFD and not the official ICE index.",
+        "scheduled": 725,
+        "present": 455,
+        "original": 455,
+        "lookback": 455,
+        "fresh": 455,
+        "clocked": 455,
+        "receipt": 0,
+        "schedule_complete": 725,
+        "eligible": 455,
+        "sealed_eligible": 0,
+        "missing": 725,
+        "incomplete": 0,
+        "blocked": 270,
+        "evidence": {
+          "mode": "historical_reconstruction",
+          "file": "data/usd-layer1-backtester/h1-v1/ice.json",
+          "present": true,
+          "valid": true,
+          "records": 455
+        }
+      },
+      "requested_window": {
+        "measured_sessions": 486,
+        "blocked_sessions": 31,
+        "valued_sessions": 455,
+        "first_blocked": "2024-12-02",
+        "last_blocked": "2026-04-03",
+        "blocked_share": "6.4%"
+      },
+      "reuse": {
+        "classification": "reusable_partial",
+        "label": "partly reusable",
+        "note": "The imported values are usable; the named mornings still need the missing evidence before the model can score them.",
+        "basis": "455 imported record(s) satisfy the amended contract; 270 morning(s) stay blocked."
+      },
+      "remaining_requirement": "The archive holds the completed-hour DXY.cash tape from 2024-12-10 (10052 bars). The 05:00 London value is the bar that closes at the cutoff, so it needs no lookahead; but the broker prints no bar on a weekend or holiday boundary, and the export carries no publication receipt. A morning without its own 05:00 bar is blocked, never filled from a neighbouring hour.",
+      "gap": {
+        "code": "partial_evidence",
+        "affected_sessions": 270,
+        "first": "2024-01-02",
+        "last": "2026-04-03",
+        "missing_evidence": "The archive holds the completed-hour DXY.cash tape from 2024-12-10 (10052 bars). The 05:00 London value is the bar that closes at the cutoff, so it needs no lookahead; but the broker prints no bar on a weekend or holiday boundary, and the export carries no publication receipt. A morning without its own 05:00 bar is blocked, never filled from a neighbouring hour.",
+        "obtain": "Collect the DXY.cash 05:00 bar close live at the cutoff and record a genuine receipt, so this input can also enter the sealed lane. No ICE licence is required and none is requested.",
+        "target_file": "data/usd-layer1-backtester/h1-v1/ice.json"
+      },
+      "decisions": [
+        {
+          "id": "D2",
+          "recommendation": "a written ICE enquiry only",
+          "status": "recommended_not_approved",
+          "owner_decision": null
+        }
+      ]
+    },
+    {
+      "key": "gold",
+      "display_name": "LBMA gold PM 5d",
+      "contract": {
+        "declared": {
+          "source": "LBMA",
+          "instrument": "LBMA Gold Price PM USD",
+          "transform": "5 completed fixing intervals, simple return in percent",
+          "max_age_hours": 96
+        },
+        "effective": {
+          "source": "LBMA",
+          "instrument": "LBMA Gold Price PM USD",
+          "transform": "5 completed fixing intervals, simple return in percent",
+          "max_age_hours": 96
+        },
+        "amended": false,
+        "delta": [],
+        "alignment": "matches_declared_inputs_json"
+      },
+      "amendment": null,
+      "legacy_field": "inputs.gold_d5_pct (derived from gold_price, an OANDA XAU/USD quote)",
+      "factors": [
+        {
+          "id": "live.f6-gold-delta",
+          "name": "Gold five-session change",
+          "role": "cross-market vote"
+        }
+      ],
+      "factor_count": 1,
+      "measured": {
+        "code": "identity_mismatch",
+        "identity_state": "identity_mismatch",
+        "identity_note": "The legacy field is a different instrument. It cannot be relabelled as the H1 input.",
+        "scheduled": 725,
+        "present": 704,
+        "original": 0,
+        "lookback": 0,
+        "fresh": 0,
+        "clocked": 0,
+        "receipt": 0,
+        "schedule_complete": 725,
+        "eligible": 0,
+        "sealed_eligible": 0,
+        "missing": 21,
+        "incomplete": 0,
+        "blocked": 725,
+        "evidence": {
+          "mode": "historical_reconstruction",
+          "file": "data/usd-layer1-backtester/h1-v1/gold.json",
+          "present": false,
+          "valid": false,
+          "records": 0
+        }
+      },
+      "requested_window": {
+        "measured_sessions": 486,
+        "blocked_sessions": 486,
+        "valued_sessions": 474,
+        "first_blocked": "2024-12-02",
+        "last_blocked": "2026-10-12",
+        "blocked_share": "100.0%"
+      },
+      "reuse": {
+        "classification": "not_reusable_identity_mismatch",
+        "label": "not reusable: different instrument",
+        "note": "The held values measure something other than the declared instrument, so they are not evidence for it.",
+        "basis": "704 legacy value(s) present, but the instrument is a proxy or a different series; it is not reusable as the H1 operand."
+      },
+      "remaining_requirement": "The legacy gold return is derived from an OANDA XAU/USD quote, not the LBMA Gold Price PM USD auction. The instrument identity fails before the missing five fixings are considered.",
+      "gap": {
+        "code": "identity_mismatch",
+        "affected_sessions": 725,
+        "first": "2024-01-02",
+        "last": "2026-10-12",
+        "missing_evidence": "The legacy gold return is derived from an OANDA XAU/USD quote, not the LBMA Gold Price PM USD auction. The instrument identity fails before the missing five fixings are considered.",
+        "obtain": "Acquire the LBMA Gold Price PM USD auction history (do not substitute OANDA XAU/USD). Retain five completed fixings, publication timestamps and collector receipts. Access is licensed: the LBMA prices page read on 2026-11-20 states an IBA licence is required to obtain and use historical benchmark data, so this is a paid-access decision, not a free download.",
+        "target_file": "data/usd-layer1-backtester/h1-v1/gold.json"
+      },
+      "decisions": [
+        {
+          "id": "D7",
+          "recommendation": "defer until the model names the instrument",
+          "status": "recommended_not_approved",
+          "owner_decision": null
+        }
+      ]
+    },
+    {
+      "key": "qqq",
+      "display_name": "QQQ close 5d",
+      "contract": {
+        "declared": {
+          "source": "Nasdaq",
+          "instrument": "QQQ official close",
+          "transform": "5 completed close intervals, split-adjusted as known at cutoff, simple return in percent",
+          "max_age_hours": 96
+        },
+        "effective": {
+          "source": "Nasdaq",
+          "instrument": "QQQ official close",
+          "transform": "5 completed close intervals, split-adjusted as known at cutoff, simple return in percent",
+          "max_age_hours": 96
+        },
+        "amended": false,
+        "delta": [],
+        "alignment": "matches_declared_inputs_json"
+      },
+      "amendment": null,
+      "legacy_field": "inputs.nasdaq100_d5_pct (derived from nasdaq100_price, the Nasdaq-100 index)",
+      "factors": [
+        {
+          "id": "live.f10-equity-versus-usd",
+          "name": "Equity versus USD",
+          "role": "cross-market vote"
+        }
+      ],
+      "factor_count": 1,
+      "measured": {
+        "code": "evidence_satisfied",
+        "identity_state": "verified_original",
+        "identity_note": "The legacy field is a different instrument. It cannot be relabelled as the H1 input.",
+        "scheduled": 725,
+        "present": 725,
+        "original": 725,
+        "lookback": 725,
+        "fresh": 725,
+        "clocked": 725,
+        "receipt": 0,
+        "schedule_complete": 725,
+        "eligible": 725,
+        "sealed_eligible": 0,
+        "missing": 21,
+        "incomplete": 0,
+        "blocked": 0,
+        "evidence": {
+          "mode": "historical_reconstruction",
+          "file": "data/usd-layer1-backtester/h1-v1/qqq.json",
+          "present": true,
+          "valid": true,
+          "records": 725
+        }
+      },
+      "requested_window": {
+        "measured_sessions": 486,
+        "blocked_sessions": 0,
+        "valued_sessions": 486,
+        "first_blocked": null,
+        "last_blocked": null,
+        "blocked_share": "0.0%"
+      },
+      "reuse": {
+        "classification": "reusable_eligible_original",
+        "label": "reusable: original evidence",
+        "note": "Every scheduled morning satisfies the contract, so no fallback and no substitution is needed.",
+        "basis": "725 imported record(s) satisfy the amended contract; 0 morning(s) stay blocked."
+      },
+      "remaining_requirement": "The legacy return is the Nasdaq-100 index, not the QQQ ETF's official close. The instrument identity fails, and the five closes and split adjustment are absent.",
+      "gap": null,
+      "decisions": [
+        {
+          "id": "D8",
+          "recommendation": "keep absent this cycle",
+          "status": "recommended_not_approved",
+          "owner_decision": null
+        }
+      ]
+    },
+    {
+      "key": "calendar",
+      "display_name": "Release calendar",
+      "contract": {
+        "declared": {
+          "source": "BLS + BEA + Federal Reserve",
+          "instrument": "CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions",
+          "transform": "scheduled release count in [cutoff,endpoint), complete archived schedules required",
+          "max_age_hours": 24
+        },
+        "effective": {
+          "source": "BLS + BEA + Federal Reserve",
+          "instrument": "CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions",
+          "transform": "scheduled release count in [cutoff,endpoint), complete archived schedules required",
+          "max_age_hours": 24
+        },
+        "amended": false,
+        "delta": [],
+        "alignment": "matches_declared_inputs_json"
+      },
+      "amendment": null,
+      "legacy_field": "data/usd-layer1-backtester/event-calendar-v1.json (FOMC statements only)",
+      "factors": [
+        {
+          "id": "calendar.known-releases-between-cutoff-and-endpoint",
+          "name": "Known releases between cutoff and endpoint",
+          "role": "event gate"
+        },
+        {
+          "id": "calendar.days-since-and-until-high-impact-events",
+          "name": "Days since and until high-impact events",
+          "role": "shared F23"
+        }
+      ],
+      "factor_count": 2,
+      "measured": {
+        "code": "incomplete_calendar",
+        "identity_state": "incomplete",
+        "identity_note": "Only one of the five declared release families is staged.",
+        "scheduled": 725,
+        "present": 725,
+        "original": 0,
+        "lookback": 0,
+        "fresh": 0,
+        "clocked": 0,
+        "receipt": 0,
+        "schedule_complete": 0,
+        "eligible": 0,
+        "sealed_eligible": 0,
+        "missing": 0,
+        "incomplete": 725,
+        "blocked": 725,
+        "evidence": {
+          "mode": "historical_reconstruction",
+          "file": "data/usd-layer1-backtester/h1-v1/calendar.json",
+          "present": false,
+          "valid": false,
+          "records": 0
+        }
+      },
+      "requested_window": {
+        "measured_sessions": 486,
+        "blocked_sessions": 486,
+        "valued_sessions": 486,
+        "first_blocked": "2024-12-02",
+        "last_blocked": "2026-10-12",
+        "blocked_share": "100.0%"
+      },
+      "reuse": {
+        "classification": "not_reusable_incomplete_calendar",
+        "label": "not reusable: incomplete archive",
+        "note": "No archived schedule carries a publication timestamp, so the gate cannot be satisfied on any morning.",
+        "basis": "FOMC statements only; the four other required release families are absent."
+      },
+      "remaining_requirement": "Only the FOMC statement archive is staged. CPI, Employment Situation, advance GDP, Personal Income and Outlays schedules are absent, so the event window cannot be answered for the complete declared calendar.",
+      "gap": {
+        "code": "incomplete_calendar",
+        "affected_sessions": 725,
+        "first": "2024-01-02",
+        "last": "2026-10-12",
+        "missing_evidence": "Only the FOMC statement archive is staged. CPI, Employment Situation, advance GDP, Personal Income and Outlays schedules are absent, so the event window cannot be answered for the complete declared calendar.",
+        "obtain": "Acquire complete archived BLS, BEA and Federal Reserve schedules for CPI, Employment Situation, advance GDP, Personal Income and Outlays and FOMC decisions. Record each release timestamp and collector receipt.",
+        "target_file": "data/usd-layer1-backtester/h1-v1/calendar.json"
+      },
+      "decisions": [
+        {
+          "id": "D4",
+          "recommendation": "approve the dated-capture schedule",
+          "status": "recommended_not_approved",
+          "owner_decision": null
+        }
+      ]
+    }
+  ],
+  "inputs_summary": {
+    "declared": 9,
+    "reusable_eligible_original": 3,
+    "reusable_original_pending_amendment": 1,
+    "reusable_partial": 3,
+    "not_reusable_identity_mismatch": 1,
+    "not_reusable_incomplete_calendar": 1,
+    "with_gap": 5,
+    "without_gap": 4,
+    "amended": 2
+  },
+  "factors": [
+    {
+      "ordinal": 1,
+      "id": "live.f1-vix-level",
+      "display_name": "VIX level and risk regime",
+      "prescribed_role": "HYPOTHESIS: regime gate",
+      "registered_verdict": "Exact-session direction and incremental value are unmeasured; conditional regime candidates only.",
+      "input_key": "vix",
+      "input_display_name": "VIX close",
+      "input_reuse": "reusable_eligible_original",
+      "data_requirement": "Cboe VIX spot close - index points, latest completed close"
+    },
+    {
+      "ordinal": 2,
+      "id": "risk.vix-level-and-change-at-cutoff",
+      "display_name": "VIX level and change at the cutoff",
+      "prescribed_role": "HYPOTHESIS: shared F1",
+      "registered_verdict": "Matched spot VIX duplicates F1; consolidate ownership and remove any independent duplicate vote.",
+      "input_key": "vix",
+      "input_display_name": "VIX close",
+      "input_reuse": "reusable_eligible_original",
+      "data_requirement": "Cboe VIX spot close - index points, latest completed close"
+    },
+    {
+      "ordinal": 3,
+      "id": "live.f2-us-2y-delta",
+      "display_name": "US 2Y yield, five-session change",
+      "prescribed_role": "HYPOTHESIS: decomposition only, DGS2 is counted inside F19",
+      "registered_verdict": "A plausible policy channel does not establish next-session direction; no fixed sign or weight survives.",
+      "input_key": "front",
+      "input_display_name": "DGS2 5d",
+      "input_reuse": "reusable_eligible_original",
+      "data_requirement": "Federal Reserve H.15 DGS2 - 5 completed observation intervals, bp"
+    },
+    {
+      "ordinal": 4,
+      "id": "live.f3-us-de-2y-spread-delta",
+      "display_name": "US minus Germany 2Y spread, five-session change",
+      "prescribed_role": "HYPOTHESIS: shared F19",
+      "registered_verdict": "Relative-policy mechanism survives; the exact-session predictive contribution has no measurement.",
+      "input_key": "spread",
+      "input_display_name": "US-DE 2Y spread 5d",
+      "input_reuse": "reusable_partial",
+      "data_requirement": "H.15 + Bundesbank BBSIS DGS2 minus DE sovereign Svensson 2.0-year zero-coupon spot - 5 common observation intervals, change of spread in bp"
+    },
+    {
+      "ordinal": 5,
+      "id": "live.f4-real-yield-delta",
+      "display_name": "US 10Y real yield, five-session change",
+      "prescribed_role": "HYPOTHESIS: rates vote",
+      "registered_verdict": "Real-rate mechanisms survive conditionally; exact-session direction is unmeasured.",
+      "input_key": "real",
+      "input_display_name": "DFII10 5d",
+      "input_reuse": "reusable_original_pending_amendment",
+      "data_requirement": "U.S. Department of the Treasury DFII10 - 5 completed observation intervals, bp"
+    },
+    {
+      "ordinal": 6,
+      "id": "rates.us-front-end-delta",
+      "display_name": "US front-end rate change",
+      "prescribed_role": "HYPOTHESIS: shared F2",
+      "registered_verdict": "Exact-session benefit of front-end innovations is unmeasured; DGS2 alone duplicates F2.",
+      "input_key": "front",
+      "input_display_name": "DGS2 5d",
+      "input_reuse": "reusable_eligible_original",
+      "data_requirement": "Federal Reserve H.15 DGS2 - 5 completed observation intervals, bp"
+    },
+    {
+      "ordinal": 7,
+      "id": "rates.relative-front-end-delta",
+      "display_name": "US minus Germany front-end spread",
+      "prescribed_role": "HYPOTHESIS: rates vote",
+      "registered_verdict": "Relative policy is supported as a channel, not as an established London-session forecast.",
+      "input_key": "spread",
+      "input_display_name": "US-DE 2Y spread 5d",
+      "input_reuse": "reusable_partial",
+      "data_requirement": "H.15 + Bundesbank BBSIS DGS2 minus DE sovereign Svensson 2.0-year zero-coupon spot - 5 common observation intervals, change of spread in bp"
+    },
+    {
+      "ordinal": 8,
+      "id": "rates.real-yield-delta",
+      "display_name": "US real yield change",
+      "prescribed_role": "HYPOTHESIS: shared F4",
+      "registered_verdict": "Real-rate and maturity-shape hypotheses remain unvalidated for the exact target.",
+      "input_key": "real",
+      "input_display_name": "DFII10 5d",
+      "input_reuse": "reusable_original_pending_amendment",
+      "data_requirement": "U.S. Department of the Treasury DFII10 - 5 completed observation intervals, bp"
+    },
+    {
+      "ordinal": 9,
+      "id": "rates.term-premium-and-curve",
+      "display_name": "Term premium and curve",
+      "prescribed_role": "HYPOTHESIS: excluded",
+      "registered_verdict": "Neither slope nor estimated premium has accepted exact-session predictive evidence.",
+      "input_key": null,
+      "input_display_name": null,
+      "input_reuse": "no_separate_input",
+      "data_requirement": "no separate input is declared for this factor"
+    },
+    {
+      "ordinal": 10,
+      "id": "rates.credit-spread-delta",
+      "display_name": "Credit spread change",
+      "prescribed_role": "HYPOTHESIS: excluded",
+      "registered_verdict": "The credit mechanism and evidence from other outcomes do not establish exact-session USD prediction.",
+      "input_key": null,
+      "input_display_name": null,
+      "input_reuse": "no_separate_input",
+      "data_requirement": "no separate input is declared for this factor"
+    },
+    {
+      "ordinal": 11,
+      "id": "live.f5-dxy-delta",
+      "display_name": "Broad dollar momentum",
+      "prescribed_role": "HYPOTHESIS: USD momentum vote",
+      "registered_verdict": "Lagged broad-dollar information is a candidate; the exact-session DXY effect is unmeasured.",
+      "input_key": "broad",
+      "input_display_name": "DTWEXBGS 5d",
+      "input_reuse": "reusable_partial",
+      "data_requirement": "Federal Reserve H.10 DTWEXBGS - 5 observation intervals, simple return in percent"
+    },
+    {
+      "ordinal": 12,
+      "id": "live.f6-gold-delta",
+      "display_name": "Gold five-session change",
+      "prescribed_role": "HYPOTHESIS: cross-market vote",
+      "registered_verdict": "Conditional gold mechanisms survive, not an exact-session inverse-dollar forecast.",
+      "input_key": "gold",
+      "input_display_name": "LBMA gold PM 5d",
+      "input_reuse": "not_reusable_identity_mismatch",
+      "data_requirement": "LBMA LBMA Gold Price PM USD - 5 completed fixing intervals, simple return in percent"
+    },
+    {
+      "ordinal": 13,
+      "id": "live.f9-dollar-smile",
+      "display_name": "Dollar smile",
+      "prescribed_role": "HYPOTHESIS: context only",
+      "registered_verdict": "A descriptive mechanism survives; no exact-session measured smile rule is established.",
+      "input_key": null,
+      "input_display_name": null,
+      "input_reuse": "no_separate_input",
+      "data_requirement": "no separate input is declared for this factor"
+    },
+    {
+      "ordinal": 14,
+      "id": "live.f10-equity-versus-usd",
+      "display_name": "Equity versus USD",
+      "prescribed_role": "HYPOTHESIS: cross-market vote",
+      "registered_verdict": "Equity/FX common-shock mechanisms survive; the next-session lead is unmeasured.",
+      "input_key": "qqq",
+      "input_display_name": "QQQ close 5d",
+      "input_reuse": "reusable_eligible_original",
+      "data_requirement": "Nasdaq QQQ official close - 5 completed close intervals, split-adjusted as known at cutoff, simple return in percent"
+    },
+    {
+      "ordinal": 15,
+      "id": "live.f7-economic-surprise",
+      "display_name": "Economic surprise / release surprise",
+      "prescribed_role": "HYPOTHESIS: excluded from 05:00 score and gates",
+      "registered_verdict": "The stored signal cannot certify the highest-weight family; traceable innovations remain candidates.",
+      "input_key": null,
+      "input_display_name": null,
+      "input_reuse": "no_separate_input",
+      "data_requirement": "no separate input is declared for this factor"
+    },
+    {
+      "ordinal": 16,
+      "id": "live.f8-fed-bias",
+      "display_name": "F8 Fed bias",
+      "prescribed_role": "HYPOTHESIS: excluded",
+      "registered_verdict": "No exact-session role is established for a timeless bias string; dated text innovation is a separate candidate.",
+      "input_key": null,
+      "input_display_name": null,
+      "input_reuse": "no_separate_input",
+      "data_requirement": "no separate input is declared for this factor"
+    },
+    {
+      "ordinal": 17,
+      "id": "macro.release-surprise-at-first-print",
+      "display_name": "Release surprise at first print",
+      "prescribed_role": "HYPOTHESIS: excluded from 05:00 score and gates",
+      "registered_verdict": "A sound surprise definition survives, but the exact-session effect and the complete dataset are unmeasured.",
+      "input_key": null,
+      "input_display_name": null,
+      "input_reuse": "no_separate_input",
+      "data_requirement": "no separate input is declared for this factor"
+    },
+    {
+      "ordinal": 18,
+      "id": "fx.usd-session-momentum",
+      "display_name": "USD session momentum",
+      "prescribed_role": "HYPOTHESIS: USD momentum vote",
+      "registered_verdict": "Other-window FX momentum does not establish one- or five-day DXY direction in this session.",
+      "input_key": "ice",
+      "input_display_name": "DXY.cash 05:00 return",
+      "input_reuse": "reusable_partial",
+      "data_requirement": "FTMO Global Markets Ltd DXY.cash (spot CFD on the dollar index basket) - previous eligible London 05:00 price to current 05:00, simple return in percent"
+    },
+    {
+      "ordinal": 19,
+      "id": "fx.usd-overnight-range-position",
+      "display_name": "USD overnight range position",
+      "prescribed_role": "HYPOTHESIS: excluded",
+      "registered_verdict": "The candidate state survives; treating a historical range as a hard future bound is rejected.",
+      "input_key": null,
+      "input_display_name": null,
+      "input_reuse": "no_separate_input",
+      "data_requirement": "no separate input is declared for this factor"
+    },
+    {
+      "ordinal": 20,
+      "id": "fx.usd-session-volatility-regime",
+      "display_name": "USD session volatility regime",
+      "prescribed_role": "HYPOTHESIS: excluded",
+      "registered_verdict": "Dispersion evidence is not evidence of superior no-call decisions for the exact session.",
+      "input_key": null,
+      "input_display_name": null,
+      "input_reuse": "no_separate_input",
+      "data_requirement": "no separate input is declared for this factor"
+    },
+    {
+      "ordinal": 21,
+      "id": "risk.usd-safe-haven-demand",
+      "display_name": "Safe-haven demand",
+      "prescribed_role": "HYPOTHESIS: excluded",
+      "registered_verdict": "Haven and funding mechanisms do not establish a universal or exact-session USD sign.",
+      "input_key": null,
+      "input_display_name": null,
+      "input_reuse": "no_separate_input",
+      "data_requirement": "no separate input is declared for this factor"
+    },
+    {
+      "ordinal": 22,
+      "id": "risk.risk-on-off-cross-asset-state",
+      "display_name": "Risk-on / risk-off cross-asset state",
+      "prescribed_role": "HYPOTHESIS: shared F1",
+      "registered_verdict": "The conditional state is a research candidate; exact-session directional value is unmeasured.",
+      "input_key": "vix",
+      "input_display_name": "VIX close",
+      "input_reuse": "reusable_eligible_original",
+      "data_requirement": "Cboe VIX spot close - index points, latest completed close"
+    },
+    {
+      "ordinal": 23,
+      "id": "calendar.known-releases-between-cutoff-and-endpoint",
+      "display_name": "Known releases between cutoff and endpoint",
+      "prescribed_role": "HYPOTHESIS: event gate",
+      "registered_verdict": "Calendar context is valid if archived; direction, confidence and abstention effects are unmeasured.",
+      "input_key": "calendar",
+      "input_display_name": "Release calendar",
+      "input_reuse": "not_reusable_incomplete_calendar",
+      "data_requirement": "BLS + BEA + Federal Reserve CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions - scheduled release count in [cutoff,endpoint), complete archived schedules required"
+    },
+    {
+      "ordinal": 24,
+      "id": "calendar.days-since-and-until-high-impact-events",
+      "display_name": "Days since and until high-impact events",
+      "prescribed_role": "HYPOTHESIS: shared F23",
+      "registered_verdict": "Distance is observable context if the schedule is archived, not an established direction or measured positioning.",
+      "input_key": "calendar",
+      "input_display_name": "Release calendar",
+      "input_reuse": "not_reusable_incomplete_calendar",
+      "data_requirement": "BLS + BEA + Federal Reserve CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions - scheduled release count in [cutoff,endpoint), complete archived schedules required"
+    },
+    {
+      "ordinal": 25,
+      "id": "data.quality-gate-for-abstention",
+      "display_name": "Data-quality gate for abstention",
+      "prescribed_role": "HYPOTHESIS: integrity gate",
+      "registered_verdict": "Reject invalid indispensable inputs or use a prespecified fallback; integrity is required, predictive gain unmeasured.",
+      "input_key": null,
+      "input_display_name": null,
+      "input_reuse": "no_separate_input",
+      "data_requirement": "no separate input is declared for this factor"
+    }
+  ],
+  "factors_summary": {
+    "adjudicated": 25,
+    "with_declared_input": 15,
+    "without_declared_input": 10,
+    "undeclared_ids": [
+      "rates.term-premium-and-curve",
+      "rates.credit-spread-delta",
+      "live.f9-dollar-smile",
+      "live.f7-economic-surprise",
+      "live.f8-fed-bias",
+      "macro.release-surprise-at-first-print",
+      "fx.usd-overnight-range-position",
+      "fx.usd-session-volatility-regime",
+      "risk.usd-safe-haven-demand",
+      "data.quality-gate-for-abstention"
+    ],
+    "by_input": {
+      "vix": 3,
+      "front": 2,
+      "spread": 2,
+      "real": 2,
+      "broad": 1,
+      "ice": 1,
+      "gold": 1,
+      "qqq": 1,
+      "calendar": 2
+    },
+    "note": "A factor without a declared input is a hypothesis the model excludes, uses as context, or scores without a separate feature; the inventory records that state instead of inventing a data requirement for it."
+  },
+  "session_readiness": {
+    "measured_sessions": 486,
+    "ready": 0,
+    "sealed_ready": 0,
+    "blocked": 486,
+    "blockers_by_input": {
+      "vix": 0,
+      "front": 0,
+      "spread": 19,
+      "real": 0,
+      "broad": 107,
+      "ice": 31,
+      "gold": 486,
+      "qqq": 0,
+      "calendar": 486
+    },
+    "published": {
+      "scheduled": 725,
+      "ready": 0,
+      "blocked": 725,
+      "sealed_ready": 0,
+      "sealed_blocked": 725,
+      "earliest_eligible": null
+    },
+    "note": "Ready means all nine declared inputs satisfied the amended contract on that morning. The screen reports 0 of 725 measured mornings ready and no earliest eligible morning, so no morning of the requested window can be scored with the complete model yet."
+  },
+  "gatherer_stored": {
+    "input": "front",
+    "component_id": "us_2y_yield",
+    "series_key": "DGS2",
+    "source_vendor": "Federal Reserve Bank of St. Louis (FRED), H.15 release 18",
+    "retrieval_mode": "ALFRED_VINTAGE_SWEEP",
+    "dataset_version": 3,
+    "seal": {
+      "file": "datasets/front.v3.seal.json",
+      "sealed_at_utc": "2026-12-03T21:30:17.704Z",
+      "manifest_sha256": "c5fa3588a26d74cd14fc5873b20f568fbc0e46512ae55a4aaf9808b37879dffd",
+      "identity_sha256": "b5ebda2f9cfeafa39e3f78cfe221a0c7c5db7b92fca80e8b49941a5a88aeacb6",
+      "package_count": 6
+    },
+    "ingestion_run": {
+      "run_key": "dgs2|v0.1.2|ALFRED_VINTAGE_SWEEP|2026-11-23..2026-11-30|5c7b66d81f1a75c9ba22fec344d0e0f856e68bf3",
+      "ingestion_run_id": "e185b357-ec4c-43de-8ffb-f1ff3dc0758b",
+      "bundle_sha256": "5c7b66d81f1a75c9ba22fec344d0e0f856e68bf33113f027c62b9092a426c3b9",
+      "observations_seen": 6,
+      "packages_written": 6,
+      "executions": [
+        {
+          "execution_id": "7536",
+          "label": "webhook-run-7",
+          "packages_inserted": 6,
+          "packages_skipped": 0
+        },
+        {
+          "execution_id": "7537",
+          "label": "webhook-run-8",
+          "packages_inserted": 0,
+          "packages_skipped": 6
+        }
+      ]
+    },
+    "sessions": [
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-30"
+    ],
+    "session_count": 6,
+    "session_first": "2026-11-23",
+    "session_last": "2026-11-30",
+    "inside_requested_window": true,
+    "counted_as_requested_sessions": 6,
+    "attempts": {
+      "total": 8,
+      "failed": 6,
+      "wrote_packages": 1,
+      "built_not_stored": 1,
+      "file": "datasets/front.retrieval-attempts.json"
+    },
+    "measured_as_h1_input": false,
+    "measured_as_h1_input_basis": "the coverage audit measured 2026-11-17 and its last morning is 2026-10-12; the stored sessions start after that, so they are storage, not yet scored H1 mornings"
+  },
+  "open_decisions": [
+    {
+      "decision": "D11",
+      "input": "vix",
+      "display_name": "VIX close",
+      "recommendation": "collect with D5",
+      "status": "recommended_not_approved",
+      "owner_decision": null
+    },
+    {
+      "decision": "D1",
+      "input": "front",
+      "display_name": "DGS2 5d",
+      "recommendation": "approve now",
+      "status": "recommended_not_approved",
+      "owner_decision": null
+    },
+    {
+      "decision": "D6",
+      "input": "spread",
+      "display_name": "US-DE 2Y spread 5d",
+      "recommendation": "confirm the Bundesbank ZAR leg",
+      "status": "recommended_not_approved",
+      "owner_decision": null
+    },
+    {
+      "decision": "D1",
+      "input": "spread",
+      "display_name": "US-DE 2Y spread 5d",
+      "recommendation": "the US leg is the DGS2 component",
+      "status": "recommended_not_approved",
+      "owner_decision": null
+    },
+    {
+      "decision": "D5",
+      "input": "real",
+      "display_name": "DFII10 5d",
+      "recommendation": "extend D1 to the remaining FRED series",
+      "status": "recommended_not_approved",
+      "owner_decision": null
+    },
+    {
+      "decision": "D5",
+      "input": "broad",
+      "display_name": "DTWEXBGS 5d",
+      "recommendation": "extend D1 to the remaining FRED series",
+      "status": "recommended_not_approved",
+      "owner_decision": null
+    },
+    {
+      "decision": "D2",
+      "input": "ice",
+      "display_name": "DXY.cash 05:00 return",
+      "recommendation": "a written ICE enquiry only",
+      "status": "recommended_not_approved",
+      "owner_decision": null
+    },
+    {
+      "decision": "D7",
+      "input": "gold",
+      "display_name": "LBMA gold PM 5d",
+      "recommendation": "defer until the model names the instrument",
+      "status": "recommended_not_approved",
+      "owner_decision": null
+    },
+    {
+      "decision": "D8",
+      "input": "qqq",
+      "display_name": "QQQ close 5d",
+      "recommendation": "keep absent this cycle",
+      "status": "recommended_not_approved",
+      "owner_decision": null
+    },
+    {
+      "decision": "D4",
+      "input": "calendar",
+      "display_name": "Release calendar",
+      "recommendation": "approve the dated-capture schedule",
+      "status": "recommended_not_approved",
+      "owner_decision": null
+    }
+  ],
+  "not_proven": [
+    "0 of 486 measured session starts satisfy all nine declared inputs, so no session of the window is ready for the complete model",
+    "35 requested session starts (2026-10-13 to 2026-11-30) carry no H1 evidence at all: the audit's last morning is 2026-10-12",
+    "the gatherer stores 6 DGS2 sessions for one component (front); the model needs nine inputs over 521 sessions",
+    "no imported morning carries a received clock, and a receipt is what a sealed live replay additionally requires",
+    "no factor has a measured exact-session sign, weight or edge; this inventory reports coverage, not prediction",
+    "no source, licence, sample or redistribution right is approved; the source plan is still proposed and source review is not approved"
+  ],
+  "refresh": {
+    "build": "npm run build:usd-25f-inventory",
+    "check": "npm run check:usd-25f-inventory",
+    "inputs": [
+      "backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json",
+      "backtester/packages/USD-L1-25F-H1-v0.1.0/rows.json",
+      "data/usd-layer1-backtester/backtesting-screen-v1.json",
+      "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/confirmed.spec.json",
+      "datasets/front.v3.seal.json",
+      "datasets/front.retrieval-attempts.json"
+    ],
+    "contract": "A rebuild regenerates the JSON and the matrix from the committed files; --check fails on any difference, and neither file may carry a measured source value."
+  },
+  "provenance": {
+    "package_inputs": {
+      "sha256": "144ae500af5c9d4d1f37a7be2b34b5074f8a85c89269ff699895155f2db4a77f",
+      "bytes": 1144
+    },
+    "package_rows": {
+      "sha256": "47aa93fc97769e45999e2420738ae1b847b62bcc62c022c1358d0a0c3a6d0215",
+      "bytes": 9442
+    },
+    "confirmed_spec": {
+      "sha256": "20a68273e04557d7ccbe4279f99a4a38560f8028da4f44834598bfe2c5c2debd",
+      "bytes": 4702
+    },
+    "dataset_seal": {
+      "sha256": "bb2df534dccb644ce84e8f5ca390bbc80b587f9fbb0e0f1516244ef5b57701d8",
+      "bytes": 5831
+    },
+    "retrieval_attempts": {
+      "sha256": "5715d22410cca9a03f3e14d3202ed4d07da8cf9d133d148bb23812b0e1ad3ac0",
+      "bytes": 22771
+    },
+    "coverage_sha256": "5f3591db78bd597401c972881ba1872ecdc221a51402c020d20e25bb545cc7cc",
+    "screen_path": "data/usd-layer1-backtester/backtesting-screen-v1.json",
+    "note": "The coverage digest covers the h1.coverage block the numbers were copied from; the screen itself is never republished here."
+  },
+  "display_names": {
+    "schema_version": "usd-25f-display-names-v1",
+    "note": "One name per technical key, taken from the committed contracts and the adjudicated rowbook rather than invented here. Documents, handoffs and page labels use these names; code keeps the keys.",
+    "inputs": {
+      "vix": "VIX close",
+      "front": "DGS2 5d",
+      "spread": "US-DE 2Y spread 5d",
+      "real": "DFII10 5d",
+      "broad": "DTWEXBGS 5d",
+      "ice": "DXY.cash 05:00 return",
+      "gold": "LBMA gold PM 5d",
+      "qqq": "QQQ close 5d",
+      "calendar": "Release calendar"
+    },
+    "factors": {
+      "live.f1-vix-level": "VIX level and risk regime",
+      "risk.vix-level-and-change-at-cutoff": "VIX level and change at the cutoff",
+      "live.f2-us-2y-delta": "US 2Y yield, five-session change",
+      "live.f3-us-de-2y-spread-delta": "US minus Germany 2Y spread, five-session change",
+      "live.f4-real-yield-delta": "US 10Y real yield, five-session change",
+      "rates.us-front-end-delta": "US front-end rate change",
+      "rates.relative-front-end-delta": "US minus Germany front-end spread",
+      "rates.real-yield-delta": "US real yield change",
+      "rates.term-premium-and-curve": "Term premium and curve",
+      "rates.credit-spread-delta": "Credit spread change",
+      "live.f5-dxy-delta": "Broad dollar momentum",
+      "live.f6-gold-delta": "Gold five-session change",
+      "live.f9-dollar-smile": "Dollar smile",
+      "live.f10-equity-versus-usd": "Equity versus USD",
+      "live.f7-economic-surprise": "Economic surprise / release surprise",
+      "live.f8-fed-bias": "F8 Fed bias",
+      "macro.release-surprise-at-first-print": "Release surprise at first print",
+      "fx.usd-session-momentum": "USD session momentum",
+      "fx.usd-overnight-range-position": "USD overnight range position",
+      "fx.usd-session-volatility-regime": "USD session volatility regime",
+      "risk.usd-safe-haven-demand": "Safe-haven demand",
+      "risk.risk-on-off-cross-asset-state": "Risk-on / risk-off cross-asset state",
+      "calendar.known-releases-between-cutoff-and-endpoint": "Known releases between cutoff and endpoint",
+      "calendar.days-since-and-until-high-impact-events": "Days since and until high-impact events",
+      "data.quality-gate-for-abstention": "Data-quality gate for abstention"
+    }
+  },
+  "inventory_sha256": "75a6198f1bef94210c85871c4d72f09e269cd8e0c2463b600c5b8fbefff8e6d5"
+}

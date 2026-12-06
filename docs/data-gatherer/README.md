@@ -8,7 +8,7 @@ asset, model, period, factor count, release family or source list is a built-in 
 
 | Assignment | Version | Asset | Target | Period mode | Gate | Review package |
 |---|---|---|---|---|---|---|
-| `usd-l1-london-pit-conditional` | v0.1.2 | USD | ICE DXY (unverified) | `FIXED_RANGE`, 2024-12-01 to 2026-11-30; 521 weekday session starts | `ASTRA_CONFIRMED` with corrections; source plan `PROPOSED_PENDING_SAMPLE_VERIFICATION`; first DGS2 slice delivered at dataset version 3 and now read by the engine's own input loader — **DGS2: six sessions packaged out of 521 requested**; complete-model coverage 0 of 521 sessions ready | `assignments/usd-l1-london-pit-conditional/v0.1.2/07_SOURCE_DECISION_SHEET.md`, `09_COLLECTION_EXPANSION_DECISIONS.md` |
+| `usd-l1-london-pit-conditional` | v0.1.2 | USD | ICE DXY (unverified) | `FIXED_RANGE`, 2024-12-01 to 2026-11-30; 521 weekday session starts | `ASTRA_CONFIRMED` with corrections; source plan `PROPOSED_PENDING_SAMPLE_VERIFICATION`; first DGS2 slice delivered at dataset version 3 and now read by the engine's own input loader — **DGS2: six sessions packaged out of 521 requested**; complete-model coverage 0 of 521 sessions ready | `assignments/usd-l1-london-pit-conditional/v0.1.2/07_SOURCE_DECISION_SHEET.md`, `09_COLLECTION_EXPANSION_DECISIONS.md`, `10_CENTRAL_INVENTORY_MATRIX.md` |
 | `usd-l1-london-pit-conditional` | v0.1.1 (superseded, preserved) | USD | ICE DXY (unverified) | `REQUESTED_RANGE_PENDING_CONFIRMATION`, bounds pending | `ASTRA_CONFIRMED` with corrections; source plan `PROPOSED_PENDING_SAMPLE_VERIFICATION` | `assignments/usd-l1-london-pit-conditional/v0.1.1/01_REQUIREMENTS_REVIEW_PACKAGE.md` |
 | `usd-l1-london-pit-conditional` | v0.1.0 (superseded, preserved) | USD | ICE DXY (unverified) | `AVAILABILITY_DRIVEN`, dates unresolved | `AWAITING_ASTRA_REVIEW` | `assignments/usd-l1-london-pit-conditional/v0.1.0/01_REQUIREMENTS_REVIEW_PACKAGE.md` |
 
@@ -34,6 +34,13 @@ records the eight executions and
 the trigger records each session's dates, four independent status fields and package identity plus
 `value_present`, and the twelve numbers that had reached the evidence file are recorded as redacted in that
 file's own `redactions` block.
+
+`10_CENTRAL_INVENTORY_MATRIX.md` and `inventory/usd-25f-central-inventory.json` are the derived central
+inventory: one matrix of what the 25 factors need, what the nine declared inputs already measure and what
+remains blocked, built by `npm run build:usd-25f-inventory` from the committed package inputs, the published
+backtesting screen, `confirmed.spec.json` and the dataset-3 seal. It adds no measurement of its own,
+publishes no source value, approves nothing, and reproduces checkably with
+`npm run check:usd-25f-inventory`.
 
 v0.1.1 and v0.1.0 are preserved byte for byte. No bulk collection, live workflow change, schema change or
 Historical data interface change is authorised.

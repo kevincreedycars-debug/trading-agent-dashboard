@@ -1,4 +1,41 @@
 # Changelog
+## 2026-12-06 - The central inventory for the 25 factors is derived, committed and checked
+
+- Why: the evidence behind this assignment was spread across a coverage screen, nine feature contracts, 25
+  adjudicated factors and a source decision sheet. The owner asked for one central matrix that says, per input
+  and per factor, what exists, what is measured and what is still blocked - derived from committed files, with
+  no measurement invented for it.
+- What changed here: `scripts/build_usd_25f_central_inventory.js` reads only committed inputs
+  (`backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json` and `rows.json`, the published
+  `data/usd-layer1-backtester/backtesting-screen-v1.json`, `confirmed.spec.json`,
+  `datasets/front.v3.seal.json` and `datasets/front.retrieval-attempts.json`) and writes
+  `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-central-inventory.json`
+  (schema `usd-25f-central-inventory-v1`, 58,484 bytes, `inventory_sha256 75a6198f…`) beside the generated
+  `10_CENTRAL_INVENTORY_MATRIX.md` (ten sections, marked "do not edit by hand").
+  `npm run build:usd-25f-inventory` writes; `npm run check:usd-25f-inventory` rebuilds in memory and compares
+  without writing; `tests/usd_25f_central_inventory.test.js` (14 tests, added to `npm run test:usd-l1-platform`)
+  pins the numbers, the reported provenance digests and the derived-only shape.
+- What it says: 521 requested session starts, **486 measured** (2024-12-02 to 2026-10-12) and **35 unmeasured**
+  (2026-10-13 to 2026-11-30); 725 measured weekday mornings, of which 239 are warm-up operands. **0 of the 486
+  are ready and 486 are blocked** - the published screen reports 0 of 725 ready with `earliest_eligible: null`.
+  Nine declared inputs: 3 reusable as original evidence, 1 reusable only if the H1-A02 amendment is accepted, 3
+  partly reusable, 1 not reusable because the instrument differs (gold: an OANDA XAU/USD proxy is not the LBMA
+  Gold Price PM auction) and 1 because the archive is incomplete (calendar: FOMC statements only); 5 of the 9
+  carry a gap. 25 adjudicated factors, **15 naming one of those nine inputs and 10 naming none**, and none of
+  the ten is recorded as a data gap. Ten decision rows over eight named decisions (D1, D2, D4, D5, D6, D7, D8,
+  D11), every one `recommended_not_approved` with `owner_decision: null`.
+- What it refuses to claim: a morning can carry a value and still be ineligible - gold and calendar hold values
+  on all 486 measured starts and are eligible on none of them - so eligible and valued counts sit in separate
+  columns. The inventory is derived: the test asserts the exact top-level key set and fails on any
+  `close`/`open`/`high`/`low`/`price`/`outcome` field, and the six stored DGS2 sessions are recorded as storage
+  rather than measured H1 mornings because they begin after the screen's last morning (2026-10-12).
+- Validation: `npm run build:usd-25f-inventory` writes both files, `npm run check:usd-25f-inventory` reproduces
+  `75a6198f…` and exits 0, a hand-edited `"ready": 0` → `1` makes it exit 1 and restoring the file passes again,
+  `node --test tests/usd_25f_central_inventory.test.js` is 14/14, and `npm run test:usd-l1-platform` is 70/70
+  with 0 failures across all ten files.
+- Unchanged: no source, licence, sample or redistribution right is approved; the source plan stays
+  `PROPOSED_PENDING_SAMPLE_VERIFICATION`, `SOURCES_RESOLVED` is not reached, D1 is still the owner's, and
+  nothing was collected, deployed, purchased or sent.
 ## 2026-12-03 (evening) - A dataset version is sealed to one manifest, and the version-3 identity question is answered from storage
 
 - Why: two sets of package ids were published under dataset version 3. The owner asked for the cause to be

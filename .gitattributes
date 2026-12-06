@@ -55,4 +55,13 @@ automation/n8n/data-gatherer-dgs2-first-slice.manifest.json -text
 # The recorded ALFRED capture, added with the same commit. The n8n parity test replays it, and the
 # payload it produces is quoted in the evidence, so its bytes travel unchanged.
 tests/fixtures/alfred/** -text
+# The derived central inventory of the USD 25-factor assignment, added 2026-12-06 with the builder.
+# `npm run check:usd-25f-inventory` rebuilds both files and compares them, but it compares canonical
+# text, so it would pass on a checkout whose line endings had been converted - while the 58,484 bytes
+# and the sizes quoted in `docs/CHANGELOG.md` and the assignment docs are a fact about the file, not
+# about its text. `-text` keeps a Windows checkout from converting these bytes, the same way the six
+# inputs the inventory digests are already held (four of them under the rules above, the other two in
+# `backtester/packages/**`). Scoped to the two generated files; no path that already ships is covered.
+docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/** -text
+docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/10_CENTRAL_INVENTORY_MATRIX.md -text
 
