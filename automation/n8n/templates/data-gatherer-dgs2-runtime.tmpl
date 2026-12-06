@@ -116,6 +116,9 @@ __MODULES__
   const slice = __load("lib/data_gatherer_first_slice/dgs2_slice.js");
   const sliceBuild = __load("lib/data_gatherer_first_slice/slice_build.js");
   const fred = __load("lib/data_gatherer_adapters/fred.js");
+  // The same identity contract the command line uses. It is pure, so it bundles without node:fs:
+  // the workflow carries the identity that was resolved at build time and checks every run against it.
+  const identityCore = __load("lib/data_gatherer_identity_core.js");
 
   // The ALFRED body the HTTP Request node returned, mapped exactly as the CLI's adapter maps it.
   // The api key rides on the n8n credential and is never part of the bundle.
@@ -174,7 +177,9 @@ __MODULES__
       requestCount: payload.requestCount === undefined ? 3 : payload.requestCount,
       // The version this run writes. The plan node decides it; a runtime that is told nothing keeps
       // the library default instead of guessing.
-      packageVersion: payload.packageVersion
+      packageVersion: payload.packageVersion,
+      // null keeps every row in each package (versions 1-3); a number bounds it (version 4).
+      evidenceWindowDays: payload.evidenceWindowDays === undefined ? null : payload.evidenceWindowDays
     });
     return {
       bundle_version: BUNDLE_VERSION,
@@ -200,6 +205,11 @@ __MODULES__
     BUNDLE_VERSION,
     BUNDLE_SHA256,
     SOURCE_FILES,
+    assertDefinitionIdentity: identityCore.assertDefinitionIdentity,
+    assertOperationIdentity: identityCore.assertOperationIdentity,
+    applyRequestedIdentity: identityCore.applyRequestedIdentity,
+    EXPECTED_IDENTITY: identityCore.EXPECTED,
+    IDENTITY_FIELDS: identityCore.IDENTITY_FIELDS,
     bindVintageEnd,
     build,
     describeUrl,

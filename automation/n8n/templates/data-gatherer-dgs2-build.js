@@ -7,6 +7,10 @@ const plan = $("Bind the vintage window").first().json;
 const initialBody = $("ALFRED initial releases").first().json;
 const matrixBody = $("ALFRED vintage matrix").first().json;
 
+// The identity is asserted again here, after two provider reads and before the only write. A plan
+// that reached this node by another path still cannot be built from another model's identity.
+DataGathererDgs2Runtime.assertOperationIdentity(plan.identity);
+
 let manifestRows = [];
 try {
   manifestRows = $("Resolve source manifest").all().map(item => item.json);
@@ -63,7 +67,10 @@ const result = DataGathererDgs2Runtime.build({
   workflow: { id: $workflow.id, name: $workflow.name, execution_id: $execution.id },
   requestCount: 4,
   // Versions 1 and 2 stay as they are stored; this run writes version 3 beside them.
-  packageVersion: plan.package_version
+  packageVersion: plan.package_version,
+  // null on the first slice: every row the slice read is carried in each package. A bounded number
+  // on the full window, so 521 packages do not each repeat the whole two years.
+  evidenceWindowDays: plan.evidence_window_days === undefined ? null : plan.evidence_window_days
 });
 
 if (!result.verdict.ok) {
@@ -75,7 +82,10 @@ return [
     json: {
       bundle_version: result.bundle_version,
       bundle_sha256: result.bundle_sha256,
+      identity: plan.identity,
+      identity_claims: plan.identity_claims,
       package_version: result.package_version,
+      evidence_window_days: plan.evidence_window_days === undefined ? null : plan.evidence_window_days,
       run_key: result.run_key,
       payload_sha256: result.payload_sha256,
       realtime_end: result.realtime_end,

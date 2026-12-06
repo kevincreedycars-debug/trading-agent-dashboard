@@ -50,6 +50,8 @@
     "check:usd-l1-market-readiness": "node scripts/build_usd_l1_market_readiness.js --check",
     "build:usd-25f-inventory": "node scripts/build_usd_25f_central_inventory.js",
     "check:usd-25f-inventory": "node scripts/build_usd_25f_central_inventory.js --check",
+    "build:usd-25f-astra": "node scripts/build_usd_25f_astra_package.js",
+    "check:usd-25f-astra": "node scripts/build_usd_25f_astra_package.js --check",
     "report:design-state": "node scripts/report_design_state.js",
     "status:usd-l1-n8n": "node scripts/persist_usd_l1_n8n_runs.js --status",
     "capture:usd-l1-fresh-call": "node scripts/capture_usd_l1_fresh_call.js",
@@ -63,7 +65,7 @@
     "test:browser": "node scripts/test-local.js browser",
     "compare:usd-l1-models": "node scripts/build_usd_l1_model_comparison.js",
     "test:l2l-simulation": "node --test tests/l2l_simulation.test.js tests/l2l_session_horizon.test.js tests/model_comparison.test.js",
-    "test:usd-l1-platform": "node --test tests/test_modules.test.js tests/input_retrieval.test.js tests/spec_check.test.js tests/execution_accounting.test.js tests/backtesting_morning_trace.test.js tests/usd_l1_market_readiness.test.js tests/usd_25f_central_inventory.test.js backtester/tests/usd_l1_market_matrix.test.js backtester/tests/usd_l1_level_snapshots.test.js backtester/tests/usd_l1_tick_sweep_bounds.test.js",
+    "test:usd-l1-platform": "node --test tests/test_modules.test.js tests/input_retrieval.test.js tests/spec_check.test.js tests/execution_accounting.test.js tests/backtesting_morning_trace.test.js tests/usd_l1_market_readiness.test.js tests/usd_25f_central_inventory.test.js tests/usd_25f_astra_package.test.js tests/data_gatherer_identity_guard.test.js backtester/tests/usd_l1_market_matrix.test.js backtester/tests/usd_l1_level_snapshots.test.js backtester/tests/usd_l1_tick_sweep_bounds.test.js",
     "rebuild:l2l-tick-sweep": "node scripts/rebuild_l2l_tick_sweep_session_bounded.js",
     "check:l2l-tick-sweep": "node scripts/rebuild_l2l_tick_sweep_session_bounded.js --check",
     "build:usd-l1-platform": "node scripts/build_usd_l1_platform_evidence.js",
@@ -81,7 +83,7 @@
     "status:data-gatherer-dgs2": "node scripts/build_data_gatherer_status_export.js",
     "check:data-gatherer-dgs2-status": "node scripts/build_data_gatherer_status_export.js --check",
     "export:engine-input-dataset": "node scripts/export_engine_input_dataset.js",
-    "test:data-gatherer-dgs2": "node --test tests/data_gatherer_dgs2_slice.test.js tests/data_gatherer_n8n_workflow.test.js tests/data_gatherer_sha256_portable.test.js tests/data_gatherer_source_adapters.test.js tests/data_gatherer_readback.test.js tests/data_gatherer_execution_verifier.test.js tests/data_gatherer_trigger_evidence.test.js tests/data_gatherer_dataset_seal.test.js"
+    "test:data-gatherer-dgs2": "node --test tests/data_gatherer_dgs2_slice.test.js tests/data_gatherer_identity_guard.test.js tests/data_gatherer_n8n_workflow.test.js tests/data_gatherer_sha256_portable.test.js tests/data_gatherer_source_adapters.test.js tests/data_gatherer_readback.test.js tests/data_gatherer_execution_verifier.test.js tests/data_gatherer_trigger_evidence.test.js tests/data_gatherer_dataset_seal.test.js"
   },
   "devDependencies": {
     "playwright": "^1.62.1"

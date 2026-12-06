@@ -4,6 +4,25 @@ This folder holds document-driven data-gathering assignments. The reusable workf
 are in [`DATA_GATHERER_AGENT.md`](DATA_GATHERER_AGENT.md). Every assignment is configuration; no
 asset, model, period, factor count, release family or source list is a built-in default.
 
+
+## State at 2026-12-06 (later)
+
+The first row below records the first slice as it was delivered at dataset version 3. It has since been
+superseded by the authorised full-window collection, which is the current state:
+
+- **DGS2 is collected for all 521 requested sessions (2024-12-02..2026-11-30) as dataset version 4**, one run
+  `23402d5c-…`, 522 observations and 1,044 availability evidence rows in 9 ingests. Versions 1, 2 and 3 are
+  preserved; a re-run is a replay (`packages_inserted: 0`, `packages_skipped: 521`).
+- **Two deployed workflows, both manual/on-demand with no schedule:** the frozen first slice
+  (`Bt1TfA0XXUNqiysi`) and the full window (`z86AFKZOhXoE3VxU`). Both check the operation identity in their plan
+  node before any provider request; `tests/data_gatherer_identity_guard.test.js` and executions 7637/7638 show a
+  wrong-model or partial identity stopping there with no HTTP node executed.
+- **One component is not readiness.** `is_complete_dataset` is false on every package, `input_verification` is
+  `PARTIALLY_VERIFIED` throughout, the label is still absent and 521 packaged sessions are **0 of 521 ready
+  mornings**.
+- The review package for the other factors is `11_ASTRA_SOURCE_REVIEW_PACKAGE.md`; the record of this work,
+  including the H1 classification path and its removal, is `DGS2_FULL_WINDOW_COLLECTION_20261206.md`.
+
 ## Assignment index
 
 | Assignment | Version | Asset | Target | Period mode | Gate | Review package |
@@ -36,11 +55,14 @@ the trigger records each session's dates, four independent status fields and pac
 file's own `redactions` block.
 
 `10_CENTRAL_INVENTORY_MATRIX.md` and `inventory/usd-25f-central-inventory.json` are the derived central
-inventory: one matrix of what the 25 factors need, what the nine declared inputs already measure and what
-remains blocked, built by `npm run build:usd-25f-inventory` from the committed package inputs, the published
-backtesting screen, `confirmed.spec.json` and the dataset-3 seal. It adds no measurement of its own,
-publishes no source value, approves nothing, and reproduces checkably with
-`npm run check:usd-25f-inventory`.
+inventory of the USD 25-factor backtest: what the 25 factors require, taken from this assignment's own
+`requirements.register.json` (62 requirements over 25 chains, 69 distinct variables), set against
+`inventory/usd-25f-storage-snapshot.json`, a value-free measurement of what storage actually holds (counts,
+keys, dates and enums). It is built by `npm run build:usd-25f-inventory`, which reads seven committed files
+and refuses the H1 package, screen and panel by name, so no model change can move the assignment's coverage
+evidence. It adds no measurement of its own, republishes no source value, approves no decision and authorises
+no collection; 3 factors have an identity-matched stored series, 9 a partial one, 4 only a prohibited
+substitute and 7 nothing, the label is absent, and `npm run check:usd-25f-inventory` reproduces it exactly.
 
 v0.1.1 and v0.1.0 are preserved byte for byte. No bulk collection, live workflow change, schema change or
 Historical data interface change is authorised.

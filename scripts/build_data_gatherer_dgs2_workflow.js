@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 // Builds the disabled, manual-only n8n workflow for the bounded DGS2 first slice.
 //
@@ -21,12 +21,53 @@ const crypto = require('node:crypto');
 
 const slice = require('../lib/data_gatherer_first_slice/dgs2_slice');
 const sliceBuild = require('../lib/data_gatherer_first_slice/slice_build');
+const identity = require('../lib/data_gatherer_identity');
 
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'automation', 'n8n');
 const WORKFLOW_FILE = path.join(OUT, 'data-gatherer-dgs2-first-slice.workflow.json');
-const MANIFEST_FILE = path.join(OUT, 'data-gatherer-dgs2-first-slice.manifest.json');
 
+// Two workflow definitions are built from this one file. The first slice is the frozen six-session
+// preparation slice (versions 1-3 are stored); the full window is the authorised 521-session
+// collection that writes dataset version 4. They are separate n8n workflows with separate webhook
+// paths, so running the full window cannot overwrite or reinterpret the stored first slice.
+const TARGETS = Object.freeze({
+  'first-slice': Object.freeze({
+    id: 'first-slice',
+    name: 'Data gatherer - DGS2 first slice (disabled, manual)',
+    workflow_file: WORKFLOW_FILE,
+    manifest_file: path.join(OUT, 'data-gatherer-dgs2-first-slice.manifest.json'),
+    window: Object.freeze({ start: '2026-11-23', end: '2026-11-30' }),
+    package_version: sliceBuild.PACKAGE_VERSION,
+    evidence_window_days: null,
+    webhook_path: 'data-gatherer-dgs2-first-slice',
+    webhook_id: 'd3f7c1a2-6b04-5e91-8c47-2a9d5e0b7f13',
+    webhook_credential_name: 'DGS2 first slice webhook (data gatherer)'
+  }),
+  'full-window': Object.freeze({
+    id: 'full-window',
+    name: 'Data gatherer - DGS2 full window (version 4, manual)',
+    workflow_file: path.join(OUT, 'data-gatherer-dgs2-full-window.workflow.json'),
+    manifest_file: path.join(OUT, 'data-gatherer-dgs2-full-window.manifest.json'),
+    window: Object.freeze({ start: identity.EXPECTED.period.start, end: identity.EXPECTED.period.end }),
+    package_version: 4,
+    evidence_window_days: 30,
+    webhook_path: 'data-gatherer-dgs2-full-window',
+    webhook_id: 'a4c8e2f5-1d73-4b60-9e58-3c1f7d0a6b42',
+    webhook_credential_name: 'DGS2 full window webhook (data gatherer)'
+  })
+});
+
+function targetFromArgv(argv = process.argv) {
+  const named = (argv.find(argument => argument.startsWith('--target=')) || '').split('=')[1];
+  const index = argv.indexOf('--target');
+  const value = index >= 0 ? argv[index + 1] : named;
+  const id = value === undefined || value === '' ? 'first-slice' : value;
+  if (!TARGETS[id]) throw new Error(`--target must be one of ${Object.keys(TARGETS).join(', ')}, got ${JSON.stringify(id)}`);
+  return TARGETS[id];
+}
+
+const MANIFEST_FILE = path.join(OUT, 'data-gatherer-dgs2-first-slice.manifest.json');
 const BUNDLE_VERSION = 'data-gatherer-dgs2-first-slice-v1';
 const WORKFLOW_NAME = 'Data gatherer - DGS2 first slice (disabled, manual)';
 
@@ -51,7 +92,7 @@ const DEPLOYMENT = Object.freeze({
     'the workflow name says "disabled"; the deployment is active. The name is a label its owner wrote and is the one thing about this deployment that is not accurate',
   deployed_definition_matches_committed: false,
   definition_drift:
-    'the committed workflow file now carries the correct deployment sentence in its sticky note; the deployed definition still carries the old sentence. Only the sticky note differs - the nodes, the header-auth credential and the absence of a schedule are unchanged - and no live workflow change is authorised, so the definition is not pushed here',
+    'the committed first-slice file has moved on: it now carries the operation identity gate in the plan node and the batching node before the ingest. The deployed first-slice workflow still carries the earlier definition, because no live change to the frozen six-session slice is authorised and its stored packages must stay reproducible. The deployed workflow that collects new data is the full-window one (z86AFKZOhXoE3VxU), which was deployed from this code',
   verified: {
     at: '2026-12-03',
     method: 'GET /api/v1/workflows/Bt1TfA0XXUNqiysi through scripts/n8n_api_call.ps1 (read-only)',
@@ -63,6 +104,32 @@ const DEPLOYMENT = Object.freeze({
     webhook_credential_id: 'sG8ABbaxGzT3tQiL',
     note:
       'authentication and the absence of a recurring schedule were read from the deployment, not inferred from the file. The credential id is an id, not a secret'
+  }
+});
+
+const FULL_WINDOW_DEPLOYMENT = Object.freeze({
+  active: true,
+  status: 'ACTIVE_ON_DEMAND',
+  recurrence: 'none: no schedule, cron or interval node exists in the deployed workflow',
+  on_demand: true,
+  deployed_definition_matches_committed: true,
+  verified: {
+    at: '2026-12-06',
+    method:
+      'POST /api/v1/workflows, POST /api/v1/workflows/z86AFKZOhXoE3VxU/activate and PUT of the rebuilt definition through scripts/n8n_api_call.ps1, then the workflow was executed through its own authenticated webhook',
+    workflow_id: 'z86AFKZOhXoE3VxU',
+    active: true,
+    updated_at: '2026-12-06T16:02:56.393Z',
+    trigger_nodes: ['n8n-nodes-base.manualTrigger', 'n8n-nodes-base.webhook'],
+    schedule_nodes: 0,
+    webhook_authentication: 'headerAuth',
+    webhook_credential_id: 'sG8ABbaxGzT3tQiL',
+    executions: {
+      success: ['7636'],
+      refused: ['7637', '7638'],
+      note:
+        '7636 collected the full 521-session window through the workflow and stored nothing new because the same run already existed; 7637 (wrong model) and 7637/7638 (partial identity) stopped at the plan node, and their execution data shows only the webhook and plan nodes ran'
+    }
   }
 });
 
@@ -92,6 +159,7 @@ const WEBHOOK_ID = 'd3f7c1a2-6b04-5e91-8c47-2a9d5e0b7f13';
 // the Code node sandbox has no node:crypto.
 const MODULES = [
   ['builtin/node-crypto.js', 'lib/data_gatherer_first_slice/sha256.js'],
+  ['lib/data_gatherer_identity_core.js', 'lib/data_gatherer_identity_core.js'],
   ['lib/data_gatherer_first_slice/dgs2_slice.js', 'lib/data_gatherer_first_slice/dgs2_slice.js'],
   ['lib/data_gatherer_first_slice/session_package.js', 'lib/data_gatherer_first_slice/session_package.js'],
   ['backtester/lib/usd_session_engine_interface.js', 'backtester/lib/usd_session_engine_interface.js'],
@@ -106,6 +174,7 @@ const TEMPLATE_FILES = [
   'data-gatherer-dgs2-plan.js',
   'data-gatherer-dgs2-bind.js',
   'data-gatherer-dgs2-build.js',
+  'data-gatherer-dgs2-chunk.js',
   'data-gatherer-dgs2-receipt.js'
 ];
 
@@ -193,14 +262,23 @@ function buildBundle() {
     .replace('__MODULES__', moduleFunctions());
 }
 
+// The operation identity a workflow is built for, resolved from the assignment's own files. It is
+// embedded in the plan node and checked on every run, so a caller cannot redirect the workflow.
+function operationIdentityFor(target) {
+  const resolved = identity.resolveAssignment({ root: ROOT });
+  return identity.operationIdentityOf(resolved, { window: target.window });
+}
+
 // Each Code node carries the bundle plus its own glue: one Code node cannot see another one's scope.
-function planCode(bundle, definition) {
+function planCode(bundle, definition, operationIdentity, target) {
   const glue = template('data-gatherer-dgs2-plan.js')
-    .replace('__WINDOW__', JSON.stringify(WINDOW))
+    .replace('__WINDOW__', JSON.stringify(target.window))
     .replace('__DEFINITION__', JSON.stringify(definition))
     .replace('__SOURCE_MANIFEST_NAME__', JSON.stringify(SOURCE_MANIFEST_NAME))
     .replace('__SERIES_ID__', JSON.stringify(definition.component.series_key))
-    .replace('__PACKAGE_VERSION__', String(sliceBuild.PACKAGE_VERSION));
+    .replace('__PACKAGE_VERSION__', JSON.stringify(target.package_version))
+    .replace('__EVIDENCE_WINDOW_DAYS__', JSON.stringify(target.evidence_window_days))
+    .replace('__IDENTITY__', JSON.stringify(operationIdentity, null, 2));
   return `${bundle}\n${glue}`;
 }
 
@@ -217,10 +295,15 @@ function receiptCode() {
   return template('data-gatherer-dgs2-receipt.js');
 }
 
+// The chunk node only slices the built payload, so it needs no bundle either.
+function chunkCode() {
+  return template('data-gatherer-dgs2-chunk.js');
+}
+
 // Credential ids are safe to commit: they name a credential, they are not a secret. An absent id
 // leaves the node without a credential rather than embedding a key, and the manifest says so.
-function credentialIds() {
-  const meta = readJsonIfPresent(MANIFEST_FILE);
+function credentialIds(target = TARGETS['first-slice']) {
+  const meta = readJsonIfPresent(target.manifest_file) || readJsonIfPresent(MANIFEST_FILE);
   const stored = (meta && meta.credentials) || {};
   return {
     fred: process.env.DATA_GATHERER_FRED_CREDENTIAL_ID || stored.fred || null,
@@ -307,7 +390,7 @@ function supabaseRpcNode({ name, position, url, jsonBody, credentialId, notes })
   return node;
 }
 
-function workflow({ definition, bundle, credentials }) {
+function workflow({ definition, bundle, credentials, target = TARGETS['first-slice'], operationIdentity }) {
   // A webhook with no credential would be an unauthenticated write route, so the build refuses rather
   // than emitting one. The id names a credential in the n8n store; it is not a secret.
   if (!credentials.webhook) {
@@ -315,6 +398,7 @@ function workflow({ definition, bundle, credentials }) {
       'the on-demand webhook needs the DGS2 header-auth credential id: run scripts/bootstrap_data_gatherer_webhook_credential.ps1, then rebuild with DATA_GATHERER_WEBHOOK_CREDENTIAL_ID=<id>'
     );
   }
+  const webhookNodeName = target.id === 'first-slice' ? WEBHOOK_NODE_NAME : 'On-demand webhook (header auth)';
 
   const nodes = [
     {
@@ -327,30 +411,30 @@ function workflow({ definition, bundle, credentials }) {
         'Operator trigger. The workflow is created inactive and keeps no schedule trigger and no Execute Command node: a green run here is an operator action, not a live deployment.'
     },
     {
-      name: WEBHOOK_NODE_NAME,
+      name: webhookNodeName,
       type: 'n8n-nodes-base.webhook',
       typeVersion: 2,
       position: [-720, -200],
-      webhookId: WEBHOOK_ID,
+      webhookId: target.webhook_id,
       parameters: {
         httpMethod: 'POST',
-        path: WEBHOOK_PATH,
+        path: target.webhook_path,
         authentication: 'headerAuth',
         responseMode: 'lastNode',
         options: {}
       },
-      credentials: { httpHeaderAuth: { id: credentials.webhook, name: WEBHOOK_CREDENTIAL_NAME } },
+      credentials: { httpHeaderAuth: { id: credentials.webhook, name: target.webhook_credential_name } },
       notes:
-        'On demand only: no schedule and no polling. n8n answers no webhook while the workflow is inactive, so an inactive workflow returns 404 and writes nothing. The header credential is the only gate; the request body is ignored because the window and the sessions are fixed in the plan node. The response is the slice receipt.'
+        'On demand only: no schedule and no polling. n8n answers no webhook while the workflow is inactive, so an inactive workflow returns 404 and writes nothing. The header credential is the only gate. The request body cannot change the window, the sessions or the model, and a body that states a different identity is refused by the plan node before any provider request. The response is the slice receipt.'
     },
     {
       name: 'Plan the bounded window',
       type: 'n8n-nodes-base.code',
       typeVersion: 2,
       position: [-480, 0],
-      parameters: { jsCode: planCode(bundle, definition) },
+      parameters: { jsCode: planCode(bundle, definition, operationIdentity, target) },
       notes:
-        'Resolves the committed assignment definition into the six session dates and the ALFRED requests they need. No network call and no clock read: the requests are data for the HTTP nodes.'
+        'Checks the operation identity this workflow was built for, then resolves the committed assignment definition into the session dates and the ALFRED requests they need. No network call and no clock read: the requests are data for the HTTP nodes.'
     },
     fredNode({
       name: 'ALFRED vintage dates',
@@ -409,23 +493,32 @@ function workflow({ definition, bundle, credentials }) {
       notes:
         'Maps both ALFRED bodies through the same normalizers and builder the CLI uses, validates the slice and refuses it before any database call. The run key is stable over the source data, so a re-retrieval is a replay.'
     },
+    {
+      name: 'Chunk the payload',
+      type: 'n8n-nodes-base.code',
+      typeVersion: 2,
+      position: [1200, 0],
+      parameters: { jsCode: chunkCode() },
+      notes:
+        'Splits the built payload into batches of at most 60 packages so no single ingest call exceeds the database statement timeout. Every batch carries the same run receipt; observations and evidence travel with the first batch. One item per batch is what makes n8n run the persist node once per batch.'
+    },
     supabaseRpcNode({
       name: 'Persist slice',
-      position: [1200, 0],
+      position: [1440, 0],
       url: `${SUPABASE_URL}/rest/v1/rpc/data_gatherer_ingest_slice`,
       jsonBody: '={{ JSON.stringify({ payload: $json.payload }) }}',
       credentialId: credentials.supabase,
       notes:
-        'The only write in the workflow, through the additive and idempotent ingest RPC. It needs the service role: the anon and authenticated roles cannot execute it. A changed package at the same version is refused, never overwritten.'
+        'The only write in the workflow, through the additive and idempotent ingest RPC. It needs the service role: the anon and authenticated roles cannot execute it. A changed package at the same version is refused, never overwritten. It runs once per batch, because one 521-package call exceeds the statement timeout.'
     }),
     {
       name: 'Slice receipt',
       type: 'n8n-nodes-base.code',
       typeVersion: 2,
-      position: [1440, 0],
+      position: [1680, 0],
       parameters: { jsCode: receiptCode() },
       notes:
-        'Refuses a stored receipt that does not describe the run that was just built, then prints the counts an operator needs. It writes nothing.'
+        'Checks every batch answer, refuses a stored receipt that does not describe the run that was just built, sums the batch counts and prints what an operator needs. It writes nothing.'
     },
     {
       name: 'Research only',
@@ -458,6 +551,7 @@ function workflow({ definition, bundle, credentials }) {
     'ALFRED vintage matrix',
     'Resolve source manifest',
     'Build and validate',
+    'Chunk the payload',
     'Persist slice',
     'Slice receipt'
   ];
@@ -466,10 +560,10 @@ function workflow({ definition, bundle, credentials }) {
     connections[chain[index]] = { main: [[{ node: chain[index + 1], type: 'main', index: 0 }]] };
   }
   // Both triggers enter the same plan node, so the webhook and the manual click run identical code.
-  connections[WEBHOOK_NODE_NAME] = { main: [[{ node: chain[1], type: 'main', index: 0 }]] };
+  connections[webhookNodeName] = { main: [[{ node: chain[1], type: 'main', index: 0 }]] };
 
   return {
-    name: WORKFLOW_NAME,
+    name: target.name,
     active: false,
     settings: { timezone: 'Europe/London', executionTimeout: 300 },
     nodes,
@@ -479,53 +573,57 @@ function workflow({ definition, bundle, credentials }) {
 }
 
 function main() {
+  const target = targetFromArgv();
   const definition = sliceDefinition();
+  const operationIdentity = operationIdentityFor(target);
   const bundle = buildBundle();
-  const credentials = credentialIds();
-  const document = workflow({ definition, bundle, credentials });
+  const credentials = credentialIds(target);
+  const document = workflow({ definition, bundle, credentials, target, operationIdentity });
   const text = asciiJson(document);
   // A checkout may hand back CRLF for the committed JSON; the comparison is on normalised text.
-  const current = fs.existsSync(WORKFLOW_FILE)
-    ? fs.readFileSync(WORKFLOW_FILE, 'utf8').replace(/\r\n/g, '\n')
+  const current = fs.existsSync(target.workflow_file)
+    ? fs.readFileSync(target.workflow_file, 'utf8').replace(/\r\n/g, '\n')
     : null;
 
   if (process.argv.includes('--check')) {
     if (current !== text) {
-      console.error(`${path.relative(ROOT, WORKFLOW_FILE)} is stale; run node scripts/build_data_gatherer_dgs2_workflow.js`);
+      console.error(`${path.relative(ROOT, target.workflow_file)} is stale; run node scripts/build_data_gatherer_dgs2_workflow.js --target ${target.id}`);
       process.exit(1);
     }
-    console.log(JSON.stringify({ ok: true, workflow: path.relative(ROOT, WORKFLOW_FILE), bundle_sha256: BUNDLE_SHA256 }, null, 2));
+    console.log(JSON.stringify({ ok: true, target: target.id, workflow: path.relative(ROOT, target.workflow_file), bundle_sha256: BUNDLE_SHA256 }, null, 2));
     return;
   }
 
-  const previous = readJsonIfPresent(MANIFEST_FILE) || {};
-  const workflowId = process.env.DATA_GATHERER_WORKFLOW_ID || previous.workflow && previous.workflow.workflow_id || null;
+  const previous = readJsonIfPresent(target.manifest_file) || {};
+  const workflowId = process.env.DATA_GATHERER_WORKFLOW_ID || (previous.workflow && previous.workflow.workflow_id) || null;
   fs.mkdirSync(OUT, { recursive: true });
-  fs.writeFileSync(WORKFLOW_FILE, text, 'utf8');
-  writeJson(MANIFEST_FILE, {
+  fs.writeFileSync(target.workflow_file, text, 'utf8');
+  const deployment = target.id === 'first-slice' ? DEPLOYMENT : FULL_WINDOW_DEPLOYMENT;
+  writeJson(target.manifest_file, {
     schema_version: 'data-gatherer-dgs2-n8n-workflow-v1',
     workflow: {
-      file: path.relative(ROOT, WORKFLOW_FILE).replace(/\\/g, '/'),
-      name: WORKFLOW_NAME,
+      file: path.relative(ROOT, target.workflow_file).replace(/\\/g, '/'),
+      name: target.name,
       workflow_id: workflowId,
-      active: DEPLOYMENT.active,
+      active: deployment.active,
       trigger: 'manual+webhook',
       triggers: ['manual', 'webhook'],
-      deployment_status: DEPLOYMENT.status
+      deployment_status: deployment.status
     },
-    deployment: DEPLOYMENT,
+    deployment,
+    identity: operationIdentity,
     webhook: {
-      node: WEBHOOK_NODE_NAME,
+      node: target.id === 'first-slice' ? WEBHOOK_NODE_NAME : 'On-demand webhook (header auth)',
       method: 'POST',
-      path: WEBHOOK_PATH,
-      url_path: `/webhook/${WEBHOOK_PATH}`,
+      path: target.webhook_path,
+      url_path: `/webhook/${target.webhook_path}`,
       authentication: 'headerAuth',
       credential_type: 'httpHeaderAuth',
       credential_id: credentials.webhook,
-      credential_name: WEBHOOK_CREDENTIAL_NAME,
+      credential_name: target.webhook_credential_name,
       header_secret_stored_as: 'DGS2_WEBHOOK_TOKEN',
       response_mode: 'lastNode',
-      request_body: 'ignored: the window and the six sessions are fixed in the plan node',
+      request_body: 'cannot change the window, the sessions or the model; a stated identity that conflicts with the workflow is refused before any provider request',
       activation_required: true,
       schedule: null
     },
@@ -541,9 +639,10 @@ function main() {
       first_slice_id: definition.first_slice_id,
       component_id: definition.component.id,
       series_key: definition.component.series_key,
-      window: WINDOW,
-      package_version: sliceBuild.PACKAGE_VERSION,
-      sessions: slice.sliceSessions(definition, WINDOW),
+      window: target.window,
+      package_version: target.package_version,
+      evidence_window_days: target.evidence_window_days,
+      sessions: slice.sliceSessions(definition, target.window),
       source_manifest_name: SOURCE_MANIFEST_NAME,
       retrieval_mode: 'ALFRED_VINTAGE_SWEEP'
     },
@@ -556,12 +655,13 @@ function main() {
     nodes: document.nodes.map(node => ({ name: node.name, type: node.type })),
     notes: [
       'The Code nodes carry the same bundle as scripts/run_data_gatherer_dgs2_first_slice.js, so the two paths compute the same rows, packages and run key.',
-      'The plan node fixes package_version 3: versions 1 and 2 are stored and unchanged, and this run bounds the same six sessions on the last requested session 05:00 Europe/London input cutoff instead of on the newest ALFRED vintage.',
+      `The plan node fixes package_version ${target.package_version}${target.evidence_window_days ? ` with a ${target.evidence_window_days}-day evidence window per package` : ''}, and checks the operation identity before any provider request.`,
       'The bundle replaces node:crypto with the portable SHA-256; tests/data_gatherer_sha256_portable.test.js pins it to the native digest.',
       'Two triggers only: the manual one and one header-auth webhook. No schedule, no polling and no Execute Command node, so nothing wakes itself and no run happens without an operator or a caller.',
       'The workflow is created inactive exactly as it is built. n8n answers no webhook while a workflow is inactive, so installing this file does not create a reachable route: activation is a separate, owner-level action, and the evidence artefact records whether it happened.',
       'The webhook responds with the slice receipt, so a caller reads the n8n execution id and the storage counts back from n8n rather than inventing them.',
-      'The ALFRED api key, the Supabase service role and the webhook header token live in n8n credentials; only the credential ids are recorded here.'
+      'The ALFRED api key, the Supabase service role and the webhook header token live in n8n credentials; only the credential ids are recorded here.',
+      'Identity protection: lib/data_gatherer_identity_core.js is bundled into the plan and build nodes, so a wrong-model, wrong-version, wrong-period or partially stated identity refuses before the first HTTP node and therefore before any write.'
     ]
   });
 
@@ -569,6 +669,7 @@ function main() {
     JSON.stringify(
       {
         ok: true,
+        target: target.id,
         bundle_sha256: BUNDLE_SHA256,
         bundle_bytes: bundle.length,
         workflow_bytes: text.length,
@@ -579,7 +680,7 @@ function main() {
           supabase: credentials.supabase ? 'configured' : 'missing',
           webhook: credentials.webhook ? 'configured' : 'missing'
         },
-        files: [WORKFLOW_FILE, MANIFEST_FILE].map(file => path.relative(ROOT, file).replace(/\\/g, '/'))
+        files: [target.workflow_file, target.manifest_file].map(file => path.relative(ROOT, file).replace(/\\/g, '/'))
       },
       null,
       2
@@ -596,6 +697,7 @@ module.exports = {
   MANIFEST_FILE,
   PACKAGE_VERSION: sliceBuild.PACKAGE_VERSION,
   SOURCE_MANIFEST_NAME,
+  TARGETS,
   WEBHOOK_CREDENTIAL_NAME,
   WEBHOOK_ID,
   WEBHOOK_NODE_NAME,
@@ -604,6 +706,9 @@ module.exports = {
   WORKFLOW_FILE,
   WORKFLOW_NAME,
   buildBundle,
+  operationIdentityFor,
   sliceDefinition,
+  targetFromArgv,
   workflow
 };
+

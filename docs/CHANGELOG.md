@@ -1,41 +1,72 @@
 # Changelog
-## 2026-12-06 - The central inventory for the 25 factors is derived, committed and checked
+## 2026-12-06 (later) - DGS2 is collected for the whole window as dataset version 4, behind an operation identity guard on both entry points
 
-- Why: the evidence behind this assignment was spread across a coverage screen, nine feature contracts, 25
-  adjudicated factors and a source decision sheet. The owner asked for one central matrix that says, per input
-  and per factor, what exists, what is measured and what is still blocked - derived from committed files, with
-  no measurement invented for it.
-- What changed here: `scripts/build_usd_25f_central_inventory.js` reads only committed inputs
-  (`backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json` and `rows.json`, the published
-  `data/usd-layer1-backtester/backtesting-screen-v1.json`, `confirmed.spec.json`,
-  `datasets/front.v3.seal.json` and `datasets/front.retrieval-attempts.json`) and writes
+- Why: the authorisation of 2026-12-05 allowed deployment, network collection and storage as version 4 for
+  the DGS2 component, and the missing piece was an operation identity guard - nothing at the command line or in
+  the deployed workflow checked that a run served this assignment, this candidate, this model, this requirement
+  register and this period before a provider was contacted or a row was written.
+- Identity: `lib/data_gatherer_identity_core.js` (pure, bundled into the n8n Code nodes) plus
+  `lib/data_gatherer_identity.js` (resolves the assignment's own three files). Seven fields are required; a
+  partial identity, another model, another version, a swapped register digest or a window outside
+  2024-12-01..2026-11-30 refuses with a named code and no default. `scripts/run_data_gatherer_dgs2_first_slice.js`
+  calls it first in `buildLiveSlice()` and again in `persistSlice()`.
+- Collection: run `23402d5c-...`, run key `dgs2|v0.1.2|ALFRED_VINTAGE_SWEEP|2024-12-01..2026-11-30|36c6a744...`, **521 sessions
+  2024-12-02..2026-11-30 at package_version 4**, 522 observations, 1,044 availability evidence rows, 521
+  checkpoints, 12,645,067 bytes in 9 batches. A second run reported `packages_inserted: 0`,
+  `packages_skipped: 521` - a replay, not a second collection. Versions 1, 2 and 3 are preserved.
+- Two design changes were required and recorded: one 521-package ingest call exceeded the database statement
+  timeout (`57014`, nothing written), so the ingest is batched with one run receipt; and a version-4 package now
+  carries a bounded evidence window (30 days back, 7 forward) instead of every row the slice read, because
+  repeating two years of rows in each of 521 packages was 170 MB of duplication.
+- Deployment: `Data gatherer - DGS2 full window (version 4, manual)` (`z86AFKZOhXoE3VxU`) was built from the
+  same code, deployed and activated by this lane, and executed through its own authenticated webhook. Execution
+  7636 collected the window; 7637 (wrong model) and 7638 (partial identity) stopped at the plan node with only
+  the webhook and plan nodes executed, which is the evidence for zero provider requests and zero writes.
+- One real defect was found by that test: the first deployed version read identity claims from the top level of
+  the item, but n8n's webhook hands over `{headers, query, body}`, so a caller's claim was ignored. The plan node
+  now reads `body`, the guard test covers the envelope, and the deployed definition was updated before the
+  refusal tests were taken.
+- Also: `11_ASTRA_SOURCE_REVIEW_PACKAGE.md` is generated for all 25 factors from the register, the inventory and
+  the decision sheet, separating identification, approval, collection, storage and readiness; a second storage
+  snapshot records the post-collection state with its inspection time; and `docs/data-gatherer/DGS2_FULL_WINDOW_COLLECTION_20261206.md`
+  records all of it, including the code path that let the H1 nine-input package classify this assignment and the
+  change that removed it. Still not claimed: any source approval, any readiness, any accuracy. `is_complete_dataset`
+  stays false and 521 packaged sessions are 0 of 521 ready mornings.
+## 2026-12-06 - The central inventory is rebuilt H1-independent, from the register and a value-free storage snapshot
+
+- Why: the entry this replaces had the central inventory reading the H1 package's `inputs.json` and `rows.json`,
+  so a model change could rewrite the assignment's own coverage evidence and the "nine declared inputs" it
+  classified were the model's list rather than the register's. The inventory has to answer, per factor, what
+  this assignment requires and what storage actually holds - and nothing else.
+- What changed here: `scripts/build_usd_25f_central_inventory.js` now diffs the assignment's own
+  `requirements.register.json` against `inventory/usd-25f-storage-snapshot.json`, a value-free measurement of
+  storage (counts, keys, dates and enums), and refuses every H1 path by name (`REFUSED_INPUTS`), so seven
+  committed files are read and no H1 artefact is. It writes
   `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-central-inventory.json`
-  (schema `usd-25f-central-inventory-v1`, 58,484 bytes, `inventory_sha256 75a6198f…`) beside the generated
-  `10_CENTRAL_INVENTORY_MATRIX.md` (ten sections, marked "do not edit by hand").
-  `npm run build:usd-25f-inventory` writes; `npm run check:usd-25f-inventory` rebuilds in memory and compares
-  without writing; `tests/usd_25f_central_inventory.test.js` (14 tests, added to `npm run test:usd-l1-platform`)
-  pins the numbers, the reported provenance digests and the derived-only shape.
-- What it says: 521 requested session starts, **486 measured** (2024-12-02 to 2026-10-12) and **35 unmeasured**
-  (2026-10-13 to 2026-11-30); 725 measured weekday mornings, of which 239 are warm-up operands. **0 of the 486
-  are ready and 486 are blocked** - the published screen reports 0 of 725 ready with `earliest_eligible: null`.
-  Nine declared inputs: 3 reusable as original evidence, 1 reusable only if the H1-A02 amendment is accepted, 3
-  partly reusable, 1 not reusable because the instrument differs (gold: an OANDA XAU/USD proxy is not the LBMA
-  Gold Price PM auction) and 1 because the archive is incomplete (calendar: FOMC statements only); 5 of the 9
-  carry a gap. 25 adjudicated factors, **15 naming one of those nine inputs and 10 naming none**, and none of
-  the ten is recorded as a data gap. Ten decision rows over eight named decisions (D1, D2, D4, D5, D6, D7, D8,
-  D11), every one `recommended_not_approved` with `owner_decision: null`.
-- What it refuses to claim: a morning can carry a value and still be ineligible - gold and calendar hold values
-  on all 486 measured starts and are eligible on none of them - so eligible and valued counts sit in separate
-  columns. The inventory is derived: the test asserts the exact top-level key set and fails on any
-  `close`/`open`/`high`/`low`/`price`/`outcome` field, and the six stored DGS2 sessions are recorded as storage
-  rather than measured H1 mornings because they begin after the screen's last morning (2026-10-12).
+  (schema `usd-25f-central-inventory-v2`, 106,884 bytes, `inventory_sha256 9f141e09…`) beside the generated
+  `10_CENTRAL_INVENTORY_MATRIX.md` (21,650 bytes, ten sections, marked "do not edit by hand"). A JSON
+  round-trip guard in `build()` and in `verifyRecord()` refuses any record whose digest changes across a write
+  and a read - the dropped `undefined` key that used to break it - and `decisions[].owner_decision` is written
+  as `null` rather than passed through, for the same reason.
+- What it says: 62 requirements over 25 chains (25 chain-bound, 37 cross-cutting; 25 `FIXED`, 36 `UNRESOLVED`,
+  1 `CONDITIONAL`) naming 69 distinct variables that the 25 factors require in 75 pairs. Storage holds an
+  identity-matched series for 3 factors, a partial one for 9, only a prohibited substitute for 4, nothing for
+  7, no own series for 1 and a metadata ledger for 1 - 16 with something stored and **0 reaching the window
+  end**. 521 requested session starts, and **session-grade coverage is not measurable** from the six stored
+  packages. 15 series-level gaps and 11 collection gaps, **0 authorised**. **Label absent**: three unresolved
+  register requirements, no stored official ICE DXY index, and five prohibited substitutes of which
+  `dxy_level` and `eurusd` are actually stored. 11 decisions over `D1`..`D11`, every one `owner_decision: null`.
+- What it refuses to claim: that a stored row is a usable input, that the requested window can be measured, or
+  that any gap may be collected. The test plants a mutated H1 `inputs.json` in a clone with no `backtester/`
+  directory at all and asserts the identical record and digest, so the register decides what is required; it
+  also fails on any `value`/`raw_value`/`payload`/`close`/`open`/`high`/`low`/`volume` key, so the inventory
+  cannot quietly become a second copy of the data.
 - Validation: `npm run build:usd-25f-inventory` writes both files, `npm run check:usd-25f-inventory` reproduces
-  `75a6198f…` and exits 0, a hand-edited `"ready": 0` → `1` makes it exit 1 and restoring the file passes again,
-  `node --test tests/usd_25f_central_inventory.test.js` is 14/14, and `npm run test:usd-l1-platform` is 70/70
-  with 0 failures across all ten files.
+  `9f141e09…` and exits 0, `node --test tests/usd_25f_central_inventory.test.js` is 17/17, and
+  `npm run test:usd-l1-platform` is 73/73 with 0 failures across all ten files.
 - Unchanged: no source, licence, sample or redistribution right is approved; the source plan stays
-  `PROPOSED_PENDING_SAMPLE_VERIFICATION`, `SOURCES_RESOLVED` is not reached, D1 is still the owner's, and
-  nothing was collected, deployed, purchased or sent.
+  `PROPOSED_PENDING_SAMPLE_VERIFICATION`, `SOURCES_RESOLVED` is not reached, D1 is still the owner's, no
+  collection is authorised, and nothing was collected, deployed, purchased or sent.
 ## 2026-12-03 (evening) - A dataset version is sealed to one manifest, and the version-3 identity question is answered from storage
 
 - Why: two sets of package ids were published under dataset version 3. The owner asked for the cause to be

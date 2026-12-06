@@ -37,6 +37,7 @@ const CHAIN = [
   'ALFRED vintage matrix',
   'Resolve source manifest',
   'Build and validate',
+  'Chunk the payload',
   'Persist slice',
   'Slice receipt'
 ];
@@ -174,7 +175,7 @@ test('the workflow file is inactive, operator-triggered and free of self-startin
     false
   );
   assert.equal(workflow.nodes.filter(node => node.type === 'n8n-nodes-base.webhook').length, 1);
-  assert.equal(workflow.nodes.filter(node => node.type === 'n8n-nodes-base.code').length, 4);
+  assert.equal(workflow.nodes.filter(node => node.type === 'n8n-nodes-base.code').length, 5);
   const names = workflow.nodes.map(node => node.name);
   assert.equal(new Set(names).size, names.length, 'node names must be unique');
   assert.equal(workflow.nodes.filter(node => node.type === 'n8n-nodes-base.stickyNote').length, 2);

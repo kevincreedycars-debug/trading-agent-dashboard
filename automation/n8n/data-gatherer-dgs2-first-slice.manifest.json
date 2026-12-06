@@ -20,7 +20,7 @@
     "name_says_disabled": true,
     "name_conflict": "the workflow name says \"disabled\"; the deployment is active. The name is a label its owner wrote and is the one thing about this deployment that is not accurate",
     "deployed_definition_matches_committed": false,
-    "definition_drift": "the committed workflow file now carries the correct deployment sentence in its sticky note; the deployed definition still carries the old sentence. Only the sticky note differs - the nodes, the header-auth credential and the absence of a schedule are unchanged - and no live workflow change is authorised, so the definition is not pushed here",
+    "definition_drift": "the committed first-slice file has moved on: it now carries the operation identity gate in the plan node and the batching node before the ingest. The deployed first-slice workflow still carries the earlier definition, because no live change to the frozen six-session slice is authorised and its stored packages must stay reproducible. The deployed workflow that collects new data is the full-window one (z86AFKZOhXoE3VxU), which was deployed from this code",
     "verified": {
       "at": "2026-12-03",
       "method": "GET /api/v1/workflows/Bt1TfA0XXUNqiysi through scripts/n8n_api_call.ps1 (read-only)",
@@ -36,6 +36,19 @@
       "note": "authentication and the absence of a recurring schedule were read from the deployment, not inferred from the file. The credential id is an id, not a secret"
     }
   },
+  "identity": {
+    "assignment_id": "usd-l1-london-pit-conditional",
+    "assignment_version": "v0.1.2",
+    "asset": "USD",
+    "candidate": "USD-L1-LONDON-PIT-CONDITIONAL",
+    "model": "usd-layer1-challenger-v1",
+    "requirements_version": "v0.1.2",
+    "requirements_sha256": "7ed23d1d9b83e1641299e29ca88aec672dbca2e28993f42e1a7c758c2b31eab2",
+    "window": {
+      "start": "2026-11-23",
+      "end": "2026-11-30"
+    }
+  },
   "webhook": {
     "node": "On-demand webhook (header auth)",
     "method": "POST",
@@ -47,13 +60,13 @@
     "credential_name": "DGS2 first slice webhook (data gatherer)",
     "header_secret_stored_as": "DGS2_WEBHOOK_TOKEN",
     "response_mode": "lastNode",
-    "request_body": "ignored: the window and the six sessions are fixed in the plan node",
+    "request_body": "cannot change the window, the sessions or the model; a stated identity that conflicts with the workflow is refused before any provider request",
     "activation_required": true,
     "schedule": null
   },
   "bundle": {
     "version": "data-gatherer-dgs2-first-slice-v1",
-    "sha256": "5192452de48f92e67eed1669e246878929f0aa5d4349dcf0d0de7cf44607fcf8",
+    "sha256": "28c5a162bab628953a7734305f4f65eaee87b7571159bd2d092e2680ed09abc6",
     "source_files": [
       {
         "path": "lib/data_gatherer_first_slice/sha256.js",
@@ -61,8 +74,13 @@
         "stub": true
       },
       {
+        "path": "lib/data_gatherer_identity_core.js",
+        "sha256": "0d4b7cea4cb349e399432c2689c9b436ec6094ef8e69837e8abfa5fe8bf30e3c",
+        "stub": false
+      },
+      {
         "path": "lib/data_gatherer_first_slice/dgs2_slice.js",
-        "sha256": "150e481d447191158e820f64565ec52f988619872f67ea052f46d6c5e3f92204",
+        "sha256": "f3a11417b206ee65f365ec49c5c2228b6af0f4c3bdcc5cf02cfdef8e726270bc",
         "stub": false
       },
       {
@@ -77,7 +95,7 @@
       },
       {
         "path": "lib/data_gatherer_first_slice/slice_build.js",
-        "sha256": "9e2e101a71a923d0ae449156d13327d1bc6fb94dd0daab9ac97d71f996690cab",
+        "sha256": "83c736513130c9114d06a7647d068995eb38611e1da8f15655aa88170acd6a93",
         "stub": false
       },
       {
@@ -87,27 +105,32 @@
       },
       {
         "path": "automation/n8n/templates/data-gatherer-dgs2-runtime.tmpl",
-        "sha256": "07f62d5d71f67d45de1b0441a44e9d1cc4c135e918f1860f0a9f060737d2176d",
+        "sha256": "00db774d22171cfbd0c6e5bfc47504d748f0cb42c8fdc47615effdb7ab935a06",
         "stub": false
       },
       {
         "path": "automation/n8n/templates/data-gatherer-dgs2-plan.js",
-        "sha256": "14813e1fb1c6873d1cbf56e96f87352d34573bea28876a36ac2ada9ed4ec2a41",
+        "sha256": "a7960ca278bb02235a53b5e46b4c04b02b84fb2a1a0871275c3315b3c35ea737",
         "stub": false
       },
       {
         "path": "automation/n8n/templates/data-gatherer-dgs2-bind.js",
-        "sha256": "07b462595f2e3fc657e0cdb609e9e68b98dd60600db7c46f085a6a73dd09da7f",
+        "sha256": "7f9439679abf1fce8896908f7b30f6cd876e3716c00f593bfb473f6a2fb9a0a0",
         "stub": false
       },
       {
         "path": "automation/n8n/templates/data-gatherer-dgs2-build.js",
-        "sha256": "66cedfb6bc2e478855fcea8df21a1c522b006b4582738c71349feb4505d74fa3",
+        "sha256": "e9ff4196626932d3db5385ea88db56e842d3a06b4311c3091f87df82cadb2da0",
+        "stub": false
+      },
+      {
+        "path": "automation/n8n/templates/data-gatherer-dgs2-chunk.js",
+        "sha256": "9f4bc4a0c5e701e278db06ab92f6db8685ab7bdad59481cf34d8d6de4d09a210",
         "stub": false
       },
       {
         "path": "automation/n8n/templates/data-gatherer-dgs2-receipt.js",
-        "sha256": "9f5f35bfa36a103bbb07a32cbf620444e6a61136c6321dc20ad3d26639279043",
+        "sha256": "b92c1d5a6a065cc02939d1162034ef293d5f9a72c8380768810568b2fc05bd8b",
         "stub": false
       }
     ]
@@ -124,6 +147,7 @@
       "end": "2026-11-30"
     },
     "package_version": 3,
+    "evidence_window_days": null,
     "sessions": [
       "2026-11-23",
       "2026-11-24",
@@ -179,6 +203,10 @@
       "type": "n8n-nodes-base.code"
     },
     {
+      "name": "Chunk the payload",
+      "type": "n8n-nodes-base.code"
+    },
+    {
       "name": "Persist slice",
       "type": "n8n-nodes-base.httpRequest"
     },
@@ -197,11 +225,12 @@
   ],
   "notes": [
     "The Code nodes carry the same bundle as scripts/run_data_gatherer_dgs2_first_slice.js, so the two paths compute the same rows, packages and run key.",
-    "The plan node fixes package_version 3: versions 1 and 2 are stored and unchanged, and this run bounds the same six sessions on the last requested session 05:00 Europe/London input cutoff instead of on the newest ALFRED vintage.",
+    "The plan node fixes package_version 3, and checks the operation identity before any provider request.",
     "The bundle replaces node:crypto with the portable SHA-256; tests/data_gatherer_sha256_portable.test.js pins it to the native digest.",
     "Two triggers only: the manual one and one header-auth webhook. No schedule, no polling and no Execute Command node, so nothing wakes itself and no run happens without an operator or a caller.",
     "The workflow is created inactive exactly as it is built. n8n answers no webhook while a workflow is inactive, so installing this file does not create a reachable route: activation is a separate, owner-level action, and the evidence artefact records whether it happened.",
     "The webhook responds with the slice receipt, so a caller reads the n8n execution id and the storage counts back from n8n rather than inventing them.",
-    "The ALFRED api key, the Supabase service role and the webhook header token live in n8n credentials; only the credential ids are recorded here."
+    "The ALFRED api key, the Supabase service role and the webhook header token live in n8n credentials; only the credential ids are recorded here.",
+    "Identity protection: lib/data_gatherer_identity_core.js is bundled into the plan and build nodes, so a wrong-model, wrong-version, wrong-period or partially stated identity refuses before the first HTTP node and therefore before any write."
   ]
 }
