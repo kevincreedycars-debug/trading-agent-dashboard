@@ -1,4 +1,62 @@
 # Changelog
+## 2026-12-06 (SOP v1.4, published) - The illustrated SOP stops saying "prepared, not deployed": version 1.4 says what each lane reads back, and one version number now runs from the cover to the last footer
+
+- **What moved, and why it had to.** Versions 1.2 and 1.3 were written while the closure sat on a branch, so pages 23,
+  29 and 33 told a reader the rules were prepared and pending. The deployment of 6 December is on the
+  record (`docs/live-trading/INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md`, merge `a0eea055`, eleven files per lane,
+  trader `50b4ee61…` on all three), so the pages now state the deployment instead of the intention: page 23 says the
+  invalid-fill closure is deployed on all three lanes, page 33's four rows read "deployed 6 December 2026" with each
+  lane's own read-back (lane 1 `2 / 3 / 3`, lane 2 `1 / 1.5 / 1.5` with the sequence gate on its task, lane 3 the
+  trader's defaults), and page 34's closing line and sign-off row carry 1.4.
+- **Decision A is closed rather than open.** Page 29's box was a `div.decision` asking for a ruling; it is a plain note
+  now, head-badged "Settled 5 December 2026": FTMO 2's trailing distance is **1.5R in its own R** (`0.00063`), and the
+  reading that was rejected - half of FTMO 1's `0.00150` price distance, `0.00075` = 1.8R on FTMO 2, which would put the
+  trail's first move exactly at the target - is kept on the page with the reason, so the next reader does not re-open it.
+- **Three version numbers disagreed before this change**: the cover read 1.1, the sign-off table 1.3 and every page
+  footer 1.2. They read 1.4 and "6 December 2026" everywhere now.
+- **What did not move.** No chart, rule, threshold or written procedure changed; no code, configuration, workflow, task or
+  account was touched by this reconciliation, and no test trade was opened. v1.0 to v1.3 stay committed beside v1.4 as
+  records of what was approved at the time (`docs/live-trading/sop/README.md` says which is which).
+- **The build.** `npm run sop:pdf` reports 34 pages, 33 charts, `problems: []`, status `ok`, and writes
+  `docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf` (4,050,815 bytes, sha256 `919e1705…`);
+  `scripts/build-trade-model-sop-pdf.js`'s default output name moved to that file. Two runs of identical HTML give the
+  same byte count and a different hash because Chromium stamps the PDF, so the README says to read the report and not
+  compare hashes.
+- **Where the prose points.** `docs/live-trading/TRADE_MODEL_SOP.md` §4.9's P3 row says lane 2 was deployed 2026-12-06 and
+  lanes 1 and 3 are unchanged, §4.10 names the v1.4 PDF, the two cross-references to the illustrated copy say "(v1.4)",
+  and §6's file index gains the two 6 December audits and the v1.4 PDF.
+## 2026-12-06 (deployed, all three lanes) - The invalid-late-fill closure, the fill-based rungs and lane 2's gate reached FTMO 1, FTMO 2 and FTMO 3, and the fault in the first copy is on the record
+
+- **Merged and published first.** `live-trading/post-fill-stop-and-session-retirement-20261205` was merged with
+  `origin/main` `006c6241` in `a0eea055` (three docs conflicts, both sides kept), the seven affected suites read
+  **154 passing, 0 failing** on the merged tree, and `git push origin HEAD:main` fast-forwarded `origin/main` to
+  `a0eea055`. The canonical checkout's `main` ref was moved to it by `update-ref`; its working tree was not switched.
+- **Deployed from the merged commit, lane by lane, FTMO 1 → FTMO 2 → FTMO 3.** Eleven files - the trader and its whole
+  runtime closure (`lib/l2l_strategy.js`, `lib/l2l_coverage.js`, `lib/l2l_levels_store.js`,
+  `lib/live_trading_close_request.js`, `scripts/publish-live-trading-feed.js`, `scripts/ensure-l2l-coverage.js`,
+  `scripts/validate_live_trading_feed.js`), `config/live-trading-lanes.json`, `tools/mt5-bridge/live-trading-order.py`
+  and the registration script - copied into each lane with `git checkout origin/main -- <paths>` after rollback copies.
+  `git diff --quiet origin/main` is empty on all eleven paths on all three lanes; the trader is `50B4EE61…` (328,565 B)
+  and `lib/l2l_strategy.js` is `3F288763…` (97,463 B) on all three; `node --check` and `ast.parse` exit 0; **every state
+  file hash is unchanged**, so nothing was reset, re-placed or loosened.
+- **Lane 2's put-back gate is now lane 1's**, and it is the only thing that changed in its wrapper: the task was
+  re-registered from its own row with `-ReentrySequence`, so `--reentry-crossing` became `--reentry-sequence` and every
+  other token - the chained feed, the terminal, the magic, the grid, the 3:1 multiple, the identity file, the publisher
+  and `--max-per-day unlimited` - is byte-identical. Its 16:31:31Z tick reads `reentry: sequence` and
+  `rungs 1/1.5/1.5` from its own row.
+- **One fault, recorded rather than smoothed.** The first pass copied four files and left the modules the trader
+  requires, so the ticks from 15:54Z to 16:29Z failed with `status: error`, `strategy.sessionStartMs is not a function`.
+  No ticket was placed, cancelled or closed in that window - the error is raised before any send is built, and
+  `close_requests.published` stayed 0 - and lane 3's two open positions kept the stops placed with them. The full
+  closure was copied at 16:29Z and an unarmed run of each lane then read `status: planned`, no error, with its own rung
+  set; the 16:36:30Z lane 3 tick is the first fully-new run and reads `nothing_to_place` with both positions `keep`.
+- **What each lane runs now**: `code.sha256 = 50b4ee61…` on all three, `rungs 2/3/3` from its own row on FTMO 1,
+  `rungs 1/1.5/1.5` from its own row on FTMO 2, the trader's defaults (which are 2/3/3) on FTMO 3, and `sequence` on both
+  called lanes.
+- **Still unproved**: no invalid late fill has been closed on an account, no stop has been amended by this build on a
+  live position (lane 3's two positions are short and neither has reached 2R), FTMO 2's 1R/1.5R rungs have not yet moved
+  a stop (its account was flat), and the parity's live evidence is lane 2's next entry rather than a fill. The record is
+  `docs/live-trading/INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md`.
 
 ## 2026-12-06 (engine consumer) - The engine reads the gatherer's prepared packages under the corrected identity, records exactly what it consumed, and refuses to score
 
@@ -75,9 +133,9 @@
   **invalidation race 15/15**, effective-config read-back 6/6, task registration 7/7, lane isolation 13/13 (154). The
   four trader tests that state the exact tool call sequence now read `status, cancel, status`: the reconciliation's own
   read is the new third call, and the removal itself is unchanged.
-- **Not deployed.** No task, wrapper, state file, scheduled run, account or published page moved by this commit. The
-  ruling's implementation reaches an account only when the branch is merged and each lane is deployed from that merged
-  commit, lane by lane, read back by name.
+- **Deployed later the same day.** The bullet above records the branch as it stood when this entry was written; the
+  deployment of 2026-12-06 (the entry above this one) merged it into `main` as `a0eea055` and put it on all three
+  lanes. No task, wrapper, state file or account moved *by this commit*.
 ## 2026-12-05 (lane rungs and lane 2's put-back gate) - Each lane states its own stop rungs and lane 2 re-enters on lane 1's gate, with registration refusing a command line that disagrees
 
 - **What changed in the code, on this branch only.** `config/live-trading-lanes.json` states `strategy.rungs`

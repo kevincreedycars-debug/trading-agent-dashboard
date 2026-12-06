@@ -11013,10 +11013,10 @@ body {
   }
 }
 
-/* The three live-trading lanes are one rack: the same compact height, padding and radius, and the same width
-   as the longest lane name. The grid's shrink-to-fit column does the measuring, so a renamed lane widens all
-   three together instead of leaving a ragged edge. Each strip carries only the lane name and one state word;
-   the reason behind the word stays on the tooltip. */
+/* The three trader lanes and the relay are one rack: the same compact height, padding and radius, and the same
+   width as the longest lane name. The grid's shrink-to-fit column does the measuring, so a renamed lane widens all
+   four together instead of leaving a ragged edge. Each strip carries only its name and one state word; the reason
+   behind the word stays on the tooltip. */
 .trader-status-strips {
   position: fixed;
   right: 16px;
@@ -11056,6 +11056,59 @@ body {
   white-space: nowrap;
 }
 
+/* The fourth strip is a lamp and a link at once, so it keeps the rack's box exactly and adds only what a link
+   needs: no underline in its rest state, a ring inside the box for the keyboard, and a card of the facts behind
+   the word that opens on hover and on focus, because a native title never opens for a keyboard. */
+.trader-status-strips a.live-trader-status {
+  position: relative;
+  /* The single-lamp rule at narrow widths parks its lamp at the bottom right corner; in the rack the strip keeps
+     its grid cell, so those offsets are cleared and only the card keeps a corner of its own. */
+  inset: auto;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.trader-status-strips a.live-trader-status:hover .live-trader-label,
+.trader-status-strips a.live-trader-status:focus-visible .live-trader-label {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.trader-status-strips a.live-trader-status:focus-visible {
+  outline: 2px solid #a8c8ff;
+  outline-offset: -2px;
+}
+
+.live-trader-tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 2;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 32px));
+  padding: 9px 11px;
+  border: 1px solid #35485f;
+  border-radius: 9px;
+  background: rgba(6, 10, 16, .98);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .44);
+  color: #cfdcec;
+  font: 500 10.5px/1.55 'IBM Plex Mono', monospace;
+  letter-spacing: .01em;
+  text-align: left;
+  text-transform: none;
+  white-space: pre-line;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .12s ease;
+}
+
+.trader-status-strips .live-trader-status:hover .live-trader-tip,
+.trader-status-strips .live-trader-status:focus-visible .live-trader-tip {
+  opacity: 1;
+  visibility: visible;
+}
+
 @media (min-width: 1280px) {
   .shell .hero-content {
     padding-right: 250px;
@@ -11067,6 +11120,22 @@ body {
     top: auto;
     right: 12px;
     bottom: 12px;
+    /* Here the rack is anchored to the bottom of the window and grows upward, so four rows would reach the
+       controls that sit in that corner - the workflow's refresh button among them. The rows tighten instead, and
+       four strips keep the 100px footprint the three had: the rack may never cover a button a reader presses. */
+    grid-auto-rows: 22px;
+    gap: 4px;
+  }
+
+  .trader-status-strips .live-trader-status {
+    height: 22px;
+  }
+
+  /* The rack is anchored to the bottom of the window here, so the card opens above the strip it belongs to and
+     stays on the screen. */
+  .live-trader-tip {
+    top: auto;
+    bottom: calc(100% + 6px);
   }
 }
 
@@ -11084,5 +11153,13 @@ body {
     gap: 4px;
     padding: 0 8px;
     font-size: 8.5px;
+  }
+
+  /* The card keeps the strip's own size at phone width: the facts behind the word are the reason a reader opens
+     it, so they may not be set smaller than the lamp they belong to. */
+  .live-trader-tip {
+    max-width: calc(100vw - 16px);
+    padding: 8px 10px;
+    font-size: 10px;
   }
 }

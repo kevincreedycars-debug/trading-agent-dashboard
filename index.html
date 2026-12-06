@@ -166,11 +166,17 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
 <!-- SHARED-NAV:END -->
 <!-- The live traders' lamps. They sit outside the shared-nav block on purpose: the nav is copied byte for byte
      into the evidence pages, and these lamps speak only for the trading lanes, so they belong to this page. Each
-     one reads the same heartbeat the Live Trading tab reads. The label is the model's name and stays the model's
-     name - Live L2L Directional, Live 0.5L2L Directional - and the state rides beside it as one of exactly three
-     words: Active, Stale, Paused. The reason behind the word (the silence, the unarmed loop, the parked row) is
-     on the tooltip, so a corner that cannot confirm a loop never trades the name away for a status sentence. No
-     lamp carries a control: they are reads of published files, not an order path. -->
+     trader lamp reads the same heartbeat the Live Trading tab reads. The label is the model's name and stays the
+     model's name - Live L2L Directional, Live 0.5L2L Directional - and the state rides beside it as one of
+     exactly three words: Active, Stale, Paused. The reason behind the word (the silence, the unarmed loop, the
+     parked row) is on the tooltip, so a corner that cannot confirm a loop never trades the name away for a status
+     sentence. No lamp carries a control: they are reads of published files, not an order path.
+     The fourth strip is the relay rather than a trader. It reads the copier's own document and never a trader's
+     heartbeat, so a green trader cannot make a silent relay look busy. Its word is one of five - Active, Stale,
+     Paused, Error, Unavailable - and it is the one strip that opens a view, because the copier's page is where
+     its numbers are; that link is a route to a read, not a control on the order path. Its tooltip opens on hover
+     and on keyboard focus, so a reader without a mouse still gets the last poll, the last publication and the
+     reason behind the word. -->
 <div class="trader-status-strips">
 <div
   id="liveTraderStatus"
@@ -193,6 +199,19 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
   <span class="live-trader-sep" aria-hidden="true"> · </span>
   <span class="live-trader-detail">Checking…</span>
 </div>
+
+<a
+  id="liveTraderStatusCtraderRelay"
+  class="live-trader-status unknown"
+  href="#live-ctrader-copier"
+  aria-describedby="liveTraderStatusCtraderRelayTip"
+>
+  <span class="live-trader-dot" aria-hidden="true"></span>
+  <span class="live-trader-label">cTrader Relay</span>
+  <span class="live-trader-sep" aria-hidden="true"> · </span>
+  <span class="live-trader-detail" aria-live="polite">Checking…</span>
+  <span id="liveTraderStatusCtraderRelayTip" class="live-trader-tip" role="tooltip"></span>
+</a>
 </div>
     <main class="shell">
     <section class="hero">
@@ -557,5 +576,6 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
 <script src="script.js?v=20261205-breakeven-net"></script>
   <script src="lib/ftmo2_status_widget.js?v=20261113-lane-state-clock"></script>
   <script src="lib/ftmo3_status_widget.js?v=20261115-live-trading-blind"></script>
+  <script src="lib/ctrader_relay_status_widget.js?v=20261206-ctrader-relay-strip"></script>
 </body>
 </html>

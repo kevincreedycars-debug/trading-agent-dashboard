@@ -96,12 +96,12 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   </div>
   <div class="cover-badges">
     <span class="badge b-decision"><span class="ic">&#9873;</span>Trading Model SOP | Draft for approval</span>
-    <span class="badge b-reok"><span class="ic">&#9633;</span>Version 1.1 (draft)</span>
-    <span class="badge b-reok"><span class="ic">&#9633;</span>5 December 2026</span>
+    <span class="badge b-reok"><span class="ic">&#9633;</span>Version 1.4 (draft)</span>
+    <span class="badge b-reok"><span class="ic">&#9633;</span>6 December 2026</span>
   </div>
   <dl class="meta">
     <dt>Status</dt><dd>Draft for approval. Not approved. It changes nothing on any account.</dd>
-    <dt>This version</dt><dd>1.1, revised after your review of 1.0 on 5 December 2026: FTMO 1 is named the reference model for entry and re-entry, FTMO 2's stop steps become 1R and 1.5R in its own R, and the numbered chart markers are set lighter.</dd>
+    <dt>This version</dt><dd>1.4, revised on 6 December 2026. 1.2 and 1.3 wrote down the rules you settled on 5 and 6 December 2026; this version records that all three lanes now run them, so the pages that said the rules were written but not deployed say what each lane reads back instead. One version number now runs through the cover, the sign-off table and every page footer.</dd>
     <dt>Written for</dt><dd>The account owner, and anyone new to these models</dd>
     <dt>Covers</dt><dd>FTMO1 (directional L2L), FTMO2 (half L2L), FTMO3 (blind L2L), and the cTrader copier</dd>
     <dt>Evidence used</dt><dd>The trade-model reference in <em>docs/live-trading/TRADE_MODEL_SOP.md</em>, the trader and strategy code it names, the lane configuration, and your dated instructions recorded there</dd>
@@ -661,7 +661,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   <div class="note">
     <p style="margin-bottom:1.4mm"><strong>The session is the trading session, not midnight.</strong> The day is counted on Europe/Prague, the clock the account's own daily limits roll on: 23:00 UTC in winter, 22:00 UTC in summer. A touch at 23:05 belongs to the new day, not the old one.</p>
     <p style="margin-bottom:1.4mm"><strong>What the rule does not do.</strong> It does not retire another level, the opposite direction, or a different target. A stop-out retires nothing: a stop says the level failed this time.</p>
-    <p style="margin-bottom:0"><strong>An order already working.</strong> If the target is reached while a limit is resting, the limit is cancelled on the next check and the set-up retires with it. <strong>Settled on 6 December 2026: a fill inside that gap is closed at the market</strong> when the loop can show the target was reached <em>before</em> the fill; one reached after a valid fill is an ordinary win and is left alone, and an order whose event order cannot be established is reported, not closed.</p>
+    <p style="margin-bottom:0"><strong>An order already working.</strong> If the target is reached while a limit is resting, the limit is cancelled on the next check and the set-up retires with it. <strong>Settled on 6 December 2026: a fill inside that gap is closed at the market</strong> when the loop can show the target was reached <em>before</em> the fill; one reached after a valid fill is an ordinary win and is left alone, and an order whose event order cannot be established is reported, not closed. Deployed on all three lanes on 6 December 2026; no fill has yet had to be closed this way.</p>
   </div>
 </section>
 
@@ -808,9 +808,9 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
       <p class="small" style="margin-bottom:0">No fixed point allowance is added, and the level is still rounded away from the entry, so it can leave more than $0.25 and never less.</p>
     </div>
   </div>
-  <div class="decision">
-    <p style="margin-bottom:1mm"><span class="badge b-decision"><span class="ic">&#9873;</span>Decision required</span></p>
-    <p style="margin-bottom:0"><strong>Decision A &mdash; the trailing distance.</strong> The activation is settled at 1.5R. What this draft halves is the <em>distance the stop keeps behind the best price</em>, in FTMO 2's own R: <strong>1.5R = 0.00063</strong>, which lets the trail move the stop between 2.7R and the target. The other reading of "half" is half of FTMO 1's 0.00150 of price, which is 0.00075 &mdash; 1.8R on FTMO 2 &mdash; and that would put the trail's first move at 1.25125, exactly the target, which is the situation your review asked to end. Confirm 1.5R, or state the distance you want.</p>
+  <div class="note">
+    <p style="margin-bottom:1mm"><span class="badge b-reok"><span class="ic">&#9633;</span>Settled 5 December 2026</span></p>
+    <p style="margin-bottom:0"><strong>Decision A &mdash; the trailing distance, settled at 1.5R.</strong> What the draft halved is the <em>distance the stop keeps behind the best price</em>, in FTMO 2's own R: <strong>1.5R = 0.00063</strong>, which lets the trail move the stop between 2.7R and the target. The other reading of "half" is half of FTMO 1's 0.00150 of price, which is 0.00075 &mdash; 1.8R on FTMO 2 &mdash; and that would have put the trail's first move at 1.25125, exactly the target, which is the situation your review asked to end. The lane's own row states 1R / 1.5R / 1.5R and is deployed; the first FTMO 2 fill is what exercises it.</p>
   </div>
 </section>
 
@@ -930,17 +930,17 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   <table class="tbl compact">
     <thead><tr><th style="width:27%">Item</th><th style="width:38%">Currently implemented</th><th>Status of the intent</th></tr></thead>
     <tbody>
-      <tr><td class="k">Re-entry window, called lanes</td><td>FTMO 1 reads the whole trading day; FTMO 2 still needs a crossing after the exit or the new call</td><td><strong>Settled at your review; prepared on the branch:</strong> one rule, FTMO 1's, on both lanes (page 26). Not deployed.</td></tr>
-      <tr><td class="k">FTMO 2's stop steps</td><td>Floor at 2R and trail from 3R of its own R, as on the other lanes, so the trail's first move sits at the target</td><td><strong>Settled and prepared on the branch:</strong> floor at 1R, trail from 1.5R, distance 1.5R in its own R (pages 28&ndash;29). Not deployed.</td></tr>
-      <tr><td class="k">Where a stop's rungs are measured</td><td>From the <em>order price</em> and the bar it was placed in, so a limit that fills later can arrive with pre-fill prices already counted</td><td><strong>Settled on 5 December 2026; prepared on the branch:</strong> from the actual fill only (pages 9, 27&ndash;28). Not deployed.</td></tr>
-      <tr><td class="k">A target already reached in the session</td><td>A resting limit is cancelled when the target is reached after it was placed; an earlier touch does not stop a later ticket</td><td><strong>Settled on 5 December 2026; prepared on the branch:</strong> the set-up is retired for the session (page 23). Not deployed.</td></tr>
+      <tr><td class="k">Re-entry window, called lanes</td><td>One rule on both called lanes: the whole trading day, three legs complete before the ticket</td><td><strong>Settled at your review; deployed 6 December 2026</strong> (page 26). Lane 2's task carries the sequence gate and its ticks read <em>sequence</em>.</td></tr>
+      <tr><td class="k">FTMO 2's stop steps</td><td>Floor at 1R and trail from 1.5R of its own R, the trail 1.5R behind the best price</td><td><strong>Settled; deployed 6 December 2026</strong> (pages 28&ndash;29). Its ticks read 1 / 1.5 / 1.5; the first FTMO 2 fill exercises it.</td></tr>
+      <tr><td class="k">Where a stop's rungs are measured</td><td>From the actual fill only: pre-fill prices are not counted and the fill candle is excluded</td><td><strong>Settled 5 December 2026; deployed on all three lanes 6 December 2026</strong> (pages 9, 27&ndash;28).</td></tr>
+      <tr><td class="k">A target already reached in the session</td><td>The set-up retires for the session, and a fill that beats the cancellation is closed at the market</td><td><strong>Settled 5 and 6 December 2026; deployed on all three lanes 6 December 2026</strong> (page 23). No such fill yet.</td></tr>
       <tr><td class="k">Does a stop-out end a level?</td><td>No on FTMO 1 and 2 (the level is put back); yes on FTMO 3 (the pair is re-chosen)</td><td><strong>Settled by your instruction of 5 December 2026:</strong> a stop-out retires nothing. The blind lane's re-selection is a separate instruction.</td></tr>
       <tr><td class="k">Order expiry</td><td>No timed expiry on any lane: an order lives until it fills, its target is reached without it, or the call ends</td><td>Stated for the blind lane, never stated for the called lanes; no code difference was found. <strong>Decision B.</strong></td></tr>
       <tr><td class="k">Daily cap</td><td>None on any lane. The counter that remains is a record, not a limit</td><td>Removed by you on 2026-11-14; no unsupported difference was found. <strong>Decision C.</strong></td></tr>
     </tbody>
   </table>
   <div class="note">
-    <p style="margin-bottom:0"><strong>Recorded from your review and your two instructions of 5 December 2026.</strong> FTMO 1 is the reference model for entry and re-entry, and FTMO 2 applies the same logic on its half grid; FTMO 2's stop steps are 1R and 1.5R in its own R; the numbered chart markers are lighter. A stop's tracking starts when that position fills, R is the fill against the original stop, and only post-fill prices count. A set-up whose target the session has reached is retired for that session, across a restart. These are rules for the reconciliation, not deployments.</p>
+    <p style="margin-bottom:0"><strong>Recorded from your review and your two instructions of 5 December 2026.</strong> FTMO 1 is the reference model for entry and re-entry, and FTMO 2 applies the same logic on its half grid; FTMO 2's stop steps are 1R and 1.5R in its own R; the numbered chart markers are lighter. A stop's tracking starts when that position fills, R is the fill against the original stop, and only post-fill prices count. A set-up whose target the session has reached is retired for that session, across a restart. All four are deployed; the first live fill that exercises each is the evidence still owed.</p>
   </div>
   <div class="decision">
     <p style="margin-bottom:1.4mm"><strong>A. The trailing distance on FTMO 2 &mdash; answered.</strong> 1.5R in its own R (page 29), stated in the lane's own row.</p>
@@ -948,7 +948,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <p style="margin-bottom:1.4mm"><strong>C. Daily cap.</strong> Confirm that no lane should limit the number of trades in a day.</p>
     <p style="margin-bottom:0"><strong>D. A fill between a target-check and its cancel &mdash; answered.</strong> The position is closed at the market when the target was reached before the fill. A target reached after a valid fill is an ordinary win; an order whose event order cannot be established is reported, not closed.</p>
   </div>
-  <p class="small muted">B and C are the two questions still open. A and D are answered, recorded, written and tested; no lane runs them yet.</p>
+  <p class="small muted">B and C are the two questions still open. A and D are answered, tested and deployed since 6 December 2026; the first fill that exercises each is the evidence owed.</p>
 </section>
 <!-- ============================== 32. SIGN-OFF ============================== -->
 <section class="page">
@@ -958,7 +958,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   <table class="tbl">
     <tbody>
       <tr><td class="k">Document</td><td>Trading Model SOP | Draft for approval</td></tr>
-      <tr><td class="k">Version</td><td>1.3 (draft), revised after your instructions of 5 and 6 December 2026</td></tr>
+      <tr><td class="k">Version</td><td>1.4 (draft), revised after your instructions of 5 and 6 December 2026 and after the deployment of 6 December 2026</td></tr>
       <tr><td class="k">Date</td><td>6 December 2026</td></tr>
       <tr><td class="k">Approved by</td><td style="height:9mm">&nbsp;</td></tr>
       <tr><td class="k">Date approved</td><td style="height:9mm">&nbsp;</td></tr>
@@ -1802,7 +1802,7 @@ const pages = Array.prototype.slice.call(document.querySelectorAll(".page"));
 pages.forEach(function (page, index) {
   const foot = document.createElement("div");
   foot.className = "foot";
-  foot.innerHTML = "<span>Trading Model SOP | Draft for approval &middot; version 1.2 &middot; 5 December 2026</span><span>Page " +
+  foot.innerHTML = "<span>Trading Model SOP | Draft for approval &middot; version 1.4 &middot; 6 December 2026</span><span>Page " +
     (index + 1) + " of " + pages.length + "</span>";
   page.appendChild(foot);
 });
