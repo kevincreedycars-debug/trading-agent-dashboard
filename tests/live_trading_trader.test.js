@@ -1038,7 +1038,7 @@ test("a working limit whose target the market has reached comes out, read from t
 
   assert.equal(code, 0);
   assert.equal(record.status, "cancelled");
-  assert.deepEqual(spawn.calls.map(call => call.args[1]), ["status", "cancel"], "the terminal is read, then the limit comes out");
+  assert.deepEqual(spawn.calls.map(call => call.args[1]), ["status", "cancel", "status"], "read, remove, reconcile");
   const row = record.pendings.rows[0];
   assert.equal(row.decision, "cancel");
   assert.equal(row.target_reached, true);
@@ -1116,7 +1116,9 @@ test("a working limit comes out when the account's own record says its trade too
 
   assert.equal(code, 0);
   assert.equal(record.status, "cancelled");
-  assert.deepEqual(spawn.calls.map(call => call.args[1]), ["status", "cancel"], "the terminal is read, then the limit comes out");
+  // The account is read, the limit comes out, and the account is read again to reconcile that removal against
+  // it: the reconciliation is what makes a fill the removal lost the race to a fact rather than a guess.
+  assert.deepEqual(spawn.calls.map(call => call.args[1]), ["status", "cancel", "status"], "read, remove, reconcile");
   const row = record.pendings.rows[0];
   assert.equal(row.decision, "cancel");
   assert.equal(row.target_line, 85500);
@@ -1159,7 +1161,7 @@ test("a working limit is taken back out when the call it was left for has ended"
 
   assert.equal(code, 0);
   assert.equal(record.status, "cancelled");
-  assert.deepEqual(spawn.calls.map(call => call.args[1]), ["status", "cancel"], "the terminal is read, then one removal is sent");
+  assert.deepEqual(spawn.calls.map(call => call.args[1]), ["status", "cancel", "status"], "read, remove, reconcile");
   assert.ok(spawn.calls[1].args[0].endsWith("live-trading-order.py"), "the removal goes through the one file that may send");
   const flags = flagMap(spawn.calls[1].args);
   assert.equal(flags["--ticket"], "278466201");
@@ -1248,12 +1250,12 @@ test("a limit removed in a run frees its slot in that same run", () => {
 
   assert.equal(code, 0);
   assert.equal(record.status, "placed");
-  assert.deepEqual(spawn.calls.map(call => call.args[1]), ["status", "cancel", "open"], "read, remove, then place");
+  assert.deepEqual(spawn.calls.map(call => call.args[1]), ["status", "cancel", "status", "open"], "read, remove, reconcile, then place");
   assert.equal(record.rule.open_tickets, 0, "the ticket that was removed is not counted as working");
   assert.equal(record.placements.length, 1);
   assert.equal(record.placements[0].symbol, "XAUUSD");
   assert.equal(record.placements[0].entry, 4099.5);
-  const openFlags = flagMap(spawn.calls[2].args);
+  const openFlags = flagMap(spawn.calls[3].args);
   assert.equal(openFlags["--symbol"], "XAUUSD");
   assert.equal(openFlags["--side"], "buy");
   assert.equal("--expire-minutes" in openFlags, false, "the entry the loop leaves carries no expiry");

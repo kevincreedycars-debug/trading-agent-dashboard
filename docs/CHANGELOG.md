@@ -1,4 +1,41 @@
 # Changelog
+## 2026-12-06 (the invalid late fill is closed) - Decision D settled: a fill that won the race to a cancellation is closed at the market, and only when the order of events is established
+
+- **The owner settled decision D on 2026-12-06.** A position that fills between a set-up's ending and the
+  cancellation that follows it is **closed at the market** rather than left reported-only, because its set-up had
+  already been answered before the position existed. The same message authorised closing an existing directional
+  position when a direction change invalidates it, and stated that blind L2L must not inherit a Layer 1 direction
+  requirement. Two sentences of the ruling are as binding as the closure itself: an ordering the run cannot establish
+  is **not** an invalidation, and a target the market reached **after** a valid fill is the ordinary way a trade wins
+  and is never closed as an invalid one.
+- **Implemented as one act in three parts, not as a new strategy.** `reviewPendings` states why a set-up ended
+  (`basis`, `target`, `reached_at_utc`) and `runOnce` writes an `invalidation` row into the state file **before** the
+  cancellation is sent, so a run that dies between the send and the reconciliation leaves the row for the next tick.
+  `reconcileInvalidations` then reads the account once and decides, per outstanding ticket, which of the three shapes
+  it has: a working order (the cancellation did not land - the next review asks again), a position (the cancellation
+  lost the race), or neither (the cancellation landed, or the ticket filled and has already finished, which the
+  account's own closed trades say). A lost race is closed with the tool's `close` on **that exact ticket**, behind a
+  gate that requires this lane's magic, the row's symbol and the row's side; the close is then **verified against the
+  account** by a second read, and a close the terminal still shows is reported as a failed send rather than as an exit.
+- **Event ordering is read, not assumed.** `targetOrdering` asks whether the target was reached before the fill, over
+  the session window `targetTouchedInSession` already reads (Europe/Prague midnight, §4.8 of the SOP). A touch before
+  the fill closes; no touch before a covered fill means the fill is valid and is left to its own stop and target; a
+  history that begins after the session opened, or a fill instant the snapshot cannot date, is `ordering-unknown` and
+  closes nothing. A fill instant that cannot be stated at all still closes when the target was reached before the
+  set-up was decided, because a fill cannot precede its own cancellation decision.
+- **Retries and protection while a closure is outstanding.** One close attempt per ticket per run; a rejection, an
+  unverified close or an unreadable terminal leaves the row `waiting` with `attempts` and asks again on the next tick,
+  and a row that is `done` is history that is never re-sent. A position on its way out is not amended - it travels in
+  `stopReview`'s `closing` list and `reviewPositions` does not judge it for a second exit - so its existing stop and
+  target stand until the closure lands. The run record gains `record.invalidations` (rows, closes, verification,
+  `outcomes`, `unresolved`) and the heartbeat a one-line summary of it.
+- **Validation.** `node --test` on the affected suites: trader 86/86, post-fill 20/20, lane rungs 7/7,
+  **invalidation race 15/15**, effective-config read-back 6/6, task registration 7/7, lane isolation 13/13 (154). The
+  four trader tests that state the exact tool call sequence now read `status, cancel, status`: the reconciliation's own
+  read is the new third call, and the removal itself is unchanged.
+- **Not deployed.** No task, wrapper, state file, scheduled run, account or published page moved by this commit. The
+  ruling's implementation reaches an account only when the branch is merged and each lane is deployed from that merged
+  commit, lane by lane, read back by name.
 ## 2026-12-05 (lane rungs and lane 2's put-back gate) - Each lane states its own stop rungs and lane 2 re-enters on lane 1's gate, with registration refusing a command line that disagrees
 
 - **What changed in the code, on this branch only.** `config/live-trading-lanes.json` states `strategy.rungs`

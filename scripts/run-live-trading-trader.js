@@ -1755,14 +1755,21 @@ function reviewPendings({ live, joined, calls = {}, cycles = new Map(), magic = 
       if (!stillMarked) {
         return drop(
           `The line this limit sits at has been removed from the marked ladder: no original L2L at ${entry} is marked for ${row?.symbol} any more, so the entry line this ticket was left against is gone and the ${side} limit is taken back out. The pair is re-selected on the next run, and a fresh three-leg deviation at the new pair is what leaves the next ticket.`,
-          { entry_removed: true, event: "withdrawn-line-removed" }
+          { entry_removed: true, event: "withdrawn-line-removed", basis: "line-removed" }
         );
       }
       const cycle = cycles instanceof Map ? cycles.get(row?.symbol) || null : null;
       if (cycle && cycle.ended_by === "target-fill") {
         return drop(
           `The trade this entry was left for has taken its target: the account's own record shows ${row?.symbol} closing at its own take-profit, so the move the limit was waiting on has happened and the ${side} limit at ${entry} is taken back out. The pair is re-selected and the next deviation opens the next trade, which is the cycle this lane repeats through the day.`,
-          { target_line: cycle.target }
+          {
+            target_line: cycle.target,
+            basis: "target-taken",
+            target: cycle.target ?? null,
+            // When that target trade finished, as the account's own record states it: the instant the
+            // ordering question behind a lost cancellation is measured against.
+            reached_at_utc: cycle.last_exit_utc ?? null
+          }
         );
       }
       const statedTarget = Number(row?.take_profit);
@@ -1773,7 +1780,15 @@ function reviewPendings({ live, joined, calls = {}, cycles = new Map(), magic = 
       if (marketHasReached(side, targetPrice, instrument, windowStart) === true) {
         return drop(
           `The target this entry was left for has been reached without the entry filling: ${side === "long" ? "the bid" : "the ask"} is ${exitPriceFor(side, instrument)}, at or past the take-profit ${targetPrice} this working limit carries, so the move the deviation was left for has already happened without this entry and the ${side} limit at ${entry} is taken back out.`,
-          { target_line: targetPrice, target_reached: true }
+          {
+            target_line: targetPrice,
+            target_reached: true,
+            basis: "target-reached",
+            target: targetPrice,
+            // The first bar in the session's own window that reached it, which is the instant that decides
+            // whether a fill this cancellation then loses the race to came before the touch or after it.
+            reached_at_utc: targetTouchedInSession({ side, target: targetPrice, instrument, sessionStartMs: windowStart, nowMs }).first_utc
+          }
         );
       }
       return keep(
@@ -1784,13 +1799,13 @@ function reviewPendings({ live, joined, calls = {}, cycles = new Map(), magic = 
     if (!callSide) {
       return drop(
         `The call this entry was left for has ended: Layer 1 now reads ${directions[asset] ? `"${directions[asset]}"` : "no direction"} for ${asset || row?.symbol}, which is not a live call, so the ${side} limit at ${entry} has nothing left to be filled by. The set-up that limit belonged to ends with it: what opens the next ticket at this level is a fresh crossing under whatever call is published next, even one in the same direction.`,
-        { call_ended: true, event: "withdrawn-unfilled-limit" }
+        { call_ended: true, event: "withdrawn-unfilled-limit", basis: "call-ended" }
       );
     }
     if (callSide !== side) {
       return drop(
         `The call this entry was left for has ended: Layer 1 now reads ${directions[asset]} for ${asset || row?.symbol}, a ${callSide} call against this ${side} limit, so it waits on a direction that is no longer standing. The set-up that limit belonged to ends with it: what opens the next ticket at this level is a fresh crossing under whatever call is published next, even one in the same direction.`,
-        { call_ended: true, event: "withdrawn-unfilled-limit" }
+        { call_ended: true, event: "withdrawn-unfilled-limit", basis: "call-turned" }
       );
     }
     // The reason the candles cannot see: the account's own record shows the trade this entry belongs to closing at
@@ -1801,7 +1816,12 @@ function reviewPendings({ live, joined, calls = {}, cycles = new Map(), magic = 
     if (cycle && cycle.ended_by === "target-fill") {
       return drop(
         `The trade this entry was left for has taken its target: the account's own record shows ${row?.symbol} closing at its own take-profit, and a trade whose target has been taken waits for the next day, so the ${side} limit at ${entry} is taken back out.`,
-        { target_line: cycle.target }
+        {
+          target_line: cycle.target,
+          basis: "target-taken",
+          target: cycle.target ?? null,
+          reached_at_utc: cycle.last_exit_utc ?? null
+        }
       );
     }
     // The user's sentence of 2026-10-06, and the reading no candle in this snapshot states: the entry is
@@ -1822,7 +1842,13 @@ function reviewPendings({ live, joined, calls = {}, cycles = new Map(), magic = 
     if (marketHasReached(side, targetPrice, instrument, windowStart) === true) {
       return drop(
         `The target this entry was left for has been reached without the entry filling: ${side === "long" ? "the bid" : "the ask"} is ${exitPriceFor(side, instrument)}, at or past the take-profit ${targetPrice} this working limit carries, so the move the deviation was left for has already happened without this entry and the ${side} limit at ${entry} is taken back out.`,
-        { target_line: targetPrice, target_reached: true }
+        {
+          target_line: targetPrice,
+          target_reached: true,
+          basis: "target-reached",
+          target: targetPrice,
+          reached_at_utc: targetTouchedInSession({ side, target: targetPrice, instrument, sessionStartMs: windowStart, nowMs }).first_utc
+        }
       );
     }
     return keep(
@@ -2695,11 +2721,15 @@ function readState(statePath) {
       // Every ask from the dashboard's Open positions table this loop has already answered, whether it acted
       // on it or left it alone. It is what makes a request a one-shot: the page's log is append-only, so the
       // only place a request can be marked as dealt with is here.
-      close_requests: Array.isArray(parsed?.close_requests) ? parsed.close_requests : []
+      close_requests: Array.isArray(parsed?.close_requests) ? parsed.close_requests : [],
+      // The set-ups whose cancellation is still owed an answer: written before the removal is sent, so a run
+      // that dies between the send and the reconciliation leaves a row the next tick reads back. It is what
+      // makes a lost race to a fill a fact the lane follows up rather than a moment nobody saw.
+      invalidation: Array.isArray(parsed?.invalidation) ? parsed.invalidation : []
     };
   } catch {
     // No readable state is an empty state: a fresh machine's first run is not a reason to refuse.
-    return { placements: [], cancellations: [], closes: [], moves: [], close_requests: [], blind: {}, fills: {}, retired: [] };
+    return { placements: [], cancellations: [], closes: [], moves: [], close_requests: [], blind: {}, fills: {}, retired: [], invalidation: [] };
   }
 }
 
@@ -2733,6 +2763,11 @@ function writeState(statePath, state) {
   }
   const retired = (state.retired || []).slice(-STATE_HISTORY);
   if (retired.length) payload.retired = retired;
+  // The reconciliation of invalidated set-ups travels whenever there is one: a row still waiting is the record
+  // that makes a restart pick the race back up, and a row that is done is what stops the same close being sent
+  // twice.
+  const invalidations = (state.invalidation || []).slice(-STATE_HISTORY);
+  if (invalidations.length) payload.invalidation = invalidations;
   fs.writeFileSync(resolved, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
   return resolved;
 }
@@ -3346,6 +3381,408 @@ function targetTouchedInSession({ side, target, instrument, sessionStartMs: star
   };
 }
 
+// ---- The race between a cancellation and a fill ---------------------------------------------------
+// A working limit's set-up can end between the run that reads the market and the cancellation that follows
+// it: the tick is five minutes, a limit is a standing instruction, and a fill inside that window is a real
+// event rather than a hypothetical one. The owner's ruling of 2026-12-06 is that such a position is **closed
+// at the market** - the set-up it filled on had already been answered before the position existed - and the
+// ruling comes with three distinctions, each kept apart so nothing here presents a guess as a fact:
+//
+//   1. Why the set-up ended. A reached target, a call that ended or turned, and a line that left the marked
+//      set are different readings, and `reviewPendings` writes which one it used on every row it drops.
+//   2. Whether the reason predates the fill. For a reached target this is a question about *event ordering*
+//      with two ordinary answers: the target was reached while the limit waited (the set-up was answered
+//      without the entry, so the fill is invalid), or the position filled first and then reached its target
+//      (the ordinary way a trade wins, and nothing may close it as though it were invalid).
+//   3. What the account itself shows. A ticket the terminal still reports as a working order, as a position,
+//      or as neither is the broker's own statement, and it is the only thing acted on.
+//
+// An ordering this run cannot establish is **not** an invalidation. The row names the hole, the account is
+// left alone, and the position keeps the stop and target it was placed with - the ending a late fill had
+// before the ruling. Only a confirmed invalidation is closed.
+//
+// The rows live in the state file and are written *before* the cancellation is sent, so a run that dies
+// between the send and the reconciliation leaves a record the next tick reads back. Nothing here is a second
+// strategy: the reasons come from `reviewPendings`, the prices from `fillReading` and
+// `targetTouchedInSession`, and the ownership from the magic every other send in this file already uses.
+function targetOrdering({ side, target, instrument, sessionStartMs = null, fillMs = null, placedMs = null, reachedAtUtc = null } = {}) {
+  const unread = reason => ({
+    ordering: null,
+    basis: "unreadable",
+    first_utc: null,
+    until_utc: null,
+    status: "unknown",
+    reason
+  });
+  const fill = instantMs(fillMs);
+  const placed = instantMs(placedMs);
+  // The instant the "before" question is asked up to: the fill when it is known, and the moment the set-up
+  // was decided when it is not, because a fill cannot precede the decision and a touch before the decision is
+  // therefore before any fill of it.
+  const until = fill !== null ? fill : placed;
+  if (until === null) {
+    return unread("neither the fill instant nor the instant the set-up was decided can be read, so a touch before the fill cannot be told from one after it");
+  }
+  const reading = targetTouchedInSession({ side, target, instrument, sessionStartMs, nowMs: until });
+  const untilUtc = new Date(until).toISOString();
+  if (reading.touched === true) {
+    return {
+      ordering: "before-fill",
+      basis: `the first bar in the window that reached the target (${reading.first_utc}) is at or before ${untilUtc}`,
+      first_utc: reading.first_utc,
+      until_utc: untilUtc,
+      status: reading.status,
+      reason: null
+    };
+  }
+  if (reading.touched === false) {
+    if (fill === null) {
+      return unread(`the fill instant is not stated and the target was not reached by ${untilUtc}, the instant the set-up was decided, so a touch between the two cannot be ruled out`);
+    }
+    if (reading.status !== "covered") {
+      return unread(`the snapshot's history begins at ${reading.earliest_utc}, after the session opened at ${reading.session_start_utc}, so the stretch before that cannot be read`);
+    }
+    return {
+      ordering: "after-fill",
+      basis: `no bar in the session before the fill at ${untilUtc} reached the target, and the history covers the whole session from ${reading.session_start_utc}`,
+      first_utc: null,
+      until_utc: untilUtc,
+      status: reading.status,
+      reason: null
+    };
+  }
+  // No reading at all from the bars. The account's own record of the target trade is the fallback the
+  // target-taken rows carry: a target that trade closed at before this fill is still a touch before it.
+  const stated = instantMs(reachedAtUtc);
+  if (stated !== null && fill !== null && stated < fill) {
+    return {
+      ordering: "before-fill",
+      basis: `the account's own record closes the target trade at ${new Date(stated).toISOString()}, before this position filled at ${untilUtc}`,
+      first_utc: new Date(stated).toISOString(),
+      until_utc: untilUtc,
+      status: "stated",
+      reason: null
+    };
+  }
+  return unread(`${reading.status === "no-bars" ? "the snapshot carries no bars for this pair" : `the session's window cannot be read (${reading.status})`}, so a touch before the fill at ${untilUtc} cannot be told from one after it`);
+}
+
+// One row of the reconciliation, written before the cancellation is sent. It states the set-up and the
+// reading that ended it, and nothing it does not know: the level, the target and the reach instant are the
+// ones `reviewPendings` measured, and each can be null when that reading had none.
+function invalidationRow({ row, nowMs, session = null } = {}) {
+  const at = new Date(Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now()).toISOString();
+  const number = value => (value === null || value === undefined || value === "" ? null : Number(value));
+  return {
+    ticket: number(row?.ticket),
+    symbol: row?.symbol ?? null,
+    asset: row?.asset ?? null,
+    side: row?.side ?? null,
+    level: number(row?.entry),
+    target: number(row?.target),
+    basis: row?.basis ?? "unknown",
+    event: row?.event ?? null,
+    session: session ?? null,
+    comment: row?.comment ?? null,
+    decided_at_utc: at,
+    reached_at_utc: row?.reached_at_utc ?? null,
+    cancel: null,
+    close: null,
+    attempts: 0,
+    last_attempt_at_utc: null,
+    state: "waiting",
+    outcome: null,
+    reason: null,
+    done_at_utc: null
+  };
+}
+
+// The rows still owed an answer: written before a cancellation and not yet settled as cancelled, closed,
+// validly filled or unreadable. A row that is `done` is history, and history is not re-sent.
+function openInvalidations(state) {
+  const rows = Array.isArray(state?.invalidation) ? state.invalidation : [];
+  return rows.filter(row => row && Number.isFinite(Number(row.ticket)) && row.state !== "done");
+}
+
+// The reconciliation itself. One read of the account decides, per outstanding ticket, which of the three
+// shapes it has, and only a confirmed invalidation that lost the race to a fill is closed.
+function reconcileInvalidations({
+  options,
+  joined = null,
+  feed = null,
+  state = null,
+  spawn,
+  now = () => Date.now(),
+  sessionStartMs = null,
+  nowMs = null
+} = {}) {
+  const outstanding = openInvalidations(state);
+  const result = { reviewed: outstanding.length, rows: [], closes: [], resolved: [], account: null, error: null, verify: null };
+  if (!outstanding.length) return result;
+
+  const nowValue = Number.isFinite(Number(nowMs)) ? Number(nowMs) : now();
+  const atUtc = new Date(nowValue).toISOString();
+  const read = runTool(spawn, options, toolArgs("status", options));
+  const live = liveFromStatus(read.record, options.magic);
+  result.account = live?.account?.login_masked ?? null;
+  if (!live) {
+    result.error = read.error || `the order tool exited ${read.exitCode}`;
+    result.rows = outstanding.map(row => ({
+      ...row,
+      checked_at_utc: atUtc,
+      outcome: "account-unreadable",
+      reason: `the terminal could not be read, so ticket ${row.ticket}'s reconciliation waits for the next run: ${result.error}`
+    }));
+    return result;
+  }
+
+  const instruments = Array.isArray(joined?.instruments) ? joined.instruments : [];
+  const closedTrades = Array.isArray(feed?.closed_trades) ? feed.closed_trades : [];
+  const closesByTicket = new Set(
+    (Array.isArray(state?.closes) ? state.closes : []).map(row => Number(row?.ticket)).filter(Number.isFinite)
+  );
+  const closing = [];
+
+  for (const row of outstanding) {
+    const ticket = Number(row.ticket);
+    const position = live.positions.find(candidate => Number(candidate?.ticket) === ticket) || null;
+    const order = live.orders.find(candidate => Number(candidate?.ticket) === ticket) || null;
+    const ours = live.ours.find(candidate => Number(candidate?.ticket) === ticket) || null;
+    const base = { ...row, checked_at_utc: atUtc, account: live.account?.login_masked ?? null };
+    // The account is the authority on which ticket this is. A ticket on another lane's magic, another symbol
+    // or the other side is not the set-up this row was written for, and nothing here may touch it: the row
+    // says so and waits rather than taking out a stranger.
+    const foreign = (candidate, kind) => {
+      if (!ours) {
+        return `ticket ${ticket} is a ${candidate.symbol} ${kind} on this account that does not carry this lane's own magic, so it is not this set-up's to take out`;
+      }
+      if (String(candidate.symbol) !== String(row.symbol)) {
+        return `ticket ${ticket} is a ${candidate.symbol} ${kind} and this row was written for ${row.symbol}`;
+      }
+      if (row.side && rowDirection(candidate) !== row.side) {
+        return `ticket ${ticket} is a ${rowDirection(candidate)} ${kind} and this row was written for a ${row.side} set-up`;
+      }
+      return null;
+    };
+
+    // (1) The cancellation lost the race: the ticket is now a position.
+    if (position) {
+      const why = foreign(position, "position");
+      if (why) {
+        result.rows.push({ ...base, outcome: "not-ours", reason: `${why}; nothing was closed and the row waits.` });
+        continue;
+      }
+      const instrument = instruments.find(candidate => candidate?.symbol === position.symbol) || null;
+      const fill = fillReading({ position, feed, state, nowMs: nowValue });
+      const placedMs = Date.parse(String(row.decided_at_utc || ""));
+      const targetBased = row.basis === "target-reached" || row.basis === "target-taken";
+      const ordering = targetBased
+        ? targetOrdering({
+          side: row.side,
+          target: row.target,
+          instrument,
+          sessionStartMs,
+          fillMs: fill.at_ms,
+          placedMs,
+          reachedAtUtc: row.reached_at_utc
+        })
+        : {
+          ordering: "set-up",
+          basis: `the set-up ended by ${row.basis}, which is a reading about the set-up rather than about the fill`,
+          first_utc: null,
+          until_utc: fill.at_utc ?? null,
+          status: "not-target",
+          reason: null
+        };
+      const evidence = {
+        fill_at_utc: fill.at_utc ?? null,
+        fill_basis: fill.basis ?? null,
+        ordering: ordering.ordering,
+        ordering_basis: ordering.basis,
+        ordering_first_utc: ordering.first_utc,
+        ordered_until_utc: ordering.until_utc,
+        ordering_reading: ordering.status,
+        target_reading: targetBased && instrument
+          ? targetTouchedInSession({ side: row.side, target: row.target, instrument, sessionStartMs, nowMs: nowValue })
+          : null
+      };
+      if (ordering.ordering === null) {
+        result.rows.push({
+          ...base,
+          ...evidence,
+          state: "done",
+          outcome: "ordering-unknown",
+          done_at_utc: atUtc,
+          reason: `ticket ${ticket} filled after the set-up had ended (${row.basis}), but this run cannot establish whether the target was reached before the fill: ${ordering.reason}. Nothing was closed - an ordering that cannot be read is not an invalidation - and the position keeps the stop and target it was placed with.`
+        });
+        continue;
+      }
+      if (ordering.ordering === "after-fill") {
+        result.rows.push({
+          ...base,
+          ...evidence,
+          state: "done",
+          outcome: "target-after-fill",
+          done_at_utc: atUtc,
+          reason: `ticket ${ticket} filled at ${fill.at_utc ?? "an unstated instant"} and the target was first reached after that fill (${ordering.basis}), so this is a valid fill attaining its own target rather than an invalid one. Nothing was closed: the position is left to its own stop and target.`
+        });
+        continue;
+      }
+      closing.push({ row, base, evidence });
+      continue;
+    }
+
+    // (2) Still a working order: the cancellation did not land. The next run's review asks again on the same
+    // reading, and this row waits rather than sending a second removal from here.
+    if (order) {
+      const why = foreign(order, "order");
+      if (why) {
+        result.rows.push({ ...base, outcome: "not-ours", reason: `${why}; nothing was cancelled and the row waits.` });
+        continue;
+      }
+      result.rows.push({
+        ...base,
+        outcome: "cancel-unconfirmed",
+        reason: `ticket ${ticket} is still a working ${row.symbol} order on the account, so the cancellation has not landed: the review asks again on the next run, and nothing else was sent for it.`
+      });
+      continue;
+    }
+
+    // (3) Neither: the cancellation landed, or the ticket filled and has already finished. The account's own
+    // closed trades, and this lane's own record of its closes, say which.
+    const closedTrade = closedTrades.find(candidate => Number(candidate?.position_id) === ticket || Number(candidate?.ticket) === ticket) || null;
+    if (closedTrade) {
+      result.rows.push({
+        ...base,
+        state: "done",
+        outcome: "filled-and-closed",
+        done_at_utc: atUtc,
+        closed_at_utc: closedTrade?.closed?.time_utc ?? closedTrade?.closed_at_utc ?? null,
+        exit_price: Number.isFinite(Number(closedTrade?.price_close)) ? Number(closedTrade.price_close) : null,
+        reason: `ticket ${ticket} is neither a working order nor a position now, and the account's own closed trades carry it: it filled inside the race and has already finished at ${closedTrade?.closed?.time_utc ?? "an instant the record does not state"}, so there is nothing left to close and nothing was sent.`
+      });
+      continue;
+    }
+    if (closesByTicket.has(ticket)) {
+      result.rows.push({
+        ...base,
+        state: "done",
+        outcome: "closed-by-this-lane",
+        done_at_utc: atUtc,
+        reason: `ticket ${ticket} is gone from the account and this lane's own close record already carries it, so the invalidation was completed by an earlier run and nothing was sent again.`
+      });
+      continue;
+    }
+    result.rows.push({
+      ...base,
+      state: "done",
+      outcome: "cancel-confirmed",
+      done_at_utc: atUtc,
+      reason: `ticket ${ticket} is neither a working order nor a position on the account, and no closed trade or close record carries it: the cancellation landed before it filled, which is the ordinary ending for an invalidated set-up.`
+    });
+  }
+
+  // The confirmed invalidation that lost the race, closed at the market. One attempt per ticket per run, so a
+  // rejection or a terminal that does not answer is retried on the next tick rather than hammered here, and a
+  // close already booked for the ticket is never sent twice.
+  for (const entry of closing) {
+    const ticket = Number(entry.row.ticket);
+    const comment = String(entry.row.comment || `${COMMENT_PREFIX}invalid`);
+    if (!options.confirmLive) {
+      result.rows.push({
+        ...entry.base,
+        ...entry.evidence,
+        outcome: "planned",
+        reason: `not armed: --confirm-live was not passed, so ticket ${ticket} would have been closed at the market as an invalid late fill and nothing was sent.`
+      });
+      result.closes.push({ ticket, symbol: entry.row.symbol, side: entry.row.side, comment, sent: false, closed: false, planned: true, verified: false });
+      continue;
+    }
+    const sent = runTool(spawn, options, toolArgs("close", options, ["--ticket", String(ticket), "--comment", comment, "--confirm-live"]));
+    const answer = sent.record?.answer || null;
+    const done = answer?.done === true;
+    const closeRow = {
+      ticket,
+      symbol: entry.row.symbol,
+      asset: entry.row.asset ?? null,
+      side: entry.row.side,
+      comment,
+      event: "closed-invalid-late-fill",
+      basis: entry.row.basis,
+      sent: true,
+      closed: done,
+      planned: false,
+      refused: sent.record?.refused === true,
+      verified: false,
+      retcode_name: answer?.retcode_name ?? null,
+      tool_exit: sent.exitCode,
+      closed_at_utc: done ? new Date(nowValue).toISOString() : null,
+      reason: done ? null : (sent.record?.message ? String(sent.record.message).slice(0, 300) : sent.error)
+    };
+    result.closes.push(closeRow);
+    result.rows.push({
+      ...entry.base,
+      ...entry.evidence,
+      close: closeRow,
+      attempts: Number(entry.base.attempts || 0) + 1,
+      last_attempt_at_utc: new Date(nowValue).toISOString(),
+      outcome: done ? "closed-sent" : "close-unconfirmed",
+      reason: done
+        ? `ticket ${ticket} filled after the set-up had ended (${entry.row.basis}) and the market was the exit: the close was sent, and the account's own statement is what confirms it.`
+        : `ticket ${ticket} filled after the set-up had ended (${entry.row.basis}) and the close did not land: ${closeRow.reason}. The position keeps the stop and target it was placed with, and the next run asks again.`
+    });
+  }
+
+  // The closes are verified against the account rather than against the tool's answer: a ticket the terminal
+  // still shows is not closed, whatever the retcode said.
+  const sentCloses = result.closes.filter(row => row.sent && row.closed);
+  if (sentCloses.length) {
+    const verify = runTool(spawn, options, toolArgs("status", options));
+    const after = liveFromStatus(verify.record, options.magic);
+    result.verify = { read: Boolean(after), account: after?.account?.login_masked ?? null, error: after ? null : (verify.error || `the order tool exited ${verify.exitCode}`) };
+    const stillThere = new Set(
+      (after ? after.positions.concat(after.orders) : []).map(candidate => Number(candidate?.ticket)).filter(Number.isFinite)
+    );
+    for (const close of sentCloses) {
+      const ticket = Number(close.ticket);
+      const gone = Boolean(after) && !stillThere.has(ticket);
+      close.verified = gone;
+      const row = result.rows.find(candidate => Number(candidate.ticket) === ticket && candidate.close);
+      if (!row) continue;
+      if (gone) {
+        row.state = "done";
+        row.outcome = "closed";
+        row.done_at_utc = new Date(nowValue).toISOString();
+        row.reason = `ticket ${ticket} filled after the set-up had ended (${row.basis}) and was closed at the market: the close landed and the account no longer carries the ticket. This is an invalid late fill closed under the owner's ruling of 2026-12-06, not a trade of the model's own.`;
+        result.resolved.push(ticket);
+      } else {
+        row.state = "waiting";
+        row.outcome = "close-unconfirmed";
+        row.reason = `the tool answered that ticket ${ticket} was closed, but the account still shows it${after ? "" : ` (the confirming read failed: ${result.verify.error})`}: the closure is not confirmed, nothing is written as closed, and the next run asks again.`;
+      }
+    }
+  }
+
+  result.resolved = Array.from(new Set(result.resolved));
+  return result;
+}
+
+// What the state file keeps of the reconciliation: one row per ticket, the newest statement of it replacing the
+// older one. A row that is done stays as history - it is what a later run reads to know not to send the same
+// close again - and a row still waiting is the record that survives a restart.
+function applyInvalidationRows(state, rows = []) {
+  const byTicket = new Map();
+  (Array.isArray(state?.invalidation) ? state.invalidation : []).forEach(row => {
+    if (row && Number.isFinite(Number(row.ticket))) byTicket.set(Number(row.ticket), row);
+  });
+  rows.forEach(row => {
+    if (row && Number.isFinite(Number(row.ticket))) byTicket.set(Number(row.ticket), row);
+  });
+  state.invalidation = Array.from(byTicket.values());
+  return state.invalidation;
+}
+
+
 // One reading per pair, and for a confirmed row one decision. The module's stages come back unchanged -
 // `blocked` is its one-trade-per-pair, `no-call` a call with no live direction, `waiting` a live reading that
 // has crossed nothing - and only `confirmed` can become a ticket. Every other row is kept with the reason it
@@ -3697,6 +4134,18 @@ function traderStatus(record, { nowMs } = {}) {
     // The rule the run trades and its two switches a reader has to know about: a paused lane still manages what
     // it already holds, and an identity-checked lane refuses to send from a terminal it cannot prove.
     strategy: record?.strategy ?? null,
+    // What the reconciliation of invalidated set-ups did this run, in one line: how many rows it looked at, how
+    // many tickets it closed at the market, and how many it left waiting. A row still waiting is a set-up whose
+    // closure is outstanding, which is the one thing a reader of the page has to be able to see.
+    invalidations: record?.invalidations
+      ? {
+          reviewed: record.invalidations.reviewed ?? 0,
+          closed: record.invalidations.closed ?? 0,
+          outcomes: record.invalidations.outcomes ?? {},
+          unresolved: Array.isArray(record.invalidations.unresolved) ? record.invalidations.unresolved : [],
+          error: record.invalidations.error ?? null
+        }
+      : null,
     entries_paused: record?.strategy?.entries_paused === true,
     // The caps this run actually carried, so the page can print the cap in force rather than one it keeps for
     // itself. `max_per_day` is the number the operator set on the registration; the trade day beside it says
@@ -4209,9 +4658,29 @@ function runOnce(options, deps = {}) {
     // the reasons to take it back out rather than leave it waiting on something that is gone. A plan-only run
     // reviews them too and sends nothing, so looking still cannot spend a signal bar.
     const pendings = reviewPendings({ live, joined, calls, cycles, magic: options.magic, blind: options.blind === true, nowMs: startedMs });
+    // The session every set-up this run retires belongs to, stated once: the ordering question a lost
+    // cancellation raises is measured inside a window, and the window opens at the session's own first instant.
+    const sessionStartMs = instantMs(startedMs) === null ? null : strategy.sessionStartMs(instantMs(startedMs));
+    const sessionKey = instantMs(startedMs) === null ? null : strategy.tradingSessionKey(instantMs(startedMs));
     const cancellations = [];
+    // The set-ups this run's own review has just invalidated, one row each. Every row is written into the state
+    // *before* its cancellation is sent, so a run that dies between the two leaves the reconciliation for the
+    // next tick rather than a race nobody is watching. A plan-only run writes nothing and states only what it
+    // would have done.
+    const decidedInvalidations = pendings
+      .filter(entry => entry.decision === "cancel")
+      .map(row => invalidationRow({
+        row: { ...row, comment: `${COMMENT_PREFIX}${String(row.asset || row.symbol).toLowerCase()}` },
+        nowMs: startedMs,
+        session: sessionKey
+      }));
+    if (options.confirmLive && decidedInvalidations.length) {
+      state.invalidation = (state.invalidation || []).concat(decidedInvalidations);
+      writeState(statePath, state);
+    }
     for (const row of pendings.filter(entry => entry.decision === "cancel")) {
       const comment = `${COMMENT_PREFIX}${String(row.asset || row.symbol).toLowerCase()}`;
+      const pendingRow = decidedInvalidations.find(entry => Number(entry.ticket) === Number(row.ticket)) || null;
       if (!options.confirmLive) {
         cancellations.push({
           ...row,
@@ -4234,6 +4703,18 @@ function runOnce(options, deps = {}) {
       const result = runTool(spawn, options, args);
       const answer = result.record?.answer || null;
       const cancelled = answer?.done === true;
+      const toolReason = cancelled ? null : (result.record?.message ? String(result.record.message).slice(0, 300) : result.error);
+      if (pendingRow) {
+        pendingRow.cancel = {
+          sent: true,
+          done: cancelled,
+          refused: result.record?.refused === true,
+          retcode_name: answer?.retcode_name ?? null,
+          tool_exit: result.exitCode,
+          at_utc: new Date(now()).toISOString(),
+          reason: toolReason
+        };
+      }
       cancellations.push({
         ...row,
         sent: true,
@@ -4243,9 +4724,40 @@ function runOnce(options, deps = {}) {
         retcode_name: answer?.retcode_name ?? null,
         tool_exit: result.exitCode,
         cancelled_at_utc: cancelled ? new Date(now()).toISOString() : null,
-        tool_reason: cancelled ? null : (result.record?.message ? String(result.record.message).slice(0, 300) : result.error)
+        tool_reason: toolReason
       });
     }
+    // The reconciliation of every set-up this lane has invalidated and not yet settled, this run's own included:
+    // the account is read again, a ticket that filled inside the race is closed at the market when the ordering
+    // confirms the set-up was answered before the fill, and everything else is reported as what it turned out to
+    // be. An ordering the bars cannot establish closes nothing.
+    const invalidation = reconcileInvalidations({
+      options,
+      joined,
+      feed,
+      state,
+      spawn,
+      now,
+      sessionStartMs,
+      nowMs: startedMs
+    });
+    if (invalidation.reviewed) {
+      applyInvalidationRows(state, invalidation.rows);
+      invalidation.closes
+        .filter(entry => entry.sent && entry.closed && entry.verified)
+        .forEach(entry => {
+          state.closes = (state.closes || []).concat([entry]);
+        });
+      if (options.confirmLive) writeState(statePath, state);
+    }
+    // The tickets this reconciliation has closed, and the ones it is still trying to close: a position on its way
+    // out is left to that exit rather than reviewed for a second one or amended on the way.
+    const invalidationClosed = new Set(
+      invalidation.closes.filter(entry => entry.sent && entry.verified).map(entry => Number(entry.ticket))
+    );
+    const invalidationExiting = new Set(openInvalidations(state).map(entry => Number(entry.ticket)));
+    const alreadyExiting = new Set([...invalidationClosed, ...invalidationExiting]);
+
     // The positions this loop holds, judged on the same artifact and before anything new is placed: a position
     // whose pair's call has turned against it is exited at the market rather than left waiting on a direction
     // that is gone, which is the user's own instruction of 2026-10-06. This is the second kind of send this file
@@ -4253,7 +4765,9 @@ function runOnce(options, deps = {}) {
     // was sent is written down" rule as the removals above.
     const positionReview = reviewPositions({ live, joined, calls, magic: options.magic });
     const closes = [];
-    for (const row of positionReview.filter(entry => entry.decision === "close")) {
+    // A position the reconciliation has just closed, or is still trying to close, is not judged again here: one
+    // exit per ticket is the rule every review in this file follows.
+    for (const row of positionReview.filter(entry => entry.decision === "close" && !alreadyExiting.has(Number(entry.ticket)))) {
       const comment = `${COMMENT_PREFIX}${String(row.asset || row.symbol).toLowerCase()}`;
       if (!options.confirmLive) {
         closes.push({
@@ -4306,7 +4820,7 @@ function runOnce(options, deps = {}) {
       live,
       joined,
       state,
-      closing: positionReview.filter(row => row.decision === "close").map(row => row.ticket),
+      closing: positionReview.filter(row => row.decision === "close").map(row => row.ticket).concat(Array.from(alreadyExiting)),
       magic: options.magic,
       // The lane's rungs, resolved once when the command line named the lane: the same three numbers the record
       // states above, so what the review measured against and what the run says it traded are one thing.
@@ -4367,6 +4881,9 @@ function runOnce(options, deps = {}) {
     // trade has ended on the call reading, so nothing is put back at its level, and the account itself is what
     // says the position has gone on the next run rather than a send this run that may not have landed yet.
     const removed = new Set(cancellations.filter(row => row.cancelled).map(row => row.ticket));
+    // A ticket the reconciliation closed is no longer on the account either, so it frees its slot in this same
+    // run for the same reason a removal does.
+    invalidationClosed.forEach(ticket => removed.add(ticket));
     const liveAfterReview = { ...live, ours: live.ours.filter(row => !removed.has(row?.ticket)) };
     const decision = decide({ readings, state, live: liveAfterReview, options, nowMs: startedMs, cycles, callSealedMs, instruments: joined.instruments });
     record.rule = {
@@ -4423,6 +4940,25 @@ function runOnce(options, deps = {}) {
       reviewed: stops.length,
       rows: stops,
       moves
+    };
+    // The reconciliation of invalidated set-ups, stated as its own block rather than folded into the removals above:
+    // what each row turned out to be - a cancellation that landed, a fill that came after the target, a fill that
+    // came before it and was closed at the market, or an ordering this run could not read and therefore did not act
+    // on - and what the account itself said when the close was verified.
+    record.invalidations = {
+      reviewed: invalidation.reviewed,
+      account: invalidation.account,
+      error: invalidation.error,
+      verify: invalidation.verify,
+      rows: invalidation.rows,
+      closes: invalidation.closes,
+      closed: invalidation.closes.filter(entry => entry.sent && entry.verified).length,
+      unresolved: (Array.isArray(invalidation.rows) ? invalidation.rows : []).filter(entry => entry.state !== "done").map(entry => entry.ticket),
+      outcomes: (Array.isArray(invalidation.rows) ? invalidation.rows : []).reduce((counts, entry) => {
+        const key = String(entry.outcome ?? "unknown");
+        counts[key] = (counts[key] || 0) + 1;
+        return counts;
+      }, {})
     };
 
 
@@ -4569,13 +5105,16 @@ function runOnce(options, deps = {}) {
     record.state = {
       path: relativePath(statePath),
       written: attempted.length > 0 || sentCancellations.length > 0 || sentCloses.length > 0 || landedMoves.length > 0
-        || observedFills.length > 0 || writtenSightings.length > 0 || newRetirements.length > 0,
+        || observedFills.length > 0 || writtenSightings.length > 0 || newRetirements.length > 0
+        || invalidation.reviewed > 0,
       held: state.placements.length,
       cancellations_held: (state.cancellations || []).length,
       closes_held: (state.closes || []).length,
       moves_held: (state.moves || []).length,
       fills_held: Object.keys(state.fills || {}).length,
-      retired_held: (state.retired || []).length
+      retired_held: (state.retired || []).length,
+      invalidations_held: (state.invalidation || []).length,
+      invalidations_open: openInvalidations(state).length
     };
     record.fills = observedFills;
     record.sightings = writtenSightings;
@@ -4587,12 +5126,25 @@ function runOnce(options, deps = {}) {
     const failed = sent.filter(row => !row.placed && !row.refused);
     const removedNow = cancellations.filter(row => row.cancelled);
     // A removal that was sent and did not land leaves the limit working on nothing, which is worth failing
-    // loudly for rather than reporting as a quiet no-op.
-    const removeFailed = cancellations.filter(row => row.sent && !row.cancelled && !row.refused);
+    // loudly for rather than reporting as a quiet no-op - unless the reconciliation settled that same ticket. A
+    // cancellation that lost the race to a fill and was answered by the closure beside it did its job, and a
+    // cancellation the account confirms as landed is confirmed whatever the send's own answer said.
+    const settledByReconciliation = new Set(
+      (Array.isArray(invalidation.rows) ? invalidation.rows : [])
+        .filter(entry => entry.state === "done")
+        .map(entry => Number(entry.ticket))
+    );
+    const removeFailed = cancellations.filter(
+      row => row.sent && !row.cancelled && !row.refused && !settledByReconciliation.has(Number(row.ticket))
+    );
     const closedNow = closes.filter(row => row.closed);
     // An exit that was sent and did not land leaves a position this loop meant to be out of, which is worth
-    // failing as loudly for as a removal that did not land.
+    // failing as loudly for as a removal that did not land. The same holds for a close sent by the invalidation
+    // reconciliation: one that the account still shows, or whose confirming read failed, is not a closed position
+    // and must not be reported as one.
     const closeFailed = closes.filter(row => row.sent && !row.closed && !row.refused);
+    const invalidationFailed = invalidation.closes.filter(entry => entry.sent && !entry.verified);
+    const invalidationClosedNow = invalidation.closes.filter(entry => entry.sent && entry.verified);
     // A stop move that was sent and did not land leaves a trade carrying the stop it was placed with after this
     // loop told the terminal to move it, which is the same kind of silence and fails the same way.
     const moveFailed = moves.filter(row => row.sent && !row.moved && !row.refused);
@@ -4607,9 +5159,9 @@ function runOnce(options, deps = {}) {
       record.reason = "not armed: --confirm-live was not passed, so nothing was sent and no signal bar was spent.";
       return finish(0);
     }
-    if (failed.length || removeFailed.length || closeFailed.length || moveFailed.length) {
+    if (failed.length || removeFailed.length || closeFailed.length || moveFailed.length || invalidationFailed.length) {
       record.status = "send_failed";
-      record.reason = `${failed.length} ticket(s) were sent and did not land, ${removeFailed.length} removal(s) did not land, ${closeFailed.length} exit(s) did not land and ${moveFailed.length} stop move(s) did not land; the order tool's own journal holds the terminal's answers.`;
+      record.reason = `${failed.length} ticket(s) were sent and did not land, ${removeFailed.length} removal(s) did not land, ${closeFailed.length} exit(s) did not land, ${moveFailed.length} stop move(s) did not land and ${invalidationFailed.length} invalid-late-fill close(s) could not be confirmed against the account; the order tool's own journal holds the terminal's answers.`;
       return finish(1);
     }
     if (landed.length) {
@@ -4619,6 +5171,11 @@ function runOnce(options, deps = {}) {
     if (removedNow.length) {
       record.status = "cancelled";
       record.reason = `${removedNow.length} working limit(s) were taken back out because the reason for them had gone, and nothing was placed this run.`;
+      return finish(0);
+    }
+    if (invalidationClosedNow.length) {
+      record.status = "closed";
+      record.reason = `${invalidationClosedNow.length} position(s) were closed at the market because the set-up they filled on had been invalidated before the fill - a target the session reached while the limit was still working - and the account no longer carries ${invalidationClosedNow.length === 1 ? "it" : "them"}; nothing was placed this run.`;
       return finish(0);
     }
     if (closedNow.length) {
@@ -4771,6 +5328,11 @@ module.exports = {
   setupIdentity,
   retiredSetup,
   targetTouchedInSession,
+  targetOrdering,
+  invalidationRow,
+  openInvalidations,
+  reconcileInvalidations,
+  applyInvalidationRows,
   stopReview,
   parseToolRecord,
   liveFromStatus,

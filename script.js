@@ -21084,7 +21084,7 @@ const LIVE_TRADE_LOGIC_ENDINGS = [
   },
   {
     label: "The target is taken, or reached while the entry is still resting",
-    detail: "A target only has to be touched, not closed beyond. Once it is, that level is spent and does not come back unless it is marked again."
+    detail: "A target only has to be touched, not closed beyond. Once it is, that level is spent and does not come back unless it is marked again. If the resting order filled between that check and its cancellation, the position is closed at the market - the set-up it filled on had already been answered - but only when the loop can show the target was reached before the fill. A target reached after a valid fill is an ordinary win, and an ordering the loop cannot establish closes nothing."
   },
   {
     label: "The day's call turns against the trade",

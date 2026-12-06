@@ -125,6 +125,7 @@ again one amendment per position per run.
 | the call ends or turns | **ends**: a turned call exits the position, an ended call withdraws the working limit | n/a |
 | the target is taken (the broker's record closes at the take-profit) | **ends**: the level's turn is over, no put-back | **ends**: the pair is re-selected |
 | the target is reached while the entry is still a limit | **ends**: the limit comes out | **ends**: the limit comes out, pair re-selected |
+| the order fills **after** its set-up ended (a target the session reached before the fill, or a call that turned) | **ends, and the position is closed at the market**: the cancellation is reconciled against the account and a confirmed invalid late fill is exited rather than left to its own stop (§4.10). An ordering the snapshot cannot establish closes nothing and the position keeps its stop and target | the same reading: the limit comes out and the position is closed |
 | the stop is filled | **does not end it**: the level stays the trade's own and the ticket goes back at that level once a limit can rest there | **ends**: the pair is re-selected |
 | a hand close (a person, or the dashboard's Close button) | **ends** | **ends** |
 | a limit withdrawn because its call ended | **ends the level's turn**: the next ticket at that level needs a crossing under the call published after it | n/a |
@@ -148,7 +149,10 @@ again one amendment per position per run.
 - An **expired** signal is a call outside its `sealed_at`/`expires_at` window: nothing is placed, and a limit left
   for it comes out when the call ends.
 - An **invalidated** entry is one whose target the market reached while the limit was still working: the limit comes
-  out and the level's turn ends.
+  out and the level's turn ends. If that cancellation loses the race to a fill, the resulting position is **closed at
+  the market** - but only when the run can show the target was reached *before* the fill (§4.10). A target reached
+  after a valid fill is an ordinary win and is never closed on this reading, and an ordering the snapshot cannot
+  establish closes nothing.
 
 ### 2.10 Caps, concurrency, cooldowns
 
@@ -163,9 +167,10 @@ again one amendment per position per run.
 
 ### 2.11 Restart, recovery and isolation
 
-- The **state file** is the memory: `placements`, `cancellations`, `closes`, `moves`, and on the blind lane the
-  selected `pairs`. A restart reads it back rather than re-deriving it, so a working limit is still the ticket the
-  account holds and a blind pair stays selected until one of §2.8's endings.
+- The **state file** is the memory: `placements`, `cancellations`, `closes`, `moves`, `fills`, `retired`, the
+  `invalidation` rows still owed an answer, and on the blind lane the selected `pairs`. A restart reads it back rather
+  than re-deriving it, so a working limit is still the ticket the account holds, a blind pair stays selected until one
+  of §2.8's endings, and a closure the reconciliation still owes is followed up rather than forgotten (§4.10).
 - A **lock file** and the scheduler's `MultipleInstances=IgnoreNew` keep one tick at a time; a stale lock is stolen
   and the record says so (`stole_stale_lock`).
 - **Lane isolation** is by checkout, magic, terminal path, feed file and identity file (`--expect-identity`); a
@@ -224,6 +229,7 @@ The four questions asked of every rule, kept apart on purpose.
 | the breakeven floor | `breakevenFloor`, with `roundTripCommission` for the fee |
 | the two amendments | `stopReview` |
 | the review of what is working | `reviewPendings`, `reviewPositions` |
+| the reconciliation of an invalidated set-up that filled: cancel, read the account, close the exact ticket, verify | `reconcileInvalidations`, `targetOrdering`, `invalidationRow`, `applyInvalidationRows` |
 | the blind pair | `blindWatchPairs` |
 | the day and the caps | `placementsToday`, `tradeDayKey`, `takenSignals` |
 
@@ -302,7 +308,7 @@ session. The evidence timeline is in the audit above; the illustrated rule is pa
 | S4 | Retirement survives a restart, and refreshing the same signal does not revive it | `state.retired`, keyed `symbol|side|level|target` + session | same branch |
 | S5 | A stop-out alone does not retire the set-up; unrelated levels, targets and the opposite direction are not retired | the identity above; no stop-driven retirement | same branch |
 | S6 | For blind L2L, level re-selection must not recreate the retired set-up: a line with both sides retired is not selected, and a pair whose both sides are retired is re-selected | `blindWatchPairs` | same branch |
-| S7 | The five-minute check means an order **can** fill between a target touch and its cancellation. That is stated, not denied; whether to close such a position at market is **decision D** of SOP v1.2 | none yet | open: needs the owner's word |
+| S7 | The five-minute check means an order **can** fill between a target touch and its cancellation. **Settled by the owner on 2026-12-06**: such a position is cancelled first and then **closed at the market**, because its set-up was answered before it existed. It is not left reported-only. Two distinctions travel with the ruling: an ordering the snapshot cannot establish is **not** an invalidation (the position keeps its own stop and target and the row names the hole), and a target the market reached **after** a valid fill is the ordinary way a trade wins and is never closed as an invalid one | `reconcileInvalidations`, `targetOrdering`, `state.invalidation`; a close verified against the account | **implemented and tested on this branch; deployed nowhere yet** (§4.10) |
 
 ### 4.8 Quote and time basis for both readings (documentation)
 
@@ -315,8 +321,14 @@ session. The evidence timeline is in the audit above; the illustrated rule is pa
   (`opened.time_utc`, the terminal's `position.time` written twice); else the broker's clock converted with the feed's
   `server_offset_seconds` (never this host's zone); else the loop's own first sighting of that ticket, recorded in
   `state.fills`. That last one is at or after the fill, so it can only delay a move, never advance one.
-- **The session that retires a set-up.** `strategy.sessionStartMs` — Europe/Prague midnight, the clock the account's
-  own daily limits roll on (23:00 UTC in winter, 22:00 UTC in summer), never an assumed UTC midnight.
+- **The session that retires a set-up.** `strategy.sessionStartMs` — the trading session is the **Europe/Prague
+  calendar day**, the clock the account's own daily limits roll on (23:00 UTC in winter, 22:00 UTC in summer and in the
+  DST weeks around the change), never an assumed UTC midnight: the function walks back in five-minute steps from the
+  run's own instant to the first instant whose Prague date differs from the day's, which is that day's midnight. The
+  first M5 bar of the session is therefore the bar that opens at or after Prague midnight (23:05Z on a winter day whose
+  midnight is 23:00Z), and `targetTouchedInSession` reads from that midnight rather than from the first bar. The one
+  safe reading of "the session" in this file is this function's; no document here states a different boundary, and a
+  disagreement between a page's wording and this line is a page defect.
 
 ### 4.9 Instruction of 2026-12-05: each lane states its own rungs, and lane 2 re-enters on lane 1's gate (implemented on this branch, not deployed)
 
@@ -339,8 +351,38 @@ What each lane's task will carry once it is registered from these rows:
 | FTMO 2 | 1 / 1.5 / 1.5, from its own row | `sequence`, from its own row; its 2026-11-11 `--reentry-crossing` is refused | `--require-deviation --reentry-sequence` |
 | FTMO 3 (blind) | none stated: the trader's 2 / 3 / 3 | none: the blind rule re-arms its own levels | `--blind`, no deviation flag |
 
-Still open and **not** changed by any of this: **decision D** (§4.7, S7) — a position that fills between a target check
-and the cancellation that follows it is reported as a late fill and is still left to its own stop and target.
+Still open and **not** changed by any of this: **decision D** is no longer open - the owner settled it on 2026-12-06
+(§4.7 S7, §4.10) - but its implementation is **not deployed**: no lane runs it until the branch is merged and each
+lane's task is deployed from that commit.
+
+### 4.10 Instruction of 2026-12-06: an invalidated set-up that fills is closed at the market (implemented on this branch, not deployed)
+
+The ruling in §4.7 S7, carried out as one act in three parts rather than as a new strategy. Nothing here decides a
+trade: the reasons are `reviewPendings`'s own, the prices are `fillReading`'s and `targetTouchedInSession`'s, and the
+ownership is the magic every other send in the file already uses.
+
+| # | instruction | what it changes | state |
+| --- | --- | --- | --- |
+| D1 | **Cancel** the pending order whose set-up has ended, on the same three readings as before: a target the session reached, a call that ended or turned, a line that left the marked set | `reviewPendings`, unchanged in its reasons; each row now states `basis`, `target` and `reached_at_utc` beside them | implemented and tested; deployed nowhere |
+| D2 | **Reconcile the cancellation against the broker's own account**, not against the tool's answer: the ticket is read again and is either a working order, a position, or neither | `reconcileInvalidations`: one read per run over every row still owed an answer | same branch |
+| D3 | If the cancellation **lost the race to a fill**, close **that exact ticket** at the market - and only that one: the position must carry this lane's magic, the row's symbol and the row's side, or nothing is sent | `reconcileInvalidations`' `foreign()` gate, then the tool's `close` with `--magic` and `--expect-identity` | same branch |
+| D4 | The close is **verified through broker state**: a second read must no longer show the ticket. A close the account still shows is not a close, and the run fails loudly rather than reporting one | the confirming read; `record.invalidations.verify`; the run's `send_failed` status | same branch |
+| D5 | **Retry safely.** One attempt per ticket per run; a rejection, an unverified close or an unreadable terminal leaves the row `waiting` and the next tick asks again. A row that is `done` is history and is never re-sent | `state.invalidation`, `attempts`, `last_attempt_at_utc`; `openInvalidations` | same branch |
+| D6 | **Preserve existing protection while the closure is outstanding.** A position on its way out is not amended (it is in `stopReview`'s `closing` list) and is not judged for a second exit by `reviewPositions` | `alreadyExiting` in `runOnce` | same branch |
+| D7 | **Never an unrelated ticket, lane or account.** A ticket on another magic, another symbol or the other side is reported `not-ours` and the row waits | the `foreign()` gate; the tool's own `--magic` and identity guards behind it | same branch |
+| D8 | **The row is persisted before the cancellation is sent**, so a run that dies between the send and the reconciliation leaves something for the next tick to pick up; a restart reads the row back instead of starting the race again | `state.invalidation`, written before the send | same branch |
+| D9 | **Event ordering is a fact, not an inference.** For a target-based ending the run establishes whether the target was reached **before** the fill: before, and the fill is invalid and closed; after, and the fill is valid and left to its own stop and target | `targetOrdering` over the session window (§4.8) | same branch |
+| D10 | **An ordering nobody can read is not an invalidation.** A history that begins after the session opened, a fill instant the snapshot cannot date and a window with no bars all leave the position untouched, with `outcome: ordering-unknown` and the hole named in words | `targetOrdering`'s `null`; the row's `reason`; the heartbeat's `invalidations.outcomes` | same branch |
+
+What each lane will run once deployed: nothing about this is per lane. The three lanes' rows state no invalidation
+option, because the ruling is the model's rather than a lane's choice - only the rungs and the put-back gate are per
+lane (§4.9). The illustrated draft carries the same ruling on its pages 23, 33 and 34 of
+`docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.3_20261206.pdf` (34 pages, 4,049,834 bytes,
+sha256 `7f2c7f93…b44bf1b4d9`). The evidence is `tests/live_trading_invalidation_race.test.js` (15): the race closed and
+verified, the after-fill target left alone, the hole in the history, a foreign magic, a foreign symbol, the other side,
+a cancellation that did not land, a close the account did not confirm and the retry after it, a row that is already
+done, an unarmed run, an unreadable account, the restart that picks the row back up, and the direction change that
+closes a directional position while the blind lane inherits no call requirement.
 
 ## 5. Evidence: tests, records, and how to read them
 
@@ -361,6 +403,13 @@ and the cancellation that follows it is reported as a late fill and is still lef
   states no rungs reading `null` rather than this file's defaults.
 - **Lane isolation** (`tests/live_trading_lane_isolation.test.js`): 13 passing, including the foreign-currency
   refusal on GBPUSD and lane 1's wrapper carrying `--reentry-sequence` and no `--reentry-crossing`.
+- **The invalid late fill** (`tests/live_trading_invalidation_race.test.js`): 15 passing — the cancellation that lost
+  the race and the close the account confirmed, the target reached after a valid fill left alone, the history hole that
+  closes nothing, a foreign magic / symbol / side never touched, a cancellation that did not land, a close the account
+  did not confirm and the retry after it, a row already answered, an unarmed run, an unreadable account, a restart that
+  picks the row back up, and a turned call closing a directional position while the blind lane inherits no call
+  requirement. The run-level tests also assert the call sequence `status, cancel, status, close, status` and that the
+  row is in the state file *before* the removal is sent.
 - **Live Trade Logic page** (`tests/live_trade_logic_tab.browser.test.js`): 5 passing; it asserts the walkthrough's
   own numbers, that the words "20-point" are gone from it, and that the loop no longer names
   `BREAKEVEN_SLIPPAGE_POINTS`.

@@ -6,13 +6,33 @@ editable source, and the build that turns one into the other.
 | file | what it is |
 | --- | --- |
 | `trade-model-sop.html` | **The editable source.** Text, page layout and every chart's numbers live here. |
-| `Trading_Model_SOP_Draft_for_Approval_v1.2_20261205.pdf` | **The deliverable.** The rendered 34-page A4 document, revised after the owner's two instructions of 5 December 2026. |
+| `Trading_Model_SOP_Draft_for_Approval_v1.3_20261206.pdf` | **The deliverable.** The rendered 34-page A4 document, revised after the owner's instructions of 5 and 6 December 2026. |
+| `Trading_Model_SOP_Draft_for_Approval_v1.2_20261205.pdf` | Version 1.2, kept unchanged as the record of what was reviewed before decisions A and D were answered. |
 | `Trading_Model_SOP_Draft_for_Approval_v1.1_20261205.pdf` | Version 1.1, kept unchanged as the record of what was reviewed before those instructions. |
 | `Trading_Model_SOP_Draft_for_Approval_v1.0_20261205.pdf` | Version 1.0, kept unchanged as the record of what was first reviewed. |
 | `scripts/build-trade-model-sop-pdf.js` | The reproducible build: HTML &rarr; Chromium &rarr; PDF, with layout guards. |
 
 The PDF is committed, so it is served by GitHub Pages from this repository like any other
-file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.2_20261205.pdf`
+file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.3_20261206.pdf`
+
+## What changed in 1.3, and why
+
+One instruction, 6 December 2026, which settled the last open rule question (decision D) and answered the trailing
+distance (decision A). Recorded in [`../TRADE_MODEL_SOP.md`](../TRADE_MODEL_SOP.md) §4.7 S7 and §4.10.
+
+1. **Page 23 (a target already reached in the session).** The note that said such a fill is only *reported* now says
+   what the owner ruled: a fill inside the gap between the target check and its cancellation is **closed at the
+   market**, and only when the loop can show the target was reached *before* the fill. A target reached after a valid
+   fill is an ordinary win and is left alone; an order whose event order cannot be established is reported, not closed.
+2. **Page 33 (implemented today, and the decisions).** The four rule rows now read *settled and prepared on the
+   branch, not deployed* rather than "the code is not yet that". Decision **A** is marked answered at 1.5R in FTMO 2's
+   own R, and decision **D** answered as the closure above; **B** (no timed expiry) and **C** (no daily cap) are the two
+   still open.
+3. **Page 34 (sign-off).** Version 1.3, 6 December 2026; A and D answered and recorded, B and C left for signature.
+
+No page was added or removed: 34 pages, the same chart set, the same Contents. **Nothing in this folder changes a
+strategy, a configuration or a running process** - what the ruling changes is code on a branch, and each lane is
+deployed from that branch separately.
 
 ## What changed in 1.2, and why
 
@@ -75,6 +95,11 @@ stays the same. The hash below therefore identifies *the committed file*, and a 
 checked by comparing it with that committed file rather than with a fresh build:
 
 ```text
+Trading_Model_SOP_Draft_for_Approval_v1.3_20261206.pdf
+34 pages, 4,049,834 bytes, sha256 7f2c7f934f97e05e1c5e99f776f9af386133ae2f74f723688a867cb44bf1b4d9
+```
+
+```text
 Trading_Model_SOP_Draft_for_Approval_v1.2_20261205.pdf
 34 pages, 4,049,219 bytes, sha256 e7dde52a447a31e4288e41a8aace0e8ac45883c8eb1b0fa7a4c3e58c96dbffd4
 ```
@@ -122,11 +147,13 @@ configuration or a running process.
 
 Section 7 lists the decisions that need the owner's word before anything is reconciled:
 
-1. **A. FTMO 2's trailing distance:** 1.5R in its own R (page 29), or half of FTMO 1's price distance?
-2. **B.** No timed expiry on any order.
-3. **C.** No daily cap on any lane.
-4. **D.** A position filled between a target check and its cancellation: close it at market, or leave it to its stop
-   and target and report it as a late fill?
+1. **B.** No timed expiry on any order.
+2. **C.** No daily cap on any lane.
+
+Answered and no longer asked: **A**, FTMO 2's trailing distance, is **1.5R in its own R** (page 29) and is stated in
+lane 2's own row; **D**, a position filled between a target check and its cancellation, is **closed at the market**
+when the target was reached before the fill (page 23), and left alone when it was reached after it or the order of
+events cannot be established.
 
 Settled at the review of 5 December 2026 and no longer asked: the lane 1 versus lane 2 re-entry window (FTMO 1 is the
 reference and both called lanes follow it), whether FTMO 2's trail is reachable at all (its activation is now 1.5R,
