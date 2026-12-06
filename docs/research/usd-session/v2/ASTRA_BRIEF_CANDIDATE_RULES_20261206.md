@@ -58,7 +58,6 @@ package ids are disjoint from the six ids published in the version-3 run manifes
 a set of packages. Retention is the gatherer's to confirm, and it is asked in
 `.../v0.1.2/qa/V4_RECONCILIATION_REQUEST_20261206.md`.
 
-
 ## X-06 - the model artefact
 
 **What the missing choice controls.** Everything that turns a factor reading into a vote. The register names the missing
@@ -110,7 +109,6 @@ instruction, with per-source warm-up declared in the assignment configuration (2
 90 calendar days for events). That is a collection scope, not a development/holdout split, and it is not shortened to
 match source availability. Measured against storage on 2026-12-06, dataset version 4 holds 521 session packages and
 517 derived values; that is the scope arriving, still not a split.
-
 
 **What requires a design decision.** The three sets of dates and their boundaries; whether any embargo or purge separates
 them; what the exposure registry counts and where it lives; and the eligible-start population and holiday policy that
@@ -225,7 +223,6 @@ flag reads exactly what it read before. Only identities, digests, counts and the
 Both commands are readers. Neither scores, and neither may be pointed at a version whose identity has not been
 republished by the gatherer.
 
-
 ### What consuming version 4 will and will not prove
 
 When the gatherer's republication lands, the engine-side check is repeatable and it separates two things that are
@@ -246,7 +243,6 @@ easy to blur:
 The version-3 consumption record already published
 (`data/usd-layer1-inputs/challenger-input-consumption-v1.json`) stays as it is until that check passes against a
 republication the gatherer owns; a pass is not assumed from the version number agreeing.
-
 
 ## What this brief does not do
 
