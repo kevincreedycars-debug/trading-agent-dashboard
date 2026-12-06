@@ -21,8 +21,11 @@
   -Out writes the document. -Compare reads an earlier one and prints every difference. Two kinds are told
   apart, because they demand different answers:
 
-    behaviour  arming, caps, expiry, settle window, alignment, interval, lane, account identity. A difference
-               here is a change in what the loop does and the run exits 1 unless the reader resolves it.
+    behaviour  arming, caps, expiry, settle window, alignment, interval, lane, account identity, the entry
+               gates and the stop rungs. A difference here is a change in what the loop does and the run exits 1
+               unless the reader resolves it. The entry gates are in this block because FTMO 1 is the reference
+               model: two called lanes are supposed to enter the same way, and a lane that dropped --require-deviation
+               or took up --reentry-crossing is entering on a different rule however identical its other settings read.
     location   the checkout, terminal, state, log, lock or journal path. A migration is expected to move
                these; the run still exits 1, because "the paths moved on purpose" is a claim a person makes,
                and -AllowRelocatedPaths is how they make it.
@@ -97,6 +100,19 @@ function ConvertTo-NumberOrNull($value) {
   return $null
 }
 
+# A rung out of the lane's own row, or null when the row states none for that key. Half a risk multiple is a real
+# rung on the half lattice - lane 2's trail sits 1.5R behind the high - so these are read as numbers rather than
+# as whole ones, and a key the row omits stays absent here: the trader's own default is what applies then, and
+# writing that default here would state a number this file was never told.
+function Get-RungValue($row, $key) {
+  if ($null -eq $row) { return $null }
+  $value = $row.$key
+  if ($null -eq $value -or "$value" -eq "") { return $null }
+  $parsed = 0.0
+  if ([double]::TryParse([string]$value, [System.Globalization.NumberStyles]::Float, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$parsed)) { return $parsed }
+  return $null
+}
+
 # The lane this checkout trades: the file's own root match, exactly as the registration script resolves it, so
 # the document describes the lane whose task is being read rather than the first lane in the list.
 $lanesDocument = Read-JsonFile $lanesPath
@@ -136,6 +152,10 @@ if ($task) {
 
 $heartbeat = Read-JsonFile $heartbeatPath
 
+# The lane's own rung row, or null when the row states none: a lane that states no rungs trades the trader's own
+# defaults, and this document must not answer for it by writing those defaults down as if the lane had chosen them.
+$laneRungsRow = if ($laneRow -and $laneRow.strategy) { $laneRow.strategy.rungs } else { $null }
+
 # What the wrapper says the loop does, in the order a person reads it. Absent means absent: no --max-open is
 # the rule's own one-ticket-per-pair hold, and writing 0 here would hide the difference between "not capped"
 # and "capped at zero".
@@ -150,6 +170,28 @@ $behaviour = [ordered]@{
   interval_seconds     = ConvertTo-NumberOrNull (Get-FlagValue $wrapperText "interval-seconds")
   once                 = Get-FlagPresent $wrapperText "once"
   quiet                = Get-FlagPresent $wrapperText "quiet"
+  # The entry rule and the stop rungs, in the same block as the caps and the arming because they are the same kind
+  # of fact: what the loop does, read out of what the scheduler runs rather than out of a default. The gates are
+  # per-account switches on the command line, so this is the only place a lane's entry rule can be read, and the
+  # rungs are the lane's own row. Lane 1 is the reference model and states its gate as `--reentry-sequence`; a lane
+  # reading `False` where it reads `True` is entering on a different rule, which is the difference the owner's ruling
+  # of 2026-12-05 withdrew. Stated as booleans rather than only as the derived word below, because two lanes can agree
+  # on the word by carrying two different flags.
+  entry_deviation       = Get-FlagPresent $wrapperText "require-deviation"
+  entry_reentry_crossing = Get-FlagPresent $wrapperText "reentry-crossing"
+  entry_reentry_sequence = Get-FlagPresent $wrapperText "reentry-sequence"
+  entry_blind           = Get-FlagPresent $wrapperText "blind"
+  # The gate named in one value, because that is the unit two lanes are compared in: lane 1's session-wide `sequence`
+  # against lane 2's `crossing` was the difference the owner's ruling withdrew, and a reader of two documents should be
+  # able to see it as one unequal pair rather than by reasoning about three booleans. Derived from the flags above and
+  # never stated independently of them, so the two readings cannot disagree.
+  put_back_gate         = if (Get-FlagPresent $wrapperText "reentry-sequence") { "sequence" } elseif (Get-FlagPresent $wrapperText "reentry-crossing") { "crossing" } else { "level" }
+  # And the row's own gate, so the two are side by side: the registration refuses a command line that disagrees with
+  # this value, so a document where they differ is a lane whose task was written by something other than a registration.
+  lanes_reentry         = if ($laneRow.strategy -and $laneRow.strategy.reentry) { [string]$laneRow.strategy.reentry } else { $null }
+  rungs_breakeven_r     = Get-RungValue $laneRungsRow "breakeven_r"
+  rungs_trail_from_r    = Get-RungValue $laneRungsRow "trail_from_r"
+  rungs_trail_behind_r  = Get-RungValue $laneRungsRow "trail_behind_r"
   account_login_masked = if ($heartbeat) { [string]$heartbeat.account.login_masked } else { $null }
   account_server       = if ($heartbeat) { [string]$heartbeat.account.server } else { $null }
   lanes_login_masked   = [string]$laneRow.account_login_masked

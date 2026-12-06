@@ -493,7 +493,9 @@ test("the wrapper for ftmo-2 is refused unless it says the lane's own number, id
 test("the generated lane-2 command line carries the lane's own magic, identity, grid and multiple", windowsOnly, () => {
   const id = identityFile();
   const registration = showRegistration([
-    "-Lane", "ftmo-2", "-Magic", String(LANE2_MAGIC), "-Grid", "half", "-RMultiple", "3", "-ExpectIdentity", id
+    "-Lane", "ftmo-2", "-Magic", String(LANE2_MAGIC), "-Grid", "half", "-RMultiple", "3", "-ExpectIdentity", id,
+    // Lane 2's row states lane 1's put-back gate, so the registration writes that gate and refuses any other.
+    "-ReentrySequence"
   ]);
   assert.equal(registration.status, 0, registration.stderr);
   const command = loopCommand(registration);
@@ -510,7 +512,7 @@ test("lane 1's generated command line carries no magic, grid, multiple or identi
   // root - the deploy layout's `C:\ftmo3`, where `../ftmo3` and `.` are the same directory - makes "one lane by
   // construction" ambiguous, and the registration refuses rather than guessing. Naming the lane is what every
   // runbook does and what the deploy host needs.
-  const registration = showRegistration(["-Lane", "ftmo-1"]);
+  const registration = showRegistration(["-Lane", "ftmo-1", "-ReentrySequence"]);
   assert.equal(registration.status, 0, registration.stderr);
   const command = loopCommand(registration);
   assert.match(command, /--lane "ftmo-1"/);
@@ -522,6 +524,9 @@ test("lane 1's generated command line carries no magic, grid, multiple or identi
   // so in a word rather than by leaving the old four in place or by writing no flag at all.
   assert.match(command, /--max-per-day unlimited/);
   assert.equal(command.includes("--blind"), false);
+  // The put-back gate lane 1 enters and re-enters on, stated in the wrapper rather than left to the loop's default.
+  assert.match(command, /--reentry-sequence/);
+  assert.equal(command.includes("--reentry-crossing"), false, "lane 1 has never carried lane 2's crossing window");
 });
 
 test("the blind lane's generated command line carries its own number, identity and rule, and is refused without the rule", windowsOnly, () => {

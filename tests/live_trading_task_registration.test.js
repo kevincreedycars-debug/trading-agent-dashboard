@@ -36,8 +36,15 @@ function show(extraArgs, { taskName = "LiveTradingTraderTick-RegistrationProbe" 
   return { code: run.status, out: `${run.stdout || ""}`, err: `${run.stderr || ""}` };
 }
 
+// Lane 1's registration as the lanes file states it: its own row names the session-wide put-back gate since the
+// owner's ruling of 2026-12-05, and a registration that leaves the flag off is the one the file refuses. Stated here
+// once so each case below is about the thing it names rather than about the gate.
+function lane1Registration() {
+  return ["-Lane", "ftmo-1", "-ReentrySequence"];
+}
+
 windowsOnly("a registration that names no cap writes the loop's own no-cap, and never four a day", () => {
-  const run = show(["-Lane", "ftmo-1"]);
+  const run = show(lane1Registration());
 
   assert.equal(run.code, 0, run.err || run.out);
   // The plan's own row, then the command line the task would actually carry.
@@ -48,7 +55,7 @@ windowsOnly("a registration that names no cap writes the loop's own no-cap, and 
 });
 
 windowsOnly("a hand cap is written only when it is asked for, and the plan states it as one", () => {
-  const run = show(["-Lane", "ftmo-1", "-MaxPerDay", "2"]);
+  const run = show([...lane1Registration(), "-MaxPerDay", "2"]);
 
   assert.equal(run.code, 0, run.err || run.out);
   assert.match(run.out, /max_per_day\s+=\s+2/);
@@ -100,6 +107,65 @@ windowsOnly("a called lane cannot be registered with the blind rule, and the ref
   assert.match(`${run.err}${run.out}`, /-Blind/);
 });
 
+windowsOnly("lane 2 enters on lane 1's gate, and a registration that writes any other gate is refused", () => {
+  // The owner's ruling of 2026-12-05 (R1): FTMO 1 is the reference model, so FTMO 2 re-enters on lane 1's
+  // session-wide window and carries no crossing-after-exit restriction of its own. The parity is a value in the lanes
+  // file, and the registration is where a command line that disagrees with it stops: a lane that kept the old
+  // `--reentry-crossing` would be entering on a different rule while every other row of its task read the same.
+  const fs = require("node:fs");
+  const os = require("node:os");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "registration-identity-"));
+  const identityPath = path.join(dir, "lane-ftmo2-identity.json");
+  fs.writeFileSync(identityPath, JSON.stringify({ login: 2, server: "FTMO-Server3" }), "utf8");
+  const lane2 = ["-Lane", "ftmo-2", "-Grid", "half", "-RMultiple", "3", "-Magic", "20261005", "-ExpectIdentity", identityPath];
+
+  const agreed = show([...lane2, "-ReentrySequence"]);
+  assert.equal(agreed.code, 0, agreed.err || agreed.out);
+  const loop = agreed.out.split(/\r?\n/).find(line => line.includes("run-live-trading-trader.js"));
+  assert.ok(loop, "the plan states the loop command line it would write");
+  assert.match(loop, /--reentry-sequence /, "lane 1's gate, on lane 2");
+  assert.doesNotMatch(loop, /--reentry-crossing/, "and not the crossing window R1 withdrew");
+  assert.match(agreed.out, /put_back_gate\s+=\s+sequence/);
+
+  // The gate the lane carried from 2026-11-11, which the same row now refuses.
+  const crossing = show([...lane2, "-ReentryCrossing"]);
+  assert.notEqual(crossing.code, 0);
+  assert.match(`${crossing.err}${crossing.out}`, /put-back gate/);
+  assert.match(`${crossing.err}${crossing.out}`, /-ReentrySequence/, "and the message names the flag to pass instead");
+
+  // And no gate at all, which is a loosed put-back rather than a different one.
+  const ungated = show(lane2);
+  assert.notEqual(ungated.code, 0);
+  assert.match(`${ungated.err}${ungated.out}`, /put-back gate/);
+});
+
+windowsOnly("a row that states a gate this file does not know is refused rather than registered", () => {
+  // The row is read, not guessed at: a typo in it would otherwise be a lane registered with whatever the operator
+  // happened to pass, which is the failure the comparison exists to prevent. The root is a throwaway one carrying only
+  // what the script checks before it reads the row - the runner it would write into the task - so nothing here can
+  // touch a live file.
+  const fs = require("node:fs");
+  const os = require("node:os");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "registration-lanes-"));
+  fs.mkdirSync(path.join(dir, "config"), { recursive: true });
+  fs.mkdirSync(path.join(dir, "scripts"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "scripts", "run-live-trading-trader.js"), "// placeholder for the plan's own path check\n", "utf8");
+  fs.mkdirSync(path.join(dir, "tools", "mt5-bridge"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "tools", "mt5-bridge", "live-trading-order.py"), "# placeholder for the plan's own path check\n", "utf8");
+  fs.writeFileSync(
+    path.join(dir, "config", "live-trading-lanes.json"),
+    JSON.stringify({
+      lanes: [{ id: "ftmo-1", root: ".", magic: 20261004, strategy: { grid: "full", r_multiple: 5, reentry: "sequenz" } }]
+    }),
+    "utf8"
+  );
+
+  const run = show(["-RepoRoot", dir, "-Lane", "ftmo-1", "-ReentrySequence"]);
+  assert.notEqual(run.code, 0);
+  assert.match(`${run.err}${run.out}`, /strategy\.reentry/);
+  assert.match(`${run.err}${run.out}`, /sequenz/);
+});
+
 windowsOnly("-Show registers nothing and writes no wrapper", () => {
   const before = (() => {
     try {
@@ -108,7 +174,7 @@ windowsOnly("-Show registers nothing and writes no wrapper", () => {
       return null;
     }
   })();
-  const run = show(["-Lane", "ftmo-1", "-Arm"]);
+  const run = show([...lane1Registration(), "-Arm"]);
 
   assert.equal(run.code, 0, run.err || run.out);
   const after = (() => {

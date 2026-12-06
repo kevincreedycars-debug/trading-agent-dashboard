@@ -1,4 +1,35 @@
 # Changelog
+## 2026-12-05 (lane rungs and lane 2's put-back gate) - Each lane states its own stop rungs and lane 2 re-enters on lane 1's gate, with registration refusing a command line that disagrees
+
+- **What changed in the code, on this branch only.** `config/live-trading-lanes.json` states `strategy.rungs`
+  (`breakeven_r`, `trail_from_r`, `trail_behind_r`) on lanes 1 and 2 and `strategy.reentry` on the same two rows;
+  `scripts/run-live-trading-trader.js` reads the row through `laneRungs`, where an **omitted** key takes the file's
+  default and a **stated** value that is not a positive number, or a trail that starts before the breakeven move, is a
+  refusal with nothing sent. FTMO 1 states 2 / 3 / 3 and FTMO 2 states 1 / 1.5 / 1.5 in its own R; lane 3's row states
+  none, so it trades the defaults, which are lane 1's.
+- **The parity is a value, and a registration is where it is enforced.** Both called rows state the session-wide
+  `sequence` gate, and `scripts/register-live-trading-trader-task.ps1` derives the gate a registration would write from
+  `-ReentrySequence` / `-ReentryCrossing` and refuses when it disagrees with the row - so a lane 2 task carrying the
+  2026-11-11 `--reentry-crossing`, or carrying no gate at all, is never written, and the message names the flag to pass.
+  An unknown value in the row is refused rather than defaulted.
+- **The read-back states both rather than inferring either.** The exporter's `behaviour` block gains
+  `entry_deviation`, `entry_reentry_crossing`, `entry_reentry_sequence`, `entry_blind`, the derived `put_back_gate` and
+  the row's own `lanes_reentry`, plus `rungs_breakeven_r` / `rungs_trail_from_r` / `rungs_trail_behind_r` - `null`
+  where the row states none, never the defaults written down as if the lane had chosen them. Two lanes can agree on the
+  derived word while carrying different flags, which is why the booleans are stated beside it.
+- **A stop the terminal already holds is never walked back.** The trail's level is compared with the stop the terminal
+  actually holds: at or past that level the run keeps what stands (`keep`, `new_stop: null`) and says so, and no price
+  reading moves a stop backwards, long or short.
+- **Validation.** `node --test` on the affected suites: trader 86/86, post-fill 20/20, lane rungs 7/7, effective-config
+  read-back 6/6, task registration 7/7, lane isolation 13/13. The full local suite reads 1,770 tests: 1,719 pass, 46
+  fail, 5 skipped, and **none of the 46 is attributable to this change**: with the branch's three source files set
+  aside the same file-level failures reproduce (44 in the same files), and the two remaining are page tests that fail in
+  isolation on either side.
+- **Not deployed.** No task, wrapper, state file, scheduled run, account or published page moved: every lane still runs
+  what §4.3 of `docs/live-trading/TRADE_MODEL_SOP.md` records, and the new rows take effect only when each lane is
+  registered from them, lane by lane, read back by name. Decision D (a fill between a target check and its cancellation)
+  remains open and unchanged: such a fill is reported as a late fill and left to its own stop and target.
+
 ## 2026-12-05 (post-fill stops and session retirement) - Two live-trading defects confirmed from the records, both fixes prepared on their own branch, and SOP v1.2 issued as draft for approval
 
 - **The defect the owner saw is real and it is in the trader.** `stopReview` measured a stop's rungs from

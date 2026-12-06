@@ -297,6 +297,29 @@ if (-not $declaredBlind -and $Blind) {
   throw ("Lane $laneId trades a rule built on the Layer 1 call in $lanesConfigPath, and -Blind reads no call at " +
     "all. Register the lane whose row carries strategy.blind. Nothing is registered.")
 }
+# The put-back gate, checked the same way round as the grid and the blind flag. The owner's ruling of 2026-12-05 (R1)
+# is that FTMO 1 is the reference model and FTMO 2 enters and re-enters on the same rule: "there must be no separate
+# crossing-after-exit restriction and no different sequence window on lane 2". So a lane whose row states a gate is
+# registered with that gate and no other, and the row is where the parity lives: a lane whose wrapper lost the flag,
+# or was given a different one, is a lane entering on a different rule, and this is the check that says so before the
+# task is written rather than after a fill.
+$declaredReentry = ""
+if ($laneRecord.strategy -and $laneRecord.strategy.reentry) { $declaredReentry = [string]$laneRecord.strategy.reentry }
+if ($declaredReentry -and $declaredReentry -notin @("sequence", "crossing", "level")) {
+  throw ("Lane $laneId states strategy.reentry '$declaredReentry' in $lanesConfigPath. The gates this file knows are " +
+    "'sequence', 'crossing' and 'level'. Nothing is registered.")
+}
+$effectiveReentry = if ($ReentrySequence) { "sequence" } elseif ($ReentryCrossing) { "crossing" } else { "level" }
+if ($declaredReentry -and $effectiveReentry -ne $declaredReentry) {
+  $reentryFlag = switch ($declaredReentry) {
+    "sequence" { "-ReentrySequence" }
+    "crossing" { "-ReentryCrossing" }
+    default { "neither -ReentrySequence nor -ReentryCrossing" }
+  }
+  throw ("Lane $laneId's put-back gate is '$declaredReentry' in $lanesConfigPath, but this registration would write " +
+    "'$effectiveReentry'. Pass $reentryFlag. Nothing is registered.")
+}
+
 # The loop refuses these pairs itself, with a usage error at the first tick; refusing them here means a lane is never
 # left with a command line it cannot run. --blind re-arms a level on the three-leg deviation by itself, so a second
 # gate would be a second reading of the same bars, and the two crossing gates open their windows differently.

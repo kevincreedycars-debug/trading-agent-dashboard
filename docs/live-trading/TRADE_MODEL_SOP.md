@@ -77,13 +77,24 @@ The limit is the trigger: nothing is sent at market. A limit the tool refuses (w
 signal bar and places nothing; a send that does not land fails the run rather than passing quietly.
 
 
-### 2.5 Breakeven at 2R: the +0.25 net-after-costs floor
+### 2.5 Breakeven at the lane's own rung: the +0.25 net-after-costs floor
 
-Lanes 1 and 3 move the stop here at **2R**, and trail from 3R (§2.6). Lane 2 is **intended** to move it at **1R** and
-trail from **1.5R** in its own R by the owner's 2026-12-05 review (§4.5, R2), but that is not in the code: the lane
-still runs the values on this page.
+The rung is the **lane's own**, stated in `config/live-trading-lanes.json` under `strategy.rungs`, as a multiple of the
+trade's own risk (R is the risk the ticket was placed with: its entry to its stop, never redefined by a later move):
 
-At **2 x the original risk** the stop moves to the breakeven floor:
+| lane | `breakeven_r` | `trail_from_r` | `trail_behind_r` |
+| --- | --- | --- | --- |
+| FTMO 1 (the reference model) | 2 | 3 | 3 |
+| FTMO 2 (half grid, its own R) | 1 | 1.5 | 1.5 |
+| FTMO 3 (blind) | — | — | — |
+
+Lane 1 and lane 2 state their numbers in the file (§4.9). Lane 3's row states none, so `scripts/run-live-trading-trader.js`
+applies its own defaults, which are lane 1's 2, 3 and 3 — the blind lane follows lane 1's stop management. A key a row
+**omits** takes the default; a key a row **states** and is not a positive number, or a trail that starts before the
+breakeven move, is a **refusal with nothing sent**. Half a risk multiple is a real rung on the half lattice, so these are
+read as numbers rather than as whole ones.
+
+At the lane's **breakeven rung** the stop moves to the breakeven floor:
 
 - **level** = the trade's own **fill** moved in its favour by the distance whose money value, at the snapshot's
   `contract_size` x the position's volume, leaves **+0.25 in the account currency after the round-trip commission
@@ -99,13 +110,13 @@ At **2 x the original risk** the stop moves to the breakeven floor:
   walked back (`ahead`).
 - one amendment per position per run.
 
-### 2.6 The trail from 3R
+### 2.6 The trail from the lane's `trail_from_r`
 
-Lane 2's trailing distance is intended to be 1.5R in its own R (§4.5, R2c); it is 3R today, as described here.
-
-From **3 x the original risk** the stop follows the market: it stands **3 x the original risk behind the furthest
-price the trade has reached** since the ticket was placed, floored by the breakeven level from §2.5. It moves only
-forward, carries the target through unchanged, and is again one amendment per position per run.
+From the lane's **`trail_from_r`** (§2.5's table) the stop follows the market: it stands the lane's **`trail_behind_r`**
+times the original risk behind the **furthest price the trade has reached since it filled**, floored by the breakeven level
+from §2.5. It moves only forward — a stop the terminal already holds at or past the level this run would write is left
+where it stands, and no run walks one back whatever price it reads — it carries the target through unchanged, and it is
+again one amendment per position per run.
 
 ### 2.7 What ends a trade
 
@@ -245,17 +256,17 @@ level is still open, and realised net profit is a later, separate check.
 
 The owner reviewed the illustrated draft (`docs/live-trading/sop/`, version 1.0) on 2026-12-05 and issued the
 instructions below. They are recorded here as **intent**, dated, and are deliberately kept apart from §4.1 (earlier
-intent), §4.2 (the code as it stands) and §4.3 (what runs on the host). **Nothing in this section is in the code or on
-an account**; each row becomes a named change with its own tests, review and deployment after the revised draft is
-approved.
+intent), §4.2 (the code as it stands) and §4.3 (what runs on the host). The parts of R1 and R2 that a lane's own numbers
+answer are implemented on this branch and recorded separately in **§4.9**; **nothing here is on an account**, and no
+strategy on a host has been changed.
 
 | # | instruction | what it changes | state |
 | --- | --- | --- | --- |
-| R1 | **FTMO 1 is the reference model.** FTMO 2 uses the same entry and re-entry logic on its half grid: the same three-leg requirement, the same confirmation/placement/fill sequence, the same sequence consumption and re-arming, the same re-entry eligibility after a stop, the same signal validity and reset. There must be no separate crossing-after-exit restriction and no different sequence window on lane 2. Blind lane 3 keeps its own direction and level selection and follows FTMO 1's stop management | `--reentry-crossing` on lane 2 is withdrawn; lane 2 reads the session-wide window lane 1 reads (§2.9) | intended only; code unchanged (D1) |
-| R2 | **FTMO 2 stop management:** the floor at **1R** (was 2R) and the trail from **1.5R** (was 3R), each in the model's own R, with the trailing distance halved consistently to **1.5R** behind the best price. R is the order price minus the initial stop and is never redefined by a later stop move | `BREAKEVEN_R_MULTIPLE`, `TRAIL_FROM_R_MULTIPLE`, `TRAIL_BEHIND_R` become per-lane on lane 2 (1, 1.5, 1.5); lanes 1 and 3 keep 2, 3, 3 | intended only; constants are global today (`scripts/run-live-trading-trader.js`) |
+| R1 | **FTMO 1 is the reference model.** FTMO 2 uses the same entry and re-entry logic on its half grid: the same three-leg requirement, the same confirmation/placement/fill sequence, the same sequence consumption and re-arming, the same re-entry eligibility after a stop, the same signal validity and reset. There must be no separate crossing-after-exit restriction and no different sequence window on lane 2. Blind lane 3 keeps its own direction and level selection and follows FTMO 1's stop management | `--reentry-crossing` on lane 2 is withdrawn; lane 2 reads the session-wide window lane 1 reads (§2.9) | prepared on this branch: `strategy.reentry: "sequence"` on both called rows and a registration that refuses any other gate (§4.9, L4); no task written |
+| R2 | **FTMO 2 stop management:** the floor at **1R** (was 2R) and the trail from **1.5R** (was 3R), each in the model's own R, with the trailing distance halved consistently to **1.5R** behind the best price. R is the order price minus the initial stop and is never redefined by a later stop move | `BREAKEVEN_R_MULTIPLE`, `TRAIL_FROM_R_MULTIPLE`, `TRAIL_BEHIND_R` become per-lane on lane 2 (1, 1.5, 1.5); lanes 1 and 3 keep 2, 3, 3 | prepared on this branch: `strategy.rungs` per lane, read by `laneRungs`, with the old constants left as the defaults (§4.9, L1–L3); no task written |
 | R2a | The monetary floor is **not** halved and no fixed allowance is added: at least **+0.25 in account currency after applicable costs** on every lane | none: I7 stands as written | unchanged |
 | R2b | "Half of FTMO 1" is about the grid, not the volume or the money: size stays the instrument's minimum (0.01 lot), the +0.25 floor stays, and only the two thresholds expressed in the model's own R are halved | none | unchanged |
-| R2c | The trailing *distance* is an explicit question rather than an inferred answer: 1.5R in FTMO 2's own R (0.00063 on the worked example) versus half of lane 1's 0.00150 in price (0.00075, which would put the trail's first move at the target). **Decision A of the revised draft** | `TRAIL_BEHIND_R` on lane 2, once answered | open: needs the owner's word |
+| R2c | The trailing *distance* is an explicit question rather than an inferred answer: 1.5R in FTMO 2's own R (0.00063 on the worked example) versus half of lane 1's 0.00150 in price (0.00075, which would put the trail's first move at the target). **Decision A of the revised draft** | `TRAIL_BEHIND_R` on lane 2, once answered | answered as **1.5R in the lane's own R** and stated in lane 2's row (§4.9, L2); no task written |
 | R3 | Presentation only: the white numerals inside the numbered chart markers are set lighter so they read at normal PDF viewing size. No rule, threshold or example changes with it | `candleChart()` numerals and `.events .n`, in the SOP source | done in the draft's source; nothing live |
 
 Still open from the same review, and deliberately not answered here: decision B (does a stop-out end a level on the
@@ -307,23 +318,62 @@ session. The evidence timeline is in the audit above; the illustrated rule is pa
 - **The session that retires a set-up.** `strategy.sessionStartMs` — Europe/Prague midnight, the clock the account's
   own daily limits roll on (23:00 UTC in winter, 22:00 UTC in summer), never an assumed UTC midnight.
 
+### 4.9 Instruction of 2026-12-05: each lane states its own rungs, and lane 2 re-enters on lane 1's gate (implemented on this branch, not deployed)
+
+The parts of R1 and R2 (§4.5) that are a lane's own numbers rather than a shared rule. **Nothing here is on an
+account**: no task, wrapper, state file or scheduled run carries these values, and §4.3 stands unchanged.
+
+| # | instruction | what it changes | state |
+| --- | --- | --- | --- |
+| L1 | A stop rung belongs to the **lane**, not to the trader file: `strategy.rungs` states `breakeven_r`, `trail_from_r` and `trail_behind_r` as multiples of that lane's own risk | `laneRungs` in `scripts/run-live-trading-trader.js`; the run's own record carries the three numbers and a `source` line saying which came from the row | implemented and tested; deployed nowhere |
+| L2 | **Lane 1 states 2 / 3 / 3** (the reference model) and **lane 2 states 1 / 1.5 / 1.5**, each in its own R, with the money floor shared; **lane 3 states none** and takes the defaults, which are lane 1's | the two rows in `config/live-trading-lanes.json` | rows stated; no task written from them yet |
+| L3 | **Absent is not invalid.** A key a row omits takes the trader's default; a key it *states* that is not a positive number, or a trail that starts before the breakeven move, is a refusal with nothing sent | `laneRungs` | same branch |
+| L4 | **Lane 2 enters and re-enters on lane 1's session-wide gate**: `strategy.reentry: "sequence"` on both called rows, and a registration that would write any other gate — `-ReentryCrossing`, or none at all — is refused **before the task is written**, naming the flag to pass | the put-back guard in `scripts/register-live-trading-trader-task.ps1`; the two rows | same branch |
+| L5 | The read-back **states both**, so a disagreement is visible rather than inferred: `entry_deviation`, `entry_reentry_crossing`, `entry_reentry_sequence`, `entry_blind`, the derived `put_back_gate`, the row's own `lanes_reentry`, and `rungs_breakeven_r` / `rungs_trail_from_r` / `rungs_trail_behind_r` (`null` where the row states none, never this file's defaults) | the `behaviour` block of `scripts/export-live-trading-effective-config.ps1` | same branch |
+
+What each lane's task will carry once it is registered from these rows:
+
+| lane | rungs in force | put-back gate | entry flags |
+| --- | --- | --- | --- |
+| FTMO 1 | 2 / 3 / 3, from its own row | `sequence`, from its own row | `--require-deviation --reentry-sequence` |
+| FTMO 2 | 1 / 1.5 / 1.5, from its own row | `sequence`, from its own row; its 2026-11-11 `--reentry-crossing` is refused | `--require-deviation --reentry-sequence` |
+| FTMO 3 (blind) | none stated: the trader's 2 / 3 / 3 | none: the blind rule re-arms its own levels | `--blind`, no deviation flag |
+
+Still open and **not** changed by any of this: **decision D** (§4.7, S7) — a position that fills between a target check
+and the cancellation that follows it is reported as a late fill and is still left to its own stop and target.
+
 ## 5. Evidence: tests, records, and how to read them
 
-- **Trader suite** (`node --test tests/live_trading_trader.test.js`): 84 tests, 84 passing, including "a trade the
+- **Trader suite** (`node --test tests/live_trading_trader.test.js`): 86 tests, 86 passing, including "a trade the
   market stopped out is still the level's own, and it is put back", "a spent signal bar is not a second trade",
   "the level a trade was triggered at stays the entry", the target / hand-close / call-changed endings, the far-side
   skip, and the breakeven and trail amendments.
+- **Post-fill and session retirement** (`tests/live_trading_post_fill.test.js`): 20 passing, including "a stop the
+  terminal already holds past the trail's level is left where it stands" and "the trail never walks a stop back,
+  whatever price this run reads" (long and short, held stops and prices crossed).
+- **Lane rungs** (`tests/live_trading_lane_rungs.test.js`): 7 passing — the row's own numbers, absent keys taking the
+  default, and a stated value that is not a rung being refused.
+- **Lane parity at registration** (`tests/live_trading_task_registration.test.js`): 7 passing, including lane 2 writing
+  `--reentry-sequence` and a registration carrying `-ReentryCrossing`, no gate, or a row with an unknown gate being
+  refused.
+- **Effective-config read-back** (`tests/live_trading_effective_config.test.js`): 6 passing — the entry gates and the
+  rungs stated in the `behaviour` block, a gate difference read as a `behaviour_differences` result, and a row that
+  states no rungs reading `null` rather than this file's defaults.
 - **Lane isolation** (`tests/live_trading_lane_isolation.test.js`): 13 passing, including the foreign-currency
-  refusal on GBPUSD.
+  refusal on GBPUSD and lane 1's wrapper carrying `--reentry-sequence` and no `--reentry-crossing`.
 - **Live Trade Logic page** (`tests/live_trade_logic_tab.browser.test.js`): 5 passing; it asserts the walkthrough's
   own numbers, that the words "20-point" are gone from it, and that the loop no longer names
   `BREAKEVEN_SLIPPAGE_POINTS`.
-- **The full local suite** reads 1,649 tests: **1,602 pass, 42 fail, 5 skipped, 0 cancelled, 0 todo** (1,602 + 42 + 5
-  = 1,649). The five skips are the four confidence-calibration checker tests (corpora frozen off the tree) and one
-  saved-feed test (evidence absent on a bare checkout). The 42 failures are the 34 in D2 plus eight page and data
-  tests (globe geometry, chart zoom, research library, H1 candidate, readiness artefact, build tree), and **all 42
-  fail identically on `993fa5aa`**, the commit before the breakeven change, re-run in a separate worktree for exactly
-  this attribution.
+- **The full local suite** (`npm test`) reads 1,770 tests: **1,719 pass, 46 fail, 5 skipped, 0 cancelled, 0 todo**
+  (1,719 + 46 + 5 = 1,770). The five skips are the four confidence-calibration checker tests (corpora frozen off the
+  tree) and one saved-feed test (evidence absent on a bare checkout). **None of the 46 is attributable to this branch's
+  change**: with its three source files set aside (`config/live-trading-lanes.json`,
+  `scripts/export-live-trading-effective-config.ps1`, `scripts/register-live-trading-trader-task.ps1`) the same
+  file-level failures reproduce — 44 of the 46 in the same run of the same files — and the two remaining are page tests
+  (`refresh_progress.browser.test.js`, `live_trading_rule_panel.browser.test.js`) that fail in isolation on either side
+  of the change, so their failing is a property of the host rather than of the change. The 44 are the known set: 34 in
+  `l2l_strategy` / `l2l_half_grid` / the lane 2 and deviation-sequence suites (§4.6's note), and ten page, data and
+  artefact tests that fail on the commit before this one as well.
 - **Host records are the authority for what ran**: `tmp/live-trading-trader.log` (one JSON record per tick, carrying
   `code.sha256`), `tmp/live-trading-trader-state.json` (placements, cancellations, closes, moves, blind pairs) and
   the heartbeat's `stops.rows`. The published page is a **copy**, and is never the evidence for a broker fact.

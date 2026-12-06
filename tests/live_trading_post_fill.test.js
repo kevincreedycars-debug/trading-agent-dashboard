@@ -346,6 +346,76 @@ test("a restart keeps the original risk, and a moved stop does not redefine it",
   assert.equal(remembered.fill_at_utc, "2026-12-04T11:00:00.000Z");
 });
 
+test("a stop the terminal already holds past the trail's level is left where it stands", () => {
+  // The trail would stand 3R - 600 points - behind a furthest price of 86100, which is 85500. The position's own stop
+  // is already at 86000, so there is nothing to send: the stop the market has to come back through is the one already
+  // placed, and writing 85500 over it would hand back 500 points of protection the trade had already earned.
+  const bars = [candle("2026-12-04T11:05:00Z", 86100, 84450)];
+  const row = review({
+    bars,
+    joined: { instruments: [instrument({ quote: { bid: 86100, ask: 86105 }, m5: { bars } })] },
+    state: {
+      placements: [placement()],
+      moves: [{ ticket: 700001, rung: "trail", new_stop: 86000, moved_at_utc: "2026-12-04T11:20:00.000Z" }]
+    },
+    live: { positions: [position({ stop_loss: 86000 })], account: { currency: "USD" } }
+  })[0];
+  assert.equal(row.decision, "keep");
+  assert.equal(row.new_stop, null, "and no level is sent at all");
+  assert.equal(row.held_stop, 86000);
+  assert.equal(row.best_price, 86100, "the reading behind the refusal is on the row");
+  assert.match(row.reason, /at or past it/, "the reason is that the stop already stands there");
+});
+
+test("the trail never walks a stop back, whatever price this run reads", () => {
+  // A stop on a trade is only ever a step forward, and the step is measured against what the terminal actually holds
+  // rather than against what an earlier run meant to send. Every reading from one rung below the trade to well past
+  // its target is checked here, on both a long and a short, so a rung that slipped back would fail as a loosened stop
+  // rather than as a wording change.
+  const sides = [
+    { side: "long", stop: 84300, prices: [84600, 84900, 85200, 85500, 85900, 86400], better: (a, b) => a > b },
+    { side: "short", stop: 84700, prices: [84400, 84100, 83800, 83500, 83100, 82600], better: (a, b) => a < b }
+  ];
+  for (const lane of sides) {
+    for (const held of [lane.stop, 84500, 84600, 85000]) {
+      for (const price of lane.prices) {
+        const isShort = lane.side === "short";
+        const state = {
+          placements: [placement({ side: lane.side, entry: 84500, level: 84500, stop: lane.stop, target: isShort ? 83500 : 85500 })],
+          moves: [{ ticket: 700001, rung: "trail", new_stop: held, moved_at_utc: "2026-12-04T11:20:00.000Z" }]
+        };
+        const positionRow = position({
+          side: isShort ? "sell" : "buy",
+          price_open: 84500,
+          stop_loss: held
+        });
+        const row = review({
+          state,
+          joined: {
+            instruments: [instrument({
+              quote: { bid: price, ask: price },
+              m5: { bars: [isShort ? candle("2026-12-04T11:05:00Z", 84600, price) : candle("2026-12-04T11:05:00Z", price, 84400)] }
+            })]
+          },
+          live: { positions: [positionRow], account: { currency: "USD" } }
+        })[0];
+        if (row.decision !== "move") {
+          assert.equal(row.new_stop, null, `${lane.side} ${price}: a keep sends no level`);
+          continue;
+        }
+        assert.ok(
+          row.new_stop !== null && lane.better(row.new_stop, held),
+          `${lane.side} at ${price} with the stop held at ${held}: ${row.new_stop} would be a loosened stop`
+        );
+        assert.ok(
+          row.new_stop !== null && lane.better(row.new_stop, lane.stop),
+          `${lane.side} at ${price}: ${row.new_stop} is behind the stop the trade was placed with`
+        );
+      }
+    }
+  }
+});
+
 test("a short's rungs are measured from its own fill and its own risk, and the opposite side is not shared", () => {
   const shortPlacement = placement({ side: "short", entry: 85500, stop: 85700, target: 84500, level: 85500, order_ticket: 700003 });
   const shortPosition = position({ ticket: 700003, side: "sell", price_open: 85500, stop_loss: 85700 });
