@@ -262,6 +262,50 @@ test("a run that started under one identity cannot seal under another", () => {
   assert.equal(consumer.sealRun({ ok: false }, {}).ok, false);
 });
 
+test("a stored version the published status does not name is refused at identity, and the path is not the problem", () => {
+  // The real condition on 2026-12-06: storage holds dataset version 4 while the published status still declares
+  // version 3. The refusal is the identity join, and it is proved to be the version rather than the directory by
+  // reading the same directory cleanly at the version the status does name.
+  const stored = readJson("data/usd-layer1-backtester/gatherer/front.v3.json");
+  const dir = fs.mkdtempSync(path.join(ROOT, "tmp", "challenger-v4-"));
+  try {
+    fs.copyFileSync(
+      path.join(ROOT, "data/usd-layer1-backtester/gatherer/front.v3.json"),
+      path.join(dir, "front.v3.json")
+    );
+    fs.writeFileSync(
+      path.join(dir, "front.v4.json"),
+      JSON.stringify({ ...stored, dataset: { ...stored.dataset, dataset_version: 4 } }, null, 2),
+      "utf8"
+    );
+    const relative = path.relative(ROOT, dir).replace(/\\/g, "/");
+
+    const refused = consumer.consume({ root: ROOT, datasetVersion: 4, datasetDir: relative });
+    assert.equal(refused.ok, false);
+    assert.equal(refused.refused.stage, "identity");
+    const versionProblem = refused.refused.problems.find((entry) => entry.field === "dataset.version");
+    assert.ok(versionProblem, "the disagreement is named on the field that carries it");
+    assert.equal(versionProblem.expected, "3", "the published status is the reference, not the newer file");
+    assert.equal(versionProblem.received, "4");
+    assert.equal(refused.rows.length, 0, "no row is drawn from a version the status does not name");
+    assert.equal(refused.scoring.allowed, false);
+    assert.equal(refused.readiness.collection.state, "ABSENT");
+
+    const accepted = consumer.consume({ root: ROOT, datasetVersion: 3, datasetDir: relative });
+    assert.equal(accepted.ok, true, "the same directory reads cleanly at the version the status declares");
+    assert.equal(accepted.rows.length, 6);
+    assert.equal(accepted.readiness.consumption.state, "CONSUMED");
+    assert.equal(accepted.scoring.allowed, false, "a clean load is still not permission to score");
+    assert.equal(
+      fs.readFileSync(path.join(ROOT, consumer.OUTPUT_PATH), "utf8"),
+      `${JSON.stringify(consumer.build({ root: ROOT }), null, 2)}\n`,
+      "asking about another directory must not touch the published record"
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("the consumer reads files and nothing else: opening a panel cannot collect or execute", () => {
   const source = fs.readFileSync(path.join(ROOT, "lib/layer1_backtesting/challenger_input_consumer.js"), "utf8");
   const requires = [...source.matchAll(/require\("([^"]+)"\)/g)].map((match) => match[1]);
