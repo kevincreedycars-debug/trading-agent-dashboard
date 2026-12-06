@@ -434,7 +434,7 @@ function main() {
       console.error(`${path.relative(ROOT, OUT)} is stale; run node scripts/build_usd_25f_astra_package.js`);
       process.exit(1);
     }
-    console.log(JSON.stringify({ ok: true, file: path.relative(ROOT, OUT), factors: built.factors.length, bytes: text.length }, null, 2));
+    console.log(JSON.stringify({ ok: true, file: path.relative(ROOT, OUT), factors: built.factors.length, bytes: Buffer.byteLength(text, "utf8") }, null, 2));
     return;
   }
   fs.writeFileSync(OUT, text, "utf8");
@@ -445,7 +445,7 @@ function main() {
         file: path.relative(ROOT, OUT).replace(/\\/g, "/"),
         factors: built.factors.length,
         families: FAMILIES.length,
-        bytes: text.length
+        bytes: Buffer.byteLength(text, "utf8")
       },
       null,
       2
