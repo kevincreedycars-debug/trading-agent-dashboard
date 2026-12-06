@@ -224,14 +224,18 @@ audit:gatherer-operand-cutoff      # sessions where operandsFor departs from rul
 
 The bundle hash is the one already recorded for the published n8n target: this repair touched the exporter, not the
 workflow. The identity is the seal `front.v5` was written with, so the export proves the dataset and the seal, not this
-repair's correctness; the correctness argument is §3's measurement and the tests. Committed as `4b299a67` on
-`agent/historical-data-gatherer`; the branch has no upstream and earlier commits on it are unpushed, so nothing was
-pushed from here.
+repair's correctness; the correctness argument is §3's measurement and the tests. Committed on
+`agent/historical-data-gatherer` and pushed to `origin` on that branch: the remote branch already existed at `dcefef1e`
+(the version-4 seal), the version-5 commit `adeab86d` and the two repair commits went up with it, taking the remote head
+to this change.
 
 ## 8. Open items
 
 1. **Owner decision on the read floor.** Grant or refuse a read floor of `2024-11-21` for a version-6 re-collection.
-   Until then the two sessions stay absent, and this record is the reason.
+   Until then the two sessions stay absent, and this record is the reason. The request is also carried where the
+   coordinator reads it: `inventory/usd-25f-handoff-20261206.json`,
+   `open_items.superseded_at_version_5_and_by_the_operand_cutoff_repair.pending_owner_decision`, beside the corrected
+   519-of-521 figures, because that file was still telling the coordinator 517 of 521 with four absent sessions.
 2. **The figures corrected elsewhere.** `DGS2_WARM_UP_REPAIR_V5_20261206.md` §4 is a measurement record, so its
    original text is left standing and a dated correction is added above the export output it qualifies. The Astra
    assignment (`13_ASTRA_SOURCE_RESEARCH_ASSIGNMENT_20261206.md`) is a current-state handoff, so its sentence is

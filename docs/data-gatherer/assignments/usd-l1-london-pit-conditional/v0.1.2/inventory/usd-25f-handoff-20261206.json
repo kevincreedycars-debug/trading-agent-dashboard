@@ -33,6 +33,7 @@
     "component_id": "dgs2-session-package-v1",
     "series": "FRED DGS2 (H.15 release 18) with ALFRED vintage evidence",
     "dataset_version": 4,
+    "superseded": "version 5 covers the same 521 sessions under the same identity and is the current view - see open_items.superseded_at_version_5_and_by_the_operand_cutoff_repair; the version-4 figures below stay as version 4 recorded them",
     "run_id": "23402d5c-e217-4721-ac1d-fc66b167b34b",
     "run_key": "dgs2|v0.1.2|ALFRED_VINTAGE_SWEEP|2024-12-01..2026-11-30|36c6a744103d7a85176b6d4cc72618bb279040d1",
     "packages": 521,
@@ -174,6 +175,35 @@
       "effect": "those four engine-input records carry no computed change (2, 3, 4 and 5 preceding observations against a declared minimum of 6); 517 of 521 records carry a value",
       "recommendation": "collect a longer warm-up as a new dataset version once D5 or a new instruction allows it; do not patch the four values",
       "authorised": false
+    },
+    "superseded_at_version_5_and_by_the_operand_cutoff_repair": {
+      "written_at": "2026-12-06",
+      "what_changed": "two things, after this file was written. Dataset version 5 replaced version 4 over the same 521 sessions (datasets/front.v5.seal.json, same identity a0ec8618..., same session set 96894af3...), warming up seven days before the first session so the four short records above became two. Then the engine-input export's operand selection was repaired: it chose operands with `row.date <= session_date` while the package builder chose each session's own level with `release_at_utc <= sessionInputCutoffAtUtc(session_date)`, so almost every record was computed from a window containing an observation that did not exist at the 05:00 Europe/London input instant.",
+      "figures_now": {
+        "packages_read": 521,
+        "hashes_reproduced": 521,
+        "records_with_a_value": 519,
+        "records_without_a_value": 2,
+        "sessions_without_a_value": [
+          "2024-12-02",
+          "2024-12-03"
+        ],
+        "operands_behind_those_two": {
+          "2024-12-02": 4,
+          "2024-12-03": 5
+        },
+        "stored_levels_affected_by_the_defect": 0,
+        "sessions_whose_operand_window_shifted": "517 of the 519 comparable sessions name a different six-observation window; 511 of those by exactly one observation at each end and six by more (2024-12-24, 2024-12-25, 2025-01-09, 2025-12-24, 2025-12-25, 2025-12-26 - US market closures with no H.15 value dated the session date)"
+      },
+      "where_the_numbers_come_from": "`npm run audit:gatherer-operand-cutoff` (read-only, over the 521 stored packages) and a read-only `npm run export:engine-input-dataset` over version 5; the version-4 blocks above are left standing as what version 4 recorded about itself, the same way the warm-up record keeps its original text under a dated correction",
+      "pending_owner_decision": {
+        "request": "lower the read floor from 2024-11-25 to 2024-11-21 and collect a new dataset version 6",
+        "closes": "the two remaining sessions: 2024-12-02 is short of the observations dated 2024-11-22 and 2024-11-21, and 2024-12-03 of 2024-11-22, all before the floor the recorded instruction sets",
+        "authorised": false,
+        "record": "docs/data-gatherer/DGS2_CUTOFF_OPERAND_REPAIR_V6_20261206.md, section 8"
+      },
+      "record": "docs/data-gatherer/DGS2_CUTOFF_OPERAND_REPAIR_V6_20261206.md",
+      "still_stands": "is_complete_dataset stays false and the H.15 redistribution right is still UNRESOLVED_PER_SOURCE, so no figure here licenses publishing the values"
     },
     "authorisation_record_absent_from_committed_tree": {
       "cited_path": "data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json",
