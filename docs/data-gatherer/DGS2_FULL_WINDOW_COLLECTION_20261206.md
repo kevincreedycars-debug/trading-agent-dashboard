@@ -14,9 +14,17 @@ Nothing in it is a source approval, a readiness claim or an accuracy claim.
 ## 1. What was already stored, and what is reusable
 
 A fresh read-only inspection of Supabase was taken at **2026-12-06T14:00:41.929Z** and its content digest is
-`543e2394…`. It matches the committed snapshot `inventory/usd-25f-storage-snapshot.json`, which means the saved
-snapshot describes the storage as it was that morning — reproducing a saved file is *not* that proof, the live
-read is.
+`543e2394…`. Two different statements are being made, and they are kept apart on purpose:
+
+1. **The live read is the evidence.** At 14:00:41Z a process queried storage and returned that digest. That is a
+   measurement of storage at that instant.
+2. **Re-running the script over the saved file is not evidence about live storage.** `--check` recomputes the
+   digest from the committed snapshot and proves only that the file has not been edited since. A saved snapshot is
+   reproducible forever; live storage is not, so the timestamp is recorded beside it and the read is repeated
+   whenever a later statement depends on it (the second read is in §2).
+
+The table below is the **14:00:41Z measurement**, not a description of storage now: the version-4 collection of §2
+wrote 521 packages and 1,044 evidence rows after it was taken. Counts in it must not be quoted as current.
 
 | Table | Rows | What it meant for this backtest |
 |---|---|---|
@@ -28,7 +36,14 @@ read is.
 | `data_gatherer_source_observations` / `data_gatherer_availability_evidence` | 19 / 38 | The version-3 evidence behind those six sessions. |
 
 The **saved snapshot is a measurement, not a promise**: live storage can move after it is taken, which is why the
-inspection time is recorded and why the same script can be re-run (`node scripts/inspect_data_gatherer_storage.js --print`).
+inspection time is recorded beside it and why the same script can be re-run. The three commands do different things
+and none of them writes:
+
+| Command | What it reads | What it proves |
+|---|---|---|
+| `node scripts/inspect_data_gatherer_storage.js --print` | live Supabase, nothing else | what storage holds at the moment it runs; prints a content digest and writes no file |
+| `node scripts/inspect_data_gatherer_storage.js --check` | `inventory/usd-25f-storage-snapshot.json` | the committed file is internally consistent and digest-stable — **nothing about live storage** |
+| `node scripts/inspect_data_gatherer_storage.js --check --after` | `inventory/usd-25f-storage-after-v4.json` | the same, for the post-collection file — **nothing about live storage** |
 
 Reuse rule applied: a stored series is reusable only where the inventory records an **identity match** to the
 register's own variable. Where the stored series is a *prohibited substitute* (the register names five, and
@@ -49,7 +64,7 @@ register's own variable. Where the stored series is a *prohibited substitute* (t
 | Sessions | 521 (2024-12-02..2026-11-30) |
 | Packages | 521 at `package_version` 4 |
 | Observations | 522 (498 numeric, 24 null as published) |
-| Availability evidence | 1,044 rows |
+| Availability evidence | 1,044 rows **written by this run** (the 38 stored earlier are preserved, so storage then held 1,082) |
 | Checkpoints | 521 |
 | Payload | 12,645,067 bytes, sent as 9 batches |
 | Session statuses | 473 `PUBLISHED_CURRENT`, 48 `PREVIOUS_RELEASE_STILL_CURRENT` |
@@ -62,6 +77,7 @@ payload and in the packages, and are never counted as sessions.
 
 **Duplicate prevention, measured.** The same command was run a second time: `packages_inserted: 0`,
 `packages_skipped: 521`, identical `run_key`, 9 batches, exit 0. The deployed workflow was run again through its
+webhook (execution 7636) and likewise stored nothing new. A repeat of a stored window is a replay.
 
 **Two design changes were needed, both recorded here:**
 
@@ -79,6 +95,20 @@ payload and in the packages, and are never counted as sessions.
 Storage after the collection, read at **2026-12-06T16:05:00.372Z**, digest `4c617b21…`
 (`inventory/usd-25f-storage-after-v4.json`): 539 package rows (18 old + 521 new), **521 current packages**,
 541 source observations, 1,082 availability evidence rows, 4 ingestion runs. Versions 1, 2 and 3 are untouched.
+
+**The two counts reconcile, they do not contradict.** §1 measured what was stored before this run; the numbers
+above measure storage after it, from a different query, and each difference is the rows this run added to rows
+that were already there: 19 + 522 = 541 source observations, 38 + 1,044 = 1,082 availability evidence rows,
+18 + 521 = 539 package rows (521 of them current, because version 4 is the only selectable version and the older
+rows are kept for the record). Read "1,044" as *written by run `23402d5c-…`* and "1,082" as *held by storage
+afterwards*; neither number is a coverage statement.
+
+**That storage statement re-measured, not replayed.** A second live read-only inspection was run on 2026-12-06 at
+**17:15:21Z** (`node scripts/inspect_data_gatherer_storage.js --print`, which writes no file) and returned the same
+content digest `4c617b21…`: 539 package rows, 521 current packages, 541 source observations, 1,082 evidence rows,
+4 ingestion runs, 521 rows in `data_gatherer_runs`. The two reads at 16:05:00Z and 17:15:21Z are separate queries
+against Supabase, so the post-collection state is evidenced by a read taken after the refusals of §4, not inferred
+from the saved file.
 
 ---
 
@@ -103,7 +133,9 @@ Refusal is explicit and printed as `refused (<CODE>): …`; nothing is defaulted
 
 **Zero provider requests, zero writes, proved.** `tests/data_gatherer_identity_guard.test.js` passes a counting
 `fetchImpl` into the real entry point and asserts the call count is **0** for a wrong model, a partial identity, an
-out-of-period window, a swapped register digest and a wrong version — and again for the write path. 13 of 13 pass.
+out-of-period window, a swapped register digest and a wrong version — and again for the write path. 14 of 14 pass. The same refusals were then taken on the deployed workflow rather than
+only on the command line, and the two proofs are reported separately: the command-line suite counts `fetchImpl`
+calls, and the n8n executions of §4 are read out of n8n itself.
 
 
 ---
@@ -127,7 +159,7 @@ definition, then compares whatever identity the caller states (at `body.identity
 build node asserts the identity again immediately before the slice is built, and the chain is
 build → chunk → persist → receipt.
 
-**Executions, read back from n8n:**
+**Executions, read back from n8n** (re-read live on 2026-12-06 at 17:15Z, not taken from a saved file):
 
 | Execution | Request | What ran | Result |
 |---|---|---|---|
@@ -135,9 +167,18 @@ build → chunk → persist → receipt.
 | 7637 | full identity, wrong `model` | webhook + plan node **only** | error: `model was stated as "usd_l1_25f_h1" but this assignment resolves to "usd-layer1-challenger-v1"` |
 | 7638 | partial identity (`model` only) | webhook + plan node **only** | error: `a partial identity was stated (model); state all of … or none` |
 
+Both workflows were read again while this was checked: `z86AFKZOhXoE3VxU` reads `active: true`, 14 nodes,
+`updatedAt 2026-12-06T16:02:56.393Z`; the frozen first-slice workflow `Bt1TfA0XXUNqiysi` still reads `active: true`,
+13 nodes, `updatedAt 2026-12-03T06:47:30.452Z`, with only its manual trigger and its header-auth webhook — no
+schedule, cron or interval node in either. Neither was deactivated: an active webhook with no schedule is the
+deliberate on-demand deployment recorded on 2026-12-03, and the guard of §3–§4 is what makes it safe to leave up.
+
 The execution data is the proof of "zero provider requests, zero writes": `resultData.runData` for 7637 and 7638
 contains exactly two nodes, and neither is an HTTP node, so no ALFRED read and no ingest call happened. Storage
 counts were unchanged after both (539 packages, 521 current, digest `4c617b21…`).
+
+Storage counts were re-measured after both refusals, at 17:15:21Z, instead of being inferred: the content digest is
+still `4c617b21…`, with 539 package rows and 521 current packages (§2).
 
 One real defect was found and fixed by doing this: the first deployed version read identity claims from the top
 level of the item, but n8n's webhook trigger hands over `{ headers, query, body }`. A caller's claim was therefore
@@ -163,7 +204,8 @@ the H1 panel path, `h1.coverage` and `backtesting-screen-v1.json` in `FOREIGN_MO
 
 **The regression that keeps it removed.** `tests/usd_25f_central_inventory.test.js` copies the repository into a
 clone with **no `backtester/` directory**, plants a mutated H1 `inputs.json` in it, rebuilds, and requires the
-identical record and `inventory_sha256 9f141e09…`. Removing or changing H1 files cannot alter this backtest's
+identical record and the same `inventory_sha256` (`bb0e6247…` on the committed inventory, alongside
+`coverage.session_grade.measured_at_utc`). Removing or changing H1 files cannot alter this backtest's
 requirements or inventory classification.
 
 
@@ -178,7 +220,17 @@ missing, the exact open question, and the next action with its owner. It separat
 collection, storage and readiness, and it quotes the decision sheet's own FACT / PROPOSAL / OWNER classes rather
 than promoting a proposal to a fact.
 
-**Unresolved requirements are unchanged by the collection.** The register still holds 25 `FIXED`, 36 `UNRESOLVED`
+**Question coverage, measured.** All 25 sections carry the seven review elements — what the source document
+requires, what compatible data already exists, the recommended source with its evidence, what remains missing, the
+exact question, and the next action with a named agent — and a test now pins that. What is *not* complete is the
+register: **21 of the 25 factors are tied to a numbered question** (`Q-01`…`Q-15` in the register's
+`unresolved_questions`), and **4 — `F9`, `F14`, `F17`, `F20` — have no open question recorded at all**. The package
+states that in each of those four sections and counts them in §4 of the package, and it does not invent a question to
+fill the space: writing one is Astra's or the owner's act, and a fabricated question would be the same defect class
+as the H1-era inventory that let a model decide what the assignment required. Their review therefore starts with
+"what is the question", not with "which source".
+
+**Unresolved requirements are unchanged.** The register still holds 25 `FIXED`, 36 `UNRESOLVED`
 and 1 `CONDITIONAL` requirement; the DGS2 component satisfies the *collection* of one series, not the four register
 requirements that read it (CH-F2, CH-F3, CH-F18, CH-F21), and none of them is marked resolved. The label (TGT-01..
 TGT-03) is still absent: no official ICE DXY index is stored, and the five prohibited substitutes stay prohibited.
@@ -213,6 +265,8 @@ selector returns, which is a separate defect and not part of this backtest's sco
 |---|---|
 | Which backtest, which model, which window | `inventory/usd-25f-central-inventory.json#assignment`, `#identity`, `#window` |
 | What exists per factor, and in which state | `inventory/usd-25f-central-inventory.json#factors` |
+| Which factor is blocked by which decision, and what is missing | `inventory/usd-25f-central-inventory.json#collection_gaps`, `#decisions` |
+| What the identity guard refuses, and where | `inventory/usd-25f-central-inventory.json#identity`, `lib/data_gatherer_identity_core.js` |
 | What was stored before this collection | `inventory/usd-25f-storage-snapshot.json` (digest `543e2394…`, observed 2026-12-06T14:00:41Z) |
 | What the collection added | `inventory/usd-25f-storage-after-v4.json` (digest `4c617b21…`, observed 2026-12-06T16:05:00Z) |
 | The review questions and their owners | `11_ASTRA_SOURCE_REVIEW_PACKAGE.md` |
@@ -222,6 +276,16 @@ selector returns, which is a separate defect and not part of this backtest's sco
 Status vocabulary, unchanged: `planned`, `fetching`, `partial`, `complete`, `missing`, `blocked`, `failed`. A field
 that is absent is published as "Not yet reported", never as zero, and an unresolved requirement or unfinished
 collection stays visible rather than blocking the panel from rendering.
+
+**Two observation times, not one.** The inventory is derived from `usd-25f-storage-snapshot.json` (observed
+2026-12-06T14:00:41Z), so its `coverage.session_grade` block names that file in `measured_from` and carries the
+instant in `measured_at_utc` beside the six-session count, and its `why` says the count is a measurement rather than
+a current total. The post-collection counts (539 package rows, 521 current, 541 observations, 1,082 evidence rows)
+come from `usd-25f-storage-after-v4.json` (observed 16:05:00Z, re-measured at 17:15:21Z — live reads, §2). The
+inventory is deliberately **not** rebuilt over the later snapshot: its per-factor `storage_state` describes the
+*stored series* in `historical_macro_series`, which the collection did not touch, and folding 521 packages into it
+would let a package count read as coverage. Quote the inventory for classification and the after-snapshot for
+package counts.
 
 ---
 
@@ -238,10 +302,30 @@ node scripts/inspect_data_gatherer_storage.js --check --after
 node scripts/build_usd_25f_central_inventory.js --check
 node scripts/build_usd_25f_astra_package.js --check
 npm run test:data-gatherer-dgs2        # 108 tests
+npm run test:usd-l1-platform           # 92 tests, the inventory and the Astra package included
+npm run verify:dataset-identity        # refuses: storage's current version is 4, and no v4 seal exists (§9)
+node --test tests/data_gatherer_identity_guard.test.js   # 14 tests, the command-line guard
 ```
+
+`--check` and `--print` are not interchangeable: `--check` compares a committed file against its own bytes and
+proves file integrity only, `--print` queries live storage and writes nothing, and only `--print` can say what
+storage holds now (§1). The same separation applies to the guard: `tests/data_gatherer_identity_guard.test.js`
+counts `fetchImpl` calls on the command line, while §4's evidence is the node list read back from n8n — neither
+proof substitutes for the other.
+
+**The dataset seal refuses, and the refusal is correct.** `seal_dataset_version.js` derives the version from the
+packages it reads inside its own window, and that window is the six-session first slice (2026-11-23..2026-11-30).
+Those six sessions now hold version-4 packages — `package_version` 4, the same six package ids and the same content
+digest as version 3, so the full-window collection reproduced the earlier six byte for byte. The tool therefore looks
+for `datasets/front.v4.seal.json`, finds none, and exits 1 with `no seal at datasets/front.v4.seal.json`. It was
+**not** written during this work: a `--write` would freeze six packages as version 4 while storage's version 4 is 521
+packages, and a seal is immutable once written ("it can never be changed afterwards"). Sealing version 4 has to
+describe the 521-session set, which means deciding how a seal scopes a version wider than its window — a tool
+decision, not a reproduction step. `datasets/front.v3.seal.json` is unchanged and still fixes version 3 to its six
+packages, and the identity the inventory reads is untouched. Live-query counts by version: 521 current packages, all
+version 4.
 
 A re-run of the collection command is a replay: it reports `packages_inserted: 0` and `packages_skipped: 521` and
 writes nothing. `collection` in this document means "a stored package exists for a session"; it does not mean
-"verified", "ready" or "scored".
-
-webhook (execution 7636) and likewise stored nothing new. A repeat of a stored window is a replay.
+"verified", "ready" or "scored". The deployed workflow behaves the same way — a second webhook call (execution 7636)
+stored nothing new either, for the same reason.

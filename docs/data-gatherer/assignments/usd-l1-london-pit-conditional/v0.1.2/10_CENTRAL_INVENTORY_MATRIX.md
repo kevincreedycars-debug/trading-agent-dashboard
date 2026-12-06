@@ -126,10 +126,11 @@ Stored series no requirement names: `dcoilwtico`, `gbpusd`, `xagusd_spot`. Nothi
 | Requested window | 2024-12-01 to 2026-11-30 |
 | Session-grade coverage measured | no |
 | Sessions with a stored package | 6 |
+| Those package counts observed at | 2026-12-06T14:00:41.929Z (from docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-storage-snapshot.json) |
 | Macro rows inside the window | 3172 |
 | Price rows inside the window | 3793 |
 
-Session-grade coverage of the requested window is not measurable from these inputs. The only stored session packages are the sealed first slice's, and the 725-morning reconstruction panel the register lists as D-01 is deliberately not read as evidence here, because a reconstructed panel is not a receipted availability record.
+Session-grade coverage of the requested window is not measurable for the model. These two counts are what `inventory/usd-25f-storage-snapshot.json` held at the observation time recorded beside them, not what storage holds now: packages stored after that observation are measured separately in `inventory/usd-25f-storage-after-v4.json` and are deliberately not folded back into this file's per-factor classification, which is a property of the stored series rather than of a package count. The 725-morning reconstruction panel the register lists as D-01 is not read as evidence here, because a reconstructed panel is not a receipted availability record.
 
 Series short of the window end (2026-11-30):
 
@@ -233,4 +234,4 @@ node scripts/inspect_data_gatherer_storage.js --check
 node scripts/build_usd_25f_central_inventory.js --check
 ```
 
-Inventory digest: `9f141e094fa4754a1ebe4a10bace827a94d0b9f75e94c63596b76b192d7b624f`.
+Inventory digest: `bb0e6247633c098f9cd1dcde7cafb24d92fe6f667a439cafada97d7d597626a4`.

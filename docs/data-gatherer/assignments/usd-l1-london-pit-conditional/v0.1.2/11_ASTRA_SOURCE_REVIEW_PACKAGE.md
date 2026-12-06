@@ -20,18 +20,18 @@
 | Factor | Chain | Requirements | Existing compatible data | Coverage | Open question |
 |---|---|---|---|---|---|
 | F1 — VIX level and risk regime | `live.f1-vix-level` | CH-F1:UNRESOLVED | stored_identity_match | 2022-10-03..2026-09-30 | Q-04 |
-| F14 — VIX level and change at the cutoff | `risk.vix-level-and-change-at-cutoff` | CH-F14:FIXED | stored_partial | 2022-10-03..2026-09-30 | — |
+| F14 — VIX level and change at the cutoff | `risk.vix-level-and-change-at-cutoff` | CH-F14:FIXED | stored_partial | 2022-10-03..2026-09-30 | **none in the register** |
 | F2 — US 2Y yield delta | `live.f2-us-2y-delta` | CH-F2:UNRESOLVED | stored_identity_match | 2022-10-03..2026-09-30 | Q-04 |
 | F3 — US-DE 2Y spread delta | `live.f3-us-de-2y-spread-delta` | CH-F3:UNRESOLVED | stored_partial | 2018-01-02..2026-09-30 | Q-04 |
 | F4 — US 10Y real yield delta | `live.f4-real-yield-delta` | CH-F4:UNRESOLVED | stored_partial | 2022-10-03..2026-09-30 | Q-04 |
-| F20 — Real yield delta (10Y and 5Y) | `rates.real-yield-delta` | CH-F20:CONDITIONAL | stored_partial | 2022-10-03..2026-09-30 | — |
+| F20 — Real yield delta (10Y and 5Y) | `rates.real-yield-delta` | CH-F20:CONDITIONAL | stored_partial | 2022-10-03..2026-09-30 | **none in the register** |
 | F18 — US front-end delta (2Y and 3M) | `rates.us-front-end-delta` | CH-F18:UNRESOLVED | stored_partial | 2022-10-03..2026-09-30 | Q-04 |
 | F19 — Relative front-end delta | `rates.relative-front-end-delta` | CH-F19:UNRESOLVED | stored_partial | 2022-10-03..2026-09-30 | Q-04 |
 | F21 — Term premium and curve | `rates.term-premium-and-curve` | CH-F21:UNRESOLVED | stored_partial | 2022-10-03..2026-09-30 | Q-04 |
 | F22 — Credit spread delta | `rates.credit-spread-delta` | CH-F22:UNRESOLVED | absent | none..none | Q-04 |
 | F5 — DXY / broad dollar delta | `live.f5-dxy-delta` | CH-F5:UNRESOLVED | stored_identity_match | 2022-10-03..2026-09-25 | Q-04 |
 | F6 — Gold delta | `live.f6-gold-delta` | CH-F6:UNRESOLVED | stored_substitute_only | none..none | Q-04 |
-| F9 — Dollar smile regime | `live.f9-dollar-smile` | CH-F9:FIXED | no_own_series | none..none | — |
+| F9 — Dollar smile regime | `live.f9-dollar-smile` | CH-F9:FIXED | no_own_series | none..none | **none in the register** |
 | F10 — Equity versus USD | `live.f10-equity-versus-usd` | CH-F10:UNRESOLVED | stored_partial | 2022-10-03..2026-09-30 | Q-04 |
 | F7 — US economic surprise | `live.f7-economic-surprise` | CH-F7:UNRESOLVED | absent | none..none | Q-05 |
 | F8 — Fed bias text | `live.f8-fed-bias` | CH-F8:UNRESOLVED | absent | none..none | Q-08 |
@@ -43,7 +43,7 @@
 | F15 — Risk-on/off cross-asset state | `risk.risk-on-off-cross-asset-state` | CH-F15:UNRESOLVED | stored_partial | 2022-10-01..2026-09-30 | Q-04 |
 | F23 — Known releases inside the window | `calendar.known-releases-between-cutoff-and-endpoint` | CH-F23:UNRESOLVED | absent | none..none | Q-06 |
 | F24 — Distance from high-impact events | `calendar.days-since-and-until-high-impact-events` | CH-F24:UNRESOLVED | absent | none..none | Q-06 |
-| F17 — Data quality gate for abstention | `data.quality-gate-for-abstention` | CH-F17:FIXED | metadata_ledger_present | none..none | — |
+| F17 — Data quality gate for abstention | `data.quality-gate-for-abstention` | CH-F17:FIXED | metadata_ledger_present | none..none | **none in the register** |
 
 ## 2. Per-factor review
 
@@ -993,3 +993,4 @@ Quoted from `07_SOURCE_DECISION_SHEET.md` §A and kept with its own class labels
 - That the 25 factors are ready: one component (DGS2) is collected; the other series are at the states recorded above.
 - That reused data is verified: a stored series still needs identity, clock and as-of checks before it can be called reusable.
 - That a missing model rule is known: where the register says `K unresolved` or names no source, this package repeats that rather than inventing one.
+- That every factor has a question to answer: **4 of 25** (F14, F20, F9, F17) have no open question recorded in the register, so their review cannot start until Astra or the owner writes one; the other 21 are tied to a numbered question and are listed above with its id.

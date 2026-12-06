@@ -331,6 +331,13 @@ test("the requested window is 521 sessions and session-grade coverage is not mea
   assert.match(record.coverage.session_grade.why, /not measurable/i);
   assert.match(record.coverage.session_grade.why, /reconstruction panel/i);
   assert.match(record.coverage.session_grade.why, /not read as evidence/i);
+  // The count is a measurement of the snapshot, not a statement about storage now, and it says so.
+  assert.equal(record.coverage.session_grade.measured_from, record.storage.snapshot.path);
+  assert.equal(record.coverage.session_grade.measured_at_utc, record.storage.snapshot.observed_at_utc);
+  assert.match(record.coverage.session_grade.measured_at_utc, /^\d{4}-\d{2}-\d{2}T/);
+  assert.match(record.coverage.session_grade.why, /not what storage holds now/i);
+  assert.match(record.coverage.session_grade.why, /usd-25f-storage-after-v4\.json/);
+  assert.doesNotMatch(record.coverage.session_grade.why, /only stored session packages/i);
 
   const gatherer = record.storage.gatherer;
   assert.equal(gatherer.session_packages.rows, 18);

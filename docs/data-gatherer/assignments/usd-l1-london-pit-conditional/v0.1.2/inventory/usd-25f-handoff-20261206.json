@@ -34,6 +34,8 @@
     "sessions": 521,
     "observations": 522,
     "availability_evidence_rows": 1044,
+    "availability_evidence_rows_in_storage_after": 1082,
+    "evidence_row_accounting": "1,044 rows were written by this run; the 38 stored earlier are preserved, so storage held 1,082 afterwards. 19 + 522 = 541 observations and 18 + 521 = 539 package rows reconcile the same way.",
     "checkpoints": 521,
     "realtime_end": "2026-11-30",
     "first_session": "2024-12-02",
@@ -75,8 +77,49 @@
       "observed_at_utc": "2026-12-06T16:05:00.372Z",
       "content_sha256": "4c617b21fad64e865c9541845453c1d1b671f47d7bf078b7adb81bc910fec179",
       "meaning": "what storage held after the version-4 collection"
+    },
+    {
+      "snapshot": "none: a live read-only inspection (`node scripts/inspect_data_gatherer_storage.js --print`, which writes no file)",
+      "observed_at_utc": "2026-12-06T17:15:21Z",
+      "content_sha256": "4c617b21fad64e865c9541845453c1d1b671f47d7bf078b7adb81bc910fec179",
+      "meaning": "the same state re-measured after the refusal executions 7637 and 7638, so the unchanged counts are a second query rather than an inference from the saved file"
     }
   ],
+  "inventory_measurement": {
+    "file": "inventory/usd-25f-central-inventory.json",
+    "schema_version": "usd-25f-central-inventory-v2",
+    "inventory_sha256": "bb0e6247633c098f9cd1dcde7cafb24d92fe6f667a439cafada97d7d597626a4",
+    "bytes": 107396,
+    "matrix": "10_CENTRAL_INVENTORY_MATRIX.md (22,154 bytes, generated)",
+    "derived_from": "inventory/usd-25f-storage-snapshot.json, observed 2026-12-06T14:00:41.929Z",
+    "measured_at_utc": "2026-12-06T14:00:41.929Z",
+    "read_it_for": "per-factor classification (identity match / partial / prohibited substitute / absent / no own series / metadata ledger) and the gaps and decisions that block them",
+    "do_not_read_it_for": "current package counts — its coverage.session_grade block is a measurement of the 14:00:41Z snapshot (six sessions then), not a statement about storage after version 4; the post-collection counts are in inventory/usd-25f-storage-after-v4.json",
+    "why_the_classification_did_not_change": "storage_state describes the stored series in historical_macro_series, which the version-4 package collection did not write to; a package count is not coverage, so it is kept out",
+    "checked_by": "npm run check:usd-25f-inventory (rebuilds in memory and compares bytes, writes nothing)"
+  },
+  "guards_rerun_at_handoff": {
+    "test:usd-l1-platform": "92/92",
+    "test:data-gatherer-dgs2": "108/108",
+    "data_gatherer_identity_guard.test.js": "14/14",
+    "usd_25f_astra_package.test.js": "5/5",
+    "verify:data-gatherer-dgs2": "14/14 on the six version-3 documents",
+    "verify:dataset-identity": "refused (exit 1): 'no seal at datasets/front.v4.seal.json' - the tool's window is the six-session first slice, those six sessions now carry version-4 packages, and version 4 is not sealed; not written here, see open_items.dataset_version_4_unsealed",
+    "check:usd-25f-inventory": "ok",
+    "check:usd-25f-astra": "ok",
+    "check:data-gatherer-dgs2 (both targets)": "ok",
+    "storage snapshots --check (both)": "ok"
+  },
+  "open_items": {
+    "questions_missing_for_review": {
+      "factors": ["F9", "F14", "F17", "F20"],
+      "meaning": "4 of the 25 factors have no open question recorded in requirements.register.json, so their source review cannot start until Astra or the owner writes one; the package says so in each of their sections and counts them in its section 4, and no question is invented to fill the space. The other 21 are tied to a numbered question (Q-01..Q-15)."
+    },
+    "inventory_is_time_qualified_not_rebuilt": "coverage.session_grade carries measured_from/measured_at_utc and says its count is the 14:00:41Z measurement; the inventory was not rebuilt over the post-collection snapshot, deliberately (see inventory_measurement above).",
+    "verify_usd_l1_test_selection_not_rerun": "not run in this work: its tests=four_markets assertion no longer matches the seven markets the selector returns (separate defect, outside this backtest). Its earlier remote side effects (executions 7634/7635 and an activate/deactivate pair) are recorded in the evidence document, section 7.",
+    "dataset_version_4_unsealed": "storage's 521 current packages are all version 4 and no datasets/front.v4.seal.json exists, so `npm run verify:dataset-identity` exits 1 with 'no seal at datasets/front.v4.seal.json'. Sealing it was deliberately not done: seal_dataset_version.js scopes its window to the six-session first slice (2026-11-23..2026-11-30), so --write would freeze six packages as version 4 while version 4 is 521 packages, and a seal cannot be edited afterwards. The fix is a decision about how a seal scopes a version wider than its window. datasets/front.v3.seal.json is unchanged and still fixes version 3 to its six packages, and the six version-3 packages were reproduced byte for byte under version 4 (identical ids and content digest).",
+    "no_schedules_anywhere": "both DGS2 workflows are manual + header-auth webhook only; no schedule, cron or interval node. Activation is intentional on-demand deployment, not a missing step."
+  },
   "unresolved_requirements": {
     "register_counts": { "FIXED": 25, "UNRESOLVED": 36, "CONDITIONAL": 1 },
     "dgs2_requirements_still_unresolved": ["CH-F2", "CH-F3", "CH-F18", "CH-F21"],

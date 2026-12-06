@@ -46,6 +46,32 @@ test('every one of the 25 factors gets its own section with the seven review hea
   }
 });
 
+test('a factor with no recorded question says so instead of borrowing one', () => {
+  const unasked = inventory.factors.filter((factor) => !factor.open_question).map((factor) => factor.code);
+  for (const factor of inventory.factors) {
+    const start = text.indexOf(`### ${factor.code} — `);
+    const next = text.indexOf('\n### ', start + 1);
+    const section = text.slice(start, next === -1 ? undefined : next);
+    if (factor.open_question) {
+      assert.ok(section.includes(`- ${factor.open_question}: `), `${factor.code} must quote ${factor.open_question} rather than paraphrase it`);
+      assert.doesNotMatch(section, /No open question is recorded/, `${factor.code} has a question, so it must not say it has none`);
+    } else {
+      assert.match(
+        section,
+        new RegExp(`No open question is recorded for ${factor.code} in the register; one must be written before a source can be approved\\.`)
+      );
+    }
+  }
+  // The count is published where a reader starts, not only inside 25 sections.
+  const summary = text.split('\n').find((line) => line.includes('have no open question recorded in the register'));
+  assert.ok(summary, 'the package must state how many factors have no question to answer');
+  for (const code of unasked) {
+    assert.ok(summary.includes(code), `${code} must be named in that statement`);
+    const row = text.split('\n').find((line) => line.startsWith(`| ${code} — `));
+    assert.ok(row && row.includes('**none in the register**'), `${code} must not show a silent dash in the glance table`);
+  }
+});
+
 test('the package keeps identification, approval, collection, storage and readiness apart', () => {
   assert.match(text, /not given for any factor/i);
   assert.match(text, /PROPOSED_PENDING_SAMPLE_VERIFICATION/);

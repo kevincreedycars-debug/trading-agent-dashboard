@@ -326,7 +326,7 @@ function build() {
   for (const factor of factors) {
     const status = (factor.requirement_status || "").split(",").join("<br>");
     out.push(
-      `| ${factor.code} — ${clean(factor.name)} | \`${factor.id}\` | ${status} | ${factor.storage_state} | ${(factor.coverage && factor.coverage.first) || "none"}..${(factor.coverage && factor.coverage.last) || "none"} | ${factor.open_question || "—"} |`
+      `| ${factor.code} — ${clean(factor.name)} | \`${factor.id}\` | ${status} | ${factor.storage_state} | ${(factor.coverage && factor.coverage.first) || "none"}..${(factor.coverage && factor.coverage.last) || "none"} | ${factor.open_question || "**none in the register**"} |`
     );
   }
   out.push("");
@@ -415,6 +415,12 @@ function renderSections({ out, register, factors, questions }) {
   out.push("- That the 25 factors are ready: one component (DGS2) is collected; the other series are at the states recorded above.");
   out.push("- That reused data is verified: a stored series still needs identity, clock and as-of checks before it can be called reusable.");
   out.push("- That a missing model rule is known: where the register says `K unresolved` or names no source, this package repeats that rather than inventing one.");
+  const unasked = factors.filter((factor) => !factor.open_question).map((factor) => factor.code);
+  out.push(
+    unasked.length
+      ? `- That every factor has a question to answer: **${unasked.length} of ${factors.length}** (${unasked.join(", ")}) have no open question recorded in the register, so their review cannot start until Astra or the owner writes one; the other ${factors.length - unasked.length} are tied to a numbered question and are listed above with its id.`
+      : `- That a question is waiting: all ${factors.length} factors carry a numbered open question in the register.`
+  );
   out.push("");
   return out;
 }

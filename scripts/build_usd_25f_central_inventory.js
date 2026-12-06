@@ -558,8 +558,10 @@ function build({ root = ROOT } = {}) {
       sessions_with_a_stored_package: gatherer.session_packages.distinct_sessions,
       current_sessions: gatherer.current_session_packages.distinct_sessions,
       measured: false,
+      measured_at_utc: snapshot.value.observed_at_utc,
+      measured_from: SNAPSHOT_PATH,
       why:
-        "Session-grade coverage of the requested window is not measurable from these inputs. The only stored session packages are the sealed first slice's, and the 725-morning reconstruction panel the register lists as D-01 is deliberately not read as evidence here, because a reconstructed panel is not a receipted availability record."
+        "Session-grade coverage of the requested window is not measurable for the model. These two counts are what `inventory/usd-25f-storage-snapshot.json` held at the observation time recorded beside them, not what storage holds now: packages stored after that observation are measured separately in `inventory/usd-25f-storage-after-v4.json` and are deliberately not folded back into this file's per-factor classification, which is a property of the stored series rather than of a package count. The 725-morning reconstruction panel the register lists as D-01 is not read as evidence here, because a reconstructed panel is not a receipted availability record."
     },
     warehouse: {
       macro: { keys: macro.distinct_keys, rows: macro.rows, inside_window: macro.inside_window, first: macro.first, last: macro.last },
@@ -991,6 +993,7 @@ function matrix(record) {
         ["Requested window", `${record.coverage.requested.start} to ${record.coverage.requested.end}`],
         ["Session-grade coverage measured", record.coverage.session_grade.measured ? "yes" : "no"],
         ["Sessions with a stored package", record.coverage.session_grade.sessions_with_a_stored_package],
+        ["Those package counts observed at", `${record.coverage.session_grade.measured_at_utc} (from ${record.coverage.session_grade.measured_from})`],
         ["Macro rows inside the window", record.coverage.warehouse.macro.inside_window],
         ["Price rows inside the window", record.coverage.warehouse.price.inside_window]
       ]
