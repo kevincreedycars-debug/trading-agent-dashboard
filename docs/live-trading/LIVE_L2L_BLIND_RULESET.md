@@ -172,10 +172,12 @@ line**, inside **one trading session**:
 
 The session is the **Europe/Prague calendar day** — `SESSION_TIMEZONE` in the reclaim branch's module and
 `TRADE_DAY_TIMEZONE` in the runner, which agree — and it is the same day FTMO's own daily loss and trade-count
-limits roll on. `origin/main`'s module has no session logic at all yet, so this page describes the branch's rule and
-the branch is the thing to merge. A leg from before the session opened is another day's evidence and is not this
-reading's, and a block of bars that names a symbol has to name the same one for every leg or the reading is refused
-rather than stitched from two pairs.
+limits roll on. *(Superseded on 2026-12-06: the owner answered the boundary question with **05:00 to 05:00 London**.
+The rest of this section's reading — that the three legs have to be one session's — stands unchanged; only the boundary
+moved. See `TRADE_MODEL_SOP.md` §4.8 and `SESSION_BOUNDARY_TRACE_20261206.md`.)* `origin/main`'s module has no session
+logic at all yet, so this page describes the branch's rule and the branch is the thing to merge. A leg from before the
+session opened is another day's evidence and is not this reading's, and a block of bars that names a symbol has to name
+the same one for every leg or the reading is refused rather than stitched from two pairs.
 
 What is not a reclaim, by the owner's own sentences and by the module that implements them:
 

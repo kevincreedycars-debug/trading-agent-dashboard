@@ -1,4 +1,53 @@
 # Changelog
+## 2026-12-06 (evening; the session is 05:00 to 05:00 London) - the owner answered the boundary question, and all three lanes now read the whole session, opening bar included
+
+- **The question, and the answer.** No recorded instruction defined the live session: `Europe/Prague` had been written
+  into the module on 2026-11-13 as the broker's own calendar day, and the 05:00 London window in the repository belonged
+  to the USD research, which `VPS_DEPLOYMENT_STATUS_20261024.md` says in terms is "deliberately **not** part of live
+  execution and nothing on the host reads it". Asked plainly - midnight to midnight London, or 05:00 to 05:00 - the
+  owner answered **05:00 to 05:00 London, for both the target-already-hit check and the session the levels are judged
+  in**. Trace: `docs/live-trading/SESSION_BOUNDARY_TRACE_20261206.md` §1-2.
+- **One window, resolved from the calendar.** `lib/l2l_strategy.js`: `SESSION_TIMEZONE = "Europe/London"`,
+  `SESSION_START_HOUR = 5`, `SESSION_BASIS = "london-05:00"`; `tradingSessionKey` is the local date the 05:00 boundary
+  fell on; `sessionStartMs`/`sessionEndMs` resolve both ends from the calendar and verify them back through the same
+  formatter; `sessionWindow()` states key, basis and both instants. Winter opens 05:00Z, summer 04:00Z, and the two
+  changeover sessions measure 23 and 25 hours. `tradeDayKey` in the trader delegates to the module, so the daily counter
+  and the retirement check cannot be two different days, and each tick now states `trade_day_start_hour`,
+  `trade_day_basis` and `trade_day_window.start_utc`/`.end_utc` beside `trade_day` and `trade_day_timezone`.
+- **The opening bar is read.** `sessionStartMs` no longer walks back from the caller's own instant: a run at
+  `17:51:31.400Z` used to open the window at `23:01:31.400Z` and never read the bar that opened at `23:00Z`. The window
+  now starts at the boundary itself, so a run that starts a minute or three hours late reads the same session, opening
+  bar included. The permissive hole the previous entry left open is closed.
+- **Retirement rows carry the definition they were written under** (`session_basis`, `session_end_utc`), and a row
+  written before the change is migrated by the instant it carries rather than by its key - 23:30Z on 6 December was
+  session `2026-12-07` then and is `2026-12-06` now - so a retirement in force keeps its force and lapses at the new
+  boundary. No row had to be migrated in production: all three lanes read back empty `state.retired` and
+  `state.invalidation` at 18:52Z.
+- **Silence is not "untouched".** A session window with no bars is read from the snapshot: another pair printing in the
+  same stretch means this pair's history is the hole (`pair-missing`); no bar anywhere is a market closure
+  (`market-shut`, not a hole); a snapshot beginning after the session opened with no other pair printing is
+  `unexplained`. Hole reasons now say in words that they are not a statement that the target was untouched.
+- **Tests.** New `tests/live_trading_session_boundary.test.js` (8): the boundary in both offsets, a target touched only
+  in the opening bar, runs starting minutes late, the 23- and 25-hour changeovers, restart recovery, migration of an
+  old-definition row, silence versus missing history, and post-fill stop history staying separate from session history.
+  The suites that pinned the old boundary were restated: `live_trading_trader` 86/86, `live_trading_post_fill` 20/20,
+  `live_trading_deviation_sequence` 74/1 (the same pre-existing failure), `live_trading_blind_lane` 15/1 (the same). Full
+  local suite: 1,860 tests, 1,808 pass, 47 fail, 5 skipped; the failures are the known moving set (browser, report and
+  stale-fixture suites) and none is in a touched file - a baseline run of the same suite on the commit before this
+  change failed 51, so the count moves between runs by itself.
+- **Deployed, lane by lane, and read back.** `lib/l2l_strategy.js` `b4d50272…de48677` (103,065 bytes) and
+  `scripts/run-live-trading-trader.js` `c7c62987…b723f5a3` (337,315 bytes) copied into each lane from `0f56fce7`;
+  `node --check` exit 0 on all three; each lane's next tick reports that hash and
+  `trade_day_timezone Europe/London`, `trade_day_basis london-05:00`, `trade_day_window 05:00Z..05:00Z` - FTMO 1 at
+  19:11:30Z, FTMO 2 at 19:11:31Z, FTMO 3 at 19:16:30Z. Record: `INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md` §12.
+  No order was placed, cancelled or amended, no position was closed and no test trade was opened; lane 3's two
+  positions stay `keep` with their fill instants unchanged.
+- **The illustrated copy is version 1.5**, `docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.5_20261206.pdf`
+  (34 pages, 4,052,686 bytes, sha256 `0aea89d2…dee0ea4f`, `problems: []`, status `ok`): page 23 states the London window
+  and says in one sentence why the earlier pages said Prague, and the cover and footers move to 1.5. v1.4 and earlier
+  stay committed unchanged.
+- **Still owed, unchanged:** one line choosing FTMO 2's trailing distance (`0.00063`, in force, or `0.00075`), decision A
+  in `TRADE_MODEL_SOP.md` 4.5 R2c.
 ## 2026-12-06 (SOP v1.4 re-issued; the trading day and Decision A traced) - Page 29 no longer says the trailing distance was settled, and the record now states where the trading day begins and what the lanes read back
 
 - **One sentence removed from page 29, and why.** The first v1.4 said decision A was "settled 5 December 2026". The

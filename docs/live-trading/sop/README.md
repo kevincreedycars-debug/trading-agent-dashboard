@@ -6,7 +6,8 @@ editable source, and the build that turns one into the other.
 | file | what it is |
 | --- | --- |
 | `trade-model-sop.html` | **The editable source.** Text, page layout and every chart's numbers live here. |
-| `Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf` | **The deliverable.** The rendered 34-page A4 document, revised after the owner's instructions of 5 and 6 December 2026 and after the deployment of the same day: the pages that said *prepared on the branch, not deployed* now say what each lane reads back. |
+| `Trading_Model_SOP_Draft_for_Approval_v1.5_20261206.pdf` | **The deliverable.** The rendered 34-page A4 document, revised for the one rule that changed on 6 December 2026: the session is **05:00 to 05:00 in London**, not the broker's `Europe/Prague` midnight. Everything 1.4 recorded about the deployment stands. |
+| `Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf` | Version 1.4, kept unchanged as the record of the deployment read-back before the session rule changed. |
 | `Trading_Model_SOP_Draft_for_Approval_v1.3_20261206.pdf` | Version 1.3, kept unchanged as the record of what was shown before the deployment was made. |
 | `Trading_Model_SOP_Draft_for_Approval_v1.2_20261205.pdf` | Version 1.2, kept unchanged as the record of what was reviewed before decisions A and D were answered. |
 | `Trading_Model_SOP_Draft_for_Approval_v1.1_20261205.pdf` | Version 1.1, kept unchanged as the record of what was reviewed before those instructions. |
@@ -14,7 +15,24 @@ editable source, and the build that turns one into the other.
 | `scripts/build-trade-model-sop-pdf.js` | The reproducible build: HTML &rarr; Chromium &rarr; PDF, with layout guards. |
 
 The PDF is committed, so it is served by GitHub Pages from this repository like any other
-file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf`
+file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.5_20261206.pdf`
+
+## What changed in 1.5, and why
+
+Exactly one rule changed. On 2026-12-06 the owner answered the session question - **05:00 to 05:00 London**, for both the
+target-already-hit check and the session the levels are judged in - and the code, the trader and the page that explains
+the rule were brought to that window the same evening. Until then the pages said `Europe/Prague`, the broker server's
+calendar day, which was a reading of that clock in the first session code (2026-11-13) rather than an instruction. The
+trace is [`../SESSION_BOUNDARY_TRACE_20261206.md`](../SESSION_BOUNDARY_TRACE_20261206.md) §1 and §2.
+
+1. **Page 23 (a target already reached in the session).** The session clause now states the London window: 05:00 to 05:00
+   on the next local date, 05:00 UTC in winter and 04:00 in summer, resolved from the calendar so a run that starts late
+   still reads the opening bar. The same paragraph says why earlier pages said Prague, in one sentence, so a reader
+   holding 1.4 is not left guessing.
+2. **Page 1 (cover) and every footer.** The version reads 1.5, and the *This version* line states the session change and
+   nothing else.
+3. **Nothing else moved.** The closure, the rungs, the gates and Decision A are as 1.4 recorded them, including the
+   *in force, not yet your instruction* badge on page 29 (see §6 of the trace).
 
 ## What changed in 1.4, and why
 
@@ -33,7 +51,7 @@ build on all three lanes.
    1.5R in FTMO 2's own R is stated in the lane's own row and has run since that day, with the reading that was set
    aside kept on the page, because it is the reason the number is what it is. The page does **not** say the distance
    was settled: no instruction choosing between 0.00063 and 0.00075 exists (see
-   [`../SESSION_BOUNDARY_TRACE_20261206.md`](../SESSION_BOUNDARY_TRACE_20261206.md) §3), so it asks for the one line
+   [`../SESSION_BOUNDARY_TRACE_20261206.md`](../SESSION_BOUNDARY_TRACE_20261206.md) §6), so it asks for the one line
    that would make it the owner's word.
 4. **Page 33 (implemented today, and the decisions).** The four rows now say what each lane reads back: lane 2's task
    re-registered to carry the sequence gate, its ticks reading `sequence` and `1 / 1.5 / 1.5`, and the fill-based rungs
@@ -87,7 +105,8 @@ moved before price had travelled the distance, and a BTCUSD long entered after i
 2. **A target already reached in the session retires the set-up** (new page 23, section 5). The session is
    Europe/Prague, not midnight; another level, the opposite direction and the other side of the same line are not
    retired; a stop-out retires nothing; a restart reads the retirement back; and the five-minute check means an order
-   can still fill in the gap, which is stated rather than denied.
+   can still fill in the gap, which is stated rather than denied. *(1.5 supersedes the boundary: the session is 05:00 to
+   05:00 London, on the same page.)*
 3. **The R definition and the comparison page say "from the fill"** (pages 4 and 8), and the approval page carries the
    two new rules in the "settled" rows. The decisions are renumbered **A&ndash;D**: A is still FTMO 2's trailing
    distance, B no timed expiry, C no daily cap, and D is new &mdash; whether a position filled between a target check
