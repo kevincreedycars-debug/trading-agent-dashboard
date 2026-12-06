@@ -6,7 +6,8 @@ editable source, and the build that turns one into the other.
 | file | what it is |
 | --- | --- |
 | `trade-model-sop.html` | **The editable source.** Text, page layout and every chart's numbers live here. |
-| `Trading_Model_SOP_Draft_for_Approval_v1.5_20261206.pdf` | **The deliverable.** The rendered 34-page A4 document, revised for the one rule that changed on 6 December 2026: the session is **05:00 to 05:00 in London**, not the broker's `Europe/Prague` midnight. Everything 1.4 recorded about the deployment stands. |
+| `Trading_Model_SOP_Draft_for_Approval_v1.6_20261206.pdf` | **The deliverable.** The rendered 34-page A4 document. Two changes since 1.4: the session is **05:00 to 05:00 in London** (1.5), and the blind model's page states its entry rule as the lane has always run it &mdash; **the three-leg pattern sets the side, not which of the two lines a price sits on** (1.6). |
+| `Trading_Model_SOP_Draft_for_Approval_v1.5_20261206.pdf` | Version 1.5, kept unchanged as the record of the session change as it was first published; its blind page still carried the older "buys the lower line, sells the upper one" wording, corrected in 1.6 (`../BLIND_DIRECTION_AUDIT_20261206.md`). |
 | `Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf` | Version 1.4, kept unchanged as the record of the deployment read-back before the session rule changed. |
 | `Trading_Model_SOP_Draft_for_Approval_v1.3_20261206.pdf` | Version 1.3, kept unchanged as the record of what was shown before the deployment was made. |
 | `Trading_Model_SOP_Draft_for_Approval_v1.2_20261205.pdf` | Version 1.2, kept unchanged as the record of what was reviewed before decisions A and D were answered. |
@@ -15,7 +16,32 @@ editable source, and the build that turns one into the other.
 | `scripts/build-trade-model-sop-pdf.js` | The reproducible build: HTML &rarr; Chromium &rarr; PDF, with layout guards. |
 
 The PDF is committed, so it is served by GitHub Pages from this repository like any other
-file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.5_20261206.pdf`
+file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.6_20261206.pdf`
+
+## What changed in 1.6, and why
+
+The blind model's page contradicted its own model. Page 14 read "the lower line is a buy, the upper line is a sell",
+and two other pages repeated it: the model table on page 3 ("it buys the lower line and sells the upper one") and the
+checklist on page 32 ("buy the lower, sell the upper"). The lane has never run that way. `blindPlan` asks **four**
+readings on every run — both sides of both watched lines (`lib/l2l_strategy.js`) — and the direction is whichever
+three-leg pattern completes first. A live ticket says the same thing: on 2026-11-19 lane 3 placed a **sell** limit at
+1.09782, which was the pair's *lower* line (`../BLIND_STOP_OUT_DEPLOY_20261119.md`). The audit, the four readings and
+the evidence are in [`../BLIND_DIRECTION_AUDIT_20261206.md`](../BLIND_DIRECTION_AUDIT_20261206.md).
+
+1. **Page 14 (FTMO 3, step by step).** Step 2 now reads "the pattern sets the side, not the line", with both deviations
+   in one sentence, and the lead says the order rests back at the line the pattern completed at. The chart's own labels
+   changed from "Lower line 100.00: buy here" / "Upper line 101.00: sell here" to "Bought at 100.00 (three legs)" /
+   "Other watched line 101.00", so the picture shows one reading rather than a permanent side per line.
+2. **Page 3 (model table) and page 32 (checklist).** The same correction in one line each, so a reader who reads only
+   the summary is not left with the old rule.
+3. **Page 24 (blind re-entry).** The chart labels name the new lines without a side, and the step says the *line* at
+   101.00 needs its own pattern rather than "the buy limit at 101.00", an order the rule had not yet stated.
+4. **Page 1 (cover), page 34 (sign-off) and every footer.** The version reads 1.6. The sign-off table had still said
+   1.4 in the 1.5 build; that is fixed here.
+
+No trading code changed, no lane was touched and nothing was deployed: the only change under `tests/` pins the four
+readings (a buy at the upper line, a sell at the lower one) and restores a `sessionExpiry` flag a fixture had omitted,
+after which `tests/live_trading_blind_lane.test.js` reads 17/17.
 
 ## What changed in 1.5, and why
 
@@ -152,6 +178,16 @@ writes the build's own JSON. Keep both under `.local/`, which is ignored.
 document id into the file, so two builds of the same source differ in their sha256 while every page
 stays the same. The hash below therefore identifies *the committed file*, and a published copy is
 checked by comparing it with that committed file rather than with a fresh build:
+
+```text
+Trading_Model_SOP_Draft_for_Approval_v1.6_20261206.pdf
+34 pages, 4,048,494 bytes, sha256 97947cdad87efccb10cbc6da0a68b5d063397ca33d79ce6d5a660b07b71d42a6
+```
+
+```text
+Trading_Model_SOP_Draft_for_Approval_v1.5_20261206.pdf
+34 pages, 4,052,686 bytes, sha256 0aea89d284c9ea76c5ee6b5db67cd5cc9b5649cdb778ae75fd44d78dede0ea4f
+```
 
 ```text
 Trading_Model_SOP_Draft_for_Approval_v1.3_20261206.pdf

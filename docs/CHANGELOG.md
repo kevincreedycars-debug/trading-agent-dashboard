@@ -1,4 +1,31 @@
 # Changelog
+## 2026-12-06 (later the same evening; the blind lane's direction, and SOP 1.6) - the page said "buy the lower line, sell the upper"; the lane has always asked all four, and nothing about a level carries a side
+
+- **The question, and the answer.** Asked whether "buys the lower line and sells the upper line" described how the
+  blind lane picks a candidate or a restriction it enforces, and held to the owner's rule - bullish above → below →
+  above is a buy, bearish below → above → below is a sell - the answer is that the sentence was **a drafting error in
+  the documents**. `blindPlan` (`lib/l2l_strategy.js`) asks `buildPlan` **both directions on both watched rungs**, four
+  probes per instrument per run, and `levelWasLeft` decides the legs; the only restriction the lane adds is
+  `watch: [rung.price]`, which says *where* a ticket may be stated, never which way a line faces. Audit and the four
+  priced readings: `docs/live-trading/BLIND_DIRECTION_AUDIT_20261206.md` §1.
+- **It was already live.** On 2026-11-19 lane 3 placed EURUSD **short at 1.09782** - the pair's *lower* line
+  (`BLIND_STOP_OUT_DEPLOY_20261119.md`) - a reading the old sentence ruled out and the deployed build took anyway.
+  Nothing was noticed at the time because the row, not the page, was read.
+- **Where it was wrong, and what it says now.** `LIVE_L2L_BLIND_RULESET.md` §1 and §4 (the "buy limit at the lower
+  line, a sell limit at the upper line" paragraph) and §9's closing note; `TRADE_MODEL_SOP.md` §1, §2.2 and §2.3 (whose
+  "held from below / held from above" named the far side); SOP pages 3, 4, 14, 24 and 32, and the two charts' labels
+  that printed "buy here" and "sell here" on the two lines. All now state the pattern as the direction and the pair as
+  the bound on eligible lines.
+- **Tests.** `tests/live_trading_blind_lane.test.js`: one new reading - "either watched line can be bought or sold: the
+  upper line bought, the lower line sold" (buy limit 1.12 → target 1.14; sell limit 1.10 → target 1.08) - and one
+  fixture repaired: the expiry test passed `nowMs` without `sessionExpiry`, so `buildPlan` had no switch to hang the
+  session on and read Friday's legs as live. Suite 17/17, previously 15/1.
+- **Illustrated copy: 1.6.** `docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.6_20261206.pdf`, 34 pages,
+  33 charts, `problems: []`, 4,048,494 bytes, sha256 `97947cda…b71d42a6`; the sign-off table's stale "1.4" is corrected
+  to the version the cover and footers carry. v1.5 stays committed as the record of what was published before the
+  correction. Nothing was deployed, no lane was read, no order, position or stop was touched, and FTMO 2's trailing
+  distance (`0.00063` in force, `0.00075` set aside) is still owed one line from the owner.
+
 ## 2026-12-06 (evening; the session is 05:00 to 05:00 London) - the owner answered the boundary question, and all three lanes now read the whole session, opening bar included
 
 - **The question, and the answer.** No recorded instruction defined the live session: `Europe/Prague` had been written

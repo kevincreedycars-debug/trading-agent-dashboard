@@ -18,7 +18,7 @@ document that disagrees with the code: the code, the tests and this page move to
 | checkout / task | `C:\live-trading\runtime`, `LiveTradingTraderTick019` | `C:\ftmo2`, `LiveTradingTraderTick-ftmo2` | `C:\ftmo3`, `LiveTradingTraderTick-ftmo3` | `ctrader-copier-poll`, `ctrader-copier-dashboard` |
 | magic | 20261004 | 20261005 | 20261006 | none (client order id `lim-<ticket>`) |
 | grid / R | full, 5 | half (a midpoint between every pair of marks), 3 | full, 5 | inherits FTMO 1 |
-| direction from | the Layer 1 call, live only inside its window | the Layer 1 call, live only inside its window | none: long at the lower line, short at the upper line | none of its own |
+| direction from | the Layer 1 call, live only inside its window | the Layer 1 call, live only inside its window | none: the side of the three-leg pattern that completes at either watched line | none of its own |
 | entry gate | three-leg M5 deviation, session window (`--reentry-sequence`) | three-leg M5 deviation, window = later of the exit and the call's seal (`--reentry-crossing`) | three-leg M5 deviation, window = the exit, session expiry on (`--blind`) | none: copies what FTMO 1 does |
 | sizing | the instrument's own minimum (0.01) | the instrument's own minimum (0.01) | the instrument's own minimum (0.01) | source lots x source contract / destination units per lot, floored to its step |
 | caps | `--max-per-day unlimited`, one trade per pair | same | same | one copy per source position; duplicates refused |
@@ -38,7 +38,7 @@ Every step names the three models side by side, then the code that does it and w
 | model | where the direction comes from | when it stops being a direction |
 | --- | --- | --- |
 | 1, 2 | the published Layer 1 call for the pair's dashboard asset (`EUR`, `GOLD`, `NQ`, `BTC`) | a call carries `sealed_at` and `expires_at`; outside that window it is not a direction and the pair places nothing |
-| 3 | nowhere: the pair's two lines decide | never: there is no call to expire |
+| 3 | nowhere: whichever of the pair's two lines completes its three legs sets the side | never: there is no call to expire |
 
 A call that reads no direction (`NEUTRAL`, or an asset with no call) is not a live call, so the pair places nothing,
 and a working limit whose call has ended is taken back out (§2.9).
@@ -49,14 +49,16 @@ and a working limit whose call has ended is taken back out (§2.9).
 | --- | --- | --- | --- |
 | 1 | the marked ladder | ten full lines (the coverage row the page prints) | the line the newest completed M5 candle deviated past, in the call's direction |
 | 2 | the marked ladder **plus one midpoint between each adjacent pair** | ten full lines, counted on the marked ladder only | the same, on the half grid: a midpoint can be crossed, entered at and aimed at |
-| 3 | the marked ladder | the nearest original full L2L above price and the nearest below, **fixed while it waits** | long at the lower line, short at the upper; the pair is re-selected only on the events in §2.10 |
+| 3 | the marked ladder | the nearest original full L2L above price and the nearest below, **fixed while it waits** | either of the two watched lines, either side: the pattern that completes first sets it; the pair is re-selected only on the events in §2.10 |
 
 ### 2.3 The deviation sequence (the entry gate, unchanged since 2026-11-24)
 
 On completed M5 candles only, inside one session:
 
-- **bullish (long):** the level was held from below, a close went below it, and a later close came back above it;
-- **bearish (short):** the level was held from above, a close went above it, and a later close came back below it.
+- **bullish (long):** the level was held above (a close finished at least one point above it), a close went below it,
+  and a later close came back above it;
+- **bearish (short):** the level was held below (a close finished at least one point below it), a close went above it,
+  and a later close came back below it.
 
 Wicks do not qualify, and a close exactly on the line is not beyond it: the reclaiming close must clear the level by
 at least one point of the instrument's own grid. A still-forming candle is never read. The default is
