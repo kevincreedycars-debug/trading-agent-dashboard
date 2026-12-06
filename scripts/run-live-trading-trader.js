@@ -3149,30 +3149,23 @@ function reentriesToday(state, nowMs) {
   return todayPlacements(state, nowMs).filter(row => row?.reentry === true).length;
 }
 
-// The day `--max-per-day` counts in. The counter used to cut at 00:00 UTC, which is 01:00 or 02:00 in Prague -
-// the clock the FTMO account's own day and loss limits roll on - so between midnight and 01:00/02:00 local the
-// loop could spend a whole second daily cap while the account still read it as the same trading day. The zone is
-// named rather than expressed as an offset, so both clock changes are the platform's arithmetic and not a table
-// kept here. This is a placement counter, not a loss-limit guard.
-const TRADE_DAY_TIMEZONE = "Europe/Prague";
-const TRADE_DAY_FORMAT = new Intl.DateTimeFormat("en-CA", {
-  timeZone: TRADE_DAY_TIMEZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit"
-});
+// The day `--max-per-day` counts in, and the day every other reading counts in: **the strategy's own session,
+// 05:00 to 05:00 in London on the next local date** (owner, 2026-12-06). It used to be the calendar day the FTMO
+// account's own limits roll on - `Europe/Prague`, whose midnight is 23:00 in London - which was a reading of the
+// broker's clock rather than an instruction. The count is now the same window the levels are judged in, so the
+// number a reader sees beside a run and the session a target retires a set-up in can never be two different days.
+// The zone is named rather than expressed as an offset, so both clock changes are the platform's arithmetic and
+// not a table kept here. This is a placement counter, not a loss-limit guard.
+const TRADE_DAY_TIMEZONE = strategy.SESSION_TIMEZONE;
+const TRADE_DAY_START_HOUR = strategy.SESSION_START_HOUR;
 
-// A calendar day in the trading zone, as YYYY-MM-DD, from an instant or an ISO string. A stamp that cannot be read
-// is `null` rather than today: a placement whose time is broken must never be counted as one of today's.
+// A session in the trading zone, as YYYY-MM-DD, from an instant or an ISO string. The answer is the module's own
+// `tradingSessionKey`, so there is one boundary in the live path rather than two. A stamp that cannot be read is
+// `null` rather than today: a placement whose time is broken must never be counted as one of today's.
 function tradeDayKey(value) {
   const ms = typeof value === "number" ? value : Date.parse(String(value ?? ""));
   if (!Number.isFinite(ms)) return null;
-  const parts = TRADE_DAY_FORMAT.formatToParts(new Date(ms));
-  const pick = type => (parts.find(part => part.type === type) || {}).value || "";
-  const year = pick("year");
-  const month = pick("month");
-  const day = pick("day");
-  return year && month && day ? `${year}-${month}-${day}` : null;
+  return strategy.tradingSessionKey(ms);
 }
 
 function todayPlacements(state, nowMs) {
@@ -3209,11 +3202,14 @@ function blindWatchPairs({ state, joined, cycles = new Map(), nowMs = null } = {
     // is dropped only when both sides are retired; every other line, and the opposite direction everywhere else,
     // is left exactly as it was.
     const session = instantMs(nowMs) === null ? null : strategy.tradingSessionKey(instantMs(nowMs));
+    // The whole window, not only its key: a retirement row written before the definition changed is read by the
+    // instant it carries rather than by a key that means a different day now.
+    const sessionWindow = instantMs(nowMs) === null ? null : strategy.sessionWindow(instantMs(nowMs));
     const retired = Array.isArray(state?.retired) ? state.retired : [];
     const levels = session === null ? marked : marked.filter(level => {
       const price = Number(level?.price);
-      const long = retiredSetup({ state: { retired }, symbol, side: "long", level: price, target: null, session });
-      const short = retiredSetup({ state: { retired }, symbol, side: "short", level: price, target: null, session });
+      const long = retiredSetup({ state: { retired }, symbol, side: "long", level: price, target: null, session, sessionWindow });
+      const short = retiredSetup({ state: { retired }, symbol, side: "short", level: price, target: null, session, sessionWindow });
       return !(long && short);
     });
     if (!levels.length) return;
@@ -3233,13 +3229,13 @@ function blindWatchPairs({ state, joined, cycles = new Map(), nowMs = null } = {
     // so it is re-selected out to the next lines rather than held for the rest of the day. One side alone is not
     // enough: that side is refused and the other one still trades.
     const lowerRetired = previous && session !== null
-      && retiredSetup({ state: { retired }, symbol, side: "long", level: Number(previous.lower?.price), target: null, session });
+      && retiredSetup({ state: { retired }, symbol, side: "long", level: Number(previous.lower?.price), target: null, session, sessionWindow });
     const upperRetired = previous && session !== null
-      && retiredSetup({ state: { retired }, symbol, side: "short", level: Number(previous.upper?.price), target: null, session });
+      && retiredSetup({ state: { retired }, symbol, side: "short", level: Number(previous.upper?.price), target: null, session, sessionWindow });
     const pairRetired = Boolean(lowerRetired && upperRetired);
-    // The first run of a new Prague day is the lane's startup: the pair is re-selected around the price the new day
-    // opens at rather than carried over from yesterday. Inside the day it stands, which is what "fixed while it waits"
-    // means - a restart between two ticks reads the pair back instead of moving it under a working limit.
+    // The first run of a new session is the lane's startup: the pair is re-selected around the price the new session
+    // opens at rather than carried over from the last one. Inside the session it stands, which is what "fixed while
+    // it waits" means - a restart between two ticks reads the pair back instead of moving it under a working limit.
     const selectedDay = previous?.selected_at_utc ? tradeDayKey(previous.selected_at_utc) : null;
     const today = tradeDayKey(nowMs);
     const newDay = Boolean(previous) && selectedDay !== null && today !== null && selectedDay !== today;
@@ -3304,26 +3300,80 @@ function setupIdentity({ symbol, side, level, target } = {}) {
 }
 
 // Whether this set-up is already retired for the session the run is in, by a row written earlier - before a
-// restart, or by a run that saw the touch first. The comparison is the identity above and the session key, so a
-// row from an earlier session retires nothing in this one.
-function retiredSetup({ state, symbol, side, level, target, session } = {}) {
+// restart, or by a run that saw the touch first. The comparison is the identity above and the session, so a row
+// from an earlier session retires nothing in this one.
+//
+// Two definitions have been in force, and the rows now say which one wrote them. A row carrying
+// `session_basis: "london-05:00"` is this definition's own and matches on its key. A row without one was written
+// under the broker-midnight definition (`Europe/Prague`, which is 23:00 in London) that ran until 2026-12-06, and
+// its key is *not* this definition's key: 23:30Z on 6 December was session `2026-12-07` then and `2026-12-06` now.
+// Such a row is therefore migrated by the instant it was written at - it retires a set-up while that instant is
+// still inside the run's own session window - so a retirement already in force keeps its force for the rest of the
+// session it belongs to and lapses at the new boundary, instead of being read against a key that no longer means
+// the day it says. Neither reused blindly nor discarded: a legacy row outside the window retires nothing, exactly
+// as a row from an earlier session does. `sessionWindow` is that window (`{start_ms, end_ms}`); a caller that does
+// not have it falls back to the old key comparison rather than silently dropping the row.
+function retiredSetup({ state, symbol, side, level, target, session, sessionWindow = null } = {}) {
   const rows = Array.isArray(state?.retired) ? state.retired : [];
   if (!session) return null;
   const key = setupIdentity({ symbol, side, level, target });
   const open = setupIdentity({ symbol, side, level, target: null });
+  const start = Number(sessionWindow?.start_ms);
+  const end = Number(sessionWindow?.end_ms);
+  const window = Number.isFinite(start) && Number.isFinite(end) ? { start, end } : null;
   return rows.find(row => {
-    if (!row || String(row.session ?? "") !== String(session)) return false;
+    if (!row) return false;
     const stated = setupIdentity({ symbol: row.symbol, side: row.side, level: row.level, target: row.target });
-    if (stated === key) return true;
-    // A row that states no target - the blind lane's, where the target follows from the line - matches the same
-    // line and direction whatever target this run's own plan worked out.
-    return row.target === null || row.target === undefined
-      ? stated.split("|").slice(0, 3).join("|") === open.split("|").slice(0, 3).join("|")
-      : false;
+    const sameSetup = stated === key
+      // A row that states no target - the blind lane's, where the target follows from the line - matches the same
+      // line and direction whatever target this run's own plan worked out.
+      || ((row.target === null || row.target === undefined)
+        && stated.split("|").slice(0, 3).join("|") === open.split("|").slice(0, 3).join("|"));
+    if (!sameSetup) return false;
+    const basis = row.session_basis === null || row.session_basis === undefined ? null : String(row.session_basis);
+    if (basis === strategy.SESSION_BASIS) return String(row.session ?? "") === String(session);
+    // Written under another definition: its key is not this session's key, so the instant it carries is the reading.
+    // A row that carries no instant at all has nothing to migrate by, and falls back to the old key comparison rather
+    // than being dropped - dropping a retirement is the one outcome that would revive a set-up the rule had answered.
+    const instants = [row?.retired_at_utc, row?.first_touch_utc]
+      .map(value => (value === null || value === undefined || value === "" ? Number.NaN : Date.parse(String(value))))
+      .filter(Number.isFinite);
+    if (window && instants.length) return instants.some(at => at >= window.start && at < window.end);
+    return String(row.session ?? "") === String(session);
   }) || null;
 }
 
-// Whether the trading session this run is in has already reached a set-up's target, and when it first did. The
+// Whether a session window's silence is the market being shut or this pair's own history going missing, because
+// an absence of bars is not by itself proof of either. The snapshot is the evidence: a bar printed on another pair
+// inside the same stretch means the market was open, so a pair with none has a hole in its own history; no bar
+// anywhere in the stretch means the market itself printed nothing - a weekend or an exchange holiday - and a target
+// cannot have been reached in a stretch in which nothing traded. `state` is `traded` (this pair printed), `pair-missing`
+// (the market printed, this pair did not) or `market-shut` (nothing printed anywhere). `others` names the pairs whose
+// bars are the evidence, so a reader can check the reading rather than take it.
+function windowSilence({ instruments = [], instrument = null, fromMs = null, toMs = null } = {}) {
+  const start = instantMs(fromMs);
+  const end = instantMs(toMs);
+  if (start === null || end === null || end <= start) return null;
+  const printed = candidate => {
+    const bars = Array.isArray(candidate?.m5?.bars) ? candidate.m5.bars : [];
+    return bars.some(bar => {
+      const at = Date.parse(bar?.time_utc || "");
+      return Number.isFinite(at) && at >= start && at < end;
+    });
+  };
+  const mine = instrument && printed(instrument) ? "traded" : null;
+  if (mine) return { state: "traded", others: [], from_utc: new Date(start).toISOString(), to_utc: new Date(end).toISOString() };
+  const others = (Array.isArray(instruments) ? instruments : [])
+    .filter(candidate => candidate && candidate.symbol !== instrument?.symbol && printed(candidate))
+    .map(candidate => candidate.symbol);
+  return {
+    state: others.length ? "pair-missing" : "market-shut",
+    others,
+    from_utc: new Date(start).toISOString(),
+    to_utc: new Date(end).toISOString()
+  };
+}
+
 // reading is session history rather than the position's own: a touch that happened before the signal formed, or
 // while the order was still unfilled, has answered the move the set-up was left for just the same, which is the
 // owner's rule of 2026-12-05. A long's target is reached at a bar's high and a short's at its low - the side a
@@ -3805,9 +3855,11 @@ function decide({ readings, state, live, options, nowMs, cycles = new Map(), cal
   // The session this run is in, and the set-ups its own history has already answered: a target the session has
   // reached retires that level, direction and target for the rest of it, whether or not a trade was taken when it
   // was reached. The rows are the state file's, so a restart reads them back, and a row from an earlier session
-  // retires nothing in this one.
-  const sessionStartMs = instantMs(nowMs) === null ? null : strategy.sessionStartMs(instantMs(nowMs));
-  const sessionKey = sessionStartMs === null ? null : strategy.tradingSessionKey(sessionStartMs);
+  // retires nothing in this one. The window is the module's: 05:00 to 05:00 London, resolved from the calendar, so
+  // a run that starts a minute late still reads the whole session - the opening bar included.
+  const sessionWindow = instantMs(nowMs) === null ? null : strategy.sessionWindow(instantMs(nowMs));
+  const sessionStartMs = sessionWindow ? sessionWindow.start_ms : null;
+  const sessionKey = sessionWindow ? sessionWindow.key : null;
   const knownRetired = Array.isArray(state?.retired) ? state.retired : [];
   const retirements = [];
   const retiredAt = instantMs(nowMs);
@@ -3826,18 +3878,51 @@ function decide({ readings, state, live, options, nowMs, cycles = new Map(), cal
   // only a target the session is known to have reached retires a level.
   const targetHoles = [];
   const holeFor = (row, touch) => {
+    const instrument = instrumentBySymbol.get(row.symbol) || null;
+    // What the snapshot's silence means, from the snapshot itself: a bar on another pair in the same stretch is the
+    // market being open, so this pair's own history is the hole; no bar anywhere is the market being shut, and a
+    // target cannot have been reached in a stretch in which nothing traded. Neither reading is "untouched".
+    const silence = touch.status === "partial"
+      ? windowSilence({
+        instruments,
+        instrument,
+        fromMs: sessionStartMs,
+        toMs: touch.earliest_utc ? Date.parse(touch.earliest_utc) : null
+      })
+      : windowSilence({ instruments, instrument, fromMs: sessionStartMs, toMs: nowMs });
+    // Three answers, kept apart. `pair-missing` is a hole in this pair's own history - the market printed on another
+    // pair and this one did not. `market-shut` is a closure, and it is only stated when the pair printed nothing at
+    // all inside a window the snapshot otherwise covers, so the feed is demonstrably alive and simply had no bars for
+    // anyone. `unexplained` is the honest third answer: the snapshot begins after the session opened and carries no
+    // evidence either way, which is not the same thing as the market having been shut.
+    const state = !silence
+      ? null
+      : silence.state === "pair-missing"
+        ? "pair-missing"
+        : silence.state === "market-shut" && touch.bars === 0 ? "market-shut" : "unexplained";
     const entry = {
       symbol: row.symbol,
       side: row.side ?? null,
       level: row.level ?? null,
       target: row.target ?? null,
       session: sessionKey,
+      session_basis: strategy.SESSION_BASIS,
       status: touch.status,
+      state,
+      evidence: silence
+        ? state === "market-shut"
+          ? `no bar printed on any watched pair between ${silence.from_utc} and ${silence.to_utc}, so the market itself was shut and nothing could have reached a target there`
+          : state === "pair-missing"
+            ? `${silence.others.join(", ")} printed bars between ${silence.from_utc} and ${silence.to_utc} and ${row.symbol} did not, so the market was open and this pair's own history is the hole`
+            : `no watched pair printed a bar between ${silence.from_utc} and ${silence.to_utc} and the snapshot begins after the session opened, so neither a market closure nor a data hole can be shown from it`
+        : null,
       session_start_utc: touch.session_start_utc ?? null,
       earliest_bar_utc: touch.earliest_utc ?? null,
       reason: touch.status === "no-bars"
         ? `this snapshot carries no M5 bars for ${row.symbol}, so whether this session has reached the target ${row.target ?? "unstated"} cannot be read at all`
-        : `this snapshot's M5 history for ${row.symbol} begins at ${touch.earliest_utc}, after the session opened at ${touch.session_start_utc}: a target reached in the stretch before that bar cannot be ruled out`
+        : touch.bars === 0
+          ? `this snapshot carries no ${row.symbol} bar at or after the session that opened at ${touch.session_start_utc}, while other pairs printed bars inside it: whether this session has reached the target ${row.target ?? "unstated"} cannot be read, and that is not a statement that it was untouched`
+          : `this snapshot's M5 history for ${row.symbol} begins at ${touch.earliest_utc}, after the session opened at ${touch.session_start_utc}: a target reached in the stretch before that bar cannot be ruled out, and this is not a statement that the target was untouched`
     };
     targetHoles.push(entry);
     return entry;
@@ -3850,7 +3935,8 @@ function decide({ readings, state, live, options, nowMs, cycles = new Map(), cal
       side: row.side,
       level: row.level,
       target: row.target,
-      session: sessionKey
+      session: sessionKey,
+      sessionWindow
     });
     if (already) return { row: already, first_utc: already.first_touch_utc ?? null, fresh: false };
     const touch = targetTouchedInSession({
@@ -3864,8 +3950,20 @@ function decide({ readings, state, live, options, nowMs, cycles = new Map(), cal
       // A snapshot that cannot see the whole session leaves the question open, and an open question never retires a
       // level: the hole is stated on the decision so the run's record says what it could not read, and the set-up goes
       // on to be judged as it was judged before this distinction existed. Everything else that is not a touch - no
-      // session to measure in, no target stated - writes nothing at all.
-      if (touch.status === "partial" || touch.status === "no-bars") holeFor(row, touch);
+      // session to measure in, no target stated - writes nothing at all. An empty window is only a hole when the
+      // market was demonstrably open (another pair printed bars in the same stretch); a stretch in which nothing
+      // traded anywhere is a closure, not missing history, and retires nothing either.
+      if (touch.status === "partial" || touch.status === "no-bars") {
+        holeFor(row, touch);
+      } else if (touch.bars === 0) {
+        const silence = windowSilence({
+          instruments,
+          instrument: instrumentBySymbol.get(row.symbol) || null,
+          fromMs: sessionStartMs,
+          toMs: nowMs
+        });
+        if (silence?.state === "pair-missing") holeFor(row, touch);
+      }
       return null;
     }
     const written = {
@@ -3874,7 +3972,11 @@ function decide({ readings, state, live, options, nowMs, cycles = new Map(), cal
       level: row.level ?? null,
       target: row.target ?? null,
       session: sessionKey,
+      // The definition this row was written under, and both ends of the window it belonged to: a row is a reading of
+      // one session of one definition, and a later one can migrate it by these rather than by its key alone.
+      session_basis: strategy.SESSION_BASIS,
       session_start_utc: new Date(sessionStartMs).toISOString(),
+      session_end_utc: sessionWindow ? sessionWindow.end_utc : null,
       first_touch_utc: touch.first_utc,
       retired_at_utc: new Date(retiredAt === null ? Date.now() : retiredAt).toISOString(),
       bars_in_session: touch.bars,
@@ -4324,10 +4426,16 @@ function runOnce(options, deps = {}) {
       expire_minutes: options.expireMinutes,
       max_open: options.maxOpen,
       max_per_day: options.maxPerDay,
-      // Which day the count above belongs to, and on whose clock, so a reader of the log can tell a fresh
-      // Prague day from a run that simply has not placed anything yet.
+      // Which session the count above belongs to, and on whose clock: the strategy's own window, 05:00 to 05:00
+      // London, with both ends stated so a reader of the log can check the boundary rather than infer it. `trade_day`
+      // is the date that window opened on.
       trade_day: tradeDayKey(startedMs),
-      trade_day_timezone: TRADE_DAY_TIMEZONE
+      trade_day_timezone: TRADE_DAY_TIMEZONE,
+      trade_day_start_hour: TRADE_DAY_START_HOUR,
+      trade_day_basis: strategy.SESSION_BASIS,
+      trade_day_window: (window => (window
+        ? { start_utc: window.start_utc, end_utc: window.end_utc }
+        : null))(strategy.sessionWindow(startedMs))
     }
   };
   let lock = null;
@@ -4659,9 +4767,11 @@ function runOnce(options, deps = {}) {
     // reviews them too and sends nothing, so looking still cannot spend a signal bar.
     const pendings = reviewPendings({ live, joined, calls, cycles, magic: options.magic, blind: options.blind === true, nowMs: startedMs });
     // The session every set-up this run retires belongs to, stated once: the ordering question a lost
-    // cancellation raises is measured inside a window, and the window opens at the session's own first instant.
-    const sessionStartMs = instantMs(startedMs) === null ? null : strategy.sessionStartMs(instantMs(startedMs));
-    const sessionKey = instantMs(startedMs) === null ? null : strategy.tradingSessionKey(instantMs(startedMs));
+    // cancellation raises is measured inside a window, and the window opens at the session's own first instant -
+    // 05:00 London, resolved from the calendar so a run that starts late reads the whole session.
+    const sessionWindow = instantMs(startedMs) === null ? null : strategy.sessionWindow(instantMs(startedMs));
+    const sessionStartMs = sessionWindow ? sessionWindow.start_ms : null;
+    const sessionKey = sessionWindow ? sessionWindow.key : null;
     const cancellations = [];
     // The set-ups this run's own review has just invalidated, one row each. Every row is written into the state
     // *before* its cancellation is sent, so a run that dies between the two leaves the reconciliation for the
@@ -5328,6 +5438,7 @@ module.exports = {
   setupIdentity,
   retiredSetup,
   targetTouchedInSession,
+  windowSilence,
   targetOrdering,
   invalidationRow,
   openInvalidations,
@@ -5341,6 +5452,7 @@ module.exports = {
   signalKey,
   takenSignals,
   TRADE_DAY_TIMEZONE,
+  TRADE_DAY_START_HOUR,
   tradeDayKey,
   placementsToday,
   reentriesToday,

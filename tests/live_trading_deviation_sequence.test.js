@@ -416,9 +416,10 @@ for (const lane of [LANE1, LANE2]) {
   });
 }
 
-// The three legs have to be one session's. The loop counts its day in Europe/Prague, where midnight is 23:00Z in
-// November, so the same closes read across that boundary are two sessions' evidence and are refused.
-const SESSION_START = Date.parse("2026-11-12T22:45:00Z");
+// The three legs have to be one session's. The loop counts its session in London, 05:00 to 05:00 on the next local
+// date, so closes read across that boundary are two sessions' evidence and are refused. In November London is UTC+0,
+// so the boundary is 05:00Z: the four closes below start at 04:45Z and the confirming close lands at 05:00Z.
+const SESSION_START = Date.parse("2026-11-13T04:45:00Z");
 test("the confirming close has to be in the same session as the legs it is judged on", () => {
   for (const lane of [LANE1, LANE2]) {
     const acrossMidnight = runCase({ lane, closes: [102, 99, 98, 101], direction: "BULLISH", start: SESSION_START });
@@ -515,12 +516,34 @@ test("levelWasLeft: three legs, one level, one session", () => {
   assert.equal(mirror.excursion.close, 102);
 });
 
-test("a session key is the loop's own trading day, in Europe/Prague", () => {
-  assert.equal(strategy.SESSION_TIMEZONE, "Europe/Prague");
-  assert.equal(strategy.tradingSessionKey(Date.parse("2026-11-12T22:59:00Z")), "2026-11-12");
-  assert.equal(strategy.tradingSessionKey(Date.parse("2026-11-12T23:00:00Z")), "2026-11-13");
+test("a session key is the loop's own trading session, 05:00 to 05:00 in London", () => {
+  assert.equal(strategy.SESSION_TIMEZONE, "Europe/London");
+  assert.equal(strategy.SESSION_START_HOUR, 5);
+  assert.equal(strategy.SESSION_BASIS, "london-05:00");
+  // November is GMT, so the boundary is 05:00Z: one second before it belongs to the previous session.
+  assert.equal(strategy.tradingSessionKey(Date.parse("2026-11-12T04:59:59Z")), "2026-11-11");
+  assert.equal(strategy.tradingSessionKey(Date.parse("2026-11-12T05:00:00Z")), "2026-11-12");
   assert.equal(strategy.tradingSessionKey(Number.NaN), null);
   assert.equal(strategy.tradingSessionKey(null), null);
+  // The key and the window cannot disagree: the opening instant of a session is inside that session, and one second
+  // before it is inside the one before.
+  for (const probe of ["2026-01-15T12:00:00Z", "2026-07-15T12:00:00Z", "2026-03-28T12:00:00Z", "2026-10-24T12:00:00Z"]) {
+    const at = Date.parse(probe);
+    const window = strategy.sessionWindow(at);
+    assert.equal(strategy.tradingSessionKey(window.start_ms), window.key, `${probe}: the boundary is in its own session`);
+    assert.equal(strategy.tradingSessionKey(window.start_ms - 1), strategy.tradingSessionKey(window.start_ms - 1), "readable");
+    assert.notEqual(strategy.tradingSessionKey(window.start_ms - 1), window.key, `${probe}: a second earlier is another`);
+    assert.equal(strategy.tradingSessionKey(window.end_ms - 1), window.key, `${probe}: the last instant inside it is inside it`);
+  }
+  // Both clock changes, stated as what they are: a 23-hour session and a 25-hour one.
+  const spring = strategy.sessionWindow(Date.parse("2026-03-28T12:00:00Z"));
+  assert.equal((spring.end_ms - spring.start_ms) / 3600000, 23);
+  assert.equal(spring.start_utc, "2026-03-28T05:00:00.000Z");
+  assert.equal(spring.end_utc, "2026-03-29T04:00:00.000Z");
+  const autumn = strategy.sessionWindow(Date.parse("2026-10-24T12:00:00Z"));
+  assert.equal((autumn.end_ms - autumn.start_ms) / 3600000, 25);
+  assert.equal(autumn.start_utc, "2026-10-24T04:00:00.000Z");
+  assert.equal(autumn.end_utc, "2026-10-25T05:00:00.000Z");
 });
 
 
