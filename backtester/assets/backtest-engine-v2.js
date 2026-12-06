@@ -205,12 +205,29 @@
     const backtest = currentBacktest();
     if (!backtest) return;
     const progress = progressOf();
+    // The progress block names the model it counts. This assignment's status carries the H1 package there
+    // (`usd_l1_25f_h1`), and H1 is not this backtest's model: its series list, session counts, engine consumption
+    // and scored figures are another model's, so none of them is printed as this backtest's readiness. Nothing is
+    // substituted either - the panel says which model the figures belong to and where they were left.
+    const identityModel = (((FLOW.manifest || {}).build || {}).gatherer || {}).identity || {};
+    const vehicle = identityModel.executable_model || {};
+    const wanted = [vehicle.id, vehicle.version].filter(Boolean);
+    const named = progress
+      ? String((progress.model && (progress.model.key || progress.model.id)) || (progress.results && progress.results.model) || "")
+      : "";
+    const foreign = Boolean(progress) && Boolean(named) && wanted.length > 0 && wanted.indexOf(named) === -1;
     const head = el("div", "cr-progress-head");
     head.append(el("h2", "cr-progress-title", table.title || spec.title));
     const state = el("span", "cr-progress-state");
     if (!progress) {
       state.dataset.state = "unknown";
       state.textContent = spec.absent;
+    } else if (foreign) {
+      state.dataset.state = "unknown";
+      state.textContent = fill(spec.foreign || "These progress figures name {model}, not this backtest's model, so no readiness count is printed.", {
+        model: named,
+        expected: wanted[0] || "this backtest's model"
+      });
     } else if (progress.ready) {
       state.dataset.state = "ready";
       state.textContent = spec.ready;
@@ -246,6 +263,14 @@
     const rate = (value) => (value === null || value === undefined ? "no scored session" : `${value}%`);
     const more = el("details", "cr-progress-more");
     more.append(el("summary", null, spec.detail || "Detail"));
+    if (foreign) {
+      // The disclosure still opens, so a reader who wants the scored figures can be told exactly why they are not
+      // here, rather than being shown another model's numbers under this backtest's name.
+      more.append(el("p", "cr-readiness-note", fill(spec.foreign_note ||
+        "The progress block in the gatherer status belongs to {model}. Its series list, session counts, engine consumption and scored figures are another model's, so none of them is repeated under this backtest.",
+        { model: named, expected: wanted[0] || "this backtest's model" })));
+      host.append(more);
+    } else {
     if (spec.results) {
       more.append(el("p", "cr-progress-results", fill(spec.results, {
         verified: rate(rates.verified),
@@ -267,6 +292,7 @@
     if (legacy.note) more.append(el("p", "cr-readiness-note", legacy.note));
     if (results.note) more.append(el("p", "cr-readiness-note", results.note));
     host.append(more);
+    }
 
     // The foot names the one page that answers the same question in full. The next action is printed on the
     // row it belongs to, so this panel does not repeat one agent's sentence out of context.
@@ -280,6 +306,11 @@
     }
     host.append(foot);
     syncRequirements();
+    // The Required inputs card opens this table rather than a step's detail, so the requirements panel is mounted
+    // under the table itself. It draws the card's own dependency reports, which are the same ones the checklist
+    // above reads, so the two never publish different numbers.
+    const requiredView = VIEW.find(v => v.id === "required");
+    mountRequirements(host, "crRequiredRequirements", requiredView, elementReport("required"));
 
     // The checklist reads the artefacts its own block names, so the panel is complete before it is opened and
     // a slower read is dropped by the checklist itself when the reader has already chosen something else.
@@ -1690,6 +1721,38 @@
     return box;
   }
 
+  // The component requirements panel is one shared component drawn in two places: at the foot of the inspector for
+  // the step that was opened, and under the required-inputs table for the Required inputs card, which opens that
+  // table rather than a step's detail. It reads the same dependency reports the card above it reads, so a row here
+  // and a row there cannot disagree; opening it, expanding it or copying its brief starts no collection, queues no
+  // run and computes no score.
+  function mountRequirements(host, id, view, report) {
+    if (!host || !view) return null;
+    const panel = el("div", "cr-requirements");
+    panel.id = id;
+    host.append(panel);
+    const api = window.ComponentRequirements;
+    if (!api) {
+      panel.append(el("p", "cr-empty", "The component requirements script did not load, so no requirement row is drawn rather than a guessed one."));
+      return null;
+    }
+    const asset = currentAsset();
+    const backtest = currentBacktest();
+    // A card with no registered backtest still opens the panel: it asks for a selection rather than standing
+    // empty, and it draws no row for a model nobody selected. The panel decides which of the two refusals it is.
+    return api.mount(panel, {
+      element: {
+        id: view.id,
+        title: view.title,
+        kind: view.plug ? "Replaceable module" : "Engine step",
+        statusLabel: buildLabel(report.status)
+      },
+      asset: asset ? asset.id : null,
+      backtest: backtest || null,
+      deps: report.deps || []
+    });
+  }
+
   function select(id) {
     hideTip();
     // Choosing a step asks the inspector a different question, so the required-inputs table is put away rather
@@ -1705,6 +1768,9 @@
       document.getElementById("crInspectorKicker").textContent="No backtest registered";
       title.textContent=phrase("unregistered_title"); role.textContent=""; body.textContent="";
       body.append(el("p","cr-empty",phrase("unregistered_body")));
+      // The same panel is mounted here as on any other card, so the reader is told "Select a backtest." and who
+      // answers for it rather than being left with an empty box where requirements would be.
+      mountRequirements(body, "crStepRequirements", view, elementReport(view.id));
       document.getElementById("crAnnounce").textContent=phrase("unregistered_title");
       openSheet(); drawWires(); return;
     }
@@ -1748,6 +1814,9 @@
     }); body.append(progress);
     const sources=el("details","cr-component"); sources.append(el("summary",null,"Evidence sources and timestamps"));
     const sourceHost=document.getElementById("crSources"); if(sourceHost) { const copy=sourceHost.cloneNode(true); copy.removeAttribute("id"); copy.hidden=false; sources.append(copy); } body.append(sources);
+    // The same panel that answers "what does this component require" for the Required inputs card answers it here
+    // too, so a reader who opened this step does not have to go back to the table to ask.
+    mountRequirements(body, "crStepRequirements", view, report);
     document.getElementById("crAnnounce").textContent=view.title+", "+buildLabel(report.status);
     openSheet(); drawWires();
   }

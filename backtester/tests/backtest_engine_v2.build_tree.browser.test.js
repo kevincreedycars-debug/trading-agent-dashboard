@@ -42,7 +42,7 @@ for(const width of [1440,390]){
         ["USD","EUR","Gold","Silver","NQ","BTC","WTI","GBP"],`the ${width}px asset list must be the registered assets`);
       assert.equal(await page.inputValue("#crAsset"),"USD");
       assert.deepEqual(await page.$$eval("#crBacktest option",options=>options.map(option=>option.textContent)),
-        ["USD 25-factor research"],`the ${width}px backtest list must offer only the registered research backtest`);
+        ["USD 25-factor backtest"],`the ${width}px backtest list must offer only the registered research backtest`);
       assert.match(await page.textContent("#crSelectNote"),/1 research backtest registered/);
 
       // 2. Ten elements, each in one of the three published states.

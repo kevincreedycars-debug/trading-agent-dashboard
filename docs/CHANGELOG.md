@@ -1,4 +1,47 @@
 # Changelog
+## 2026-12-06 (component panels) - Every card says what it needs, what happens next and who handles it, and no card prints another model's readiness
+
+- Why: the panel behind each card answered "what does this need, and is it there" but not "what happens next" or "who
+  handles it", and its table carried three columns. Worse, the Required inputs head printed the gatherer status's
+  `progress` block, and that block counts `usd_l1_25f_h1` - the H1 package - so another model's series list, session
+  counts and scored figures stood under the USD 25-factor backtest as if they were its readiness.
+- `backtester/assets/backtest-engine-v2.js`: `renderProgress` now reads the model the progress block names and compares
+  it with `build.gatherer.identity.executable_model`. When they differ, no readiness count, win rate, outcome count or
+  legacy-consumption line is printed; the head says "No readiness count is printed: the published progress figures
+  name usd_l1_25f_h1, and this backtest's model is usd-layer1-challenger-v1", and the disclosure says whose figures
+  they are. The checklist below still draws this backtest's own 25 registered chains from its own requirement set, and
+  the requirements panel still mounts under the table, so nothing is hidden that belongs to this backtest.
+- `backtester/assets/component-requirements.register.json`: the table is now the four columns asked for -
+  `What is needed | Status | Next action | Who handles it` - and all 35 rows state a next action; the title and intro
+  say these are the step's component tasks, not a second factor list (the Required inputs checklist stays primary);
+  `empty` supplies "Select a backtest.", "Backtest identity mismatch.", "Requirements not yet defined" and "Not yet
+  reported.", each with a next action and the agent who answers for it. User-facing names are "USD 25-factor backtest"
+  and "USD 25-factor model"; no technical id moved (`usd-25-factor-research`, `USD-L1-LONDON-PIT-CONDITIONAL` 0.1.0,
+  `usd-layer1-challenger-v1` frozen 2026-11-10, `usd-l1-london-pit-conditional` v0.1.2, 25 chains / 62 requirements,
+  dataset `dgs2-session-package-v1` v3, 521 sessions 2024-12-01 to 2026-11-30).
+- `backtester/assets/component-requirements.js`: the four-column table keeps `data-label` on every cell so the phone
+  layout stacks with the column names; a dependency the page has not read prints "Not yet reported." rather than a
+  guessed action; an empty panel names the next action and the owner and never reads as ready; `evaluate` separates a
+  missing selection from an identity mismatch instead of defaulting to a model; every panel carries the backtest and
+  model it answers for; the brief adds the dataset and period, the specific action, the evidence, and a deliverable and
+  completion check per task.
+- `backtester/assets/backtest-engine-v2.js`: a card opened with no registered backtest now mounts the same panel, so the
+  reader is told "Select a backtest." and who answers for it rather than meeting an empty box. Opening a panel still
+  starts no collection, queues no run and computes no score.
+- `backtester/assets/backtest-engine-v2.manifest.json` labels the one research backtest "USD 25-factor backtest" and
+  records `model_label` "USD 25-factor model" beside the unchanged identity block.
+- Tests: `backtester/tests/component_requirements.test.js` 14 of 14 and
+  `backtester/tests/component_requirements.browser.test.js` 6 of 6 (every card, the four columns, the phone stack,
+  switching between two registrations of the same asset where the second inherits no row and the factor checklist
+  refuses it too, and a delayed register read that cannot paint the panel the reader has left). The engine suites and
+  `required_inputs_identity.test.js` are 68 of 68, and `backtest_engine_v2.browser.test.js` now asserts the refused H1
+  counts instead of asserting them as this backtest's readiness. The local unit suite runs 1571 of 1611 in both runs of
+  this change, with the same 36 failures in six files this change does not touch (`l2l_strategy`, `live_trading_lane2`,
+  `l2l_half_grid`, `data_gatherer_n8n_workflow`, `live_trading_blind_lane`, `live_trading_deviation_sequence`).
+- Next: the data gatherer owes a progress block for `usd-layer1-challenger-v1` (its own declared series and session
+  counts), which is the only way the head can publish a readiness count again; Astra owes the decision on the
+  candidate's unresolved rows `X-06`, `X-07`, `X-11` and `TGT-03`, without which "Ready" cannot be claimed for the
+  rulebook task on the Strategy card.
 ## 2026-12-05 (identity correction) - The target is the candidate and its frozen vehicle, and the candidate has no complete rule
 
 - Why: the delivery pack had drifted into treating the twenty-five-factor book as the intended candidate. The owner's

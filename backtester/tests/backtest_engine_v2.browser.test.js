@@ -150,9 +150,14 @@ test("the required-inputs checklist opens from the drawing, closes, and resets o
     );
     assert.equal(await page.locator(".ri-row").count(), 25);
 
-    // The head names the requirement set, and the state line names how many reasons are published.
+    // The head names the requirement set - and it publishes no readiness count, because the progress block in
+    // the gatherer status counts another model (the H1 package). The count that does belong to this backtest is
+    // the one the checklist itself draws, from this backtest's own requirement set.
     assert.equal(await page.locator(".cr-progress-title").innerText(), "The requirement set this backtest registers");
-    assert.match(await page.locator(".cr-progress-state").innerText(), /^Not ready: \d+ reasons\./);
+    const state = await page.locator(".cr-progress-state").innerText();
+    assert.match(state, /^No readiness count is printed: the published progress figures name usd_l1_25f_h1/, "the head refuses another model's counts");
+    assert.match(state, /usd-layer1-challenger-v1/, "and says which model this backtest runs instead");
+    assert.equal(await page.locator(".cr-progress-state").getAttribute("data-state"), "unknown", "a refused count is never drawn as ready or not ready");
 
     // One summary line answers the reader's question, and one line counts the requirements that carry no chain.
     const summary = await page.locator(".ri-summary-line").innerText();
@@ -239,7 +244,12 @@ test("the required-inputs checklist opens from the drawing, closes, and resets o
     assert.equal(await page.locator("#crProgress").evaluate(node =>
       (node.compareDocumentPosition(document.querySelector("#crBands")) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0), true);
     assert.match(await page.locator(".ri-summary-line").innerText(), /as of 2026-12-03/);
-    assert.match(await page.locator(".cr-progress-more .cr-progress-results").textContent(), /no scored session/);
+    // The scored figures and the older book's consumption belong to another model, so they are not repeated under
+    // this backtest: the disclosure says whose they are instead of showing them.
+    const detail = await page.locator(".cr-progress-more").textContent();
+    assert.match(detail, /belongs to usd_l1_25f_h1/, "the disclosure names the model the figures belong to");
+    assert.equal(/Win rate - verified/.test(detail), false, "another model's win rate is not printed under this backtest");
+    assert.equal(/Legacy book consumption/.test(detail), false, "nor the older book's consumption");
     assert.match(await page.locator("#crAnnounce").textContent(), /Required inputs opened: the checklist/);
 
     // The panel's own button closes it and hands the reader back to the card.
