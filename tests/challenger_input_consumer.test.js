@@ -270,3 +270,54 @@ test("the consumer reads files and nothing else: opening a panel cannot collect 
     assert.equal(source.includes(forbidden), false, `${forbidden} must not appear in the consumer`);
   }
 });
+test("asking whether another version could be consumed is a report, not a record", () => {
+  const cli = require("../scripts/consume_gatherer_dataset");
+  assert.equal(cli.datasetVersionFromArgv([]), null);
+  assert.equal(cli.datasetVersionFromArgv(["--dataset-version", "4"]), 4);
+  assert.equal(cli.datasetVersionFromArgv(["--dataset-version=4"]), 4);
+  assert.throws(() => cli.datasetVersionFromArgv(["--dataset-version", "four"]), /is not a whole number/);
+
+  const before = fs.readFileSync(path.join(ROOT, consumer.OUTPUT_PATH), "utf8");
+  const lines = [];
+  const refused = {
+    ok: false,
+    rows: [],
+    refused: { stage: "identity", problems: [{ field: "dataset.version", expected: "3", received: "4", why: "the status and the dataset document disagree" }] },
+    scoring: { allowed: false }
+  };
+  assert.equal(cli.reportSelection(refused, 4, (text) => lines.push(text)), 1);
+  const report = lines.join("");
+  assert.match(report, /nothing was written/);
+  assert.match(report, /refused at: identity/);
+  assert.match(report, /dataset\.version: expected "3", received "4"/);
+  assert.equal(fs.readFileSync(path.join(ROOT, consumer.OUTPUT_PATH), "utf8"), before, "a refused selection must not replace the record");
+
+  const accepted = { ...refused, ok: true, refused: { stage: null, problems: [] } };
+  const acceptedLines = [];
+  assert.equal(cli.reportSelection(accepted, 4, (text) => acceptedLines.push(text)), 0);
+  assert.match(acceptedLines.join(""), /refused at: nothing was refused/);
+});
+
+test("the dataset directory is a parameter, so a private export can be selected without being published", () => {
+  const cli = require("../scripts/consume_gatherer_dataset");
+  assert.equal(cli.datasetDirFromArgv([]), null);
+  assert.equal(cli.datasetDirFromArgv(["--dataset-dir", ".local/engine-input/gatherer"]), ".local/engine-input/gatherer");
+  assert.equal(cli.datasetDirFromArgv(["--dataset-dir=.local/engine-input/gatherer/"]), ".local/engine-input/gatherer");
+  assert.equal(cli.datasetDirFromArgv(["--dataset-dir", ".local\\engine-input\\gatherer"]), ".local/engine-input/gatherer");
+
+  const elsewhere = consumer.consume({ root: ROOT, datasetVersion: 3, datasetDir: "tmp/there-is-no-such-dataset-dir" });
+  assert.equal(elsewhere.ok, false);
+  assert.equal(elsewhere.refused.stage, "dataset");
+  assert.equal(
+    elsewhere.refused.problems[0].expected,
+    "tmp/there-is-no-such-dataset-dir/front.v3.json",
+    "the refusal names the directory that was actually searched"
+  );
+  assert.equal(elsewhere.rows.length, 0);
+
+  // An absent flag reads the published directory, so the published record is untouched by this parameter.
+  const published = consumer.consume({ root: ROOT, datasetVersion: 3 });
+  assert.equal(published.ok, true);
+  assert.equal(published.reading.dataset.path, "data/usd-layer1-backtester/gatherer/front.v3.json");
+});
+

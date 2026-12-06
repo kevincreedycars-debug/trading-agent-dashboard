@@ -20,6 +20,45 @@ twenty-five-factor draft is `DRAFT_UNAPPROVED_NOT_FROZEN` with ratification `PEN
 records that its own choices change the model. Adopting any of them is the substitution the 2026-12-05 correction
 refused. Decisions already given are not reopened here; this brief only collects the open ones.
 
+### What the store holds today, measured rather than assumed (2026-12-06)
+
+The requested period has since been exported from the gatherer's storage under a strict version pin, and the
+measurement informs X-07 without settling it. Dataset version 4: **521 packages; 517 derived values available** over
+2024-12-01 to 2026-11-30, one version and nothing mixed into it, and 521 of 521 content digests reproduced inside the
+export. The four without a value are the window's first four session starts, 2024-12-02 to 2024-12-05: the declared
+transform is a change over five completed observation intervals and those mornings do not have the six operands ahead
+of them, so the value is absent by rule rather than missing by accident. Four of 521 is a small gap, and it is still
+not complete usable coverage; the brief reports the two numbers rather than one.
+
+Three consequences follow, and none of them is a decision.
+
+- The 521 sessions are collection scope carried through to measurement, not a development, validation or holdout
+  split. X-07's dates, embargo and warm-up stay open; what the data measures is the transform's own edge, four
+  sessions, which is not the per-source warm-up the assignment declares.
+- One stored component is what the executable vehicle declares, and it is not a count of the candidate's factors.
+  `usd-layer1-challenger-v1`, the frozen proxy, declares **nine inputs** across its nine mechanisms, and this dataset
+  carries one of them (`us_2y_d5_bps`). The intended candidate's authoritative checklist is its register's
+  **twenty-five adjudicated factor chains** (`chains`, ids such as `live.f1-vix-level`) over the twenty-three prepared
+  fields `contract-v1.json` names. One of nine is not one of twenty-five: the proxy's input count describes the
+  vehicle, and nothing here replaces, samples or discharges the 25-chain checklist. A different nine exists in
+  `USD-L1-25F-H1-v0.1.0` (nine declared series, a separate hypothesis package); it is neither the proxy's nine nor the
+  candidate's checklist.
+- The engine's consumer refuses dataset version 4 at the **identity** stage, before any value: the published
+  `gatherer-status-v2.json` still names six packages of version 3, so the status and the dataset document disagree
+  about which version holds these packages. That is the identity join working as intended. It clears when the
+  gatherer republishes the 521 identities, and it is not cleared here by writing the gatherer's identity on its
+  behalf, nor by relabelling the file.
+
+One earlier statement is corrected. The version-3 pin over the full window returned no rows, and that was reported
+as version 3 no longer existing; it does not establish that. The read goes to `data_gatherer_current_session_packages`,
+a **view**, so the result shows that no version-3 row is *current*, not that none is *retained* in
+`data_gatherer_session_packages`. Measured in this repository, the sealed version-3 document
+(`data/usd-layer1-backtester/gatherer/front.v3.json`) still resolves and reproduces its six digests, while its six
+package ids are disjoint from the six ids published in the version-3 run manifest — the number identifies a run, not
+a set of packages. Retention is the gatherer's to confirm, and it is asked in
+`.../v0.1.2/qa/V4_RECONCILIATION_REQUEST_20261206.md`.
+
+
 ## X-06 - the model artefact
 
 **What the missing choice controls.** Everything that turns a factor reading into a vote. The register names the missing
@@ -69,7 +108,9 @@ it, any accuracy figure is a figure about an unknown sample.
 what the sources turn out to cover: 2024-12-01 to 2026-11-30, 521 session starts, confirmed 2026-12-01 by owner
 instruction, with per-source warm-up declared in the assignment configuration (20 business days for rates, 5 for VIX,
 90 calendar days for events). That is a collection scope, not a development/holdout split, and it is not shortened to
-match source availability.
+match source availability. Measured against storage on 2026-12-06, dataset version 4 holds 521 session packages and
+517 derived values; that is the scope arriving, still not a split.
+
 
 **What requires a design decision.** The three sets of dates and their boundaries; whether any embargo or purge separates
 them; what the exposure registry counts and where it lives; and the eligible-start population and holiday policy that
@@ -145,6 +186,21 @@ frozen in the label configuration before the holdout is read once.
 `docs/research/usd-session/v1/session_contract_v1.json`, and
 `docs/research/usd-session/v2/OUTCOME_SESSION_SCORABILITY_20261205.md`.
 
+## What an answer has to contain to be usable
+
+The run binds to fields, not to prose, so each answer has to arrive in the terms the code already checks. The
+minimum for each row:
+
+| Row | The answer arrives as | Where a run binds to it |
+| --- | --- | --- |
+| X-06 | one versioned artefact: either fitted parameters (`mu_j`, `sigma_j > 0`, `intercept`/`beta`/`gamma`) with ordered `THETA_DOWN < THETA_UP`, or declared cut points and no fitting; plus a gate artefact or an explicit "no gate", `FALLBACK_PRIORITY` or an explicit "none", and the digests of the files that carry them | `CANDIDATE.rule_defined` and `config_status` in `target_model_identity`, and the artefact digest a run seals under |
+| X-07 | dated development / validation / holdout boundaries inside 2024-12-01..2026-11-30, the embargo or purge rule, the per-source warm-up, and the exposure registry's recorded contents at the moment of freezing | the split written into `assignment.config.json` before the holdout is read once |
+| X-11 | `DELTA_MIN`, the equivalence margin, the coverage floor, the calibration criterion, and the comparison family with its error level | `scoringVerdict`'s `allowed` flag and the frozen evaluation record |
+| TGT-03 | `EPS_LABEL` with the quote-precision evidence that justifies it, and the instrument that supplies `P0` and `P1` | the label the stored sessions are scored against, and `scoringVerdict`'s `label_unresolved` blocker |
+
+Two dependencies cannot be designed away: X-11 inherits the open `X-09` and `X-10`, and TGT-03 inherits the
+quote-precision evidence. An answer that arrives without them is recorded as pending rather than applied.
+
 ## What the engine will do when these are answered
 
 `lib/layer1_backtesting/challenger_input_consumer.js` already validates the whole selection and publishes what it read.
@@ -152,6 +208,45 @@ When a frozen X-06 artefact exists it stops reporting `CONFIG_BLOCKED`; when X-0
 can be applied to the sessions it consumes; when TGT-03 exists the 25 chains have an outcome to be scored against. Until
 then it prints `scoring.allowed: false` with those four requirement ids, which is the honest state:
 `data/usd-layer1-inputs/challenger-input-consumption-v1.json`.
+
+The question "could a given stored version be consumed?" is answerable without writing anything. The export pins the
+version and refuses rows that carry another one:
+
+    node scripts/export_engine_input_dataset.js --window full --dataset-version 4 --out .local/engine-input/gatherer/front.v4.json
+
+and the consumer reports the version it would select, its own refusal if it has one, and writes nothing:
+
+    npm run consume:gatherer-dataset -- --dataset-version 4 --dataset-dir .local/engine-input/gatherer
+
+A full-window export carries every stored value, so it lives in a private directory that git ignores and never in
+`data/`; `--dataset-dir` is how it is read from there, and the published directory remains the default so an absent
+flag reads exactly what it read before. Only identities, digests, counts and the consumer's record are published.
+
+Both commands are readers. Neither scores, and neither may be pointed at a version whose identity has not been
+republished by the gatherer.
+
+
+### What consuming version 4 will and will not prove
+
+When the gatherer's republication lands, the engine-side check is repeatable and it separates two things that are
+easy to blur:
+
+- **What loading proves.** That the store and the engine agree on 521 package identities — session date, package id
+  and content digest each matched, `status_agreement.matched` 521 with none unidentified or mismatched — that every
+  digest reproduces from the stored document, and that the four absent values arrive as absent with their recorded
+  reasons instead of as numbers.
+- **What loading does not prove.** Model readiness, historical accuracy, or even that a run could start: scoring
+  stays `false` while X-06, X-07, X-11 and TGT-03 are unresolved, and no split, margin or label exists to score
+  against. Four sessions carry no derived value and stay that way until the gatherer says which of the three causes
+  in the reconciliation request applies.
+- **Recorded separately.** The limitations travel with the result as their own list — one component of the vehicle's
+  nine inputs, release clocks recorded as unverified (`clock_verified: false` on the stored packages), no DXY label,
+  no development/holdout split — so a successful load is not later read as a successful test.
+
+The version-3 consumption record already published
+(`data/usd-layer1-inputs/challenger-input-consumption-v1.json`) stays as it is until that check passes against a
+republication the gatherer owns; a pass is not assumed from the version number agreeing.
+
 
 ## What this brief does not do
 
