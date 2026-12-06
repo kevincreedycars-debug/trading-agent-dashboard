@@ -145,7 +145,53 @@ engine lane does three things, in this order:
    The loose match is a courtesy to a string mismatch, not a licence: whichever string the coordinator registers becomes
    the one this page compares exactly, and the other lane should adopt it.
 
-## Screenshots, local and uncommitted
+## 8. Re-checked 2026-12-06: the contract is still absent, and this is exactly what is missing
+
+Re-read before writing this: this window's handoff (`ws-b-dashboard-interface`, latest item 2026-10-25), its dispatch
+(2026-10-14) and the replies addressed to it (latest 2026-11-18, another lane) carry nothing about a registration or a
+navigation contract for these four values. No separate registration was created from here, and the coordinator was not
+interrupted. The live tree read for this check is `origin/main` at `543745ef`.
+
+Each of §7's three items is still missing, with the evidence that shows it:
+
+1. **The inspector's link names no selection.** `backtester/assets/backtest-engine-v2.manifest.json#build.progress.link`
+   and the copy of it under `#build.progress.table.link` both still read `"href": "backtesting.html#datasources"`, and
+   `backtester/assets/backtest-engine-v2.js` falls back to the same plain href when the manifest has no link. The
+   engine's own test that pins the way back (`backtest_engine_v2.browser.test.js`, the `backtesting.html#datasources`
+   navigation) must be widened by the engine lane in the same change that adds the parameters, or its pin and the new
+   link contradict each other.
+2. **The engine does not read a query string.** There is no `location.search`, `URLSearchParams` or `searchParams` use
+   anywhere in `backtester/assets/backtest-engine-v2.js`, so a reader returning from a mismatch would still land on the
+   diagram's defaults. This page's return link is correct and changes nothing, which is the state §7.2 records.
+3. **No lane has registered the canonical model string.** Three strings are in play: this page publishes
+   `usd_l1_25f_h1`; the engine registers its research backtest as `usd-25-factor-research` (manifest `id`, and again in
+   the requirements binding); and the research lane's own identity note
+   (`docs/research/usd-session/v2/TARGET_MODEL_IDENTITY_20261205.md`) records that neither of those is the target model,
+   which it gives as `usd-layer1-challenger-v1`. The tolerant prefix comparison in `readArrival()` is therefore still a
+   courtesy to a string mismatch, not a registered identity, and it stays that way until one lane names the string.
+
+Nothing anywhere in the repository builds a link carrying the four parameters: a search of every page, script and
+manifest for `asset=…&model=` and `model=…&dataset=` returns nothing outside this page's own comment describing the
+shape it accepts. So correction 2 still has no counterpart on the way in.
+
+## 9. What the re-check showed about the page itself
+
+- The served page is intact: `backtesting.html` read back over HTTPS as 185,787 bytes, sha256
+  `f22017bc8094095e750f1364b994643c028ca19548acff95aa853cf102b21ac9`, byte for byte the blob published on 2026-12-05.
+  No drift while the lane waited.
+- The view still holds at today's data. Another lane has since republished `data/usd-layer1-backtester/backtesting-screen-v1.json`
+  (a data-only commit, `d8069be1`, engine consumer work), so the view was re-run against it:
+  `node --test tests/historical_data_checklist.browser.test.js tests/input_path.browser.test.js` — 3 tests, 3 pass.
+- **Not accepted.** The publication hold stands in full: no page-owned alias, no H1 substitution and no fallback model
+  has been introduced, the page still publishes its own default identity, and it still says "not compared" where it
+  publishes nothing of that kind. Acceptance waits until the navigation, the missing/mismatched selection and the
+  delayed-response checks pass end to end; the delayed-response case and the missing/mismatched selection case both
+  need a link that names a selection, which is item 1 above.
+
+What would lift it: one engine-lane commit that adds the four parameters to the inspector's link and reads them back on
+load, and one registration sentence naming the canonical model string. Local work is preserved as it stands — the page,
+its test and these notes — and nothing further will be written to `backtesting.html` until those two arrive.
+
 
 `tmp/shots/el-mismatch-desktop.png`, `el-mismatch-phone.png`, `el-context-matched.png`, `el-context-default.png` —
 element screenshots, so no image can be mistaken for the wrong part of the page. `tmp/corrections-shots.js` and
