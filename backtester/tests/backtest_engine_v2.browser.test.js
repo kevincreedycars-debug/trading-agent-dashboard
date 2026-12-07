@@ -519,16 +519,159 @@ test("the Historical data inspector reaches the required-data panel and back", a
     await page.locator("[data-node=\"history\"]").click();
     const link = page.locator("#crInspectorBody [data-target=\"historical-data-panel\"]");
     assert.equal(await link.count(), 1);
-    assert.equal(await link.innerText(), "View required data and progress");
-    assert.match(await link.getAttribute("href"), /backtesting\.html#datasources$/);
+    assert.equal(await link.innerText(), "Open the Historical data panel");
+    // The inspector's link carries the same selection the card's foot does, so following either one lands on the same
+    // comparison instead of on a page left to answer for whichever model it happens to publish.
+    const href = await link.getAttribute("href");
+    assert.match(href, /^backtesting\.html\?/, href);
+    for (const [key, value] of Object.entries({
+      asset: "USD",
+      backtest: "usd-25-factor-research",
+      model: "usd-layer1-challenger-v1",
+      dataset: "dgs2-session-package-v1",
+      period: "2024-12-01..2026-11-30"
+    })) {
+      assert.ok(href.includes(`${key}=${encodeURIComponent(value)}`), `the inspector link carries ${key}: ${href}`);
+    }
+    assert.equal(/#datasources$/.test(href), true, `the panel's own anchor stays last: ${href}`);
 
-    // Follow it: the panel opens on the same published record and offers the way back.
+    // Unfollowed, the panel is still the page it is: its own test and its long-form input record.
     await page.goto(url("backtesting.html#datasources"));
     await page.waitForSelector("#data-progress", { timeout: 30000 });
     assert.equal(await page.locator("#data-progress .progress-head h3").innerText(), "What this backtest needs, and what we have");
     assert.match(await page.locator("#data-progress").innerText(), /Not ready/);
     assert.match(await page.locator("#data-progress").innerText(), /6 of 521 sessions packaged/);
     assert.equal(await page.locator("#back-to-v2").getAttribute("href"), "backtest-engine-v2.html");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); server.close(); }
+});
+
+// The diagram's own link into the Historical data panel sits inside the required-inputs panel, one click from the page
+// it opens, and the two pages answer for different models: this backtest runs `usd-layer1-challenger-v1`, while the
+// panel publishes the H1 screening test's payload. The link therefore names this backtest's model, and what the panel
+// must do with it is state the identity gap and withhold its rows - not print its own model's checklist under this
+// backtest's name, which is the one thing that would make H1's factors read as the challenger's requirements.
+test("the diagram's progress link names this backtest's model, and the panel withholds its own checklist", async () => {
+  const server = await serve();
+  const browser = await chromium.launch({ headless: true });
+  const url = file => `http://127.0.0.1:${server.address().port}/${file}`;
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(url("backtest-engine-v2.html"));
+    await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
+    await page.locator("[data-node=\"required\"]").click();
+    await page.waitForFunction(() => document.querySelectorAll(".ri-row").length > 0);
+
+    // The link names the backtest, the model that backtest runs, the asset, the dataset and the period.
+    const href = await page.locator("#crProgress [data-target=\"historical-data-panel\"]").first().getAttribute("href");
+    assert.match(href, /^backtesting\.html\?/, `the link names its selection: ${href}`);
+    assert.match(href, /asset=USD/, href);
+    assert.match(href, /backtest=usd-25-factor-research/, href);
+    assert.match(href, /model=usd-layer1-challenger-v1/, href);
+    assert.match(href, /dataset=dgs2-session-package-v1/, href);
+    assert.match(href, /period=2024-12-01\.\.2026-11-30/, href);
+    assert.equal(/#datasources$/.test(href), true, `the panel's own anchor stays last: ${href}`);
+
+    // Followed, the panel states the identity gap: no checklist, no counts and no inventory of its own test are
+    // printed as this selection's, and both models are named so the reader can see which is which.
+    await page.goto(url(href));
+    await page.waitForSelector("#view .ds-mismatch", { timeout: 30000 });
+    assert.equal(await page.locator(".ds-check-list .ds-check").count(), 0, "another model's checklist is not drawn");
+    assert.equal(await page.locator("#data-progress").count(), 0, "and its progress is withheld with it");
+    assert.equal(await page.locator(".ds-context").count(), 0, "no context strip of the panel's own is printed");
+    const stated = (await page.locator("#view .ds-mismatch").innerText()).replace(/\s+/g, " ");
+    assert.match(stated, /No checklist for the selection this link names/);
+    assert.match(stated, /identity gap between two pages/);
+    assert.match(stated, /usd-layer1-challenger-v1/);
+    assert.match(stated, /usd_l1_25f_h1/);
+    // The way back carries the selection the reader came with, so the diagram is not left guessing.
+    const back = await page.locator("#back-to-v2").getAttribute("href");
+    assert.match(back, /asset=USD/);
+    assert.match(back, /backtest=usd-25-factor-research/);
+    assert.match(back, /model=usd-layer1-challenger-v1/);
+    assert.match(back, /period=2024-12-01\.\.2026-11-30/);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); server.close(); }
+});
+
+// The handoff runs both ways. The panel publishes its own model name, and a link that carries that name back to this
+// page arrives in a vocabulary this page does not register - so the page states the difference beside the selection
+// it kept, rather than adopting the arriving value or drawing nothing.
+test("a link written in the panel's model vocabulary is stated on the diagram, not adopted", async () => {
+  const server = await serve();
+  const browser = await chromium.launch({ headless: true });
+  const url = file => `http://127.0.0.1:${server.address().port}/${file}`;
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    // The four keys the panel answers, carrying the model the panel's own payload names rather than the executable
+    // this diagram registers.
+    await page.goto(url("backtest-engine-v2.html?asset=USD&backtest=usd-25-factor-research&model=usd_l1_25f_h1&period=2024-12-01..2026-11-30"));
+    await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
+
+    // The note names both values and says which one the page kept.
+    const note = page.locator("#crSelectNote");
+    assert.equal(await note.getAttribute("data-state"), "problem", "a link that names another model is stated, not passed over");
+    const stated = (await note.innerText()).replace(/\s+/g, " ");
+    assert.match(stated, /names model usd_l1_25f_h1/);
+    assert.match(stated, /this backtest registers usd-layer1-challenger-v1/);
+    assert.match(stated, /does not adopt another model's/);
+
+    // The registered backtest is still the one drawn, and the selection it keeps is the one in the dropdowns.
+    assert.equal(await page.locator(".cr-node").count() > 0, true, "the registered tree is drawn beside the stated link problem");
+    assert.equal(await page.locator("#crBacktest").inputValue(), "usd-25-factor-research");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); server.close(); }
+});
+
+
+
+// The handoff has to survive the full trip, not just the click out. Following the link and following the way back must
+// leave the same registered backtest selected with its own 25 requirement rows drawn, and neither half of the trip may
+// show the panel's factors as this backtest's requirements.
+test("the challenger keeps its own requirement rows and selection across the trip to the panel and back", async () => {
+  const server = await serve();
+  const browser = await chromium.launch({ headless: true });
+  const url = file => `http://127.0.0.1:${server.address().port}/${file}`;
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(url("backtest-engine-v2.html"));
+    await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
+    await page.locator("[data-node=\"required\"]").click();
+    await page.waitForFunction(() => document.querySelectorAll(".ri-row").length > 0);
+
+    // The challenger's own requirement set, as the diagram draws it before the handoff.
+    const before = await page.locator(".ri-row").evaluateAll(nodes => nodes.map(node => node.dataset.requirement));
+    assert.equal(before.length, 25);
+    assert.ok(before.includes("live.f1-vix-level"), `the register's own chain ids: ${before.slice(0, 3).join(", ")}`);
+
+    // Out: the panel answers with the identity gap, and draws none of its own factors.
+    const href = await page.locator("#crProgress [data-target=\"historical-data-panel\"]").first().getAttribute("href");
+    await page.goto(url(href));
+    await page.waitForSelector("#view .ds-mismatch", { timeout: 30000 });
+    assert.equal(await page.locator(".ds-check-list").count(), 0, "the panel's factor checklist is not drawn for this selection");
+
+    // Back: the way the panel offers returns the same selection, and the diagram states no problem with it.
+    const back = await page.locator("#back-to-v2").getAttribute("href");
+    assert.match(back, /backtest-engine-v2\.html/, back);
+    await page.goto(url(back));
+    await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
+    assert.equal(await page.locator("#crAsset").inputValue(), "USD");
+    assert.equal(await page.locator("#crBacktest").inputValue(), "usd-25-factor-research");
+    assert.equal(await page.locator("#crSelectNote").getAttribute("data-state"), "registered",
+      "the returning link names the selection this page registers, so no problem is stated");
+
+    // The challenger's own rows are the ones drawn, unchanged, and the panel's checklist is nowhere on this page.
+    await page.locator("[data-node=\"required\"]").click();
+    await page.waitForFunction(() => document.querySelectorAll(".ri-row").length > 0);
+    const after = await page.locator(".ri-row").evaluateAll(nodes => nodes.map(node => node.dataset.requirement));
+    assert.deepEqual(after, before, "the same requirement rows come back, not another model's");
+    assert.equal(await page.locator(".ds-check").count(), 0, "the panel's rows never travel into the diagram");
     assert.deepEqual(errors, []);
   } finally { await browser.close(); server.close(); }
 });

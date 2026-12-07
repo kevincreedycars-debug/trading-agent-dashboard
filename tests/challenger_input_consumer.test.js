@@ -262,6 +262,50 @@ test("a run that started under one identity cannot seal under another", () => {
   assert.equal(consumer.sealRun({ ok: false }, {}).ok, false);
 });
 
+test("a stored version the published status does not name is refused at identity, and the path is not the problem", () => {
+  // The real condition on 2026-12-06: storage holds dataset version 4 while the published status still declares
+  // version 3. The refusal is the identity join, and it is proved to be the version rather than the directory by
+  // reading the same directory cleanly at the version the status does name.
+  const stored = readJson("data/usd-layer1-backtester/gatherer/front.v3.json");
+  const dir = fs.mkdtempSync(path.join(ROOT, "tmp", "challenger-v4-"));
+  try {
+    fs.copyFileSync(
+      path.join(ROOT, "data/usd-layer1-backtester/gatherer/front.v3.json"),
+      path.join(dir, "front.v3.json")
+    );
+    fs.writeFileSync(
+      path.join(dir, "front.v4.json"),
+      JSON.stringify({ ...stored, dataset: { ...stored.dataset, dataset_version: 4 } }, null, 2),
+      "utf8"
+    );
+    const relative = path.relative(ROOT, dir).replace(/\\/g, "/");
+
+    const refused = consumer.consume({ root: ROOT, datasetVersion: 4, datasetDir: relative });
+    assert.equal(refused.ok, false);
+    assert.equal(refused.refused.stage, "identity");
+    const versionProblem = refused.refused.problems.find((entry) => entry.field === "dataset.version");
+    assert.ok(versionProblem, "the disagreement is named on the field that carries it");
+    assert.equal(versionProblem.expected, "3", "the published status is the reference, not the newer file");
+    assert.equal(versionProblem.received, "4");
+    assert.equal(refused.rows.length, 0, "no row is drawn from a version the status does not name");
+    assert.equal(refused.scoring.allowed, false);
+    assert.equal(refused.readiness.collection.state, "ABSENT");
+
+    const accepted = consumer.consume({ root: ROOT, datasetVersion: 3, datasetDir: relative });
+    assert.equal(accepted.ok, true, "the same directory reads cleanly at the version the status declares");
+    assert.equal(accepted.rows.length, 6);
+    assert.equal(accepted.readiness.consumption.state, "CONSUMED");
+    assert.equal(accepted.scoring.allowed, false, "a clean load is still not permission to score");
+    assert.equal(
+      fs.readFileSync(path.join(ROOT, consumer.OUTPUT_PATH), "utf8"),
+      `${JSON.stringify(consumer.build({ root: ROOT }), null, 2)}\n`,
+      "asking about another directory must not touch the published record"
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("the consumer reads files and nothing else: opening a panel cannot collect or execute", () => {
   const source = fs.readFileSync(path.join(ROOT, "lib/layer1_backtesting/challenger_input_consumer.js"), "utf8");
   const requires = [...source.matchAll(/require\("([^"]+)"\)/g)].map((match) => match[1]);
@@ -270,3 +314,54 @@ test("the consumer reads files and nothing else: opening a panel cannot collect 
     assert.equal(source.includes(forbidden), false, `${forbidden} must not appear in the consumer`);
   }
 });
+test("asking whether another version could be consumed is a report, not a record", () => {
+  const cli = require("../scripts/consume_gatherer_dataset");
+  assert.equal(cli.datasetVersionFromArgv([]), null);
+  assert.equal(cli.datasetVersionFromArgv(["--dataset-version", "4"]), 4);
+  assert.equal(cli.datasetVersionFromArgv(["--dataset-version=4"]), 4);
+  assert.throws(() => cli.datasetVersionFromArgv(["--dataset-version", "four"]), /is not a whole number/);
+
+  const before = fs.readFileSync(path.join(ROOT, consumer.OUTPUT_PATH), "utf8");
+  const lines = [];
+  const refused = {
+    ok: false,
+    rows: [],
+    refused: { stage: "identity", problems: [{ field: "dataset.version", expected: "3", received: "4", why: "the status and the dataset document disagree" }] },
+    scoring: { allowed: false }
+  };
+  assert.equal(cli.reportSelection(refused, 4, (text) => lines.push(text)), 1);
+  const report = lines.join("");
+  assert.match(report, /nothing was written/);
+  assert.match(report, /refused at: identity/);
+  assert.match(report, /dataset\.version: expected "3", received "4"/);
+  assert.equal(fs.readFileSync(path.join(ROOT, consumer.OUTPUT_PATH), "utf8"), before, "a refused selection must not replace the record");
+
+  const accepted = { ...refused, ok: true, refused: { stage: null, problems: [] } };
+  const acceptedLines = [];
+  assert.equal(cli.reportSelection(accepted, 4, (text) => acceptedLines.push(text)), 0);
+  assert.match(acceptedLines.join(""), /refused at: nothing was refused/);
+});
+
+test("the dataset directory is a parameter, so a private export can be selected without being published", () => {
+  const cli = require("../scripts/consume_gatherer_dataset");
+  assert.equal(cli.datasetDirFromArgv([]), null);
+  assert.equal(cli.datasetDirFromArgv(["--dataset-dir", ".local/engine-input/gatherer"]), ".local/engine-input/gatherer");
+  assert.equal(cli.datasetDirFromArgv(["--dataset-dir=.local/engine-input/gatherer/"]), ".local/engine-input/gatherer");
+  assert.equal(cli.datasetDirFromArgv(["--dataset-dir", ".local\\engine-input\\gatherer"]), ".local/engine-input/gatherer");
+
+  const elsewhere = consumer.consume({ root: ROOT, datasetVersion: 3, datasetDir: "tmp/there-is-no-such-dataset-dir" });
+  assert.equal(elsewhere.ok, false);
+  assert.equal(elsewhere.refused.stage, "dataset");
+  assert.equal(
+    elsewhere.refused.problems[0].expected,
+    "tmp/there-is-no-such-dataset-dir/front.v3.json",
+    "the refusal names the directory that was actually searched"
+  );
+  assert.equal(elsewhere.rows.length, 0);
+
+  // An absent flag reads the published directory, so the published record is untouched by this parameter.
+  const published = consumer.consume({ root: ROOT, datasetVersion: 3 });
+  assert.equal(published.ok, true);
+  assert.equal(published.reading.dataset.path, "data/usd-layer1-backtester/gatherer/front.v3.json");
+});
+

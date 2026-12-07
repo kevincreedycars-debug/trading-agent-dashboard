@@ -116,5 +116,18 @@ what PR #54 does, so two sentences above are history rather than current state:
 - The drawer still reads only the artefacts; the identity check adds no readiness rule and writes nothing.
 
 The rest of this contract - the tuple, the shared row fields, the two guards, and what the handoff does not
+
+## Superseding note, 2026-12-06: the panel answers for its own model, not for this one
+
+The sentence "the checklist links to `backtesting.html#datasources` for the long-form input record" stays true about the
+link and needed one qualification about the destination. That panel publishes the H1 screening test's payload
+(`usd_l1_25f_h1`, 25 rows from `contract-v1.json#factors`), which is a different model from this backtest's
+`usd-layer1-challenger-v1`, so it does not hold the long-form record for this selection and must not be read as
+holding it. The link now carries this backtest's own asset, backtest, model, dataset and period, and the panel answers
+with the identity gap and withholds its rows rather than printing H1's checklist under this backtest's name. The card's
+25 rows remain the requirement set this contract describes, read from the register and the gatherer status.
+`REQUIRED_INPUTS_PANEL_HANDOFF_20261206.md` records the trace, the rule and what the panel would need to render this
+selection instead of refusing it.
+
 do - stands.
 

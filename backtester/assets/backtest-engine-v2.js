@@ -26,6 +26,9 @@
     zoom: 1, selection: null, manifest: null, sources: {}, loaded: 0, failed: [],
     // The build tree's own state: which asset and backtest are chosen, and what the gatherer published.
     asset: null, backtest: null, gatherer: null, gathererError: null, readAt: null, tipFor: null, tipAnchor: null,
+    // A link that arrived naming a selection, and the problem it states when that selection is not the one this
+    // backtest registers. Neither is ever turned into a different model's selection.
+    arrival: false, arrivalProblem: "",
     // The required-inputs table is closed until the Required inputs card asks for it, so the diagram leads the
     // page and the table is a deliberate question rather than a wall of state.
     requirements: false,
@@ -175,9 +178,11 @@
   // nine of them - and nothing else. Two neighbouring pieces of work are not done here and must not be
   // overwritten here: the factor-level checklist publishes its own rows under `progress.missing.series` and its
   // own wording (including any extra column) through `build.progress.table` in the manifest, so it extends this
-  // table without touching this file; and the Historical data page owns the full requirement list, which this
-  // panel links to (`build.progress.link`) rather than re-implementing. The column set, the row labels, the
-  // state words and the owner rules all come from the manifest, so neither workstream needs a change here.
+  // table without touching this file; and the Historical data page owns the long-form input record for its own
+  // test, which this panel links to (`build.progress.link`) rather than re-implementing. That page answers for a
+  // different model, so it withholds its rows for this backtest's selection rather than lending them; the link
+  // names the selection for exactly that comparison. The column set, the row labels, the state words and the owner
+  // rules all come from the manifest, so neither workstream needs a change here.
   function progressSpec() {
     return (buildSpec() && buildSpec().progress) || null;
   }
@@ -294,12 +299,16 @@
     host.append(more);
     }
 
-    // The foot names the one page that answers the same question in full. The next action is printed on the
-    // row it belongs to, so this panel does not repeat one agent's sentence out of context.
+    // The panel names the one page that answers the same question in full. The next action is printed on the row it
+    // belongs to, so this panel does not repeat one agent's sentence out of context.
     const foot = el("div", "cr-progress-foot");
     if (spec.link) {
       const anchor = el("a", "cr-link cr-link-primary", spec.link.label);
-      anchor.href = spec.link.href;
+      // The panel is one click from this diagram, so it is opened with the values both pages compare - the asset,
+      // this page's backtest, the model that backtest runs, the dataset and the period. The model travels on purpose:
+      // the panel's checklist belongs to a different model, so naming this one is what makes it state the identity
+      // gap and withhold its rows, instead of printing them under this backtest's name (`HANDOFF_KEYS`).
+      anchor.href = contextHref(spec.link.href);
       anchor.dataset.kind = "page";
       anchor.dataset.target = "historical-data-panel";
       foot.append(anchor);
@@ -504,7 +513,7 @@
   }
 
   // The selection is remembered for the tab, so a reload or a trip to another page and back does not quietly
-  // put the reader in front of a different backtest. Only an id the manifest still offers is accepted back,
+  // put the reader in front of a backtest they did not choose. Only an id the manifest still offers is accepted back,
   // and a remembered backtest that has gone is kept as a named-but-absent selection rather than defaulted.
   var SELECTION_KEY = "crBuildSelection";
   function rememberSelection() {
@@ -512,14 +521,129 @@
       window.sessionStorage.setItem(SELECTION_KEY, JSON.stringify({ asset: FLOW.asset, backtest: FLOW.backtest }));
     } catch (error) { /* a browser that refuses storage still draws the page */ }
   }
+  function savedSelection() {
+    try { return JSON.parse(window.sessionStorage.getItem(SELECTION_KEY) || "null"); } catch (error) { return null; }
+  }
   function restoreSelection() {
     try {
-      const saved = JSON.parse(window.sessionStorage.getItem(SELECTION_KEY) || "null");
+      const saved = savedSelection();
       if (!saved || !assets().some(item => item.id === saved.asset)) return false;
       FLOW.asset = saved.asset;
       FLOW.backtest = saved.backtest || null;
       return true;
     } catch (error) { return false; }
+  }
+
+  // --- The selection as one link -----------------------------------------
+  // The diagram and the Historical data panel sit one click apart, and they answer for different models: this page
+  // registers the backtest and the executable model it runs (`usd-layer1-challenger-v1`), while the panel publishes
+  // the H1 screening test's payload and its 25 factors. So the link carries this backtest's own model id. Naming it is
+  // what lets the panel see that the arriving selection is not the test it publishes and withhold its rows; leaving it
+  // out would let the panel answer with its own model's checklist, which is another model's requirements printed under
+  // this backtest's name. The panel compares five query keys - asset, backtest, model, dataset and period - and withholds
+  // its checklist, its counts and its inventory for any of them it cannot answer (backtesting.html, `readArrival`).
+  // A link arriving here is compared against this backtest's registered identity and never adopted (`arrivalProblem`),
+  // so neither page prints the other's evidence under its own heading.
+  var CONTEXT_KEYS = ["asset", "backtest", "model", "dataset", "period"];
+  // The keys an arriving link is judged on that need a sentence. `asset` and `backtest` are judged by registration
+  // instead: an id the manifest does not offer is a named absence, not a fallback to the first entry.
+  var LINK_KEYS = ["asset", "model", "dataset", "period"];
+  // What this page hands the panel: every value the panel compares, and the same five it answers. The model travels in
+  // both directions because the two pages do not answer for the same one; a handoff that dropped it would be asking the
+  // panel to fill the gap with whatever its own payload names.
+  var HANDOFF_KEYS = CONTEXT_KEYS;
+  function arrivalParams() {
+    try { return new URLSearchParams(window.location.search || ""); } catch (error) { return null; }
+  }
+  // The identity this page has registered and read: the manifest's own binding, and the gatherer's published
+  // identity where that names the executable model, the dataset and the confirmed period.
+  function registeredContext() {
+    const backtest = currentBacktest();
+    const binding = (backtest && backtest.requirements && backtest.requirements.binding) || {};
+    const gatherer = FLOW.gatherer || {};
+    const identity = gatherer.identity || {};
+    const period = gatherer.period || {};
+    const asset = currentAsset();
+    return {
+      asset: (asset && asset.id) || "",
+      backtest: (backtest && backtest.id) || "",
+      model: (identity.executable_model && identity.executable_model.id) || (binding.model && binding.model.id) || "",
+      dataset: (identity.dataset && identity.dataset.id) || (binding.dataset && binding.dataset.id) || "",
+      period: period.start && period.end ? `${period.start}..${period.end}` : ""
+    };
+  }
+  // The same comparison the panel makes: case and separators are not identity. A model may be named by its id or
+  // by a longer id that begins with it; a period is its two bounds and nothing else.
+  function contextAgrees(key, own, arrived) {
+    const flatten = value => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const mine = flatten(own);
+    const theirs = flatten(arrived);
+    if (!mine || !theirs) return false;
+    return key === "period" ? mine === theirs : theirs === mine || theirs.indexOf(mine) === 0;
+  }
+  function contextQuery(context, keys) {
+    const params = new URLSearchParams();
+    (keys || CONTEXT_KEYS).forEach(key => { if (context[key]) params.set(key, context[key]); });
+    return params.toString();
+  }
+  // A page link gains the selection the panel can answer, so the same backtest, dataset and period are on both
+  // sides of the handoff. An artefact link is left alone: it is a file, not a view with a selection. The hash is
+  // the panel's own anchor and stays last.
+  function contextHref(href) {
+    const url = String(href || "");
+    const hashAt = url.indexOf("#");
+    const base = hashAt === -1 ? url : url.slice(0, hashAt);
+    const hash = hashAt === -1 ? "" : url.slice(hashAt);
+    if (!/\.html(\?|$)/.test(base)) return url;
+    const query = contextQuery(registeredContext(), HANDOFF_KEYS);
+    if (!query) return url;
+    return `${base}${base.indexOf("?") === -1 ? "?" : "&"}${query}${hash}`;
+  }
+  // The reader's selection is written into this page's own address, so a reload, a bookmark or a copied link
+  // opens the same backtest rather than the first one the manifest lists.
+  function writeSelectionUrl() {
+    if (!window.history || !window.history.replaceState) return;
+    const context = registeredContext();
+    const query = contextQuery({ asset: context.asset, backtest: context.backtest });
+    const address = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash || ""}`;
+    try { window.history.replaceState(null, "", address); } catch (error) { /* a page opened from disk still draws */ }
+  }
+  // A link that names a selection is read before a remembered one and before a default: the reader followed it.
+  // An asset or backtest this page does not register is kept as a named but absent selection, so the tree stays
+  // empty and the note says what arrived rather than drawing another asset's or another model's evidence.
+  function applyArrival() {
+    const params = arrivalParams();
+    if (!params) return null;
+    const named = CONTEXT_KEYS.filter(key => String(params.get(key) || "").trim());
+    if (!named.length) return null;
+    FLOW.arrival = true;
+    const asset = String(params.get("asset") || "").trim();
+    if (asset) FLOW.asset = asset;
+    const backtest = String(params.get("backtest") || "").trim();
+    if (backtest) FLOW.backtest = backtest;
+    return params;
+  }
+  // The arrival is judged once, after this page has read the evidence, so the note can print what the link said
+  // beside what the backtest registers. Nothing is rewritten to make the two agree, and no arriving value is
+  // taken up as the selection.
+  function arrivalProblem() {
+    if (!FLOW.arrival) return "";
+    const params = arrivalParams();
+    if (!params) return "";
+    const asset = String(params.get("asset") || "").trim();
+    if (asset && !assets().some(item => item.id === asset)) {
+      return phrase("link_asset_problem", { value: asset }) || `The link names asset ${asset}, which is not registered.`;
+    }
+    const own = registeredContext();
+    const lines = [];
+    LINK_KEYS.forEach(key => {
+      if (key === "asset") return;
+      const arrived = String(params.get(key) || "").trim();
+      if (!arrived || !own[key] || contextAgrees(key, own[key], arrived)) return;
+      lines.push(phrase("link_problem", { field: key, value: arrived, expected: own[key] }) ||
+        `The link names ${key} ${arrived}; this backtest registers ${own[key]}.`);
+    });
+    return lines.join(" ");
   }
   function elementSpec(viewId) {
     const backtest = currentBacktest();
@@ -1265,6 +1389,7 @@
     const asset = currentAsset();
     const offered = backtestsOf(asset);
     const backtest = currentBacktest();
+    const selectionSpec = (buildSpec() || {}).selection || {};
     if (assetSelect) {
       assetSelect.textContent = "";
       assets().forEach(item => {
@@ -1273,11 +1398,19 @@
         assetSelect.append(option);
       });
       if (asset) assetSelect.value = asset.id;
+      // An asset that came from a link or a remembered selection and is no longer registered is shown as a named
+      // absence, so the reader sees which asset is missing rather than being dropped onto another one.
+      else if (FLOW.asset) {
+        const absent = el("option", null, selectionSpec.asset_unregistered || "The selected asset is not registered");
+        absent.value = FLOW.asset;
+        assetSelect.append(absent);
+        assetSelect.value = FLOW.asset;
+      }
     }
     if (backtestSelect) {
       backtestSelect.textContent = "";
       if (!offered.length) {
-        const option = el("option", null, ((buildSpec() || {}).selection || {}).none_registered || "No backtest registered");
+        const option = el("option", null, selectionSpec.none_registered || "No backtest registered");
         option.value = "";
         backtestSelect.append(option);
         backtestSelect.disabled = true;
@@ -1302,12 +1435,15 @@
       }
     }
     if (note) {
-      note.textContent = !asset
+      const stated = !asset
         ? ""
         : offered.length
           ? phrase("one_backtest", { asset: asset.label, count: offered.length, label: offered[0].label })
           : phrase("no_backtest", { asset: asset.label });
-      note.dataset.state = offered.length ? "registered" : "unregistered";
+      // A problem with the link the reader arrived on is stated beside the selection it did not change, so the
+      // page never looks as though it quietly accepted another model's identity.
+      note.textContent = FLOW.arrivalProblem ? `${stated ? `${stated} ` : ""}${FLOW.arrivalProblem}` : stated;
+      note.dataset.state = FLOW.arrivalProblem ? "problem" : offered.length ? "registered" : "unregistered";
     }
   }
 
@@ -1749,7 +1885,10 @@
       },
       asset: asset ? asset.id : null,
       backtest: backtest || null,
-      deps: report.deps || []
+      deps: report.deps || [],
+      // The register names the page that owns the full requirement list; this page hands that page the same
+      // selection the panel is answering for, so the link is not the one place identity is lost.
+      link: { href: contextHref(((progressSpec() || {}).link || {}).href) }
     });
   }
 
@@ -1783,18 +1922,20 @@
     summary.append(el("p", "cr-status-line", elementSentence(report)));
     summary.append(el("p", "cr-readiness-note", phrase("green")));
     body.append(summary);
-    // The Historical data inspector is where a reader asks "what do we actually need, and where is it". The
-    // panel that answers it lives on backtesting.html, so the link is made here rather than left to the rail.
+    // The Historical data inspector is where a reader asks "what do we actually need, and where is it". The panel
+    // that answers it for its own test lives on backtesting.html, so the link is made here rather than left to the
+    // rail, and it carries this backtest's selection for the same comparison the card's foot asks for.
     if (view.id === "history") {
       const spec = progressSpec() || {};
-      const link = spec.link || { label: "View required data and progress", href: "backtesting.html#datasources" };
+      const link = spec.link || { label: "Open the Historical data panel", href: "backtesting.html#datasources" };
       const panelBlock = block(spec.link_block || "Required data and progress");
       const anchor = el("a", "cr-link cr-link-primary", link.label);
-      anchor.href = link.href;
+      anchor.href = contextHref(link.href);
       anchor.dataset.kind = "page";
       anchor.dataset.target = "historical-data-panel";
       panelBlock.append(anchor);
-      if (spec.link_note) panelBlock.append(el("p", "cr-readiness-note", spec.link_note));
+      const note = fill(spec.link_note, { model: registeredContext().model });
+      if (note) panelBlock.append(el("p", "cr-readiness-note", note));
       body.append(panelBlock);
     }
     body.append(buildDependencies(report));
@@ -2076,7 +2217,7 @@
   // One redraw path, so the tree, the summary, the inspector and the status line can never disagree about
   // which asset and backtest are chosen.
   function renderTree() {
-    // A different asset, a different backtest or a fresh read retires the table: it belongs to the evidence
+    // A different asset, a different backtest id or a fresh read retires the table: it belongs to the evidence
     // that has just been replaced, so it closes rather than showing the numbers of the previous choice.
     FLOW.requirements = false;
     renderSelectors();
@@ -2094,11 +2235,16 @@
     FLOW.asset = id;
     FLOW.backtest = null;
     FLOW.selection = null;
+    // Choosing is the reader's answer to whatever link they arrived on, so the problem it stated goes with the
+    // selection it described rather than standing over the new one.
+    FLOW.arrival = false;
+    FLOW.arrivalProblem = "";
     // The tree's own default for the chosen asset is what the reader is now looking at, so it is remembered by
     // name rather than as "whatever happens to be first" on the next load.
     const chosen = backtestsOf(currentAsset())[0] || null;
     FLOW.backtest = chosen ? chosen.id : null;
     rememberSelection();
+    writeSelectionUrl();
     renderTree();
     const announce = document.getElementById("crAnnounce");
     const asset = currentAsset();
@@ -2112,7 +2258,11 @@
   function setBacktest(id) {
     FLOW.backtest = id;
     FLOW.selection = null;
+    // A backtest chosen here replaces the one a link named; the arrival's problem goes with it.
+    FLOW.arrival = false;
+    FLOW.arrivalProblem = "";
     rememberSelection();
+    writeSelectionUrl();
     renderTree();
     const backtest = currentBacktest();
     const announce = document.getElementById("crAnnounce");
@@ -2231,9 +2381,25 @@
 
     // The first asset is the default only because the manifest lists it first; nothing here chooses an
     // asset on the reader's behalf afterwards.
-    // The selection is restored before a default is considered: a reload keeps the backtest the reader chose,
-    // and an id the manifest no longer offers resolves to nothing rather than to another model.
-    if (!restoreSelection()) {
+    // A link that names a selection is read first, then a remembered one, and only then a default: a reload
+    // keeps the backtest the reader chose, a followed link wins over it, and an id the manifest no longer
+    // offers resolves to nothing rather than to another model.
+    const arrival = applyArrival();
+    if (arrival) {
+      // Only the values the link does not name fall back to the remembered selection, so a link that carries
+      // half a selection still lands on the backtest this tab was reading.
+      if (!FLOW.asset || !FLOW.backtest) {
+        const saved = savedSelection();
+        if (!FLOW.asset && saved && assets().some(item => item.id === saved.asset)) FLOW.asset = saved.asset;
+        if (!FLOW.backtest && saved) FLOW.backtest = saved.backtest || null;
+      }
+      if (!FLOW.asset) FLOW.asset = (assets()[0] || {}).id || null;
+      if (!FLOW.backtest) {
+        const chosen = backtestsOf(currentAsset())[0] || null;
+        FLOW.backtest = chosen ? chosen.id : null;
+      }
+      rememberSelection();
+    } else if (!restoreSelection()) {
       const first = assets()[0];
       FLOW.asset = FLOW.asset || (first ? first.id : null);
       const chosen = backtestsOf(currentAsset())[0] || null;
@@ -2242,6 +2408,11 @@
     }
     await loadSources();
     await loadGatherer();
+    // The arrival is judged against the identity this page has now read. A selection that arrived and agrees is
+    // written into the address, so a reload or a copied link reopens it; one that did not agree is left exactly
+    // as it arrived, so the address and the note on the page never disagree.
+    FLOW.arrivalProblem = arrivalProblem();
+    if (!FLOW.arrivalProblem) writeSelectionUrl();
     renderSelectors();
     renderSummary();
     renderProgress();

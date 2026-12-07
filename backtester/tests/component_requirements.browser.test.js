@@ -117,6 +117,18 @@ test("every card of the drawing carries the requirements panel for its own step"
       const marks = await page.locator("#crStepRequirements .creq-row .creq-status").evaluateAll(nodes => nodes.map(node => node.dataset.status));
       assert.equal(marks.length, rowIds.length, `every ${id} row must carry its status as data, not only as a colour`);
 
+      // The requirement and its status share the first column: "what is missing" is answered where the reader is
+      // already looking, rather than in a column of its own.
+      const headings = await page.locator("#crStepRequirements .creq-row th").evaluateAll(nodes => nodes.map(node => ({
+        requirement: node.querySelector(".creq-requirement") ? node.querySelector(".creq-requirement").textContent : "",
+        status: node.querySelector(".creq-status") ? node.querySelector(".creq-status").dataset.status : ""
+      })));
+      assert.equal(headings.length, rowIds.length, `every ${id} row must head its own requirement`);
+      headings.forEach((cell, index) => {
+        assert.match(cell.requirement, /./, `${id} row ${index} left the requirement heading blank`);
+        assert.ok(Object.keys(WORDS).includes(cell.status), `${id} row ${index} must carry its status in the first column`);
+      });
+
       // The state above the table speaks, and the brief is offered on the panel rather than elsewhere.
       assert.match((await page.locator("#crStepRequirements .creq-state").innerText()).trim(), /./, `the ${id} panel must say where it stands`);
       assert.equal(await page.locator("#crStepRequirements .creq-copy").innerText(), register.copy.label);
@@ -295,9 +307,12 @@ test("on a phone the panel stacks into a labelled list rather than sending the r
       "the phone layout must stack each row's columns"
     );
     const labels = await page.locator("#crStepRequirements .creq-row td").evaluateAll(nodes => nodes.map(node => node.dataset.label));
-    assert.ok(labels.includes(register.columns[1]), "a stacked value must keep its column's name");
-    assert.ok(labels.includes(register.columns[2]), "the next action keeps its column's name when stacked");
-    assert.ok(labels.includes(register.columns[3]), "the owner keeps its column's name when stacked");
+    assert.ok(labels.includes(register.columns[1]), "the next action keeps its column's name when stacked");
+    assert.ok(labels.includes(register.columns[2]), "the owner keeps its column's name when stacked");
+    assert.equal(labels.includes(register.columns[0]), false, "the requirement is the row's own heading, so it repeats no column name");
+    // The heading keeps the requirement and its status together at the top of each stacked row, so the phone reader
+    // meets "what is missing" first rather than last.
+    assert.equal(await page.locator("#crStepRequirements .creq-row th .creq-status").count(), register.elements.history.rows.length);
     assert.equal(await page.locator("#crStepRequirements .creq-row").count(), register.elements.history.rows.length);
     assert.equal(await page.locator("#crStepRequirements .creq-copy").isVisible(), true);
 
