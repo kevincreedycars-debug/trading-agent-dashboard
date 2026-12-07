@@ -1689,7 +1689,26 @@
               "model": { "id": "usd-layer1-challenger-v1", "version": "usd-layer1-challenger-v1" },
               "assignment": { "id": "usd-l1-london-pit-conditional", "version": "v0.1.2" },
               "requirements": { "version": "v0.1.2", "chains": 25, "requirements": 62 },
-              "dataset": { "id": "dgs2-session-package-v1", "version": "3" }
+              "dataset": { "id": "dgs2-session-package-v1", "version": "3" },
+              "storage": {
+                "current": {
+                  "version": "6",
+                  "packages": 521,
+                  "requested": 521,
+                  "sealed_at_utc": "2026-12-06T21:25:35.830Z",
+                  "seal_file": "datasets/front.v6.seal.json",
+                  "clock_verified": 0
+                },
+                "history": [
+                  {
+                    "version": "3",
+                    "packages": 6,
+                    "sealed_on": "2026-12-03T20:42:24.988Z",
+                    "reading": "historical"
+                  }
+                ],
+                "note": "the dataset binding above is the identity the published status and the loader name, so it stays version 3 until that status artefact is re-certified; the sealed storage position is version 6, and the collection feed quotes it. Version 3's six packages are preserved as historical evidence and are never quoted as the current storage position."
+              }
             },
             "artefacts": {
               "requirements": {
@@ -1711,6 +1730,34 @@
               "inputPath": {
                 "path": "data/usd-layer1-inputs/gatherer-input-path-v1.json",
                 "label": "Engine input path"
+              },
+              "collection": {
+                "path": "data/usd-layer1-inputs/usd-25f-collection-feed-v1.json",
+                "label": "Collection, export and engine-consumption feed"
+              }
+            },
+            "collection": {
+              "title": "What is stored, exported and loaded",
+              "stages": {
+                "storage": "Storage",
+                "export": "Export to the engine",
+                "engine": "Engine consumption"
+              },
+              "columns": [
+                "Factor",
+                "Access",
+                "Collection",
+                "Engine input",
+                "Owner",
+                "Next action"
+              ],
+              "note": "Storage, export and engine consumption are drawn as three stages of their own. 'Access tested' means the endpoint returned the requested sample; 'source accepted' needs suitability and permissions, and no route reaches it yet; 'collected' needs every declared input packaged on every requested session. A tested route is not an accepted source, a verified access route is not a collection, a sealed dataset is not an engine input, and a prepared export is not a run: none of them may turn a row or this card green.",
+              "storage_note": "The storage stage quotes the sealed dataset version the collection feed names. Where the panel's own status still cites dataset version 3, it is labelled as the earlier read and kept as historical evidence.",
+              "vocabulary": {
+                "access_tested": "The endpoint returned the requested sample. No licence, storage right or redistribution right is implied.",
+                "source_accepted": "The source's suitability for the named instrument and its permissions are both established.",
+                "collected": "Every declared input of a factor is present and packaged on every requested session.",
+                "engine_ready": "The selected model's engine has loaded the export and recorded a run that consumed it."
               }
             },
             "owners": {
@@ -1746,7 +1793,7 @@
                 "identified": true,
                 "statusId": "h15_dgs2",
                 "coverageKey": "fred|DGS2",
-                "basis": "The one published identity map matches: gatherer component us_2y_yield = contract series h15_dgs2 = H1 input front. Six packages are stored against 521 requested sessions."
+                "basis": "The one published identity map matches: gatherer component us_2y_yield = contract series h15_dgs2 = H1 input front. 521 of 521 requested sessions are stored in dataset version 6, sealed at 2026-12-06T21:25:35.830Z, with clock_verified false on every one of them; the published status's binding still names dataset version 3, whose six packages are kept as historical evidence rather than quoted as the current position."
               },
               "treasury_real_yield_10y": {
                 "identity": "fred / DFII10",

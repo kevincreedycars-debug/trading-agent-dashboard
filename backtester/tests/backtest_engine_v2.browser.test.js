@@ -229,7 +229,8 @@ test("the required-inputs checklist opens from the drawing, closes, and resets o
     await foot.locator("summary").click();
     const evidence = await foot.innerText();
     assert.match(evidence, /486 of 521 sessions carry a value/);
-    assert.match(evidence, /session-inputs are stored inside dataset v3/);
+    assert.match(evidence, /521 of 521 requested session-inputs are stored in dataset v6/);
+    assert.match(evidence, /earlier dataset v3 read of 6 session-inputs, preserved as historical evidence/);
     assert.match(evidence, /0 of 521 mornings carry every declared input/);
     assert.match(evidence, /the loader read 6 packages with different ids/);
     assert.match(evidence, /not a statement that live storage is broken/);
@@ -675,3 +676,111 @@ test("the challenger keeps its own requirement rows and selection across the tri
     assert.deepEqual(errors, []);
   } finally { await browser.close(); server.close(); }
 });
+
+// The Required inputs panel publishes the sealed storage position of dataset version 6, keeps the panel's own
+// version 3 read as labelled history, and never prints six stored sessions as the present state. The access
+// count names what it measures: four routes answered an access test, none is a source-accepted route. The
+// panel survives a width change and a selection change without carrying the feed into another backtest.
+test("the USD 25-factor Required inputs panel publishes the sealed position, at every width", async () => {
+  const server = await serve();
+  const browser = await chromium.launch({ headless: true });
+  const url = `http://127.0.0.1:${server.address().port}/backtest-engine-v2.html`;
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(url);
+    await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
+    await page.selectOption("#crAsset", "USD");
+    await page.waitForFunction(() => document.querySelector("#crBacktest").value === "usd-25-factor-research");
+    await page.locator('[data-node="required"]').click();
+    await page.waitForFunction(() => {
+      const line = document.querySelector(".ri-feed .ri-feed-line");
+      return Boolean(line) && line.textContent.includes("answered an access test");
+    });
+
+    // Three stages, each with a word: storage, export and engine consumption.
+    assert.equal(await page.locator(".ri-feed .ri-stage").count(), 3);
+    const stages = (await page.locator(".ri-feed .ri-stage").evaluateAll(nodes => nodes.map(node => node.textContent))).join("\n");
+    assert.match(stages, /521 of 521 requested session starts are stored in dataset version 6/);
+    assert.match(stages, /Export prepared/);
+    assert.match(stages, /Not loaded by the engine/);
+
+    // The counts name their denominators, and access tested is not source accepted.
+    const lines = await page.locator(".ri-feed .ri-feed-line").evaluateAll(nodes => nodes.map(node => node.textContent));
+    assert.match(lines[0], /4 of 14 source routes answered an access test with the requested sample/);
+    assert.match(lines[0], /0 of 14 are source-accepted/);
+    assert.match(lines[0], /1 carries a sealed dataset/);
+    assert.match(lines[1], /25 factors, 62 requirements: 0 factors collected, 0 factors engine-ready/);
+    const feedText = await page.locator(".ri-feed").evaluate(node => node.textContent);
+    assert.match(feedText, /Access tested: the endpoint returned the requested sample/);
+    assert.match(feedText, /Source accepted: the source's suitability for the named instrument and its permissions are both established/);
+
+    // The earlier position is labelled as history, not published as the current one.
+    const history = await page.locator(".ri-feed .ri-feed-history").evaluate(node => node.textContent);
+    assert.match(history, /Dataset version 3 held 6 of 521 requested session-inputs/);
+    assert.match(history, /preserved as historical evidence and superseded by version 6/);
+    const earlier = await page.locator(".ri-feed p", { hasText: "Earlier read, not the storage position" }).first().evaluate(node => node.textContent);
+    assert.match(earlier, /dataset version 3 with 6 packaged session/);
+
+    // Twenty-five rows, none ready, and the DGS2 row states the stored position beside the measurement.
+    assert.equal(await page.locator(".ri-row").count(), 25);
+    assert.equal(await page.locator('.ri-row[data-status="ready"]').count(), 0);
+    const body = page.locator('.ri-row[data-requirement="live.f2-us-2y-delta"] .ri-row-body');
+    await page.locator('.ri-row[data-requirement="live.f2-us-2y-delta"] .ri-row-head').click();
+    await page.waitForFunction(() => {
+      const node = document.querySelector('.ri-row[data-requirement="live.f2-us-2y-delta"] .ri-row-body');
+      return Boolean(node) && !node.hidden && node.textContent.includes("dataset v6");
+    });
+    const text = await body.evaluate(node => node.textContent);
+    assert.match(text, /521 of 521 requested sessions carry a stored package in dataset v6/);
+    assert.match(text, /a stored package is not a ready morning/);
+    assert.match(text, /521 of 521 inside dataset v6/);
+    assert.match(text, /earlier dataset v3 read of 6/);
+    assert.equal(/only 6 of them are packaged/.test(text), false);
+    assert.equal(/\(480 are not\)/.test(text), false);
+
+    // The foot's coverage layers carry the same position, so the page cannot print two answers.
+    await page.locator("details > summary", { hasText: "View evidence" }).last().click();
+    const layers = await page.locator('.ri-layer[data-layer="packaged"]').evaluate(node => node.textContent);
+    assert.match(layers, /521 of 521 requested session-inputs are stored in dataset v6/);
+
+    // A phone width: the step sheet is put away first, then the panel is opened at this width. The panel is a
+    // page block, so it stacks rather than sending the reader sideways.
+    await page.keyboard.press("Escape");
+    await page.setViewportSize({ width: 390, height: 900 });
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const open = await page.locator("#crInspector").evaluate(node => node.classList.contains("is-open"));
+      if (!open) break;
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(250);
+    }
+    assert.equal(await page.locator("#crInspector").evaluate(node => node.classList.contains("is-open")), false);
+    await page.locator('[data-node="required"]').click();
+    await page.waitForFunction(() => {
+      const line = document.querySelector(".ri-feed .ri-feed-line");
+      return Boolean(line) && line.textContent.includes("answered an access test");
+    });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    assert.equal(await page.locator(".ri-feed").isVisible(), true);
+    assert.equal(await page.locator('.ri-row[data-status="ready"]').count(), 0);
+
+    // Another asset draws no feed at all, and coming back draws it fresh rather than from a cached selection.
+    await page.selectOption("#crAsset", "EUR");
+    await page.waitForFunction(() => document.querySelectorAll(".cr-node").length === 0);
+    assert.equal(await page.locator("#crProgress").isVisible(), false);
+    await page.selectOption("#crAsset", "USD");
+    await page.waitForFunction(() => document.querySelectorAll(".cr-node").length > 0);
+    await page.locator('[data-node="required"]').click();
+    await page.waitForFunction(() => {
+      const line = document.querySelector(".ri-feed .ri-feed-line");
+      return Boolean(line) && line.textContent.includes("answered an access test");
+    });
+    assert.equal(await page.locator(".ri-row").count(), 25);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+

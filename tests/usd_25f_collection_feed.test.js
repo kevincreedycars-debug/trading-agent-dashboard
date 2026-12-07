@@ -1,0 +1,297 @@
+"use strict";
+
+// The USD 25-factor collection feed, held to the evidence it cites.
+//
+// The feed exists because three different things were being read as one: a source route answering, a dataset
+// being stored, and the engine having loaded it. These tests keep them apart, keep a verified access route
+// from turning a factor green, keep one packaged component from satisfying a factor or a requirement, keep a
+// rejected route from being called "unavailable", and keep the feed bound to the backtest it describes.
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+
+const ROOT = path.resolve(__dirname, "..");
+const read = (relative) => JSON.parse(fs.readFileSync(path.join(ROOT, relative), "utf8"));
+
+const FEED_PATH = "data/usd-layer1-inputs/usd-25f-collection-feed-v1.json";
+const feed = read(FEED_PATH);
+const audit = read("docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/provider-subscription-audit-20261207.json");
+const inventory = read("docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-central-inventory.json");
+const register = read("docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json");
+const statusExport = read("automation/n8n/data-gatherer-dgs2-status-export.v1.json");
+const manifest = read("backtester/assets/backtest-engine-v2.manifest.json");
+const builder = require("../scripts/build_usd_25f_collection_feed.js");
+
+test("the feed is bound to one backtest and reproduces from the committed evidence", () => {
+  assert.equal(feed.schema_version, builder.SCHEMA_VERSION);
+  assert.equal(feed.backtest.asset, "USD");
+  assert.equal(feed.backtest.id, "usd-25-factor-research");
+  assert.equal(feed.backtest.assignment.id, "usd-l1-london-pit-conditional");
+  assert.equal(feed.backtest.assignment.version, "v0.1.2");
+  assert.equal(feed.backtest.window.sessions, 521);
+  assert.equal(feed.backtest.factors, 25);
+  assert.equal(feed.backtest.requirements, 62);
+  assert.deepEqual(builder.build(), feed, "the committed feed is not what a fresh build produces");
+});
+
+test("every factor row carries the input, the source, the access, the coverage, the engine state and an owner", () => {
+  assert.equal(feed.factors.length, 25);
+  const codes = feed.factors.map((row) => row.code);
+  assert.deepEqual(codes.slice().sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))), codes, "rows are not in factor order");
+  assert.equal(new Set(codes).size, 25);
+  for (const row of feed.factors) {
+    assert.ok(Array.isArray(row.required_input), `${row.code} required_input is not a list`);
+    if (row.storage_state !== "no_own_series") {
+      assert.ok(row.required_input.length, `${row.code} declares no required input`);
+    }
+    assert.ok(row.declared_source && row.declared_source.label, `${row.code} names no source`);
+    assert.ok(row.access && ["grey", "amber", "red", "green"].includes(row.access.rag), `${row.code} access has no colour`);
+    assert.ok(row.access.word, `${row.code} access has no word`);
+    assert.ok(row.collection && typeof row.collection.words === "string", `${row.code} collection has no sentence`);
+    assert.equal(row.engine_input && row.engine_input.state, "not_loaded", `${row.code} claims an engine input`);
+    assert.ok(Array.isArray(row.owner) && row.owner.length, `${row.code} names no owner`);
+    assert.ok(typeof row.next_action === "string" && row.next_action.length, `${row.code} names no next action`);
+  }
+});
+
+
+test("DGS2 is stored for 521 of 521 sessions and the engine still has not loaded it", () => {
+  const storage = feed.stages.storage;
+  assert.equal(storage.sessions.requested, 521);
+  assert.equal(storage.sessions.stored, 521);
+  assert.equal(storage.sessions.first, "2024-12-02");
+  assert.equal(storage.sessions.last, "2026-11-30");
+  assert.equal(storage.dataset.version, 6);
+  assert.equal(storage.dataset.packages, statusExport.dataset.package_count);
+  assert.equal(storage.dataset.identity_sha256, statusExport.dataset.identity_sha256);
+  assert.equal(storage.dataset.seal_file, statusExport.dataset.seal_file);
+  assert.equal(feed.stages.export.records, 521);
+  assert.equal(feed.stages.export.committed, false);
+  // The stage that matters: stored and exported is not loaded.
+  assert.equal(feed.stages.engine.loaded_export, false);
+  assert.equal(feed.stages.engine.state, "not_loaded");
+  assert.equal(feed.stages.engine.rag, "grey");
+  assert.match(feed.stages.engine.words, /No run of the selected model has loaded the export/);
+  // The panel's own path is quoted separately, so the two versions are never merged into one.
+  assert.equal(feed.stages.engine.panel_path.dataset_version, "3");
+  assert.equal(feed.stages.engine.panel_path.sessions_packaged, 6);
+  // Presence is not the cutoff.
+  assert.equal(storage.sessions.clock_verified, 0);
+  assert.match(storage.not_verified[0], /0 of 521 stored sessions carry clock_verified true/);
+});
+
+test("no factor and no requirement is ready, and one packaged component is not a satisfied factor", () => {
+  assert.equal(feed.summary.factors.total, 25);
+  assert.equal(feed.summary.factors.ready, 0);
+  assert.equal(feed.summary.factors.collected, 0);
+  assert.equal(feed.summary.requirements.total, register.requirements.length);
+  assert.equal(feed.summary.requirements.ready, 0);
+  const dgs2 = feed.factors.find((row) => row.code === "F2");
+  assert.equal(dgs2.collection.packaged_sessions, 521);
+  assert.equal(dgs2.collection.state, "partial", "a packaged component must not read as a collected factor");
+  assert.match(dgs2.collection.words, /packaged component does not satisfy it/);
+  assert.equal(dgs2.engine_input.state, "not_loaded");
+  // A factor with one leg packaged and another missing is partial and says which leg is missing.
+  const spread = feed.factors.find((row) => row.code === "F3");
+  assert.equal(spread.collection.packaged_sessions, 521);
+  assert.equal(spread.collection.state, "partial");
+  assert.match(spread.collection.words, /other declared series/);
+});
+
+test("the summary keeps four denominators apart and never adds them", () => {
+  const summary = feed.summary;
+  assert.match(summary.denominators, /never added together/);
+  assert.match(summary.routes.note, /not a count of factors/);
+  assert.match(summary.requirements.note, /different denominator/);
+  assert.equal(summary.routes.total, feed.routes.length);
+  assert.equal(summary.factors.total, feed.factors.length);
+  assert.equal(summary.requirements.total, register.requirements.length);
+  assert.equal(summary.sessions.requested, 521);
+  assert.equal(summary.sessions.stored, 521);
+  assert.equal(summary.sessions.engine_loaded, 0);
+});
+
+test("each route's verdict is the audit's own, and a rejected route keeps its explanation", () => {
+  const byId = {};
+  feed.routes.forEach((route) => { byId[route.id] = route; });
+  assert.equal(byId.S1.access.verdict, audit.fred_alfred.verdict);
+  assert.equal(byId.S6.access.verdict, audit.oanda.verdict);
+  assert.equal(byId.S6b.access.verdict, audit.alpha_vantage.verdict);
+  assert.equal(byId.S10.access.verdict, audit.rapidapi_products[0].verdict);
+  assert.equal(byId.S6b.access.stage.rag, "red");
+  assert.match(byId.S6b.access.stage.words, /QQQ itself is not unavailable/);
+  assert.match(byId.S6b.next_action, /alternative QQQ route/);
+  assert.equal(byId.S7.access.stage.rag, "red");
+  assert.match(byId.S7.access.stage.words, /Access is not established/);
+  for (const route of feed.routes) {
+    assert.ok(["grey", "amber", "red", "green"].includes(route.access.stage.rag), `${route.id} has no colour`);
+    assert.ok(route.access.stage.words && route.access.stage.words.length > 20, `${route.id} carries no explanation`);
+    assert.ok(route.next_action, `${route.id} names no next action`);
+  }
+});
+
+test("the four states the brief named are the four the feed paints", () => {
+  const f = (code) => feed.factors.find((row) => row.code === code);
+  // Gold: access verified, instrument not accepted, collection not started.
+  assert.equal(f("F6").access.state, "access_verified_identity_pending");
+  assert.equal(f("F6").access.rag, "amber");
+  assert.match(f("F6").access.words, /Historical access is verified/);
+  assert.match(f("F6").access.words, /instrument acceptance is pending/);
+  // Calendar: the product works, the schedule knowledge and the pre-release consensus are unverified.
+  assert.equal(f("F23").access.state, "access_verified_calendar_unverified");
+  assert.match(f("F23").access.words, /no schedule-vintage or reschedule record/);
+  // Economic surprise: consensus fields available, pre-release consensus and first print unverified.
+  assert.equal(f("F7").access.state, "access_verified_calendar_unverified");
+  assert.match(f("F7").access.words, /Pre-release consensus and first-print history/);
+  assert.deepEqual(f("F7").declared_source.routes, ["S10", "S11"]);
+  // QQQ: the tested route is rejected, and the factor is not painted "unavailable".
+  assert.equal(f("F10").access.state, "route_rejected");
+  assert.equal(f("F10").access.rag, "red");
+  assert.match(f("F10").access.words, /alternative route is needed/);
+  assert.equal(f("F10").access.words.includes("QQQ is unavailable"), false);
+  // ICE: access not established, red, with the blocker named.
+  assert.equal(f("F12").access.state, "access_not_established");
+  assert.equal(f("F12").access.rag, "red");
+  // A factor with no route at all is grey, not amber.
+  assert.equal(f("F17").access.rag, "grey");
+});
+
+test("a green access route never makes a factor ready, and the feed says so", () => {
+  const green = feed.factors.filter((row) => row.access.rag === "green");
+  for (const row of green) {
+    assert.equal(row.engine_input.state, "not_loaded");
+    assert.notEqual(row.collection.state, "collected");
+  }
+  const claims = feed.not_claimed.join(" ");
+  assert.match(claims, /that one collected component satisfies a factor or a requirement/);
+  assert.match(claims, /that the engine has loaded the export/);
+  assert.match(claims, /collection approval for any factor/);
+});
+
+test("the manifest reads the feed only on the USD 25-factor backtest, and names its binding", () => {
+  const usd = manifest.build.assets.find((asset) => asset.id === "USD");
+  const backtest = usd.backtests.find((entry) => entry.id === "usd-25-factor-research");
+  assert.equal(backtest.requirements.artefacts.collection.path, FEED_PATH);
+  assert.equal(backtest.requirements.collection.title, "What is stored, exported and loaded");
+  assert.deepEqual(backtest.requirements.collection.columns, ["Factor", "Access", "Collection", "Engine input", "Owner", "Next action"]);
+  assert.match(backtest.requirements.collection.note, /may turn a row or this card green/);
+  // No other asset or backtest may name this feed: a selection cannot inherit another model's progress.
+  const named = [];
+  manifest.build.assets.forEach((asset) => {
+    (asset.backtests || []).forEach((entry) => {
+      const artefacts = (entry.requirements && entry.requirements.artefacts) || {};
+      Object.values(artefacts).forEach((artefact) => {
+        const artefactPath = typeof artefact === "string" ? artefact : artefact.path;
+        if (artefactPath === FEED_PATH) named.push(`${asset.id}/${entry.id}`);
+      });
+    });
+  });
+  assert.deepEqual(named, ["USD/usd-25-factor-research"]);
+});
+
+test("no other selection carries the collection feed, so a backtest switch cannot inherit these states", () => {
+  const withFeed = [];
+  manifest.build.assets.forEach((asset) => {
+    (asset.backtests || []).forEach((entry) => {
+      const artefacts = (entry.requirements && entry.requirements.artefacts) || {};
+      const names = Object.keys(artefacts);
+      if (names.indexOf("collection") !== -1) withFeed.push(`${asset.id}/${entry.id}`);
+      // Every other selection's artefact set is its own: no collection key, no collection block.
+      if (`${asset.id}/${entry.id}` !== "USD/usd-25-factor-research") {
+        assert.equal(names.indexOf("collection"), -1, `${asset.id}/${entry.id} names the collection feed`);
+        assert.equal(entry.requirements && entry.requirements.collection, undefined,
+          `${asset.id}/${entry.id} carries a collection presentation block`);
+      }
+    });
+  });
+  assert.deepEqual(withFeed, ["USD/usd-25-factor-research"]);
+});
+
+test("the feed's factor list is the inventory's, not a second one", () => {
+  const inventoryCodes = inventory.factors.map((factor) => factor.code).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+  assert.deepEqual(feed.factors.map((row) => row.code), inventoryCodes);
+  for (const row of feed.factors) {
+    const source = inventory.factors.find((factor) => factor.code === row.code);
+    assert.deepEqual(row.required_input, source.required_variables);
+    assert.equal(row.name, source.name);
+  }
+});
+
+test("access tested is counted apart from source accepted, and the four words keep their own meaning", () => {
+  const tested = feed.routes.filter((route) => route.access.tested === true);
+  assert.deepEqual(feed.summary.routes.access_tested_ids, tested.map((route) => route.id));
+  assert.equal(feed.summary.routes.access_tested, tested.length);
+  // The two successful access tests the brief named are in the count, and so is FRED.
+  for (const id of ["S1", "S6", "S10", "S11"]) {
+    assert.ok(feed.summary.routes.access_tested_ids.includes(id), `${id} answered an access test but is not counted`);
+  }
+  // A tested route returned the requested sample; nothing is source-accepted while permissions are open.
+  for (const route of tested) assert.equal(route.access.requested_sample_returned, true, `${route.id} is counted as tested without the requested sample`);
+  assert.equal(feed.summary.routes.source_accepted, 0);
+  assert.deepEqual(feed.summary.routes.source_accepted_ids, []);
+  for (const route of feed.routes) {
+    assert.equal(route.access.source_accepted, false, `${route.id} claims an accepted source`);
+    assert.ok(route.access.source_words && route.access.source_words.startsWith("Not a source-accepted route:"), `${route.id} gives no reason`);
+  }
+  // Alpha Vantage answered without the requested sample: that is its own count, not an access test.
+  const alpha = feed.routes.find((route) => route.id === "S6b");
+  assert.equal(alpha.access.answered, true);
+  assert.equal(alpha.access.tested, false);
+  assert.equal(feed.summary.routes.answered_not_the_requested_sample, 1);
+  // The counts partition the routes: tested + answered-only + untested === total.
+  assert.equal(
+    feed.summary.routes.access_tested + feed.summary.routes.answered_not_the_requested_sample + feed.summary.routes.no_access_test_recorded,
+    feed.summary.routes.total
+  );
+  // The words themselves, so no surface can redefine one as another.
+  assert.match(feed.vocabulary.access_tested.means, /endpoint returned the requested sample/);
+  assert.match(feed.vocabulary.source_accepted.means, /suitability .* permissions/);
+  assert.match(feed.vocabulary.collected.means, /every declared input .* every requested session/);
+  assert.match(feed.vocabulary.engine_ready.means, /engine has loaded the export/);
+  assert.equal(feed.summary.routes.note.includes("'Access tested' means"), true);
+});
+
+test("the feed publishes the current sealed position and keeps version 3 as labelled history", () => {
+  const current = feed.dataset.current;
+  assert.equal(current.version, 6);
+  assert.equal(current.packages, 521);
+  assert.equal(current.requested, 521);
+  assert.equal(current.sealed_at_utc, statusExport.dataset.sealed_at_utc);
+  assert.equal(current.identity_sha256, statusExport.dataset.identity_sha256);
+  assert.equal(current.manifest_sha256, statusExport.dataset.manifest_sha256);
+  assert.equal(current.clock_verified, 0);
+  assert.equal(current.reading, "current");
+  const history = feed.dataset.history;
+  assert.equal(history.length, 1);
+  assert.equal(history[0].version, 3);
+  assert.equal(history[0].packages, 6);
+  assert.equal(history[0].superseded_by, 6);
+  assert.equal(history[0].reading, "historical");
+  assert.equal(history[0].status_artefact, "data/usd-layer1-inputs/gatherer-status-v2.json");
+  assert.match(history[0].rule, /never quoted as the current storage position/);
+  // The panel's own status is quoted only as the earlier read, and the reconciliation says what is not standing.
+  assert.equal(feed.stages.storage.panel_status.reading, "historical");
+  assert.equal(feed.stages.storage.panel_status.sessions_packaged, 6);
+  assert.equal(feed.stages.engine.panel_path.reading, "earlier");
+  assert.match(feed.reconciliation.not_left_standing, /only six sessions are stored/);
+  assert.match(feed.reconciliation.not_left_standing, /preserved as history/);
+  assert.equal(feed.reconciliation.earlier_positions[0].sessions, 6);
+});
+
+test("the manifest carries the sealed storage position beside the binding it leaves on version 3", () => {
+  const usd = manifest.build.assets.find((asset) => asset.id === "USD");
+  const spec = usd.backtests.find((entry) => entry.id === "usd-25-factor-research").requirements;
+  // The dataset binding is the identity the published status and the loader name, so a change to it here would
+  // blank the panel; the storage position is carried beside it instead.
+  assert.equal(spec.binding.dataset.version, "3");
+  assert.equal(spec.binding.storage.current.version, "6");
+  assert.equal(spec.binding.storage.current.packages, 521);
+  assert.equal(spec.binding.storage.history[0].version, "3");
+  assert.equal(spec.binding.storage.history[0].reading, "historical");
+  assert.match(spec.binding.storage.note, /never quoted as the current storage position/);
+  assert.match(spec.collection.vocabulary.access_tested, /endpoint returned the requested sample/);
+  assert.equal(spec.identity.h15_dgs2.basis.includes("Six packages are stored"), false);
+  assert.match(spec.identity.h15_dgs2.basis, /521 of 521 requested sessions are stored in dataset version 6/);
+});

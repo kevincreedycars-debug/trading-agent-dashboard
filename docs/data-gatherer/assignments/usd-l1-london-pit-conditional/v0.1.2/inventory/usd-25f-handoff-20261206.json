@@ -1,0 +1,672 @@
+{
+  "schema_version": "usd-25f-gatherer-handoff-v1",
+  "research_only": true,
+  "written_at": "2026-12-06T17:58:14.142Z",
+  "revised_at_utc": "2026-12-07T13:40:00.000Z",
+  "revision_note": "revised after the 2026-12-07 provider-subscription audit: engine_handoff added, provider_access_20261207 added, and the stale 'status names version 3' blocker recorded as superseded. Every earlier figure is preserved in the block that produced it.",
+  "from": "data gatherer lane (agent/historical-data-gatherer)",
+  "to": "coordinator, for the USD 25-factor backtest",
+  "delivery": {
+    "mechanism": "committed file, plus the evidence document named below",
+    "mailbox_not_used": "scripts/coordination.js needs docs/orchestration/projects.json, which this repository does not contain (a mailbox submitted from here would invent a registry); the handoff is therefore a file the coordinator can read and diff",
+    "branch": "agent/historical-data-gatherer",
+    "commit": "f94a52ec",
+    "commit_note": "the commit field names the commit this file was first delivered at; the revision that added current_state is the commit that also added datasets/front.v6.seal.json",
+    "pushed": true
+  },
+  "selected_backtest": {
+    "user_facing_name": "USD 25-factor backtest",
+    "assignment_id": "usd-l1-london-pit-conditional",
+    "assignment_version": "v0.1.2",
+    "asset": "USD",
+    "candidate": "USD-L1-LONDON-PIT-CONDITIONAL",
+    "model": "usd-layer1-challenger-v1",
+    "requirements_register": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json",
+    "requirements_sha256": "7ed23d1d9b83e1641299e29ca88aec672dbca2e28993f42e1a7c758c2b31eab2",
+    "requirements": 62,
+    "factors": 25,
+    "window": {
+      "start": "2024-12-01",
+      "end": "2026-11-30",
+      "first_eligible_session": "2024-12-02",
+      "session_starts": 521
+    }
+  },
+  "current_state": {
+    "engine_handoff": {
+      "as_of_utc": "2026-12-07T13:40:00.000Z",
+      "dataset_version": 6,
+      "calculation_version": "dgs2-change-5-interval-bp/v2",
+      "identity_sha256": "a0ec861869adcbe6f8b05ecbbb514b8e5fbedfea9d15fabcec0fc7781ebc6658",
+      "manifest_sha256": "4b988fb80e725d2e5e483723d2f399d764444dfbcfae7e711508e766809d1a8f",
+      "private_export": {
+        "path": ".local/data-gatherer/engine-input/front.v6.engine-input.json",
+        "committed": false,
+        "why_not_committed": "the bundle carries source values and the raw redistribution right is not established, so it stays on the machine that produced it",
+        "bytes": 1547853,
+        "sha256": "cf64b4c43654e7c608474e2e1a92aa1b1f59c59af6060d74a3e130b7097a1914",
+        "records": 521,
+        "input": "front",
+        "transform": "5 completed observation intervals, bp",
+        "check": "node scripts/export_engine_input_dataset.js --check --out <same path> -> reproduces the sealed identity, 521 packages, identical ids"
+      },
+      "consumer_status": {
+        "file": "automation/n8n/data-gatherer-dgs2-status-export.v1.json",
+        "exported_at_utc": "2026-12-06T21:26:57.297Z",
+        "dataset_version": 6,
+        "identity_sha256": "a0ec861869adcbe6f8b05ecbbb514b8e5fbedfea9d15fabcec0fc7781ebc6658",
+        "sessions": 521,
+        "note": "the earlier report that a consumer status still names version 3 is superseded: the committed status already names version 6 and the same identity, and it publishes no source value"
+      },
+      "distinctions": {
+        "stored_and_sealed": true,
+        "export_delivered": "private path only; nothing published",
+        "selected_engine_loaded_it": false,
+        "model_ready_to_generate_calls": false
+      },
+      "blockers": [
+        "the engine has not loaded the export, and this lane cannot evidence that from here",
+        "eight of the nine declared inputs have no collected dataset",
+        "the label (official ICE DXY at 05:00 London) is absent"
+      ]
+    },
+    "provider_access_20261207": {
+      "evidence_file": "acquisition/samples/provider-subscription-audit-20261207.json",
+      "rapidapi_products": [
+        {
+          "host": "economic-calendar-api.p.rapidapi.com",
+          "verdict": "ACCESS_ACTIVE",
+          "quota": "1000-request allowance reported, 910 remaining after the samples",
+          "can_serve": [
+            "CH-F23",
+            "CH-F24",
+            "CH-F7",
+            "CH-F25"
+          ],
+          "blocker": "no consensus-as-of and no schedule vintage"
+        },
+        {
+          "host": "forex-factory-scraper1.p.rapidapi.com",
+          "verdict": "NOT_ENTITLED",
+          "scope": "this host only; it is not a statement about the other product"
+        }
+      ],
+      "oanda": {
+        "instrument": "XAU_USD",
+        "type": "METAL",
+        "verdict": "ACCESS_ACTIVE with an observable 05:00 Europe/London instant at H1 and M5",
+        "blocker": "broker quote, not the LBMA/IBA auction and not an official index"
+      },
+      "alpha_vantage": {
+        "verdict": "ACCESS_ACTIVE for 100 raw daily rows only; outputsize=full and the adjusted endpoint are premium features",
+        "consequence": "CH-F10 has no route on this subscription"
+      },
+      "gates_moved": false,
+      "values_published": 0
+    },
+    "as_of_utc": "2026-12-06T21:26:57.297Z",
+    "note": "The machine-readable current state: the current dataset version, its coverage, the calculation identity and the remaining gaps. The blocks below are dated records of the versions that produced them and stay as history; a consumer that needs the current state reads this block and never has to interpret a supersession note.",
+    "dataset": {
+      "component_id": "dgs2-session-package-v1",
+      "series_key": "DGS2",
+      "dataset_version": 6,
+      "seal_file": "datasets/front.v6.seal.json",
+      "seal_status": "SEALED_IDENTITY_REPRODUCED",
+      "identity_sha256": "a0ec861869adcbe6f8b05ecbbb514b8e5fbedfea9d15fabcec0fc7781ebc6658",
+      "manifest_sha256": "4b988fb80e725d2e5e483723d2f399d764444dfbcfae7e711508e766809d1a8f",
+      "ingestion_run_id": "74fe6daa-7371-4ef5-8a8b-1c148d3ae72d",
+      "run_key": "dgs2|v0.1.2|ALFRED_VINTAGE_SWEEP|2024-12-01..2026-11-30|4f6cacd68356570a127e3f37e5eb9536b194b1e6",
+      "window": {
+        "start": "2024-12-01",
+        "end": "2026-11-30"
+      },
+      "sessions_requested": 521,
+      "sessions_stored": 521,
+      "packages": 521,
+      "observations": 527,
+      "availability_evidence_rows": 1054,
+      "first_session": "2024-12-02",
+      "last_session": "2026-11-30",
+      "realtime_end": "2026-11-30",
+      "status_counts": {
+        "PUBLISHED_CURRENT": 473,
+        "PREVIOUS_RELEASE_STILL_CURRENT": 48
+      },
+      "warm_up": {
+        "days": 11,
+        "start": "2024-11-21",
+        "end": "2024-12-01",
+        "read_floor_authorised": "2024-11-21",
+        "first_observation_in_the_carried_pool": "2024-11-21"
+      },
+      "preserved_versions": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "preservation_proof": "npm run verify:dataset-identity-earlier reads each seal's archived rows: versions 3, 4, 5 and 6 each reproduce (6/6 and 521/521 digests); versions 1 and 2 are the six-session slice and are proven by the subset check"
+    },
+    "coverage": {
+      "sessions_requested": 521,
+      "sessions_with_a_computed_change": 521,
+      "sessions_without_a_computed_change": 0,
+      "absent_sessions": [],
+      "records_carrying_a_value": 521,
+      "packages_read": 521,
+      "package_hashes_reproduced": 521,
+      "rule": "a record carries a value when six operands were released by that session's 05:00 Europe/London input cutoff, inclusive at the instant",
+      "measured_by": "npm run export:engine-input-dataset over version 6, read-only, 2026-12-06",
+      "measured_from": "supabase:data_gatherer_current_session_packages"
+    },
+    "calculation": {
+      "engine_input": "front",
+      "schema_version": "data-gatherer-engine-input-dataset-v1",
+      "calculation_version": "dgs2-change-5-interval-bp/v2",
+      "previous_calculation_version": "dgs2-change-5-interval-bp/v1",
+      "definition": "5 completed observation intervals, bp: the last of six operands minus the first, in basis points",
+      "operand_selection": "row.release_at_utc <= sessionInputCutoffAtUtc(session_date), inclusive at the instant",
+      "previous_operand_selection": "row.date <= session_date",
+      "correction": {
+        "defect": "v1 chose operands by observation date, which admitted the observation dated the session date. ALFRED stamps that observation's first vintage at 00:00 America/New_York on the next business day, 24h after the 05:00 Europe/London cutoff, so 517 of 521 records were computed from a window containing a value that did not exist at the input instant.",
+        "changed": "computed values only: the operand window moves back by one observation on 519 of the 521 sessions",
+        "unchanged": "stored source levels: the package builder already held each session's level to the cutoff, and the dataset identity a0ec8618... is identical under version 5 and version 6 - the machine-checkable form of 'the stored levels did not move'",
+        "sessions_recomputed": 519,
+        "records_with_a_value": {
+          "version_5_under_calculation_v1": 520,
+          "version_5_under_calculation_v2": 519,
+          "version_6_under_calculation_v2": 521
+        },
+        "how_the_two_exports_are_told_apart": "under v1 the newest operand is the observation dated the session's own date; under v2 the newest operand is the observation the package stored as that session's level. tests/data_gatherer_export_operands.test.js pins both the cutoff rule and that agreement, and npm run audit:gatherer-operand-cutoff reports 'operandsFor departs from rule B: 0' over the stored set."
+      },
+      "distinction": {
+        "stored_source_levels_changed": false,
+        "computed_values_changed": true,
+        "dataset_identity_sha256_unchanged": true
+      }
+    },
+    "remaining_gaps": [
+      {
+        "id": "uncollected_series",
+        "detail": "DGS2 is one of the nine declared inputs and one of the 25 factor chains. The other series and the label have no collected dataset: the collection gaps in inventory/usd-25f-central-inventory.json remain unauthorised, and the label (official ICE DXY at 05:00 London) is absent.",
+        "state": "not_collected",
+        "rag": "red"
+      },
+      {
+        "id": "component_requirements_unresolved",
+        "detail": "CH-F2, CH-F3, CH-F18 and CH-F21 stay UNRESOLVED in the requirements register, so collected DGS2 values may not be read as a resolved requirement.",
+        "state": "blocked_on_source_decision",
+        "rag": "amber"
+      },
+      {
+        "id": "h15_redistribution",
+        "detail": "UNRESOLVED_PER_SOURCE: no public raw redistribution right for the H.15 values, so the dataset stays engine input evidence and no value is published from this repository.",
+        "state": "unresolved",
+        "rag": "amber"
+      },
+      {
+        "id": "readiness",
+        "detail": "is_complete_dataset is false on every package and input_verification is PARTIALLY_VERIFIED: 0 of 521 mornings are ready.",
+        "state": "not_ready",
+        "rag": "red"
+      }
+    ],
+    "superseded_versions": [
+      {
+        "dataset_version": 5,
+        "seal_file": "datasets/front.v5.seal.json",
+        "identity_sha256": "a0ec861869adcbe6f8b05ecbbb514b8e5fbedfea9d15fabcec0fc7781ebc6658",
+        "sessions": 521,
+        "session_levels_identical_to_version_6": true,
+        "records_with_a_value": 519,
+        "absent_sessions": [
+          "2024-12-02",
+          "2024-12-03"
+        ],
+        "superseded_because": "the read floor 2024-11-25 left the first two sessions with four and five released operands against a declared minimum of six"
+      },
+      {
+        "dataset_version": 4,
+        "seal_file": "datasets/front.v4.seal.json",
+        "sessions": 521,
+        "records_with_a_value": 517,
+        "absent_sessions": [
+          "2024-12-02",
+          "2024-12-03",
+          "2024-12-04",
+          "2024-12-05"
+        ],
+        "superseded_because": "no warm-up: the first four sessions had no preceding observations at all"
+      }
+    ]
+  },
+  "dataset": {
+    "component_id": "dgs2-session-package-v1",
+    "series": "FRED DGS2 (H.15 release 18) with ALFRED vintage evidence",
+    "dataset_version": 4,
+    "superseded": "version 6 is current: read current_state.dataset for the version, seal, coverage and calculation identity. This block and the figures in it are what version 4 recorded about itself and stay unchanged",
+    "run_id": "23402d5c-e217-4721-ac1d-fc66b167b34b",
+    "run_key": "dgs2|v0.1.2|ALFRED_VINTAGE_SWEEP|2024-12-01..2026-11-30|36c6a744103d7a85176b6d4cc72618bb279040d1",
+    "packages": 521,
+    "sessions": 521,
+    "observations": 522,
+    "availability_evidence_rows": 1044,
+    "availability_evidence_rows_in_storage_after": 1082,
+    "evidence_row_accounting": "1,044 rows were written by this run; the 38 stored earlier are preserved, so storage held 1,082 afterwards. 19 + 522 = 541 observations and 18 + 521 = 539 package rows reconcile the same way.",
+    "checkpoints": 521,
+    "realtime_end": "2026-11-30",
+    "first_session": "2024-12-02",
+    "last_session": "2026-11-30",
+    "status_counts": {
+      "PUBLISHED_CURRENT": 473,
+      "PREVIOUS_RELEASE_STILL_CURRENT": 48
+    },
+    "preserved_versions": [
+      1,
+      2,
+      3
+    ],
+    "replay": {
+      "second_run_packages_inserted": 0,
+      "packages_skipped": 521
+    },
+    "is_complete_dataset": false,
+    "component_complete": true,
+    "readiness": "0 of 521 mornings ready; input_verification PARTIALLY_VERIFIED throughout"
+  },
+  "collection_paths": {
+    "command_line": "node scripts/run_data_gatherer_dgs2_first_slice.js --window full --package-version 4 --persist",
+    "deployed_workflow": {
+      "name": "Data gatherer - DGS2 full window (version 4, manual)",
+      "workflow_id": "z86AFKZOhXoE3VxU",
+      "deployment_status": "ACTIVE_ON_DEMAND",
+      "schedule": "none",
+      "webhook": "/webhook/data-gatherer-dgs2-full-window (header auth)",
+      "executions": {
+        "collected": "7636",
+        "refused_wrong_model": "7637",
+        "refused_partial_identity": "7638"
+      }
+    }
+  },
+  "identity_guard": {
+    "contract": "lib/data_gatherer_identity_core.js",
+    "resolver": "lib/data_gatherer_identity.js",
+    "entry_points": [
+      "scripts/run_data_gatherer_dgs2_first_slice.js",
+      "automation/n8n/data-gatherer-dgs2-full-window.workflow.json (plan node)"
+    ],
+    "refusals": [
+      "MISSING_IDENTITY",
+      "WRONG_ASSIGNMENT",
+      "WRONG_VERSION",
+      "WRONG_MODEL",
+      "WRONG_ASSET",
+      "WRONG_CANDIDATE",
+      "WRONG_REQUIREMENTS",
+      "OUT_OF_PERIOD"
+    ],
+    "proved_zero_requests_zero_writes": "tests/data_gatherer_identity_guard.test.js, and n8n executions 7637 and 7638 which ran only the webhook and plan nodes"
+  },
+  "storage_evidence": [
+    {
+      "snapshot": "inventory/usd-25f-storage-snapshot.json",
+      "observed_at_utc": "2026-12-06T14:00:41.929Z",
+      "content_sha256": "543e23945ab986878e68be3bdeb212d77816cd612abbe0cc77d8564a87772e15",
+      "meaning": "what was already stored, before this collection"
+    },
+    {
+      "snapshot": "inventory/usd-25f-storage-after-v4.json",
+      "observed_at_utc": "2026-12-06T16:05:00.372Z",
+      "content_sha256": "4c617b21fad64e865c9541845453c1d1b671f47d7bf078b7adb81bc910fec179",
+      "meaning": "what storage held after the version-4 collection"
+    },
+    {
+      "snapshot": "none: a live read-only inspection (`node scripts/inspect_data_gatherer_storage.js --print`, which writes no file)",
+      "observed_at_utc": "2026-12-06T17:15:21Z",
+      "content_sha256": "4c617b21fad64e865c9541845453c1d1b671f47d7bf078b7adb81bc910fec179",
+      "meaning": "the same state re-measured after the refusal executions 7637 and 7638, so the unchanged counts are a second query rather than an inference from the saved file"
+    }
+  ],
+  "inventory_measurement": {
+    "file": "inventory/usd-25f-central-inventory.json",
+    "schema_version": "usd-25f-central-inventory-v2",
+    "inventory_sha256": "16009e319e01047495ae40e48ed7d13c91ae0068fd407ea8fef40addcc653535",
+    "bytes": 109240,
+    "matrix": "10_CENTRAL_INVENTORY_MATRIX.md (23,606 bytes, generated)",
+    "derived_from": "inventory/usd-25f-storage-snapshot.json, observed 2026-12-06T14:00:41.929Z",
+    "measured_at_utc": "2026-12-06T14:00:41.929Z",
+    "read_it_for": "per-factor classification (identity match / partial / prohibited substitute / absent / no own series / metadata ledger) and the gaps and decisions that block them",
+    "do_not_read_it_for": "current package counts — its coverage.session_grade block is a measurement of the 14:00:41Z snapshot (six sessions then), not a statement about storage after version 4; the post-collection counts are in inventory/usd-25f-storage-after-v4.json",
+    "why_the_classification_did_not_change": "storage_state describes the stored series in historical_macro_series, which the version-4 package collection did not write to; a package count is not coverage, so it is kept out",
+    "checked_by": "npm run check:usd-25f-inventory (rebuilds in memory and compares bytes, writes nothing)",
+    "rebuilt_at_utc": "2026-12-06T17:58:14.167Z",
+    "rebuild_note": "rebuilt after the approval reconciliation changed authorisation.statement and added recorded_authorisations; the per-factor classification is unchanged because it still describes the stored series, not the package count"
+  },
+  "guards_rerun_at_handoff": {
+    "test:usd-l1-platform": "92/92",
+    "test:data-gatherer-dgs2": "115/115",
+    "data_gatherer_identity_guard.test.js": "14/14",
+    "usd_25f_astra_package.test.js": "5/5",
+    "verify:data-gatherer-dgs2": "14/14",
+    "verify:dataset-identity": "exit 0: SEALED_IDENTITY_REPRODUCED over 2024-12-01..2026-11-30, 521 of 521 sessions, 521 digests reproduced, scope reproduced",
+    "verify:dataset-identity-subset": "exit 0: the six first-slice packages are members of the sealed 521-package set, unchanged",
+    "verify:dataset-identity-earlier": "exit 0: front-v3 reproduced from its six archived rows; front-v4 reproduced from 521",
+    "check:usd-25f-inventory": "ok",
+    "check:usd-25f-astra": "ok",
+    "check:data-gatherer-dgs2 (both targets)": "ok",
+    "check:data-gatherer-dgs2-status": "ok",
+    "storage snapshots --check (both)": "ok"
+  },
+  "open_items": {
+    "questions_missing_for_review": {
+      "factors": [
+        "F9",
+        "F14",
+        "F17",
+        "F20"
+      ],
+      "meaning": "4 of the 25 factors have no open question recorded in requirements.register.json, so their source review cannot start until Astra or the owner writes one; the package says so in each of their sections and counts them in its section 4, and no question is invented to fill the space. The other 21 are tied to a numbered question (Q-01..Q-15)."
+    },
+    "inventory_is_time_qualified_not_rebuilt": "coverage.session_grade carries measured_from/measured_at_utc and says its count is the 14:00:41Z measurement; the inventory was not rebuilt over the post-collection snapshot, deliberately (see inventory_measurement above).",
+    "verify_usd_l1_test_selection_not_rerun": "not run in this work: its tests=four_markets assertion no longer matches the seven markets the selector returns (separate defect, outside this backtest). Its earlier remote side effects (executions 7634/7635 and an activate/deactivate pair) are recorded in the evidence document, section 7.",
+    "no_schedules_anywhere": "both DGS2 workflows are manual + header-auth webhook only; no schedule, cron or interval node. Activation is intentional on-demand deployment, not a missing step.",
+    "dataset_version_4_sealed": {
+      "state": "closed",
+      "detail": "datasets/front.v4.seal.json fixes version 4 to 521 packages over 2024-12-01..2026-11-30 (identity a0ec8618..., session set 96894af3...). The tool was extended first: --window full, a recorded scope, a session-set/duplicate/digest check before writing, and --subset/--earlier so the six-session and earlier-version questions are answered separately from the full-window one.",
+      "corrected_claim": "the earlier handoff said the six version-3 packages were \"reproduced byte for byte under version 4\". They were not: version 4 carries a bounded 30-day evidence window, so those six package ids and digests differ. What holds is that the version-3 rows are still stored unchanged, which --earlier proves from the six archived rows."
+    },
+    "warm_up_shortfall_four_sessions": {
+      "sessions": [
+        "2024-12-02",
+        "2024-12-03",
+        "2024-12-04",
+        "2024-12-05"
+      ],
+      "effect": "those four engine-input records carry no computed change (2, 3, 4 and 5 preceding observations against a declared minimum of 6); 517 of 521 records carry a value",
+      "recommendation": "collect a longer warm-up as a new dataset version once D5 or a new instruction allows it; do not patch the four values",
+      "authorised": true,
+      "state": "closed",
+      "closed_by": {
+        "dataset_version": 5,
+        "dataset_version_6": "the same warm-up widened to eleven days (read floor 2024-11-21) closed the last two sessions",
+        "records_with_a_value_now": 521
+      },
+      "detail": "kept as the version-4 measurement; the current figures are in current_state.coverage"
+    },
+    "superseded_at_version_5_and_by_the_operand_cutoff_repair": {
+      "written_at": "2026-12-06",
+      "what_changed": "two things, after this file was written. Dataset version 5 replaced version 4 over the same 521 sessions (datasets/front.v5.seal.json, same identity a0ec8618..., same session set 96894af3...), warming up seven days before the first session so the four short records above became two. Then the engine-input export's operand selection was repaired: it chose operands with `row.date <= session_date` while the package builder chose each session's own level with `release_at_utc <= sessionInputCutoffAtUtc(session_date)`, so almost every record was computed from a window containing an observation that did not exist at the 05:00 Europe/London input instant.",
+      "figures_now": {
+        "packages_read": 521,
+        "hashes_reproduced": 521,
+        "records_with_a_value": 519,
+        "records_without_a_value": 2,
+        "sessions_without_a_value": [
+          "2024-12-02",
+          "2024-12-03"
+        ],
+        "operands_behind_those_two": {
+          "2024-12-02": 4,
+          "2024-12-03": 5
+        },
+        "stored_levels_affected_by_the_defect": 0,
+        "sessions_whose_operand_window_shifted": "517 of the 519 comparable sessions name a different six-observation window; 511 of those by exactly one observation at each end and six by more (2024-12-24, 2024-12-25, 2025-01-09, 2025-12-24, 2025-12-25, 2025-12-26 - US market closures with no H.15 value dated the session date)"
+      },
+      "where_the_numbers_come_from": "`npm run audit:gatherer-operand-cutoff` (read-only, over the 521 stored packages) and a read-only `npm run export:engine-input-dataset` over version 5; the version-4 blocks above are left standing as what version 4 recorded about itself, the same way the warm-up record keeps its original text under a dated correction",
+      "pending_owner_decision": {
+        "request": "lower the read floor from 2024-11-25 to 2024-11-21 and collect a new dataset version 6",
+        "closes": "the two remaining sessions: 2024-12-02 is short of the observations dated 2024-11-22 and 2024-11-21, and 2024-12-03 of 2024-11-22, all before the floor the recorded instruction sets",
+        "authorised": true,
+        "decided_at": "2026-12-06",
+        "decision": "AUTHORISED by the owner: the DGS2 observation read floor is lowered to 2024-11-21 and a corrected dataset version 6 is created from existing access and private storage. The scored period and every model calculation stay unchanged; versions 4 and 5 are preserved.",
+        "carried_out": {
+          "dataset_version": 6,
+          "seal": "datasets/front.v6.seal.json",
+          "ingestion_run_id": "74fe6daa-7371-4ef5-8a8b-1c148d3ae72d",
+          "records_with_a_value": 521,
+          "absent_sessions": [],
+          "observed_in": "current_state and docs/data-gatherer/DGS2_WARM_UP_COLLECTION_V6_20261206.md"
+        },
+        "record": "docs/data-gatherer/DGS2_CUTOFF_OPERAND_REPAIR_V6_20261206.md, section 8; the collection is recorded in docs/data-gatherer/DGS2_WARM_UP_COLLECTION_V6_20261206.md"
+      },
+      "record": "docs/data-gatherer/DGS2_CUTOFF_OPERAND_REPAIR_V6_20261206.md",
+      "still_stands": "is_complete_dataset stays false and the H.15 redistribution right is still UNRESOLVED_PER_SOURCE, so no figure here licenses publishing the values"
+    },
+    "dataset_version_6_collected": {
+      "state": "closed",
+      "decided_at": "2026-12-06",
+      "authority": "owner instruction, recorded as the read-floor authorisation in current_state and in inventory/09_COLLECTION_EXPANSION_DECISIONS.md",
+      "what_was_authorised": "lower the DGS2 observation read floor from 2024-11-25 to 2024-11-21 and create a corrected dataset version 6 from existing access and private storage; the scored period and every model calculation stay unchanged",
+      "what_was_done": "one ALFRED read over 2024-11-21..2026-11-30 (3 requests: vintage dates, output_type=4 initial releases, output_type=2 vintage matrix), 527 observations and 1,054 availability evidence rows, 521 session packages stored as version 6 under run 74fe6daa-7371-4ef5-8a8b-1c148d3ae72d",
+      "measured_result": {
+        "packages_inserted": 521,
+        "packages_skipped": 0,
+        "sessions_with_a_computed_change": 521,
+        "sessions_without_a_computed_change": 0,
+        "identity_sha256": "a0ec861869adcbe6f8b05ecbbb514b8e5fbedfea9d15fabcec0fc7781ebc6658",
+        "identity_identical_to_version_5": true,
+        "manifest_sha256": "4b988fb80e725d2e5e483723d2f399d764444dfbcfae7e711508e766809d1a8f",
+        "seal_status": "SEALED_IDENTITY_REPRODUCED"
+      },
+      "additional_observations_used": {
+        "2024-11-21": "released 2024-11-22T05:00:00.000Z, ten days before the 2024-12-02 cutoff",
+        "2024-11-22": "released 2024-11-25T05:00:00.000Z, seven days before the 2024-12-02 cutoff",
+        "checked_against": "each affected session's 05:00 Europe/London cutoff, per observation, before the operand was accepted"
+      },
+      "preserved": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "record": "docs/data-gatherer/DGS2_WARM_UP_COLLECTION_V6_20261206.md"
+    },
+    "authorisation_record_absent_from_committed_tree": {
+      "cited_path": "data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json",
+      "present": false,
+      "note": "the cited authority is absent from the committed tree (only a gitignored tmp/ copy exists), so the reconciliation records the instruction as relayed and names the gap; committing that record is the owning lane's act"
+    }
+  },
+  "unresolved_requirements": {
+    "register_counts": {
+      "FIXED": 25,
+      "UNRESOLVED": 36,
+      "CONDITIONAL": 1
+    },
+    "dgs2_requirements_still_unresolved": [
+      "CH-F2",
+      "CH-F3",
+      "CH-F18",
+      "CH-F21"
+    ],
+    "label": "absent: no official ICE DXY index is stored, five substitutes are prohibited and two of them are stored",
+    "factor_review": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/11_ASTRA_SOURCE_REVIEW_PACKAGE.md"
+  },
+  "dashboard_should_read": [
+    "current_state (object in this file: dataset version, coverage, calculation version and remaining gaps)",
+    "inventory/usd-25f-central-inventory.json",
+    "inventory/usd-25f-central-inventory.json#collection_progress",
+    "inventory/usd-25f-storage-snapshot.json",
+    "inventory/usd-25f-storage-after-v4.json",
+    "11_ASTRA_SOURCE_REVIEW_PACKAGE.md",
+    "automation/n8n/data-gatherer-dgs2-full-window-v6.manifest.json",
+    "automation/n8n/data-gatherer-dgs2-full-window.manifest.json",
+    "automation/n8n/data-gatherer-dgs2-first-slice.manifest.json"
+  ],
+  "evidence_document": "docs/data-gatherer/DGS2_WARM_UP_COLLECTION_V6_20261206.md",
+  "evidence_documents": [
+    "docs/data-gatherer/DGS2_WARM_UP_COLLECTION_V6_20261206.md",
+    "docs/data-gatherer/DGS2_CUTOFF_OPERAND_REPAIR_V6_20261206.md",
+    "docs/data-gatherer/DGS2_WARM_UP_REPAIR_V5_20261206.md",
+    "docs/data-gatherer/DGS2_FULL_WINDOW_COLLECTION_20261206.md"
+  ],
+  "not_claimed": [
+    "any source approval, licence or sample verification",
+    "any readiness, accuracy or 'sources approved' statement",
+    "that the 521 packaged sessions are verified mornings",
+    "that DGS2 satisfies the four register requirements that read it"
+  ],
+  "dataset_seal": {
+    "current_version": 6,
+    "current_file": "datasets/front.v6.seal.json",
+    "current_identity_sha256": "a0ec861869adcbe6f8b05ecbbb514b8e5fbedfea9d15fabcec0fc7781ebc6658",
+    "current_manifest_sha256": "4b988fb80e725d2e5e483723d2f399d764444dfbcfae7e711508e766809d1a8f",
+    "note": "the version-4 seal this block was written for is kept below as its own record; read current_state.dataset for the current one",
+    "version": 4,
+    "file": "datasets/front.v4.seal.json",
+    "bytes": 266835,
+    "sealed_at_utc": "2026-12-06T17:48:51.091Z",
+    "identity_sha256": "a0ec861869adcbe6f8b05ecbbb514b8e5fbedfea9d15fabcec0fc7781ebc6658",
+    "manifest_sha256": "1f640b229241a30c1c46f10713da72ee350693b1c9c66018cd7733584b9dac7d",
+    "package_count": 521,
+    "scope": {
+      "window": {
+        "start": "2024-12-01",
+        "end": "2026-11-30"
+      },
+      "window_name": "full",
+      "sessions_expected": 521,
+      "sessions_stored": 521,
+      "duplicate_sessions": 0,
+      "missing_sessions": 0,
+      "extra_sessions": 0,
+      "digests_reproduced": 521,
+      "session_set_sha256": "96894af31910ebadaeac2884792df48ad7bf6e1773a8442e461ad436968cb08c",
+      "ingestion_run_ids": [
+        "23402d5c-e217-4721-ac1d-fc66b167b34b"
+      ]
+    },
+    "earlier_versions": {
+      "front-v3": {
+        "file": "datasets/front.v3.seal.json",
+        "unchanged": true,
+        "records_no_scope": true,
+        "status": "SEALED_IDENTITY_REPRODUCED from its six archived version-3 rows, superseded in the current view by version 4"
+      }
+    },
+    "commands": {
+      "verify:dataset-identity": "the v4 seal over its own 521-session scope - exit 0, identity and scope reproduced",
+      "verify:dataset-identity-subset": "the six first-slice packages are members of the sealed set, unchanged - exit 0",
+      "verify:dataset-identity-earlier": "v1-v3 rows still stored as sealed, v4 reproduced - exit 0"
+    },
+    "engine_input_export": {
+      "command": "node scripts/export_engine_input_dataset.js",
+      "packages_read": 521,
+      "hashes_reproduced": 521,
+      "records_with_a_value": 517,
+      "records_without_a_value": 4,
+      "sessions_without_a_value": [
+        "2024-12-02",
+        "2024-12-03",
+        "2024-12-04",
+        "2024-12-05"
+      ],
+      "reason": "the declared transform needs six observations behind the reading; the warm-up starts seven calendar days before the first session, so those sessions have 2, 3, 4 and 5 preceding observations"
+    }
+  },
+  "provider_access": {
+    "audit_document": "docs/data-gatherer/PROVIDER_ACCESS_AUDIT_20261206.md",
+    "probe_script": "scripts/probe_data_provider_access.js",
+    "probe_evidence": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/provider-access-probe-20261206.json",
+    "probed_at_utc": "2026-12-06T17:54:05.634Z",
+    "boundary": "one bounded read-only request per provider route; nothing purchased, trialled, subscribed or messaged; no secret printed or written",
+    "verdicts": {
+      "fred": "ACCESS_ACTIVE",
+      "alfred": "ACCESS_ACTIVE",
+      "oanda": "ACCESS_ACTIVE (the broker token is live; that is not a licence for any official index)",
+      "alpha_vantage": "ACCESS_ACTIVE (an alternative, not an official fund or index record)",
+      "treasury": "PUBLIC_NO_CREDENTIAL",
+      "cboe": "PUBLIC_NO_CREDENTIAL",
+      "bundesbank": "PUBLIC_NO_CREDENTIAL",
+      "forex_factory_rapidapi": "NOT_ENTITLED (HTTP 403: the credential is valid, the host subscription is absent)",
+      "ice_dxy": "not probed: no entitlement and nothing to probe with; D2 is a written enquiry",
+      "trading_economics": "not probed: no account; D3 is a written question"
+    },
+    "factor_fit_counts": {
+      "exact": 8,
+      "alternative_or_partial": 6,
+      "none": 9,
+      "no_series_declared": 1,
+      "coordinator_panel": 1
+    },
+    "statement": "Not one missing factor is missing because a key is absent: most are missing a right or a vintage, and two are missing an instrument the register prohibits substituting."
+  },
+  "approval_reconciliation": {
+    "document": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/12_APPROVAL_RECONCILIATION.md",
+    "recorded_authorisations": [
+      {
+        "decision": "D1",
+        "recorded_at": "2026-12-05",
+        "attribution": "OWNER_INSTRUCTION",
+        "scope": "the DGS2 component: deployment, network collection and version-4 storage over 2024-12-01..2026-11-30, existing access only",
+        "carried_out": true,
+        "citation_committed": false,
+        "citation_note": "the cited data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json is absent from the committed tree; only a gitignored tmp/ copy exists on this machine, so the instruction is recorded as relayed and the gap is named"
+      }
+    ],
+    "not_recorded": [
+      "D2",
+      "D3",
+      "D4",
+      "D5",
+      "D6",
+      "D7",
+      "D8",
+      "D9",
+      "D10",
+      "D11"
+    ],
+    "wording_rule": "owner_decision: null means the reviewed configuration records no owner answer. It does not mean the owner gave none. D1 was given outside the configuration, is recorded in its own block, and does not extend to D5 or to any other series.",
+    "no_question_in_register": {
+      "factors": [
+        "F9",
+        "F14",
+        "F17",
+        "F20"
+      ],
+      "proposal_ids": [
+        "P-1",
+        "P-2",
+        "P-3",
+        "P-4"
+      ],
+      "status": "the four proposed clarifications are labelled PROPOSED in the reconciliation document; the register is unedited and the review package still reports the four chains as having no registered question"
+    }
+  },
+  "dashboard_feed": {
+    "prepared_at_utc": "2026-12-07T15:00:00.000Z",
+    "artefact": "data/usd-layer1-inputs/usd-25f-collection-feed-v1.json",
+    "builder": "scripts/build_usd_25f_collection_feed.js",
+    "check": "npm run check:usd-25f-collection-feed",
+    "guard": "tests/usd_25f_collection_feed.test.js",
+    "read_by": {
+      "page": "backtest-engine-v2.html",
+      "manifest": "backtester/assets/backtest-engine-v2.manifest.json#build.assets[USD].backtests[usd-25-factor-research].requirements.artefacts.collection",
+      "renderer": "backtester/assets/required-inputs-checklist.js (the Required inputs card's sidebar)",
+      "model": "backtester/assets/required-inputs-model.js#context.collection"
+    },
+    "shows_per_factor": [
+      "required input",
+      "proposed or confirmed source route",
+      "access status with its colour and its word",
+      "collection coverage: stored observations and packaged sessions, each against the 521 requested session starts",
+      "engine input status, always separate from storage and from the export",
+      "responsible agent and the next action"
+    ],
+    "shows_once": [
+      "storage: 521 of 521 requested session starts stored in dataset version 6, sealed 2026-12-06T21:25:35.830Z, identity a0ec8618..., manifest 4b988fb8...",
+      "export: 1,547,853 bytes, sha256 cf64b4c4..., 521 records, written to a gitignored private path",
+      "engine: not loaded - no run of the selected model has loaded the export",
+      "routes: 1 of 14 verified, 11 checking or partial, 2 rejected or unresolved",
+      "factors: 25 total, 16 with any stored series, 5 with the packaged component, 0 collected, 0 ready",
+      "requirements: 62 total, 0 ready"
+    ],
+    "denominators_kept_apart": "Routes, factors, requirements and sessions are counted separately and are never added together; the page prints that sentence beside the counts.",
+    "binding": "The feed names asset USD and backtest usd-25-factor-research. The checklist draws nothing from a feed that names another backtest, so a selection cannot inherit another model's progress.",
+    "outstanding_action": "Publication. The feed, the manifest binding, the checklist renderer and the stylesheet are committed on agent/usd-25f-progress-feed and not merged. The page-owning lane (dashboard-design) merges this branch, or its own rebase of it, onto main; until that merge nothing here is on the live page, and a pushed branch is not a published dashboard.",
+    "live_state_at_20261207": "The live page reads the earlier evidence: gatherer-status-v2.json still names dataset version 3 with 6 packaged sessions, and no collection feed is named in the published manifest. Those are the states to be replaced by the merge, not corrected in this record."
+  }
+}
