@@ -6,7 +6,8 @@ editable source, and the build that turns one into the other.
 | file | what it is |
 | --- | --- |
 | `trade-model-sop.html` | **The editable source.** Text, page layout and every chart's numbers live here. |
-| `Trading_Model_SOP_Draft_for_Approval_v1.7_20261206.pdf` | **The deliverable.** The rendered 34-page A4 document. One change since 1.6: the stop pages now state a stage's **activation** separately from the trail's **distance**, so the +$0.25 floor, the 2R and 3R rungs (1R and 1.5R on FTMO 2) and "3R behind the best price" are no longer read as one number. Decision A is narrowed to the one figure that is still open. |
+| `Trading_Model_SOP_Draft_for_Approval_v1.8_20261207.pdf` | **The deliverable.** The rendered 34-page A4 document. One change since 1.7: decision A is answered - the trailing distance is 1.5R of FTMO 2's own R - so every page that said that figure was in force without being approved now says it is settled. |
+| `Trading_Model_SOP_Draft_for_Approval_v1.7_20261206.pdf` | Version 1.7, kept unchanged as the record of the stop-stage split before decision A was answered. |
 | `Trading_Model_SOP_Draft_for_Approval_v1.6_20261206.pdf` | Version 1.6, kept unchanged as the record of the blind-direction correction (`../BLIND_DIRECTION_AUDIT_20261206.md`). |
 | `Trading_Model_SOP_Draft_for_Approval_v1.5_20261206.pdf` | Version 1.5, kept unchanged as the record of the session change as it was first published; its blind page still carried the older "buys the lower line, sells the upper one" wording, corrected in 1.6 (`../BLIND_DIRECTION_AUDIT_20261206.md`). |
 | `Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf` | Version 1.4, kept unchanged as the record of the deployment read-back before the session rule changed. |
@@ -17,12 +18,46 @@ editable source, and the build that turns one into the other.
 | `scripts/build-trade-model-sop-pdf.js` | The reproducible build: HTML &rarr; Chromium &rarr; PDF, with layout guards. |
 
 The PDF is committed, so it is served by GitHub Pages from this repository like any other
-file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.7_20261206.pdf`
+file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.8_20261207.pdf`
 
 The dashboard's **Live Trade Logic** tab links that file under the heading *The written rulebook, as a PDF*
-(`LIVE_TRADE_LOGIC_SOP` in `script.js`). The card's tag reads *Draft, not approved* and the footnote names the one open
-figure - FTMO 2's trailing distance, decision A on page 33 - so the page never presents this document as approved. Like
-the rest of that tab it is copy and a link to a file in this repository: it reaches no order path and cannot trade.
+(`LIVE_TRADE_LOGIC_SOP` in `script.js`). The card's tag still reads *Draft, not approved* - the owner has not signed
+it - and the footnote names decision A as closed on 7 December 2026 at 1.5R of FTMO 2's own risk, with decisions B
+and C the two left to answer, so the page neither presents this document as approved nor repeats a question that has
+been answered. Like the rest of that tab it is copy and a link to a file in this repository: it reaches no order path
+and cannot trade.
+
+## What changed in 1.8, and why
+
+Decision A was answered on 2026-12-07: FTMO 2's trailing distance is **1.5R of its own R** (0.00063 on the worked
+example), which is the reading the lane's own row has carried since 2026-12-06 - `trail_behind_r: 1.5`, written to
+`C:\ftmo2` at 15:53:06Z that evening - and not half of FTMO 1's 0.00150 in price (0.00075, which would put the
+trail's first move exactly at the target). Nothing in the rulebook changed: what changed is that one figure stopped
+being *in force without being approved* and became the owner's instruction. The same morning's read of the three
+lanes and the cTrader copier found no rule running differently; it is
+[`../LIVE_LANES_AND_RELAY_VERIFY_20261207.md`](../LIVE_LANES_AND_RELAY_VERIFY_20261207.md).
+
+1. **Page 29 (the two models compared), decision A.** The note that read *in force, not yet your instruction* becomes a
+   record headed *Settled 7 December 2026*: the distance is 1.5R in FTMO 2's own R (0.00063), and the reading that
+   was set aside - 0.00075, half of FTMO 1's 0.00150 of price - is kept on the page as the reason the number is what
+   it is. The trail row of the comparison table reads *your instruction of 7 December 2026* instead of leaving the
+   figure open.
+2. **Page 28 (FTMO 2's stop movement).** The lead, the paragraph that separates activation from distance and the
+   "both numbers are now yours" note stop pointing at an open decision and state the settled figure.
+3. **Page 13 (FTMO 2, step by step), page 10 (the stop's stages in the concepts section) and page 4 (the model
+   comparison table).** The same one-line change on each - the distance runs at 1.5R of its own R - so a reader who
+   opens only one of them is not left with the old status. Page 4's Target row for FTMO 2 also stopped saying the
+   half grid's target is "often a midpoint" and now reads "a level or a midpoint", which is what the grid produces
+   (`halfGrid` in `lib/l2l_strategy.js`: any line, original or inserted, can be the target).
+4. **Page 32 (the checklist, model by model) and page 33 (the decisions).** The stop bullet and the FTMO 2 stop-steps
+   row now read *settled and deployed*, decision A's paragraph is a record rather than a question, and the closing
+   line says A and D are answered with B and C open.
+5. **Page 1 (cover), page 34 (sign-off) and every page footer.** The version reads 1.8, 7 December 2026.
+
+No trading code changed and nothing was deployed for this version: the lane was already running the answered figure,
+and `node --test tests/live_trade_logic_tab.browser.test.js` plus the trader and lane-rungs suites are what pin it.
+The one thing still owed is an observation and not a decision - an FTMO 2 fill that travels far enough for the trail
+to move its stop.
 
 ## What changed in 1.7, and why
 
@@ -216,6 +251,15 @@ stays the same. The hash below therefore identifies *the committed file*, and a 
 checked by comparing it with that committed file rather than with a fresh build:
 
 ```text
+Trading_Model_SOP_Draft_for_Approval_v1.8_20261207.pdf
+34 pages, 33 charts, 4,050,938 bytes, sha256 22e34bc063c3222f4b5bc413bffd9de42b722630955de95de7c78f4675e28bc6
+```
+
+That build's own report is `{"pages": 34, "charts": 33, "problems": [], "status": "ok"}`. The first two attempts at
+1.8 failed the layout guard - the longer decision-A wording pushed pages 1, 4, 10, 13, 28 and 33 into their footers -
+so the sentences on those pages were shortened until the guard passed with no problems and nothing clipped.
+
+```text
 Trading_Model_SOP_Draft_for_Approval_v1.6_20261206.pdf
 34 pages, 4,048,494 bytes, sha256 97947cdad87efccb10cbc6da0a68b5d063397ca33d79ce6d5a660b07b71d42a6
 ```
@@ -278,14 +322,14 @@ configuration or a running process.
 
 Section 7 lists the decisions that need the owner's word before anything is reconciled:
 
-1. **A.** FTMO 2's trailing *distance* - one number, 0.00063 (in force) or 0.00075, its activation being
-   already his.
-2. **B.** No timed expiry on any order.
-3. **C.** No daily cap on any lane.
+1. **B.** No timed expiry on any order.
+2. **C.** No daily cap on any lane.
 
-Answered and no longer asked: **D**, a position filled between a target check and its cancellation, is
-**closed at the market** when the target was reached before the fill (page 23), and left alone when it was
-reached after it or the order of events cannot be established.
+Answered and no longer asked: **A**, FTMO 2's trailing *distance*, is **1.5R of its own R** (0.00063 on the worked
+example), the owner's instruction of 7 December 2026 - the figure the lane's row has run since 6 December 2026, not
+the 0.00075 that would put the trail's first move exactly on the target (page 29). **D**, a position filled between a
+target check and its cancellation, is **closed at the market** when the target was reached before the fill (page 23),
+and left alone when it was reached after it or the order of events cannot be established.
 
 Settled at the review of 5 December 2026 and no longer asked: the lane 1 versus lane 2 re-entry window (FTMO 1 is the
 reference and both called lanes follow it), whether FTMO 2's trail is reachable at all (its activation is now 1.5R,

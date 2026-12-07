@@ -96,12 +96,12 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   </div>
   <div class="cover-badges">
     <span class="badge b-decision"><span class="ic">&#9873;</span>Trading Model SOP | Draft for approval</span>
-    <span class="badge b-reok"><span class="ic">&#9633;</span>Version 1.7 (draft)</span>
-    <span class="badge b-reok"><span class="ic">&#9633;</span>6 December 2026</span>
+    <span class="badge b-reok"><span class="ic">&#9633;</span>Version 1.8 (draft)</span>
+    <span class="badge b-reok"><span class="ic">&#9633;</span>7 December 2026</span>
   </div>
   <dl class="meta">
     <dt>Status</dt><dd>Draft for approval. Not approved. It changes nothing on any account.</dd>
-    <dt>This version</dt><dd>1.7, revised on 6 December 2026, one change: the stop pages now separate two numbers that were being read as one. <strong>A threshold says when a stage switches on; the trailing distance says how far behind price the stop then stands.</strong> FTMO 1 and FTMO 3 keep your instruction of 4 November 2026 (on at 3R, 3R behind the best price). FTMO 2's activation at 1.5R is equally yours; its distance is marked in force rather than approved, because no instruction fixed it (decision A). Nothing on any account changed. 1.6 corrected the blind model's direction wording, 1.5 moved the session to <strong>05:00 to 05:00 in London</strong>, and 1.2 to 1.4 wrote down what you settled on 5 and 6 December 2026.</dd>
+    <dt>This version</dt><dd>1.8, revised on 7 December 2026, one change: <strong>decision A is answered, so the trailing distance is no longer marked in force rather than approved.</strong> You instructed 1.5R in FTMO 2's own R (0.00063 on the worked example) on 7 December 2026 - the figure its row has run since 6 December 2026, and what its first live trade that morning was read against. 1.7 separated a stage's activation from the trail's distance, 1.6 corrected the blind model's direction, 1.5 moved the session to <strong>05:00 to 05:00 in London</strong>, and 1.2 to 1.4 wrote down what you settled on 5 and 6 December 2026.</dd>
     <dt>Written for</dt><dd>The account owner, and anyone new to these models</dd>
     <dt>Covers</dt><dd>FTMO1 (directional L2L), FTMO2 (half L2L), FTMO3 (blind L2L), and the cTrader copier</dd>
     <dt>Evidence used</dt><dd>The trade-model reference in <em>docs/live-trading/TRADE_MODEL_SOP.md</em>, the trader and strategy code it names, the lane configuration, and your dated instructions recorded there</dd>
@@ -189,8 +189,8 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     </thead>
     <tbody>
       <tr><td class="k">Initial stop</td><td>One fifth of the distance from the entry to the target line &mdash; <strong>5 to 1</strong></td><td>One third of that distance &mdash; <strong>3 to 1</strong>: a bigger fraction of its own target, but usually a <em>shorter</em> price distance, because the halfway line halves the target (section 6)</td><td>One fifth &mdash; <strong>5 to 1</strong></td></tr>
-      <tr><td class="k">Target</td><td>The next marked line in the trade's direction</td><td>The next line on the half grid, which is often a midpoint</td><td>The next marked line in the trade's direction</td></tr>
-      <tr><td class="k">Stop movement</td><td>Floor at twice the risk; trail on at <strong>three times</strong> it, then 3R behind the best price</td><td>Its own R: floor at <strong>1R</strong>, trail from <strong>1.5R</strong>; the trailing distance runs at 1.5R and is still open (section 6)</td><td>Exactly as FTMO 1: floor at 2R, trail from 3R, 3R behind the best price</td></tr>
+      <tr><td class="k">Target</td><td>The next marked line in the trade's direction</td><td>The next line on the half grid, a level or a midpoint</td><td>The next marked line in the trade's direction</td></tr>
+      <tr><td class="k">Stop movement</td><td>Floor at twice the risk; trail on at <strong>three times</strong> it, then 3R behind the best price</td><td>Its own R: floor at <strong>1R</strong>, trail from <strong>1.5R</strong>; the trailing distance runs at 1.5R, settled 7 December 2026</td><td>Exactly as FTMO 1: floor at 2R, trail from 3R, 3R behind the best price</td></tr>
       <tr><td class="k">Closed early?</td><td>Yes, if the daily call <strong>turns against</strong> the position</td><td>The same</td><td>Never: with no call to turn, a position leaves on its stop or its target only</td></tr>
       <tr><td class="k">Entry and re-entry</td><td><strong>The reference model.</strong> The shared rule is stated in sections 3, 4 and 5</td><td><strong>FTMO 1's rule unchanged</strong>, applied to the half grid</td><td>Its own two lines, with the side set by the pattern that completes at either of them; FTMO 1's stop movement and one-order rules</td></tr>
       <tr><td class="k">After a losing stop</td><td>The pair keeps the same level as its own and can be put back there (section 5)</td><td><strong>The same as FTMO 1</strong> (section 5)</td><td>The trade <strong>ends</strong>. Two new lines are chosen and a fresh pattern is required</td></tr>
@@ -353,7 +353,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   <div class="duo" style="margin-top:3mm">
     <div class="card">
       <h4>Step 3 &mdash; the trail</h4>
-      <p class="small" style="margin-bottom:0">From <strong>three R</strong> on FTMO 1 and FTMO 3 (<strong>one and a half R</strong> on FTMO 2) the stop follows price instead. Switching on and standing a fixed distance behind price are two numbers, not one: FTMO 1 keeps 3R behind the best price because that is what you instructed on 4 November 2026; FTMO 2's distance is in force at 1.5R and is still decision A. It only ever moves in the trade's favour.</p>
+      <p class="small" style="margin-bottom:0">From <strong>three R</strong> on FTMO 1 and FTMO 3 (<strong>one and a half R</strong> on FTMO 2) the stop follows price instead. Switching on and standing a fixed distance behind price are two numbers, not one: FTMO 1 keeps 3R behind the best price because that is what you instructed on 4 November 2026, and FTMO 2 keeps 1.5R of its own R because you settled it on 7 December 2026. It only ever moves in the trade's favour.</p>
     </div>
     <div class="card">
       <h4>What is never allowed</h4>
@@ -421,7 +421,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <li><strong>Same three legs, same session.</strong> Held, left, reclaimed &mdash; judged on closes, by at least one step, all in one trading day.</li>
     <li><strong>The order is placed</strong> on the next check: a limit at the line that was reclaimed. Target: the next halfway or marked line. Stop: <strong>one third</strong> of that distance, so 3 to 1 rather than 5 to 1.</li>
     <li><strong>It fills</strong> only if price returns to the line; a target reached first withdraws the order.</li>
-    <li><strong>The stop moves in its own R:</strong> to the small-profit floor at <strong>1R</strong>, then the trail switches on at <strong>1.5R</strong>. How far behind the best price it then stands is a separate figure, running at 1.5R and still open (section 6).</li>
+    <li><strong>The stop moves in its own R:</strong> to the small-profit floor at <strong>1R</strong>, then the trail switches on at <strong>1.5R</strong>. How far behind the best price it then stands is a separate figure: 1.5R, yours since 7 December 2026 (section 6).</li>
     <li><strong>Re-entry is FTMO 1's rule, unchanged:</strong> a stop does not retire the level, and the same ticket goes back once a completed pattern authorises it again &mdash; no separate window on this lane (section 5).</li>
   </ol>
   <div class="note">
@@ -759,7 +759,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
 <section class="page">
   <p class="kicker">Section 6 &middot; Stop movement &middot; FTMO 2</p>
   <h2>FTMO 2: the floor at 1R, the trail from 1.5R</h2>
-  <p class="lead">The same two rungs as FTMO 1, at 1R and 1.5R of <em>this model's own</em> R, and those two numbers are where its stages switch on. How far the trail then stands behind price is a separate figure (decision A, page 33). The money floor and the size are not halved, and no move may loosen a stop.</p>
+  <p class="lead">The same two rungs as FTMO 1, at 1R and 1.5R of <em>this model's own</em> R, and those two numbers are where its stages switch on. How far the trail then stands behind price is a separate figure, settled at 1.5R on 7 December 2026 (page 33). The money floor and the size are not halved, and no move may loosen a stop.</p>
   <figure class="chart" data-chart="ftmo2Stops"></figure>
   <table class="tbl compact">
     <thead><tr><th style="width:22%">Price reaches</th><th style="width:20%">Stage</th><th style="width:27%">Stop moves to</th><th>Reason</th></tr></thead>
@@ -771,7 +771,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     </tbody>
   </table>
   <div class="note">
-    <p style="margin-bottom:1.4mm"><strong>What is confirmed, and what is not.</strong> Your review of 5 December 2026 fixed the two <em>thresholds</em> &mdash; floor at 1R, trail from 1.5R, in its own R &mdash; and they are deployed. It did not fix the <em>distance</em>: the row runs best price &minus; 1.5R (0.00063) from the halving, while the alternative, 0.00075 (half of FTMO 1's 0.00150), would put the trail's first move on the target. In force, not yet your instruction (decision A).</p>
+    <p style="margin-bottom:1.4mm"><strong>Both numbers are now yours.</strong> Your review of 5 December 2026 fixed the two <em>thresholds</em> &mdash; floor at 1R, trail from 1.5R, in its own R &mdash; deployed on 6 December 2026. You settled the <em>distance</em> on 7 December 2026: 1.5R of that same R (0.00063), which is what the row had run from the halving. The reading set aside, 0.00075, would have put the trail's first move on the target.</p>
     <p style="margin-bottom:0"><strong>One R, never redefined.</strong> R is the order's price minus the initial stop (1.25000 &minus; 1.24958 = 0.00042); a moved stop never redefines it, and no stop ever moves back.</p>
   </div>
 </section>
@@ -791,7 +791,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
       <tr><td class="k">Stop at the order</td><td>1.24950</td><td>1.24958</td></tr>
       <tr><td class="k">Stop goes to the floor at</td><td>2R = 1.25100 (0.00100 away)</td><td>1R = 1.25042 (0.00042 away)</td></tr>
       <tr><td class="k">Trail switches on at</td><td>3R = 1.25150 (0.00150 away)</td><td>1.5R = 1.25063 (0.00063 away)</td></tr>
-      <tr><td class="k">Trail stays behind the best price by</td><td>3R = 0.00150</td><td>1.5R = 0.00063 &mdash; in force, not yet settled by you (decision A)</td></tr>
+      <tr><td class="k">Trail stays behind the best price by</td><td>3R = 0.00150</td><td>1.5R = 0.00063 &mdash; your instruction of 7 December 2026</td></tr>
       <tr><td class="k">Trail first overtakes the floor at</td><td>best 1.25200 (4R)</td><td>best 1.25113 (2.7R)</td></tr>
       <tr><td class="k">The target is worth</td><td>5R</td><td>3R</td></tr>
     </tbody>
@@ -809,8 +809,8 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     </div>
   </div>
   <div class="note">
-    <p style="margin-bottom:1mm"><span class="badge b-reok"><span class="ic">&#9633;</span>In force 6 December 2026</span></p>
-    <p style="margin-bottom:0"><strong>Decision A &mdash; the trailing distance, in force at 1.5R and still owed one line from you.</strong> What you halved is the <em>distance the stop keeps behind the best price</em>; the reading applied is in FTMO 2's own R: <strong>1.5R = 0.00063</strong>, so the trail can move the stop between 2.7R and the target. The other reading of "half" is half of FTMO 1's 0.00150 of price, which is 0.00075 &mdash; 1.8R on FTMO 2 &mdash; and that would have put the trail's first move at 1.25125, exactly the target, which is the situation your review asked to end. The lane's own row states 1R / 1.5R / 1.5R and has run since 6 December 2026; no separate instruction fixed its third number, so the difference is the 0.00012 between 1.25113 and the target, one line settles it, and the first FTMO 2 fill is the evidence owed.</p>
+    <p style="margin-bottom:1mm"><span class="badge b-reok"><span class="ic">&#9633;</span>Settled 7 December 2026</span></p>
+    <p style="margin-bottom:0"><strong>Decision A &mdash; the trailing distance, answered: 1.5R in FTMO 2's own R.</strong> Your instruction of 7 December 2026 settles the number this page had marked as in force rather than approved. What you halved is the <em>distance the stop keeps behind the best price</em>, and the reading is in FTMO 2's own R: <strong>1.5R = 0.00063</strong>, so the trail can move the stop between 2.7R and the target. The other reading of "half" &mdash; half of FTMO 1's 0.00150 of price, 0.00075, which is 1.8R on FTMO 2 &mdash; is kept as the reason the question was asked: it would have put the trail's first move at 1.25125, exactly the target, which is the situation your review of 5 December asked to end. The lane's own row has stated 1R / 1.5R / 1.5R since 6 December 2026, and the first live FTMO 2 trade of 7 December 2026 was read against the same row on the morning of the approval: a US100.cash short filled at 26791.53 with a fill-based risk of 43.993 points, and its stop row named a move at <strong>one</strong> times that risk, not two. What is still owed is not a decision but an observation: the trail itself has not yet moved a live stop on this lane.</p>
   </div>
 </section>
 
@@ -904,7 +904,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <li><strong>Entry:</strong> the same three legs, the same order sequence, the same window and the same call as FTMO 1, on a grid that includes a midpoint between every pair of marked lines.</li>
     <li><strong>Target and stop:</strong> the next line on that grid; the stop one third of the distance.</li>
     <li><strong>Re-entry after a stop:</strong> exactly as FTMO 1 &mdash; the level stays the trade's own and is put back after a completed pattern in the same day, with no crossing-after-the-exit gate.</li>
-    <li><strong>Stop movement:</strong> the small-profit floor at 1R; the trail switches on at 1.5R, and behind price it runs at 1.5R in force until you settle the distance (decision A) &mdash; never backwards. The +$0.25 floor and the size are not halved.</li>
+    <li><strong>Stop movement:</strong> the small-profit floor at 1R; the trail switches on at 1.5R, and behind price it runs at 1.5R of its own R &mdash; your instruction of 7 December 2026 &mdash; never backwards. The +$0.25 floor and the size are not halved.</li>
     <li><strong>Ends and limits:</strong> as FTMO 1.</li>
   </ul>
   <h4>FTMO 3 &mdash; blind L2L</h4>
@@ -931,7 +931,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <thead><tr><th style="width:27%">Item</th><th style="width:38%">Currently implemented</th><th>Status of the intent</th></tr></thead>
     <tbody>
       <tr><td class="k">Re-entry window, called lanes</td><td>One rule on both called lanes: the whole trading day, three legs complete before the ticket</td><td><strong>Settled; deployed 6 December 2026</strong> (page 26). Lane 2's task carries the sequence gate and its ticks read <em>sequence</em>.</td></tr>
-      <tr><td class="k">FTMO 2's stop steps</td><td>Floor at 1R, trail from 1.5R of its own R; the distance runs at 1.5R</td><td><strong>Thresholds settled and deployed 6 December 2026</strong> (pages 28&ndash;29); ticks read 1 / 1.5 / 1.5. <strong>Distance unsettled</strong> &mdash; decision A.</td></tr>
+      <tr><td class="k">FTMO 2's stop steps</td><td>Floor at 1R, trail from 1.5R of its own R; the distance runs at 1.5R</td><td><strong>Settled and deployed</strong> (pages 28&ndash;29); <strong>distance answered 7 December 2026</strong> &mdash; decision A, closed. Ticks read 1 / 1.5 / 1.5.</td></tr>
       <tr><td class="k">Where a stop's rungs are measured</td><td>From the actual fill only: pre-fill prices are not counted and the fill candle is excluded</td><td><strong>Settled 5 December 2026; deployed on all three lanes 6 December 2026</strong> (pages 9, 27&ndash;28).</td></tr>
       <tr><td class="k">A target already reached in the session</td><td>The set-up retires for the session, and a fill that beats the cancellation is closed at the market</td><td><strong>Settled 5 and 6 December 2026; deployed on all three lanes 6 December 2026</strong> (page 23). No such fill yet.</td></tr>
       <tr><td class="k">Does a stop-out end a level?</td><td>No on FTMO 1 and 2 (the level is put back); yes on FTMO 3 (the pair is re-chosen)</td><td><strong>Settled by your instruction of 5 December 2026:</strong> a stop-out retires nothing. The blind lane's re-selection is a separate instruction.</td></tr>
@@ -943,12 +943,12 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <p style="margin-bottom:0"><strong>Recorded from your review of 5 December 2026.</strong> A stop tracks from the actual fill only, R is the fill against the original stop, and a set-up whose target the session has reached is retired for that session, across a restart. All of it is deployed; the first live fill that exercises each rule is the evidence still owed.</p>
   </div>
   <div class="decision">
-    <p style="margin-bottom:1.4mm"><strong>A. FTMO 2's trailing distance &mdash; in force, not yet your instruction.</strong> The <em>activation</em> (1.5R) is yours; the <em>distance</em> needs one line: 0.00063 (1.5R of its own 0.00042) lets the trail act inside the last 0.00012 before the target, 0.00075 (half of FTMO 1's 0.00150) does not. The row runs 0.00063.</p>
+    <p style="margin-bottom:1.4mm"><strong>A. FTMO 2's trailing distance &mdash; answered 7 December 2026: 1.5R of its own R (0.00063).</strong> The <em>activation</em> (1.5R) was already yours; this settles the distance, so the trail can move the stop inside the last 0.00012 before the target, where the 0.00075 reading set aside on page 29 could not.</p>
     <p style="margin-bottom:1.4mm"><strong>B. Order expiry.</strong> Confirm that an order should never time out, on any lane.</p>
     <p style="margin-bottom:1.4mm"><strong>C. Daily cap.</strong> Confirm that no lane should limit the number of trades in a day.</p>
     <p style="margin-bottom:0"><strong>D. A fill between a target-check and its cancel &mdash; answered.</strong> The position is closed at the market when the target was reached before the fill. A target reached after a valid fill is an ordinary win; an order whose event order cannot be established is reported, not closed.</p>
   </div>
-  <p class="small muted">B and C are still open. D is answered and deployed; A is one number only &mdash; the distance, not the activation &mdash; and the row runs 0.00063 until you say otherwise.</p>
+  <p class="small muted">B and C are still open. A and D are answered; A changed no running rule, because the instruction confirmed the 1.5R the lane's row has carried since 6 December 2026.</p>
 </section>
 <!-- ============================== 32. SIGN-OFF ============================== -->
 <section class="page">
@@ -958,11 +958,11 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   <table class="tbl">
     <tbody>
       <tr><td class="k">Document</td><td>Trading Model SOP | Draft for approval</td></tr>
-      <tr><td class="k">Version</td><td>1.7 (draft), revised after your instructions of 5 and 6 December 2026, after the deployment of 6 December 2026, and to separate a stage's activation from the trail's distance (section 6)</td></tr>
-      <tr><td class="k">Date</td><td>6 December 2026</td></tr>
+      <tr><td class="k">Version</td><td>1.8 (draft), revised after your instructions of 5, 6 and 7 December 2026, after the deployment of 6 December 2026, and to record decision A's answer (section 6)</td></tr>
+      <tr><td class="k">Date</td><td>7 December 2026</td></tr>
       <tr><td class="k">Approved by</td><td style="height:9mm">&nbsp;</td></tr>
       <tr><td class="k">Date approved</td><td style="height:9mm">&nbsp;</td></tr>
-      <tr><td class="k">Decisions A and D</td><td>D answered 6 December 2026; A is the distance only, in force at 1.5R since the same day and awaiting one line (section 7)</td></tr>
+      <tr><td class="k">Decisions A and D</td><td>D answered 6 December 2026; A answered 7 December 2026 &mdash; 1.5R in FTMO 2's own R, which its row already ran (section 7)</td></tr>
       <tr><td class="k">Decisions B and C</td><td style="height:9mm">&nbsp;</td></tr>
       <tr><td class="k">Notes</td><td style="height:14mm">&nbsp;</td></tr>
     </tbody>
@@ -1802,7 +1802,7 @@ const pages = Array.prototype.slice.call(document.querySelectorAll(".page"));
 pages.forEach(function (page, index) {
   const foot = document.createElement("div");
   foot.className = "foot";
-  foot.innerHTML = "<span>Trading Model SOP | Draft for approval &middot; version 1.7 &middot; 6 December 2026</span><span>Page " +
+  foot.innerHTML = "<span>Trading Model SOP | Draft for approval &middot; version 1.8 &middot; 7 December 2026</span><span>Page " +
     (index + 1) + " of " + pages.length + "</span>";
   page.appendChild(foot);
 });

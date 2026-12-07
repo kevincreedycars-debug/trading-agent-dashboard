@@ -179,15 +179,18 @@ test("the System section carries the live rule, and the tab renders the walkthro
     assert.ok(logic.tags.includes("One trade per market"));
     assert.ok(logic.tags.includes("Not a signal"));
     // The rulebook is linked rather than copied into the page, and it is labelled as the draft it still is: one anchor,
-    // the PDF committed beside its own source, and a card that says so because one figure in it is in force rather than
-    // agreed. A page that presented the document as approved would be claiming a decision the owner has not made.
+    // the PDF committed beside its own source, and a card that says so because the owner has not signed it. Version
+    // 1.8 closed decision A - the trailing distance is agreed at 1.5R of FTMO 2's own risk - so the card must say that
+    // rather than repeating the open question, and it must not claim the document is approved.
     assert.deepEqual(logic.links.map(link => link.href), [
-      "docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.7_20261206.pdf"
+      "docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.8_20261207.pdf"
     ]);
-    assert.match(logic.links[0].text, /Open the draft SOP, version 1\.7 \(PDF, 34 pages, 6 December 2026\)/);
+    assert.match(logic.links[0].text, /Open the draft SOP, version 1\.8 \(PDF, 34 pages, 7 December 2026\)/);
     assert.ok(logic.tags.includes("Draft, not approved"));
-    assert.match(logic.sop, /decision A on page 33/);
-    assert.match(logic.sop, /in force at 1\.5R of its own risk without being approved/);
+    assert.match(logic.sop, /decision A on page 33 is closed/);
+    assert.match(logic.sop, /1\.5R of FTMO 2's own risk/);
+    assert.match(logic.sop, /answered on 7 December 2026/);
+    assert.doesNotMatch(logic.sop, /in force at 1\.5R of its own risk without being approved/);
 
     // The view travels with the rail the way the other views do: opening another tab closes it, and coming back
     // renders the same walkthrough rather than an empty panel.
@@ -391,7 +394,7 @@ test("the tab is read-only: no control in the view, one link to the draft PDF, a
     // touches. It is asserted by its href rather than by its presence alone, so a second link to somewhere else, or a
     // link swapped for something on the order path, would fail here.
     assert.deepEqual(logic.links.map(link => link.href), [
-      "docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.7_20261206.pdf"
+      "docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.8_20261207.pdf"
     ]);
     assert.deepEqual(
       requested.filter(entry => entry.method !== "GET"),
