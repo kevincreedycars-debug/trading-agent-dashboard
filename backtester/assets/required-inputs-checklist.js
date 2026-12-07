@@ -117,7 +117,8 @@
       status: loaded.status,
       register: loaded.requirements,
       assignment: loaded.assignment,
-      inputPath: loaded.inputPath
+      inputPath: loaded.inputPath,
+      collection: loaded.collection
     }, expected);
     var rows = identity.state === "match" ? MODEL.buildRows(loaded.requirements, ctx) : [];
     // A refused identity has no count: a summary over the rows that were not drawn would read as an empty
@@ -206,6 +207,168 @@
       wrap.append(el("p", "ri-quiet", int(report.input.fixed) + " of the " + int(report.input.total) +
         " data requirements in the register are answered and hold nothing back here."));
     }
+    return wrap;
+  }
+
+  // --- The collection feed: access, storage, export and engine, kept apart -----
+  // The feed is the gatherer's own record of what it secured for this selection. It is drawn only when it
+  // names the same asset and backtest: a feed for another backtest is quoted as a mismatch and no stage,
+  // route or factor from it is drawn, so a selection can never inherit another model's progress.
+  function collectionMismatch(feed, backtest) {
+    var own = (backtest && backtest.id) || null;
+    var named = (feed && feed.backtest && feed.backtest.id) || null;
+    if (own && named && own !== named) {
+      return "The collection feed names backtest " + named + ", and this selection is " + own + ".";
+    }
+    return null;
+  }
+
+  function stageLine(stage) {
+    if (!stage) { return null; }
+    var line = el("li", "ri-stage");
+    line.setAttribute("data-rag", stage.rag || "grey");
+    line.setAttribute("data-stage", stage.state || "");
+    var head = el("div", "ri-stage-head");
+    head.append(el("span", "ri-stage-word", stage.word || stage.state || ""));
+    head.append(el("span", "ri-stage-name", stage.label || ""));
+    line.append(head);
+    if (stage.words) { line.append(el("p", "ri-stage-words", stage.words)); }
+    return line;
+  }
+
+  function collectionBlock(result, spec) {
+    var feed = result.ctx && result.ctx.collection;
+    var blockSpec = (spec && spec.collection) || {};
+    if (!feed) { return null; }
+    var wrap = el("section", "ri-block ri-feed");
+    wrap.append(el("h3", "ri-block-title", blockSpec.title || "What is stored, exported and loaded"));
+    var problem = collectionMismatch(feed, result.ctx.backtest);
+    if (problem) {
+      wrap.setAttribute("data-identity", "mismatch");
+      wrap.append(el("p", "ri-identity-statement", problem));
+      wrap.append(el("p", "ri-quiet", "No access state, storage count, export or engine claim is drawn from a feed that names another backtest."));
+      return wrap;
+    }
+    var summary = feed.summary || {};
+    var routes = summary.routes || {};
+    var factors = summary.factors || {};
+    var requirements = summary.requirements || {};
+    var line = el("p", "ri-feed-line");
+    line.textContent =
+      int(routes.access_verified) + " of " + int(routes.total) + " source routes verified, " +
+      int(factors.total) + " factors, " + int(requirements.total) + " requirements, " +
+      int(factors.ready) + " factors ready, " + int(factors.collected) + " factors collected.";
+    wrap.append(line);
+    wrap.append(el("p", "ri-quiet", summary.denominators ||
+      "Routes, factors, requirements and sessions are different denominators, and none of them is added to another."));
+
+    var list = el("ul", "ri-stages");
+    ["storage", "export", "engine"].forEach(function (key) {
+      var stage = (feed.stages || {})[key];
+      if (!stage) { return; }
+      stage.label = (blockSpec.stages && blockSpec.stages[key]) || key;
+      var node = stageLine(stage);
+      if (node) { list.append(node); }
+    });
+    wrap.append(list);
+
+    var panelPath = feed.stages && feed.stages.engine && feed.stages.engine.panel_path;
+    if (panelPath) {
+      wrap.append(el("p", "ri-quiet", "The panel's own input path last selected dataset version " + panelPath.dataset_version +
+        " with " + panelPath.sessions_packaged + " packaged session(s): " + panelPath.note + "."));
+    }
+    wrap.append(collectionFactors(feed, blockSpec));
+    wrap.append(collectionRoutes(feed));
+    var limits = collectionLimits(feed);
+    if (limits) { wrap.append(limits); }
+    return wrap;
+  }
+
+  function collectionFactors(feed, blockSpec) {
+    var rows = feed.factors || [];
+    if (!rows.length) { return null; }
+    var details = el("details", "ri-evidence");
+    details.append(el("summary", null, int(rows.length) + " factors, each with its own access, collection and engine state"));
+    var table = el("table", "ri-feed-table");
+    var thead = el("thead");
+    var head = el("tr");
+    (blockSpec.columns || ["Factor", "Access", "Collection", "Engine input", "Owner", "Next action"]).forEach(function (label) {
+      var cell = el("th", null, label);
+      cell.scope = "col";
+      head.append(cell);
+    });
+    thead.append(head);
+    table.append(thead);
+    var tbody = el("tbody");
+    rows.forEach(function (row) {
+      var tr = el("tr", "ri-feed-row");
+      tr.setAttribute("data-rag", (row.access && row.access.rag) || "grey");
+      tr.setAttribute("data-factor", row.code);
+      var name = el("th", "ri-feed-factor");
+      name.scope = "row";
+      name.append(el("span", "ri-feed-code", row.code));
+      name.append(el("span", "ri-feed-name", row.name));
+      name.append(el("span", "ri-feed-input", (row.required_input || []).join(", ")));
+      tr.append(name);
+      var access = el("td");
+      access.setAttribute("data-rag", (row.access && row.access.rag) || "grey");
+      access.append(el("span", "ri-rag", (row.access && row.access.word) || "Not started"));
+      tr.append(access);
+      var collection = el("td");
+      collection.textContent = (row.collection && row.collection.words) || "";
+      tr.append(collection);
+      var engine = el("td");
+      engine.setAttribute("data-rag", (row.engine_input && row.engine_input.rag) || "grey");
+      engine.append(el("span", "ri-rag", (row.engine_input && row.engine_input.word) || "Not loaded by the engine"));
+      tr.append(engine);
+      var owner = el("td");
+      owner.textContent = (row.owner || []).join(", ");
+      tr.append(owner);
+      var next = el("td");
+      next.textContent = row.next_action || "";
+      tr.append(next);
+      tbody.append(tr);
+    });
+    table.append(tbody);
+    details.append(table);
+    return details;
+  }
+
+  function collectionRoutes(feed) {
+    var rows = feed.routes || [];
+    if (!rows.length) { return null; }
+    var details = el("details", "ri-evidence");
+    details.append(el("summary", null, int(rows.length) + " source routes and the access verdict each one carries"));
+    var list = el("ul", "ri-evidence-list");
+    rows.forEach(function (route) {
+      var item = el("li", "ri-evidence-item");
+      var stage = (route.access && route.access.stage) || {};
+      item.setAttribute("data-rag", stage.rag || "grey");
+      var head = el("div", "ri-leg-head");
+      head.append(el("code", "ri-leg-id", route.id));
+      head.append(el("span", "ri-rag", stage.word || "Not started"));
+      if (route.provider) { head.append(el("span", "ri-leg-short", route.provider)); }
+      item.append(head);
+      item.append(el("p", "ri-evidence-path", route.title || ""));
+      if (stage.words) { item.append(el("p", "ri-quote", stage.words)); }
+      item.append(el("p", "ri-quiet", "Verdict: " + ((route.access && route.access.verdict) || "not checked") +
+        (route.access && route.access.evidence ? " (" + route.access.evidence + ")" : "") +
+        ". Factors: " + ((route.factors || []).join(", ") || "none") + "."));
+      item.append(el("p", "ri-quiet", "Collection: " + ((route.collection && route.collection.words) || "not recorded") +
+        " Engine input: " + ((route.engine_input && route.engine_input.words) || "not recorded")));
+      if (route.next_action) { item.append(el("p", "ri-evidence-pointer", "Next: " + route.next_action)); }
+      list.append(item);
+    });
+    details.append(list);
+    return details;
+  }
+
+  function collectionLimits(feed) {
+    if (!(feed.not_claimed || []).length) { return null; }
+    var wrap = block("What this feed does not claim");
+    var list = el("ul", "ri-list is-limit");
+    feed.not_claimed.forEach(function (sentence) { list.append(el("li", null, sentence)); });
+    wrap.append(list);
     return wrap;
   }
 
@@ -589,6 +752,10 @@
 
     if (result.ctx.staleness && result.ctx.staleness.stale) { staleNote(host, result.ctx); }
     host.append(summaryBlock(result, spec));
+    // What the gatherer actually secured for this selection: storage, export and engine consumption as three
+    // separate stages, beside the rows and never inside them.
+    var feed = collectionBlock(result, spec);
+    if (feed) { host.append(feed); }
     var shared = sharedBlock(result);
     if (shared) { host.append(shared); }
 

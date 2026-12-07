@@ -1256,6 +1256,39 @@
 .ri-identity-field{font-weight:600}
 .ri-identity-expected,.ri-identity-received{word-break:break-word}
 .ri-loading{margin:0;color:var(--cr-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:11.5px}
+/* The collection feed: colour and word together, never colour alone. Grey = not started, amber = access
+   checking or access verified but not collected, red = a route that failed or a blocker that is named,
+   green = that one stage verified. A stage never colours a row. */
+.ri-feed{margin:10px 0 0;padding:10px 12px;border:1px solid var(--cr-line);border-radius:10px;background:rgba(12,19,29,.55)}
+.ri-feed-line{margin:0 0 4px;color:var(--cr-ink);font-size:12.5px;line-height:1.5;font-variant-numeric:tabular-nums}
+.ri-stages{display:grid;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.ri-stage{display:grid;gap:2px;padding:7px 9px;border:1px solid var(--cr-line);border-left:3px solid rgba(255,255,255,.18);border-radius:8px;background:rgba(9,15,23,.6)}
+.ri-stage-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+.ri-stage-word{font-family:"IBM Plex Mono",Consolas,monospace;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.ri-stage-name{color:var(--cr-ink-faint);font-size:11px;letter-spacing:.03em;text-transform:uppercase}
+.ri-stage-words{margin:0;color:var(--cr-ink-mid);font-size:11.5px;line-height:1.5}
+.ri-stage[data-rag="green"]{border-left-color:rgba(91,214,168,.75)}
+.ri-stage[data-rag="green"] .ri-stage-word{color:#8ce7c1}
+.ri-stage[data-rag="amber"]{border-left-color:rgba(232,185,95,.75)}
+.ri-stage[data-rag="amber"] .ri-stage-word{color:#f0d9ae}
+.ri-stage[data-rag="red"]{border-left-color:rgba(244,147,143,.8)}
+.ri-stage[data-rag="red"] .ri-stage-word{color:#f7b3b0}
+.ri-stage[data-rag="grey"]{border-left-color:rgba(142,169,198,.4)}
+.ri-stage[data-rag="grey"] .ri-stage-word{color:var(--cr-ink-faint)}
+.ri-rag{display:inline-flex;padding:2px 7px;border:1px solid var(--cr-line);border-radius:999px;font-family:"IBM Plex Mono",Consolas,monospace;font-size:10.5px;font-weight:600;letter-spacing:.03em;line-height:1.4}
+[data-rag="green"] > .ri-rag,.ri-rag[data-rag="green"]{border-color:rgba(91,214,168,.45);color:#8ce7c1;background:rgba(24,74,58,.4)}
+[data-rag="amber"] > .ri-rag,.ri-rag[data-rag="amber"]{border-color:rgba(232,185,95,.45);color:#f0d9ae;background:rgba(66,50,18,.34)}
+[data-rag="red"] > .ri-rag,.ri-rag[data-rag="red"]{border-color:rgba(244,147,143,.5);color:#f7b3b0;background:rgba(70,24,26,.4)}
+[data-rag="grey"] > .ri-rag,.ri-rag[data-rag="grey"]{color:var(--cr-ink-faint);background:rgba(20,30,44,.5)}
+.ri-feed-table{width:100%;border-collapse:collapse;margin-top:6px;font-size:11.5px;table-layout:fixed}
+.ri-feed-table th,.ri-feed-table td{padding:6px 7px;border-bottom:1px solid var(--cr-line);text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.ri-feed-table thead th{color:var(--cr-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.ri-feed-row[data-rag="red"] .ri-feed-code{color:#f7b3b0}
+.ri-feed-row[data-rag="amber"] .ri-feed-code{color:#f0d9ae}
+.ri-feed-row[data-rag="green"] .ri-feed-code{color:#8ce7c1}
+.ri-feed-code{display:block;font-family:"IBM Plex Mono",Consolas,monospace;font-size:11px;font-weight:700}
+.ri-feed-name{display:block;color:var(--cr-ink-mid);font-size:11.5px;line-height:1.4}
+.ri-feed-input{display:block;color:var(--cr-ink-faint);font-size:10.5px;line-height:1.4;margin-top:2px}
 @media (max-width:1000px){
   .ri-row-body{padding-left:12px}
 }

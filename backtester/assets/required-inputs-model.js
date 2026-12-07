@@ -779,7 +779,10 @@
       staleness: stale,
       requires: backtest.requires || { state: "not_registered" },
       backtest: backtest,
-      inputPath: artefacts.inputPath || null
+      inputPath: artefacts.inputPath || null,
+      // The collection feed is drawn beside the rows, never inside them: storage, export and engine
+      // consumption are its own three stages, and a stage never turns a row green.
+      collection: artefacts.collection || null
     };
     built.shared = sharedReport(register, built.requires);
     built.loader = loaderEvidence(artefacts, expected);

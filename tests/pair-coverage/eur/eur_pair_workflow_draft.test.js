@@ -12,11 +12,10 @@ const draftPath = "pair-coverage/eur/exports/eur_pair_layer2_agent.json";
 const draft = JSON.parse(fs.readFileSync(path.join(repoRoot, draftPath), "utf8"));
 
 const FRED_PLACEHOLDER_PREFIX = "FRED_API_KEY";
-const KNOWN_LEAKED_KEYS = [
-  "09f21c24ed25f7a25791b32e1cee3138",
-  "2IN3KKFU7553XNYS",
-  "d808mnpr01qq9ln30cd0d808mnpr01qq9ln30cdg"
-];
+// The three credentials this guard used to carry verbatim are held as digests by
+// tests/helpers/leaked-secret-digests.js: the guard still detects exactly those values, and the values
+// themselves no longer sit in the repository. They were reported exposed on 2026-12-07 and are being rotated.
+const leaked = require("../../helpers/leaked-secret-digests");
 
 const nodeByName = (name) => draft.nodes.find((node) => node.name === name);
 const codeNode = nodeByName("Code | Build EUR Pair Layer 2 JSON");
@@ -76,9 +75,11 @@ test("publishes only data/layer2.json and carries no credentials", () => {
   assert.equal(text.includes('"credentials"'), false, "draft must not embed credential bindings");
   assert.equal(text.includes("api_key="), false);
   assert.equal(text.includes(FRED_PLACEHOLDER_PREFIX), false);
-  for (const leaked of KNOWN_LEAKED_KEYS) {
-    assert.equal(text.includes(leaked), false, `leaked key present: ${leaked}`);
-  }
+  // The values are compared by digest, so the guard still names exactly the exposed credentials without
+  // carrying them. The index and the length are reported; the value never is.
+  const found = leaked.leakedTokens(text);
+  assert.deepEqual(found.map((hit) => hit.digest), [], `a reported leaked credential is embedded at ${found.map((hit) => hit.at).join(", ")}`);
+  assert.equal(leaked.carriesLeakedSecret(text), false, "the draft carries a credential on the digest denylist");
 });
 
 test("every embedded code node compiles", () => {
