@@ -95,39 +95,75 @@ A state describes eligibility, not presence: `absent` means no stored series is 
 
 ## 3a. Collection progress (checklist feed)
 
-Status and colour per factor, derived from the stored-series state above and the sealed DGS2 collection record. A collected component does not make a factor ready, and none of the 25 factors is ready.
+Status and colour per factor, derived from the stored-series state above, the sealed DGS2 collection record and the committed source-research register. A collected component does not make a factor ready, and a research stage does not make a factor collected; none of the 25 factors is ready.
 
-| # | Factor | Status | Colour | DGS2 component | Ready |
-| --- | --- | --- | --- | --- | --- |
-| 1 | F1 — VIX level and risk regime | in_progress | amber | not used by this factor | no |
-| 2 | F14 — VIX level and change at the cutoff | in_progress | amber | not used by this factor | no |
-| 3 | F2 — US 2Y yield delta | in_progress | amber | collected (version 6, 521 of 521 sessions) | no |
-| 4 | F3 — US-DE 2Y spread delta | in_progress | amber | collected (version 6, 521 of 521 sessions) | no |
-| 5 | F4 — US 10Y real yield delta | in_progress | amber | not used by this factor | no |
-| 6 | F20 — Real yield delta (10Y and 5Y) | in_progress | amber | not used by this factor | no |
-| 7 | F18 — US front-end delta (2Y and 3M) | in_progress | amber | collected (version 6, 521 of 521 sessions) | no |
-| 8 | F19 — Relative front-end delta | in_progress | amber | not used by this factor | no |
-| 9 | F21 — Term premium and curve | in_progress | amber | collected (version 6, 521 of 521 sessions) | no |
-| 10 | F22 — Credit spread delta | not_started | red | not used by this factor | no |
-| 11 | F5 — DXY / broad dollar delta | in_progress | amber | not used by this factor | no |
-| 12 | F6 — Gold delta | in_progress | amber | not used by this factor | no |
-| 13 | F9 — Dollar smile regime | in_progress | amber | not used by this factor | no |
-| 14 | F10 — Equity versus USD | in_progress | amber | not used by this factor | no |
-| 15 | F7 — US economic surprise | not_started | red | not used by this factor | no |
-| 16 | F8 — Fed bias text | not_started | red | not used by this factor | no |
-| 17 | F25 — Release surprise at first print | not_started | red | not used by this factor | no |
-| 18 | F11 — USD session momentum | in_progress | amber | not used by this factor | no |
-| 19 | F12 — USD overnight range position | in_progress | amber | not used by this factor | no |
-| 20 | F13 — USD session volatility regime | in_progress | amber | not used by this factor | no |
-| 21 | F16 — USD safe-haven demand | not_started | red | not used by this factor | no |
-| 22 | F15 — Risk-on/off cross-asset state | in_progress | amber | not used by this factor | no |
-| 23 | F23 — Known releases inside the window | not_started | red | not used by this factor | no |
-| 24 | F24 — Distance from high-impact events | not_started | red | not used by this factor | no |
-| 25 | F17 — Data quality gate for abstention | in_progress | amber | not used by this factor | no |
+| # | Factor | Status | Colour | Research stage | DGS2 component | Ready |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | F1 — VIX level and risk regime | in_progress | amber | partial | not used by this factor | no |
+| 2 | F14 — VIX level and change at the cutoff | in_progress | amber | partial | not used by this factor | no |
+| 3 | F2 — US 2Y yield delta | in_progress | amber | collecting | collected (version 6, 521 of 521 sessions) | no |
+| 4 | F3 — US-DE 2Y spread delta | in_progress | amber | partial | collected (version 6, 521 of 521 sessions) | no |
+| 5 | F4 — US 10Y real yield delta | in_progress | amber | partial | not used by this factor | no |
+| 6 | F20 — Real yield delta (10Y and 5Y) | in_progress | amber | partial | not used by this factor | no |
+| 7 | F18 — US front-end delta (2Y and 3M) | in_progress | amber | partial | collected (version 6, 521 of 521 sessions) | no |
+| 8 | F19 — Relative front-end delta | in_progress | amber | partial | not used by this factor | no |
+| 9 | F21 — Term premium and curve | in_progress | amber | partial | collected (version 6, 521 of 521 sessions) | no |
+| 10 | F22 — Credit spread delta | not_started | amber | checking_access | not used by this factor | no |
+| 11 | F5 — DXY / broad dollar delta | in_progress | amber | partial | not used by this factor | no |
+| 12 | F6 — Gold delta | in_progress | amber | checking_access | not used by this factor | no |
+| 13 | F9 — Dollar smile regime | in_progress | amber | source_candidate_found | not used by this factor | no |
+| 14 | F10 — Equity versus USD | in_progress | amber | partial | not used by this factor | no |
+| 15 | F7 — US economic surprise | not_started | amber | checking_access | not used by this factor | no |
+| 16 | F8 — Fed bias text | not_started | amber | partial | not used by this factor | no |
+| 17 | F25 — Release surprise at first print | not_started | amber | checking_access | not used by this factor | no |
+| 18 | F11 — USD session momentum | in_progress | amber | checking_access | not used by this factor | no |
+| 19 | F12 — USD overnight range position | in_progress | amber | checking_access | not used by this factor | no |
+| 20 | F13 — USD session volatility regime | in_progress | amber | checking_access | not used by this factor | no |
+| 21 | F16 — USD safe-haven demand | not_started | amber | source_candidate_found | not used by this factor | no |
+| 22 | F15 — Risk-on/off cross-asset state | in_progress | amber | partial | not used by this factor | no |
+| 23 | F23 — Known releases inside the window | not_started | amber | partial | not used by this factor | no |
+| 24 | F24 — Distance from high-impact events | not_started | amber | partial | not used by this factor | no |
+| 25 | F17 — Data quality gate for abstention | in_progress | amber | partial | not used by this factor | no |
+
+What the amber means, factor by factor, and what would move it:
+
+| Factor | Sources under research | Blocking action | Owner |
+| --- | --- | --- | --- |
+| F1 | S4, S1 | Compare ten closes including a holiday and an early close, record when each close became available, and record the Cboe storage and derived-reuse terms; the change lookback stays a model decision. | data-gatherer, owner |
+| F14 | S4, S1 | Define the lookback and the cutoff-aggregation rule, and produce an availability record before any change is computed from the Cboe close. | model, data-gatherer |
+| F2 | S1, S2 | Record the H.15 and ALFRED publication evidence the seam still needs before any other variable of this factor is read as collected. | data-gatherer |
+| F3 | S5, S2, S1 | Reconcile the German duplicate dates and placeholder rows without deleting originals, then pair the legs under one session rule before any spread is computed. | data-gatherer, model |
+| F4 | S1, S2 | Confirm the exact inflation-indexed series identity and its publication evidence, then extend coverage to the window end. | data-gatherer, owner |
+| F20 | S2, S1 | Resolve the five-year series identity, then test ten observations of both legs before they are combined into one delta. | data-gatherer |
+| F18 | S3, S2, S1 | The three-month convention must be approved before any series is renamed, converted or substituted. | model, owner |
+| F19 | S5 | Complete the German identity and revision check before any relative front-end delta is computed. | data-gatherer |
+| F21 | S8, S1, S2 | Read ten ACM observations, match them to the stored legs by identity, and decide whether the premium is a factor component or an input to the slope. | data-gatherer, model |
+| F22 | S1, S9 | Record which mirror the terms permit for private storage and derived use before any read, and keep the spread out of two factors at once. | owner |
+| F5 | S2, S1 | Sample the H.10 window directly and record the weekly release clock before the stored rows are re-used for a delta. | data-gatherer |
+| F6 | S6 | Test XAU_USD and its historical candles inside the existing allowance, recording instrument class, units, price convention, timezone and history depth. | owner, data-gatherer |
+| F9 | S4, S6, S9 | The model must declare which instruments form the smile and in what order; nothing is collected until that membership is written down. | model |
+| F10 | S6 | Resolve the instrument identity (ticker, adjustment, exchange) and test the exact endpoint inside the existing allowance. | data-gatherer, owner |
+| F7 | S10, S11 | Decide between a licensed consensus archive and a scheduled-actuals-only definition, then register the exact series and their clocks. | owner, model |
+| F8 | S12 | Keep the archive staged, record its scope and freeze date, and define a scoring rule before any wiring or extension. | model, data-gatherer |
+| F25 | S10, S11 | Record the first-print rule and a vintage or archive check for each release before any actual is stored as a surprise input. | data-gatherer, owner |
+| F11 | S7 | Check existing entitlements for official cash before any request; a Friday session that ends after the 17:00 cessation keeps an unavailable label. | owner |
+| F12 | S7 | Complete the entitlement check and record the session boundary definition before any range is measured. | owner, model |
+| F13 | S7 | Complete the entitlement check and define the volatility estimator before any measure is computed. | owner, model |
+| F16 | S13 | Decide whether the positioning report is the intended variable, then sample two releases and record the lag and revision practice. | model, data-gatherer |
+| F15 | S4, S6, S9 | Define the state set and its thresholds before the components are stored; a cross-asset state is a model construction, not a series. | model, owner |
+| F23 | S11, S10 | Attach a known-from time to every staged row or mark it unusable; a calendar date alone is not a point-in-time event. | data-gatherer |
+| F24 | S11, S10 | Define distance in minutes, sessions or both, and produce known-from times before any distance is computed. | model, data-gatherer |
+| F17 | internal ledger, no external series | The model must declare which critical fields, when absent, force an abstention; until then the gate is a ledger without a threshold. | model |
 
 Components: DGS2 collected (green), version 6, 521 of 521 sessions.
-Factors: 0 collected, 18 in progress, 7 not started, 0 ready.
-Gaps: 11 uncollected, each `not_started` and unauthorised.
+Factors: 0 collected, 18 with a component collected, 7 with nothing collected, 0 ready.
+Colour: 25 amber (18 because a component is collected, the rest because a source route is under research), 0 red.
+Gaps: 11 uncollected, each `not_started` and unauthorised, whatever stage its research has reached.
+
+Source research (docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-source-research-20261207.json, dated 2026-12-07, approval state NOT_APPROVED): 6 routes checking_access, 3 routes partial, 4 routes source_candidate_found; independently, 7 factors checking_access, 1 factors collecting, 15 factors partial, 2 factors source_candidate_found.
+Open model decisions recorded there: K-VIX-LOOKBACK (F14), K-3M-CONVENTION (F18), K-ACM-ROLE (F21), K-SMILE-MEMBERSHIP (F9), K-DXY-SESSION (F12), K-EVENT-DISTANCE (F24), K-ABSTENTION-FIELDS (F17). Each blocks a calculation, none blocks a source test.
+FRED storage and redistribution: PARTLY_RESOLVED_COMMERCIAL_USE_NOT_ESTABLISHED, read 2026-12-07T10:35:00Z. A recorded reading of two published pages, not a permission. Nothing in it authorises a fetch, a stored copy or a redistribution.
+Corrections carried in that register: C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12.
 
 ## 4. What storage actually holds
 
@@ -271,6 +307,7 @@ That is one component over six sessions. It says nothing about the other factors
 - **the calendar and event requirements are satisfied** - The dated historical event table ends 2024-01-31 and lies wholly outside the window, and the only event rows inside the window come from commercial calendar feeds, which are not the dated official captures CH-F23 and CH-F24 require.
 - **the label exists** - The official ICE DXY cash index is absent, and every stored dollar index is a prohibited substitute.
 - **any gap may now be collected** - Every gate flag in assignment.config.json that would authorise a fetch or a write is still false. All three recorded owner instructions cover the DGS2 component (CH-F2) and nothing else - CH-F2 is not one of the gaps listed above, and the second and third re-read the same window under different read floors rather than adding a series.
+- **a source review makes a factor collectable** - The 2026-12-07 register is unapproved research: it names routes, stages and the test that would settle each one, and it grants no collection, no spend and no licence. Amber on the checklist means a route is under research or a component is collected, never that a fetch is allowed.
 
 Refresh it by re-measuring storage and rebuilding:
 
@@ -279,4 +316,4 @@ node scripts/inspect_data_gatherer_storage.js --check
 node scripts/build_usd_25f_central_inventory.js --check
 ```
 
-Inventory digest: `f0c911ca446dd9dbcf119107d29356e7177a75ce556f002e175ccd536024afc7`.
+Inventory digest: `bd89de3bcb982ea9e31c71a5b71d2b453da599ab22bab46bce2e45251e13b788`.

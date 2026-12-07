@@ -34,13 +34,14 @@ const register = readJson(identity.EXPECTED.requirements_register);
 const snapshot = readJson(inventory.SNAPSHOT_PATH);
 const fresh = build();
 
-/** A temp root holding only the seven files a rebuild reads - and no H1 package, screen or panel. */
+/** A temp root holding only the eight files a rebuild reads - and no H1 package, screen or panel. */
 const REBUILD_INPUTS = [
   identity.EXPECTED.assignment_config,
   identity.EXPECTED.requirements_register,
   identity.EXPECTED.confirmed_spec,
   `${ASSIGNMENT}/09_COLLECTION_EXPANSION_DECISIONS.md`,
   inventory.SNAPSHOT_PATH,
+  inventory.RESEARCH_PATH,
   "datasets/front.v3.seal.json",
   "datasets/front.retrieval-attempts.json"
 ];
@@ -548,7 +549,8 @@ test("the matrix says the same thing in prose, including what absent means", () 
   assert.equal(markdown.endsWith("\n\n"), false, "the matrix must not end with a blank line");
   assert.ok(markdown.endsWith(`Inventory digest: \`${record.inventory_sha256}\`.\n`));
 
-  const section = markdown.split("## 3. Factor matrix")[1].split("## 4.")[0];
+  // Section 3 is the factor matrix alone; 3a repeats the codes with research columns, so split it out.
+  const section = markdown.split("## 3. Factor matrix")[1].split("## 3a.")[0];
   const factorRows = section.split("\n").filter((line) => /^\| F\d+ \|/.test(line));
   assert.equal(factorRows.length, 25, "every factor needs one row");
   for (const factor of record.factors) {
@@ -620,14 +622,33 @@ test("the builder refuses a snapshot or a decisions file that is not about this 
     fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/\bD11\b/g, "DX11"), "utf8");
     assert.throws(() => build({ root }), /no row for D11/);
   });
+
+  // The research register may only ever describe this assignment, this register of 25 chains, and no approval.
+  withClone((root) => {
+    editJson(root, inventory.RESEARCH_PATH, (research) => { research.approval_state = "APPROVED"; });
+    assert.throws(() => build({ root }), /may only be NOT_APPROVED/);
+  });
+  withClone((root) => {
+    editJson(root, inventory.RESEARCH_PATH, (research) => { research.factors.pop(); });
+    assert.throws(() => build({ root }), /does not match the register's 25 chains/);
+  });
+  withClone((root) => {
+    editJson(root, inventory.RESEARCH_PATH, (research) => {
+      const target = research.factors.find((factor) => factor.code === "F1");
+      target.stage = "believed";
+    });
+    assert.throws(() => build({ root }), /unknown stage/);
+  });
 });
 
-// The checklist feed a dashboard paints: colour per component and per factor, derived from stored counts
-// and sealed versions. The point of the test is the negative one - a collected component never makes the
-// factor ready, and no factor is reported ready while the other declared variables are absent.
-test("the checklist feed reports the DGS2 component collected and no factor ready", () => {
+// The checklist feed a dashboard paints: colour per component and per factor, derived from stored counts,
+// sealed versions and the committed source-research register. The point of the test is the negative one - a
+// collected component never makes the factor ready, a research stage never makes it collected, and no factor
+// is reported ready while the other declared variables are absent.
+test("the checklist feed reports the DGS2 component collected, research amber, and no factor ready", () => {
   const progress = record.collection_progress;
-  assert.equal(progress.schema_version, "usd-25f-collection-progress-v1");
+  const research = readJson(inventory.RESEARCH_PATH);
+  assert.equal(progress.schema_version, "usd-25f-collection-progress-v2");
   assert.equal(progress.components.length, 1);
   const [dgs2] = progress.components;
   assert.equal(dgs2.series_key, "DGS2");
@@ -644,11 +665,28 @@ test("the checklist feed reports the DGS2 component collected and no factor read
 
   assert.equal(progress.factors.length, record.factors.length);
   assert.equal(progress.summary.ready, 0);
+  const active = ["partial", "checking_access", "source_candidate_found", "collecting"];
+  const researchByCode = new Map(research.factors.map((factor) => [factor.code, factor]));
   for (const row of progress.factors) {
     assert.equal(row.ready, false, `${row.code} must not be reported ready`);
     assert.ok(["collected", "in_progress", "not_started"].includes(row.status), `${row.code} has an unknown status`);
-    assert.equal(row.rag, progress.status_vocabulary[row.status].rag, `${row.code} colour must follow its status`);
+    // The colour follows the storage status and the research stage together, and says which one applied.
+    const expected = row.status === "collected" ? "green" : row.status === "in_progress" || active.includes(row.research_stage) ? "amber" : "red";
+    assert.equal(row.rag, expected, `${row.code} colour must follow its status and research stage`);
+    if (row.rag === "amber" && row.status === "not_started") assert.match(row.rag_reason, /source research is at/);
+    if (row.rag === "red") assert.match(row.rag_reason, /no source route is under research/);
     assert.match(row.why_not_ready, /readiness needs every variable/);
+    // The research fields are quoted from the register, never invented here.
+    const source = researchByCode.get(row.code);
+    assert.ok(source, `${row.code} must exist in the research register`);
+    assert.equal(row.research_stage, source.stage);
+    assert.deepEqual(row.source_route_ids, source.route_ids);
+    assert.equal(row.blocking_action, source.blocking_action);
+    assert.deepEqual(row.next_step_owner, source.next_step_owner);
+    assert.equal(row.research_rag, research.stage_vocabulary[source.stage].rag);
+    assert.equal(row.model_decision_open, Boolean(source.model_decision_open));
+    // Amber means research or a collected component; it never means ready, and it never means permitted.
+    assert.notEqual(row.rag, "green", `${row.code} may not be green`);
   }
   // The four factors whose requirement names DGS2 say so, and are amber rather than green.
   const servesDgs2 = progress.factors.filter((row) => row.dgs2_component.startsWith("collected"));
@@ -663,13 +701,35 @@ test("the checklist feed reports the DGS2 component collected and no factor read
   assert.equal(progress.factors.filter((row) => row.status === "collected").length, 0);
   assert.equal(progress.factors.filter((row) => row.status === "not_started").length, progress.summary.not_started);
   assert.ok(progress.summary.not_started > 0, "some factors have nothing collected");
+  assert.equal(progress.summary.painted_amber + progress.summary.painted_red, progress.factors.length);
+  assert.equal(progress.summary.painted_amber, progress.factors.filter((row) => row.rag === "amber").length);
+  assert.equal(progress.summary.painted_red, progress.factors.filter((row) => row.rag === "red").length);
+
+  // The register behind the colour is carried with its own state, its clocks and its corrections.
+  const block = progress.source_research;
+  assert.equal(block.register, inventory.RESEARCH_PATH);
+  assert.equal(block.approval_state, "NOT_APPROVED");
+  assert.equal(record.inputs.source_research.path, inventory.RESEARCH_PATH);
+  assert.equal(record.inputs.source_research.sha256, sha256(canonicalText(readText(inventory.RESEARCH_PATH)).replace(/^\uFEFF/, "")));
+  const routeStages = research.routes.reduce((counts, route) => ({ ...counts, [route.stage]: (counts[route.stage] || 0) + 1 }), {});
+  assert.deepEqual(block.route_stages, routeStages);
+  assert.equal(Object.values(block.route_stages).reduce((total, count) => total + count, 0), research.routes.length);
+  assert.equal(Object.values(block.factor_stages).reduce((total, count) => total + count, 0), 25);
+  assert.deepEqual(block.open_model_decisions.map((clock) => clock.id), research.clocks.map((clock) => clock.id));
+  assert.ok(block.open_model_decisions.every((clock) => clock.state === "open"), "every model clock stays open");
+  assert.deepEqual(block.corrections_recorded, research.corrections.map((correction) => correction.id));
+  assert.equal(block.permissions.fred_api_state, research.permissions.fred_api.state);
+  assert.match(block.permissions.note, /not a permission/i);
 
   assert.equal(progress.collection_gaps.length, record.collection_gaps.length);
   for (const gap of progress.collection_gaps) {
     assert.equal(gap.status, "not_started", `${gap.chain} is not being collected`);
-    assert.equal(gap.rag, "red");
+    assert.equal(gap.rag, "red", `${gap.chain} stays unauthorised whatever its research stage`);
     assert.equal(gap.authorised_to_collect, false);
+    assert.ok(gap.source_routes.length > 0, `${gap.chain} must name the routes under research`);
+    for (const route of gap.source_routes) assert.ok(research.routes.some((entry) => entry.id === route.id));
   }
   assert.match(inventory.matrix(record), /## 3a\. Collection progress \(checklist feed\)/);
+  assert.match(inventory.matrix(record), /approval state NOT_APPROVED/);
 });
 

@@ -39,6 +39,9 @@ const CONFIG_PATH = identity.EXPECTED.assignment_config;
 const SPEC_PATH = identity.EXPECTED.confirmed_spec;
 const SNAPSHOT_PATH = `${ASSIGNMENT_DIR}/inventory/usd-25f-storage-snapshot.json`;
 const DECISIONS_PATH = `${ASSIGNMENT_DIR}/09_COLLECTION_EXPANSION_DECISIONS.md`;
+// Where source research stands, factor by factor. Read for stage and blocking action only: a research
+// stage is not a permission, not a licence and not a collected row.
+const RESEARCH_PATH = `${ASSIGNMENT_DIR}/inventory/usd-25f-source-research-20261207.json`;
 const SEAL_PATH = "datasets/front.v3.seal.json";
 const ATTEMPTS_PATH = "datasets/front.retrieval-attempts.json";
 const OUT_JSON = `${ASSIGNMENT_DIR}/inventory/usd-25f-central-inventory.json`;
@@ -494,6 +497,43 @@ function build({ root = ROOT } = {}) {
   const sealFile = readJson(root, SEAL_PATH);
   const attemptsFile = readJson(root, ATTEMPTS_PATH);
   const decisionsText = readText(root, DECISIONS_PATH).text;
+  // The source-research register. It is read for one thing only: how far the evidence for each factor
+  // reaches, so the checklist can paint amber "in progress" instead of red "not started" where research
+  // is genuinely under way. It cannot green anything, authorise anything or change a storage state.
+  const research = readJson(root, RESEARCH_PATH).value;
+  const researchDigest = readJson(root, RESEARCH_PATH).sha256;
+  const RESEARCH_STAGES = Object.keys(research.stage_vocabulary || {});
+  if (research.schema_version !== "usd-25f-source-research-v1") {
+    throw new Error(`${RESEARCH_PATH} has an unexpected schema ${research.schema_version}`);
+  }
+  if (research.assignment_id !== identity.EXPECTED.assignment_id || research.assignment_version !== identity.EXPECTED.assignment_version) {
+    throw new Error(`${RESEARCH_PATH} belongs to ${research.assignment_id} ${research.assignment_version}, not this assignment`);
+  }
+  if (research.approval_state !== "NOT_APPROVED") {
+    throw new Error(`${RESEARCH_PATH} claims approval state ${research.approval_state}; a research return may only be NOT_APPROVED`);
+  }
+  if (!RESEARCH_STAGES.length || !RESEARCH_STAGES.every((stage) => typeof research.stage_vocabulary[stage].rag === "string")) {
+    throw new Error(`${RESEARCH_PATH} has no usable stage vocabulary`);
+  }
+  const researchByCode = new Map((research.factors || []).map((factor) => [factor.code, factor]));
+  const researchRoutes = new Map((research.routes || []).map((route) => [route.id, route]));
+  const missingResearch = register.chains.map((chain) => chain.label).filter((code) => !researchByCode.has(code));
+  const strayResearch = [...researchByCode.keys()].filter((code) => !register.chains.some((chain) => chain.label === code));
+  if (missingResearch.length || strayResearch.length) {
+    throw new Error(
+      `${RESEARCH_PATH} does not match the register's 25 chains (missing ${missingResearch.join(", ") || "none"}; unknown ${strayResearch.join(", ") || "none"})`
+    );
+  }
+  for (const factor of research.factors) {
+    if (!RESEARCH_STAGES.includes(factor.stage)) throw new Error(`${RESEARCH_PATH} gives ${factor.code} an unknown stage ${factor.stage}`);
+    for (const id of factor.route_ids || []) {
+      if (!researchRoutes.has(id)) throw new Error(`${RESEARCH_PATH} points ${factor.code} at route ${id}, which it does not describe`);
+    }
+    if (!factor.blocking_action) throw new Error(`${RESEARCH_PATH} gives ${factor.code} no blocking action`);
+  }
+  if (!Array.isArray(research.clocks) || !research.clocks.every((clock) => clock.state === "open")) {
+    throw new Error(`${RESEARCH_PATH} must list the open model decisions, each with state open`);
+  }
 
   const window = { start: config.period.start, end: config.period.end };
   if (snapshot.value.assignment.model !== identity.EXPECTED.model) {
@@ -717,6 +757,9 @@ function build({ root = ROOT } = {}) {
   // factor is not marked ready because one of its inputs is collected: readiness needs every variable
   // the factor declares, collected and verified over all 521 session starts, and none of the 25 has that.
   const DGS2_REQUIREMENTS = ["CH-F2", "CH-F3", "CH-F18", "CH-F21"];
+  // Stages that mean an evidenced task is active for the factor. "not_started" and "confirmed" are the
+  // two that do not: one has no route, and the other cannot be reached by a research return at all.
+  const RESEARCH_ACTIVE_STAGES = ["partial", "checking_access", "source_candidate_found", "collecting"];
   const missingDgs2 = DGS2_REQUIREMENTS.filter((id) => !requirementById.has(id));
   if (missingDgs2.length) {
     throw new Error(`the register no longer names ${missingDgs2.join(", ")}, so the DGS2 component's checklist rows cannot be derived`);
@@ -739,12 +782,25 @@ function build({ root = ROOT } = {}) {
     const servesDgs2 = factor.requirement_ids.filter((id) => DGS2_REQUIREMENTS.includes(id));
     const collected = servesDgs2.length > 0;
     const status = factor.storage_state === "absent" && !collected ? "not_started" : "in_progress";
+    const source = researchByCode.get(factor.code);
+    const researchStage = source.stage;
+    const researchActive = RESEARCH_ACTIVE_STAGES.includes(researchStage);
+    // The colour a dashboard paints. Amber covers two different facts and says which: something is
+    // collected and something is not, or nothing is collected but source research is under way. Neither
+    // is readiness, and only a fully collected factor could ever be green.
+    const rag = status === "collected" ? "green" : status === "in_progress" || researchActive ? "amber" : "red";
     return {
       code: factor.code,
       id: factor.id,
       name: factor.name,
       status,
-      rag: status === "in_progress" ? "amber" : "red",
+      rag,
+      rag_reason:
+        status === "in_progress"
+          ? "a component is collected and the factor's other declared variables are not"
+          : researchActive
+            ? `no declared variable is collected and source research is at ${researchStage}`
+            : "no declared variable is collected and no source route is under research",
       ready: false,
       why_not_ready:
         "readiness needs every variable this factor declares, collected and verified for all " +
@@ -753,6 +809,14 @@ function build({ root = ROOT } = {}) {
           ? "the DGS2 component is collected for its requirement and the factor's other declared variables are not"
           : "none of its declared variables is collected for the window"),
       dgs2_component: collected ? "collected (version 6, 521 of 521 sessions)" : "not used by this factor",
+      research_stage: researchStage,
+      research_rag: research.stage_vocabulary[researchStage].rag,
+      source_route_ids: source.route_ids,
+      internal_source: Boolean(source.internal_source),
+      blocking_action: source.blocking_action,
+      next_step_owner: source.next_step_owner,
+      model_decision_open: Boolean(source.model_decision_open),
+      checklist_rows: [...new Set(source.route_ids.flatMap((id) => researchRoutes.get(id).checklist_rows || []))],
       requirement_ids: factor.requirement_ids,
       required_variables: factor.required_variables,
       stored_series: factor.linked_series.length,
@@ -760,21 +824,63 @@ function build({ root = ROOT } = {}) {
     };
   };
   const progressRows = factors.map(progressOf);
+  const researchRoutesOf = (codes) =>
+    [...new Set(codes.flatMap((code) => researchByCode.get(code).route_ids))].sort().map((id) => {
+      const route = researchRoutes.get(id);
+      return {
+        id,
+        title: route.title,
+        stage: route.stage,
+        needs_owner_permission: route.needs_owner_permission,
+        spends_credits: route.spends_credits
+      };
+    });
   const collectionProgress = {
-    schema_version: "usd-25f-collection-progress-v1",
+    schema_version: "usd-25f-collection-progress-v2",
     note:
-      "The checklist a dashboard paints: status and rag per component and per factor, derived from stored counts and sealed dataset versions, never from a sentence. A collected component is not a ready factor.",
+      "The checklist a dashboard paints: status and rag per component and per factor, derived from stored counts, sealed dataset versions and the committed source-research register, never from a sentence. A collected component is not a ready factor, and a source-research stage is not a permission.",
     status_vocabulary: {
       collected: { rag: "green", meaning: "every variable the factor declares is collected for the requested window" },
       in_progress: { rag: "amber", meaning: "at least one of the factor's inputs is collected and at least one is not" },
-      not_started: { rag: "red", meaning: "none of the factor's declared variables is collected for the window" }
+      not_started: {
+        rag: "red",
+        meaning:
+          "none of the factor's declared variables is collected for the window; painted amber while a source route for it is under research, which changes no storage state and authorises nothing"
+      }
+    },
+    paint_rule: {
+      red: "nothing collected and no source route under research for the factor",
+      amber: "something collected and something missing, or a source route under research (partial, checking_access, source_candidate_found, collecting)",
+      green: "every declared variable collected and verified for the window; no factor reaches it",
+      never: "a research stage, a document proposal or a named publisher never makes a factor ready, and amber never authorises a fetch"
     },
     components: [dgs2Collected],
     factors: progressRows,
+    source_research: {
+      register: RESEARCH_PATH,
+      research_date: research.research_date,
+      approval_state: research.approval_state,
+      approval_statement: research.approval_statement,
+      route_stages: countBy(research.routes, (route) => route.stage),
+      factor_stages: countBy(research.factors, (factor) => factor.stage),
+      stage_vocabulary: research.stage_vocabulary,
+      open_model_decisions: research.clocks.map((clock) => ({ id: clock.id, factor: clock.factor, state: clock.state })),
+      corrections_recorded: (research.corrections || []).map((correction) => correction.id),
+      permissions: {
+        fred_api_state: research.permissions.fred_api.state,
+        read_at_utc: research.permissions.fred_api.read_at_utc,
+        note: "A recorded reading of two published pages, not a permission. Nothing in it authorises a fetch, a stored copy or a redistribution."
+      },
+      note:
+        "One row per factor, quoted from the source-research register of 2026-12-07 and never rewritten here. A stage describes how far the evidence goes: no route is approved, licensed or sampled end to end, and no factor is confirmed."
+    },
     collection_gaps: collectionGaps.map((gap) => ({
       chain: gap.chain,
       status: "not_started",
       rag: "red",
+      rag_reason: "no collection is authorised for this chain, whatever stage its research has reached",
+      research_stage: researchByCode.get(gap.chain).stage,
+      source_routes: researchRoutesOf([gap.chain]),
       authorised_to_collect: gap.authorised_to_collect,
       blocking_decisions: gap.blocking_decisions
     })),
@@ -783,14 +889,18 @@ function build({ root = ROOT } = {}) {
       collected: progressRows.filter((row) => row.status === "collected").length,
       in_progress: progressRows.filter((row) => row.status === "in_progress").length,
       not_started: progressRows.filter((row) => row.status === "not_started").length,
+      painted_amber: progressRows.filter((row) => row.rag === "amber").length,
+      painted_red: progressRows.filter((row) => row.rag === "red").length,
       ready: 0,
       note:
-        "0 of 25 factors are ready. The DGS2 component is collected for the four requirements that name it, which is one of nine declared inputs and one requirement's worth of evidence per affected factor."
+        "0 of 25 factors are ready. The DGS2 component is collected for the four requirements that name it; every other declared variable of every factor is uncollected, and the amber painted on 2026-12-07 means source research, not collection."
     },
     rules: [
       "a factor is ready only when every variable it declares is collected and verified for all 521 session starts",
       "one collected component never marks a factor ready",
-      "a gap is in_progress only while a collection that covers it is running, and this file is written when none is"
+      "a research stage never changes a storage state, a gate flag, a recorded decision or a readiness tick",
+      "a gap is in_progress only while a collection that covers it is running, and this file is written when none is",
+      "a copyrighted series, a licensed archive and a third-party owner keep their own permission question open whatever stage the route has reached"
     ]
   };
 
@@ -995,6 +1105,11 @@ function build({ root = ROOT } = {}) {
       claim: "any gap may now be collected",
       why_not:
         "Every gate flag in assignment.config.json that would authorise a fetch or a write is still false. All three recorded owner instructions cover the DGS2 component (CH-F2) and nothing else - CH-F2 is not one of the gaps listed above, and the second and third re-read the same window under different read floors rather than adding a series."
+    },
+    {
+      claim: "a source review makes a factor collectable",
+      why_not:
+        "The 2026-12-07 register is unapproved research: it names routes, stages and the test that would settle each one, and it grants no collection, no spend and no licence. Amber on the checklist means a route is under research or a component is collected, never that a fetch is allowed."
     }
   ];
 
@@ -1041,6 +1156,7 @@ function build({ root = ROOT } = {}) {
       confirmed_spec: { path: SPEC_PATH, sha256: resolved.identity.confirmed_spec_sha256 },
       storage_snapshot: { path: SNAPSHOT_PATH, sha256: snapshot.sha256 },
       decisions: { path: DECISIONS_PATH, sha256: readText(root, DECISIONS_PATH).sha256 },
+      source_research: { path: RESEARCH_PATH, sha256: researchDigest },
       seal: { path: SEAL_PATH, sha256: sealFile.sha256 },
       retrieval_attempts: { path: ATTEMPTS_PATH, sha256: attemptsFile.sha256 }
     },
@@ -1164,19 +1280,33 @@ function matrix(record) {
 
   push("## 3a. Collection progress (checklist feed)", "");
   push(
-    "Status and colour per factor, derived from the stored-series state above and the sealed DGS2 collection record. A collected component does not make a factor ready, and none of the 25 factors is ready.",
+    "Status and colour per factor, derived from the stored-series state above, the sealed DGS2 collection record and the committed source-research register. A collected component does not make a factor ready, and a research stage does not make a factor collected; none of the 25 factors is ready.",
     ""
   );
   push(
     table(
-      ["#", "Factor", "Status", "Colour", "DGS2 component", "Ready"],
+      ["#", "Factor", "Status", "Colour", "Research stage", "DGS2 component", "Ready"],
       record.collection_progress.factors.map((row, index) => [
         String(index + 1),
         `${row.code} — ${row.name}`,
         row.status,
         row.rag,
+        row.research_stage,
         row.dgs2_component,
         row.ready ? "yes" : "no"
+      ])
+    ),
+    ""
+  );
+  push("What the amber means, factor by factor, and what would move it:", "");
+  push(
+    table(
+      ["Factor", "Sources under research", "Blocking action", "Owner"],
+      record.collection_progress.factors.map((row) => [
+        row.code,
+        row.source_route_ids.join(", ") || (row.internal_source ? "internal ledger, no external series" : ""),
+        row.blocking_action,
+        row.next_step_owner.join(", ")
       ])
     ),
     ""
@@ -1185,8 +1315,23 @@ function matrix(record) {
     `Components: ${record.collection_progress.components
       .map((component) => `${component.series_key} ${component.status} (${component.rag}), version ${component.dataset_version}, ${component.sessions_stored} of ${component.sessions_requested} sessions`)
       .join("; ")}.`,
-    `Factors: ${record.collection_progress.summary.collected} collected, ${record.collection_progress.summary.in_progress} in progress, ${record.collection_progress.summary.not_started} not started, ${record.collection_progress.summary.ready} ready.`,
-    `Gaps: ${record.collection_progress.collection_gaps.length} uncollected, each \`not_started\` and unauthorised.`,
+    `Factors: ${record.collection_progress.summary.collected} collected, ${record.collection_progress.summary.in_progress} with a component collected, ${record.collection_progress.summary.not_started} with nothing collected, ${record.collection_progress.summary.ready} ready.`,
+    `Colour: ${record.collection_progress.summary.painted_amber} amber (${record.collection_progress.summary.in_progress} because a component is collected, the rest because a source route is under research), ${record.collection_progress.summary.painted_red} red.`,
+    `Gaps: ${record.collection_progress.collection_gaps.length} uncollected, each \`not_started\` and unauthorised, whatever stage its research has reached.`,
+    ""
+  );
+  const researchBlock = record.collection_progress.source_research;
+  push(
+    `Source research (${researchBlock.register}, dated ${researchBlock.research_date}, approval state ${researchBlock.approval_state}): ` +
+      `${Object.entries(researchBlock.route_stages)
+        .map(([stage, count]) => `${count} routes ${stage}`)
+        .join(", ")}; independently, ` +
+      `${Object.entries(researchBlock.factor_stages)
+        .map(([stage, count]) => `${count} factors ${stage}`)
+        .join(", ")}.`,
+    `Open model decisions recorded there: ${researchBlock.open_model_decisions.map((clock) => `${clock.id} (${clock.factor})`).join(", ")}. Each blocks a calculation, none blocks a source test.`,
+    `FRED storage and redistribution: ${researchBlock.permissions.fred_api_state}, read ${researchBlock.permissions.read_at_utc}. ${researchBlock.permissions.note}`,
+    `Corrections carried in that register: ${researchBlock.corrections_recorded.join(", ")}.`,
     ""
   );
 
@@ -1391,6 +1536,28 @@ function verifyRecord(record) {
     fail("a gatherer observation is recorded as clock-verified, which the not-proven list denies");
   }
   if (!record.first_slice.reconciliation.all_ok) fail("the seal, the attempt log and storage do not reconcile");
+  const progress = record.collection_progress;
+  if (progress.schema_version !== "usd-25f-collection-progress-v2") fail(`unexpected progress schema ${progress.schema_version}`);
+  if (progress.source_research.approval_state !== "NOT_APPROVED") fail("the source-research register is recorded as anything but unapproved");
+  if (!/^[0-9a-f]{64}$/.test(record.inputs.source_research.sha256)) fail("the source-research register has no digest in the inputs list");
+  if (progress.factors.length !== record.factors.length) fail(`${progress.factors.length} checklist rows for ${record.factors.length} factors`);
+  const stages = Object.keys(progress.source_research.stage_vocabulary);
+  for (const [index, row] of progress.factors.entries()) {
+    if (row.code !== record.factors[index].code) fail(`checklist row ${index + 1} is ${row.code}, not ${record.factors[index].code}`);
+    if (row.ready !== false) fail(`${row.code} is reported ready, which needs every declared variable collected and verified`);
+    if (!stages.includes(row.research_stage)) fail(`${row.code} carries an unknown research stage ${row.research_stage}`);
+    if (!["red", "amber", "green"].includes(row.rag)) fail(`${row.code} carries an unknown colour ${row.rag}`);
+    if (row.rag === "green" && row.status !== "collected") fail(`${row.code} is painted green without being collected`);
+    if (row.rag === "amber" && row.status === "collected") fail(`${row.code} is collected but painted amber`);
+    if (!row.blocking_action) fail(`${row.code} carries no blocking action`);
+    if (!Array.isArray(row.next_step_owner) || !row.next_step_owner.length) fail(`${row.code} names no next-step owner`);
+    if (!Array.isArray(row.source_route_ids)) fail(`${row.code} does not carry a source-route list`);
+    if (!row.source_route_ids.length && !row.internal_source) fail(`${row.code} names no source route and is not marked internal`);
+  }
+  if (progress.summary.ready !== 0) fail("the checklist claims a ready factor, and no factor's declared variables are collected");
+  for (const gap of progress.collection_gaps) {
+    if (gap.rag !== "red") fail(`${gap.chain} is a gap but is not painted red, which would read as authorised collection`);
+  }
   // The digest is only meaningful over content that survives being written and read back.
   if (stableStringify(JSON.parse(JSON.stringify(record))) !== stableStringify(record)) {
     fail("the record does not survive a JSON round trip, so its digest is not reproducible");
@@ -1420,6 +1587,7 @@ function summaryLines(record) {
     `session-grade coverage measured: ${record.coverage.session_grade.measured ? "yes" : "no"} (${record.coverage.session_grade.sessions_with_a_stored_package} sessions stored)`,
     `first slice: ${record.first_slice.attempts.rows} attempts, ${record.first_slice.attempts.writes} writes, reconciliation ${record.first_slice.reconciliation.all_ok ? "clean" : "FAILED"}`,
     `authorised gaps: ${record.authorised_gaps.length}; owner decisions recorded: ${record.authorisation.owner_decisions_recorded}`,
+    `checklist: ${record.collection_progress.summary.painted_amber} amber, ${record.collection_progress.summary.painted_red} red, ${record.collection_progress.summary.ready} ready; source research ${record.collection_progress.source_research.approval_state}`,
     `inventory digest ${record.inventory_sha256}`
   ];
 }
@@ -1471,7 +1639,8 @@ module.exports = {
   REFUSED_INPUTS,
   OUT_JSON,
   OUT_MD,
-  SNAPSHOT_PATH
+  SNAPSHOT_PATH,
+  RESEARCH_PATH
 };
 
 if (require.main === module) main();

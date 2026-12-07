@@ -3372,8 +3372,8 @@
     }
   ],
   "collection_progress": {
-    "schema_version": "usd-25f-collection-progress-v1",
-    "note": "The checklist a dashboard paints: status and rag per component and per factor, derived from stored counts and sealed dataset versions, never from a sentence. A collected component is not a ready factor.",
+    "schema_version": "usd-25f-collection-progress-v2",
+    "note": "The checklist a dashboard paints: status and rag per component and per factor, derived from stored counts, sealed dataset versions and the committed source-research register, never from a sentence. A collected component is not a ready factor, and a source-research stage is not a permission.",
     "status_vocabulary": {
       "collected": {
         "rag": "green",
@@ -3385,8 +3385,14 @@
       },
       "not_started": {
         "rag": "red",
-        "meaning": "none of the factor's declared variables is collected for the window"
+        "meaning": "none of the factor's declared variables is collected for the window; painted amber while a source route for it is under research, which changes no storage state and authorises nothing"
       }
+    },
+    "paint_rule": {
+      "red": "nothing collected and no source route under research for the factor",
+      "amber": "something collected and something missing, or a source route under research (partial, checking_access, source_candidate_found, collecting)",
+      "green": "every declared variable collected and verified for the window; no factor reaches it",
+      "never": "a research stage, a document proposal or a named publisher never makes a factor ready, and amber never authorises a fetch"
     },
     "components": [
       {
@@ -3416,9 +3422,30 @@
         "name": "VIX level and risk regime",
         "status": "in_progress",
         "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
         "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S4",
+          "S1"
+        ],
+        "internal_source": false,
+        "blocking_action": "Compare ten closes including a holiday and an early close, record when each close became available, and record the Cboe storage and derived-reuse terms; the change lookback stays a model decision.",
+        "next_step_owner": [
+          "data-gatherer",
+          "owner"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P1 Cboe VIX",
+          "P1 FRED/ALFRED rates",
+          "P1 real yield",
+          "P1 ICE BofA via FRED",
+          "P2 H.10 broad dollar"
+        ],
         "requirement_ids": [
           "CH-F1"
         ],
@@ -3435,9 +3462,30 @@
         "name": "VIX level and change at the cutoff",
         "status": "in_progress",
         "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
         "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S4",
+          "S1"
+        ],
+        "internal_source": false,
+        "blocking_action": "Define the lookback and the cutoff-aggregation rule, and produce an availability record before any change is computed from the Cboe close.",
+        "next_step_owner": [
+          "model",
+          "data-gatherer"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P1 Cboe VIX",
+          "P1 FRED/ALFRED rates",
+          "P1 real yield",
+          "P1 ICE BofA via FRED",
+          "P2 H.10 broad dollar"
+        ],
         "requirement_ids": [
           "CH-F14"
         ],
@@ -3454,9 +3502,28 @@
         "name": "US 2Y yield delta",
         "status": "in_progress",
         "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; the DGS2 component is collected for its requirement and the factor's other declared variables are not",
         "dgs2_component": "collected (version 6, 521 of 521 sessions)",
+        "research_stage": "collecting",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S1",
+          "S2"
+        ],
+        "internal_source": false,
+        "blocking_action": "Record the H.15 and ALFRED publication evidence the seam still needs before any other variable of this factor is read as collected.",
+        "next_step_owner": [
+          "data-gatherer"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P1 FRED/ALFRED rates",
+          "P1 real yield",
+          "P1 ICE BofA via FRED",
+          "P2 H.10 broad dollar"
+        ],
         "requirement_ids": [
           "CH-F2"
         ],
@@ -3473,9 +3540,31 @@
         "name": "US-DE 2Y spread delta",
         "status": "in_progress",
         "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; the DGS2 component is collected for its requirement and the factor's other declared variables are not",
         "dgs2_component": "collected (version 6, 521 of 521 sessions)",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S5",
+          "S2",
+          "S1"
+        ],
+        "internal_source": false,
+        "blocking_action": "Reconcile the German duplicate dates and placeholder rows without deleting originals, then pair the legs under one session rule before any spread is computed.",
+        "next_step_owner": [
+          "data-gatherer",
+          "model"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P1 German 2Y",
+          "P1 FRED/ALFRED rates",
+          "P1 real yield",
+          "P2 H.10 broad dollar",
+          "P1 ICE BofA via FRED"
+        ],
         "requirement_ids": [
           "CH-F3"
         ],
@@ -3493,9 +3582,29 @@
         "name": "US 10Y real yield delta",
         "status": "in_progress",
         "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
         "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S1",
+          "S2"
+        ],
+        "internal_source": false,
+        "blocking_action": "Confirm the exact inflation-indexed series identity and its publication evidence, then extend coverage to the window end.",
+        "next_step_owner": [
+          "data-gatherer",
+          "owner"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P1 FRED/ALFRED rates",
+          "P1 real yield",
+          "P1 ICE BofA via FRED",
+          "P2 H.10 broad dollar"
+        ],
         "requirement_ids": [
           "CH-F4"
         ],
@@ -3513,9 +3622,28 @@
         "name": "Real yield delta (10Y and 5Y)",
         "status": "in_progress",
         "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
         "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S2",
+          "S1"
+        ],
+        "internal_source": false,
+        "blocking_action": "Resolve the five-year series identity, then test ten observations of both legs before they are combined into one delta.",
+        "next_step_owner": [
+          "data-gatherer"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P1 FRED/ALFRED rates",
+          "P1 real yield",
+          "P2 H.10 broad dollar",
+          "P1 ICE BofA via FRED"
+        ],
         "requirement_ids": [
           "CH-F20"
         ],
@@ -3533,9 +3661,30 @@
         "name": "US front-end delta (2Y and 3M)",
         "status": "in_progress",
         "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; the DGS2 component is collected for its requirement and the factor's other declared variables are not",
         "dgs2_component": "collected (version 6, 521 of 521 sessions)",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S3",
+          "S2",
+          "S1"
+        ],
+        "internal_source": false,
+        "blocking_action": "The three-month convention must be approved before any series is renamed, converted or substituted.",
+        "next_step_owner": [
+          "model",
+          "owner"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P1 FRED/ALFRED rates",
+          "P1 real yield",
+          "P2 H.10 broad dollar",
+          "P1 ICE BofA via FRED"
+        ],
         "requirement_ids": [
           "CH-F18"
         ],
@@ -3553,9 +3702,24 @@
         "name": "Relative front-end delta",
         "status": "in_progress",
         "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
         "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S5"
+        ],
+        "internal_source": false,
+        "blocking_action": "Complete the German identity and revision check before any relative front-end delta is computed.",
+        "next_step_owner": [
+          "data-gatherer"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P1 German 2Y"
+        ],
         "requirement_ids": [
           "CH-F19"
         ],
@@ -3573,9 +3737,31 @@
         "name": "Term premium and curve",
         "status": "in_progress",
         "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; the DGS2 component is collected for its requirement and the factor's other declared variables are not",
         "dgs2_component": "collected (version 6, 521 of 521 sessions)",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S8",
+          "S1",
+          "S2"
+        ],
+        "internal_source": false,
+        "blocking_action": "Read ten ACM observations, match them to the stored legs by identity, and decide whether the premium is a factor component or an input to the slope.",
+        "next_step_owner": [
+          "data-gatherer",
+          "model"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P2 term premium",
+          "P1 FRED/ALFRED rates",
+          "P1 real yield",
+          "P1 ICE BofA via FRED",
+          "P2 H.10 broad dollar"
+        ],
         "requirement_ids": [
           "CH-F21"
         ],
@@ -3592,10 +3778,30 @@
         "id": "rates.credit-spread-delta",
         "name": "Credit spread delta",
         "status": "not_started",
-        "rag": "red",
+        "rag": "amber",
+        "rag_reason": "no declared variable is collected and source research is at checking_access",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
         "dgs2_component": "not used by this factor",
+        "research_stage": "checking_access",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S1",
+          "S9"
+        ],
+        "internal_source": false,
+        "blocking_action": "Record which mirror the terms permit for private storage and derived use before any read, and keep the spread out of two factors at once.",
+        "next_step_owner": [
+          "owner"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P1 FRED/ALFRED rates",
+          "P1 real yield",
+          "P1 ICE BofA via FRED",
+          "P2 H.10 broad dollar",
+          "P2 credit"
+        ],
         "requirement_ids": [
           "CH-F22"
         ],
@@ -3613,9 +3819,28 @@
         "name": "DXY / broad dollar delta",
         "status": "in_progress",
         "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
         "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S2",
+          "S1"
+        ],
+        "internal_source": false,
+        "blocking_action": "Sample the H.10 window directly and record the weekly release clock before the stored rows are re-used for a delta.",
+        "next_step_owner": [
+          "data-gatherer"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P1 FRED/ALFRED rates",
+          "P1 real yield",
+          "P2 H.10 broad dollar",
+          "P1 ICE BofA via FRED"
+        ],
         "requirement_ids": [
           "CH-F5"
         ],
@@ -3632,9 +3857,26 @@
         "name": "Gold delta",
         "status": "in_progress",
         "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
         "dgs2_component": "not used by this factor",
+        "research_stage": "checking_access",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S6"
+        ],
+        "internal_source": false,
+        "blocking_action": "Test XAU_USD and its historical candles inside the existing allowance, recording instrument class, units, price convention, timezone and history depth.",
+        "next_step_owner": [
+          "owner",
+          "data-gatherer"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P1 gold",
+          "P1 QQQ"
+        ],
         "requirement_ids": [
           "CH-F6"
         ],
@@ -3653,9 +3895,30 @@
         "name": "Dollar smile regime",
         "status": "in_progress",
         "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
         "dgs2_component": "not used by this factor",
+        "research_stage": "source_candidate_found",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S4",
+          "S6",
+          "S9"
+        ],
+        "internal_source": false,
+        "blocking_action": "The model must declare which instruments form the smile and in what order; nothing is collected until that membership is written down.",
+        "next_step_owner": [
+          "model"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P1 Cboe VIX",
+          "P1 gold",
+          "P1 QQQ",
+          "P1 ICE BofA via FRED",
+          "P2 credit"
+        ],
         "requirement_ids": [
           "CH-F9"
         ],
@@ -3669,9 +3932,26 @@
         "name": "Equity versus USD",
         "status": "in_progress",
         "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
         "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S6"
+        ],
+        "internal_source": false,
+        "blocking_action": "Resolve the instrument identity (ticker, adjustment, exchange) and test the exact endpoint inside the existing allowance.",
+        "next_step_owner": [
+          "data-gatherer",
+          "owner"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P1 gold",
+          "P1 QQQ"
+        ],
         "requirement_ids": [
           "CH-F10"
         ],
@@ -3689,10 +3969,29 @@
         "id": "live.f7-economic-surprise",
         "name": "US economic surprise",
         "status": "not_started",
-        "rag": "red",
+        "rag": "amber",
+        "rag_reason": "no declared variable is collected and source research is at checking_access",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
         "dgs2_component": "not used by this factor",
+        "research_stage": "checking_access",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S10",
+          "S11"
+        ],
+        "internal_source": false,
+        "blocking_action": "Decide between a licensed consensus archive and a scheduled-actuals-only definition, then register the exact series and their clocks.",
+        "next_step_owner": [
+          "owner",
+          "model"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P1 BLS/BEA actuals",
+          "P1 consensus archive",
+          "P1 event calendar"
+        ],
         "requirement_ids": [
           "CH-F7"
         ],
@@ -3711,10 +4010,26 @@
         "id": "live.f8-fed-bias",
         "name": "Fed bias text",
         "status": "not_started",
-        "rag": "red",
+        "rag": "amber",
+        "rag_reason": "no declared variable is collected and source research is at partial",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
         "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S12"
+        ],
+        "internal_source": false,
+        "blocking_action": "Keep the archive staged, record its scope and freeze date, and define a scoring rule before any wiring or extension.",
+        "next_step_owner": [
+          "model",
+          "data-gatherer"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P2 Fed text"
+        ],
         "requirement_ids": [
           "CH-F8"
         ],
@@ -3733,10 +4048,29 @@
         "id": "macro.release-surprise-at-first-print",
         "name": "Release surprise at first print",
         "status": "not_started",
-        "rag": "red",
+        "rag": "amber",
+        "rag_reason": "no declared variable is collected and source research is at checking_access",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
         "dgs2_component": "not used by this factor",
+        "research_stage": "checking_access",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S10",
+          "S11"
+        ],
+        "internal_source": false,
+        "blocking_action": "Record the first-print rule and a vintage or archive check for each release before any actual is stored as a surprise input.",
+        "next_step_owner": [
+          "data-gatherer",
+          "owner"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P1 BLS/BEA actuals",
+          "P1 consensus archive",
+          "P1 event calendar"
+        ],
         "requirement_ids": [
           "CH-F25"
         ],
@@ -3755,9 +4089,24 @@
         "name": "USD session momentum",
         "status": "in_progress",
         "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
         "dgs2_component": "not used by this factor",
+        "research_stage": "checking_access",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S7"
+        ],
+        "internal_source": false,
+        "blocking_action": "Check existing entitlements for official cash before any request; a Friday session that ends after the 17:00 cessation keeps an unavailable label.",
+        "next_step_owner": [
+          "owner"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P0-1 ICE DXY cash"
+        ],
         "requirement_ids": [
           "CH-F11"
         ],
@@ -3773,9 +4122,25 @@
         "name": "USD overnight range position",
         "status": "in_progress",
         "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
         "dgs2_component": "not used by this factor",
+        "research_stage": "checking_access",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S7"
+        ],
+        "internal_source": false,
+        "blocking_action": "Complete the entitlement check and record the session boundary definition before any range is measured.",
+        "next_step_owner": [
+          "owner",
+          "model"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P0-1 ICE DXY cash"
+        ],
         "requirement_ids": [
           "CH-F12"
         ],
@@ -3792,9 +4157,25 @@
         "name": "USD session volatility regime",
         "status": "in_progress",
         "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
         "dgs2_component": "not used by this factor",
+        "research_stage": "checking_access",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S7"
+        ],
+        "internal_source": false,
+        "blocking_action": "Complete the entitlement check and define the volatility estimator before any measure is computed.",
+        "next_step_owner": [
+          "owner",
+          "model"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P0-1 ICE DXY cash"
+        ],
         "requirement_ids": [
           "CH-F13"
         ],
@@ -3809,10 +4190,26 @@
         "id": "risk.usd-safe-haven-demand",
         "name": "USD safe-haven demand",
         "status": "not_started",
-        "rag": "red",
+        "rag": "amber",
+        "rag_reason": "no declared variable is collected and source research is at source_candidate_found",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
         "dgs2_component": "not used by this factor",
+        "research_stage": "source_candidate_found",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S13"
+        ],
+        "internal_source": false,
+        "blocking_action": "Decide whether the positioning report is the intended variable, then sample two releases and record the lag and revision practice.",
+        "next_step_owner": [
+          "model",
+          "data-gatherer"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P2 positioning"
+        ],
         "requirement_ids": [
           "CH-F16"
         ],
@@ -3830,9 +4227,31 @@
         "name": "Risk-on/off cross-asset state",
         "status": "in_progress",
         "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
         "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S4",
+          "S6",
+          "S9"
+        ],
+        "internal_source": false,
+        "blocking_action": "Define the state set and its thresholds before the components are stored; a cross-asset state is a model construction, not a series.",
+        "next_step_owner": [
+          "model",
+          "owner"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P1 Cboe VIX",
+          "P1 gold",
+          "P1 QQQ",
+          "P1 ICE BofA via FRED",
+          "P2 credit"
+        ],
         "requirement_ids": [
           "CH-F15"
         ],
@@ -3849,10 +4268,28 @@
         "id": "calendar.known-releases-between-cutoff-and-endpoint",
         "name": "Known releases inside the window",
         "status": "not_started",
-        "rag": "red",
+        "rag": "amber",
+        "rag_reason": "no declared variable is collected and source research is at partial",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
         "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S11",
+          "S10"
+        ],
+        "internal_source": false,
+        "blocking_action": "Attach a known-from time to every staged row or mark it unusable; a calendar date alone is not a point-in-time event.",
+        "next_step_owner": [
+          "data-gatherer"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P1 consensus archive",
+          "P1 event calendar",
+          "P1 BLS/BEA actuals"
+        ],
         "requirement_ids": [
           "CH-F23"
         ],
@@ -3872,10 +4309,29 @@
         "id": "calendar.days-since-and-until-high-impact-events",
         "name": "Distance from high-impact events",
         "status": "not_started",
-        "rag": "red",
+        "rag": "amber",
+        "rag_reason": "no declared variable is collected and source research is at partial",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
         "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S11",
+          "S10"
+        ],
+        "internal_source": false,
+        "blocking_action": "Define distance in minutes, sessions or both, and produce known-from times before any distance is computed.",
+        "next_step_owner": [
+          "model",
+          "data-gatherer"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P1 consensus archive",
+          "P1 event calendar",
+          "P1 BLS/BEA actuals"
+        ],
         "requirement_ids": [
           "CH-F24"
         ],
@@ -3893,9 +4349,20 @@
         "name": "Data quality gate for abstention",
         "status": "in_progress",
         "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
         "ready": false,
         "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
         "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [],
+        "internal_source": true,
+        "blocking_action": "The model must declare which critical fields, when absent, force an abstention; until then the gate is a ledger without a threshold.",
+        "next_step_owner": [
+          "model"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [],
         "requirement_ids": [
           "CH-F17"
         ],
@@ -3910,11 +4377,129 @@
         "storage_state": "metadata_ledger_present"
       }
     ],
+    "source_research": {
+      "register": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-source-research-20261207.json",
+      "research_date": "2026-12-07",
+      "approval_state": "NOT_APPROVED",
+      "approval_statement": "Nothing in this record is a source approval. A research return names routes, evidence and the test that would settle each one; it grants no collection, no spend, no licence acceptance and no redistribution right. The model, the assignment configuration, the gate flags and the requirements register are unchanged by it, and the retained engine-ready rule is unchanged.",
+      "route_stages": {
+        "checking_access": 6,
+        "partial": 3,
+        "source_candidate_found": 4
+      },
+      "factor_stages": {
+        "checking_access": 7,
+        "collecting": 1,
+        "partial": 15,
+        "source_candidate_found": 2
+      },
+      "stage_vocabulary": {
+        "not_started": {
+          "rag": "grey",
+          "meaning": "no candidate route and no evidence recorded for the factor"
+        },
+        "source_candidate_found": {
+          "rag": "amber",
+          "meaning": "a named publisher and series or instrument is identified for the factor, and the evidence needed to accept it is named but not obtained"
+        },
+        "checking_access": {
+          "rag": "amber",
+          "meaning": "the route exists and the exact access, entitlement or permission check it needs is named; the check has not been completed"
+        },
+        "collecting": {
+          "rag": "amber",
+          "meaning": "collection for a declared component is running or finished for that component, which is not the whole factor"
+        },
+        "partial": {
+          "rag": "amber",
+          "meaning": "some of the factor's evidence is in place - stored observations, a public sample or a staged archive - and at least one declared variable, clock or permission is still missing"
+        },
+        "confirmed": {
+          "rag": "green",
+          "meaning": "every variable the factor declares is collected and verified for the requested window; no factor reaches this stage"
+        }
+      },
+      "open_model_decisions": [
+        {
+          "id": "K-VIX-LOOKBACK",
+          "factor": "F14",
+          "state": "open"
+        },
+        {
+          "id": "K-3M-CONVENTION",
+          "factor": "F18",
+          "state": "open"
+        },
+        {
+          "id": "K-ACM-ROLE",
+          "factor": "F21",
+          "state": "open"
+        },
+        {
+          "id": "K-SMILE-MEMBERSHIP",
+          "factor": "F9",
+          "state": "open"
+        },
+        {
+          "id": "K-DXY-SESSION",
+          "factor": "F12",
+          "state": "open"
+        },
+        {
+          "id": "K-EVENT-DISTANCE",
+          "factor": "F24",
+          "state": "open"
+        },
+        {
+          "id": "K-ABSTENTION-FIELDS",
+          "factor": "F17",
+          "state": "open"
+        }
+      ],
+      "corrections_recorded": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12"
+      ],
+      "permissions": {
+        "fred_api_state": "PARTLY_RESOLVED_COMMERCIAL_USE_NOT_ESTABLISHED",
+        "read_at_utc": "2026-12-07T10:35:00Z",
+        "note": "A recorded reading of two published pages, not a permission. Nothing in it authorises a fetch, a stored copy or a redistribution."
+      },
+      "note": "One row per factor, quoted from the source-research register of 2026-12-07 and never rewritten here. A stage describes how far the evidence goes: no route is approved, licensed or sampled end to end, and no factor is confirmed."
+    },
     "collection_gaps": [
       {
         "chain": "F22",
         "status": "not_started",
         "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "checking_access",
+        "source_routes": [
+          {
+            "id": "S1",
+            "title": "Existing FRED/ALFRED route",
+            "stage": "checking_access",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          },
+          {
+            "id": "S9",
+            "title": "ICE BofA US high yield OAS",
+            "stage": "checking_access",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          }
+        ],
         "authorised_to_collect": false,
         "blocking_decisions": [
           "D5"
@@ -3924,6 +4509,17 @@
         "chain": "F6",
         "status": "not_started",
         "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "checking_access",
+        "source_routes": [
+          {
+            "id": "S6",
+            "title": "Existing OANDA gold and Alpha Vantage QQQ access",
+            "stage": "checking_access",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          }
+        ],
         "authorised_to_collect": false,
         "blocking_decisions": [
           "D7"
@@ -3933,6 +4529,24 @@
         "chain": "F7",
         "status": "not_started",
         "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "checking_access",
+        "source_routes": [
+          {
+            "id": "S10",
+            "title": "BLS and BEA scheduled actuals",
+            "stage": "checking_access",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          },
+          {
+            "id": "S11",
+            "title": "Consensus archive and publication calendars",
+            "stage": "source_candidate_found",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          }
+        ],
         "authorised_to_collect": false,
         "blocking_decisions": [
           "D3"
@@ -3942,6 +4556,17 @@
         "chain": "F8",
         "status": "not_started",
         "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "partial",
+        "source_routes": [
+          {
+            "id": "S12",
+            "title": "Federal Reserve text archive for sentiment",
+            "stage": "partial",
+            "needs_owner_permission": false,
+            "spends_credits": false
+          }
+        ],
         "authorised_to_collect": false,
         "blocking_decisions": [
           "D9"
@@ -3951,6 +4576,24 @@
         "chain": "F25",
         "status": "not_started",
         "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "checking_access",
+        "source_routes": [
+          {
+            "id": "S10",
+            "title": "BLS and BEA scheduled actuals",
+            "stage": "checking_access",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          },
+          {
+            "id": "S11",
+            "title": "Consensus archive and publication calendars",
+            "stage": "source_candidate_found",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          }
+        ],
         "authorised_to_collect": false,
         "blocking_decisions": [
           "D3"
@@ -3960,6 +4603,17 @@
         "chain": "F11",
         "status": "not_started",
         "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "checking_access",
+        "source_routes": [
+          {
+            "id": "S7",
+            "title": "Official ICE US Dollar Index cash",
+            "stage": "checking_access",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          }
+        ],
         "authorised_to_collect": false,
         "blocking_decisions": [
           "D2"
@@ -3969,6 +4623,17 @@
         "chain": "F12",
         "status": "not_started",
         "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "checking_access",
+        "source_routes": [
+          {
+            "id": "S7",
+            "title": "Official ICE US Dollar Index cash",
+            "stage": "checking_access",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          }
+        ],
         "authorised_to_collect": false,
         "blocking_decisions": [
           "D2"
@@ -3978,6 +4643,17 @@
         "chain": "F13",
         "status": "not_started",
         "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "checking_access",
+        "source_routes": [
+          {
+            "id": "S7",
+            "title": "Official ICE US Dollar Index cash",
+            "stage": "checking_access",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          }
+        ],
         "authorised_to_collect": false,
         "blocking_decisions": [
           "D2"
@@ -3987,6 +4663,17 @@
         "chain": "F16",
         "status": "not_started",
         "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "source_candidate_found",
+        "source_routes": [
+          {
+            "id": "S13",
+            "title": "CFTC Commitments of Traders",
+            "stage": "source_candidate_found",
+            "needs_owner_permission": false,
+            "spends_credits": false
+          }
+        ],
         "authorised_to_collect": false,
         "blocking_decisions": [
           "D10"
@@ -3996,6 +4683,24 @@
         "chain": "F23",
         "status": "not_started",
         "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "partial",
+        "source_routes": [
+          {
+            "id": "S10",
+            "title": "BLS and BEA scheduled actuals",
+            "stage": "checking_access",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          },
+          {
+            "id": "S11",
+            "title": "Consensus archive and publication calendars",
+            "stage": "source_candidate_found",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          }
+        ],
         "authorised_to_collect": false,
         "blocking_decisions": [
           "D4"
@@ -4005,6 +4710,24 @@
         "chain": "F24",
         "status": "not_started",
         "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "partial",
+        "source_routes": [
+          {
+            "id": "S10",
+            "title": "BLS and BEA scheduled actuals",
+            "stage": "checking_access",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          },
+          {
+            "id": "S11",
+            "title": "Consensus archive and publication calendars",
+            "stage": "source_candidate_found",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          }
+        ],
         "authorised_to_collect": false,
         "blocking_decisions": [
           "D4"
@@ -4016,13 +4739,17 @@
       "collected": 0,
       "in_progress": 18,
       "not_started": 7,
+      "painted_amber": 25,
+      "painted_red": 0,
       "ready": 0,
-      "note": "0 of 25 factors are ready. The DGS2 component is collected for the four requirements that name it, which is one of nine declared inputs and one requirement's worth of evidence per affected factor."
+      "note": "0 of 25 factors are ready. The DGS2 component is collected for the four requirements that name it; every other declared variable of every factor is uncollected, and the amber painted on 2026-12-07 means source research, not collection."
     },
     "rules": [
       "a factor is ready only when every variable it declares is collected and verified for all 521 session starts",
       "one collected component never marks a factor ready",
-      "a gap is in_progress only while a collection that covers it is running, and this file is written when none is"
+      "a research stage never changes a storage state, a gate flag, a recorded decision or a readiness tick",
+      "a gap is in_progress only while a collection that covers it is running, and this file is written when none is",
+      "a copyrighted series, a licensed archive and a third-party owner keep their own permission question open whatever stage the route has reached"
     ]
   },
   "authorised_gaps": [],
@@ -4390,6 +5117,10 @@
     {
       "claim": "any gap may now be collected",
       "why_not": "Every gate flag in assignment.config.json that would authorise a fetch or a write is still false. All three recorded owner instructions cover the DGS2 component (CH-F2) and nothing else - CH-F2 is not one of the gaps listed above, and the second and third re-read the same window under different read floors rather than adding a series."
+    },
+    {
+      "claim": "a source review makes a factor collectable",
+      "why_not": "The 2026-12-07 register is unapproved research: it names routes, stages and the test that would settle each one, and it grants no collection, no spend and no licence. Amber on the checklist means a route is under research or a component is collected, never that a fetch is allowed."
     }
   ],
   "inputs": {
@@ -4413,6 +5144,10 @@
       "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/09_COLLECTION_EXPANSION_DECISIONS.md",
       "sha256": "f2540e5fceabe4741b29eeb26dc4ab8bafff74febcfc3c34174f4b6b544f754e"
     },
+    "source_research": {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-source-research-20261207.json",
+      "sha256": "9bacd2812751bc2c8465f8e2b74bcc2523c41c220f03fbcc572792ff196c4439"
+    },
     "seal": {
       "path": "datasets/front.v3.seal.json",
       "sha256": "bb2df534dccb644ce84e8f5ca390bbc80b587f9fbb0e0f1516244ef5b57701d8"
@@ -4427,5 +5162,5 @@
     "A stored row is not a usable input. Identity, clock, revision and publication timing are separate checks and this record closes none of them by itself.",
     "The required variables come from this assignment's register alone. The H1 model paths are refused as inputs, so an H1 change cannot move them."
   ],
-  "inventory_sha256": "f0c911ca446dd9dbcf119107d29356e7177a75ce556f002e175ccd536024afc7"
+  "inventory_sha256": "bd89de3bcb982ea9e31c71a5b71d2b453da599ab22bab46bce2e45251e13b788"
 }

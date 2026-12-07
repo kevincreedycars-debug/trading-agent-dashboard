@@ -2,8 +2,8 @@
   "schema_version": "usd-25f-gatherer-handoff-v1",
   "research_only": true,
   "written_at": "2026-12-06T17:58:14.142Z",
-  "revised_at_utc": "2026-12-06T21:35:00.000Z",
-  "revision_note": "revised after the authorised version-6 collection: current_state added, the read-floor request recorded as authorised, and the checklist and seal pointers brought to version 6. Every earlier figure is preserved in the block that produced it.",
+  "revised_at_utc": "2026-12-07T13:40:00.000Z",
+  "revision_note": "revised after the 2026-12-07 provider-subscription audit: engine_handoff added, provider_access_20261207 added, and the stale 'status names version 3' blocker recorded as superseded. Every earlier figure is preserved in the block that produced it.",
   "from": "data gatherer lane (agent/historical-data-gatherer)",
   "to": "coordinator, for the USD 25-factor backtest",
   "delivery": {
@@ -33,6 +33,72 @@
     }
   },
   "current_state": {
+    "engine_handoff": {
+      "as_of_utc": "2026-12-07T13:40:00.000Z",
+      "dataset_version": 6,
+      "calculation_version": "dgs2-change-5-interval-bp/v2",
+      "identity_sha256": "a0ec861869adcbe6f8b05ecbbb514b8e5fbedfea9d15fabcec0fc7781ebc6658",
+      "manifest_sha256": "4b988fb80e725d2e5e483723d2f399d764444dfbcfae7e711508e766809d1a8f",
+      "private_export": {
+        "path": ".local/data-gatherer/engine-input/front.v6.engine-input.json",
+        "committed": false,
+        "why_not_committed": "the bundle carries source values and the raw redistribution right is not established, so it stays on the machine that produced it",
+        "bytes": 1547853,
+        "sha256": "cf64b4c43654e7c608474e2e1a92aa1b1f59c59af6060d74a3e130b7097a1914",
+        "records": 521,
+        "input": "front",
+        "transform": "5 completed observation intervals, bp",
+        "check": "node scripts/export_engine_input_dataset.js --check --out <same path> -> reproduces the sealed identity, 521 packages, identical ids"
+      },
+      "consumer_status": {
+        "file": "automation/n8n/data-gatherer-dgs2-status-export.v1.json",
+        "exported_at_utc": "2026-12-06T21:26:57.297Z",
+        "dataset_version": 6,
+        "identity_sha256": "a0ec861869adcbe6f8b05ecbbb514b8e5fbedfea9d15fabcec0fc7781ebc6658",
+        "sessions": 521,
+        "note": "the earlier report that a consumer status still names version 3 is superseded: the committed status already names version 6 and the same identity, and it publishes no source value"
+      },
+      "distinctions": {
+        "stored_and_sealed": true,
+        "export_delivered": "private path only; nothing published",
+        "selected_engine_loaded_it": false,
+        "model_ready_to_generate_calls": false
+      },
+      "blockers": [
+        "the engine has not loaded the export, and this lane cannot evidence that from here",
+        "eight of the nine declared inputs have no collected dataset",
+        "the label (official ICE DXY at 05:00 London) is absent"
+      ]
+    },
+    "provider_access_20261207": {
+      "evidence_file": "acquisition/samples/provider-subscription-audit-20261207.json",
+      "rapidapi_products": [
+        {
+          "host": "economic-calendar-api.p.rapidapi.com",
+          "verdict": "ACCESS_ACTIVE",
+          "quota": "1000-request allowance reported, 910 remaining after the samples",
+          "can_serve": ["CH-F23", "CH-F24", "CH-F7", "CH-F25"],
+          "blocker": "no consensus-as-of and no schedule vintage"
+        },
+        {
+          "host": "forex-factory-scraper1.p.rapidapi.com",
+          "verdict": "NOT_ENTITLED",
+          "scope": "this host only; it is not a statement about the other product"
+        }
+      ],
+      "oanda": {
+        "instrument": "XAU_USD",
+        "type": "METAL",
+        "verdict": "ACCESS_ACTIVE with an observable 05:00 Europe/London instant at H1 and M5",
+        "blocker": "broker quote, not the LBMA/IBA auction and not an official index"
+      },
+      "alpha_vantage": {
+        "verdict": "ACCESS_ACTIVE for 100 raw daily rows only; outputsize=full and the adjusted endpoint are premium features",
+        "consequence": "CH-F10 has no route on this subscription"
+      },
+      "gates_moved": false,
+      "values_published": 0
+    },
     "as_of_utc": "2026-12-06T21:26:57.297Z",
     "note": "The machine-readable current state: the current dataset version, its coverage, the calculation identity and the remaining gaps. The blocks below are dated records of the versions that produced them and stay as history; a consumer that needs the current state reads this block and never has to interpret a supersession note.",
     "dataset": {
