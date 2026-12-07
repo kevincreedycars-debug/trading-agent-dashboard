@@ -449,7 +449,7 @@ the bytes whose digest is recorded:
 | history returned | 7,447 dated observations, 1997-08-07 to 2026-12-07, 3,274 weekend/holiday rows marked "No value available" |
 | publisher stamp | `last update 2026-12-07 12:18:17`, unit `PROZENT`, two decimals |
 | rows written | 151 for 2026-05-01..2026-11-30 (63 non-print days skipped), into the existing Bundesbank manifest |
-| rows reused | 2,264 stored dates compared against the same fetch: **0 mismatches, 0 dates absent from the source** |
+| rows reused | 2,113 stored dates compared against the same fetch before the write and kept rather than rewritten; **0 mismatches, 0 dates absent from the source**, and the whole leg re-compared after the write |
 | warm-up | 25 business days from 2024-10-28, already stored and verified rather than rewritten |
 | stored now | 2,264 current rows on 2,264 distinct dates, 2018-01-02..2026-11-30 |
 | staged for the engine | `backtester/tmp/bundesbank-de-2y-observations.json`, 549 observations, git-ignored because raw values stay private |
