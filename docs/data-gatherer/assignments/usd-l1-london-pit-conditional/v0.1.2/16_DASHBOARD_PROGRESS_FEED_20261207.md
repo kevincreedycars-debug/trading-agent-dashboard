@@ -112,6 +112,15 @@ unchanged. The page-owning lane (`dashboard-design`) merges this branch - or tak
 time - onto `main`. That merge is the only thing standing between this record and a visible dashboard, and
 until it happens a pushed branch is not a published dashboard.
 
+Ownership was checked before touching the shared page files, and nothing was overwritten:
+`docs/dashboard-design/BACKTEST_ENGINE_V2_STATUS_CONTRACT.md` names the design lane as the owner and states that
+only the manifest's sentences and rules are design work; the handoff and conversation notes record the
+coordinator as having integrated and published the page; this checkout carries no `.local/orchestration/activity`
+record and no `docs/orchestration/projects.json`, so the mailbox tool cannot run from here and the change is sent
+as files plus this note, exactly as the earlier handoffs were. The page's own contract was followed rather than
+bent: a new source is declared in the manifest's `sources`/`artefacts` blocks, a new presentation block is
+declared beside it, and no existing rule, dimension, legend word or UI sentence was rewritten.
+
 The integration files, if the page owner prefers to take them one at a time:
 
 1. `data/usd-layer1-inputs/usd-25f-collection-feed-v1.json` (the feed itself)
