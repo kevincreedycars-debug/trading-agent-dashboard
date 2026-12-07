@@ -69,7 +69,7 @@ at least one point of the instrument's own grid. A still-forming candle is never
 | | model 1 | model 2 | model 3 |
 | --- | --- | --- | --- |
 | order | limit at the crossed line | limit at the crossed line | limit at the crossed line |
-| target | the next marked line in the trade's direction | the next line on the half grid | the next line on the ladder |
+| target | the next marked line past the one entered, in the trade's direction | the next line past the one entered on the half grid: a marked level or the midpoint between two marks, whichever comes first | the next marked line past the one entered, in the trade's direction |
 | stop | one fifth of entry-to-target (5:1) | one third of entry-to-target (3:1) | one fifth (5:1) |
 | original R | the stop distance | the stop distance | the stop distance |
 | expiry | none: `expire_minutes` null unless `--expire-minutes` is passed | none | none (`--blind` refuses an expiry) |
@@ -267,7 +267,7 @@ a later, separate check.
 
   process stopped.
 
-### 4.5 Review decisions of 2026-12-05 (illustrated SOP v1.1): settled except R2c, and deployed on 2026-12-06
+### 4.5 Review decisions of 2026-12-05 (illustrated SOP v1.1): all settled, and deployed on 2026-12-06 (R2c answered 2026-12-07 with nothing to deploy)
 
 The owner reviewed the illustrated draft (`docs/live-trading/sop/`, version 1.0) on 2026-12-05 and issued the
 instructions below. They are recorded here as **intent**, dated, and are deliberately kept apart from §4.1 (earlier
@@ -280,18 +280,20 @@ answer are recorded separately in **§4.9** and reached all three lanes in the d
 | R2 | **FTMO 2 stop management:** the floor at **1R** (was 2R) and the trail from **1.5R** (was 3R), each in the model's own R, with the trailing distance halved consistently to **1.5R** behind the best price. R is the order price minus the initial stop and is never redefined by a later stop move | `BREAKEVEN_R_MULTIPLE`, `TRAIL_FROM_R_MULTIPLE`, `TRAIL_BEHIND_R` become per-lane on lane 2 (1, 1.5, 1.5); lanes 1 and 3 keep 2, 3, 3 | **deployed 2026-12-06**: `strategy.rungs` per lane, read by `laneRungs`, and lane 2's own tick reads `rungs 1/1.5/1.5` from its row |
 | R2a | The monetary floor is **not** halved and no fixed allowance is added: at least **+0.25 in account currency after applicable costs** on every lane | none: I7 stands as written | unchanged |
 | R2b | "Half of FTMO 1" is about the grid, not the volume or the money: size stays the instrument's minimum (0.01 lot), the +0.25 floor stays, and only the two thresholds expressed in the model's own R are halved | none | unchanged |
-| R2c | The trailing *distance* is an explicit question rather than an inferred answer: 1.5R in FTMO 2's own R (0.00063 on the worked example) versus half of lane 1's 0.00150 in price (0.00075, which would put the trail's first move at the target). **Decision A of the revised draft** | `TRAIL_BEHIND_R` on lane 2, once answered | **no approving instruction found** (2026-12-06 verification, `SESSION_BOUNDARY_TRACE_20261206.md` §6): in force since 2026-12-06 as **1.5R in the lane's own R** because R2 said the distance was "halved" and the halving was applied to the 3R trail (§4.9, L2), not because the owner chose between the two readings. Live: `trail_behind_r: 1.5` on lane 2's row, written to `C:\ftmo2` at 2026-12-06T15:53:06Z and read back at 16:29:30Z and 17:51:31Z. Still owed: one line choosing 0.00063 (the trail can act inside the last 0.00012 before the target) or 0.00075 (it cannot) |
+| R2c | The trailing *distance* is an explicit question rather than an inferred answer: 1.5R in FTMO 2's own R (0.00063 on the worked example) versus half of lane 1's 0.00150 in price (0.00075, which would put the trail's first move at the target). **Decision A of the revised draft** | `TRAIL_BEHIND_R` on lane 2, once answered | **answered 2026-12-07: 1.5R in the lane's own R, 0.00063.** The owner's instruction of 2026-12-07 chose the halving of the 3R trail over the halving of lane 1's price distance, so the reading the lane had carried since 2026-12-06 (`trail_behind_r: 1.5`, written to `C:\ftmo2` at 2026-12-06T15:53:06Z) is confirmed and no code or config change followed: the trail can act inside the last 0.00012 before the target. Evidence that the approval matches what ships: the same morning's live FTMO 2 stop row named a move at 1x the fill-based risk, not 2x (`LIVE_LANES_AND_RELAY_VERIFY_20261207.md` §2). Still owed, and now an observation rather than a decision: a live FTMO 2 fill whose trail actually moves its stop |
 | R3 | Presentation only: the white numerals inside the numbered chart markers are set lighter so they read at normal PDF viewing size. No rule, threshold or example changes with it | `candleChart()` numerals and `.events .n`, in the SOP source | done in the draft's source; nothing live |
 
-Still open from the same review, and deliberately not answered here: decision B (does a stop-out end a level on the
-called lanes), decision C (the trigger measured from the order price while the floor is measured from the fill),
-decision D (no timed expiry), decision E (no daily cap).
+Answered since that review, and no longer open: **decision D** (a set-up whose target the session reached, and a fill that
+got in before the cancellation) by the instruction of 2026-12-06 (§4.7 S7, §4.10), and **decision A** (FTMO 2's trailing
+distance, R2c) by the instruction of 2026-12-07 - at 1.5R of the lane's own R, which is what it already ran. Still open
+in the illustrated draft, in the numbering it uses from v1.2 on (page 33): **B**, no timed expiry on any order, and
+**C**, no daily cap on any lane.
 
 ### 4.6 Instruction of 2026-12-05: a stop's tracking starts at the actual fill (implemented and deployed)
 
 Raised from the daily reports: stops that appeared to move before price had travelled the required distance after
 entry. The audit is `docs/live-trading/POST_FILL_AND_SESSION_TARGET_AUDIT_20261205.md`; the illustrated rule is page 9
-of the illustrated SOP (v1.4).
+of the illustrated SOP (page numbers set in v1.4 and unchanged through v1.8).
 
 | # | instruction | what it changes | state |
 | --- | --- | --- | --- |
@@ -306,7 +308,8 @@ of the illustrated SOP (v1.4).
 ### 4.7 Instruction of 2026-12-05: a target already reached in the session retires the set-up (implemented and deployed)
 
 Raised from the same reports: an FTMO 1 BTCUSD long apparently entered after its target had been reached earlier in the
-session. The evidence timeline is in the audit above; the illustrated rule is page 23 of the illustrated SOP (v1.4).
+session. The evidence timeline is in the audit above; the illustrated rule is page 23 of the illustrated SOP (page
+numbers set in v1.4 and unchanged through v1.8).
 
 | # | instruction | what it changes | state |
 | --- | --- | --- | --- |
@@ -378,9 +381,9 @@ What each lane's task will carry once it is registered from these rows:
 | FTMO 2 | 1 / 1.5 / 1.5, from its own row | `sequence`, from its own row; its 2026-11-11 `--reentry-crossing` is refused | `--require-deviation --reentry-sequence` |
 | FTMO 3 (blind) | none stated: the trader's 2 / 3 / 3 | none: the blind rule re-arms its own levels | `--blind`, no deviation flag |
 
-Still open and **not** changed by any of this: **decision D** is no longer open - the owner settled it on 2026-12-06
-(§4.7 S7, §4.10) - and it is **deployed** to all three lanes from the merged commit, so every lane now closes a
-confirmed invalid late fill instead of only reporting it.
+Open decisions are untouched by any of this. **D** was settled on 2026-12-06 (§4.7 S7, §4.10) and is **deployed** to all
+three lanes from the merged commit, so every lane now closes a confirmed invalid late fill instead of only reporting it;
+**A** was settled on 2026-12-07 at the 1.5R lane 2 already ran (§4.5 R2c). **B** and **C** are still the owner's to answer.
 
 ### 4.10 Instruction of 2026-12-06: an invalidated set-up that fills is closed at the market (implemented and deployed)
 
@@ -404,10 +407,12 @@ ownership is the magic every other send in the file already uses.
 What each lane runs: nothing about this is per lane. The three lanes' rows state no invalidation
 option, because the ruling is the model's rather than a lane's choice - only the rungs and the put-back gate are per
 lane (§4.9). The illustrated draft carries the same ruling on its pages 23, 33 and 34 of
-`docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf` (34 pages, 4,051,155 bytes,
-sha256 `0ac9a045…f98fa100`; re-issued on the evening of 2026-12-06 with page 29's Decision A wording corrected to
-*in force, not yet your instruction* - the same day's earlier build was 4,050,815 bytes, sha256 `919e1705…56c6e247`,
-and is what the served copy matched before the correction). The evidence is `tests/live_trading_invalidation_race.test.js` (15): the race closed and
+`docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.8_20261207.pdf` (34 pages, 4,050,938 bytes,
+sha256 `22e34bc0…28bc6`). The page numbers are the ones the 2026-12-06 build introduced
+(`…_v1.4_20261206.pdf`, 4,051,155 bytes, sha256 `0ac9a045…f98fa100`, re-issued that evening with page 29's Decision A
+wording corrected to *in force, not yet your instruction*; the day's earlier build was 4,050,815 bytes, sha256
+`919e1705…56c6e247`) and they have not moved since - 1.8 changes what those pages say about decision A, not which page
+says it. The evidence is `tests/live_trading_invalidation_race.test.js` (15): the race closed and
 verified, the after-fill target left alone, the hole in the history, a foreign magic, a foreign symbol, the other side,
 a cancellation that did not land, a close the account did not confirm and the retry after it, a row that is already
 done, an unarmed run, an unreadable account, the restart that picks the row back up, and the direction change that
@@ -469,6 +474,8 @@ closes a directional position while the blind lane inherits no call requirement.
 | `REENTRY_AFTER_STOP_AUDIT_20261205.md` | the audit behind §2.8, with the seven cases that looked like missed entries |
 | `POST_FILL_AND_SESSION_TARGET_AUDIT_20261205.md` | the audit behind §4.6 and §4.7: the BTCUSD case, the session boundary and what was wrong on all three lanes |
 | `INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md` | the deployment of §4.6, §4.7, §4.9 and §4.10 to all three lanes: per-lane hashes, lane 2's re-registered task, the fault in the first copy, and what the ticks read afterwards |
-| `sop/Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf` | the owner-facing illustrated copy, brought to the same tense on 2026-12-06: pages 1, 23, 29, 33 and 34, and every page footer, say what the lanes read back instead of what was prepared. v1.0-v1.3 are kept unchanged as the record of what was shown before each step |
+| `sop/Trading_Model_SOP_Draft_for_Approval_v1.8_20261207.pdf` | the owner-facing illustrated copy, **current build** (34 pages, `sop/README.md` has the per-version record): pages 1, 4, 10, 13, 28, 29, 32 and 33 state decision A as settled at 1.5R of FTMO 2's own R, and page 34 is still unsigned. Decision B and C remain open on page 33 |
+| `LIVE_LANES_AND_RELAY_VERIFY_20261207.md` | the read-only conformance check behind R2c's "what ships is what was approved": the three lanes' rungs, session window, code identity and held positions, the copier's own eight verification rows, and the five things it does not establish |
+| `sop/Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf` | the build that brought the illustrated copy to the same tense on 2026-12-06: pages 1, 23, 29, 33 and 34, and every page footer, say what the lanes read back instead of what was prepared. v1.0-v1.3 and v1.5-v1.7 are kept unchanged as the record of what was shown before each step |
 | the published **Live Trade Logic** page (`script.js`, `LIVE_TRADE_LOGIC`) | the operator-facing summary. It must agree with this file; where it does not, this file and the code are right and the page is the defect |
 
