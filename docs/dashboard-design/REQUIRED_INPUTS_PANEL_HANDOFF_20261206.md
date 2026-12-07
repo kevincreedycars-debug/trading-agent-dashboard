@@ -213,12 +213,19 @@ Three corrections, all in the direction of claiming less on stronger evidence:
   this repository. The delivered version-6 record is credited as delivered - seal, warm-up cause and retention are
   answered in `V4_RECONCILIATION_REQUEST_20261206.md` §9 - and what the request still names as outstanding is the
   republication of the 521 identities plus the transfer route, in the request's own words and not in this note's.
-- **The scoring check is conditional, and a resolved register still does not permit a score.** It fails closed while the
-  register carries `UNRESOLVED` - a scored record is refused and the open requirement must be named - and it follows the
-  register once a row is resolved. But resolving `X-06`, `X-07`, `X-11` and `TGT-03` is not what enables scoring: an
-  `allowed: true` verdict is admitted only when every applicable requirement is closed **and** the verdict is accompanied
-  by `usd-l1-scoring-eligibility-v1` evidence naming the registered rule artefact with its version and a reproduced
-  digest, the evaluation configuration, and a model that declares a rule. `lib/layer1_backtesting/scoring_eligibility.js`
-  is that evaluator, and it reports ineligible today on four separate grounds. `node --test
-  tests/accept_gatherer_dataset.test.js tests/scoring_eligibility.test.js` holds both halves: acceptance still passes with
-  all four rows resolved, the consumer's verdict is reported rather than flipped, and the pass is not the approval.
+- **The scoring check is conditional, scoped, and a resolved register still does not permit a score.** It fails closed
+  while the register carries `UNRESOLVED` - a scored record is refused and the open requirement must be named - and it
+  follows the register once a row is resolved. But resolving `X-06`, `X-07`, `X-11` and `TGT-03` is not what enables
+  scoring: an `allowed: true` verdict is admitted only when nothing **the register scopes to execution, evaluation or
+  publication** is still open **and** the verdict is accompanied by `usd-l1-scoring-eligibility-v2` evidence naming the
+  registered rule artefact with its version, its approval and a digest reproduced from the file, the evaluation
+  configuration frozen before validation, and a model that declares a rule *and* which design it is. Scope is the
+  register's own: `X-06` blocks execution, the `evaluation` rows and the `TGT` target contract block evaluation, `X-12`
+  blocks publication, and an open `CH-F`/`EV-`/`LED-` input is deferred to the register's missing-data rules (`X-02`,
+  `TGT-06`, `LED-06`, `LED-08`) rather than counted as a blocker - 11 blockers and 26 deferred inputs today, not 37
+  blockers. An applicability rule the register does not state (`CH-F20`, `CONDITIONAL`) is reported, not bypassed. The
+  same check runs inside `runBacktest`, so a `candidate` claim is refused before a result exists while a proxy run is
+  labelled as a measurement. `lib/layer1_backtesting/scoring_eligibility.js` is that evaluator, and it reports ineligible
+  today. `node --test tests/accept_gatherer_dataset.test.js tests/scoring_eligibility.test.js
+  backtester/tests/scoring_entry_gate.test.js` holds all three halves: acceptance still passes with the four rows
+  resolved, the consumer's verdict is reported rather than flipped, and the pass is not the approval.
