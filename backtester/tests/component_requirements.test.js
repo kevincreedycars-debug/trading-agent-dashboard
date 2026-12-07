@@ -113,15 +113,22 @@ test("the register is bound to this backtest's own identity, not to another mode
   // The scope label names the dataset version the engine actually read by pointing at the card, and names the delivery
   // note for a later version instead of typing its number or its totals: a reader must not have to infer the dataset
   // scope from a version number alone, and a number copied into this text goes stale the next time the gatherer stores.
+  // It sits behind the panel's closed "Technical details" disclosure, so the reader meets the rows first and the
+  // scope statement one press later - the statement is kept, not dropped.
   assert.equal(
-    register.intro.includes("Last validated engine input: the dataset version the card names"),
+    register.technical.includes("Last validated engine input: the dataset version the card names"),
     true,
     "the panel must state the last validated engine input where the reader meets the rows"
   );
   assert.match(
-    register.intro,
+    register.technical,
     /gatherer-delivery-note-v1\.json.*not republished/,
     "a delivered package is never counted as this register's"
+  );
+  assert.equal(
+    /\bversion \d|\b\d+ packages\b/i.test(register.technical),
+    false,
+    "the technical line must not type a version number or a package total the published evidence already carries"
   );
   assert.equal(
     /\bversion \d|\b\d+ packages\b/i.test(register.intro),

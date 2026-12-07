@@ -68,7 +68,7 @@ async function ready(page) {
   await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
 }
 
-test("every card of the drawing carries the requirements panel for its own step", async () => {
+test("every card opens its own requirements above the drawing, and one requirement opens its three answers", async () => {
   const server = await serve();
   const browser = await chromium.launch({ headless: true });
   const url = file => `http://127.0.0.1:${server.address().port}/${file}`;
@@ -79,60 +79,56 @@ test("every card of the drawing carries the requirements panel for its own step"
     await page.goto(url("backtest-engine-v2.html"));
     await ready(page);
 
-    const panel = page.locator("#crStepRequirements .creq");
+    const panel = page.locator("#crCardRequirements .creq");
     const steps = Object.keys(register.elements).filter(id => id !== "required");
     for (const id of steps) {
       await page.locator(`[data-node="${id}"]`).click();
-      await page.waitForSelector("#crStepRequirements .creq:not(.creq-empty)");
+      await page.waitForSelector("#crCardRequirements .creq:not(.creq-empty)");
 
-      // The panel belongs to the step the reader opened, not to a remembered one.
+      // The area above the drawing belongs to the card the reader pressed, not to a remembered one.
+      assert.equal(await page.locator("#crProgress").isVisible(), true, `the ${id} card must open its requirements`);
       assert.equal(await panel.getAttribute("data-element"), id, `the panel under ${id} must name ${id}`);
       assert.equal(await panel.getAttribute("data-backtest"), backtest.id, `the panel under ${id} must name ${backtest.id}`);
-      assert.equal(await page.locator("#crStepRequirements .creq-title").innerText(), register.title);
+      assert.equal(await page.locator("#crCardRequirements .creq-title").innerText(), register.title);
       // And it says which backtest and model it is answering for, so the card's identity travels with it.
-      const context = await page.locator("#crStepRequirements .creq-context").innerText();
+      const context = await page.locator("#crCardRequirements .creq-context").innerText();
       assert.ok(context.includes(backtest.label), `the ${id} panel must name the selected backtest`);
       assert.ok(context.includes(register.identity.model), `the ${id} panel must name the executable model`);
 
-      // The table says what it is and what its columns mean, so it can be read without the colour of a tag. The
-      // page sets its column heads in caps; the words themselves are the register's.
-      assert.equal(await page.locator("#crStepRequirements .creq-caption").count(), 1, `the ${id} table must carry a caption`);
-      assert.deepEqual(
-        (await page.locator("#crStepRequirements thead th").allInnerTexts()).map(name => name.toLowerCase()),
-        register.columns.map(name => name.toLowerCase()),
-        `the ${id} table must use the register's columns`
-      );
+      // One pressable item per requirement the register names for this step, in the register's order.
+      const itemIds = await page.locator("#crCardRequirements .creq-item").evaluateAll(nodes => nodes.map(node => node.dataset.requirement));
+      assert.deepEqual(itemIds, register.elements[id].rows.map(row => row.id), `the ${id} panel must draw the register's rows`);
 
-      // One row per requirement the register names for this step, in the register's order.
-      const rowIds = await page.locator("#crStepRequirements .creq-row").evaluateAll(nodes => nodes.map(node => node.dataset.requirement));
-      assert.deepEqual(rowIds, register.elements[id].rows.map(row => row.id), `the ${id} panel must draw the register's rows`);
-
-      // Every row says its status in words and names an owner: neither is left to a shape or a colour alone.
-      const words = await page.locator("#crStepRequirements .creq-row .creq-status-word").allInnerTexts();
-      assert.equal(words.length, rowIds.length, `every ${id} row must print its status`);
+      // Every item says its status in words: nothing is left to a shape or a colour alone.
+      const words = await page.locator("#crCardRequirements .creq-item .creq-status-word").allInnerTexts();
+      assert.equal(words.length, itemIds.length, `every ${id} item must print its status`);
       words.forEach(word => assert.ok(Object.values(WORDS).includes(word), `${id} printed "${word}", which is not a status word on this page`));
-      const owners = await page.locator("#crStepRequirements .creq-row .creq-owner").allInnerTexts();
-      assert.equal(owners.length, rowIds.length, `every ${id} row must name who answers for it`);
-      owners.forEach(owner => assert.match(owner.trim(), /./, `${id} left an owner blank`));
-      const marks = await page.locator("#crStepRequirements .creq-row .creq-status").evaluateAll(nodes => nodes.map(node => node.dataset.status));
-      assert.equal(marks.length, rowIds.length, `every ${id} row must carry its status as data, not only as a colour`);
+      const marks = await page.locator("#crCardRequirements .creq-item .creq-status").evaluateAll(nodes => nodes.map(node => node.dataset.status));
+      marks.forEach(status => assert.ok(Object.keys(WORDS).includes(status), `${id} item carries the unknown status ${status}`));
 
-      // The requirement and its status share the first column: "what is missing" is answered where the reader is
-      // already looking, rather than in a column of its own.
-      const headings = await page.locator("#crStepRequirements .creq-row th").evaluateAll(nodes => nodes.map(node => ({
-        requirement: node.querySelector(".creq-requirement") ? node.querySelector(".creq-requirement").textContent : "",
-        status: node.querySelector(".creq-status") ? node.querySelector(".creq-status").dataset.status : ""
-      })));
-      assert.equal(headings.length, rowIds.length, `every ${id} row must head its own requirement`);
-      headings.forEach((cell, index) => {
-        assert.match(cell.requirement, /./, `${id} row ${index} left the requirement heading blank`);
-        assert.ok(Object.keys(WORDS).includes(cell.status), `${id} row ${index} must carry its status in the first column`);
-      });
+      // The closed item is its short name and its status. The three answers are one press away, and are
+      // labelled with the register's own column names.
+      const first = page.locator("#crCardRequirements .creq-item").first();
+      assert.equal(await first.locator(".creq-item-body").isVisible(), false, "an item is closed until pressed");
+      await first.locator(".creq-item-head").click();
+      assert.equal(await first.locator(".creq-item-body").isVisible(), true);
+      const answers = await first.locator(".creq-answer-label").allTextContents();
+      assert.deepEqual(answers, ["What is missing", "Next action", "Who handles it"], `the ${id} item must label its three answers`);
+      const owner = await first.locator(".creq-answer.creq-owner .creq-answer-text").innerText();
+      assert.match(owner.trim(), /./, `the ${id} item must name who answers for it`);
+      const spec = register.elements[id].rows[0];
+      assert.equal(await first.locator(".creq-answer.creq-owner .creq-answer-text").innerText(),
+        [register.owners[spec.owner].label, register.owners[spec.owner].role].join(" \u00b7 "),
+        `the ${id} item must name the register's owner for that row`);
+      const missing = await first.locator(".creq-answer.creq-missing .creq-answer-text").innerText();
+      assert.match(missing.trim(), /./, `the ${id} item must say what is missing`);
 
-      // The state above the table speaks, and the brief is offered on the panel rather than elsewhere.
-      assert.match((await page.locator("#crStepRequirements .creq-state").innerText()).trim(), /./, `the ${id} panel must say where it stands`);
-      assert.equal(await page.locator("#crStepRequirements .creq-copy").innerText(), register.copy.label);
-      assert.equal(await page.locator("#crStepRequirements .creq-foot").count(), 1, `the ${id} panel must say where its rows come from`);
+      // The state above the list speaks, and the brief is offered on the panel rather than elsewhere.
+      assert.match((await page.locator("#crCardRequirements .creq-state").innerText()).trim(), /./, `the ${id} panel must say where it stands`);
+      assert.equal(await page.locator("#crCardRequirements .creq-copy").innerText(), register.copy.label);
+      assert.equal(await page.locator("#crCardRequirements .creq-foot").count(), 1, `the ${id} panel must say where its rows come from`);
+      // The technical readings and the register's rules sit behind one closed disclosure, not in the open list.
+      assert.equal(await page.locator("#crCardRequirements .creq-more").evaluate(node => node.open), false);
     }
 
     assert.deepEqual(errors, []);
@@ -158,67 +154,58 @@ test("each row is the weakest dependency the card itself reports, and another se
     // from here is what opening a panel and copying its brief cause.
     requests.length = 0;
 
-    // The Historical data card reports its dependencies in the inspector. The panel must repeat exactly those
-    // reports: a row is ready only when every dependency it names is, and any that the card is not reporting
-    // leaves the row unchecked rather than ready.
+    // The Historical data card reports its dependencies in its own evidence drawer. The panel above the drawing
+    // must repeat exactly those reports: an item is ready only when every dependency it names is, and any the
+    // card is not reporting leaves the item unchecked rather than ready.
     await page.locator('[data-node="history"]').click();
-    await page.waitForSelector("#crStepRequirements .creq:not(.creq-empty)");
+    await page.waitForSelector("#crCardRequirements .creq:not(.creq-empty)");
+    await page.locator("text=Open this step's evidence").click();
     const reports = await page.locator("#crInspectorBody .cr-dep-row").evaluateAll(nodes =>
       Object.fromEntries(nodes.map(node => [node.dataset.dependency, node.dataset.status])));
     assert.ok(Object.keys(reports).length, "the Historical data card must report its own dependencies");
-    const shown = await page.locator("#crStepRequirements .creq-row").evaluateAll(nodes =>
+    const shown = await page.locator("#crCardRequirements .creq-item").evaluateAll(nodes =>
       nodes.map(node => node.dataset.requirement));
-    const printed = await page.locator("#crStepRequirements .creq-row").evaluateAll(nodes =>
+    const printed = await page.locator("#crCardRequirements .creq-item").evaluateAll(nodes =>
       nodes.map(node => node.querySelector(".creq-status-word").textContent.trim()));
+    assert.deepEqual(shown, register.elements.history.rows.map(row => row.id));
     shown.forEach((id, index) => {
       const spec = register.elements.history.rows.find(row => row.id === id);
       const status = expectedStatus(spec, reports);
       assert.equal(printed[index], WORDS[status], `history/${id} must read ${status} from the card's own reports`);
     });
 
-    // The Required inputs card opens a table rather than a step, so the panel is mounted under the table itself
-    // and draws the same rows for the same card.
+    // The Required inputs card opens the 25 factor rows instead of a second requirement table: its requirements
+    // view is that list, so no component panel is drawn above or below it.
     await page.locator('[data-node="required"]').click();
     assert.equal(await page.locator("#crProgress").isVisible(), true);
-    await page.waitForSelector("#crRequiredRequirements .creq:not(.creq-empty)");
-    assert.equal(await page.locator("#crRequiredRequirements .creq").getAttribute("data-element"), "required");
-    assert.deepEqual(
-      await page.locator("#crRequiredRequirements .creq-row").evaluateAll(nodes => nodes.map(node => node.dataset.requirement)),
-      register.elements.required.rows.map(row => row.id)
-    );
+    await page.waitForFunction(() => document.querySelectorAll(".ri-row").length > 0);
+    assert.equal(await page.locator(".ri-row").count(), 25);
+    assert.equal(await page.locator("#crProgress .creq").count(), 0, "the factor list is this card's requirements view");
+    assert.equal(await page.locator("#crCardRequirements").count(), 0);
 
-    // Opened a second time, the table carries one panel rather than a stack of them: the page clears the host it
-    // draws into, so a reader never meets two copies of the same requirement row.
+    // Opened a second time, the area draws one answer rather than a stack of them: the page clears the host it
+    // draws into, so a reader never meets two copies of the same row.
     await page.keyboard.press("Escape");
     await page.locator('[data-node="required"]').click();
-    await page.waitForSelector("#crRequiredRequirements .creq:not(.creq-empty)");
-    assert.equal(await page.locator("#crRequiredRequirements").count(), 1, "the table must hold exactly one requirements panel");
-    assert.equal(await page.locator("#crProgress .creq").count(), 1, "a second opening must not stack a second panel");
-
-    // The line above the table counts the rows the table draws, rather than publishing a number beside them.
-    const requiredStatuses = await page.locator("#crRequiredRequirements .creq-row").evaluateAll(nodes => nodes.map(node => node.dataset.status));
-    requiredStatuses.forEach(status => assert.ok(Object.keys(WORDS).includes(status), `the required-inputs panel printed the unknown status ${status}`));
-    assert.match(
-      await page.locator("#crRequiredRequirements .creq-state").innerText(),
-      new RegExp(`${requiredStatuses.filter(status => status === "ready").length} of ${requiredStatuses.length} ready`),
-      "the state line must count the rows the table draws"
-    );
+    await page.waitForFunction(() => document.querySelectorAll(".ri-row").length > 0);
+    assert.equal(await page.locator("#crProgress #riChecklist").count(), 1, "a second opening must not stack a second list");
 
     // Another asset publishes no backtest, and the register is not for it: no row is borrowed to fill the space,
-    // and the table is put away with the drawing.
+    // and the area is put away with the drawing.
     await page.selectOption("#crAsset", "EUR");
     await page.waitForFunction(() => document.querySelectorAll(".cr-node").length === 0);
     assert.equal(await page.locator("#crProgress").isVisible(), false);
     assert.equal(await page.locator(".creq").count(), 0, "a selection the register does not name must draw no requirement row");
+    assert.equal(await page.locator(".ri-row").count(), 0);
 
-    // Back to the registered selection, the panel is drawn again from a fresh read rather than left as a stale
-    // copy of the last step.
+    // Back to the registered selection, a card is drawn again from a fresh read rather than left as a stale copy
+    // of the last one.
     await page.selectOption("#crAsset", "USD");
     await page.waitForFunction(() => document.querySelectorAll(".cr-node").length > 0);
     await page.locator('[data-node="results"]').click();
-    await page.waitForSelector("#crStepRequirements .creq:not(.creq-empty)");
-    assert.equal(await page.locator("#crStepRequirements .creq").getAttribute("data-element"), "results");
-    assert.equal(await page.locator("#crStepRequirements .creq").getAttribute("data-backtest"), backtest.id);
+    await page.waitForSelector("#crCardRequirements .creq:not(.creq-empty)");
+    assert.equal(await page.locator("#crCardRequirements .creq").getAttribute("data-element"), "results");
+    assert.equal(await page.locator("#crCardRequirements .creq").getAttribute("data-backtest"), backtest.id);
 
     // Reading a panel starts nothing: every request it causes is a GET for a file on this page's own origin, and
     // none of them asks a workflow to collect, run or score anything.
@@ -248,14 +235,14 @@ test("the copy button reports what the clipboard did, and a refusal shows the br
     await page.goto(url("backtest-engine-v2.html"));
     await ready(page);
     await page.locator('[data-node="results"]').click();
-    await page.waitForSelector("#crStepRequirements .creq:not(.creq-empty)");
+    await page.waitForSelector("#crCardRequirements .creq:not(.creq-empty)");
 
     // Copied: the button says so, and what landed on the clipboard is the brief with the registered identity on
     // it, the work it requests, and what it does not claim.
-    const say = page.locator("#crStepRequirements .creq-say");
-    const out = page.locator("#crStepRequirements .creq-brief");
-    await page.locator("#crStepRequirements .creq-copy").click();
-    await page.waitForFunction(() => document.querySelector("#crStepRequirements .creq-say").textContent.trim().length > 0);
+    const say = page.locator("#crCardRequirements .creq-say");
+    const out = page.locator("#crCardRequirements .creq-brief");
+    await page.locator("#crCardRequirements .creq-copy").click();
+    await page.waitForFunction(() => document.querySelector("#crCardRequirements .creq-say").textContent.trim().length > 0);
     assert.equal(await say.innerText(), register.copy.copied);
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     assert.match(copied, /^TASK BRIEF/, "the brief must open by saying what it is");
@@ -273,8 +260,8 @@ test("the copy button reports what the clipboard did, and a refusal shows the br
         value: { writeText: () => Promise.reject(new Error("clipboard denied")) }
       });
     });
-    await page.locator("#crStepRequirements .creq-copy").click();
-    await page.waitForFunction(() => document.querySelector("#crStepRequirements .creq-brief").hidden === false);
+    await page.locator("#crCardRequirements .creq-copy").click();
+    await page.waitForFunction(() => document.querySelector("#crCardRequirements .creq-brief").hidden === false);
     assert.equal(await say.innerText(), register.copy.failed);
     assert.equal(await out.isVisible(), true, "a refused brief must be readable on the page");
     assert.match(await out.innerText(), /^TASK BRIEF/);
@@ -298,29 +285,26 @@ test("on a phone the panel stacks into a labelled list rather than sending the r
     await page.goto(url("backtest-engine-v2.html"));
     await ready(page);
     await page.locator('[data-node="history"]').click();
-    await page.waitForSelector("#crStepRequirements .creq:not(.creq-empty)");
+    await page.waitForSelector("#crCardRequirements .creq:not(.creq-empty)");
 
-    // The table is not scrolled sideways to be read: each row becomes a labelled list, and the column names the
-    // header would have given are printed beside the values instead.
+    // The list is not scrolled sideways to be read: on a phone each item's three answers stack, and their labels
+    // print beside the values instead of in a column of their own.
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "the panel must not widen the page");
-    assert.equal(
-      await page.locator("#crStepRequirements .creq-row td").first().evaluate(node => getComputedStyle(node).display),
-      "grid",
-      "the phone layout must stack each row's columns"
-    );
-    const labels = await page.locator("#crStepRequirements .creq-row td").evaluateAll(nodes => nodes.map(node => node.dataset.label));
-    assert.ok(labels.includes(register.columns[1]), "the next action keeps its column's name when stacked");
-    assert.ok(labels.includes(register.columns[2]), "the owner keeps its column's name when stacked");
-    assert.equal(labels.includes(register.columns[0]), false, "the requirement is the row's own heading, so it repeats no column name");
-    // The heading keeps the requirement and its status together at the top of each stacked row, so the phone reader
-    // meets "what is missing" first rather than last.
-    assert.equal(await page.locator("#crStepRequirements .creq-row th .creq-status").count(), register.elements.history.rows.length);
-    assert.equal(await page.locator("#crStepRequirements .creq-row").count(), register.elements.history.rows.length);
-    assert.equal(await page.locator("#crStepRequirements .creq-copy").isVisible(), true);
+    const first = page.locator("#crCardRequirements .creq-item").first();
+    await first.locator(".creq-item-head").click();
+    const answers = await first.locator(".creq-answer").evaluateAll(nodes => nodes.map(node => getComputedStyle(node).gridTemplateColumns.split(" ").length));
+    answers.forEach(count => assert.equal(count, 1, "the phone layout must stack each answer's label over its value"));
+    const labels = await first.locator(".creq-answer-label").allTextContents();
+    assert.deepEqual(labels, ["What is missing", "Next action", "Who handles it"]);
+    assert.equal(await page.locator("#crCardRequirements .creq-item .creq-status").count(), register.elements.history.rows.length);
+    assert.equal(await page.locator("#crCardRequirements .creq-item").count(), register.elements.history.rows.length);
+    assert.equal(await page.locator("#crCardRequirements .creq-copy").isVisible(), true);
 
-    // The sheet is put away, not left open behind the drawing.
+    // The area is put away by Escape and the reader is handed back to the card that opened it.
     await page.keyboard.press("Escape");
-    assert.equal(await page.locator("#crInspector").evaluate(node => node.classList.contains("is-open")), false, "the sheet must close with the panel");
+    assert.equal(await page.locator("#crProgress").isVisible(), false, "the area must close with Escape");
+    assert.equal(await page.evaluate(() => (document.activeElement.dataset || {}).node), "history");
+    assert.equal(await page.locator("#crInspector").evaluate(node => node.classList.contains("is-open")), false);
 
     assert.deepEqual(errors, []);
   } finally {
@@ -356,10 +340,10 @@ test("switching between two backtests of the same asset reloads the panel rather
 
     // The registered backtest draws the register's rows on its own cards.
     await page.locator('[data-node="history"]').click();
-    await page.waitForSelector("#crStepRequirements .creq:not(.creq-empty)");
-    assert.equal(await page.locator("#crStepRequirements .creq").getAttribute("data-backtest"), backtest.id);
+    await page.waitForSelector("#crCardRequirements .creq:not(.creq-empty)");
+    assert.equal(await page.locator("#crCardRequirements .creq").getAttribute("data-backtest"), backtest.id);
     assert.deepEqual(
-      await page.locator("#crStepRequirements .creq-row").evaluateAll(nodes => nodes.map(node => node.dataset.requirement)),
+      await page.locator("#crCardRequirements .creq-item").evaluateAll(nodes => nodes.map(node => node.dataset.requirement)),
       register.elements.history.rows.map(row => row.id)
     );
 
@@ -367,12 +351,12 @@ test("switching between two backtests of the same asset reloads the panel rather
     // still says who answers for it rather than leaving the reader with an empty box.
     await page.selectOption("#crBacktest", second.id);
     await page.locator('[data-node="history"]').click();
-    await page.waitForSelector("#crStepRequirements .creq-empty");
-    assert.equal(await page.locator("#crStepRequirements .creq").getAttribute("data-reason"), "mismatch");
-    assert.equal(await page.locator("#crStepRequirements .creq-title").innerText(), register.empty.mismatch.title);
-    assert.equal(await page.locator("#crStepRequirements .creq-row").count(), 0, "a second registration of the same asset inherits no component row");
-    assert.match(await page.locator("#crStepRequirements .creq-empty-owner").innerText(), /./, "an empty panel still names the agent");
-    assert.match(await page.locator("#crStepRequirements .creq-empty-next").innerText(), /^Next action:/);
+    await page.waitForSelector("#crCardRequirements .creq-empty");
+    assert.equal(await page.locator("#crCardRequirements .creq").getAttribute("data-reason"), "mismatch");
+    assert.equal(await page.locator("#crCardRequirements .creq-title").innerText(), register.empty.mismatch.title);
+    assert.equal(await page.locator("#crCardRequirements .creq-item").count(), 0, "a second registration of the same asset inherits no component row");
+    assert.match(await page.locator("#crCardRequirements .creq-empty-owner").innerText(), /./, "an empty panel still names the agent");
+    assert.match(await page.locator("#crCardRequirements .creq-empty-next").innerText(), /^Next action:/);
 
     // A reload keeps the registered selection rather than quietly returning to the default backtest, and the
     // panel is drawn again for the backtest that is actually selected.
@@ -380,22 +364,24 @@ test("switching between two backtests of the same asset reloads the panel rather
     await ready(page);
     assert.equal(await page.inputValue("#crBacktest"), second.id, "a reload must keep the backtest the reader chose");
     await page.locator('[data-node="history"]').click();
-    await page.waitForSelector("#crStepRequirements .creq-empty");
-    assert.equal(await page.locator("#crStepRequirements .creq").getAttribute("data-reason"), "mismatch");
+    await page.waitForSelector("#crCardRequirements .creq-empty");
+    assert.equal(await page.locator("#crCardRequirements .creq").getAttribute("data-reason"), "mismatch");
 
-    // The factor checklist under Required inputs refuses for the same reason, so the two tables cannot disagree
-    // about which backtest they are describing.
+    // The factor list is bound to the requirement set the selected backtest declares, and the second registration
+    // declares the same one: the panel says so with its own identity state rather than falling back to a refusal
+    // it cannot support. The component rows above are the ones that refuse, because the register names one
+    // backtest, not two.
     await page.locator('[data-node="required"]').click();
-    await page.waitForSelector("#crRequiredRequirements .creq-empty");
-    assert.equal(await page.locator("#crRequiredRequirements .creq-row").count(), 0);
-    assert.equal(await page.locator("#crRequiredRequirements .creq").getAttribute("data-reason"), "mismatch");
+    await page.waitForFunction(() => document.querySelectorAll(".ri-row").length > 0);
+    assert.equal(await page.locator("#crProgress .ri-row").count(), 25);
+    assert.equal(await page.locator("#crProgress").getAttribute("data-identity"), "match");
 
     // Back to the registered backtest, the rows are drawn again rather than left as the refusal.
     await page.selectOption("#crBacktest", backtest.id);
     await page.locator('[data-node="history"]').click();
-    await page.waitForSelector("#crStepRequirements .creq:not(.creq-empty)");
-    assert.equal(await page.locator("#crStepRequirements .creq").getAttribute("data-backtest"), backtest.id);
-    assert.equal(await page.locator("#crStepRequirements .creq-row").count(), register.elements.history.rows.length);
+    await page.waitForSelector("#crCardRequirements .creq:not(.creq-empty)");
+    assert.equal(await page.locator("#crCardRequirements .creq").getAttribute("data-backtest"), backtest.id);
+    assert.equal(await page.locator("#crCardRequirements .creq-item").count(), register.elements.history.rows.length);
 
     assert.deepEqual(errors, []);
   } finally {
@@ -431,13 +417,14 @@ test("a slow register read cannot paint a panel for a selection the reader has a
     await page.selectOption("#crAsset", "USD");
     await page.locator('[data-node="matrix"]').click();
 
-    await page.waitForSelector("#crStepRequirements .creq");
-    const panel = page.locator("#crStepRequirements .creq");
+    await page.waitForSelector("#crCardRequirements .creq");
+    const panel = page.locator("#crCardRequirements .creq");
     assert.equal(await panel.getAttribute("data-element"), "matrix", "the panel names the step the reader is on");
     assert.equal(await panel.getAttribute("data-backtest"), backtest.id, "and the backtest the reader is on");
-    assert.equal(await page.locator("#crInspectorBody .creq").count(), 1, "the dropped read leaves no second panel behind");
+    assert.equal(await page.locator("#crProgress .creq").count(), 1, "the dropped read leaves no second panel behind");
+    assert.equal(await page.locator("#crInspectorBody .creq").count(), 0, "the drawer holds evidence, not a second requirements panel");
     assert.deepEqual(
-      await page.locator("#crStepRequirements .creq-row").evaluateAll(nodes => nodes.map(node => node.dataset.requirement)),
+      await page.locator("#crCardRequirements .creq-item").evaluateAll(nodes => nodes.map(node => node.dataset.requirement)),
       register.elements.matrix.rows.map(row => row.id),
       "the rows are the current step's, not the step the reader left"
     );
