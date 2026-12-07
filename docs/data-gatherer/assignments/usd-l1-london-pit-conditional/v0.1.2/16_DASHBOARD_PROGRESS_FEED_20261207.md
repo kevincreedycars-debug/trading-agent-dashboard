@@ -587,3 +587,21 @@ migration, no new table, and no dashboard file.
 - Not that the contract or the inventory now name ZAR: both are listed for reconciliation above, and being
   listed is not being fixed.
 
+### 13.10 Publication record for this pass
+
+- Commit `38eefb2d` on `agent/usd-25f-progress-feed`, ten files: the collection record (new), the three
+  reproduction scripts (new), the feed, its builder, its tests, the convention sample's forward pointer, the
+  source decision sheet and this record.
+- Pull request **#70**, merged **2026-12-07T20:33:32Z** as merge commit `5beae85b` onto `main`.
+- GitHub Pages build for `5beae85b`: **built**, 2026-12-07T20:33:58Z.
+- Live feed read back from the published host with a cache-buster:
+  <https://kevincreedycars-debug.github.io/trading-agent-dashboard/data/usd-layer1-inputs/usd-25f-collection-feed-v1.json>
+  - HTTP 200, **113,195 bytes**;
+  - S5 `access_verified_clock_unverified`, "Access tested, publication clock unverified", `tested` true,
+    `source_accepted` false, collection `collected`;
+  - F3 `decision` **D6 decided**, `ZAR`, 2026-12-07, `BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A`,
+    `open_model_decision` false, next action "Astra answers F3-CLOCK ...";
+  - German leg 2,285 rows, 2,264 distinct dates, 505 inside the window, last 2026-11-30;
+  - `required_input[1]` names the decided series;
+  - 5 of 14 access-tested, 0 of 14 source-accepted, 0 of 25 ready.
+- No dashboard file was touched: the card's words change because the feed it already reads changed.
