@@ -21151,18 +21151,20 @@ const LIVE_TRADE_LOGIC_FILES = [
 ];
 // The written rulebook, linked rather than copied into the page: `docs/live-trading/sop/trade-model-sop.html` is the
 // source of the owner-facing draft and the PDF beside it is what a reader is asked to approve, so the page points at
-// the document instead of restating it in a second place that would then drift. The status is draft and stays draft
-// while one number is open - FTMO 2's trailing distance, decision A on page 33 - because a document that reads as
-// approved while a figure in it is still in force rather than agreed would be the page claiming more than it knows.
+// the document instead of restating it in a second place that would then drift. The status is draft because the
+// owner has not signed it, and version 1.8 no longer has a figure in it that is in force rather than agreed: the
+// distance decision A asked about was answered on 7 December 2026, so page 33 records it as settled and the page
+// says the same - a document that reads as settled in one place and open in another would be the drift this link
+// exists to prevent.
 // This is the tab's only anchor: the link opens a file in this repository and reaches no order path, which is what the
 // read-only case in `tests/live_trade_logic_tab.browser.test.js` still holds every other element to.
 const LIVE_TRADE_LOGIC_SOP = {
   title: "The written rulebook, as a PDF",
   tag: "Draft, not approved",
-  href: "docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.7_20261206.pdf",
-  label: "Open the draft SOP, version 1.7 (PDF, 34 pages, 6 December 2026)",
+  href: "docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.8_20261207.pdf",
+  label: "Open the draft SOP, version 1.8 (PDF, 34 pages, 7 December 2026)",
   detail: "The whole rule written out model by model - the three accounts, the entry, the stop's two rungs and their floor, the endings, the gates, the session boundary and the sign-off checklist - with the charts that show each one.",
-  status: "Still a draft, and it says so on its cover: the thresholds are settled (floor at 2R, trail from 3R on the full-size accounts; 1R and 1.5R on the half-size one), but FTMO 2's trailing distance is in force at 1.5R of its own risk without being approved, so decision A on page 33 is one figure only - 0.00063 as it runs, or 0.00075 - and it stays open until it is answered."
+  status: "Still a draft, and it says so on its cover: the thresholds are settled (floor at 2R, trail from 3R on the full-size accounts; 1R and 1.5R on the half-size one), and so is the distance the trail then keeps behind price - 1.5R of FTMO 2's own risk, which is what the lane already ran, answered on 7 December 2026. So decision A on page 33 is closed. What is left is the owner's signature on page 34 and decisions B and C, neither of which this document answers."
 };
 function liveTradeLogicRows(rows) {
   return rows.map(row => `
