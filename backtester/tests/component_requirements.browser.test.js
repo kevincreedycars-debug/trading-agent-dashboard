@@ -225,7 +225,9 @@ test("each row is the weakest dependency the card itself reports, and another se
     assert.ok(requests.length, "opening a panel must read the register rather than draw from memory");
     assert.equal(requests.every(request => request.method === "GET"), true, "opening the panel must not write anything");
     assert.equal(requests.every(request => request.url.startsWith(base)), true, "opening the panel must not call out to another service");
-    assert.equal(requests.some(request => /collect|webhook|n8n|\/run\b|score/i.test(request.url)), false, "the panel must not start a collection, a run or a score");
+    // A collection *feed* is a static file this page reads, so the word "collect" is not by itself a side
+    // effect: what the panel may not do is reach a workflow, a webhook, a run or a score endpoint.
+    assert.equal(requests.some(request => /webhook|n8n|\/run\b|score|\/trigger\b/i.test(request.url)), false, "the panel must not start a collection, a run or a score");
 
     assert.deepEqual(errors, []);
   } finally {

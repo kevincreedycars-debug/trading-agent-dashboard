@@ -163,3 +163,60 @@ re-reading this branch:
 
 | Official ICE DXY cash (F11-F13) | access not established | "Access not established", red, with the blocker named |
 | Every other factor | its own evidenced state, unchanged | grey for not started, amber for checking, partial or verified-but-not-collected |
+
+## 8. The storage reconciliation: version 6 is current, version 3 is history
+
+The page's Required inputs panel reads two artefacts that describe different dataset versions. The published
+`gatherer-status-v2.json` binds dataset version 3 and counts six packaged DGS2 sessions of 521 requested. The
+collection feed publishes the sealed version 6, which stores 521 of 521. Both statements are true of their own
+version, and before this pass the panel printed the version 3 count as though it were the present position.
+
+- The feed now carries a `dataset` block: `current` (version 6, 521 packages, sealed
+  2026-12-06T21:25:35.830Z, identity `a0ec8618…`, manifest `4b988fb8…`, 0 clock-verified) and `history`
+  (version 3, six packages, read 2026-12-03T20:42:24.988Z, `reading: historical`, `superseded_by: 6`).
+- `stages.storage.panel_status` and `stages.engine.panel_path` keep the panel's own version 3 read and label it
+  `historical` / `earlier`; `reconciliation` names what is no longer left standing.
+- `required-inputs-model.js` reads the sealed position from the feed per contract series (the identity map ties
+  gatherer `us_2y_yield` to contract `h15_dgs2`). The coverage layer now reads "521 of 521 requested
+  session-inputs are stored in dataset v6, sealed at …, The panel's own status records its earlier dataset v3
+  read of 6 session-inputs, preserved as historical evidence".
+- The DGS2 factor's row states both numbers with their own denominators: "486 of 521 requested sessions carry a
+  value … 521 of 521 requested sessions carry a stored package in dataset v6, and a stored package is not a
+  ready morning". The next action is a re-certification against the sealed version and the release clock, not
+  another collection run.
+- The manifest's `binding.dataset` stays version 3 **on purpose**: it is the identity the status artefact and
+  the loader name, and changing it would make the panel's identity check refuse every row. The sealed position
+  is carried beside it in `binding.storage`, and the identity basis text no longer says six packages.
+
+Readiness is untouched by all of this: 25 rows, 0 ready, 0 collected, 0 engine-ready, four different
+denominators never summed.
+
+## 9. Access tested is not source accepted
+
+The four words now have one meaning each, published in the feed's `vocabulary` block and in the panel:
+
+- **Access tested** - the endpoint returned the requested sample. Four of fourteen routes: FRED/ALFRED (S1),
+  OANDA XAU_USD (S6), and the RapidAPI economic calendar (S10, S11). Alpha Vantage answered without the
+  requested sample (100 raw rows; adjusted endpoint premium) and is counted separately.
+- **Source accepted** - suitability for the named instrument *and* permissions are both established. **0 of
+  14**: the FRED storage and derived-reuse terms are unrecorded, OANDA's XAU_USD is not the LBMA/IBA
+  instrument, and the calendar has no schedule-vintage or pre-release consensus field.
+- **Collected** and **engine ready** stay separate and both remain at zero.
+
+The old line "1 of 14 source routes verified" is gone. The panel now prints: "4 of 14 source routes answered an
+access test with the requested sample; 0 of 14 are source-accepted (suitability and permissions both
+established); 1 carries a sealed dataset; 1 answered without the requested sample; 9 have no access test
+recorded."
+
+## 10. Checks run for this pass
+
+- `node scripts/build_usd_25f_collection_feed.js --check` - the committed feed is the build.
+- `tests/usd_25f_collection_feed.test.js` (14 tests) and `backtester/tests/required_inputs_dataset_reconciliation.test.js`
+  (6 tests) - the new counts, the dataset history and the wording guards.
+- `backtester/tests/backtest_engine_v2.browser.test.js` (17 tests, Chromium) - the drawing, the drawer, the
+  access-tested line, the 25 rows, the coverage layer, a 390px viewport, and switching asset away and back.
+- The local unit suite (1,719 tests) and the local browser suite (186 tests). The failures that remain are
+  identical at the branch head: 41 unit failures in `l2l_*`, `live_trading_*`, `outcome_session_scorability`,
+  `model_candidate_v2_review`, `h1_candidate_dxy_cash` and `data_gatherer_n8n_workflow`, and 4 browser failures
+  in the globe, the M5 zoom and the research library. None of them reads the files this pass changes.
+

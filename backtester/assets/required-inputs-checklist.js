@@ -37,6 +37,10 @@
     return typeof value === "number" && isFinite(value) ? value.toLocaleString("en-GB") : "\u2014";
   }
 
+  function ver(value) {
+    return value === null || value === undefined || value === "" ? "?" : String(value);
+  }
+
   // --- Reading ----------------------------------------------------------
   // Each artefact is fetched fresh; a file that will not load is named and its rows are never drawn from a
   // remembered copy.
@@ -253,12 +257,28 @@
     var routes = summary.routes || {};
     var factors = summary.factors || {};
     var requirements = summary.requirements || {};
+    // What answered, what was accepted, and what a sealed dataset stores are three counts, each named.
     var line = el("p", "ri-feed-line");
     line.textContent =
-      int(routes.access_verified) + " of " + int(routes.total) + " source routes verified, " +
-      int(factors.total) + " factors, " + int(requirements.total) + " requirements, " +
-      int(factors.ready) + " factors ready, " + int(factors.collected) + " factors collected.";
+      int(routes.access_tested) + " of " + int(routes.total) + " source routes answered an access test with the " +
+      "requested sample; " + int(routes.source_accepted) + " of " + int(routes.total) +
+      " are source-accepted (suitability and permissions both established); " +
+      int(routes.carries_a_sealed_dataset) + " carries a sealed dataset; " +
+      int(routes.answered_not_the_requested_sample) + " answered without the requested sample; " +
+      int(routes.no_access_test_recorded) + " have no access test recorded.";
     wrap.append(line);
+    var counts = el("p", "ri-feed-line");
+    counts.textContent =
+      int(factors.total) + " factors, " + int(requirements.total) + " requirements: " +
+      int(factors.collected) + " factors collected, " + int(factors.ready) + " factors engine-ready.";
+    wrap.append(counts);
+    var vocab = feed.vocabulary || {};
+    var defined = ["access_tested", "source_accepted", "collected", "engine_ready"].map(function (key) {
+      var entry = vocab[key];
+      var word = key.replace(/_/g, " ");
+      return entry && entry.means ? word.charAt(0).toUpperCase() + word.slice(1) + ": " + entry.means + "." : null;
+    }).filter(Boolean);
+    if (defined.length) { wrap.append(el("p", "ri-quiet", defined.join(" "))); }
     wrap.append(el("p", "ri-quiet", summary.denominators ||
       "Routes, factors, requirements and sessions are different denominators, and none of them is added to another."));
 
@@ -272,10 +292,22 @@
     });
     wrap.append(list);
 
+    // The earlier storage position is named with its version and its own count, so no reader can mistake it
+    // for the current one. It is history, not a second answer.
+    ((feed.dataset && feed.dataset.history) || []).forEach(function (entry) {
+      if (!entry || entry.version === undefined) { return; }
+      wrap.append(el("p", "ri-quiet ri-feed-history",
+        "Dataset version " + ver(entry.version) + " held " + int(entry.packages) + " of " + int(entry.requested) +
+        " requested session-inputs (read " + (entry.sealed_on || "date not stated") + "). It is preserved as " +
+        "historical evidence" + (entry.superseded_by !== undefined ? " and superseded by version " + ver(entry.superseded_by) : "") +
+        "; the panel's own status still publishes that read and no current line quotes it."));
+    });
+
     var panelPath = feed.stages && feed.stages.engine && feed.stages.engine.panel_path;
     if (panelPath) {
-      wrap.append(el("p", "ri-quiet", "The panel's own input path last selected dataset version " + panelPath.dataset_version +
-        " with " + panelPath.sessions_packaged + " packaged session(s): " + panelPath.note + "."));
+      wrap.append(el("p", "ri-quiet", "Earlier read, not the storage position: the panel's own input path selected " +
+        "dataset version " + ver(panelPath.dataset_version) + " with " + int(panelPath.sessions_packaged) +
+        " packaged session(s). " + panelPath.note + "."));
     }
     wrap.append(collectionFactors(feed, blockSpec));
     wrap.append(collectionRoutes(feed));
@@ -354,6 +386,14 @@
       item.append(el("p", "ri-quiet", "Verdict: " + ((route.access && route.access.verdict) || "not checked") +
         (route.access && route.access.evidence ? " (" + route.access.evidence + ")" : "") +
         ". Factors: " + ((route.factors || []).join(", ") || "none") + "."));
+      if (route.access) {
+        var tested = route.access.tested
+          ? "yes - " + (route.access.test_evidence || "the endpoint returned the requested sample")
+          : route.access.answered
+            ? "no - the endpoint answered without the requested sample (" + (route.access.test_evidence || "recorded in the audit") + ")"
+            : "no test recorded";
+        item.append(el("p", "ri-quiet", "Access tested: " + tested + ". " + (route.access.source_words || "")));
+      }
       item.append(el("p", "ri-quiet", "Collection: " + ((route.collection && route.collection.words) || "not recorded") +
         " Engine input: " + ((route.engine_input && route.engine_input.words) || "not recorded")));
       if (route.next_action) { item.append(el("p", "ri-evidence-pointer", "Next: " + route.next_action)); }
@@ -460,7 +500,11 @@
         : int(leg.sessions) + " of " + int(row.sessions) + " carry a value",
         leg.sessions === row.sessions ? null : "blocked"],
       ["Packaged", leg.packagedSessions === null ? null
-        : int(leg.packagedSessions) + " of " + int(row.sessions) + " inside a dataset version",
+        : int(leg.packagedSessions) + " of " + int(row.sessions) + " inside dataset v" + ver(leg.packagedVersion) +
+          (leg.packagedEarlier
+            ? " (the panel's own status records its earlier dataset v" + ver(leg.packagedEarlier.version) +
+              " read of " + int(leg.packagedEarlier.sessions) + ", kept as historical evidence)"
+            : ""),
         leg.packagedSessions === null || leg.packagedSessions === 0 ? "blocked" : null],
       ["Access", leg.access],
       ["Collection", leg.collection]

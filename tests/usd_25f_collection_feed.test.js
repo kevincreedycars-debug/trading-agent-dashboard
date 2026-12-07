@@ -218,3 +218,80 @@ test("the feed's factor list is the inventory's, not a second one", () => {
     assert.equal(row.name, source.name);
   }
 });
+
+test("access tested is counted apart from source accepted, and the four words keep their own meaning", () => {
+  const tested = feed.routes.filter((route) => route.access.tested === true);
+  assert.deepEqual(feed.summary.routes.access_tested_ids, tested.map((route) => route.id));
+  assert.equal(feed.summary.routes.access_tested, tested.length);
+  // The two successful access tests the brief named are in the count, and so is FRED.
+  for (const id of ["S1", "S6", "S10", "S11"]) {
+    assert.ok(feed.summary.routes.access_tested_ids.includes(id), `${id} answered an access test but is not counted`);
+  }
+  // A tested route returned the requested sample; nothing is source-accepted while permissions are open.
+  for (const route of tested) assert.equal(route.access.requested_sample_returned, true, `${route.id} is counted as tested without the requested sample`);
+  assert.equal(feed.summary.routes.source_accepted, 0);
+  assert.deepEqual(feed.summary.routes.source_accepted_ids, []);
+  for (const route of feed.routes) {
+    assert.equal(route.access.source_accepted, false, `${route.id} claims an accepted source`);
+    assert.ok(route.access.source_words && route.access.source_words.startsWith("Not a source-accepted route:"), `${route.id} gives no reason`);
+  }
+  // Alpha Vantage answered without the requested sample: that is its own count, not an access test.
+  const alpha = feed.routes.find((route) => route.id === "S6b");
+  assert.equal(alpha.access.answered, true);
+  assert.equal(alpha.access.tested, false);
+  assert.equal(feed.summary.routes.answered_not_the_requested_sample, 1);
+  // The counts partition the routes: tested + answered-only + untested === total.
+  assert.equal(
+    feed.summary.routes.access_tested + feed.summary.routes.answered_not_the_requested_sample + feed.summary.routes.no_access_test_recorded,
+    feed.summary.routes.total
+  );
+  // The words themselves, so no surface can redefine one as another.
+  assert.match(feed.vocabulary.access_tested.means, /endpoint returned the requested sample/);
+  assert.match(feed.vocabulary.source_accepted.means, /suitability .* permissions/);
+  assert.match(feed.vocabulary.collected.means, /every declared input .* every requested session/);
+  assert.match(feed.vocabulary.engine_ready.means, /engine has loaded the export/);
+  assert.equal(feed.summary.routes.note.includes("'Access tested' means"), true);
+});
+
+test("the feed publishes the current sealed position and keeps version 3 as labelled history", () => {
+  const current = feed.dataset.current;
+  assert.equal(current.version, 6);
+  assert.equal(current.packages, 521);
+  assert.equal(current.requested, 521);
+  assert.equal(current.sealed_at_utc, statusExport.dataset.sealed_at_utc);
+  assert.equal(current.identity_sha256, statusExport.dataset.identity_sha256);
+  assert.equal(current.manifest_sha256, statusExport.dataset.manifest_sha256);
+  assert.equal(current.clock_verified, 0);
+  assert.equal(current.reading, "current");
+  const history = feed.dataset.history;
+  assert.equal(history.length, 1);
+  assert.equal(history[0].version, 3);
+  assert.equal(history[0].packages, 6);
+  assert.equal(history[0].superseded_by, 6);
+  assert.equal(history[0].reading, "historical");
+  assert.equal(history[0].status_artefact, "data/usd-layer1-inputs/gatherer-status-v2.json");
+  assert.match(history[0].rule, /never quoted as the current storage position/);
+  // The panel's own status is quoted only as the earlier read, and the reconciliation says what is not standing.
+  assert.equal(feed.stages.storage.panel_status.reading, "historical");
+  assert.equal(feed.stages.storage.panel_status.sessions_packaged, 6);
+  assert.equal(feed.stages.engine.panel_path.reading, "earlier");
+  assert.match(feed.reconciliation.not_left_standing, /only six sessions are stored/);
+  assert.match(feed.reconciliation.not_left_standing, /preserved as history/);
+  assert.equal(feed.reconciliation.earlier_positions[0].sessions, 6);
+});
+
+test("the manifest carries the sealed storage position beside the binding it leaves on version 3", () => {
+  const usd = manifest.build.assets.find((asset) => asset.id === "USD");
+  const spec = usd.backtests.find((entry) => entry.id === "usd-25-factor-research").requirements;
+  // The dataset binding is the identity the published status and the loader name, so a change to it here would
+  // blank the panel; the storage position is carried beside it instead.
+  assert.equal(spec.binding.dataset.version, "3");
+  assert.equal(spec.binding.storage.current.version, "6");
+  assert.equal(spec.binding.storage.current.packages, 521);
+  assert.equal(spec.binding.storage.history[0].version, "3");
+  assert.equal(spec.binding.storage.history[0].reading, "historical");
+  assert.match(spec.binding.storage.note, /never quoted as the current storage position/);
+  assert.match(spec.collection.vocabulary.access_tested, /endpoint returned the requested sample/);
+  assert.equal(spec.identity.h15_dgs2.basis.includes("Six packages are stored"), false);
+  assert.match(spec.identity.h15_dgs2.basis, /521 of 521 requested sessions are stored in dataset version 6/);
+});

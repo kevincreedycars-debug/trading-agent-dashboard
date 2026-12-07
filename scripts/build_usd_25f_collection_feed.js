@@ -41,9 +41,20 @@ const SOURCE_RESEARCH = `${ASSIGNMENT}/inventory/usd-25f-source-research-2026120
 const HANDOFF = `${ASSIGNMENT}/inventory/usd-25f-handoff-20261206.json`;
 const STATUS_EXPORT = "automation/n8n/data-gatherer-dgs2-status-export.v1.json";
 const SEAL = "datasets/front.v6.seal.json";
+const V3_SEAL = "data/usd-layer1-backtester/gatherer/front.v3.seal.json";
 const PANEL_STATUS = "data/usd-layer1-inputs/gatherer-status-v2.json";
 const TARGET = "data/usd-layer1-inputs/usd-25f-collection-feed-v1.json";
 const SCHEMA_VERSION = "usd-l1-usd-25f-collection-feed-v1";
+
+/**
+ * The one route whose series a sealed dataset version stores.
+ *
+ * Dataset version 6 packages the `us_2y_yield` component. The identity map ties that component to FRED DGS2,
+ * and FRED DGS2 is the route S1's own subject, so S1 is the only route a sealed dataset stands behind. The
+ * build refuses if the export stops naming that component, so this list cannot outlive the evidence it rests on.
+ */
+const SEALED_DATASET_ROUTES = Object.freeze(["S1"]);
+const SEALED_DATASET_COMPONENT = "us_2y_yield";
 
 function readJson(relative) {
   return JSON.parse(fs.readFileSync(path.join(ROOT, relative), "utf8"));
@@ -77,12 +88,12 @@ const STAGE = {
   not_started: { rag: "grey", word: "Not started" },
   source_candidate_found: { rag: "amber", word: "Source candidate found" },
   checking_access: { rag: "amber", word: "Checking access" },
-  access_verified: { rag: "green", word: "Access verified" },
-  access_verified_identity_pending: { rag: "amber", word: "Access verified, instrument not accepted" },
-  access_verified_schedule_unverified: { rag: "amber", word: "Access verified, schedule not verified" },
-  access_verified_consensus_unverified: { rag: "amber", word: "Access verified, pre-release consensus not verified" },
-  access_verified_calendar_unverified: { rag: "amber", word: "Access verified, calendar and consensus not verified" },
-  access_partial_history: { rag: "amber", word: "Access verified for part of the window only" },
+  access_verified: { rag: "green", word: "Access tested" },
+  access_verified_identity_pending: { rag: "amber", word: "Access tested, instrument not accepted" },
+  access_verified_schedule_unverified: { rag: "amber", word: "Access tested, schedule not verified" },
+  access_verified_consensus_unverified: { rag: "amber", word: "Access tested, pre-release consensus not verified" },
+  access_verified_calendar_unverified: { rag: "amber", word: "Access tested, calendar and consensus not verified" },
+  access_partial_history: { rag: "amber", word: "Access tested for part of the window only" },
   collecting: { rag: "amber", word: "Collecting" },
   partial: { rag: "amber", word: "Partially collected" },
   collected: { rag: "green", word: "Collected" },
@@ -96,6 +107,75 @@ function stage(id, words) {
   if (!entry) throw new Error(`unknown stage ${JSON.stringify(id)}`);
   return { state: id, rag: entry.rag, word: entry.word, words };
 }
+
+/**
+ * Whether an endpoint was actually called, and what came back.
+ *
+ * "Access tested" is exactly this and nothing more: the endpoint answered and returned the requested sample.
+ * A working key is not a storage right, and a sample that arrived is not a licence, so no route here is a
+ * "source accepted" route: that word is reserved for a route whose suitability *and* permissions are both
+ * established. The distinction is carried as its own fields rather than folded into the stage, so a reader can
+ * count the four routes that answered without reading that count as four accepted sources.
+ *
+ * Every entry names an audited route: the build refuses a route that claims a test without naming the audit
+ * field that records it, so an access test cannot be asserted from memory. The words name the sample returned.
+ */
+const ACCESS_TEST = {
+  S1: {
+    tested: true,
+    answered: true,
+    requested_sample_returned: true,
+    evidence: "the 2026-12-06 bounded probe returned one DGS2 observation and DGS2 vintage dates",
+  },
+  S6: {
+    tested: true,
+    answered: true,
+    requested_sample_returned: true,
+    evidence: "XAU_USD answered as a METAL instrument and daily, hourly and five-minute history reached the window start",
+  },
+  S6b: {
+    tested: false,
+    answered: true,
+    requested_sample_returned: false,
+    evidence: "TIME_SERIES_DAILY returned 100 raw rows only and TIME_SERIES_DAILY_ADJUSTED returned a premium notice with no rows",
+  },
+  S10: {
+    tested: true,
+    answered: true,
+    requested_sample_returned: true,
+    evidence: "US HIGH event rows returned at the window start, on NFP day and at the window end",
+  },
+  S11: {
+    tested: true,
+    answered: true,
+    requested_sample_returned: true,
+    evidence: "the same economic-calendar product returned event rows carrying consensus, actual and revised values",
+  },
+};
+
+/**
+ * Why no route is a source-accepted route yet.
+ *
+ * "Source accepted" needs suitability and permissions. Suitability fails where the instrument is not the one
+ * the register names (a broker METAL quote, a discount rate renamed, a proxy index); permissions fail wherever
+ * no storage, derived-reuse or redistribution term is recorded. An access test answers neither question.
+ */
+const NOT_ACCEPTED = {
+  S1: "the FRED storage and derived-reuse terms are not recorded, and a working key is not a redistribution right",
+  S2: "no access check has been run on the direct-download route",
+  S3: "the calculation convention is not approved, so neither DTB3 nor DGS3MO is the instrument the factor names",
+  S4: "one matched close is not whole-history equivalence, and the Cboe storage terms are not recorded",
+  S5: "the publication clock is declared rather than measured, and the ZAR-versus-ZST pairing is a model decision",
+  S6: "a broker METAL quote is not the LBMA/IBA auction and not an official index",
+  S6b: "the tested endpoints return 100 raw rows only and the adjusted endpoint is premium on this key",
+  S7: "no entitlement to the official ICE DXY cash index is held and no enquiry is authorised",
+  S8: "the model's own role for the term premium is open, so the series cannot be checked",
+  S9: "the exact FRED identifier and the ICE storage terms have not been checked",
+  S10: "the event record carries no schedule-vintage or reschedule record",
+  S11: "there is no pre-release consensus field and the row stamp is not a publication clock",
+  S12: "the reading rule that would turn the archive into a factor is not frozen",
+  S13: "no access check was run and the release clock is not recorded",
+};
 
 /**
  * The route table: one row per source route the register names, with the verdict the audit recorded.
@@ -343,10 +423,31 @@ function accessOf(route, audit) {
       }
     }
   }
+  const test = ACCESS_TEST[route.id] || {
+    tested: false,
+    answered: false,
+    requested_sample_returned: false,
+    evidence: null,
+  };
+  if ((test.tested || test.answered) && !route.audit) {
+    throw new Error(`route ${route.id}: an access test is claimed but the route names no audit field recording it`);
+  }
+  if (!NOT_ACCEPTED[route.id]) {
+    throw new Error(`route ${route.id}: no reason is recorded for why the source is not accepted`);
+  }
   return {
     checked: Boolean(route.audit),
     verdict: route.audit ? auditText(verdict) : "not checked",
     evidence: route.audit ? `${AUDIT}#${route.audit}` : null,
+    // "Access tested" is a test, not an acceptance: these two are counted apart and never merged.
+    tested: test.tested,
+    answered: test.answered,
+    requested_sample_returned: test.requested_sample_returned,
+    test_evidence: test.evidence,
+    source_accepted: false,
+    source_words:
+      "Not a source-accepted route: suitability and permissions are not both established - " +
+      `${NOT_ACCEPTED[route.id]}.`,
     stage: stage(route.stage, route.words),
   };
 }
@@ -487,13 +588,30 @@ function factorRows(inventory, progress, routesById, requested, packaged) {
 }
 
 function summaryOf(rows, routes, register) {
+  const tested = routes.filter((route) => route.access.tested);
+  const answered = routes.filter((route) => route.access.answered);
   return {
     routes: {
       total: routes.length,
-      access_verified: routes.filter((route) => route.access.stage.rag === "green").length,
+      // What answered, what was accepted, and what a sealed dataset stores are three different counts.
+      access_tested: tested.length,
+      access_tested_ids: tested.map((route) => route.id),
+      access_tested_products: [...new Set(tested.map((route) => route.provider))],
+      answered_not_the_requested_sample: routes.filter(
+        (route) => route.access.answered && !route.access.requested_sample_returned
+      ).length,
+      no_access_test_recorded: routes.filter((route) => !route.access.answered).length,
+      source_accepted: routes.filter((route) => route.access.source_accepted).length,
+      source_accepted_ids: routes.filter((route) => route.access.source_accepted).map((route) => route.id),
+      carries_a_sealed_dataset: SEALED_DATASET_ROUTES.length,
+      carries_a_sealed_dataset_ids: SEALED_DATASET_ROUTES.slice(),
       checking_or_partial: routes.filter((route) => route.access.stage.rag === "amber").length,
       rejected_or_unresolved: routes.filter((route) => route.access.stage.rag === "red").length,
-      note: "a count of source routes: not a count of factors and not a count of requirements",
+      note:
+        "a count of source routes: not a count of factors and not a count of requirements. 'Access tested' means " +
+        "the endpoint returned the requested sample. 'Source accepted' means suitability and permissions are both " +
+        "established, and no route reaches that yet. 'Carries a sealed dataset' counts the routes whose series a " +
+        "sealed dataset version stores, which is not the same as a tested route",
     },
     factors: {
       total: rows.length,
@@ -528,6 +646,7 @@ function collect() {
   const statusExport = readJson(STATUS_EXPORT);
   const seal = readJson(SEAL);
   const panel = readJson(PANEL_STATUS);
+  const v3seal = readJson(V3_SEAL);
   const selected = handoff.selected_backtest;
 
   const routes = ROUTES.map((route) => {
@@ -563,12 +682,21 @@ function collect() {
   });
   const summary = summaryOf(rows, routes, register);
   summary.sessions.stored = sessions.length;
-  return { audit, register, selected, routes, rows, summary, sessions, current, carried, clockVerified, dataset, stages, panel, seal };
+  return { audit, register, selected, routes, rows, summary, sessions, current, carried, clockVerified, dataset, stages, panel, seal, v3seal, component: statusExport.component || null };
 }
 
 function build() {
   const parts = collect();
-  const { audit, register, selected, routes, rows, summary, sessions, dataset, stages, panel, seal, current, carried, clockVerified } = parts;
+  const { audit, register, selected, routes, rows, summary, sessions, dataset, stages, panel, seal, v3seal, component, current, carried, clockVerified } = parts;
+  // The sealed component is what SEALED_DATASET_ROUTES rests on. Read it rather than remember it.
+  if (!component || component.id !== SEALED_DATASET_COMPONENT) {
+    throw new Error(
+      `dataset version ${dataset.version} packages ${JSON.stringify(component && component.id)}, not ${SEALED_DATASET_COMPONENT}; ` +
+        "the route that carries a sealed dataset has to be re-read before it is named"
+    );
+  }
+  const panelDatasetVersion = panel.identity && panel.identity.dataset ? panel.identity.dataset.version : null;
+  const panelPackaged = panel.progress && panel.progress.have ? panel.progress.have.sessions_packaged : null;
   return {
     schema_version: SCHEMA_VERSION,
     research_only: true,
@@ -620,6 +748,16 @@ function build() {
           `${clockVerified} of ${sessions.length} stored sessions carry clock_verified true, so presence is not proof of arrival before the 05:00 London cutoff`,
           "the two yield fields the book derives from DGS2 need a change over five completed observation intervals, and a stored level is not that change",
         ],
+        panel_status: {
+          dataset_version: panelDatasetVersion,
+          sessions_packaged: panelPackaged,
+          artefact: PANEL_STATUS,
+          reading: "historical",
+          note:
+            "the panel's own gatherer status still publishes its earlier dataset version 3 read. It is kept as " +
+            "historical evidence and is superseded by this sealed version 6: no current-status line reports six " +
+            "stored sessions",
+        },
       },
       export: {
         state: "export_prepared",
@@ -642,11 +780,87 @@ function build() {
         loaded_export: stages.selected_engine_loaded_it === true,
         model_ready_to_generate_calls: stages.model_ready_to_generate_calls === true,
         panel_path: {
-          dataset_version: panel.identity && panel.identity.dataset ? panel.identity.dataset.version : null,
-          sessions_packaged: panel.progress && panel.progress.have ? panel.progress.have.sessions_packaged : null,
-          note: "what the panel's own input path last selected; that is not a run of this model either",
+          dataset_version: panelDatasetVersion,
+          sessions_packaged: panelPackaged,
+          reading: "earlier",
+          note:
+            "the panel's own input path selected dataset version 3 in its last recorded read. That is not a run of " +
+            "this model, and it is not the current storage position",
         },
       },
+    },
+    // The current storage position and the earlier one it supersedes, side by side and never summed. Version 3
+    // is kept because it is what the panel's own status and input path still cite; it is labelled, not deleted.
+    dataset: {
+      current: {
+        version: dataset.version,
+        packages: dataset.package_count,
+        requested: selected.window.session_starts,
+        sealed_at_utc: dataset.sealed_at_utc,
+        seal_file: dataset.seal_file,
+        seal_id: seal.seal_id,
+        identity_sha256: dataset.identity_sha256,
+        manifest_sha256: dataset.manifest_sha256,
+        clock_verified: clockVerified,
+        reading: "current",
+      },
+      history: [
+        {
+          version: Number(v3seal.dataset_version),
+          packages: v3seal.storage.packages,
+          requested: selected.window.session_starts,
+          sealed_on: v3seal.storage.read_at_utc,
+          seal_file: V3_SEAL,
+          status_artefact: PANEL_STATUS,
+          reading: "historical",
+          superseded_by: dataset.version,
+          what_it_records:
+            `dataset version ${v3seal.dataset_version} held ${v3seal.storage.packages} DGS2 packages of ` +
+            `${selected.window.session_starts} requested sessions. The panel's own status still publishes that read`,
+          rule: "kept as the record of what version 3 held; never quoted as the current storage position",
+        },
+      ],
+      rule:
+        "the current position is quoted by version number and seal, and an earlier version is quoted beside it as " +
+        "historical evidence. No surface may report an earlier package count as the current one",
+    },
+    // The four words this feed uses, each with its own test. They are not interchangeable and are never added up.
+    vocabulary: {
+      access_tested: {
+        means: "the endpoint returned the requested sample",
+        does_not_mean: "a licence, a storage right, a redistribution right or an accepted source",
+      },
+      source_accepted: {
+        means: "the source's suitability for the named instrument and its permissions are both established",
+        does_not_mean: "that anything was collected",
+      },
+      collected: {
+        means: "every declared input of a factor is present and packaged on every requested session",
+        does_not_mean: "that the engine has read it, or that a morning is ready",
+      },
+      engine_ready: {
+        means: "the selected model's engine has loaded the export and recorded a run that consumed it",
+        does_not_mean: "that the model has an edge, or that any backtest result exists",
+      },
+      rule: "each word has one meaning, a count names its denominator, and no two counts are added together",
+    },
+    // What the page's own status artefact records, and how the page must label it now that a later seal exists.
+    reconciliation: {
+      current_position: `dataset version ${dataset.version}: ${sessions.length} of ${selected.window.session_starts} requested sessions stored and sealed`,
+      earlier_positions: [
+        {
+          version: Number(v3seal.dataset_version),
+          sessions: v3seal.storage.packages,
+          artefact: PANEL_STATUS,
+          label: "historical evidence, superseded by dataset version " + dataset.version,
+        },
+      ],
+      rule:
+        "a surface that reads the panel's own status must label it as the earlier read. The current storage " +
+        "position is the sealed version " + dataset.version,
+      not_left_standing:
+        "a current-status sentence that only six sessions are stored: that was dataset version 3, and it is " +
+        "preserved as history rather than published as the present state",
     },
     routes,
     factors: rows,

@@ -53,7 +53,14 @@
       "not_verified": [
         "0 of 521 stored sessions carry clock_verified true, so presence is not proof of arrival before the 05:00 London cutoff",
         "the two yield fields the book derives from DGS2 need a change over five completed observation intervals, and a stored level is not that change"
-      ]
+      ],
+      "panel_status": {
+        "dataset_version": "3",
+        "sessions_packaged": 6,
+        "artefact": "data/usd-layer1-inputs/gatherer-status-v2.json",
+        "reading": "historical",
+        "note": "the panel's own gatherer status still publishes its earlier dataset version 3 read. It is kept as historical evidence and is superseded by this sealed version 6: no current-status line reports six stored sessions"
+      }
     },
     "export": {
       "state": "export_prepared",
@@ -77,9 +84,71 @@
       "panel_path": {
         "dataset_version": "3",
         "sessions_packaged": 6,
-        "note": "what the panel's own input path last selected; that is not a run of this model either"
+        "reading": "earlier",
+        "note": "the panel's own input path selected dataset version 3 in its last recorded read. That is not a run of this model, and it is not the current storage position"
       }
     }
+  },
+  "dataset": {
+    "current": {
+      "version": 6,
+      "packages": 521,
+      "requested": 521,
+      "sealed_at_utc": "2026-12-06T21:25:35.830Z",
+      "seal_file": "datasets/front.v6.seal.json",
+      "seal_id": "front-v6",
+      "identity_sha256": "a0ec861869adcbe6f8b05ecbbb514b8e5fbedfea9d15fabcec0fc7781ebc6658",
+      "manifest_sha256": "4b988fb80e725d2e5e483723d2f399d764444dfbcfae7e711508e766809d1a8f",
+      "clock_verified": 0,
+      "reading": "current"
+    },
+    "history": [
+      {
+        "version": 3,
+        "packages": 6,
+        "requested": 521,
+        "sealed_on": "2026-12-03T20:42:24.988Z",
+        "seal_file": "data/usd-layer1-backtester/gatherer/front.v3.seal.json",
+        "status_artefact": "data/usd-layer1-inputs/gatherer-status-v2.json",
+        "reading": "historical",
+        "superseded_by": 6,
+        "what_it_records": "dataset version 3 held 6 DGS2 packages of 521 requested sessions. The panel's own status still publishes that read",
+        "rule": "kept as the record of what version 3 held; never quoted as the current storage position"
+      }
+    ],
+    "rule": "the current position is quoted by version number and seal, and an earlier version is quoted beside it as historical evidence. No surface may report an earlier package count as the current one"
+  },
+  "vocabulary": {
+    "access_tested": {
+      "means": "the endpoint returned the requested sample",
+      "does_not_mean": "a licence, a storage right, a redistribution right or an accepted source"
+    },
+    "source_accepted": {
+      "means": "the source's suitability for the named instrument and its permissions are both established",
+      "does_not_mean": "that anything was collected"
+    },
+    "collected": {
+      "means": "every declared input of a factor is present and packaged on every requested session",
+      "does_not_mean": "that the engine has read it, or that a morning is ready"
+    },
+    "engine_ready": {
+      "means": "the selected model's engine has loaded the export and recorded a run that consumed it",
+      "does_not_mean": "that the model has an edge, or that any backtest result exists"
+    },
+    "rule": "each word has one meaning, a count names its denominator, and no two counts are added together"
+  },
+  "reconciliation": {
+    "current_position": "dataset version 6: 521 of 521 requested sessions stored and sealed",
+    "earlier_positions": [
+      {
+        "version": 3,
+        "sessions": 6,
+        "artefact": "data/usd-layer1-inputs/gatherer-status-v2.json",
+        "label": "historical evidence, superseded by dataset version 6"
+      }
+    ],
+    "rule": "a surface that reads the panel's own status must label it as the earlier read. The current storage position is the sealed version 6",
+    "not_left_standing": "a current-status sentence that only six sessions are stored: that was dataset version 3, and it is preserved as history rather than published as the present state"
   },
   "routes": [
     {
@@ -102,10 +171,16 @@
         "checked": true,
         "verdict": "ACCESS_ACTIVE",
         "evidence": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/provider-subscription-audit-20261207.json#fred_alfred.verdict",
+        "tested": true,
+        "answered": true,
+        "requested_sample_returned": true,
+        "test_evidence": "the 2026-12-06 bounded probe returned one DGS2 observation and DGS2 vintage dates",
+        "source_accepted": false,
+        "source_words": "Not a source-accepted route: suitability and permissions are not both established - the FRED storage and derived-reuse terms are not recorded, and a working key is not a redistribution right.",
         "stage": {
           "state": "access_verified",
           "rag": "green",
-          "word": "Access verified",
+          "word": "Access tested",
           "words": "The existing FRED/ALFRED key answers: the 2026-12-06 bounded probe returned a DGS2 observation and DGS2 vintage dates, and no new request was made on 2026-12-07 because the entitlement was already established. A working key is not a storage or redistribution right."
         }
       },
@@ -142,6 +217,12 @@
         "checked": false,
         "verdict": "not checked",
         "evidence": null,
+        "tested": false,
+        "answered": false,
+        "requested_sample_returned": false,
+        "test_evidence": null,
+        "source_accepted": false,
+        "source_words": "Not a source-accepted route: suitability and permissions are not both established - no access check has been run on the direct-download route.",
         "stage": {
           "state": "source_candidate_found",
           "rag": "amber",
@@ -176,6 +257,12 @@
         "checked": false,
         "verdict": "not checked",
         "evidence": null,
+        "tested": false,
+        "answered": false,
+        "requested_sample_returned": false,
+        "test_evidence": null,
+        "source_accepted": false,
+        "source_words": "Not a source-accepted route: suitability and permissions are not both established - the calculation convention is not approved, so neither DTB3 nor DGS3MO is the instrument the factor names.",
         "stage": {
           "state": "source_candidate_found",
           "rag": "amber",
@@ -213,6 +300,12 @@
         "checked": false,
         "verdict": "not checked",
         "evidence": null,
+        "tested": false,
+        "answered": false,
+        "requested_sample_returned": false,
+        "test_evidence": null,
+        "source_accepted": false,
+        "source_words": "Not a source-accepted route: suitability and permissions are not both established - one matched close is not whole-history equivalence, and the Cboe storage terms are not recorded.",
         "stage": {
           "state": "partial",
           "rag": "amber",
@@ -248,6 +341,12 @@
         "checked": false,
         "verdict": "not checked",
         "evidence": null,
+        "tested": false,
+        "answered": false,
+        "requested_sample_returned": false,
+        "test_evidence": null,
+        "source_accepted": false,
+        "source_words": "Not a source-accepted route: suitability and permissions are not both established - the publication clock is declared rather than measured, and the ZAR-versus-ZST pairing is a model decision.",
         "stage": {
           "state": "partial",
           "rag": "amber",
@@ -282,10 +381,16 @@
         "checked": true,
         "verdict": "ACCESS_ACTIVE on timing and coverage; IDENTITY_MISMATCH on the register's instrument",
         "evidence": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/provider-subscription-audit-20261207.json#oanda.verdict",
+        "tested": true,
+        "answered": true,
+        "requested_sample_returned": true,
+        "test_evidence": "XAU_USD answered as a METAL instrument and daily, hourly and five-minute history reached the window start",
+        "source_accepted": false,
+        "source_words": "Not a source-accepted route: suitability and permissions are not both established - a broker METAL quote is not the LBMA/IBA auction and not an official index.",
         "stage": {
           "state": "access_verified_identity_pending",
           "rag": "amber",
-          "word": "Access verified, instrument not accepted",
+          "word": "Access tested, instrument not accepted",
           "words": "Historical access is verified: XAU_USD answers as a METAL instrument (precision 3, margin 0.05), daily, hourly and five-minute history all reach the window start, and the 05:00 Europe/London instant is observable. The instrument itself is not accepted - a broker METAL quote is not the LBMA/IBA auction and not an official index - so instrument acceptance is pending."
         }
       },
@@ -316,6 +421,12 @@
         "checked": true,
         "verdict": "ACCESS_ACTIVE for the last 100 raw sessions only; NOT_SUFFICIENT for CH-F10 over the requested window",
         "evidence": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/provider-subscription-audit-20261207.json#alpha_vantage.verdict",
+        "tested": false,
+        "answered": true,
+        "requested_sample_returned": false,
+        "test_evidence": "TIME_SERIES_DAILY returned 100 raw rows only and TIME_SERIES_DAILY_ADJUSTED returned a premium notice with no rows",
+        "source_accepted": false,
+        "source_words": "Not a source-accepted route: suitability and permissions are not both established - the tested endpoints return 100 raw rows only and the adjusted endpoint is premium on this key.",
         "stage": {
           "state": "route_rejected",
           "rag": "red",
@@ -352,6 +463,12 @@
         "checked": true,
         "verdict": "ICE DXY cash; LBMA/IBA gold auction; ISM history; Invesco/Nasdaq/CME QQQ or NQ",
         "evidence": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/provider-subscription-audit-20261207.json#stage_summary.not_started_no_entitlement",
+        "tested": false,
+        "answered": false,
+        "requested_sample_returned": false,
+        "test_evidence": null,
+        "source_accepted": false,
+        "source_words": "Not a source-accepted route: suitability and permissions are not both established - no entitlement to the official ICE DXY cash index is held and no enquiry is authorised.",
         "stage": {
           "state": "access_not_established",
           "rag": "red",
@@ -386,6 +503,12 @@
         "checked": false,
         "verdict": "not checked",
         "evidence": null,
+        "tested": false,
+        "answered": false,
+        "requested_sample_returned": false,
+        "test_evidence": null,
+        "source_accepted": false,
+        "source_words": "Not a source-accepted route: suitability and permissions are not both established - the model's own role for the term premium is open, so the series cannot be checked.",
         "stage": {
           "state": "checking_access",
           "rag": "amber",
@@ -422,6 +545,12 @@
         "checked": false,
         "verdict": "not checked",
         "evidence": null,
+        "tested": false,
+        "answered": false,
+        "requested_sample_returned": false,
+        "test_evidence": null,
+        "source_accepted": false,
+        "source_words": "Not a source-accepted route: suitability and permissions are not both established - the exact FRED identifier and the ICE storage terms have not been checked.",
         "stage": {
           "state": "checking_access",
           "rag": "amber",
@@ -457,10 +586,16 @@
         "checked": true,
         "verdict": "ACCESS_ACTIVE",
         "evidence": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/provider-subscription-audit-20261207.json#rapidapi_products.0.verdict",
+        "tested": true,
+        "answered": true,
+        "requested_sample_returned": true,
+        "test_evidence": "US HIGH event rows returned at the window start, on NFP day and at the window end",
+        "source_accepted": false,
+        "source_words": "Not a source-accepted route: suitability and permissions are not both established - the event record carries no schedule-vintage or reschedule record.",
         "stage": {
           "state": "access_verified_schedule_unverified",
           "rag": "amber",
-          "word": "Access verified, schedule not verified",
+          "word": "Access tested, schedule not verified",
           "words": "The existing RapidAPI economic-calendar product authenticates and answers with historical US event records back to the window start, carrying the event instant, the period, importance and actual/previous/revised values. The schedule knowledge the model needs is a different question and remains unverified: there is no schedule-vintage or reschedule record."
         }
       },
@@ -494,10 +629,16 @@
         "checked": true,
         "verdict": "no consensus_as_of or pre-release vintage field, so the consensus value known at the 05:00 Europe/London cutoff cannot be shown; no schedule-vintage or reschedule record, so a dated capture is still needed for a calendar universe; no storage or redistribution terms were retrieved; a 200 is a retrieval fact, not a licence; units are not uniform (potency K on Nonfarm Payrolls, % elsewhere), so every event needs a per-event unit before a surprise is computed",
         "evidence": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/provider-subscription-audit-20261207.json#rapidapi_products.0.not_established",
+        "tested": true,
+        "answered": true,
+        "requested_sample_returned": true,
+        "test_evidence": "the same economic-calendar product returned event rows carrying consensus, actual and revised values",
+        "source_accepted": false,
+        "source_words": "Not a source-accepted route: suitability and permissions are not both established - there is no pre-release consensus field and the row stamp is not a publication clock.",
         "stage": {
           "state": "access_verified_calendar_unverified",
           "rag": "amber",
-          "word": "Access verified, calendar and consensus not verified",
+          "word": "Access tested, calendar and consensus not verified",
           "words": "Consensus fields are available on the event record, so the value a surprise is measured against can be read. Two things remain unverified. Pre-release consensus and first-print history: there is no consensus-as-of field, no publication clock (lastUpdated on a 2024-12-06 row stamps 2026, so it is a row-edit stamp), and units are not uniform per event. And the calendar itself: there is no schedule-vintage or reschedule record, so the dated event universe and its scheduled instants are still a dated capture the repository does not hold."
         }
       },
@@ -528,6 +669,12 @@
         "checked": false,
         "verdict": "not checked",
         "evidence": null,
+        "tested": false,
+        "answered": false,
+        "requested_sample_returned": false,
+        "test_evidence": null,
+        "source_accepted": false,
+        "source_words": "Not a source-accepted route: suitability and permissions are not both established - the reading rule that would turn the archive into a factor is not frozen.",
         "stage": {
           "state": "partial",
           "rag": "amber",
@@ -562,6 +709,12 @@
         "checked": false,
         "verdict": "not checked",
         "evidence": null,
+        "tested": false,
+        "answered": false,
+        "requested_sample_returned": false,
+        "test_evidence": null,
+        "source_accepted": false,
+        "source_words": "Not a source-accepted route: suitability and permissions are not both established - no access check was run and the release clock is not recorded.",
         "stage": {
           "state": "source_candidate_found",
           "rag": "amber",
@@ -940,7 +1093,7 @@
       "access": {
         "state": "access_verified_identity_pending",
         "rag": "amber",
-        "word": "Access verified, instrument not accepted",
+        "word": "Access tested, instrument not accepted",
         "words": "Historical access is verified: XAU_USD answers as a METAL instrument (precision 3, margin 0.05), daily, hourly and five-minute history all reach the window start, and the 05:00 Europe/London instant is observable. The instrument itself is not accepted - a broker METAL quote is not the LBMA/IBA auction and not an official index - so instrument acceptance is pending."
       },
       "access_routes": [
@@ -1008,7 +1161,7 @@
       "access": {
         "state": "access_verified_calendar_unverified",
         "rag": "amber",
-        "word": "Access verified, calendar and consensus not verified",
+        "word": "Access tested, calendar and consensus not verified",
         "words": "Consensus fields are available on the event record, so the value a surprise is measured against can be read. Two things remain unverified. Pre-release consensus and first-print history: there is no consensus-as-of field, no publication clock (lastUpdated on a 2024-12-06 row stamps 2026, so it is a row-edit stamp), and units are not uniform per event. And the calendar itself: there is no schedule-vintage or reschedule record, so the dated event universe and its scheduled instants are still a dated capture the repository does not hold."
       },
       "access_routes": [
@@ -2053,7 +2206,7 @@
       "access": {
         "state": "access_verified_calendar_unverified",
         "rag": "amber",
-        "word": "Access verified, calendar and consensus not verified",
+        "word": "Access tested, calendar and consensus not verified",
         "words": "Consensus fields are available on the event record, so the value a surprise is measured against can be read. Two things remain unverified. Pre-release consensus and first-print history: there is no consensus-as-of field, no publication clock (lastUpdated on a 2024-12-06 row stamps 2026, so it is a row-edit stamp), and units are not uniform per event. And the calendar itself: there is no schedule-vintage or reschedule record, so the dated event universe and its scheduled instants are still a dated capture the repository does not hold."
       },
       "access_routes": [
@@ -2117,7 +2270,7 @@
       "access": {
         "state": "access_verified_calendar_unverified",
         "rag": "amber",
-        "word": "Access verified, calendar and consensus not verified",
+        "word": "Access tested, calendar and consensus not verified",
         "words": "Consensus fields are available on the event record, so the value a surprise is measured against can be read. Two things remain unverified. Pre-release consensus and first-print history: there is no consensus-as-of field, no publication clock (lastUpdated on a 2024-12-06 row stamps 2026, so it is a row-edit stamp), and units are not uniform per event. And the calendar itself: there is no schedule-vintage or reschedule record, so the dated event universe and its scheduled instants are still a dated capture the repository does not hold."
       },
       "access_routes": [
@@ -2184,7 +2337,7 @@
       "access": {
         "state": "access_verified_calendar_unverified",
         "rag": "amber",
-        "word": "Access verified, calendar and consensus not verified",
+        "word": "Access tested, calendar and consensus not verified",
         "words": "Consensus fields are available on the event record, so the value a surprise is measured against can be read. Two things remain unverified. Pre-release consensus and first-print history: there is no consensus-as-of field, no publication clock (lastUpdated on a 2024-12-06 row stamps 2026, so it is a row-edit stamp), and units are not uniform per event. And the calendar itself: there is no schedule-vintage or reschedule record, so the dated event universe and its scheduled instants are still a dated capture the repository does not hold."
       },
       "access_routes": [
@@ -2237,10 +2390,30 @@
   "summary": {
     "routes": {
       "total": 14,
-      "access_verified": 1,
+      "access_tested": 4,
+      "access_tested_ids": [
+        "S1",
+        "S6",
+        "S10",
+        "S11"
+      ],
+      "access_tested_products": [
+        "Federal Reserve Bank of St. Louis (FRED values, ALFRED vintages)",
+        "OANDA v20 REST",
+        "Bureau of Labor Statistics and Bureau of Economic Analysis",
+        "The same RapidAPI economic-calendar product, read for consensus fields"
+      ],
+      "answered_not_the_requested_sample": 1,
+      "no_access_test_recorded": 9,
+      "source_accepted": 0,
+      "source_accepted_ids": [],
+      "carries_a_sealed_dataset": 1,
+      "carries_a_sealed_dataset_ids": [
+        "S1"
+      ],
       "checking_or_partial": 11,
       "rejected_or_unresolved": 2,
-      "note": "a count of source routes: not a count of factors and not a count of requirements"
+      "note": "a count of source routes: not a count of factors and not a count of requirements. 'Access tested' means the endpoint returned the requested sample. 'Source accepted' means suitability and permissions are both established, and no route reaches that yet. 'Carries a sealed dataset' counts the routes whose series a sealed dataset version stores, which is not the same as a tested route"
     },
     "factors": {
       "total": 25,
