@@ -1,4 +1,47 @@
 # Changelog
+## 2026-12-07 (one end-to-end engine demonstration: a labelled synthetic dataset, a separately registered test model, and a saved run that reopens)
+
+- **The engine now has one demonstrated run, end to end.** A labelled synthetic dataset
+  (`backtester/fixtures/engine-demo/synthetic-dataset-v1.json`, eight trading days, 05:00 London cuts resolved through
+  the committed session contract rather than typed) runs through a separately registered test model
+  (`backtester/lib/usd_layer1_backtester/demo_model.js`) on the existing controller, and the result is saved with the
+  identity it was run under and reopened later. Nothing in the controller, the registry or the dashboard was
+  redesigned: the demonstration is the missing connections, not a second engine
+  (`backtester/lib/usd_layer1_backtester/run_store.js`, `backtester/scripts/run_usd_l1_engine_demo.js`).
+- **The test model is registered beside the runner, not in the registry.** A registry entry would put a fixture
+  inside every published selection list and every evidence artefact that iterates the registry, so it stays out:
+  `registry.MODEL_IDS`, `DEFAULT_SELECTION` and `CLOUD_SELECTION` do not include it and a test asserts that. Its
+  contract is explicit and small: a five-day broad-dollar signal outside a declared +/-0.20% dead band, a 20-day
+  warm-up input whose absence abstains, a missing signal input that abstains, and a Monday-to-Friday boundary the
+  controller refuses before the model is called. A missing input abstains rather than blocks because the data gate
+  owns presence and the model owns its opinion about the values it did receive.
+- **A run binds its identity before anything computes.** `run_id` is a digest of the asset, backtest, model and
+  version, requirement set and version, dataset digest, period, validation mode and test modules. The dataset
+  digest covers the selected mornings' values, cutoffs, outcomes and input metadata, so a rebuilt file under the
+  same name is a different run. The run holds its adapter and dataset, so a dashboard selection that moves mid-run
+  changes nothing, and reopening a saved result under another backtest is refused rather than relabelled.
+- **Progress and cancellation are recorded, not estimated.** Each trading day is one controller call, and its
+  event carries the index, date, status and direction; a cancelled run keeps the mornings that ran, publishes no
+  summary, and says so in its note, its `state`, its `progress.cancelled` and after a reopen.
+- **The refusals happen before execution.** A fixture may not run on a dataset that is not labelled synthetic, a
+  research model may not score the synthetic dataset, the dataset may not be run under another backtest, the claim
+  may not be anything but `proxy`, and an unknown validation mode is refused. No refusal emits a progress event and
+  none produces a decision.
+- **Nothing here is evidence.** The record's `labels.synthetic` is true, `labels.excluded_from` names production
+  readiness, collection coverage and historical performance, and the run's own scoring declaration is
+  `{ claim: "proxy", published: false }` with no argument that turns publication on. The committed record
+  (`backtester/fixtures/engine-demo/run-record-v1.json`) belongs to `usd-l1-engine-demo-synthetic`; a test fails if
+  it mentions `usd-25-factor-research` at all, so the 88.89% pooled figure cannot be read as the USD model's result.
+- **The record is reproducible.** It carries no timestamp and no elapsed time, so the same declaration produces the
+  same record, and `usd_l1_engine_demo.test.js` re-runs the engine and fails if the committed record stops
+  reproducing - which is what keeps a saved result honest after the code moves.
+- **Tests.** `usd_l1_engine_demo.test.js` 12/12: identity, the run's report equal to the controller's own report
+  field for field, progress, cancellation, the boundary/warm-up/missing-input/dead-band contract and the receipted
+  refusal, save and reopen with per-day explanations, repeatability, mid-run retarget and reopen-under-another-
+  backtest refusal, five pre-execution refusals, the committed record, and the command line. The whole
+  `backtester/tests` suite 269/275 with only the pre-existing `evaluation_pipeline` SQL case failing, which needs a
+  warehouse-linked checkout (`Cannot find project ref. Have you run supabase link?`) and reads none of these files; `tests/backtesting_n8n_run_ledger.test.js` and `tests/test_modules.test.js`
+  19/19.
 ## 2026-12-07 (one requirements area above the drawing: press a card, press a requirement, and read the three answers)
 
 - **Every card now opens the same thing, in the same place.** Pressing any card on the Backtest Engine v2 drawing
