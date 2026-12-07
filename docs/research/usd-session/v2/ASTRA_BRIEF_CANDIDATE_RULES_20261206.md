@@ -1,6 +1,7 @@
 # Astra brief: the four choices that stand between the candidate and a first honest run
 
 2026-12-06 · model-research handoff · research only · the gatherer's collection plan is not reopened by this note
+(updated 2026-12-07 with the version-6 delivery recorded in "What the store holds today"; no decision in this brief moves)
 
 ## What is being asked, in one paragraph
 
@@ -8,7 +9,8 @@
 accepted artefact gives it a sign, a weight, a threshold, a gate, a sample split, an evaluation margin or a label band.
 Its own requirement register leaves four rows unresolved - `X-06`, `X-07`, `X-11`, `TGT-03` - and
 `usd-layer1-challenger-v1`, the frozen executable vehicle, runs on `usd-layer1-challenger-v0`'s inherited numbers. The
-engine can now read the gatherer's prepared packages and refuses to score, so the blocker is a decision, not plumbing.
+engine can read the packages the gatherer has published and refuses to score; the ones it has sealed but not yet
+published it also refuses, at the identity join. So the blocker is a decision, not plumbing.
 This note states, for each row, what the missing choice controls, what the research already fixes, what has to be
 decided, what may only be estimated on development data, what has to be frozen before any holdout is examined, and
 where to read it.

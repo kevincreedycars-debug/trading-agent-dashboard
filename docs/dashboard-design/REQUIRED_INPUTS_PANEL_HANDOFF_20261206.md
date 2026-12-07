@@ -84,7 +84,8 @@ intact, stating no problem.
   credential to write one) and would refuse at the identity stage anyway, because the status still names version 3.
   Version 6 stays delivered-but-unpublished in this repository; version 3 stays the last identity the engine can join
   and the six-package consumption record stays as published. Nothing here edits the status or counts v6 anywhere.
-- **This note's own status**: written for the designer thread, not yet handed over or acknowledged.
+- **This note's own status**: prepared, and pending relay to the designer thread - not handed over, not acknowledged,
+  and not a decision anyone has taken on the designer's behalf.
 
 ## Verified, 2026-12-06
 
@@ -98,3 +99,9 @@ intact, stating no problem.
 - `node --test tests/backtesting_screen.test.js tests/backtesting_h1.browser.test.js
   tests/backtesting_integrity.browser.test.js` - 25/25.
 - `node --test backtester/tests/site_nav_consistency.browser.test.js` - 7/7.
+
+Re-checked 2026-12-07 after the panel intro was moved from version 4 to version 6: `backtester/tests/
+component_requirements.test.js` 14/14, `backtester/tests/component_requirements.browser.test.js` 6/6,
+`backtester/tests/backtest_engine_v2.browser.test.js` 16/16, `tests/historical_data_checklist.browser.test.js` 1/1.
+The assertions are unchanged in what they hold the pages to - the panel states the last validated engine input (version
+3, six packages) and counts no package from a version whose identities the gatherer has not republished.
