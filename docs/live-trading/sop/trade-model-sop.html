@@ -96,12 +96,12 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   </div>
   <div class="cover-badges">
     <span class="badge b-decision"><span class="ic">&#9873;</span>Trading Model SOP | Draft for approval</span>
-    <span class="badge b-reok"><span class="ic">&#9633;</span>Version 1.8 (draft)</span>
+    <span class="badge b-reok"><span class="ic">&#9633;</span>Version 1.9 (draft)</span>
     <span class="badge b-reok"><span class="ic">&#9633;</span>7 December 2026</span>
   </div>
   <dl class="meta">
     <dt>Status</dt><dd>Draft for approval. Not approved. It changes nothing on any account.</dd>
-    <dt>This version</dt><dd>1.8, revised on 7 December 2026, one change: <strong>decision A is answered, so the trailing distance is no longer marked in force rather than approved.</strong> You instructed 1.5R in FTMO 2's own R (0.00063 on the worked example) on 7 December 2026 - the figure its row has run since 6 December 2026, and what its first live trade that morning was read against. 1.7 separated a stage's activation from the trail's distance, 1.6 corrected the blind model's direction, 1.5 moved the session to <strong>05:00 to 05:00 in London</strong>, and 1.2 to 1.4 wrote down what you settled on 5 and 6 December 2026.</dd>
+    <dt>This version</dt><dd>1.9, revised on 7 December 2026, one change: <strong>the last two questions are answered</strong> - no order carries a timed expiry, and no lane caps its entries in a day. The old 30-minute setting and the four-a-day count are superseded, not restored. 1.8 recorded decision A at 1.5R of FTMO 2's own R, 1.7 separated activation from the trail's distance, 1.6 corrected the blind model's direction, and 1.5 moved the session to <strong>05:00 to 05:00 in London</strong>.</dd>
     <dt>Written for</dt><dd>The account owner, and anyone new to these models</dd>
     <dt>Covers</dt><dd>FTMO1 (directional L2L), FTMO2 (half L2L), FTMO3 (blind L2L), and the cTrader copier</dd>
     <dt>Evidence used</dt><dd>The trade-model reference in <em>docs/live-trading/TRADE_MODEL_SOP.md</em>, the trader and strategy code it names, the lane configuration, and your dated instructions recorded there</dd>
@@ -119,7 +119,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <div><span><b>4.</b> Visual examples of valid and invalid entries</span><span class="muted">16&ndash;19</span></div>
     <div><span><b>5.</b> Re-entry examples</span><span class="muted">20&ndash;26</span></div>
     <div><span><b>6.</b> Stop-movement examples</span><span class="muted">27&ndash;31</span></div>
-    <div><span><b>7.</b> Approval checklist and the decisions I need from you</span><span class="muted">32&ndash;34</span></div>
+    <div><span><b>7.</b> Approval checklist and your decisions on it</span><span class="muted">32&ndash;34</span></div>
   </div>
 </section>
 <!-- ============================== 2. HOW TO READ ============================== -->
@@ -470,7 +470,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <p style="margin-bottom:1.4mm"><strong>Two rules that hold everywhere.</strong> One order at a time per pair: while a limit is working, nothing else is placed on that market. And one order per confirming candle: the same candle cannot authorise a second ticket later in the day, even if the first was refused or never filled.</p>
     <p style="margin-bottom:0"><strong>There is no timed expiry.</strong> No lane sets a "cancel after N minutes" instruction. An order lives until it fills, until its target is reached without it, or until the call that authorised it ends.</p>
   </div>
-  <p class="small muted">The one boundary that is not settled: whether the called lanes should also treat a stop as the end of a level, as the blind lane does. That is decision B in section 7.</p>
+  <p class="small muted">The one asymmetry, and it is deliberate: a stop-out ends nothing on the called lanes, while the blind lane re-chooses its lines after one (your instruction of 5 December 2026).</p>
 </section>
 
 <!-- ============================== 15. SECTION 4A ============================== -->
@@ -888,7 +888,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
 <section class="page">
   <p class="kicker">Section 7 &middot; Approval checklist</p>
   <h2>What you are being asked to approve, model by model</h2>
-  <p class="lead">Tick a line when the rule as written is what you want. A line you cannot tick, or would write differently, is a decision for page 33.</p>
+  <p class="lead">Tick a line when the rule as written is what you want. A line you cannot tick, or would write differently, is something to raise before you sign page 34.</p>
   <h4>FTMO 1 &mdash; directional L2L</h4>
   <ul class="chk">
     <li><strong>Entry:</strong> three-leg pattern on five-minute closes, inside one trading day, in the direction of the live call, with the reclaiming close being the newest close and made after the call was published.</li>
@@ -925,8 +925,8 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
 <!-- ============================== 31. SECTION 7B ============================== -->
 <section class="page">
   <p class="kicker">Section 7 &middot; Approval checklist</p>
-  <h2>Implemented today, and the decisions I need from you</h2>
-  <p class="lead">Kept apart on purpose: what runs today, what your review has already settled, and what is still open. Nothing below is presented as approved, and no rule here has been changed to match the document. FTMO 1 is the reference model; the other two are read against it.</p>
+  <h2>Implemented today, and your decisions on it</h2>
+  <p class="lead">Kept apart on purpose: what runs today and what your review has settled. Nothing below is presented as approved, and no rule here has been changed to match the document. FTMO 1 is the reference model; the other two are read against it.</p>
   <table class="tbl compact">
     <thead><tr><th style="width:27%">Item</th><th style="width:38%">Currently implemented</th><th>Status of the intent</th></tr></thead>
     <tbody>
@@ -935,8 +935,8 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
       <tr><td class="k">Where a stop's rungs are measured</td><td>From the actual fill only: pre-fill prices are not counted and the fill candle is excluded</td><td><strong>Settled 5 December 2026; deployed on all three lanes 6 December 2026</strong> (pages 9, 27&ndash;28).</td></tr>
       <tr><td class="k">A target already reached in the session</td><td>The set-up retires for the session, and a fill that beats the cancellation is closed at the market</td><td><strong>Settled 5 and 6 December 2026; deployed on all three lanes 6 December 2026</strong> (page 23). No such fill yet.</td></tr>
       <tr><td class="k">Does a stop-out end a level?</td><td>No on FTMO 1 and 2 (the level is put back); yes on FTMO 3 (the pair is re-chosen)</td><td><strong>Settled by your instruction of 5 December 2026:</strong> a stop-out retires nothing. The blind lane's re-selection is a separate instruction.</td></tr>
-      <tr><td class="k">Order expiry</td><td>No timed expiry on any lane: an order lives until it fills, its target is reached without it, or the call ends</td><td>Stated for the blind lane, never stated for the called lanes; no code difference was found. <strong>Decision B.</strong></td></tr>
-      <tr><td class="k">Daily cap</td><td>None on any lane. The counter that remains is a record, not a limit</td><td>Removed by you on 2026-11-14; no unsupported difference was found. <strong>Decision C.</strong></td></tr>
+      <tr><td class="k">Order expiry</td><td>No timed expiry on any lane: an order lives until it fills, its target is reached without it, or the call ends</td><td><strong>Answered 7 December 2026</strong> &mdash; no timer goes back on; the 30-minute setup record is superseded (decision B, closed).</td></tr>
+      <tr><td class="k">Daily cap</td><td>None on any lane. The counter that remains is a record, not a limit</td><td><strong>Answered 7 December 2026</strong> &mdash; the four-a-day count went on 14 November 2026 and stays gone (decision C, closed).</td></tr>
     </tbody>
   </table>
   <div class="note">
@@ -944,11 +944,11 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   </div>
   <div class="decision">
     <p style="margin-bottom:1.4mm"><strong>A. FTMO 2's trailing distance &mdash; answered 7 December 2026: 1.5R of its own R (0.00063).</strong> The <em>activation</em> (1.5R) was already yours; this settles the distance, so the trail can move the stop inside the last 0.00012 before the target, where the 0.00075 reading set aside on page 29 could not.</p>
-    <p style="margin-bottom:1.4mm"><strong>B. Order expiry.</strong> Confirm that an order should never time out, on any lane.</p>
-    <p style="margin-bottom:1.4mm"><strong>C. Daily cap.</strong> Confirm that no lane should limit the number of trades in a day.</p>
+    <p style="margin-bottom:1.4mm"><strong>B. Order expiry &mdash; answered 7 December 2026: no timed expiry, on any lane.</strong> An order rests until it fills, its target is reached without it, or the call ends. The 30-minute lifetime in the setup record of 5 October 2026 is superseded; an invalid order is still cancelled.</p>
+    <p style="margin-bottom:1.4mm"><strong>C. Daily cap &mdash; answered 7 December 2026: none, on any lane.</strong> FTMO 2's four-placed-trades count went on 14 November 2026 and stays gone; the count each tick prints is a record, not a gate.</p>
     <p style="margin-bottom:0"><strong>D. A fill between a target-check and its cancel &mdash; answered.</strong> The position is closed at the market when the target was reached before the fill. A target reached after a valid fill is an ordinary win; an order whose event order cannot be established is reported, not closed.</p>
   </div>
-  <p class="small muted">B and C are still open. A and D are answered; A changed no running rule, because the instruction confirmed the 1.5R the lane's row has carried since 6 December 2026.</p>
+  <p class="small muted">No decision is open: A, B, C and D are answered, and none of them changed a running rule. Page 34 needs only your signature.</p>
 </section>
 <!-- ============================== 32. SIGN-OFF ============================== -->
 <section class="page">
@@ -958,12 +958,11 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   <table class="tbl">
     <tbody>
       <tr><td class="k">Document</td><td>Trading Model SOP | Draft for approval</td></tr>
-      <tr><td class="k">Version</td><td>1.8 (draft), revised after your instructions of 5, 6 and 7 December 2026, after the deployment of 6 December 2026, and to record decision A's answer (section 6)</td></tr>
+      <tr><td class="k">Version</td><td>1.9 (draft), revised after your instructions of 5, 6 and 7 December 2026, after the deployment of 6 December 2026, and to record decisions A, B and C (sections 6 and 7)</td></tr>
       <tr><td class="k">Date</td><td>7 December 2026</td></tr>
       <tr><td class="k">Approved by</td><td style="height:9mm">&nbsp;</td></tr>
       <tr><td class="k">Date approved</td><td style="height:9mm">&nbsp;</td></tr>
-      <tr><td class="k">Decisions A and D</td><td>D answered 6 December 2026; A answered 7 December 2026 &mdash; 1.5R in FTMO 2's own R, which its row already ran (section 7)</td></tr>
-      <tr><td class="k">Decisions B and C</td><td style="height:9mm">&nbsp;</td></tr>
+      <tr><td class="k">Decisions</td><td>A and D answered (D 6 December 2026, A 7 December 2026); B and C answered 7 December 2026 &mdash; no timed expiry and no daily cap, each already the rule in force (section 7)</td></tr>
       <tr><td class="k">Notes</td><td style="height:14mm">&nbsp;</td></tr>
     </tbody>
   </table>
@@ -1802,7 +1801,7 @@ const pages = Array.prototype.slice.call(document.querySelectorAll(".page"));
 pages.forEach(function (page, index) {
   const foot = document.createElement("div");
   foot.className = "foot";
-  foot.innerHTML = "<span>Trading Model SOP | Draft for approval &middot; version 1.8 &middot; 7 December 2026</span><span>Page " +
+  foot.innerHTML = "<span>Trading Model SOP | Draft for approval &middot; version 1.9 &middot; 7 December 2026</span><span>Page " +
     (index + 1) + " of " + pages.length + "</span>";
   page.appendChild(foot);
 });

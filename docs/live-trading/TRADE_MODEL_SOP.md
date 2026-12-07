@@ -21,7 +21,7 @@ document that disagrees with the code: the code, the tests and this page move to
 | direction from | the Layer 1 call, live only inside its window | the Layer 1 call, live only inside its window | none: the side of the three-leg pattern that completes at either watched line | none of its own |
 | entry gate | three-leg M5 deviation, session window (`--reentry-sequence`) | three-leg M5 deviation, window = later of the exit and the call's seal (`--reentry-crossing`) | three-leg M5 deviation, window = the exit, session expiry on (`--blind`) | none: copies what FTMO 1 does |
 | sizing | the instrument's own minimum (0.01) | the instrument's own minimum (0.01) | the instrument's own minimum (0.01) | source lots x source contract / destination units per lot, floored to its step |
-| caps | `--max-per-day unlimited`, one trade per pair | same | same | one copy per source position; duplicates refused |
+| caps | `--max-per-day unlimited`, one trade per pair (no cap on any lane: the four-a-day count for FTMO 2 was removed 2026-11-14 and re-confirmed 2026-12-07) | same | same | one copy per source position; duplicates refused |
 | deployed trader | `63aac364…` (2026-12-05) | `63aac364…` | `63aac364…` | relay/harness, not a trader |
 
 Instruments on every lane: `EURUSD`, `XAUUSD`, `US100.cash`, `BTCUSD` (`config/live-trading-lanes.json`). No session
@@ -72,7 +72,7 @@ at least one point of the instrument's own grid. A still-forming candle is never
 | target | the next marked line past the one entered, in the trade's direction | the next line past the one entered on the half grid: a marked level or the midpoint between two marks, whichever comes first | the next marked line past the one entered, in the trade's direction |
 | stop | one fifth of entry-to-target (5:1) | one third of entry-to-target (3:1) | one fifth (5:1) |
 | original R | the stop distance | the stop distance | the stop distance |
-| expiry | none: `expire_minutes` null unless `--expire-minutes` is passed | none | none (`--blind` refuses an expiry) |
+| expiry | none: `expire_minutes` null unless `--expire-minutes` is passed, and no lane passes it | none | none (`--blind` refuses an expiry) |
 | size | the instrument's minimum | the same | the same |
 
 The limit is the trigger: nothing is sent at market. A limit the tool refuses (wrong side of the market) spends the
@@ -162,7 +162,7 @@ again one amendment per position per run.
 | --- | --- | --- |
 | per-pair concurrency | one trade at a time on a pair; one ticket per confirming bar | `decide`, `oursBySymbol` |
 | lane concurrency | up to four pairs, one per instrument, no cross-lane sharing | four instruments per lane |
-| daily cap | **none** (`--max-per-day unlimited`), removed 2026-11-14. The counter that remains counts **placements, not attempts**, excludes re-entries, and rolls on a `Europe/Prague` day | `placementsToday`, `tradeDayKey` |
+| daily cap | **none** (`--max-per-day unlimited`), removed 2026-11-14 and re-confirmed by the owner on 2026-12-07. The counter that remains counts **placements, not attempts**, excludes re-entries, and rolls on the lane's session day, `Europe/London` 05:00 to 05:00 | `placementsToday`, `tradeDayKey` |
 | hand cap | `--max-open` is set on no lane | the three task wrappers |
 | cooldown | none: the only timing rules are the 90 s settle after a bar close and the 5-minute tick | cadence |
 | lane risk | every ticket is the instrument's minimum, so four pairs cannot exceed four minimum positions | sizing |
@@ -284,10 +284,13 @@ answer are recorded separately in **§4.9** and reached all three lanes in the d
 | R3 | Presentation only: the white numerals inside the numbered chart markers are set lighter so they read at normal PDF viewing size. No rule, threshold or example changes with it | `candleChart()` numerals and `.events .n`, in the SOP source | done in the draft's source; nothing live |
 
 Answered since that review, and no longer open: **decision D** (a set-up whose target the session reached, and a fill that
-got in before the cancellation) by the instruction of 2026-12-06 (§4.7 S7, §4.10), and **decision A** (FTMO 2's trailing
-distance, R2c) by the instruction of 2026-12-07 - at 1.5R of the lane's own R, which is what it already ran. Still open
-in the illustrated draft, in the numbering it uses from v1.2 on (page 33): **B**, no timed expiry on any order, and
-**C**, no daily cap on any lane.
+got in before the cancellation) by the instruction of 2026-12-06 (§4.7 S7, §4.10), **decision A** (FTMO 2's trailing
+distance, R2c) by the instruction of 2026-12-07 - at 1.5R of the lane's own R, which is what it already ran - and
+**decisions B and C** by the same instruction of 2026-12-07: **no order carries a timed expiry on any lane**, and **no
+lane caps its entries in a day** (FTMO 2's four-placed-trades count, removed 2026-11-14, is confirmed as gone; the old
+30-minute lifetime in the 2026-10-05 setup record is confirmed as superseded). None of the four changed a line of code:
+each confirmed what the lanes already run, which is why page 33 of the illustrated draft (v1.9) now records them and
+asks for nothing.
 
 ### 4.6 Instruction of 2026-12-05: a stop's tracking starts at the actual fill (implemented and deployed)
 
@@ -407,12 +410,12 @@ ownership is the magic every other send in the file already uses.
 What each lane runs: nothing about this is per lane. The three lanes' rows state no invalidation
 option, because the ruling is the model's rather than a lane's choice - only the rungs and the put-back gate are per
 lane (§4.9). The illustrated draft carries the same ruling on its pages 23, 33 and 34 of
-`docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.8_20261207.pdf` (34 pages, 4,050,938 bytes,
-sha256 `22e34bc0…28bc6`). The page numbers are the ones the 2026-12-06 build introduced
+`docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.9_20261207.pdf` (34 pages, see `sop/README.md` for the
+committed file's own byte count and sha256). The page numbers are the ones the 2026-12-06 build introduced
 (`…_v1.4_20261206.pdf`, 4,051,155 bytes, sha256 `0ac9a045…f98fa100`, re-issued that evening with page 29's Decision A
 wording corrected to *in force, not yet your instruction*; the day's earlier build was 4,050,815 bytes, sha256
-`919e1705…56c6e247`) and they have not moved since - 1.8 changes what those pages say about decision A, not which page
-says it. The evidence is `tests/live_trading_invalidation_race.test.js` (15): the race closed and
+`919e1705…56c6e247`) and they have not moved since - 1.8 and 1.9 change what those pages say about decisions A, B and
+C, not which page says it. The evidence is `tests/live_trading_invalidation_race.test.js` (15): the race closed and
 verified, the after-fill target left alone, the hole in the history, a foreign magic, a foreign symbol, the other side,
 a cancellation that did not land, a close the account did not confirm and the retry after it, a row that is already
 done, an unarmed run, an unreadable account, the restart that picks the row back up, and the direction change that
@@ -474,8 +477,8 @@ closes a directional position while the blind lane inherits no call requirement.
 | `REENTRY_AFTER_STOP_AUDIT_20261205.md` | the audit behind §2.8, with the seven cases that looked like missed entries |
 | `POST_FILL_AND_SESSION_TARGET_AUDIT_20261205.md` | the audit behind §4.6 and §4.7: the BTCUSD case, the session boundary and what was wrong on all three lanes |
 | `INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md` | the deployment of §4.6, §4.7, §4.9 and §4.10 to all three lanes: per-lane hashes, lane 2's re-registered task, the fault in the first copy, and what the ticks read afterwards |
-| `sop/Trading_Model_SOP_Draft_for_Approval_v1.8_20261207.pdf` | the owner-facing illustrated copy, **current build** (34 pages, `sop/README.md` has the per-version record): pages 1, 4, 10, 13, 28, 29, 32 and 33 state decision A as settled at 1.5R of FTMO 2's own R, and page 34 is still unsigned. Decision B and C remain open on page 33 |
-| `LIVE_LANES_AND_RELAY_VERIFY_20261207.md` | the read-only conformance check behind R2c's "what ships is what was approved": the three lanes' rungs, session window, code identity and held positions, the copier's own eight verification rows, and the five things it does not establish |
+| `sop/Trading_Model_SOP_Draft_for_Approval_v1.9_20261207.pdf` | the owner-facing illustrated copy, **current build** (34 pages, `sop/README.md` has the per-version record): page 33 records decisions A, B and C as answered and asks for nothing, and page 34 is still unsigned. v1.8 is kept unchanged as the record before B and C were answered |
+| `LIVE_LANES_AND_RELAY_VERIFY_20261207.md` | the read-only conformance check behind R2c's "what ships is what was approved": the three lanes' rungs, session window, code identity and held positions, the copier's own eight verification rows, the ticket that closed lane 3's BTCUSD short, and §7's four-trader table |
 | `sop/Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf` | the build that brought the illustrated copy to the same tense on 2026-12-06: pages 1, 23, 29, 33 and 34, and every page footer, say what the lanes read back instead of what was prepared. v1.0-v1.3 and v1.5-v1.7 are kept unchanged as the record of what was shown before each step |
 | the published **Live Trade Logic** page (`script.js`, `LIVE_TRADE_LOGIC`) | the operator-facing summary. It must agree with this file; where it does not, this file and the code are right and the page is the defect |
 
