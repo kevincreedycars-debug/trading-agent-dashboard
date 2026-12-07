@@ -1,4 +1,36 @@
 # Changelog
+## 2026-12-07 (three corrections: the gate reads the register, progress gets a vocabulary, and the export is asked for as a route)
+
+- **The scoring check is conditional, not permanent.** `scripts/accept_gatherer_dataset.js` no longer asserts that
+  `X-06`, `X-07`, `X-11` and `TGT-03` are unresolved. It reads the register (`requirements.register.json`): while a row
+  is `UNRESOLVED`, `scoring.allowed` must be `false` and that requirement must be named among the blockers; once the
+  register carries a resolution for all four, the verdict is reported as the rules' own evidence, a stale citation of a
+  resolved requirement is recorded rather than hidden, and the dataset is accepted either way. Dataset acceptance is
+  not model-rule approval in either direction - it neither requires a decision to stay open nor stands in for one.
+  The check is `scoring_gate`; `tests/accept_gatherer_dataset.test.js` is 7/7, with a case that resolves all four rows
+  and asserts that acceptance still passes and that the consumer's verdict is reported, not flipped.
+- **Progress has a vocabulary, and "in progress" is not "collected".** The designer handoff
+  (`docs/dashboard-design/REQUIRED_INPUTS_PANEL_HANDOFF_20261206.md`) now defines five collection states - `declared`,
+  `in progress`, `collected`, `verified`, `engine-connected` - and three research states - `proposed`, `reviewed`,
+  `registered` - and says where each is read from: **the gatherer's latest compatible evidence**, meaning the newest
+  artefact that names the dataset version the registration names. Evidence naming an unrepublished version is
+  *delivered, not counted*, which is version 6's position today.
+- **The gatherer request asks for a route, not for data.** `V4_RECONCILIATION_REQUEST_20261206.md` names three private
+  routes the gatherer already owns (an existing export placed where a private transfer works, a time-limited read from
+  its own tooling, or a copy delivered out of band into `.local/engine-input/gatherer/`), states that no credential
+  travels in a message, and states that no raw dataset is committed, attached to a pull request or copied into `data/`.
+  Its §9 record of what has arrived - the version-6 seal, the warm-up cause, retention - is unchanged; what it still
+  asks for is the republication of the 521 identities.
+- **The Astra brief carries three corrections**, in the same direction: the holdout audit now separates coverage work
+  from reading an outcome, records *whether outcomes were inspected* and *whether they were used to select this
+  candidate's rules* as two separate exposures, and marks unrecorded exposure `UNVERIFIED` rather than calling a fetch
+  contamination; model design is stated as the expected answer across all four rows, with fabricated support and silent
+  inheritance as the prohibitions and an admitted prior as a usable proposal; and dataset acceptance is separated from
+  model-rule approval.
+- **Nothing consumed, nothing scored, nothing resolved.** No version-6 package is counted on either page,
+  `challenger-input-consumption-v1.json` is byte-identical after `check:consume-gatherer-dataset`, the version-6
+  acceptance probe still fails closed (`verdict: not accepted`; `scoring_gate` passes; record untouched), and
+  `X-06`, `X-07`, `X-11` and `TGT-03` remain unresolved.
 ## 2026-12-07 (the delivered dataset is dated and kept out of the engine's input, and the acceptance step that decides when it may stop being kept out)
 
 - **The delivery figures left the page and became a record.** `usd-l1-conditional-status.html` no longer types the

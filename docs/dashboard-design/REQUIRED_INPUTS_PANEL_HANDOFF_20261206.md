@@ -48,6 +48,37 @@ not be widened to v6 by a reader that noticed it.
 The diagram and the panel read different artefacts because they answer for different models. There is no second
 registry here: the panel is not a copy of the card, and the card is not a copy of the panel.
 
+## What "progress" may say, and where it comes from
+
+The card's three columns are read as a status by whoever opens the page, so the words in them are defined here rather
+than improvised per row. **Collection and research progress comes from the gatherer's latest compatible evidence** - the
+newest artefact that names the same dataset version the registration names. Evidence naming a newer version the gatherer
+has not republished is recorded as *delivered, not counted*: it changes no column and is not a reason to widen the card
+(as at 2026-12-07, version 6 sits exactly there). Progress is never taken from another workstream's intent, from the
+existence of a plan, or from this project's own summary of either.
+
+Five collection states, each wider than the last and none implied by the one before it:
+
+| State | What has to exist | What it does not mean |
+| --- | --- | --- |
+| `declared` | the factor or requirement is named in the register | nothing has been collected |
+| `in progress` | the gatherer's latest compatible evidence reports collection, repair or reconciliation **under way**, with a date and a scope | not that anything is stored; a plan, an authorisation or a start date is not progress in this column, and a row with no such evidence says `not started` |
+| `collected` | a stored package or series can be read back from the gatherer's store | not that it has been checked, and not that it reaches the engine |
+| `verified` | a verification record reproduces it - digests, schema, cutoff audit - and names the version it verified | not that the engine has joined it, and not that any rule reads it |
+| `engine-connected` | the engine's consumer or acceptance step joins that set under a **published** identity, with the counts in `challenger-input-consumption-v1.json` | not readiness, not accuracy, not that a morning can be called |
+
+Research progress is a separate ladder and shares no words with that one: a requirement that has attracted a proposal is
+`proposed`, a proposal that has been independently reviewed is `reviewed`, and a decision written into the register is
+`registered`. None of those three is `collected`, `verified` or `engine-connected`, and a model rule must never be
+displayed as a data state - nor a data fact as a rule.
+
+Three rules follow. **"In progress" is never rendered as collected**, and a collection plan is never rendered as
+progress. **"Collected" and "verified" belong to one component at one version**, not to the backtest: version 6's 521
+prepared values are `collected` *and* `verified` for one of the vehicle's nine inputs, and `engine-connected` for none of
+them until the republication lands. And **no column is filled from a delivery note's own claims**: the note says what
+was delivered, the gatherer's compatible evidence says what is stored and verified, and the consumer's record says what
+the engine joined.
+
 ## The rule now encoded, in both directions
 
 - `backtester/assets/backtest-engine-v2.js#HANDOFF_KEYS` hands over all five values the panel compares - `asset`,
@@ -81,11 +112,15 @@ intact, stating no problem.
   Two of its three asks are closed by the gatherer's own records: the warm-up cause of the missing values is
   `DGS2_WARM_UP_COLLECTION_V6_20261206.md` (floor 2024-11-21, dataset **version 6**, 521 of 521 records carrying a
   computed change, versions 1 to 5 retained and reproducing), and version-3 retention is answered by
-  `verify:dataset-identity-earlier` (`v3 6/6, v4 521/521, v5 521/521, v6 521/521`). The republication half is open: the
-  engine's consumer refuses version 6 at the dataset stage in this checkout (no `front.v6.json`, and no storage
-  credential to write one) and would refuse at the identity stage anyway, because the status still names version 3.
-  Version 6 stays delivered-but-unpublished in this repository; version 3 stays the last identity the engine can join
-  and the six-package consumption record stays as published. Nothing here edits the status or counts v6 anywhere.
+  `verify:dataset-identity-earlier` (`v3 6/6, v4 521/521, v5 521/521, v6 521/521`). What is still open is the
+  **republication**, not the delivery: the store holds version 6 and the published evidence still describes the
+  2026-12-02 state, so the card keeps version 3 and the engine's consumer would refuse at the identity stage even once a
+  file existed. Two asks travel with that, and neither is a request to commit anything: republish the 521 version-6
+  identities through the status builder, and point the engine at an **existing private export or a private transfer
+  route the gatherer already supports** - this checkout holds no storage credential, will not be sent one in a message,
+  and never writes a raw dataset into the repository (a full-window export lives in `.local/engine-input/gatherer/`,
+  which git ignores, and only identities, digests and counts are published). Nothing here edits the status or counts
+  version 6 anywhere.
 - **This note's own status**: prepared, and pending relay to the designer thread - not handed over, not acknowledged,
   and not a decision anyone has taken on the designer's behalf.
 
@@ -106,7 +141,10 @@ intact, stating no problem.
 - **What the engine gained.** `npm run accept:gatherer-dataset` checks candidate, model, the 62-requirement/25-chain
   register, the confirmed period, the dataset version in all three status fields, the manifest rows, the package
   identities and their reproduced digests, then reads through the consumer. It writes nothing; `--write` is refused
-  unless every check passes, and `scoring.allowed` must still be `false` with `X-06`, `X-07`, `X-11` and `TGT-03` named.
+  unless every check passes. Its scoring check reads the **register**: while `X-06`, `X-07`, `X-11` or `TGT-03` is
+  `UNRESOLVED`, `scoring.allowed` must be `false` and that requirement must be named; once the register carries a
+  resolution for all four, the verdict is reported as the rules' own evidence and the dataset is accepted either way.
+  Dataset acceptance never requires a decision to stay open, and never counts as the approval.
 - **What it does not do.** It does not consume version 6, does not count a version-6 package on either page, does not
   score, and does not resolve `X-06`, `X-07`, `X-11` or `TGT-03`. The safeguard prevents the wrong model being
   displayed; the integration is still the gatherer's republication and then the engine's acceptance step.
@@ -134,3 +172,21 @@ component_requirements.test.js` 14/14, `backtester/tests/component_requirements.
 `backtester/tests/backtest_engine_v2.browser.test.js` 16/16, `tests/historical_data_checklist.browser.test.js` 1/1.
 The assertions are unchanged in what they hold the pages to - the panel states the last validated engine input (version
 3, six packages) and counts no package from a version whose identities the gatherer has not republished.
+
+## Corrected, 2026-12-07
+
+Three corrections, all in the direction of claiming less on stronger evidence:
+
+- **Progress has a vocabulary now** (see "What 'progress' may say, and where it comes from"). Collection and research
+  progress is read from the gatherer's latest compatible evidence; `in progress` is a state of that evidence, not of a
+  plan and not of a delivery note, and it is never a synonym for `collected`, `verified` or `engine-connected`.
+- **The gatherer request no longer suggests a commit.** It asks for an existing private export or a private transfer
+  route the gatherer already supports, and records that no credential travels in a message and no raw dataset enters
+  this repository. The delivered version-6 record is credited as delivered - seal, warm-up cause and retention are
+  answered in `V4_RECONCILIATION_REQUEST_20261206.md` §9 - and what the request still names as outstanding is the
+  republication of the 521 identities plus the transfer route, in the request's own words and not in this note's.
+- **The scoring check is conditional, not permanent.** It fails closed while the register carries `UNRESOLVED` - a
+  scored record is refused and the open requirement must be named - and it follows the register once a row is resolved.
+  `node --test tests/accept_gatherer_dataset.test.js` is 7/7, including a case that resolves all four rows and asserts
+  that acceptance still passes, that the consumer's verdict is reported rather than flipped, and that the pass is not
+  the approval.

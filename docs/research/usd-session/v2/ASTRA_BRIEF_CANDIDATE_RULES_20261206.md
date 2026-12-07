@@ -1,7 +1,10 @@
 # Astra brief: the four choices that stand between the candidate and a first honest run
 
 2026-12-06 · model-research handoff · research only · the gatherer's collection plan is not reopened by this note
-(updated 2026-12-07 with the version-6 delivery recorded in "What the store holds today"; no decision in this brief moves)
+(updated 2026-12-07 with the version-6 delivery recorded in "What the store holds today", and with three corrections:
+the holdout audit now separates coverage work from reading an outcome and marks unverified exposure as unverified;
+model design is stated as the expected answer, with fabrication and silent inheritance as the prohibitions; and
+dataset acceptance is separated from model-rule approval. No decision in this brief moves.)
 
 ## What is being asked, in one paragraph
 
@@ -15,12 +18,25 @@ This note states, for each row, what the missing choice controls, what the resea
 decided, what may only be estimated on development data, what has to be frozen before any holdout is examined, and
 where to read it.
 
-**Two prohibitions bound every answer below.** No coefficient, weight, threshold, lookback or band may be invented, and
-no other book's numbers may be inherited into the candidate: `usd-layer1-challenger-v0`'s equal weights, VIX 25/16,
-5 bp, 0.15%/0.5%, six-mechanism floor, 0.2 deadband and five bands are the vehicle's labelled proxy, the
-twenty-five-factor draft is `DRAFT_UNAPPROVED_NOT_FROZEN` with ratification `PENDING`, and `USD-L1-25F-H1-v0.1.0`
-records that its own choices change the model. Adopting any of them is the substitution the 2026-12-05 correction
-refused. Decisions already given are not reopened here; this brief only collects the open ones.
+**Designing the model is the expected answer; two prohibitions bound how a design may be supported.** A proposal may
+choose anything the register leaves open - fitted or rule-based, the centring and scaling, the coefficients, the cut
+points, the gate, the fallback order, the split, the margins, the band - and it may put forward a number with no
+evidence behind it **provided it says so**: "this is a prior and I have no measurement for it yet" is a complete,
+reviewable proposal, and it is a better answer than a number dressed in support it does not have. What is refused is
+support that does not exist, and inheritance nobody admits to:
+
+- **No fabricated support.** An invented citation, a reference to work that does not say what it is claimed to say, a
+  backtest nobody ran, or a statistic with no producing record is worse than an admitted prior, because there is
+  nothing to review and a false authority behind it.
+- **No silent inheritance.** `usd-layer1-challenger-v0`'s equal weights, VIX 25/16, 5 bp, 0.15%/0.5%, the
+  six-mechanism floor, the 0.2 deadband and its five bands are the vehicle's labelled proxy; the twenty-five-factor
+  draft is `DRAFT_UNAPPROVED_NOT_FROZEN` with ratification `PENDING`; `USD-L1-25F-H1-v0.1.0` records that its own
+  choices change the model. Carrying any of those numbers into the candidate **without saying that is what happened**
+  is the substitution the 2026-12-05 correction refused. Carrying one **while naming it as adopted, giving its own
+  justification and the argument for why it transfers to this candidate**, is a proposal that can be reviewed on its
+  merits - and the review may still refuse it, or refuse the transfer argument while accepting the number.
+
+Decisions already given are not reopened here; this brief only collects the open ones.
 
 ### How to read this brief: four kinds of statement, kept apart
 
@@ -39,21 +55,27 @@ A sentence without one of these labels is a requirement or a definition, not a r
 
 ### What Astra is invited to do, and what a proposal is worth
 
-Astra may propose model rules and a development procedure - a rule-based scoring scheme with declared cut points, or a
-fitted one with its centring, scaling and coefficients, plus the split and the warm-up they are to be estimated on. That
-proposal is the expected answer to X-06 and X-07, and it is welcome in whatever form is easiest to review: a written
-rule, a versioned configuration, or a draft artefact with its reasoning.
+Astra is invited to **design the candidate's model and its development procedure**, and to do so across all four open
+rows rather than only the first: a rule-based scoring scheme with declared cut points, or a fitted one with its
+centring, scaling and coefficients; the gate and the fallback order; the dated split, embargo and warm-up the rules are
+to be estimated and evaluated on; the margins and the comparison family they sit inside; and the label band with the
+quote precision behind it. A view on `X-09` and `X-10`, which `X-11` inherits, is part of the same answer. It is welcome
+in whatever form is easiest to review - a written rule, a versioned configuration, or a draft artefact with its
+reasoning - and a partial answer is useful: one row settled, or a design that names what it still needs, is progress
+this brief can record and the register can hold.
 
 Three limits apply to it, and none of them is a reason not to propose:
 
 - **A proposal is not an approval.** It is reviewed independently, and it becomes the candidate's rule only when it is
   registered against `X-06`/`X-07`/`X-11`/`TGT-03` and frozen with the digests of the files that carry it.
-- **No support may be manufactured.** A proposal states what it rests on - a mechanism, a published regularity, a
-  structural argument, or an explicit "this is a prior with no evidence yet". An invented citation or a fabricated
-  backtest is worse than an admitted prior.
-- **Another model's numbers stay another model's.** Adopting `usd-layer1-challenger-v0`'s thresholds, the draft v2
-  book's rules or the H1 package's inputs is a proposal to adopt a substitute, and it is refused as the candidate's
-  rule; it may be reviewed as a proposal only if it is labelled as one, with its own justification.
+- **Support must be real, or explicitly absent.** A proposal states what it rests on - a mechanism, a published
+  regularity, a structural argument, or an explicit "this is a prior with no evidence yet, and here is why I would still
+  start there". All four are reviewable; only the first three are evidence, and the brief will label them as such. An
+  invented citation or a fabricated backtest is not reviewable at all.
+- **Adoption must be named.** A proposal that reuses `usd-layer1-challenger-v0`'s thresholds, the draft v2 book's rules
+  or the H1 package's inputs is a proposal to adopt a substitute: it is reviewable **when it says so**, gives the
+  transfer argument and carries its own justification, and it is refused as the candidate's rule when it arrives
+  unlabelled. Silence about provenance is the failure, not the act of borrowing.
 
 
 ### What the store holds today, measured rather than assumed (version 6, delivered 2026-12-06)
@@ -184,37 +206,56 @@ packages and 521 derived values; that is the scope arriving complete, still not 
 window (521 packages, 517 derived values) is superseded and is kept above as the measurement that motivated the
 warm-up request.
 
-**A holdout audit: which dates and outcomes have already been examined.** Before any period can be called an
-untouched holdout, the examination that has already happened has to be on the record. Measured in this repository on
+**A holdout audit: what the stored evidence shows, and what it cannot show.** The distinction this audit turns on is
+between *touching a series* and *reading an outcome*, and then between *reading an outcome* and *using it to choose a
+rule*. Fetching a tape, pricing it at the session boundaries, checking that a requested window is filled: every one of
+those is collection and preparation, and none of them establishes that anyone looked at what the market did. A fetch
+that reproduces 35 candles says the candles exist, not that a move was inspected. The presence of an outcome artefact
+is the same kind of statement: it records that an outcome was committed, not that a person read it. So this audit
+records two separate exposures per date range - **were the outcomes inspected**, and **were they used to choose this
+candidate's rules** - and writes `UNVERIFIED` where the repository holds no record either way. Measured here on
 2026-12-06:
 
-| What was examined | On which dates | By what | Evidence |
-|---|---|---|---|
-| Outcomes, to the end of the measured window | 486 sessions, 2024-12-02 → 2026-10-12 | the proxy's control contract, run where its evidence exists (486 ready, 0 blocked) | `data/usd-layer1-backtester/input-status-v1.json`, block `valid` |
-| The last 35 sessions' outcomes | 2026-10-13 → 2026-11-30 | the outcome-tape fetch of 2026-12-05, priced at both 05:00 London boundaries | `data/usd-layer1-backtester/h1-v1/oanda-outcome-tape-fetch-2026-12-05T16-44-37-234Z.json`; `DECISION_PACK_20261205.md` row D-10 |
-| A split over the same mornings, by another model | 725 mornings, 2024-01-02 → 2026-10-12 (325 development, 400 "unseen") | the 25-factor engine's own run | `data/usd-layer1-backtester/run-v1.json`, `sessions[].split` |
-| Stored inputs, no outcomes | 6 sessions 2026-11-23 → 2026-11-30 (version 3); 521 sessions (versions 4, 5 and 6) | the gatherer, read back by the engine's consumer | `data/usd-layer1-backtester/gatherer/front.v3.json`; `data/usd-layer1-inputs/challenger-input-consumption-v1.json`; `docs/data-gatherer/DGS2_WARM_UP_COLLECTION_V6_20261206.md` |
+| What exists | On which dates | By what | Outcomes inspected? | Used to choose this candidate's rules? | Evidence |
+|---|---|---|---|---|---|
+| 486 committed outcome sessions; the run stops at 2026-10-12 | 2024-12-02 → 2026-10-12 | the proxy's control contract, recording coverage and readiness (0 of 521 mornings ready) | **UNVERIFIED** - the artefact records that an outcome is committed and what was not ready, not that anyone read the moves | **NO** - the candidate has no rule, so no rule of its own has been selected against anything | `data/usd-layer1-backtester/input-status-v1.json`, blocks `outcome_coverage` and `valid` |
+| A 35-session outcome tape priced at both 05:00 London boundaries; 35 of 35 start boundaries carry a candle, 27 of 35 end boundaries do | 2026-10-13 → 2026-11-30 | the tape fetch of 2026-12-05, which is a coverage check | **NO, by the fetch itself** - boundary coverage says the candles exist | **NO** - no rule existed to select | `data/usd-layer1-backtester/h1-v1/oanda-outcome-tape-fetch-2026-12-05T16-44-37-234Z.json`; `DECISION_PACK_20261205.md` row D-10 |
+| A split over the same mornings, by another model | 725 mornings, 2024-01-02 → 2026-10-12 (325 development, 400 "unseen") | the 25-factor engine's own run, which did read outcomes over its development set | **YES, by that model** - a fact about its exposure, not this candidate's | **NO** - its rules are not this candidate's rules, and its "unseen" label is not this candidate's holdout | `data/usd-layer1-backtester/run-v1.json`, `sessions[].split` |
+| Stored inputs, no outcomes | 6 sessions 2026-11-23 → 2026-11-30 (version 3); 521 sessions (versions 4, 5 and 6) | the gatherer, read back by the engine's consumer | **NO** - values only | **NO** | `data/usd-layer1-backtester/gatherer/front.v3.json`; `data/usd-layer1-inputs/challenger-input-consumption-v1.json`; `docs/data-gatherer/DGS2_WARM_UP_COLLECTION_V6_20261206.md` |
 
-Three statements follow, and the first is a correction:
+Four statements follow, and the first corrects this brief's earlier wording.
 
-- **No date range inside 2024-12-01 to 2026-11-30 can be described as an untouched holdout for this candidate today.**
-  The outcome of every session in the requested period has been looked at at least once - 486 of them by the proxy's
-  control contract, the last 35 by the tape fetch that closed D-10. The candidate has no outcomes of its own yet because
-  it has no rule, but the data are not blind, and describing them as virgin would be a claim this audit contradicts.
-- The 25-factor engine's 400 "unseen" mornings are **that model's** split. They are not this candidate's holdout, and
-  inheriting the label would inherit another book's evaluation along with it.
-- X-07 therefore has two honest shapes: name the dates already examined and by which model, then freeze a holdout in
-  which the *candidate's* rule was never fitted or selected - stated as independence of the candidate, not as virginity
-  of the data; or declare the first evaluation **retrospective**, disclose the re-use, and publish it under X-11's
-  margins. What is not available is a period nobody has looked at.
+- **Price coverage is not contamination.** Downloading a series, confirming that a boundary carries a print, or
+  reconciling a coverage count does not make a range contaminated, and this brief no longer writes a fetch up as if it
+  did. What contaminates is an outcome entering a choice: a coefficient estimated on it, a cut point picked because of
+  it, a split moved to suit it.
+- **The earlier claim was stronger than its evidence.** This brief previously said the outcome of every session had
+  "been looked at at least once", citing the 486 committed outcomes and the 35-session fetch. Those artefacts support
+  something narrower: 486 outcomes are committed, and 35 were fetched and priced. Neither records a reading, and
+  neither records a dependent choice. The exposure on those ranges is `UNVERIFIED`, and unverified is the word for it -
+  not "contaminated" and not "clean".
+- **Inspection that did happen is recorded as somebody's, not as a blanket fact.** The only evaluation in the table
+  that demonstrably read outcomes is the 25-factor engine's, on its own development set, for its own rules. That is a
+  disclosed exposure over the same calendar dates, and it is why a range cannot be called untouched merely because
+  *this* candidate never fitted on it: the data has been through another book, and that book's label cannot be
+  inherited without its numbers.
+- **So no date range inside 2024-12-01 to 2026-11-30 can be asserted untouched today** - not because everything has
+  been examined, but because the examination is not fully recorded and one range is known to have been read by another
+  model. X-07 therefore has three honest shapes: record the exposure per range and per rule, marking the unknown parts
+  `UNVERIFIED`; freeze a holdout defined by **independence from the candidate's rule** - dates never used to fit,
+  select or revise it - while disclosing the calendar's re-use; or declare the first evaluation **retrospective** and
+  publish it under X-11's margins. What is unavailable is a certificate of virginity. What is not required is one:
+  independence is the property a holdout has to have, and it is written down in the exposure registry rather than
+  inferred from who downloaded what.
 
 **What requires a design decision.** The three sets of dates and their boundaries; whether any embargo or purge separates
-them; what the exposure registry counts and where it lives; and the eligible-start population and holiday policy that
-table 8 of the resolution log still names as open (`TGT-04`, `X-07`, owner and Astra).
+them; what the exposure registry counts and where it lives, including which of its entries are `UNVERIFIED`; and the
+eligible-start population and holiday policy that table 8 of the resolution log still names as open (`TGT-04`, `X-07`,
+owner and Astra).
 
-**What may only be estimated on development data.** Power and any observation-count claim. No start date, observation
-count or power claim may be invented, and the split may not be chosen because a particular split makes a result
-significant.
+**What may only be estimated on development data.** Power and any observation-count claim. A proposed start date, count
+or power figure is welcome as a proposal and must arrive labelled as one; what is refused is one presented as if it had
+been computed, and a split chosen because it makes a particular result significant.
 
 **What must be fixed before any holdout is examined.** The dated split, the embargo rule, the registry's recorded
 contents at the moment of freezing, and the warm-up - all written into the assignment configuration before the holdout is
@@ -305,6 +346,16 @@ can be applied to the sessions it consumes; when TGT-03 exists the 25 chains hav
 then it prints `scoring.allowed: false` with those four requirement ids, which is the honest state:
 `data/usd-layer1-inputs/challenger-input-consumption-v1.json`.
 
+**Dataset acceptance and model-rule approval are two permissions, and neither one is the other.** Accepting a dataset
+says the store and the engine agree on 521 package identities and digests; it says nothing about whether a rule may be
+used, and it does not make one. Approving a rule is the register's decision, taken per row, reviewed and frozen. So the
+gate that stands between them is written to read rather than to assume: while any of the four rows is `UNRESOLVED`, the
+acceptance step requires `scoring.allowed: false` and requires that requirement to be named among the blockers; once the
+register carries a resolution for all four, it reports the verdict as the rules' own evidence and accepts the dataset
+either way. Nothing in this tree requires `X-06`, `X-07`, `X-11` or `TGT-03` to **stay** open - a check that did would
+make resolving them break the engine, and would quietly turn "not yet" into "never". Equally, nothing in it may be read
+as approval: a green acceptance run is a connection between two stores on the day it ran.
+
 The question "could a given stored version be consumed?" is answerable without writing anything. The export pins the
 version and refuses rows that carry another one:
 
@@ -362,9 +413,10 @@ easy to blur:
   digest reproduces from the stored document, and that all 521 records arrive carrying a prepared value rather than a
   filled gap (521 of 521 under version 6; 517 of 521 under version 4, with the difference explained by the warm-up
   repair and not by a change to any stored level).
-- **What loading does not prove.** Model readiness, historical accuracy, or even that a run could start: scoring
-  stays `false` while X-06, X-07, X-11 and TGT-03 are unresolved, and no split, margin or label exists to score
-  against. A complete value column does not supply any of the four, and it does not make a holdout untouched.
+- **What loading does not prove.** Model readiness, historical accuracy, or even that a run could start: scoring stays
+  `false` while X-06, X-07, X-11 and TGT-03 are unresolved - a state the gate reads from the register rather than
+  assuming - and no split, margin or label exists to score against. A complete value column does not supply any of the
+  four, and it does not make a holdout untouched.
 - **Recorded separately.** The limitations travel with the result as their own list — one component of the vehicle's
   nine inputs, release clocks recorded as unverified (`clock_verified: false` on the stored packages), no DXY label,
   no development/holdout split — so a successful load is not later read as a successful test.
@@ -387,7 +439,9 @@ Three permissions are separate, and none of them may be inferred from another:
   published as a headline.
 - **Loading is not readiness.** The consumer reading 521 packages is an input-plumbing result. It says nothing about
   whether a morning is ready, whether the candidate can call, or whether a score is permitted - and the consumer keeps
-  reporting `scoring.allowed: false` while `X-06`, `X-07`, `X-11` and `TGT-03` are unresolved.
+  reporting `scoring.allowed: false` while `X-06`, `X-07`, `X-11` and `TGT-03` are unresolved. That condition is the
+  register's, not this brief's preference: resolving a row is the outcome everyone is working towards, and the moment the
+  register carries a resolution the verdict follows it. Dataset acceptance neither waits for that day nor grants it.
 
 `X-06`, `X-07`, `X-11` and `TGT-03` stay `UNRESOLVED` until each is answered **and registered** against its row. A
 proposal that arrives before that is welcome and is recorded as a proposal; a proposal that arrives with a supporting

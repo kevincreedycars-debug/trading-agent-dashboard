@@ -13,22 +13,32 @@
  *   - a version the status, the manifest and the dataset document do not all name;
  *   - a period, candidate, model or requirement set that is not the selected one;
  *   - a package identity or digest the published manifest does not also name;
- *   - a scoring verdict that is allowed: `X-06`, `X-07`, `X-11` and `TGT-03` are unresolved, so a record that scored
- *     would be a rule this research never wrote.
+ *   - a scoring verdict that disagrees with the register's own state: while `X-06`, `X-07`, `X-11` or `TGT-03` is
+ *     unresolved there, `scoring.allowed` must be false and that requirement must be named; once the register carries
+ *     a resolution, a verdict is read as the rules' own evidence rather than judged here.
  *
  * A recorded pass is not readiness. Loading a full window of packages proves the connection between the gatherer's
  * store and the engine, and nothing about the model, the label or a morning.
+ *
+ * Dataset acceptance is not model-rule approval, and the gate reflects that in both directions: this step never
+ * requires a requirement to stay unresolved, and it never treats its own pass as the approval of a rule. It reads the
+ * register, reads the consumer's verdict, and holds them to each other.
  */
 
 const fs = require("node:fs");
 const path = require("node:path");
 
 const consumer = require("../lib/layer1_backtesting/challenger_input_consumer");
+const collection = require("../lib/layer1_backtesting/gatherer_collection_request");
 const gathererDataset = require("../lib/layer1_backtesting/gatherer_dataset");
 const target = require("../lib/layer1_backtesting/target_model_identity");
 
 const ROOT = path.resolve(__dirname, "..");
 const IDENTITY_PATH = "data/usd-layer1-inputs/target-model-identity-v1.json";
+// The register is the only file that says whether a rule requirement is still open, so the scoring gate is read from
+// it rather than assumed from the requirement ids.
+const REGISTER_PATH = collection.REGISTER_FILE;
+const UNRESOLVED = "UNRESOLVED";
 
 function readJson(root, relative) {
   try {
@@ -47,6 +57,89 @@ function version(value) {
 function check(id, question, problems = [], detail = null) {
   const list = problems.slice();
   return { id, question, ok: list.length === 0, problems: list, detail };
+}
+
+/**
+ * The scoring gate, read from the register rather than asserted about the requirement ids.
+ *
+ * Two permissions are separate here. Whether a *dataset* may be recorded is this step's question; whether the
+ * *candidate's rules* are approved is the register's, and this function reads the answer instead of supplying one.
+ * So it holds the consumer's verdict to the register's own state and nothing more:
+ *
+ *   - while any of `X-06`, `X-07`, `X-11`, `TGT-03` is `UNRESOLVED`, `scoring.allowed` must be false and that
+ *     requirement must be named among the blockers - a record that scored would be a rule this research never wrote;
+ *   - when the register carries a resolution for all four, a verdict is accepted either way. `allowed: true` is the
+ *     rules' own evidence and is reported as such (this step does not grant it, and no pass here may be read as the
+ *     approval); `allowed: false` is reported with whatever the consumer is still waiting on, including a stale
+ *     citation of a requirement that has since been resolved, which is the consumer's to clear and not a reason to
+ *     refuse a dataset.
+ *
+ * @param {object} options
+ * @param {object|null} options.register the loaded `requirements.register.json`
+ * @param {object} [options.scoring] the consumer's verdict
+ * @param {string} [options.registerPath] where the register was read from, for the report
+ * @returns {{ok: boolean, problems: string[], detail: object}}
+ */
+function assessScoringGate({ register = null, scoring = {}, registerPath = REGISTER_PATH } = {}) {
+  const problems = [];
+  const detail = {
+    register: registerPath,
+    allowed: typeof scoring.allowed === "boolean" ? scoring.allowed : null,
+    unresolved: [],
+    resolved: [],
+    blocked_by: [],
+    closed_for: [],
+    stale_rule_blockers: [],
+    note:
+      "dataset acceptance and model-rule approval are separate: this check reads the register's state and the " +
+      "consumer's verdict, and never requires a requirement to stay unresolved or to become resolved"
+  };
+
+  if (!register) {
+    problems.push(`${registerPath} could not be read, so whether ${target.MISSING_RULE_REQUIREMENTS.join(", ")} are open is unknown`);
+  }
+
+  const rows = (register && (register.requirements || register.rows)) || [];
+  const states = [];
+  if (register) {
+    for (const id of target.MISSING_RULE_REQUIREMENTS) {
+      const row = rows.find((entry) => entry && entry.id === id) || null;
+      if (!row) {
+        // A requirement that has vanished is an error, not an empty row: silence must not read as resolution either.
+        problems.push(`${registerPath} no longer carries ${id}, so its state cannot be read`);
+        continue;
+      }
+      const status = row.status === null || row.status === undefined || row.status === "" ? null : String(row.status).trim();
+      states.push({ requirement: id, status, unresolved: status === null || status.toUpperCase() === UNRESOLVED });
+    }
+  }
+  detail.unresolved = states.filter((state) => state.unresolved).map((state) => state.requirement);
+  detail.resolved = states.filter((state) => !state.unresolved).map((state) => ({ requirement: state.requirement, status: state.status }));
+  detail.blocked_by = [...new Set((scoring.blocked_by || []).reduce((ids, entry) => ids.concat((entry && entry.requirement) || []), []))];
+
+  if (detail.allowed === null) {
+    problems.push("scoring.allowed is not a boolean, so the consumer's verdict is not recorded");
+  }
+  if (detail.allowed !== null && detail.unresolved.length > 0) {
+    if (detail.allowed !== false) {
+      problems.push(`scoring.allowed is ${detail.allowed} while ${detail.unresolved.join(", ")} remain unresolved in the register`);
+    } else {
+      for (const id of detail.unresolved) {
+        if (!detail.blocked_by.includes(id)) problems.push(`${id} is unresolved and not named among the scoring blockers`);
+      }
+    }
+  }
+  if (states.length === target.MISSING_RULE_REQUIREMENTS.length && detail.unresolved.length === 0) {
+    detail.model_rule_approval = "the register carries a resolution for all four; this step reads it and does not grant it";
+    if (detail.allowed === false) {
+      detail.stale_rule_blockers = detail.blocked_by.filter((id) => target.MISSING_RULE_REQUIREMENTS.includes(id));
+      detail.closed_for = (scoring.blocked_by || [])
+        .filter((entry) => entry && !((entry.requirement || []).some((id) => target.MISSING_RULE_REQUIREMENTS.includes(id))))
+        .map((entry) => entry.id);
+    }
+  }
+
+  return { ok: problems.length === 0, problems, detail };
 }
 
 /**
@@ -255,21 +348,16 @@ function finish({ root, datasetVersion, datasetDir, selected, checks }) {
     refused_at: (record.refused && record.refused.stage) || null
   });
 
-  const scoringProblems = [];
-  const scoring = record.scoring || {};
-  const unresolved = target.MISSING_RULE_REQUIREMENTS.slice();
-  if (scoring.allowed !== false) {
-    scoringProblems.push("scoring.allowed is not false: a scored record must not replace the published one while the model has no rule");
-  }
-  const blocked = [...new Set((scoring.blocked_by || []).reduce((ids, entry) => ids.concat(entry.requirement || []), []))];
-  for (const requirement of unresolved) {
-    if (!blocked.includes(requirement)) scoringProblems.push(`${requirement} is not named among the scoring blockers`);
-  }
-  const scoringCheck = check("scoring_still_disabled", "is scoring still disabled, with every unresolved requirement named?", scoringProblems, {
-    allowed: scoring.allowed === undefined ? null : scoring.allowed,
-    unresolved_rule_requirements: unresolved,
-    blocked_by: blocked
-  });
+  const registerRead = readJson(root, REGISTER_PATH);
+  const gate = assessScoringGate({ register: registerRead.value, scoring: record.scoring || {} });
+  if (registerRead.error) gate.problems.unshift(registerRead.error);
+  const scoringCheck = check(
+    "scoring_gate",
+    "is the scoring verdict consistent with the register's own state?",
+    gate.problems,
+    gate.detail
+  );
+  scoringCheck.ok = gate.ok && !registerRead.error;
 
   // A job that starts under one selection and finishes under another must not write its rows under the second one.
   const holdProblems = [];
@@ -296,7 +384,8 @@ function finish({ root, datasetVersion, datasetDir, selected, checks }) {
     dataset_dir: datasetDir,
     would_replace_record: ok,
     note: ok
-      ? "every check passed; the record may be regenerated, and loading the window proves the connection and nothing about readiness"
+      ? "every check passed; the record may be regenerated, loading the window proves the connection and nothing about " +
+        "readiness, and no rule requirement had to stay open for this to pass"
       : "no check may be skipped: the failing checks are the answer, and the published record stays as it was"
   };
 }
@@ -334,7 +423,8 @@ function main(argv = []) {
   if (write) {
     consumer.write({ record: result.record, root: rootArg === null ? ROOT : path.resolve(rootArg) });
     process.stdout.write(
-      `wrote ${consumer.OUTPUT_PATH}: ${result.record.rows.length} package(s), ${result.record.join.matched} joined, scoring allowed false\n`
+      `wrote ${consumer.OUTPUT_PATH}: ${result.record.rows.length} package(s), ${result.record.join.matched} joined, ` +
+        `scoring allowed ${result.record.scoring.allowed} (dataset acceptance is not model-rule approval)\n`
     );
   }
   return 0;
@@ -342,4 +432,4 @@ function main(argv = []) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { runAcceptance, main, IDENTITY_PATH };
+module.exports = { runAcceptance, main, assessScoringGate, IDENTITY_PATH, REGISTER_PATH };
