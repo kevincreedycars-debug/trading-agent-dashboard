@@ -66,7 +66,7 @@ test("the DGS2 factor states the stored position without turning it into readine
   assert.equal(dgs2Row.packagedVersion, 6);
   assert.equal(dgs2Row.engineReady, false);
   assert.equal(dgs2Row.status, "partial");
-  assert.match(dgs2Row.reason, /521 of 521 requested sessions carry a stored package in dataset v6/);
+  assert.match(dgs2Row.reason, /521 of 521 requested trading days carry a stored package in dataset v6/);
   assert.match(dgs2Row.reason, /a stored package is not a ready morning/);
   assert.equal(/only 6 of them are packaged/.test(dgs2Row.reason), false);
   assert.equal(/\(480 are not\)/.test(dgs2Row.reason), false);

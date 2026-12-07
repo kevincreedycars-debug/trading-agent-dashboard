@@ -1,4 +1,42 @@
 # Changelog
+## 2026-12-07 (one requirements area above the drawing: press a card, press a requirement, and read the three answers)
+
+- **Every card now opens the same thing, in the same place.** Pressing any card on the Backtest Engine v2 drawing
+  opens that card's requirements directly above the diagram - one area, hidden until asked for, replaced when another
+  card is pressed, closed by its own button, by Escape or by pressing the card again. The right-hand detail drawer is
+  no longer opened by a card at all: it is one more press, from the card's *Open this step's evidence* button, so the
+  step's artefacts stay available without standing in the way (`backtester/assets/backtest-engine-v2.js`).
+- **One requirement is one press.** The component-requirements panel is now a list, not a three-column table: each
+  item is its short name and an evidence-backed status word, and pressing it opens *what is missing*, *the next
+  action* and *who handles it* - the register's own sentence, the register's own owner. The readings per row and the
+  register's rules sit behind one closed *Technical details* disclosure
+  (`backtester/assets/component-requirements.js`, `component-requirements.register.json`). Owner labels are the
+  familiar ones: Data gathering agent, Astra, Coordinator, Owner.
+- **The Required inputs card keeps its 25 factor rows and nothing else.** Four columns - Factor name | Source |
+  Engine input | Responsible agent - with three source words (Identified, In progress, Not identified) and two engine
+  words (Ready, Not ready). "In progress" is the gatherer's own progress record, matched by factor code, not a guess
+  from an id; a factor no artefact reports reads "Not yet reported" rather than as a negative measurement, and no
+  source word claims a value was collected, permitted, verified or loaded. Pressing a row gives *Missing* and *Next
+  action*, with the declared series, the register requirement behind it and the artefacts it was read from behind one
+  closed *Technical details* (`backtester/assets/required-inputs-checklist.js`,
+  `backtester/assets/backtest-engine-v2.manifest.json#build.assets[USD].backtests[usd-25-factor-research].requirements`).
+- **The clutter is gone from the open card, not from the record.** The three summary cards, the duplicate
+  requirements table, the source-route list, the storage/export/loading sentences, the coverage layers, the loader
+  finding and every repeated count now sit inside that one closed disclosure; the build's own three parts (engine
+  software, complete dataset, completed backtest) moved into the evidence drawer. No new page, registry or status
+  system was added.
+- **Time is stated in trading days.** The page defines the day once - *Each trading day runs from 05:00 London to
+  05:00 the following day* - and the sentences that count them say trading days. The stored field names, the calendar
+  eligibility and the 521-trading-day denominator are unchanged.
+- **Nothing new is read by opening a card.** `component_requirements.browser.test.js` still records every request an
+  opened panel causes and fails on anything but a GET on this page's own origin; opening, expanding and copying start
+  no collection, queue no run and compute no score.
+- **Tests.** `backtest_engine_v2.browser.test.js` 17/17, `component_requirements.browser.test.js` 6/6,
+  `backtest_engine_v2.build_tree.browser.test.js` 5/5, `component_requirements.test.js` 15/15,
+  `required_inputs_identity.test.js` and `required_inputs_dataset_reconciliation.test.js` 6/6 and 7/7,
+  `backtest_engine_v2.presentation.test.js`, `backtest_engine_v2.build_tree.test.js`; the whole `backtester/tests`
+  suite 257/263 with only the pre-existing `evaluation_pipeline` SQL case failing, which fails identically on the
+  unmodified checkout.
 ## 2026-12-07 (the delivered dataset is dated and kept out of the engine's input, and the acceptance step that decides when it may stop being kept out)
 
 - **The delivery figures left the page and became a record.** `usd-l1-conditional-status.html` no longer types the
