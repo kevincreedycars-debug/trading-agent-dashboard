@@ -191,6 +191,24 @@ test("the manifest reads the feed only on the USD 25-factor backtest, and names 
   assert.deepEqual(named, ["USD/usd-25-factor-research"]);
 });
 
+test("no other selection carries the collection feed, so a backtest switch cannot inherit these states", () => {
+  const withFeed = [];
+  manifest.build.assets.forEach((asset) => {
+    (asset.backtests || []).forEach((entry) => {
+      const artefacts = (entry.requirements && entry.requirements.artefacts) || {};
+      const names = Object.keys(artefacts);
+      if (names.indexOf("collection") !== -1) withFeed.push(`${asset.id}/${entry.id}`);
+      // Every other selection's artefact set is its own: no collection key, no collection block.
+      if (`${asset.id}/${entry.id}` !== "USD/usd-25-factor-research") {
+        assert.equal(names.indexOf("collection"), -1, `${asset.id}/${entry.id} names the collection feed`);
+        assert.equal(entry.requirements && entry.requirements.collection, undefined,
+          `${asset.id}/${entry.id} carries a collection presentation block`);
+      }
+    });
+  });
+  assert.deepEqual(withFeed, ["USD/usd-25-factor-research"]);
+});
+
 test("the feed's factor list is the inventory's, not a second one", () => {
   const inventoryCodes = inventory.factors.map((factor) => factor.code).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
   assert.deepEqual(feed.factors.map((row) => row.code), inventoryCodes);
