@@ -21025,10 +21025,10 @@ function renderLiveTrading(passedData) {
 // without a doc entry: the entry at the crossed line, the target at the next marked line and the stop at a fifth
 // of that distance are sections 40 and 43 of docs/live-trading/STRATEGY_LIVE.md, the entry's lifetime and the
 // endings are sections 42, 46 and 49, the one-trade-per-market hold is section 49, and the account's limits are
-// the ones read from FTMO on 2026-09-30. The one place these words and this machine disagree is stated on the
-// page rather than hidden: the scheduled task registered on 2026-10-05 was generated with the older hand cap
-// --max-open 1, so one working ticket across all four markets is what that task enforces until it is
-// re-registered, while the rule itself holds one trade per market.
+// the ones read from FTMO on 2026-09-30. The hand cap the task used to carry is named on the page too, with the
+// fact that closed it: the 2026-10-05 task was generated with `--max-open 1`, and lane 1 was re-registered
+// without it on 2026-11-22 (`TRADER_COVERAGE_NO_DAILY_CAP_20261122.md` §6), so every tick since has reported
+// `max_open: null` and the rule the page states - one trade per market - is what runs.
 const LIVE_TRADE_LOGIC_SUMMARY = "One resting order per market, left at a line marked by hand and only in the direction the day's call gives. The target is the next marked line that way, the stop is a fifth of the distance to it, and the only thing that ever moves once the ticket is left is that stop: to breakeven at twice the risk - a small profit rather than the entry, because the exit's own costs are paid first - then trailing the furthest price the trade reaches from three times it.";
 
 const LIVE_TRADE_LOGIC_STEPS = [
@@ -21150,22 +21150,23 @@ const LIVE_TRADE_LOGIC_FILES = [
   { label: "The Live Trading tab", detail: "the reading this rule produces now: each market's stage, the level in play, and the ticket it would take." }
 ];
 // The written rulebook, linked rather than copied into the page: `docs/live-trading/sop/trade-model-sop.html` is the
-// source of the owner-facing draft and the PDF beside it is what a reader is asked to approve, so the page points at
-// the document instead of restating it in a second place that would then drift. The status is draft because the
-// owner has not signed it, and version 1.9 has no question left in it: decisions A, B, C and D are all answered, so
-// page 33 records them and asks for nothing. The last two - no timed expiry on any order, no daily cap on any lane -
-// were confirmed on 7 December 2026 after the review found the old 30-minute limit and FTMO 2's four-a-day count
-// nowhere in the running rule. The card says that rather than repeating a question the document has closed, because a
-// page that reads as settled in one place and open in another would be the drift this link exists to prevent.
-// This is the tab's only anchor: the link opens a file in this repository and reaches no order path, which is what the
-// read-only case in `tests/live_trade_logic_tab.browser.test.js` still holds every other element to.
+// source of the draft, `trade-model-sop-approved-v1.9.html` is the same document with only its approval and status
+// wording changed, and the approved PDF beside it is what the owner signed on 7 December 2026, so the page points at
+// the document instead of restating it in a second place that would then drift. Decisions A, B, C and D are all
+// answered - 1.5R of FTMO 2's own risk, no timed expiry on any order, no daily cap on any lane, and a fill between a
+// target check and its cancel closed at the market - and the approved-rule comparison of the same day found the lanes
+// and the relay already running them (`docs/live-trading/LIVE_LANES_AND_RELAY_VERIFY_20261207.md` §8). The draft of the
+// same version stays committed beside the approved copy as the record of what was reviewed, and the draft source HTML
+// stays the editable one. This is the tab's only anchor: the link opens a file in this repository and reaches no order
+// path, which is what the read-only case in `tests/live_trade_logic_tab.browser.test.js` still holds every other
+// element to.
 const LIVE_TRADE_LOGIC_SOP = {
   title: "The written rulebook, as a PDF",
-  tag: "Draft, not approved",
-  href: "docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.9_20261207.pdf",
-  label: "Open the draft SOP, version 1.9 (PDF, 34 pages, 7 December 2026)",
+  tag: "Approved 7 December 2026",
+  href: "docs/live-trading/sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf",
+  label: "Open the approved SOP, version 1.9 (PDF, 34 pages, 7 December 2026)",
   detail: "The whole rule written out model by model - the three accounts, the entry, the stop's two rungs and their floor, the endings, the gates, the session boundary and the sign-off checklist - with the charts that show each one.",
-  status: "Still a draft, and it says so on its cover: the thresholds are settled (floor at 2R, trail from 3R on the full-size accounts; 1R and 1.5R on the half-size one), and so is everything page 33 used to ask. Decision A - 1.5R of FTMO 2's own risk, which is what the lane already ran - was answered on 7 December 2026, and decisions B and C were answered the same day: no order times out, and no lane caps its entries in a day. The only thing left on that page is the owner's signature on page 34."
+  status: "Approved by the owner on 7 December 2026, and it says so on its cover: the thresholds are settled (floor at 2R, trail from 3R on the full-size accounts; 1R and 1.5R on the half-size one), decision A is 1.5R of FTMO 2's own risk, and decisions B and C are answered too - no order times out and no lane caps its entries in a day. The draft of the same version is kept beside it as the record of what was reviewed, and the comparison of these rules against the three lanes and the copier found them already in force."
 };
 function liveTradeLogicRows(rows) {
   return rows.map(row => `
@@ -21259,10 +21260,10 @@ function renderLiveTradeLogic() {
 
     <article class="live-trade-logic-card note">
       <div class="live-trade-logic-head">
-        <h3>One thing is out of step on this machine</h3>
+        <h3>The hand cap this machine used to carry</h3>
         <span class="live-trade-logic-tag">Machine state, not the rule</span>
       </div>
-      <p>The task registered on 2026-10-05 was generated with the older hand cap <span class="live-trading-mono">--max-open 1</span>, so while it stands, the loop it starts holds one working ticket across all four markets even though the rule above is one per market. Re-running <span class="live-trading-mono">scripts/register-live-trading-trader-task.ps1 -Arm</span> takes the current rule. That is a live-workflow change run deliberately at the terminal, not something a page does.</p>
+      <p>The task registered on 2026-10-05 was generated with the older hand cap <span class="live-trading-mono">--max-open 1</span>, which held one working ticket across all four markets instead of one per market. Lane 1 was re-registered without it on 2026-11-22, and every tick since reports <span class="live-trading-mono">max_open null</span>, so the cap no longer stands and the rule above is what runs. A fresh registration through <span class="live-trading-mono">scripts/register-live-trading-trader-task.ps1 -Arm</span> keeps it that way: that script defaults to no cap across markets. A live-workflow change is still run at the terminal, not by a page.</p>
     </article>
 
     <article class="live-trade-logic-card caution">

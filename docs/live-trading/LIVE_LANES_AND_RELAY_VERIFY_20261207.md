@@ -200,9 +200,80 @@ These are observations, not decisions, and none of them blocks anything.
 4. **An exit deal's own reason, published.** The one datum that would let §7.1 be attributed from files alone rather
    than from price and process state.
 
+Re-read at 20:10Z for the approved-rule comparison (§8): item 3 has partly closed - the copier's own stop/target
+amendment is now `broker_observed` (§8.3), while a trail-driven one is still owed - and items 1, 2 and 4 stand
+unchanged (§8.4).
+
 Anything about edge, net return or readiness is outside this audit: the balances date the read and are not a result.
 
-## 8. How to read it again
+## 8. The approved-rule comparison of 7 December 2026, at 20:10Z
+
+This is the read the approval asked for: once the owner approved v1.9 (central SOP §4.11), one final comparison of
+the **approved rules** against the **deployed code**, the **effective configuration** and the **scheduled runtime**,
+trader by trader. Nothing here decides a rule; it states whether the approved rule and the running one are the same
+rule. Sources: `config/live-trading-lanes.json`, the trader's own constants, each lane's published heartbeat
+(19:56:30-32Z, produced on the host `vmi3697641`), the lane publisher's 20:00:55Z read, and the copier's 20:10:22Z
+read. The deployed blob was compared with the repository: `git rev-parse origin/main:scripts/run-live-trading-trader.js`
+= `0515ad9fac4e57efe785153aef774797b95863ed`, which is the `git_blob` every lane reports.
+
+| trader | the approved rule, in its own terms | deployed code | effective configuration + scheduled runtime | verdict |
+| --- | --- | --- | --- | --- |
+| **FTMO 1** (`***614`) | full grid, target the next marked line, stop one fifth (5R to target); floor at 2R, trail from 3R, distance 3R of the trade's own R; +$0.25 net-after-costs floor; direction from the live Layer 1 call; sequence gate over the session; 05:00-05:00 London; one trade per pair, one order per confirming candle; no timed expiry, no daily cap; a reached target retires the set-up; an invalidated set-up that fills is closed at the market | `c7c62987…` on head `411d141a`, blob `0515ad9f…` = `origin/main`; `BREAKEVEN_R_MULTIPLE 2`, `TRAIL_FROM_R_MULTIPLE 3`, `TRAIL_BEHIND_R 3`, `MIN_BREAKEVEN_NET 0.25`, `DEFAULT_EXPIRE_MINUTES null`, `DEFAULT_MAX_OPEN null`, `DEFAULT_MAX_PER_DAY null` | row `rungs 2/3/3`, `grid full`, `r_multiple 5`, `reentry sequence`; heartbeat `require_deviation true`, window `session`, `session_expiry false`, magic `20261004`, `expire_minutes null`, `max_open null`, `max_per_day null`, `capped false`, `entries_today 2`, `trade_day_basis london-05:00`; one position held (`ours: 1`) - US100.cash short 0.01 at 26,377.88, stop 26,432.45, target 26,102.67, which is 5.04R of its own risk | **matches** |
+| **FTMO 2** (`***841`) | the same rule on the half grid: target a level or the midpoint, stop one third (3R to target); floor at 1R, trail from 1.5R, distance 1.5R of its own R; the same `+$0.25` floor and the same size; FTMO 1's gate and window; no cap, no expiry | the same file, head `e3406286`, same blob | row `rungs 1/1.5/1.5`, `grid half`, `r_multiple 3`, `reentry sequence`, `--expect-identity`; heartbeat `identity_checked true`, `reentry sequence`, window `session`, `session_expiry false`, magic `20261005`, caps all `null`, `capped false`, **`entries_today 4`** with nothing withheld, one position held | **matches** |
+| **FTMO 3 blind** (`***584`) | no call: the side is whichever three-leg pattern completes at either watched line; full grid 5R; lane 1's stop management (2 / 3 / 3); every exit ends the pair, two new lines and a fresh pattern; the reading expires at the end of the trading day; no cap, no expiry | the same file, head `e3406286`, same blob | row states no rungs, so the trader's defaults apply (`2/3/3`); heartbeat `blind true`, `rule blind`, `call_read none`, `reentry level`, window `exit`, `session_expiry true`, magic `20261006`, caps all `null`, `capped false`, **`entries_today 8`**, three positions held | **matches** |
+| **cTrader relay** (`42585819`, demo) | copies FTMO 1 only, one copy per source position, duplicates refused; size converted through the destination contract; protection carried; amendments sent only on a difference; cancellations and closures followed; no entry, stop or target of its own | relay and harness, not a trader: `copier-20261124.1`, one `--once` poll every 60 s | `read_only true`, `order_functions_called false`; source `***614` probed 20:09:22Z with 1 position seen; destination demo, balance 23,546.88, 1 open copy, 76 closed; heartbeat `ok` 60 s; **84 mapping rows, 0 differences, 0 rejections, 0 unattributed**; the open copy `#63171280` (source `314375105`) carries stop 26,432.45 and target 26,102.67 with the amendment accepted 19:43:22.732Z | **matches** |
+### 8.1 What the comparison found
+
+**No rule is running differently from the approved rulebook.** Decisions B and C are the runtime's own state rather
+than a change: `expire_minutes`, `max_open` and `max_per_day` are `null` on all three lanes, `capped` is `false`, and
+lane 3 entered eight times in one London day with no gate closed. The 05:00-05:00 window is the same reading three
+times, and `entries_today` sits beside it as a count rather than a limit. The copier adds nothing and omits nothing
+inside its 30-day window.
+
+**One mismatch, and it was copy rather than code.** The **Live Trade Logic** tab carried a card headed *One thing is
+out of step on this machine*, saying the task registered on 2026-10-05 still enforced `--max-open 1` - one working
+ticket across all four markets. That has not been true since lane 1 was re-registered on 2026-11-22 without the flag
+([`TRADER_COVERAGE_NO_DAILY_CAP_20261122.md`](TRADER_COVERAGE_NO_DAILY_CAP_20261122.md) §6), and every heartbeat since
+reports `max_open: null`. The card now states that record instead of a mismatch, and the tab's own test asserts the
+corrected wording. Two further stale statements were corrected in the documents: page 26 of the illustrated copy still
+said FTMO 2's session-wide window was not yet deployed (it has been since 2026-12-06), and central SOP §1 still
+described lane 2's gate as `--reentry-crossing` and every lane's deployed trader as `63aac364…`.
+
+**Nothing was deployed, and nothing needed to be.** The deployed trader's blob is the blob `origin/main` holds, so a
+redeploy would have copied an unchanged file onto three live lanes.
+
+### 8.2 What was re-run to hold this
+
+| suite | result |
+| --- | --- |
+| `tests/live_trade_logic_tab.browser.test.js` | 5/5 - the approved link, the tag, the four answers, the corrected machine-state card, the read-only anchor, and the layout from 1440 px to 390 px |
+| `tests/live_trading_{trader,lane_rungs,post_fill,blind_lane,session_boundary,effective_config,invalidation_race,deviation_sequence}.test.js` | 234 tests, 233 pass, 1 fail: *without `--require-deviation` the first approach from below still places*, which fails identically on a clean `origin/main` worktree with the same eight files in one run (order-dependent fixture state, not a regression) and passes 86/86 when its own file is run alone |
+| the build guards | the approved PDF built from its own source with `problems: []`, 34 pages, 33 charts, every chart drawn, no page running into its footer |
+
+### 8.3 One live proof moved since the morning read
+
+Row 4 of the morning's eight (§6) read *amending a stop or target after the copy* as `tested` on fixtures. It is now
+**`broker_observed`**: mapping `#63171280` records the amendment the broker accepted at 19:43:22.732Z. That is the
+copier applying and then correcting the protection on a filled copy; it is **not** a stop moved by a lane-1 trail step,
+because no lane-1 fill has travelled 3R. The distinction is the one §7.3.3 kept: a lane-1 trail step carried end to end
+is still owed.
+
+### 8.4 Pending operational evidence, not open questions
+
+None of these keeps the implementation milestone open; each is an observation the first natural case will supply.
+
+1. **A live stop moved by a trail** - FTMO 1 at 3R or FTMO 2 at 1.5R of its own risk. Every stop row so far reads
+   `keep` (§2), and the arithmetic is pinned by tests.
+2. **A live exit at the small-profit floor** - the level has been computed on live positions, but no trade has been
+   seen leaving at it, so realised net after costs stays unproved (illustrated copy, page 34).
+3. **A relay amendment caused by a lane-1 trail step** - the copier's own stop/target amendment is now observed
+   (§8.3); a trail-driven one is not.
+4. **An exit deal's own `reason`** - `tools/mt5-bridge/live-trading-snapshot.py` still stores only the entry deal's
+   comment, so §7.1's stop-out is attributed from price and process state rather than from the deal's own field. The
+   fix is an evidence improvement for the next scheduled bridge deployment, not a rule change, and it is deliberately
+   out of scope here.
+
+## 9. How to read it again
 
 The same readings, without writing anything:
 
