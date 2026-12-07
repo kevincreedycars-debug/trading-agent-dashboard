@@ -100,6 +100,66 @@ test("no factor and no requirement is ready, and one packaged component is not a
   assert.match(spread.collection.words, /other declared series/);
 });
 
+test("the German leg is access-tested and its convention decision is published, not assumed", () => {
+  const germanSample = read(
+    "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/bundesbank-german-2y-convention-sample.json"
+  );
+  // Access tested: the endpoint answered with the requested sample. Nothing more.
+  const route = feed.routes.find((entry) => entry.id === "S5");
+  assert.equal(route.access.tested, true);
+  assert.equal(route.access.answered, true);
+  assert.equal(route.access.requested_sample_returned, true);
+  assert.equal(route.access.source_accepted, false, "an answered sample is not an accepted source");
+  assert.equal(route.access.stage.state, "access_verified_convention_unverified");
+  assert.match(route.access.stage.word, /convention not settled/);
+  assert.match(route.access.evidence, /bundesbank-german-2y-convention-sample\.json#status$/);
+  assert.match(route.access.source_words, /ZST is a zero-coupon spot/);
+  assert.match(route.access.source_words, /ZAR is an annual-coupon derived yield/);
+  // The evidence itself: both candidate series, both samples, and no substitution made.
+  assert.equal(germanSample.status, "ACCESS_TESTED_CONVENTION_DECISION_OPEN");
+  assert.match(germanSample.convention_check.verdict, /neither Bundesbank series is a semi-annual par constant-maturity benchmark/);
+  assert.match(germanSample.convention_check.no_substitution_made, /no series was written to de_2y_yield/);
+  for (const label of ["window_start", "latest_served"]) {
+    for (const id of ["ZST", "ZAR"]) {
+      const fetched = germanSample.samples[label].fetched[id];
+      assert.equal(fetched.http_status, 200, `${label} ${id} did not answer`);
+      assert.match(fetched.sha256, /^[0-9a-f]{64}$/);
+      assert.ok(fetched.observations.some((row) => Number.isFinite(row.value)), `${label} ${id} carried no value`);
+    }
+    assert.ok(germanSample.samples[label].aligned.length > 0, `${label} has no aligned dates`);
+  }
+  assert.ok(germanSample.aligned_summary.max_difference_bp > 0 && germanSample.aligned_summary.min_difference_bp < 0,
+    "the two series are meant to be measured apart, not assumed to differ by a fixed amount");
+
+  // F3 carries both legs from the inventory, and the German leg cannot read as identified or packaged.
+  const f3 = feed.factors.find((entry) => entry.code === "F3");
+  assert.deepEqual(f3.legs.map((leg) => leg.series_key), ["us_2y_yield", "de_2y_yield"]);
+  const german = f3.legs.find((leg) => leg.series_key === "de_2y_yield");
+  assert.equal(german.packaged, false);
+  assert.equal(german.stored.duplicate_dates, 21);
+  assert.equal(german.stored.rows, german.stored.distinct_dates + german.stored.duplicate_dates,
+    "the duplicate count must be the difference between rows and distinct dates, not a separate number");
+  assert.match(german.note, /Two vendor symbols share one key/);
+  assert.match(route.collection.words, /two vendor symbols share the one series key/);
+  assert.match(route.collection.words, /354 of them inside the requested window/);
+
+  // The decision is open, names who answers it, and keeps the recommendation a recommendation.
+  assert.equal(f3.decision.id, "D6");
+  assert.equal(f3.decision.status, "open");
+  assert.deepEqual(f3.decision.owner, ["astra", "model"]);
+  assert.equal(f3.decision.recommendation, "ZAR");
+  assert.ok(f3.decision.options.some((option) => /ZST/.test(option)));
+  assert.ok(f3.decision.options.some((option) => /Schatz ISIN/.test(option)));
+  assert.equal(f3.open_model_decision, true);
+  assert.match(f3.next_action, /Open model decision D6/);
+  assert.equal(f3.declared_source.confirmed, false, "a tested German leg does not confirm the factor's source");
+  assert.match(f3.access.words, /The factor's legs are not in the same state/);
+  assert.match(f3.access.words, /Deutsche Bundesbank/);
+  // No factor becomes ready, and no requirement, because one leg answered an access test.
+  assert.equal(feed.summary.factors.ready, 0);
+  assert.equal(feed.summary.requirements.ready, 0);
+});
+
 test("the summary keeps four denominators apart and never adds them", () => {
   const summary = feed.summary;
   assert.match(summary.denominators, /never added together/);
@@ -224,7 +284,7 @@ test("access tested is counted apart from source accepted, and the four words ke
   assert.deepEqual(feed.summary.routes.access_tested_ids, tested.map((route) => route.id));
   assert.equal(feed.summary.routes.access_tested, tested.length);
   // The two successful access tests the brief named are in the count, and so is FRED.
-  for (const id of ["S1", "S6", "S10", "S11"]) {
+  for (const id of ["S1", "S5", "S6", "S10", "S11"]) {
     assert.ok(feed.summary.routes.access_tested_ids.includes(id), `${id} answered an access test but is not counted`);
   }
   // A tested route returned the requested sample; nothing is source-accepted while permissions are open.

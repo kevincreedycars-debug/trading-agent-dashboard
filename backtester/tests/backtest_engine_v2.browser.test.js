@@ -708,13 +708,17 @@ test("the USD 25-factor Required inputs panel publishes the sealed position, at 
 
     // The counts name their denominators, and access tested is not source accepted.
     const lines = await page.locator(".ri-feed .ri-feed-line").evaluateAll(nodes => nodes.map(node => node.textContent));
-    assert.match(lines[0], /4 of 14 source routes answered an access test with the requested sample/);
+    assert.match(lines[0], /5 of 14 source routes answered an access test with the requested sample/);
     assert.match(lines[0], /0 of 14 are source-accepted/);
     assert.match(lines[0], /1 carries a sealed dataset/);
     assert.match(lines[1], /25 factors, 62 requirements: 0 factors collected, 0 factors engine-ready/);
     const feedText = await page.locator(".ri-feed").evaluate(node => node.textContent);
     assert.match(feedText, /Access tested: the endpoint returned the requested sample/);
     assert.match(feedText, /Source accepted: the source's suitability for the named instrument and its permissions are both established/);
+    // The German leg answered an access test on 2026-12-07 and its convention is still open: the row says both.
+    assert.match(feedText, /Access tested, convention not settled/);
+    assert.match(feedText, /Open model decision D6/);
+    assert.match(feedText, /Deutsche Bundesbank/);
 
     // The earlier position is labelled as history, not published as the current one.
     const history = await page.locator(".ri-feed .ri-feed-history").evaluate(node => node.textContent);

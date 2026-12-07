@@ -158,6 +158,7 @@
       "factors": [
         "F1",
         "F2",
+        "F3",
         "F4",
         "F5",
         "F14",
@@ -338,26 +339,26 @@
       ],
       "requirements": [],
       "access": {
-        "checked": false,
-        "verdict": "not checked",
-        "evidence": null,
-        "tested": false,
-        "answered": false,
-        "requested_sample_returned": false,
-        "test_evidence": null,
+        "checked": true,
+        "verdict": "ACCESS_TESTED_CONVENTION_DECISION_OPEN",
+        "evidence": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/bundesbank-german-2y-convention-sample.json#status",
+        "tested": true,
+        "answered": true,
+        "requested_sample_returned": true,
+        "test_evidence": "the 2026-12-07 bounded probe returned both BBSIS 2.0-year series (ZST and ZAR) for 2024-12-02..2024-12-13 and 2026-11-02..2026-11-28: HTTP 200, 30 aligned business days, 2-decimal percent values",
         "source_accepted": false,
-        "source_words": "Not a source-accepted route: suitability and permissions are not both established - the publication clock is declared rather than measured, and the ZAR-versus-ZST pairing is a model decision.",
+        "source_words": "Not a source-accepted route: suitability and permissions are not both established - the pairing is a model decision that is still open: DGS2 is a semi-annual par constant maturity, ZST is a zero-coupon spot, ZAR is an annual-coupon derived yield, and no Bundesbank series is a semi-annual par benchmark; the publication clock is also declared rather than measured.",
         "stage": {
-          "state": "partial",
+          "state": "access_verified_convention_unverified",
           "rag": "amber",
-          "word": "Partially collected",
-          "words": "A Bundesbank sample is committed and the German leg is stored, but the observation is usable only from the next day by the panel's own legend and the publication timing is not verified."
+          "word": "Access tested, convention not settled",
+          "words": "The Bundesbank statistics API answered on 2026-12-07: both BBSIS 2.0-year series returned two-decimal percent values inside the requested window and at the latest served date, and both were refreshed on the retrieval date at 12:18 publisher-local. The series are not interchangeable with DGS2 and the pairing is D6, so access is tested while the convention stays unsettled."
         }
       },
       "research_stage": "partial",
       "collection": {
         "state": "partial",
-        "words": "2,134 stored German 2Y observations; the publication lag is declared, not measured."
+        "words": "2,134 stored German 2Y observations over 2,113 distinct dates (21 dates duplicated by a January 2024 placeholder manifest), 354 of them inside the requested window because the stored series ends 2026-04-30; two vendor symbols share the one series key and the publication lag is declared, not measured."
       },
       "engine_input": {
         "state": "not_loaded",
@@ -367,7 +368,7 @@
         "data-gatherer",
         "owner"
       ],
-      "next_action": "Verify the BBSIS publication clock against a dated capture, then package the leg with the US leg."
+      "next_action": "Astra answers D6 (the series), then the chosen leg is collected for the window and packaged with the US leg."
     },
     {
       "id": "S6",
@@ -775,6 +776,23 @@
         "words": "472 stored observations inside the window on vix_level, and no dataset version packages this factor: a stored value is not a packaged morning."
       },
       "storage_state": "stored_identity_match",
+      "legs": [
+        {
+          "series_key": "vix_level",
+          "relationship": "identity_match",
+          "stored": {
+            "rows": 1031,
+            "distinct_dates": 1031,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 472
+          },
+          "packaged": false,
+          "note": "Cboe VIX daily close is what CH-F1 names; the stored vendor symbol is VIXCLS."
+        }
+      ],
+      "decision": null,
       "research_stage": "partial",
       "engine_input": {
         "state": "not_loaded",
@@ -842,6 +860,23 @@
         "words": "The DGS2 component is packaged for 521 of 521 requested sessions in dataset version 6; the factor still declares 2 variable(s) and a packaged component does not satisfy it."
       },
       "storage_state": "stored_identity_match",
+      "legs": [
+        {
+          "series_key": "us_2y_yield",
+          "relationship": "identity_match",
+          "stored": {
+            "rows": 998,
+            "distinct_dates": 998,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "packaged": true,
+          "note": "DGS2 is the named lineage; the sealed first slice carries the same series."
+        }
+      ],
+      "decision": null,
       "research_stage": "collecting",
       "engine_input": {
         "state": "not_loaded",
@@ -884,7 +919,8 @@
         "label": "Federal Reserve H.15/H.10 and Treasury direct downloads",
         "routes": [
           "S5",
-          "S2"
+          "S2",
+          "S1"
         ],
         "confirmed": false
       },
@@ -892,11 +928,12 @@
         "state": "source_candidate_found",
         "rag": "amber",
         "word": "Source candidate found",
-        "words": "A named publisher and series exist for the leg, but no access check was run on this route: the audit did not probe a Treasury or direct-download endpoint."
+        "words": "A named publisher and series exist for the leg, but no access check was run on this route: the audit did not probe a Treasury or direct-download endpoint. The factor's legs are not in the same state: S5 Deutsche Bundesbank (BBSIS daily yield curve) reads \"Access tested, convention not settled\"; S2 Federal Reserve H.15/H.10 and Treasury direct downloads reads \"Source candidate found\"; S1 Federal Reserve Bank of St. Louis (FRED values, ALFRED vintages) reads \"Access tested\"."
       },
       "access_routes": [
         "S5",
-        "S2"
+        "S2",
+        "S1"
       ],
       "collection": {
         "stored_observations": 458,
@@ -909,6 +946,66 @@
         "words": "The DGS2 component is packaged for 521 of 521 requested sessions in dataset version 6, and this factor's other declared series (de_2y_yield) is not packaged. A packaged component does not satisfy the factor."
       },
       "storage_state": "stored_partial",
+      "legs": [
+        {
+          "series_key": "us_2y_yield",
+          "relationship": "partial",
+          "stored": {
+            "rows": 998,
+            "distinct_dates": 998,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "packaged": true,
+          "note": "US leg only; the German leg is a separate unresolved instrument."
+        },
+        {
+          "series_key": "de_2y_yield",
+          "relationship": "partial",
+          "stored": {
+            "rows": 2134,
+            "distinct_dates": 2113,
+            "duplicate_dates": 21,
+            "first": "2018-01-02",
+            "last": "2026-04-30",
+            "inside_window": 354
+          },
+          "packaged": false,
+          "note": "Two vendor symbols share one key (a Bundesbank ZAR identifier and DE2Y_PLACEHOLDER) and 21 dates are duplicated, so the German leg is not convention-verified."
+        }
+      ],
+      "decision": {
+        "id": "D6",
+        "status": "open",
+        "owner": [
+          "astra",
+          "model"
+        ],
+        "question": "Which Bundesbank 2.0-year series is the German leg of the US-DE 2Y spread: the ZAR derived yield (annual coupon, par-type), the ZST Svensson zero-coupon spot, or a Schatz ISIN yield?",
+        "options": [
+          "ZAR: yield derived from the term structure for a bond with annual coupon payments, 2.0 years residual maturity - par against DGS2's par, but annual coupon and model-derived",
+          "ZST: Svensson zero-coupon spot at 2.0 years residual maturity - a different curve type from DGS2's par constant maturity",
+          "a Schatz ISIN yield (BBSSY, security class A610) - an individual bond, not a constant maturity"
+        ],
+        "recommendation": "ZAR",
+        "why_it_matters": "the answer fixes which series is collected, so it decides the sign and size of every spread the factor publishes: on the 30 aligned sample dates the two candidate series differ by up to 1 bp in either direction and the difference is not a constant offset, so neither can be substituted for the other after the fact",
+        "does_not_block": "the US leg, the bounded access test already taken, or the duplicate reconciliation",
+        "subject_leg": {
+          "series_key": "de_2y_yield",
+          "relationship": "partial",
+          "note": "Two vendor symbols share one key (a Bundesbank ZAR identifier and DE2Y_PLACEHOLDER) and 21 dates are duplicated, so the German leg is not convention-verified.",
+          "stored": {
+            "rows": 2134,
+            "distinct_dates": 2113,
+            "duplicate_dates": 21,
+            "first": "2018-01-02",
+            "last": "2026-04-30",
+            "inside_window": 354
+          }
+        }
+      },
       "research_stage": "partial",
       "engine_input": {
         "state": "not_loaded",
@@ -920,8 +1017,8 @@
         "data-gatherer",
         "model"
       ],
-      "next_action": "Reconcile the German duplicate dates and placeholder rows without deleting originals, then pair the legs under one session rule before any spread is computed.",
-      "open_model_decision": false,
+      "next_action": "Open model decision D6 (astra and model): Which Bundesbank 2.0-year series is the German leg of the US-DE 2Y spread: the ZAR derived yield (annual coupon, par-type), the ZST Svensson zero-coupon spot, or a Schatz ISIN yield? Recommendation: ZAR. The inventory's own blocking action stays recorded: Reconcile the German duplicate dates and placeholder rows without deleting originals, then pair the legs under one session rule before any spread is computed.",
+      "open_model_decision": true,
       "evidence": {
         "storage_state": "stored_partial",
         "requirement_status": "CH-F3:UNRESOLVED",
@@ -936,7 +1033,8 @@
         "research_stage": "partial",
         "source_routes": [
           "S5",
-          "S2"
+          "S2",
+          "S1"
         ]
       }
     },
@@ -977,6 +1075,37 @@
         "words": "458 stored observations inside the window on us_10y_real_yield, and no dataset version packages this factor: a stored value is not a packaged morning."
       },
       "storage_state": "stored_partial",
+      "legs": [
+        {
+          "series_key": "us_10y_real_yield",
+          "relationship": "identity_match",
+          "stored": {
+            "rows": 998,
+            "distinct_dates": 998,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "packaged": false,
+          "note": "DFII10 is named; the optional 5Y leg is absent."
+        },
+        {
+          "series_key": "us_10y_yield",
+          "relationship": "partial",
+          "stored": {
+            "rows": 998,
+            "distinct_dates": 998,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "packaged": false,
+          "note": "Nominal leg only; CH-F4 requires the real yield."
+        }
+      ],
+      "decision": null,
       "research_stage": "partial",
       "engine_input": {
         "state": "not_loaded",
@@ -1044,6 +1173,23 @@
         "words": "456 stored observations inside the window on dxy_level, and no dataset version packages this factor: a stored value is not a packaged morning."
       },
       "storage_state": "stored_identity_match",
+      "legs": [
+        {
+          "series_key": "dxy_level",
+          "relationship": "identity_match",
+          "stored": {
+            "rows": 996,
+            "distinct_dates": 996,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-25",
+            "inside_window": 456
+          },
+          "packaged": false,
+          "note": "CH-F5 names DTWEXBGS as its own series and DTWEXBGS is what is stored; the register notes its availability follows the H.10 release rather than the row date, and no release instant is recorded."
+        }
+      ],
+      "decision": null,
       "research_stage": "partial",
       "engine_input": {
         "state": "not_loaded",
@@ -1110,6 +1256,37 @@
         "words": "456 stored substitute observations inside the window on xauusd_spot - a stand-in the register excludes, not the instrument this route needs, and no dataset version packages it."
       },
       "storage_state": "stored_substitute_only",
+      "legs": [
+        {
+          "series_key": "gold_spot_usd",
+          "relationship": "identity_mismatch",
+          "stored": {
+            "rows": 584,
+            "distinct_dates": 584,
+            "duplicate_dates": 0,
+            "first": "2024-01-02",
+            "last": "2026-04-30",
+            "inside_window": 353
+          },
+          "packaged": false,
+          "note": "The stored symbol is GLD, an ETF; CH-F6 needs the LBMA Gold Price at the London session or a separately specified CME contract."
+        },
+        {
+          "series_key": "xauusd_spot",
+          "relationship": "identity_mismatch",
+          "stored": {
+            "rows": 790,
+            "distinct_dates": 790,
+            "duplicate_dates": 0,
+            "first": "2024-01-02",
+            "last": "2026-04-30",
+            "inside_window": 456
+          },
+          "packaged": false,
+          "note": "An OANDA XAU/USD quote is a broker spot price, not the LBMA Gold Price auction."
+        }
+      ],
+      "decision": null,
       "research_stage": "checking_access",
       "engine_input": {
         "state": "not_loaded",
@@ -1179,6 +1356,8 @@
         "words": "No value of this factor is stored inside the window."
       },
       "storage_state": "absent",
+      "legs": [],
+      "decision": null,
       "research_stage": "checking_access",
       "engine_input": {
         "state": "not_loaded",
@@ -1247,6 +1426,8 @@
         "words": "No value of this factor is stored inside the window."
       },
       "storage_state": "absent",
+      "legs": [],
+      "decision": null,
       "research_stage": "partial",
       "engine_input": {
         "state": "not_loaded",
@@ -1310,6 +1491,8 @@
         "words": "No value of this factor is stored inside the window."
       },
       "storage_state": "no_own_series",
+      "legs": [],
+      "decision": null,
       "research_stage": "source_candidate_found",
       "engine_input": {
         "state": "not_loaded",
@@ -1374,6 +1557,23 @@
         "words": "458 stored observations inside the window on qqq_nq_proxy, and no dataset version packages this factor: a stored value is not a packaged morning."
       },
       "storage_state": "stored_partial",
+      "legs": [
+        {
+          "series_key": "qqq_nq_proxy",
+          "relationship": "partial",
+          "stored": {
+            "rows": 1002,
+            "distinct_dates": 1002,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "packaged": false,
+          "note": "The stored symbol is QQQ, which CH-F10 names, but the archive is a proxy bundle with no entitlement or fund-NAV provenance recorded."
+        }
+      ],
+      "decision": null,
       "research_stage": "partial",
       "engine_input": {
         "state": "not_loaded",
@@ -1437,6 +1637,23 @@
         "words": "456 stored substitute observations inside the window on dxy_level - a stand-in the register excludes, not the instrument this route needs, and no dataset version packages it."
       },
       "storage_state": "stored_substitute_only",
+      "legs": [
+        {
+          "series_key": "dxy_level",
+          "relationship": "identity_mismatch",
+          "stored": {
+            "rows": 996,
+            "distinct_dates": 996,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-25",
+            "inside_window": 456
+          },
+          "packaged": false,
+          "note": "Momentum needs same-source DXY observations, not a broad index."
+        }
+      ],
+      "decision": null,
       "research_stage": "checking_access",
       "engine_input": {
         "state": "not_loaded",
@@ -1500,6 +1717,23 @@
         "words": "456 stored substitute observations inside the window on dxy_level - a stand-in the register excludes, not the instrument this route needs, and no dataset version packages it."
       },
       "storage_state": "stored_substitute_only",
+      "legs": [
+        {
+          "series_key": "dxy_level",
+          "relationship": "identity_mismatch",
+          "stored": {
+            "rows": 996,
+            "distinct_dates": 996,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-25",
+            "inside_window": 456
+          },
+          "packaged": false,
+          "note": "Range position needs same-source DXY observations."
+        }
+      ],
+      "decision": null,
       "research_stage": "checking_access",
       "engine_input": {
         "state": "not_loaded",
@@ -1563,6 +1797,23 @@
         "words": "456 stored substitute observations inside the window on dxy_level - a stand-in the register excludes, not the instrument this route needs, and no dataset version packages it."
       },
       "storage_state": "stored_substitute_only",
+      "legs": [
+        {
+          "series_key": "dxy_level",
+          "relationship": "identity_mismatch",
+          "stored": {
+            "rows": 996,
+            "distinct_dates": 996,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-25",
+            "inside_window": 456
+          },
+          "packaged": false,
+          "note": "Realised volatility needs same-source DXY returns on a frozen grid."
+        }
+      ],
+      "decision": null,
       "research_stage": "checking_access",
       "engine_input": {
         "state": "not_loaded",
@@ -1629,6 +1880,23 @@
         "words": "472 stored observations inside the window on vix_level, and no dataset version packages this factor: a stored value is not a packaged morning."
       },
       "storage_state": "stored_partial",
+      "legs": [
+        {
+          "series_key": "vix_level",
+          "relationship": "partial",
+          "stored": {
+            "rows": 1031,
+            "distinct_dates": 1031,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 472
+          },
+          "packaged": false,
+          "note": "Level is stored; the change at the cutoff needs the aligned clock and lookback, which no receipt records."
+        }
+      ],
+      "decision": null,
       "research_stage": "partial",
       "engine_input": {
         "state": "not_loaded",
@@ -1697,6 +1965,51 @@
         "words": "669 stored observations inside the window on btc_usd_spot, and no dataset version packages this factor: a stored value is not a packaged morning."
       },
       "storage_state": "stored_partial",
+      "legs": [
+        {
+          "series_key": "vix_level",
+          "relationship": "partial",
+          "stored": {
+            "rows": 1031,
+            "distinct_dates": 1031,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 472
+          },
+          "packaged": false,
+          "note": "VIX is one named component of the cross-asset state, not the state."
+        },
+        {
+          "series_key": "crypto_fear_greed",
+          "relationship": "partial",
+          "stored": {
+            "rows": 849,
+            "distinct_dates": 849,
+            "duplicate_dates": 0,
+            "first": "2024-01-02",
+            "last": "2026-04-30",
+            "inside_window": 516
+          },
+          "packaged": false,
+          "note": "A sentiment index is not one of the named VIX/equity/gold/credit components, and it is not venue-verified BTC."
+        },
+        {
+          "series_key": "btc_usd_spot",
+          "relationship": "partial",
+          "stored": {
+            "rows": 1461,
+            "distinct_dates": 1461,
+            "duplicate_dates": 0,
+            "first": "2022-10-01",
+            "last": "2026-09-30",
+            "inside_window": 669
+          },
+          "packaged": false,
+          "note": "BTC is optional for CH-F15 and must be venue-verified; a single aggregated spot symbol with no venue is not that."
+        }
+      ],
+      "decision": null,
       "research_stage": "partial",
       "engine_input": {
         "state": "not_loaded",
@@ -1761,6 +2074,8 @@
         "words": "No value of this factor is stored inside the window."
       },
       "storage_state": "absent",
+      "legs": [],
+      "decision": null,
       "research_stage": "source_candidate_found",
       "engine_input": {
         "state": "not_loaded",
@@ -1824,6 +2139,8 @@
         "words": "No value of this factor is stored inside the window."
       },
       "storage_state": "metadata_ledger_present",
+      "legs": [],
+      "decision": null,
       "research_stage": "partial",
       "engine_input": {
         "state": "not_loaded",
@@ -1888,6 +2205,23 @@
         "words": "The DGS2 component is packaged for 521 of 521 requested sessions in dataset version 6; the factor still declares 3 variable(s) and a packaged component does not satisfy it."
       },
       "storage_state": "stored_partial",
+      "legs": [
+        {
+          "series_key": "us_2y_yield",
+          "relationship": "partial",
+          "stored": {
+            "rows": 998,
+            "distinct_dates": 998,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "packaged": true,
+          "note": "DGS2 is named, the 3M bill series is absent."
+        }
+      ],
+      "decision": null,
       "research_stage": "partial",
       "engine_input": {
         "state": "not_loaded",
@@ -1936,10 +2270,10 @@
         "confirmed": false
       },
       "access": {
-        "state": "partial",
+        "state": "access_verified_convention_unverified",
         "rag": "amber",
-        "word": "Partially collected",
-        "words": "A Bundesbank sample is committed and the German leg is stored, but the observation is usable only from the next day by the panel's own legend and the publication timing is not verified."
+        "word": "Access tested, convention not settled",
+        "words": "The Bundesbank statistics API answered on 2026-12-07: both BBSIS 2.0-year series returned two-decimal percent values inside the requested window and at the latest served date, and both were refreshed on the retrieval date at 12:18 publisher-local. The series are not interchangeable with DGS2 and the pairing is D6, so access is tested while the convention stays unsettled."
       },
       "access_routes": [
         "S5"
@@ -1955,6 +2289,23 @@
         "words": "The DGS2 component is packaged for 521 of 521 requested sessions in dataset version 6; the factor still declares 3 variable(s) and a packaged component does not satisfy it."
       },
       "storage_state": "stored_partial",
+      "legs": [
+        {
+          "series_key": "us_2y_yield",
+          "relationship": "partial",
+          "stored": {
+            "rows": 998,
+            "distinct_dates": 998,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "packaged": true,
+          "note": "US leg only; no foreign series and no country weights."
+        }
+      ],
+      "decision": null,
       "research_stage": "partial",
       "engine_input": {
         "state": "not_loaded",
@@ -2019,6 +2370,23 @@
         "words": "458 stored observations inside the window on us_10y_real_yield, and no dataset version packages this factor: a stored value is not a packaged morning."
       },
       "storage_state": "stored_partial",
+      "legs": [
+        {
+          "series_key": "us_10y_real_yield",
+          "relationship": "partial",
+          "stored": {
+            "rows": 998,
+            "distinct_dates": 998,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "packaged": false,
+          "note": "10Y stored, 5Y absent, nominal legs not joined."
+        }
+      ],
+      "decision": null,
       "research_stage": "partial",
       "engine_input": {
         "state": "not_loaded",
@@ -2086,6 +2454,51 @@
         "words": "The DGS2 component is packaged for 521 of 521 requested sessions in dataset version 6, and this factor's other declared series (us_10y_real_yield, us_10y_yield) is not packaged. A packaged component does not satisfy the factor."
       },
       "storage_state": "stored_partial",
+      "legs": [
+        {
+          "series_key": "us_2y_yield",
+          "relationship": "partial",
+          "stored": {
+            "rows": 998,
+            "distinct_dates": 998,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "packaged": true,
+          "note": "One curve leg; no term-premium model output or parameters."
+        },
+        {
+          "series_key": "us_10y_real_yield",
+          "relationship": "partial",
+          "stored": {
+            "rows": 998,
+            "distinct_dates": 998,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "packaged": false,
+          "note": "One real leg of a curve and term-premium requirement."
+        },
+        {
+          "series_key": "us_10y_yield",
+          "relationship": "partial",
+          "stored": {
+            "rows": 998,
+            "distinct_dates": 998,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "packaged": false,
+          "note": "Nominal 10Y stored; term-premium output and parameters are not data."
+        }
+      ],
+      "decision": null,
       "research_stage": "partial",
       "engine_input": {
         "state": "not_loaded",
@@ -2155,6 +2568,8 @@
         "words": "No value of this factor is stored inside the window."
       },
       "storage_state": "absent",
+      "legs": [],
+      "decision": null,
       "research_stage": "checking_access",
       "engine_input": {
         "state": "not_loaded",
@@ -2223,6 +2638,8 @@
         "words": "No value of this factor is stored inside the window."
       },
       "storage_state": "absent",
+      "legs": [],
+      "decision": null,
       "research_stage": "partial",
       "engine_input": {
         "state": "not_loaded",
@@ -2287,6 +2704,8 @@
         "words": "No value of this factor is stored inside the window."
       },
       "storage_state": "absent",
+      "legs": [],
+      "decision": null,
       "research_stage": "partial",
       "engine_input": {
         "state": "not_loaded",
@@ -2355,6 +2774,8 @@
         "words": "No value of this factor is stored inside the window."
       },
       "storage_state": "absent",
+      "legs": [],
+      "decision": null,
       "research_stage": "checking_access",
       "engine_input": {
         "state": "not_loaded",
@@ -2390,21 +2811,23 @@
   "summary": {
     "routes": {
       "total": 14,
-      "access_tested": 4,
+      "access_tested": 5,
       "access_tested_ids": [
         "S1",
+        "S5",
         "S6",
         "S10",
         "S11"
       ],
       "access_tested_products": [
         "Federal Reserve Bank of St. Louis (FRED values, ALFRED vintages)",
+        "Deutsche Bundesbank (BBSIS daily yield curve)",
         "OANDA v20 REST",
         "Bureau of Labor Statistics and Bureau of Economic Analysis",
         "The same RapidAPI economic-calendar product, read for consensus fields"
       ],
       "answered_not_the_requested_sample": 1,
-      "no_access_test_recorded": 9,
+      "no_access_test_recorded": 8,
       "source_accepted": 0,
       "source_accepted_ids": [],
       "carries_a_sealed_dataset": 1,

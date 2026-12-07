@@ -277,6 +277,7 @@ remain coordinator or evaluation-owner decisions.
 | `acquisition/samples/rights-lane-matrix.json` | 6,471 | `64c475c6794f9cfab310eec78d48af7412a202283c06df8f919206a4e8e2d62d` |
 | `acquisition/samples/source-checklist-followup.json` | 6,401 | `cdab9814386638c05fc7e77f39361fc3b4c9232bb1af86cd18335981d66ad6fe` |
 | `acquisition/samples/bundesbank-german-2y-sample.json` | 2,599 | `b56f6a7b8709fc56734a9979604531294ac501bb82be1745040b83a68235075e` |
+| `acquisition/samples/bundesbank-german-2y-convention-sample.json` | 22,517 | `066515622422f5493f8a4d973c3f4156dea642c68c3c0c9f2d558995a489b561` |
 
 ## 5. What remains unchanged
 
