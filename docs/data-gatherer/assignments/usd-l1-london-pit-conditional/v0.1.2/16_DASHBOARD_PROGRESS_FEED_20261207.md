@@ -612,5 +612,121 @@ migration, no new table, and no dashboard file.
   - `required_input[1]` names the decided series;
   - 5 of 14 access-tested, 0 of 14 source-accepted, 0 of 25 ready.
 - No dashboard file was touched: the card's words change because the feed it already reads changed.
-- A follow-up commit on the same branch updated the two stale browser-test expectations listed in §13.8 and
-  appended this record; the substantive publication above is the merge of `38eefb2d`.
+### 13.11 Astra's return on F3-CLOCK: the evidence found, and what it changes
+
+Astra answered on 2026-12-08 with four instructions: keep the T-1 join but do not treat it as
+availability proof; separate "was it available before 05:00 London" from "is this the version that
+was available then"; look for a documented schedule, dated releases and a revision policy; and
+confirm RG-1 and the rulebook are explicitly bound to the selected model before any calculation.
+What was found is recorded in `acquisition/samples/bundesbank-german-2y-collection-record-20261207.json`
+under `astra_followup_20261208`. Nothing was recollected, nothing was recomputed, no join changed,
+no timestamp was invented and no dashboard file was touched.
+
+**The probe line in §13.5 is withdrawn.** The release-calendar and time-series pages do exist; the
+guessed paths were wrong. Read on 2026-12-08:
+
+| probe | result |
+| --- | --- |
+| `bundesbank.de/en/statistics/statistical-release-calendar` | HTTP 200, **147 entries**, every one date + statistic + reporting period, **no clock time and no time zone** |
+| the same page's own filter, `dateFrom=2024-11-01&dateTo=2025-01-31` | **0 results** (the same call for `2026-12-01..2026-12-31` returns 10) |
+| `api.statistiken.bundesbank.de/rest/metadata/dataflow/BBK/BBSIS` | HTTP 200, 1,554 bytes, **no annotation**, no release or revision text |
+| `api.statistiken.bundesbank.de/rest/metadata/datastructure/BBK/BBK_SEIS` | HTTP 200, 54,786 bytes, **0 annotations** |
+| SDMX help, data-query parameters | `firstNVintages`, `lastNVintages`, `startVintage`, `endVintage` exist but "applies only to real-time data" - not to `BBSIS` |
+
+So the documented schedule is **issue-level and date-only**, has **no entry for the backtest
+window**, and the series metadata declares no schedule at all: **availability before 05:00 London is
+established for no observation in 2024-12-02..2026-11-30.** The only publication evidence the
+series itself carries is a series-level `last update` stamp, read three times (2026-11-19 12:22:17,
+2026-12-01 12:41:44, 2026-12-07 12:18:17). All three fall around midday Berlin time on the
+observation day, which is *consistent with* T-1 and is not a per-release record for 2024.
+
+On revision: the Bundesbank states that first-published data are provisional and "subject to later
+statistical revision", and its real-time database keeps dated vintages - but only for about 280
+macroeconomic indicators (national accounts, monthly business and labour surveys, prices), and the
+API's vintage parameters apply to those flows only. **No vintage of this series is retrievable.** The
+one comparison available is our own, and it is narrow: 2,113 rows already in the warehouse at the
+2026-12-06 14:00Z storage snapshot equal the 2026-12-07 fetch to two decimals across
+2018-01-02..2026-04-30, so no revision of those dates happened in those final 30 hours. It does not
+reach back into 2024, because the rows' own capture instant is not recorded here and `created_at`
+could not be read this session. The stored leg is therefore **today's version of history**, kept as
+unverified retrospective input - not marked verified, not marked engine-ready.
+
+On the calculation: **it does not belong to this model, and it was not run.** The published feed's
+`backtest.model` is `usd-layer1-challenger-v1`, whose implementation carries nine mechanisms and no
+spread mechanism at all, and whose own text says "F3 (US-DE 2Y spread) is no longer read through
+EUR/USD: the spread is missing data". RG-1 lives in `rule_wiring.js`, which calls itself
+"experimental ... for the intended USD model" and says "nothing here votes in the published
+challenger"; `config/usd_l1_decision_rules_v1.json` names RG-5, RG-3, RG-2, RG-4 and RG-8 and never
+RG-1; the 25-row rulebook carries no model id; and the H1 package says the two reference config files
+"describe the old experiment". Existing in the repository is not being bound to the model.
+
+Checks run for this pass: the collection record parses (`node -e` read of
+`astra_followup_20261208`); the five publisher reads above; and one metadata probe that replaces the
+wrong-path 404s. No feed rebuild, no browser suite and no collection script was run, because no
+published artefact and no stored value changed.
+
+Two things were sent onward rather than done here:
+
+- the **ZAR generator correction** for the coordinator, spelled out literal by literal in
+  `qa/COORDINATOR_ACTION_ZAR_CONTRACT_GENERATOR_20261208.md` (the `h1_acquire.js` source block, the
+  contract generator's label/instrument, the coverage prose, then `npm run input:contract` and a
+  re-read of `derived_us_de_2y_spread`; the conservative T+1 clock bound is explicitly to be kept);
+- the narrowed question for Astra: with no per-release instant obtainable from this source and no
+  vintage archive, does the registered T-1 join stand as the availability rule - and if the leg is
+  ever to be calculated, who binds RG-1 and the rulebook to a named model version first?
+
+### 13.12 F3 closed as collected raw data, not as verified evidence
+
+The investigation is closed where evidence gathering can close it, and the closure is recorded as
+`f3_closure_20261208` in `acquisition/samples/bundesbank-german-2y-collection-record-20261207.json`.
+Four states are kept apart rather than merged into one verdict:
+
+- **Availability before each cutoff: `UNVERIFIED_BEFORE_EACH_CUTOFF`.** The release calendar is
+  issue-level, date-only, clockless and empty for 2024-11-01..2025-01-31; the SDMX structures carry no
+  annotation; the vintage parameters do not apply to this flow. One series-level `last update` stamp
+  seen around midday Berlin is consistent with T-1 and is not a per-release record.
+- **Vintages: `NO_ESTABLISHED_HISTORICAL_VINTAGE`.** The stored history is today's version of history.
+  The one comparison available (2,113 rows equal to two decimals, 0 mismatches in 2,264) bounds
+  revision to the final thirty-odd hours and reaches nowhere near 2024.
+- **The T-1 join: `RULE_NOT_PROOF`.** It says which observation a session may read; it does not say
+  when the publisher made it readable.
+- **RG-1: `NOT_BOUND`.** It is not explicitly bound to the selected model and **must not be run as
+  that model's F3 calculation**.
+
+The phrase discipline is part of the finding: *no evidence was found through the tested routes* is
+recorded as exactly that, and **not** as *evidence cannot exist*. A route that was not tested, or a
+capture that could be made later, is an open door, not a negative result.
+
+F3 therefore stays **one of the 25 required factors** as collected raw data with two blockers
+(`input_verification`, `model_binding`). It is not verified, not engine-ready, not excluded, and no
+timestamp was invented. If it is ever used under an assumed timing rule, that requires an **explicit,
+labelled unverified-run policy** that names the assumed rule per observation and states that the output
+is conditional on it; such a run can never be counted, described or filed as verified evidence. No such
+policy has been written or approved, so no calculation may be run on this leg today.
+
+### 13.13 Two-worker collection pilot prepared, and what it is not
+
+The owner asked for a two-worker pilot that keeps collection moving while the F3 model question sits
+with the coordinator. What exists after this pass:
+
+- the central file mailbox this repository already shipped (`scripts/coordination.js`, `npm run
+  test:coordination`) now has its register back at its documented path —
+  `docs/orchestration/projects.json`, canonical root `D:/trading-agent-data-gatherer`, mode
+  `manual-file-mailbox`, two workers, both `instructions_published_awaiting_worker`;
+- two worktrees and branches (`D:/trading-agent-data-gatherer.wt/usd-25f-acm` on
+  `workers/usd-25f-acm-20261208`, `…/usd-25f-cboe` on `workers/usd-25f-cboe-20261208`), each with its
+  own gitignored staging directory;
+- one short assignment each, on two hosts that need no owner permission and spend no credit:
+  **F21 / route S8** (NY Fed ACM term premium, ≤6 GETs to `www.newyorkfed.org`) and **F1 / route S4**
+  (Cboe VIX ten-close comparison, availability record and Cboe terms, ≤3 GETs, reusing the 725 stored
+  records);
+- paste-ready prompts in `docs/orchestration/AGENT_MESSAGES.md`.
+
+Not claimed: no window was opened, no worker was started, no submission exists, and
+`scripts/coordination.js check` therefore reports `pending 0`. Isolation between the two windows is
+**instruction-only** for credentials — the machine-level secret store
+`%USERPROFILE%\.trading-agent-dashboard\secrets\credentials.clixml` is readable by both — and the
+enforced parts are the mailbox's register and hash checks and the secret-scan pre-commit hook. Neither
+worker may write storage, merge, deploy, edit a model definition, purchase access or approve a
+substitution; the coordinator remains the sole integrator.
+

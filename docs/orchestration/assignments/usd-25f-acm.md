@@ -1,0 +1,115 @@
+# F21 term premium — NY Fed ACM source test
+
+Assignment: `usd-25f-acm-001`. Published 2026-12-08.
+Worker: `usd-25f-acm`. Worktree: `D:/trading-agent-data-gatherer.wt/usd-25f-acm`.
+Branch: `workers/usd-25f-acm-20261208`. Starting commit: the pilot commit that carries this assignment —
+record it with `git rev-parse HEAD` in the worktree, do not retype it.
+User authorization: the owner's 2026-12-08 instruction to prepare a two-worker collection pilot and to
+continue already-authorised independent acquisition; source route `S8` in
+`v0.1.2/inventory/usd-25f-source-research-20261207.json` records `needs_owner_permission: false` and
+`spends_credits: false`, and decision `Q5` states in terms that the open model clocks "none blocks a source
+test".
+
+## Scope
+
+One source test, nothing else: read the New York Fed's published **ACM term premium** series from the
+publisher's own host, for two bounded windows, and report what the publisher publishes, how often, and what
+each observation's availability actually is. You are not deciding what the term premium *does* in the model.
+
+1. Identify the series exactly: series name, code (`ACMTP10` daily or the monthly equivalent — record which
+   one you read and why), the file format actually served, the publisher's own stated update convention, and
+   the URL you read. If the daily series does not exist at that host, say so and record what does.
+2. Capture the observations and, for each, the instant it became readable: the fetch receipt
+   (`received_at_utc`) plus the publisher's stated publication convention converted to UTC. Where no
+   per-release record exists, say `no per-release record` and keep the two separate — a reconstructed clock is
+   not a receipt.
+3. Reconcile identity against the legs the factor is matched to: for every session date you capture, state
+   whether `data/usd-layer1-backtester/h1-v1/vix.json` and `broad.json` carry the same session date. Ten
+   matched observations is the register's own bar.
+
+Do not compute a delta, a slope, a premium change or any factor value. Do not decide whether the premium is a
+factor component or an input to the slope — that is the model owner's open decision (`Q5`).
+
+## Source and factor
+
+- Source route `S8` "NY Fed ACM term premium"; host `www.newyorkfed.org` only.
+- Factor: **F21** `rates.term-premium-and-curve` (also named on routes S1 and S2 — you read neither).
+- F21's own blocking action, verbatim: *"Read ten ACM observations, match them to the stored legs by identity,
+  and decide whether the premium is a factor component or an input to the slope."* The first two clauses are
+  yours; the third is not.
+
+## Requested dates and warm-up
+
+- Head observation range **2024-11-25 .. 2024-12-31** (27 weekdays); the scored sessions inside it are
+  **2024-12-02 .. 2024-12-31** (22 weekday sessions). The five weekdays before 2024-12-02 are captured, not
+  scored — the same rule the DGS2 slice uses, and it is not widened here.
+- Tail observation range **2026-10-19 .. 2026-11-30** (31 weekdays); the scored sessions inside it are
+  **2026-11-02 .. 2026-11-30** (21 weekday sessions), with the five weekdays before 2026-11-02 captured, not
+  scored.
+- 43 scored sessions, 58 weekday dates in total. Nothing outside these two ranges, and no third range.
+
+## Existing data to reuse (do not re-download)
+
+- `data/usd-layer1-backtester/h1-v1/vix.json` and `.../broad.json` — their `records[].session_date` lists are
+  the **shared session calendar for this pilot**. Both workers read them; neither fetches a calendar.
+- `data/usd-layer1-backtester/h1-v1/real.json` and `front.json` — the stored legs, read-only, for the identity
+  match. Do not edit them.
+- `v0.1.2/inventory/usd-25f-source-research-20261207.json` — F21 and S8 rows, read-only.
+- Nothing else. You are not collecting DGS2, the German ZAR history, VIX or the broad dollar: all four already
+  exist and are somebody else's evidence.
+
+## Permitted requests and budget
+
+- **At most 6 HTTP GETs**, all to `www.newyorkfed.org` (series file, its metadata or documentation page, its
+  update-convention statement). Record every request: URL, UTC timestamp, status, byte count.
+- **No API key, no FRED/ALFRED call, no Supabase write, no credential, no purchase.** The FRED route is blocked
+  by owner question `Q1`; using it would spend an authorisation you have not got.
+- Raw response bytes go to staging only: `.local/staging/usd-25f-acm/` (gitignored). Nothing raw is committed.
+
+## Owned files
+
+You may write exactly two committed files and nothing else:
+
+- `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/nyfed-acm-term-premium-sample-20261208.json`
+- `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/nyfed-acm-source-convention-20261208.json`
+
+plus your own gitignored `tmp/` (submission envelope) and `.local/staging/usd-25f-acm/` (raw). If either
+committed path already exists, stop and report instead of overwriting it. Every `git commit` you make goes on
+`workers/usd-25f-acm-20261208` and nowhere else.
+
+## Boundaries
+
+No storage write, no workflow, no dashboard file, no model definition, no `config/` or rulebook edit, no
+`lib/` or `scripts/` edit, no schedule, no webhook, no deployment, no purchase, no new credential. Do not
+touch `data/usd-layer1-backtester/h1-v1/*` or any other worker's files. Do not merge, rebase onto, or push
+another branch.
+
+## Evidence and validation
+
+```powershell
+node -e "JSON.parse(require('fs').readFileSync('<file>','utf8'))"   # both committed files parse
+node scripts/check_data_gatherer_package.js                          # the lane's own check still passes
+git status --porcelain                                               # only your two files
+```
+
+Each captured observation must carry: session date, value, `received_at_utc`, the publisher's stated
+convention and its UTC conversion, and `per_release_record: true|false`. A value with no availability line is
+not evidence. State the observed request count against the budget of 6.
+
+## Expected return
+
+One submission, status `ready_for_review`, containing: the exact series identity and URL, the request log,
+the capture with per-observation availability, the ten-observation identity match against the stored legs,
+the publisher's update convention in its own words, and the two committed artifact hashes. If the publisher
+cannot be read, or the series is not the one F21 names, submit `blocked` with what you tried — that is a
+useful answer, and a negative one is not a claim that no evidence can exist.
+
+## Reporting (mandatory)
+
+Finish only by reporting:
+
+1. write one envelope from `docs/orchestration/templates/submission.json` into your own ignored `tmp/`;
+2. `node D:/trading-agent-data-gatherer/scripts/coordination.js submit --file <that file>` — run it from the
+   canonical root by absolute path;
+3. stop and wait for a reply:
+   `node D:/trading-agent-data-gatherer/scripts/coordination.js check --worker usd-25f-acm`.

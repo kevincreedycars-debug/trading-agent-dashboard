@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "canonical_root": "D:/trading-agent-data-gatherer",
+  "mode": "manual-file-mailbox",
+  "project_name": "trading-agent-data-gatherer",
+  "restored": {
+    "date": "2026-12-08",
+    "why": "The file transport scripts/coordination.js and its suite tests/coordination.test.js were already committed on this branch, but the register, the assignment/submission/reply templates and this folder were not. The existing protocol was restored from the branch that still carries it, recovery/usd-crash-20261114, at the same documented paths rather than a second registry or a new orchestration layer being invented.",
+    "carried_over": "documented paths, schema_version 1, worker-id slug rule, immutable submissions, hash-bound replies, the `check` scan, and the exact status spelling instructions_published_awaiting_worker",
+    "not_carried_over": "the dashboard project's worker rows and its canonical root; the tray monitor, the coordination bridge and the mailbox-extension badge, none of which is installed in this checkout",
+    "canonical_root_change": "D:/trading-agent-data-gatherer, because scripts/coordination.js refuses to run anywhere but the root this file names"
+  },
+  "workers": [
+    {
+      "id": "usd-25f-acm",
+      "path": "D:/trading-agent-data-gatherer.wt/usd-25f-acm",
+      "branch": "workers/usd-25f-acm-20261208",
+      "assignment_id": "usd-25f-acm-001",
+      "assignment": "docs/orchestration/assignments/usd-25f-acm.md",
+      "status": "instructions_published_awaiting_worker",
+      "last_verified": null,
+      "baseline": "git rev-parse HEAD in the worktree at start; the worker records it as base_commit",
+      "next": "Pilot worker 1: F21 term premium, NY Fed ACM source test only. No FRED, no DGS2, no German ZAR, no storage write, no model change."
+    },
+    {
+      "id": "usd-25f-cboe",
+      "path": "D:/trading-agent-data-gatherer.wt/usd-25f-cboe",
+      "branch": "workers/usd-25f-cboe-20261208",
+      "assignment_id": "usd-25f-cboe-001",
+      "assignment": "docs/orchestration/assignments/usd-25f-cboe.md",
+      "status": "instructions_published_awaiting_worker",
+      "last_verified": null,
+      "baseline": "git rev-parse HEAD in the worktree at start; the worker records it as base_commit",
+      "next": "Pilot worker 2: F1 Cboe VIX ten-close comparison, availability record and Cboe terms. Reuses the committed 725-record evidence; no FRED, no DGS2, no German ZAR."
+    }
+  ],
+  "coordinator": {
+    "id": "data-gatherer",
+    "path": "D:/trading-agent-data-gatherer",
+    "assignment_id": "usd-25f-collection-pilot-20261208",
+    "assignment": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/17_TWO_WORKER_PILOT_20261208.md",
+    "next": "Sole integrator: verify identity, coverage, timestamps, rights and duplicates, then import accepted results through the guarded ingestion path. Two workers, no merge rights, no shared-file ownership."
+  }
+}
