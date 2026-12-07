@@ -253,7 +253,20 @@ version because it is the highest.
 
 1. Reconciliation and republication of the version-6 identities (the gatherer, §2).
 2. The engine exports version 6 into `.local/engine-input/gatherer/` — private, never committed.
-3. The engine re-runs the consumer against version 6 and only then replaces the published consumption record.
+3. The engine runs the acceptance step against that exact selection (2026-12-07):
+
+   ```
+   npm run accept:gatherer-dataset -- --dataset-version 6 --dataset-dir .local/engine-input/gatherer
+   ```
+
+   It checks the candidate, the executable model, the 62-requirement/25-chain register, the confirmed period, the
+   dataset version in all three places the status records it, the manifest rows, the stored package identities and
+   their reproduced digests, and only then reads a value through the consumer the published record comes from. It
+   writes nothing; `--write` regenerates `challenger-input-consumption-v1.json` and is refused unless every check
+   passes. `tests/accept_gatherer_dataset.test.js` holds both outcomes, including the accept path on a store whose
+   manifest rows carry the gatherer's own digest field name.
+
+4. Only then does the published consumption record change.
 
 A pass means `ok: true`, `rows` 521, `status_agreement.matched` 521 with `unidentified` 0 and `mismatched` 0, every
 record carrying a prepared value, and `scoring.allowed` still `false` because `X-06`, `X-07`, `X-11` and `TGT-03` remain

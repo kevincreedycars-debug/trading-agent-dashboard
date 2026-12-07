@@ -110,17 +110,23 @@ test("the register is bound to this backtest's own identity, not to another mode
   assert.equal(identity.backtest_label, backtest.label, "the brief names the backtest the page offers");
   assert.equal(identity.model_label, "USD 25-factor model");
   assert.equal(backtest.model_label, identity.model_label, "the page and the register use one user-facing model name");
-  // The scope label names the dataset version the engine actually read, and says version 6 is not counted yet: a
-  // reader must not have to infer the dataset scope from a version number alone.
+  // The scope label names the dataset version the engine actually read by pointing at the card, and names the delivery
+  // note for a later version instead of typing its number or its totals: a reader must not have to infer the dataset
+  // scope from a version number alone, and a number copied into this text goes stale the next time the gatherer stores.
   assert.equal(
-    register.intro.includes("Last validated engine input: version " + identity.dataset.version + ", six packages"),
+    register.intro.includes("Last validated engine input: the dataset version the card names"),
     true,
     "the panel must state the last validated engine input where the reader meets the rows"
   );
   assert.match(
     register.intro,
-    /Version 6 is delivered .* but its identities are not yet republished/,
-    "a version-6 package is never counted as this register's"
+    /gatherer-delivery-note-v1\.json.*not republished/,
+    "a delivered package is never counted as this register's"
+  );
+  assert.equal(
+    /\bversion \d|\b\d+ packages\b/i.test(register.intro),
+    false,
+    "the intro must not type a version number or a package total the published evidence already carries"
   );
   assert.match(identity.register_path, /usd-l1-london-pit-conditional/, "the register points at this assignment's own package");
   // Nothing here names the other book: a requirement set that mentioned H1 or the older book would be another model's.

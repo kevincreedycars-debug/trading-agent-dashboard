@@ -1,10 +1,10 @@
 "use strict";
 
 // The conditional backtest's own status page. One selection, its own requirements: the page answers what is missing,
-// who handles it and what the engine last did, and it answers only from the engine's consumption record and the target
-// identity. It must never borrow the USD 25-factor backtest's checklist, contract or screen payload: those belong to
-// that backtest's selection, so a page that read them would present another selection's requirements as this
-// candidate's.
+// who handles it and what the engine last did, and it answers only from the engine's consumption record, the target
+// identity and a dated delivery note for a version the engine has not consumed. It must never borrow the USD 25-factor
+// backtest's checklist, contract or screen payload: those belong to that backtest's selection, so a page that read them
+// would present another selection's requirements as this candidate's.
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -17,9 +17,11 @@ const rootDir = path.resolve(__dirname, "..");
 const PAGE = "usd-l1-conditional-status.html";
 const RECORD_URL = "data/usd-layer1-inputs/challenger-input-consumption-v1.json";
 const IDENTITY_URL = "data/usd-layer1-inputs/target-model-identity-v1.json";
+const DELIVERY_URL = "data/usd-layer1-inputs/gatherer-delivery-note-v1.json";
 const source = fs.readFileSync(path.join(rootDir, PAGE), "utf8");
 const record = JSON.parse(fs.readFileSync(path.join(rootDir, RECORD_URL), "utf8"));
 const identity = JSON.parse(fs.readFileSync(path.join(rootDir, IDENTITY_URL), "utf8"));
+const delivery = JSON.parse(fs.readFileSync(path.join(rootDir, DELIVERY_URL), "utf8"));
 
 // The artefacts that belong to the USD 25-factor backtest's own page. None of them may be fetched, linked or quoted
 // here: this page answers for the conditional candidate, and its evidence is its own record.
@@ -65,17 +67,19 @@ async function listenSafe(server) {
   throw new Error("no usable local port for the conditional status test");
 }
 
-test("the page names the two published records and the artefacts of no other model", () => {
+test("the page names its three published records and the artefacts of no other model", () => {
   const fetched = [...source.matchAll(/fetch\(([^)]*)\)/g)].map((match) => match[1].trim());
   for (const call of fetched) {
+    // The third fetch is guarded inline (`fetch(DELIVERY_URL).then(...)`), so its first argument still reads as the name.
     assert.ok(
-      call === "RECORD_URL" || call === "IDENTITY_URL",
-      `the page must fetch one of its two named records, not ${call}`
+      call === "RECORD_URL" || call === "IDENTITY_URL" || call === "DELIVERY_URL",
+      `the page must fetch one of its three named records, not ${call}`
     );
   }
-  assert.deepEqual(fetched, ["RECORD_URL", "IDENTITY_URL"]);
+  assert.deepEqual(fetched, ["RECORD_URL", "IDENTITY_URL", "DELIVERY_URL"]);
   assert.ok(source.includes(`const RECORD_URL="${RECORD_URL}"`), "the record URL must be the consumption record");
   assert.ok(source.includes(`const IDENTITY_URL="${IDENTITY_URL}"`), "the identity URL must be the target identity");
+  assert.ok(source.includes(`const DELIVERY_URL="${DELIVERY_URL}"`), "the delivery URL must be the dated delivery note");
   for (const artefact of OTHER_BACKTEST) {
     assert.equal(source.includes(artefact), false, `${artefact} belongs to another backtest's selection and must not appear`);
   }
@@ -98,6 +102,33 @@ test("the version bar states the candidate, the assignment and the published dat
   assert.equal(record.identity.candidate.id, declared.candidate.id, "both records must name the same candidate");
 });
 
+
+test("the delivery note is the only place a version this page has not consumed is described", () => {
+  const noted = delivery.delivery;
+  // A changing version number or collection total typed into the page goes stale the moment the gatherer stores again.
+  const typed = [
+    `Version ${noted.dataset_version}:`,
+    `${noted.records_carrying_a_prepared_value} records carrying`,
+    `${noted.packages_stored} stored of`
+  ];
+  for (const text of typed) {
+    assert.equal(source.includes(text), false, `${JSON.stringify(text)} must be read from ${DELIVERY_URL}, not typed into the page`);
+  }
+  // The note is dated, attributable, and says what it is not.
+  assert.match(delivery.note_date, /^\d{4}-\d{2}-\d{2}$/, "the note must carry its own date");
+  assert.equal(delivery.counts_as_engine_input, false, "a delivery note is not engine input");
+  assert.equal(delivery.status, "DELIVERED_NOT_CONSUMED", "the note must say the delivery is not consumed");
+  assert.equal(typeof delivery.provenance.transcribed_from, "string");
+  assert.ok(delivery.provenance.section, "the note must name the section it transcribes");
+  assert.equal(delivery.provenance.transcribed_on, delivery.note_date, "the note and its provenance are dated the same day");
+  assert.ok(delivery.what_this_note_is_not.length >= 2, "the note must say what it is not");
+  // The version it describes has no published dataset file and no status naming it, so the note cannot be read as a result.
+  assert.equal(fs.existsSync(path.join(rootDir, "data/usd-layer1-backtester/gatherer", `front.v${noted.dataset_version}.json`)), false,
+    "the note describes a version with no export in this checkout, which is why the consumer cannot read it");
+  const status = JSON.parse(fs.readFileSync(path.join(rootDir, "data/usd-layer1-inputs/gatherer-status-v2.json"), "utf8"));
+  assert.notEqual(String(status.identity.dataset.version), String(noted.dataset_version),
+    "the published status must still name the version the engine read, not the delivered one");
+});
 
 test("the page shows what is missing, who handles it and the engine's own next action, for this selection only", async () => {
   const server = serveRepo();
@@ -145,9 +176,27 @@ test("the page shows what is missing, who handles it and the engine's own next a
       new RegExp(`${agreement.matched} of ${dataset.packages} identified, ${agreement.unidentified} unidentified`),
       "the gatherer's published ids must be stated as a different set, not as this run's packages"
     );
-    assert.match(scope, /Version 6: delivered, measured, and not counted here\./, "version 6 must be named as delivered and kept out");
-    assert.match(scope, /521 records carrying a prepared value, against 517 under version 4/, "the delivery measurement must not be rounded away");
-    assert.match(scope, /V4_RECONCILIATION_REQUEST_20261206\.md/, "the page must point at where the stored-version measurement is held");
+    // The delivery note, read from the note itself: a version this page has not consumed is named, dated and kept out,
+    // and none of its figures are typed into the page.
+    const noted = delivery.delivery;
+    assert.equal(delivery.counts_as_engine_input, false, "the delivery note must never count as engine input");
+    assert.notEqual(String(noted.dataset_version), String(dataset.version), "the note describes a version this page has not consumed");
+    assert.match(
+      scope,
+      new RegExp(`Version ${noted.dataset_version}: delivered, measured, and not counted here\\.`),
+      "the delivery note's version must be named as delivered and kept out"
+    );
+    assert.ok(
+      scope.includes(`${noted.records_carrying_a_prepared_value} records carrying a prepared value`),
+      "the note's prepared-value count must be printed as the note holds it"
+    );
+    assert.ok(
+      scope.includes(`${delivery.comparable_earlier_delivery.records_carrying_a_prepared_value} under version ${delivery.comparable_earlier_delivery.dataset_version}`),
+      "the comparable earlier figure must come from the note, so it is not rounded away"
+    );
+    assert.ok(scope.includes(delivery.note_date), "the delivery note must be dated where it is printed");
+    assert.ok(scope.includes("gatherer-delivery-note-v1.json"), "the page must name the note its delivery figures come from");
+    assert.ok(scope.includes(delivery.provenance.section), "the note must carry its provenance where it is printed");
     assert.match(scope, /USD 25-factor model/, "the scope label must name the model this candidate runs on");
     assert.match(
       scope,
@@ -155,9 +204,9 @@ test("the page shows what is missing, who handles it and the engine's own next a
       "the requirements that block scoring must be named in the scope label"
     );
     assert.equal(
-      JSON.stringify(record).includes("521 packages"),
+      JSON.stringify(record).includes("records carrying a prepared value"),
       false,
-      "the stored-version measurement is not in either published record, so the page must attribute it to the note rather than to the record"
+      "the delivery figures are not in either published record, so the page must attribute them to the note rather than to the record"
     );
 
     // The published numbers, not a summary of them.
@@ -207,7 +256,7 @@ test("the page shows what is missing, who handles it and the engine's own next a
     assert.equal(record.scoring.allowed, false, "this backtest may not score");
 
     // Nothing else was read from the store.
-    assert.deepEqual([...new Set(jsonRequests)].sort(), [IDENTITY_URL, RECORD_URL].sort());
+    assert.deepEqual([...new Set(jsonRequests)].sort(), [DELIVERY_URL, IDENTITY_URL, RECORD_URL].sort());
     assert.deepEqual(pageErrors, []);
   } finally {
     await browser.close();

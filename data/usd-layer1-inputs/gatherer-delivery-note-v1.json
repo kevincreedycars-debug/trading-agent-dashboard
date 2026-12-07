@@ -1,0 +1,65 @@
+{
+  "schema_version": "usd-l1-gatherer-delivery-note-v1",
+  "label": "Delivery note: what the gatherer has sealed and measured but not republished, recorded once and dated, so a reader can tell a stale package from a refused one. This is not engine input.",
+  "note_date": "2026-12-07",
+  "counts_as_engine_input": false,
+  "status": "DELIVERED_NOT_CONSUMED",
+  "component": { "key": "front", "component_id": "us_2y_yield", "series_key": "DGS2" },
+  "delivery": {
+    "dataset_version": "6",
+    "seal_record": "datasets/front.v6.seal.json",
+    "run_id": "74fe6daa-7371-4ef5-8a8b-1c148d3ae72d",
+    "period": { "start": "2024-12-01", "end": "2026-11-30" },
+    "session_starts_declared": 521,
+    "packages_stored": 521,
+    "digests_reproduced": 521,
+    "records_carrying_a_prepared_value": 521,
+    "cutoff_leak_rows": 0,
+    "operands_for_departures": 0,
+    "dataset_identity_unchanged_prefix": "a0ec8618"
+  },
+  "comparable_earlier_delivery": {
+    "dataset_version": "4",
+    "records_carrying_a_prepared_value": 517,
+    "note": "the earlier full-window measurement, kept only so the later figure is not read as the first one"
+  },
+  "why_it_is_not_engine_input": [
+    "the engine reads its dataset from a published directory, and no front.v6.json exists in this checkout: the store needs a credential this coordinator checkout does not hold",
+    "the gatherer status this engine reads still names version 3 with six manifest rows, so the identity join refuses a version-6 document before a value is read - the refusal is the join doing its job, not a missing dataset",
+    "nothing here relabels the published consumption record, edits the status, or selects the highest stored version because it is the highest"
+  ],
+  "what_this_note_is_not": [
+    "not a consumption record, not a scoring input, and not a readiness claim: no morning is ready on any version",
+    "not a re-read of storage from this checkout: it is a dated transcript of the gatherer's own reported run output",
+    "not a claim that versions 1-5 are deleted: every earlier seal still reproduces from its own rows"
+  ],
+  "provenance": {
+    "transcribed_from": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/qa/V4_RECONCILIATION_REQUEST_20261206.md",
+    "section": "§9",
+    "transcribed_on": "2026-12-07",
+    "gatherer_run_documents": [
+      "docs/data-gatherer/DGS2_WARM_UP_COLLECTION_V6_20261206.md (held by the gatherer lane, not present in this checkout)",
+      "docs/data-gatherer/DGS2_CUTOFF_OPERAND_REPAIR_V6_20261206.md (held by the gatherer lane, not present in this checkout)"
+    ],
+    "verbatim_run_output": [
+      "package version: 6, warm-up 11 day(s) from 2024-11-21 to 2024-12-01",
+      "declared operands: 521/521 session(s) reach 6 none short",
+      "seal: 521 stored of 521 declared, 0 duplicates, 0 missing, 0 outside, 521 digests reproduced",
+      "export:engine-input-dataset 521 packages; 521 hashes reproduced; records carrying a value: 521",
+      "audit:gatherer-operand-cutoff cutoff leak: 0; rule B sessions short of 6 = 0; operandsFor departs from rule B: 0"
+    ],
+    "note": "the numbers above are the gatherer's reported run output, dated and attributed; they are replaced by the consumer's own reading only when a version-6 export is consumed and the published record is regenerated"
+  },
+  "consumer_refusals_recorded": [
+    {
+      "command": "consume:gatherer-dataset --dataset-version 6",
+      "stage": "dataset",
+      "problem": "data/usd-layer1-backtester/gatherer/front.v6.json is absent, so nothing is selected"
+    },
+    {
+      "command": "consume:gatherer-dataset --dataset-version 4 --dataset-dir .local/engine-input/gatherer",
+      "stage": "identity",
+      "problem": "dataset.version: expected \"3\", received \"4\" - the status and the dataset document disagree"
+    }
+  ]
+}

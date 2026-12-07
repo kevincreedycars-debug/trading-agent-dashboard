@@ -98,10 +98,12 @@ footer{margin-top:26px;padding-top:16px;border-top:1px solid var(--line);color:v
 </main>
 <script>
 "use strict";
-// Two published records, and nothing else. No licensed values are fetched: the consumption record carries identities,
-// digests, counts and statuses, and this page prints those.
+// Three published records, and nothing else. No licensed values are fetched: the consumption record carries identities,
+// digests, counts and statuses, and this page prints those. The third is a dated delivery note - it says what the
+// gatherer has sealed and measured but not republished, so the page can name a newer version without counting it.
 const RECORD_URL="data/usd-layer1-inputs/challenger-input-consumption-v1.json";
 const IDENTITY_URL="data/usd-layer1-inputs/target-model-identity-v1.json";
+const DELIVERY_URL="data/usd-layer1-inputs/gatherer-delivery-note-v1.json";
 
 function el(tag,text,parent,cls){
   const node=document.createElement(tag);
@@ -137,12 +139,12 @@ function table(host,head,rows){
   }
   return t;
 }
-// The scope label, printed from the record rather than typed here. Two identities are in play and only one of them is
-// read: version 3 is the set of packages the loader and the controller record join on, and version 6 is the gatherer's
-// latest delivery - sealed, measured and still not republished through the status this page reads. A reader who cannot
-// see both numbers cannot tell a stale package from a refused one, so both are stated where the tags end and the rows
-// begin.
-function renderScope(record){
+// The scope label, printed from the records rather than typed here. Two identities are in play and only one of them is
+// read: the version the loader and the controller record join on, and whatever the gatherer has sealed since - sealed,
+// measured, and still not republished through the status this page reads. The delivery figures are read from the dated
+// delivery note and never typed here, so the next delivery changes the note and not this page. A reader who cannot see
+// both numbers cannot tell a stale package from a refused one, so both are stated where the tags end and the rows begin.
+function renderScope(record,delivery){
   const host=document.getElementById("scope");
   clear(host);
   const dataset=(record.identity&&record.identity.dataset)||{};
@@ -162,15 +164,31 @@ function renderScope(record){
     "record, "+join.digest_mismatched+" digest mismatched. The gatherer publishes a different set of ids under that "+
     "same version ("+agreement.matched+" of "+packages+" identified, "+agreement.unidentified+" unidentified), so the "+
     "version number names a run and not this set of packages.");
-  say("Version 6: delivered, measured, and not counted here.",
-    "The gatherer sealed version 6 over the same 521 session starts - 521 stored of 521 declared, 521 digests "+
-    "reproduced, 521 records carrying a prepared value, against 517 under version 4 - and has not republished those "+
-    "identities through the status this page reads, so this page, its record and the engine stay on version "+version+
-    ". The refusal is the identity join doing its job, not a missing dataset. The measurement is held in the "+
-    "coordinator's note V4_RECONCILIATION_REQUEST_20261206.md, in neither of the two records this page reads.");
+  const noted=delivery&&delivery.delivery?delivery.delivery:null;
+  if(noted&&delivery.counts_as_engine_input!==true&&String(noted.dataset_version)!==version){
+    const declared=noted.session_starts_declared;
+    const earlier=delivery.comparable_earlier_delivery||{};
+    const provenance=delivery.provenance||{};
+    const against=earlier.dataset_version&&earlier.records_carrying_a_prepared_value!==undefined
+      ? ", against "+earlier.records_carrying_a_prepared_value+" under version "+earlier.dataset_version
+      : "";
+    const source=[provenance.transcribed_from,provenance.section].filter(Boolean).join(" ");
+    say("Version "+noted.dataset_version+": delivered, measured, and not counted here.",
+      "The gatherer sealed version "+noted.dataset_version+" over the same "+declared+" session starts - "+
+      noted.packages_stored+" stored of "+declared+" declared, "+noted.digests_reproduced+" digests reproduced, "+
+      noted.records_carrying_a_prepared_value+" records carrying a prepared value"+against+" - and has not republished "+
+      "those identities through the status this page reads, so this page, its record and the engine stay on version "+
+      version+". The refusal is the identity join doing its job, not a missing dataset. The figures are the "+
+      (delivery.note_date||"undated")+" delivery note"+(source?" ("+source+")":"")+", read from "+
+      DELIVERY_URL+", in neither of the two records this page reads.");
+  }else{
+    say("No delivery beyond version "+version+" is recorded.",
+      "This page names a newer stored version only from a dated delivery note, and counts one only once its identities "+
+      "are republished through the status this page reads. None is published, so no figure here describes one.");
+  }
   say("What neither version changes:",
-    "scoring is not allowed on version "+version+" or on version 6 for this candidate under the USD 25-factor model"+
-    (unresolved.length?" ("+unresolved.join(", ")+" unresolved)":"")+
+    "scoring is not allowed on version "+version+" or on any delivered version for this candidate under the USD "+
+    "25-factor model"+(unresolved.length?" ("+unresolved.join(", ")+" unresolved)":"")+
     ". A consumed package is not a ready morning, and a ready morning is not a result.");
 }
 
@@ -342,10 +360,13 @@ Promise.all([
   fetch(IDENTITY_URL).then(response=>{
     if(!response.ok)throw new Error("identity: HTTP "+response.status);
     return response.json();
-  })
-]).then(([record,identity])=>{
+  }),
+  // Optional by design: an absent delivery note means no newer delivery is named, not a broken page. The note is the
+  // only place a version this page has not consumed is described, so its absence is stated rather than filled in.
+  fetch(DELIVERY_URL).then(response=>response.ok?response.json():null).catch(()=>null)
+]).then(([record,identity,delivery])=>{
   renderIdentity(record.identity,identity&&identity.target?identity.target:null);
-  renderScope(record);
+  renderScope(record,delivery);
   renderMetrics(record);
   renderNextAction(record);
   renderAnswers(record);
