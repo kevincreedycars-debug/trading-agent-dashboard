@@ -100,9 +100,12 @@ test("no factor and no requirement is ready, and one packaged component is not a
   assert.match(spread.collection.words, /other declared series/);
 });
 
-test("the German leg is access-tested and its convention decision is published, not assumed", () => {
+test("the German leg is access-tested, its source decision is recorded, and its clock stays unverified", () => {
   const germanSample = read(
     "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/bundesbank-german-2y-convention-sample.json"
+  );
+  const record = read(
+    "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/bundesbank-german-2y-collection-record-20261207.json"
   );
   // Access tested: the endpoint answered with the requested sample. Nothing more.
   const route = feed.routes.find((entry) => entry.id === "S5");
@@ -110,15 +113,16 @@ test("the German leg is access-tested and its convention decision is published, 
   assert.equal(route.access.answered, true);
   assert.equal(route.access.requested_sample_returned, true);
   assert.equal(route.access.source_accepted, false, "an answered sample is not an accepted source");
-  assert.equal(route.access.stage.state, "access_verified_convention_unverified");
-  assert.match(route.access.stage.word, /convention not settled/);
-  assert.match(route.access.evidence, /bundesbank-german-2y-convention-sample\.json#status$/);
+  assert.equal(route.access.stage.state, "access_verified_clock_unverified");
+  assert.match(route.access.stage.word, /publication clock unverified/);
+  assert.match(route.access.evidence, /bundesbank-german-2y-collection-record-20261207\.json#decision\.status$/);
   assert.match(route.access.source_words, /ZST is a zero-coupon spot/);
   assert.match(route.access.source_words, /ZAR is an annual-coupon derived yield/);
-  // The evidence itself: both candidate series, both samples, and no substitution made.
+  // The convention sample still records what the bounded probe found, and points at the later record.
   assert.equal(germanSample.status, "ACCESS_TESTED_CONVENTION_DECISION_OPEN");
   assert.match(germanSample.convention_check.verdict, /neither Bundesbank series is a semi-annual par constant-maturity benchmark/);
-  assert.match(germanSample.convention_check.no_substitution_made, /no series was written to de_2y_yield/);
+  assert.equal(germanSample.later_record.path.includes("bundesbank-german-2y-collection-record-20261207.json"), true);
+  assert.match(germanSample.later_record.what_changed, /D6/);
   for (const label of ["window_start", "latest_served"]) {
     for (const id of ["ZST", "ZAR"]) {
       const fetched = germanSample.samples[label].fetched[id];
@@ -131,31 +135,53 @@ test("the German leg is access-tested and its convention decision is published, 
   assert.ok(germanSample.aligned_summary.max_difference_bp > 0 && germanSample.aligned_summary.min_difference_bp < 0,
     "the two series are meant to be measured apart, not assumed to differ by a fixed amount");
 
-  // F3 carries both legs from the inventory, and the German leg cannot read as identified or packaged.
+  // The collection record is the measured position, and the feed's numbers come from it rather than from memory.
+  assert.equal(record.decision.status, "DECIDED_ZAR");
+  assert.equal(record.leg_position.rows_under_the_key, record.leg_position.current_rows + record.leg_position.superseded_rows);
+  assert.equal(record.leg_position.current_rows, record.leg_position.distinct_dates,
+    "every current row must sit on its own date once the placeholders are superseded");
+  assert.equal(record.supersession.rows.length, record.supersession.rows_marked);
+  assert.equal(record.supersession.rows_deleted, 0);
+  assert.equal(record.coverage.session_join.sessions_usable_within_five_business_days, record.coverage.requested.session_starts);
+  assert.equal(record.coverage.session_join.remaining_gaps, 0);
+
+  // F3 carries both legs, and the German leg's stored numbers are the record's own.
   const f3 = feed.factors.find((entry) => entry.code === "F3");
   assert.deepEqual(f3.legs.map((leg) => leg.series_key), ["us_2y_yield", "de_2y_yield"]);
   const german = f3.legs.find((leg) => leg.series_key === "de_2y_yield");
   assert.equal(german.packaged, false);
+  assert.equal(german.stored.rows, record.leg_position.rows_under_the_key);
+  assert.equal(german.stored.distinct_dates, record.leg_position.distinct_dates);
   assert.equal(german.stored.duplicate_dates, 21);
   assert.equal(german.stored.rows, german.stored.distinct_dates + german.stored.duplicate_dates,
     "the duplicate count must be the difference between rows and distinct dates, not a separate number");
-  assert.match(german.note, /Two vendor symbols share one key/);
-  assert.match(route.collection.words, /two vendor symbols share the one series key/);
-  assert.match(route.collection.words, /354 of them inside the requested window/);
+  assert.match(german.note, /kept and marked superseded/);
+  assert.match(german.stored_source, /measured from historical_macro_series/);
+  assert.match(route.collection.words, /521 of 521 requested session starts/);
+  assert.match(route.collection.words, /0 sessions missing/);
+  assert.equal(route.collection.state, "collected");
 
-  // The decision is open, names who answers it, and keeps the recommendation a recommendation.
+  // The decision is recorded, names its series, and does not settle the clock or the rights.
   assert.equal(f3.decision.id, "D6");
-  assert.equal(f3.decision.status, "open");
-  assert.deepEqual(f3.decision.owner, ["astra", "model"]);
-  assert.equal(f3.decision.recommendation, "ZAR");
+  assert.equal(f3.decision.status, "decided");
+  assert.equal(f3.decision.decided_on, "2026-12-07");
+  assert.equal(f3.decision.decided_series, "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A");
+  assert.equal(f3.decision.recommendation, "ZAR", "the recommendation stays a recommendation beside the decision");
   assert.ok(f3.decision.options.some((option) => /ZST/.test(option)));
   assert.ok(f3.decision.options.some((option) => /Schatz ISIN/.test(option)));
-  assert.equal(f3.open_model_decision, true);
-  assert.match(f3.next_action, /Open model decision D6/);
+  assert.match(f3.decision.convention_preserved, /not converted/);
+  assert.ok(f3.decision.does_not_settle.some((entry) => /publication clock/.test(entry)));
+  assert.equal(f3.open_model_decision, false, "a decided source-selection question is no longer open");
+  assert.match(f3.next_action, /F3-CLOCK/);
+  assert.match(f3.next_action, /per-release publication instant/);
+  // The decided identity replaces the inventory's pre-decision label, and the substitution says so.
+  assert.equal(f3.required_input[1], "German 2Y series: Bundesbank BBSIS ZAR 2.0-year derived yield, annual coupon (decided by D6 on 2026-12-07)");
+  assert.equal(f3.required_input_source.replaced, "German 2Y series (unresolved instrument)");
+  assert.match(f3.required_input_source.why, /inventory/);
   assert.equal(f3.declared_source.confirmed, false, "a tested German leg does not confirm the factor's source");
   assert.match(f3.access.words, /The factor's legs are not in the same state/);
   assert.match(f3.access.words, /Deutsche Bundesbank/);
-  // No factor becomes ready, and no requirement, because one leg answered an access test.
+  // No factor becomes ready, and no requirement, because one leg was collected.
   assert.equal(feed.summary.factors.ready, 0);
   assert.equal(feed.summary.requirements.ready, 0);
 });
@@ -274,8 +300,17 @@ test("the feed's factor list is the inventory's, not a second one", () => {
   assert.deepEqual(feed.factors.map((row) => row.code), inventoryCodes);
   for (const row of feed.factors) {
     const source = inventory.factors.find((factor) => factor.code === row.code);
-    assert.deepEqual(row.required_input, source.required_variables);
     assert.equal(row.name, source.name);
+    if (row.code === "F3") {
+      // One label is decided, not the inventory's: the substitution is published with the reason.
+      assert.equal(row.required_input_source.replaced, source.required_variables[1]);
+      assert.deepEqual(row.required_input.slice(0, 1), source.required_variables.slice(0, 1));
+      assert.deepEqual(row.required_input.slice(2), source.required_variables.slice(2));
+      assert.notEqual(row.required_input[1], source.required_variables[1]);
+      continue;
+    }
+    assert.deepEqual(row.required_input, source.required_variables);
+    assert.equal(row.required_input_source, null);
   }
 });
 

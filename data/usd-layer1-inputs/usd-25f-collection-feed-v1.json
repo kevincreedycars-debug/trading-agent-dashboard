@@ -340,35 +340,35 @@
       "requirements": [],
       "access": {
         "checked": true,
-        "verdict": "ACCESS_TESTED_CONVENTION_DECISION_OPEN",
-        "evidence": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/bundesbank-german-2y-convention-sample.json#status",
+        "verdict": "DECIDED_ZAR",
+        "evidence": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/bundesbank-german-2y-collection-record-20261207.json#decision.status",
         "tested": true,
         "answered": true,
         "requested_sample_returned": true,
-        "test_evidence": "the 2026-12-07 bounded probe returned both BBSIS 2.0-year series (ZST and ZAR) for 2024-12-02..2024-12-13 and 2026-11-02..2026-11-28: HTTP 200, 30 aligned business days, 2-decimal percent values",
+        "test_evidence": "the 2026-12-07 probes returned both BBSIS 2.0-year series (ZST and ZAR) on two bounded ranges, then the approved ZAR series' whole history in one response: HTTP 200, 233,850 bytes, sha256 13cf454c..., 7,447 dated observations from 1997-08-07 to 2026-12-07, 2-decimal percent values",
         "source_accepted": false,
-        "source_words": "Not a source-accepted route: suitability and permissions are not both established - the pairing is a model decision that is still open: DGS2 is a semi-annual par constant maturity, ZST is a zero-coupon spot, ZAR is an annual-coupon derived yield, and no Bundesbank series is a semi-annual par benchmark; the publication clock is also declared rather than measured.",
+        "source_words": "Not a source-accepted route: suitability and permissions are not both established - D6 is decided - the ZAR derived yield is the German leg - but a decided series is not an accepted source: DGS2 is a semi-annual par constant maturity while ZST is a zero-coupon spot and ZAR is an annual-coupon derived yield, and no Bundesbank series is a semi-annual par benchmark; the publication clock is declared rather than measured, and the Bundesbank storage, derived-reuse and redistribution terms are not recorded.",
         "stage": {
-          "state": "access_verified_convention_unverified",
+          "state": "access_verified_clock_unverified",
           "rag": "amber",
-          "word": "Access tested, convention not settled",
-          "words": "The Bundesbank statistics API answered on 2026-12-07: both BBSIS 2.0-year series returned two-decimal percent values inside the requested window and at the latest served date, and both were refreshed on the retrieval date at 12:18 publisher-local. The series are not interchangeable with DGS2 and the pairing is D6, so access is tested while the convention stays unsettled."
+          "word": "Access tested, publication clock unverified",
+          "words": "The Bundesbank statistics API answered on 2026-12-07 and the owner answered D6 the same day: the ZAR 2.0-year derived yield (annual coupon) is the German leg, and its whole history came back in one response - 7,447 dated observations from 1997-08-07, two-decimal percent values, and the publisher's own title naming the annual-coupon convention. The clock is what stays open: the API serves the current revision only, with no vintage archive and no per-observation publication instant, so the leg is joined at T-1 and no row claims a verified arrival."
         }
       },
       "research_stage": "partial",
       "collection": {
-        "state": "partial",
-        "words": "2,134 stored German 2Y observations over 2,113 distinct dates (21 dates duplicated by a January 2024 placeholder manifest), 354 of them inside the requested window because the stored series ends 2026-04-30; two vendor symbols share the one series key and the publication lag is declared, not measured."
+        "state": "collected",
+        "words": "2,285 German rows are stored under the key, 2,264 of them current on 2,264 distinct dates, and they cover 521 of 521 requested session starts under the registered T-1 join (505 prints inside the window plus 25 in the warm-up, 0 sessions missing and 0 beyond the five-business-day ceiling). 21 January 2024 placeholder rows are kept and marked superseded, so no date carries two current readings."
       },
       "engine_input": {
         "state": "not_loaded",
-        "words": "No dataset version packages this series."
+        "words": "The leg is staged privately for the engine's own de_2y module; no dataset version packages it and no run has loaded it."
       },
       "owner": [
         "data-gatherer",
         "owner"
       ],
-      "next_action": "Astra answers D6 (the series), then the chosen leg is collected for the window and packaged with the US leg."
+      "next_action": "Astra answers F3-CLOCK: whether the registered T-1 join is sufficient availability evidence, or whether a per-release publication instant must be obtained before the leg may be read at the 05:00 London cutoff."
     },
     {
       "id": "S6",
@@ -747,6 +747,7 @@
         "VIX index level",
         "prior observation history"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "Cboe",
         "routes": [
@@ -788,6 +789,7 @@
             "last": "2026-09-30",
             "inside_window": 472
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": false,
           "note": "Cboe VIX daily close is what CH-F1 names; the stored vendor symbol is VIXCLS."
         }
@@ -831,6 +833,7 @@
         "DGS2 level",
         "prior observations"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "Federal Reserve H.15/H.10 and Treasury direct downloads",
         "routes": [
@@ -872,6 +875,7 @@
             "last": "2026-09-30",
             "inside_window": 458
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": true,
           "note": "DGS2 is the named lineage; the sealed first slice carries the same series."
         }
@@ -912,9 +916,14 @@
       "name": "US-DE 2Y spread delta",
       "required_input": [
         "DGS2",
-        "German 2Y series (unresolved instrument)",
+        "German 2Y series: Bundesbank BBSIS ZAR 2.0-year derived yield, annual coupon (decided by D6 on 2026-12-07)",
         "both legs' observation times"
       ],
+      "required_input_source": {
+        "replaced": "German 2Y series (unresolved instrument)",
+        "with": "German 2Y series: Bundesbank BBSIS ZAR 2.0-year derived yield, annual coupon (decided by D6 on 2026-12-07)",
+        "why": "the inventory records the label from before the decision; the decided identity and its record are the current evidence, and the inventory is left unrewritten because its generator is not in this repository"
+      },
       "declared_source": {
         "label": "Federal Reserve H.15/H.10 and Treasury direct downloads",
         "routes": [
@@ -928,7 +937,7 @@
         "state": "source_candidate_found",
         "rag": "amber",
         "word": "Source candidate found",
-        "words": "A named publisher and series exist for the leg, but no access check was run on this route: the audit did not probe a Treasury or direct-download endpoint. The factor's legs are not in the same state: S5 Deutsche Bundesbank (BBSIS daily yield curve) reads \"Access tested, convention not settled\"; S2 Federal Reserve H.15/H.10 and Treasury direct downloads reads \"Source candidate found\"; S1 Federal Reserve Bank of St. Louis (FRED values, ALFRED vintages) reads \"Access tested\"."
+        "words": "A named publisher and series exist for the leg, but no access check was run on this route: the audit did not probe a Treasury or direct-download endpoint. The factor's legs are not in the same state: S5 Deutsche Bundesbank (BBSIS daily yield curve) reads \"Access tested, publication clock unverified\"; S2 Federal Reserve H.15/H.10 and Treasury direct downloads reads \"Source candidate found\"; S1 Federal Reserve Bank of St. Louis (FRED values, ALFRED vintages) reads \"Access tested\"."
       },
       "access_routes": [
         "S5",
@@ -958,6 +967,7 @@
             "last": "2026-09-30",
             "inside_window": 458
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": true,
           "note": "US leg only; the German leg is a separate unresolved instrument."
         },
@@ -965,24 +975,28 @@
           "series_key": "de_2y_yield",
           "relationship": "partial",
           "stored": {
-            "rows": 2134,
-            "distinct_dates": 2113,
+            "rows": 2285,
+            "distinct_dates": 2264,
             "duplicate_dates": 21,
             "first": "2018-01-02",
-            "last": "2026-04-30",
-            "inside_window": 354
+            "last": "2026-11-30",
+            "inside_window": 505
           },
+          "stored_source": "measured from historical_macro_series on 2026-12-07 and published in docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/bundesbank-german-2y-collection-record-20261207.json; the inventory's earlier read (2,134 rows, ending 2026-04-30) is kept beside it",
           "packaged": false,
-          "note": "Two vendor symbols share one key (a Bundesbank ZAR identifier and DE2Y_PLACEHOLDER) and 21 dates are duplicated, so the German leg is not convention-verified."
+          "note": "2,264 current Bundesbank rows on 2,264 distinct dates; 21 January 2024 placeholder rows are kept and marked superseded, so no date carries two current readings and nothing was deleted or merged"
         }
       ],
       "decision": {
         "id": "D6",
-        "status": "open",
+        "status": "decided",
         "owner": [
           "astra",
           "model"
         ],
+        "answered_by": "owner",
+        "decided_on": "2026-12-07",
+        "attributed_as": "OWNER_INSTRUCTION",
         "question": "Which Bundesbank 2.0-year series is the German leg of the US-DE 2Y spread: the ZAR derived yield (annual coupon, par-type), the ZST Svensson zero-coupon spot, or a Schatz ISIN yield?",
         "options": [
           "ZAR: yield derived from the term structure for a bond with annual coupon payments, 2.0 years residual maturity - par against DGS2's par, but annual coupon and model-derived",
@@ -990,20 +1004,70 @@
           "a Schatz ISIN yield (BBSSY, security class A610) - an individual bond, not a constant maturity"
         ],
         "recommendation": "ZAR",
+        "decision": "ZAR",
+        "decided_series": "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A",
+        "decision_record": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/bundesbank-german-2y-collection-record-20261207.json",
+        "convention_preserved": "annual-coupon, model-derived par-type yield, exactly as published: not converted, not re-based and not described as a perfect match for DGS2's semi-annual par constant maturity",
         "why_it_matters": "the answer fixes which series is collected, so it decides the sign and size of every spread the factor publishes: on the 30 aligned sample dates the two candidate series differ by up to 1 bp in either direction and the difference is not a constant offset, so neither can be substituted for the other after the fact",
-        "does_not_block": "the US leg, the bounded access test already taken, or the duplicate reconciliation",
+        "does_not_settle": [
+          "the publication clock: whether an observation dated D was available before 05:00 London on D is unverified, so the registered T-1 join is what the leg is measured with",
+          "the storage, derived-reuse and redistribution terms, which keep the route short of source acceptance",
+          "any spread value, sign, threshold or weight beyond the registered rule",
+          "the contract and the central inventory, which still record the pre-decision identity"
+        ],
         "subject_leg": {
           "series_key": "de_2y_yield",
           "relationship": "partial",
-          "note": "Two vendor symbols share one key (a Bundesbank ZAR identifier and DE2Y_PLACEHOLDER) and 21 dates are duplicated, so the German leg is not convention-verified.",
+          "note": "2,264 current Bundesbank rows on 2,264 distinct dates; 21 January 2024 placeholder rows are kept and marked superseded, so no date carries two current readings and nothing was deleted or merged",
           "stored": {
+            "rows": 2285,
+            "distinct_dates": 2264,
+            "duplicate_dates": 21,
+            "first": "2018-01-02",
+            "last": "2026-11-30",
+            "inside_window": 505
+          },
+          "measured": {
+            "series_key": "de_2y_yield",
+            "vendor_symbol": "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A",
+            "table": "historical_macro_series",
+            "read_at_utc": "2026-12-07T20:24:54.748Z",
+            "rows_under_the_key": 2285,
+            "current_rows": 2264,
+            "superseded_rows": 21,
+            "distinct_dates": 2264,
+            "current_readings_per_date": 1,
+            "dates_with_a_superseded_placeholder_beside_the_reading": 21,
+            "first": "2018-01-02",
+            "last": "2026-11-30",
+            "inside_window_2024_12_02_to_2026_11_30": 505,
+            "in_warmup_2024_10_28_to_2024_12_01": 25,
+            "note": "2,264 current Bundesbank rows on 2,264 distinct dates; 21 January 2024 placeholder rows are kept and marked superseded, so no date carries two current readings and nothing was deleted or merged"
+          },
+          "join": {
+            "sessions": 521,
+            "rule": "config/usd_l1_factor_rulebook_v1.json age_profiles.bundesbank_daily: the newest Bundesbank observation dated strictly before the session date, carried unchanged while at most five business days old",
+            "sessions_with_an_earlier_print": 521,
+            "sessions_usable_within_five_business_days": 521,
+            "sessions_expired_by_the_age_rule": 0,
+            "sessions_with_no_earlier_print": 0,
+            "remaining_gaps": 0,
+            "staleness_business_days_histogram": {
+              "1": 505,
+              "2": 8,
+              "3": 6,
+              "4": 2
+            }
+          },
+          "earlier_inventory_read": {
             "rows": 2134,
             "distinct_dates": 2113,
             "duplicate_dates": 21,
             "first": "2018-01-02",
             "last": "2026-04-30",
             "inside_window": 354
-          }
+          },
+          "stored_source": "measured from historical_macro_series on 2026-12-07 and published in docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/bundesbank-german-2y-collection-record-20261207.json; the inventory's earlier read (2,134 rows, ending 2026-04-30) is kept beside it"
         }
       },
       "research_stage": "partial",
@@ -1017,8 +1081,8 @@
         "data-gatherer",
         "model"
       ],
-      "next_action": "Open model decision D6 (astra and model): Which Bundesbank 2.0-year series is the German leg of the US-DE 2Y spread: the ZAR derived yield (annual coupon, par-type), the ZST Svensson zero-coupon spot, or a Schatz ISIN yield? Recommendation: ZAR. The inventory's own blocking action stays recorded: Reconcile the German duplicate dates and placeholder rows without deleting originals, then pair the legs under one session rule before any spread is computed.",
-      "open_model_decision": true,
+      "next_action": "Astra answers F3-CLOCK: Does the registered T-1 join count as sufficient availability evidence for the German leg, or must a per-release publication instant be obtained before any observation may be used at the 05:00 London cutoff? The source decision is recorded, so this is no longer a question about which series to collect. The inventory's own recorded action stays beside it: Reconcile the German duplicate dates and placeholder rows without deleting originals, then pair the legs under one session rule before any spread is computed.",
+      "open_model_decision": false,
       "evidence": {
         "storage_state": "stored_partial",
         "requirement_status": "CH-F3:UNRESOLVED",
@@ -1046,6 +1110,7 @@
         "optional DFII5",
         "matched DGS10/DGS5"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "Federal Reserve H.15/H.10 and Treasury direct downloads",
         "routes": [
@@ -1087,6 +1152,7 @@
             "last": "2026-09-30",
             "inside_window": 458
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": false,
           "note": "DFII10 is named; the optional 5Y leg is absent."
         },
@@ -1101,6 +1167,7 @@
             "last": "2026-09-30",
             "inside_window": 458
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": false,
           "note": "Nominal leg only; CH-F4 requires the real yield."
         }
@@ -1144,6 +1211,7 @@
         "DTWEXBGS level",
         "prior observations"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "Federal Reserve H.15/H.10 and Treasury direct downloads",
         "routes": [
@@ -1185,6 +1253,7 @@
             "last": "2026-09-25",
             "inside_window": 456
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": false,
           "note": "CH-F5 names DTWEXBGS as its own series and DTWEXBGS is what is stored; the register notes its availability follows the H.10 release rather than the row date, and no release instant is recorded."
         }
@@ -1229,6 +1298,7 @@
         "trading hours",
         "roll/adjustment convention"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "OANDA v20 REST",
         "routes": [
@@ -1268,6 +1338,7 @@
             "last": "2026-04-30",
             "inside_window": 353
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": false,
           "note": "The stored symbol is GLD, an ETF; CH-F6 needs the LBMA Gold Price at the London session or a separately specified CME contract."
         },
@@ -1282,6 +1353,7 @@
             "last": "2026-04-30",
             "inside_window": 456
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": false,
           "note": "An OANDA XAU/USD quote is a broker spot price, not the LBMA Gold Price auction."
         }
@@ -1327,6 +1399,7 @@
         "event/component/unit/period",
         "standardisation scale"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "The same RapidAPI economic-calendar product, read for consensus fields",
         "routes": [
@@ -1399,6 +1472,7 @@
         "extractor id/version",
         "expectation reference"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "Federal Reserve Board",
         "routes": [
@@ -1462,6 +1536,7 @@
       "code": "F9",
       "name": "Dollar smile regime",
       "required_input": [],
+      "required_input_source": null,
       "declared_source": {
         "label": "ICE BofA indices (via FRED where published)",
         "routes": [
@@ -1530,6 +1605,7 @@
         "distribution/roll/basis convention",
         "entitlement"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "Alpha Vantage",
         "routes": [
@@ -1569,6 +1645,7 @@
             "last": "2026-09-30",
             "inside_window": 458
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": false,
           "note": "The stored symbol is QQQ, which CH-F10 names, but the archive is a proxy bundle with no entitlement or fund-NAV provenance recorded."
         }
@@ -1610,6 +1687,7 @@
       "required_input": [
         "DXY observations at trailing endpoints"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "ICE",
         "routes": [
@@ -1649,6 +1727,7 @@
             "last": "2026-09-25",
             "inside_window": 456
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": false,
           "note": "Momentum needs same-source DXY observations, not a broad index."
         }
@@ -1690,6 +1769,7 @@
         "DXY observations in the frozen window",
         "cutoff quote C"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "ICE",
         "routes": [
@@ -1729,6 +1809,7 @@
             "last": "2026-09-25",
             "inside_window": 456
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": false,
           "note": "Range position needs same-source DXY observations."
         }
@@ -1770,6 +1851,7 @@
       "required_input": [
         "DXY observations on the frozen sampling grid"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "ICE",
         "routes": [
@@ -1809,6 +1891,7 @@
             "last": "2026-09-25",
             "inside_window": 456
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": false,
           "note": "Realised volatility needs same-source DXY returns on a frozen grid."
         }
@@ -1851,6 +1934,7 @@
         "VIX level",
         "VIX change"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "Cboe",
         "routes": [
@@ -1892,6 +1976,7 @@
             "last": "2026-09-30",
             "inside_window": 472
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": false,
           "note": "Level is stored; the change at the cutoff needs the aligned clock and lookback, which no receipt records."
         }
@@ -1936,6 +2021,7 @@
         "optional venue-verified BTC or futures",
         "component ages"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "ICE BofA indices (via FRED where published)",
         "routes": [
@@ -1977,6 +2063,7 @@
             "last": "2026-09-30",
             "inside_window": 472
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": false,
           "note": "VIX is one named component of the cross-asset state, not the state."
         },
@@ -1991,6 +2078,7 @@
             "last": "2026-04-30",
             "inside_window": 516
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": false,
           "note": "A sentiment index is not one of the named VIX/equity/gold/credit components, and it is not venue-verified BTC."
         },
@@ -2005,6 +2093,7 @@
             "last": "2026-09-30",
             "inside_window": 669
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": false,
           "note": "BTC is optional for CH-F15 and must be venue-verified; a single aggregated spot symbol with no venue is not that."
         }
@@ -2047,6 +2136,7 @@
         "SKEW_SOURCE pair/tenor/delta/orientation",
         "or timestamped flow/positioning"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "Commodity Futures Trading Commission",
         "routes": [
@@ -2116,6 +2206,7 @@
         "age in seconds",
         "criticality"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "no route named",
         "routes": [],
@@ -2174,6 +2265,7 @@
         "named 3M bill series",
         "quote conventions"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "Federal Reserve H.15 (secondary market rates)",
         "routes": [
@@ -2217,6 +2309,7 @@
             "last": "2026-09-30",
             "inside_window": 458
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": true,
           "note": "DGS2 is named, the 3M bill series is absent."
         }
@@ -2262,6 +2355,7 @@
         "US leg",
         "country weights"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "Deutsche Bundesbank (BBSIS daily yield curve)",
         "routes": [
@@ -2270,10 +2364,10 @@
         "confirmed": false
       },
       "access": {
-        "state": "access_verified_convention_unverified",
+        "state": "access_verified_clock_unverified",
         "rag": "amber",
-        "word": "Access tested, convention not settled",
-        "words": "The Bundesbank statistics API answered on 2026-12-07: both BBSIS 2.0-year series returned two-decimal percent values inside the requested window and at the latest served date, and both were refreshed on the retrieval date at 12:18 publisher-local. The series are not interchangeable with DGS2 and the pairing is D6, so access is tested while the convention stays unsettled."
+        "word": "Access tested, publication clock unverified",
+        "words": "The Bundesbank statistics API answered on 2026-12-07 and the owner answered D6 the same day: the ZAR 2.0-year derived yield (annual coupon) is the German leg, and its whole history came back in one response - 7,447 dated observations from 1997-08-07, two-decimal percent values, and the publisher's own title naming the annual-coupon convention. The clock is what stays open: the API serves the current revision only, with no vintage archive and no per-observation publication instant, so the leg is joined at T-1 and no row claims a verified arrival."
       },
       "access_routes": [
         "S5"
@@ -2301,6 +2395,7 @@
             "last": "2026-09-30",
             "inside_window": 458
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": true,
           "note": "US leg only; no foreign series and no country weights."
         }
@@ -2341,6 +2436,7 @@
         "DFII10",
         "matched nominal legs"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "Federal Reserve H.15/H.10 and Treasury direct downloads",
         "routes": [
@@ -2382,6 +2478,7 @@
             "last": "2026-09-30",
             "inside_window": 458
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": false,
           "note": "10Y stored, 5Y absent, nominal legs not joined."
         }
@@ -2423,6 +2520,7 @@
         "DGS2",
         "optional term-premium model output and parameters"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "Federal Reserve H.15/H.10 and Treasury direct downloads",
         "routes": [
@@ -2466,6 +2564,7 @@
             "last": "2026-09-30",
             "inside_window": 458
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": true,
           "note": "One curve leg; no term-premium model output or parameters."
         },
@@ -2480,6 +2579,7 @@
             "last": "2026-09-30",
             "inside_window": 458
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": false,
           "note": "One real leg of a curve and term-premium requirement."
         },
@@ -2494,6 +2594,7 @@
             "last": "2026-09-30",
             "inside_window": 458
           },
+          "stored_source": "the inventory's own linked-series record",
           "packaged": false,
           "note": "Nominal 10Y stored; term-premium output and parameters are not data."
         }
@@ -2539,6 +2640,7 @@
         "index composition/version",
         "release age"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "ICE BofA indices (via FRED where published)",
         "routes": [
@@ -2611,6 +2713,7 @@
         "coverage/universe state",
         "phase/package id"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "The same RapidAPI economic-calendar product, read for consensus fields",
         "routes": [
@@ -2677,6 +2780,7 @@
         "last known release instant by type",
         "importance classification"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "The same RapidAPI economic-calendar product, read for consensus fields",
         "routes": [
@@ -2745,6 +2849,7 @@
         "component/unit/period",
         "release timestamps"
       ],
+      "required_input_source": null,
       "declared_source": {
         "label": "The same RapidAPI economic-calendar product, read for consensus fields",
         "routes": [

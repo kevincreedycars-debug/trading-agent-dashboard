@@ -44,6 +44,7 @@ const SEAL = "datasets/front.v6.seal.json";
 const V3_SEAL = "data/usd-layer1-backtester/gatherer/front.v3.seal.json";
 const PANEL_STATUS = "data/usd-layer1-inputs/gatherer-status-v2.json";
 const GERMAN_SAMPLE = `${ASSIGNMENT}/acquisition/samples/bundesbank-german-2y-convention-sample.json`;
+const GERMAN_COLLECTION = `${ASSIGNMENT}/acquisition/samples/bundesbank-german-2y-collection-record-20261207.json`;
 const TARGET = "data/usd-layer1-inputs/usd-25f-collection-feed-v1.json";
 const SCHEMA_VERSION = "usd-l1-usd-25f-collection-feed-v1";
 
@@ -97,6 +98,7 @@ const STAGE = {
   access_verified: { rag: "green", word: "Access tested" },
   access_verified_identity_pending: { rag: "amber", word: "Access tested, instrument not accepted" },
   access_verified_convention_unverified: { rag: "amber", word: "Access tested, convention not settled" },
+  access_verified_clock_unverified: { rag: "amber", word: "Access tested, publication clock unverified" },
   access_verified_schedule_unverified: { rag: "amber", word: "Access tested, schedule not verified" },
   access_verified_consensus_unverified: { rag: "amber", word: "Access tested, pre-release consensus not verified" },
   access_verified_calendar_unverified: { rag: "amber", word: "Access tested, calendar and consensus not verified" },
@@ -139,7 +141,7 @@ const ACCESS_TEST = {
     answered: true,
     requested_sample_returned: true,
     evidence:
-      "the 2026-12-07 bounded probe returned both BBSIS 2.0-year series (ZST and ZAR) for 2024-12-02..2024-12-13 and 2026-11-02..2026-11-28: HTTP 200, 30 aligned business days, 2-decimal percent values",
+      "the 2026-12-07 probes returned both BBSIS 2.0-year series (ZST and ZAR) on two bounded ranges, then the approved ZAR series' whole history in one response: HTTP 200, 233,850 bytes, sha256 13cf454c..., 7,447 dated observations from 1997-08-07 to 2026-12-07, 2-decimal percent values",
   },
   S6: {
     tested: true,
@@ -179,7 +181,7 @@ const NOT_ACCEPTED = {
   S2: "no access check has been run on the direct-download route",
   S3: "the calculation convention is not approved, so neither DTB3 nor DGS3MO is the instrument the factor names",
   S4: "one matched close is not whole-history equivalence, and the Cboe storage terms are not recorded",
-  S5: "the pairing is a model decision that is still open: DGS2 is a semi-annual par constant maturity, ZST is a zero-coupon spot, ZAR is an annual-coupon derived yield, and no Bundesbank series is a semi-annual par benchmark; the publication clock is also declared rather than measured",
+  S5: "D6 is decided - the ZAR derived yield is the German leg - but a decided series is not an accepted source: DGS2 is a semi-annual par constant maturity while ZST is a zero-coupon spot and ZAR is an annual-coupon derived yield, and no Bundesbank series is a semi-annual par benchmark; the publication clock is declared rather than measured, and the Bundesbank storage, derived-reuse and redistribution terms are not recorded",
   S6: "a broker METAL quote is not the LBMA/IBA auction and not an official index",
   S6b: "the tested endpoints return 100 raw rows only and the adjusted endpoint is premium on this key",
   S7: "no entitlement to the official ICE DXY cash index is held and no enquiry is authorised",
@@ -194,16 +196,19 @@ const NOT_ACCEPTED = {
 /**
  * Model decisions that block a factor, published on the factor's own row.
  *
- * A route can answer while the instrument question stays open: D6 asks which Bundesbank 2.0-year
- * series is the German leg. Until it is answered, F3 cannot be collected against a named series, so
- * the decision is carried beside the access word rather than hidden behind it. Only decisions whose
- * answer changes what may be collected belong here, and each names who answers it.
+ * A route can answer while the instrument question stays open: D6 asked which Bundesbank 2.0-year
+ * series is the German leg. It was answered by the owner on 2026-12-07, so the decision is published as
+ * decided with its record and with what it does not settle; only a decision whose answer still changes
+ * what may be collected keeps `open_model_decision` true.
  */
 const MODEL_DECISIONS = {
   D6: {
     id: "D6",
-    status: "open",
+    status: "decided",
     owner: ["astra", "model"],
+    answered_by: "owner",
+    decided_on: "2026-12-07",
+    attributed_as: "OWNER_INSTRUCTION",
     question:
       "Which Bundesbank 2.0-year series is the German leg of the US-DE 2Y spread: the ZAR derived yield (annual coupon, par-type), the ZST Svensson zero-coupon spot, or a Schatz ISIN yield?",
     options: [
@@ -212,9 +217,19 @@ const MODEL_DECISIONS = {
       "a Schatz ISIN yield (BBSSY, security class A610) - an individual bond, not a constant maturity",
     ],
     recommendation: "ZAR",
+    decision: "ZAR",
+    decided_series: "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A",
+    decision_record: GERMAN_COLLECTION,
+    convention_preserved:
+      "annual-coupon, model-derived par-type yield, exactly as published: not converted, not re-based and not described as a perfect match for DGS2's semi-annual par constant maturity",
     why_it_matters:
       "the answer fixes which series is collected, so it decides the sign and size of every spread the factor publishes: on the 30 aligned sample dates the two candidate series differ by up to 1 bp in either direction and the difference is not a constant offset, so neither can be substituted for the other after the fact",
-    does_not_block: "the US leg, the bounded access test already taken, or the duplicate reconciliation",
+    does_not_settle: [
+      "the publication clock: whether an observation dated D was available before 05:00 London on D is unverified, so the registered T-1 join is what the leg is measured with",
+      "the storage, derived-reuse and redistribution terms, which keep the route short of source acceptance",
+      "any spread value, sign, threshold or weight beyond the registered rule",
+      "the contract and the central inventory, which still record the pre-decision identity",
+    ],
   },
 };
 
@@ -284,28 +299,31 @@ const ROUTES = [
     id: "S5",
     title: "Bundesbank two-year derived yield",
     provider: "Deutsche Bundesbank (BBSIS daily yield curve)",
-    audit: "status",
-    audit_doc: "german",
-    evidence_file: GERMAN_SAMPLE,
-    asserts: ["ACCESS_TESTED_CONVENTION_DECISION_OPEN"],
-    stage: "access_verified_convention_unverified",
+    audit: "decision.status",
+    audit_doc: "collection",
+    evidence_file: GERMAN_COLLECTION,
+    asserts: ["DECIDED_ZAR"],
+    stage: "access_verified_clock_unverified",
     words:
-      "The Bundesbank statistics API answered on 2026-12-07: both BBSIS 2.0-year series returned two-decimal percent values inside the requested window and at the latest served date, and both were refreshed on the retrieval date at 12:18 publisher-local. The series are not interchangeable with DGS2 and the pairing is D6, so access is tested while the convention stays unsettled.",
-    collection: "partial",
+      "The Bundesbank statistics API answered on 2026-12-07 and the owner answered D6 the same day: the ZAR 2.0-year derived yield (annual coupon) is the German leg, and its whole history came back in one response - 7,447 dated observations from 1997-08-07, two-decimal percent values, and the publisher's own title naming the annual-coupon convention. The clock is what stays open: the API serves the current revision only, with no vintage archive and no per-observation publication instant, so the leg is joined at T-1 and no row claims a verified arrival.",
+    collection: "collected",
     collectionWords: (context) => {
       const leg = context && context.germanLeg ? context.germanLeg : null;
-      if (!leg || typeof leg.stored.rows !== "number") {
-        return "The stored German rows are not recorded in the inventory this build reads.";
+      if (!leg || !leg.measured) {
+        return "The stored German rows are not recorded in the evidence this build reads.";
       }
+      const join = leg.join;
       return (
-        `${count(leg.stored.rows)} stored German 2Y observations over ${count(leg.stored.distinct_dates)} distinct dates ` +
-        `(${leg.stored.duplicate_dates} dates duplicated by a January 2024 placeholder manifest), ` +
-        `${count(leg.stored.inside_window)} of them inside the requested window because the stored series ends ${leg.stored.last}; ` +
-        "two vendor symbols share the one series key and the publication lag is declared, not measured."
+        `${count(leg.stored.rows)} German rows are stored under the key, ${count(leg.measured.current_rows)} of them current on ` +
+        `${count(leg.stored.distinct_dates)} distinct dates, and they cover ${count(join.sessions_usable_within_five_business_days)} of ` +
+        `${count(join.sessions)} requested session starts under the registered T-1 join ` +
+        `(${count(leg.stored.inside_window)} prints inside the window plus ${count(leg.measured.in_warmup_2024_10_28_to_2024_12_01)} in the warm-up, ` +
+        `${count(join.remaining_gaps)} sessions missing and ${count(join.sessions_expired_by_the_age_rule)} beyond the five-business-day ceiling). ` +
+        `${count(leg.measured.superseded_rows)} January 2024 placeholder rows are kept and marked superseded, so no date carries two current readings.`
       );
     },
-    engineWords: "No dataset version packages this series.",
-    next: "Astra answers D6 (the series), then the chosen leg is collected for the window and packaged with the US leg.",
+    engineWords: "The leg is staged privately for the engine's own de_2y module; no dataset version packages it and no run has loaded it.",
+    next: "Astra answers F3-CLOCK: whether the registered T-1 join is sufficient availability evidence, or whether a per-release publication instant must be obtained before the leg may be read at the 05:00 London cutoff.",
   },
   {
     id: "S6",
@@ -530,6 +548,7 @@ const ACCESS_RANK = [
   "access_verified_identity_pending",
   "access_verified_consensus_unverified",
   "access_verified_calendar_unverified",
+  "access_verified_clock_unverified",
   "access_verified_schedule_unverified",
   "collecting",
   "partial",
@@ -566,20 +585,49 @@ function storedSessionsFor(factor) {
 }
 
 /**
- * The stored German leg, read from the inventory's own linked-series record.
+ * The stored German leg, read from the measured collection record and kept beside the inventory's own read.
  *
  * One series key (`de_2y_yield`) holds two vendor symbols: a Bundesbank ZAR identifier and
- * `DE2Y_PLACEHOLDER`. The inventory publishes rows, distinct dates, duplicated dates and the count inside
- * the window, so the feed can state the duplicate problem with numbers instead of adjectives.
+ * `DE2Y_PLACEHOLDER`. The 2026-12-07 collection record measured the table after the import and the recorded
+ * supersession, and it publishes rows, current rows, distinct dates, duplicated dates and the count inside the
+ * window; the inventory's earlier read (2,134 rows, ending 2026-04-30) is carried beside it rather than
+ * overwritten, because its generator is not in this repository.
  */
-function germanLegOf(inventory) {
+function germanLegOf(inventory, record) {
   const factor = ((inventory && inventory.factors) || []).find((entry) => entry.code === "F3") || {};
   const link = (factor.linked_series || []).find((entry) => entry.series_key === "de_2y_yield") || null;
   if (!link) return null;
-  return { series_key: link.series_key, relationship: link.relationship, note: link.note || null, stored: link.stored || {} };
+  const earlier = link.stored || {};
+  const measured = record && record.leg_position ? record.leg_position : null;
+  const requestedSessions = record && record.coverage && record.coverage.requested ? record.coverage.requested.session_starts : undefined;
+  const join = Object.assign(
+    { sessions: requestedSessions },
+    (record && record.coverage && record.coverage.session_join) || {}
+  );
+  return {
+    series_key: link.series_key,
+    relationship: link.relationship,
+    note: measured ? measured.note : link.note || null,
+    stored: measured
+      ? {
+          rows: measured.rows_under_the_key,
+          distinct_dates: measured.distinct_dates,
+          duplicate_dates: measured.dates_with_a_superseded_placeholder_beside_the_reading,
+          first: measured.first,
+          last: measured.last,
+          inside_window: measured.inside_window_2024_12_02_to_2026_11_30,
+        }
+      : earlier,
+    measured,
+    join,
+    earlier_inventory_read: earlier,
+    stored_source: measured
+      ? `measured from historical_macro_series on ${String(measured.read_at_utc).slice(0, 10)} and published in ${GERMAN_COLLECTION}; the inventory's earlier read (${count(earlier.rows || 0)} rows, ending ${earlier.last || "unknown"}) is kept beside it`
+      : "the inventory's own linked-series record",
+  };
 }
 
-function factorRows(inventory, progress, routesById, requested, packaged, germanLeg) {
+function factorRows(inventory, progress, routesById, requested, packaged, germanLeg, germanRecord) {
   const byCode = {};
   ((progress && progress.factors) || []).forEach((row) => { byCode[row.code] = row; });
   const rows = (inventory.factors || []).map((factor) => {
@@ -605,18 +653,41 @@ function factorRows(inventory, progress, routesById, requested, packaged, german
     const packagedSessions = stored.series && packaged.carried.indexOf(stored.series) !== -1 ? packaged.sessions : null;
     const packagedComplete = carriesAll && packagedSessions !== null && packagedSessions >= requested;
     // A factor's legs are its linked series, not its routes: each one carries what is stored for it, whether
-    // the sealed dataset packages it, and the inventory's own note about how clean that series is.
-    const legs = (factor.linked_series || []).map((link) => ({
-      series_key: link.series_key,
-      relationship: link.relationship || null,
-      stored: link.stored || null,
-      packaged: packaged.carried.indexOf(link.series_key) !== -1,
-      note: link.note || null,
-    }));
+    // the sealed dataset packages it, and the inventory's own note about how clean that series is. The German
+    // leg's numbers come from the 2026-12-07 collection record, which measured the table after the import.
+    const legs = (factor.linked_series || []).map((link) => {
+      const supersedes = germanLeg && link.series_key === germanLeg.series_key;
+      return {
+        series_key: link.series_key,
+        relationship: link.relationship || (supersedes ? germanLeg.relationship : null) || null,
+        stored: supersedes ? germanLeg.stored : link.stored || null,
+        stored_source: supersedes ? germanLeg.stored_source : "the inventory's own linked-series record",
+        packaged: packaged.carried.indexOf(link.series_key) !== -1,
+        note: supersedes ? germanLeg.note : link.note || null,
+      };
+    });
+    // The decided identity replaces the inventory's pre-decision label on the factor's own row; the inventory
+    // itself is not rewritten, so the substitution is named rather than hidden.
+    const requiredInput = (factor.required_variables || []).slice();
+    let requiredInputSubstitution = null;
+    if (germanLeg && germanLeg.measured) {
+      const index = requiredInput.findIndex((entry) => /unresolved instrument/i.test(entry));
+      if (index !== -1) {
+        requiredInputSubstitution = {
+          replaced: requiredInput[index],
+          with:
+            "German 2Y series: Bundesbank BBSIS ZAR 2.0-year derived yield, annual coupon (decided by D6 on 2026-12-07)",
+          why:
+            "the inventory records the label from before the decision; the decided identity and its record are the current evidence, and the inventory is left unrewritten because its generator is not in this repository",
+        };
+        requiredInput[index] = requiredInputSubstitution.with;
+      }
+    }
     // A factor blocked by a named model decision carries that decision, with its owner and its options, so
     // the choice is visible where the collection stops rather than in a separate sheet.
     const decisionIds = (factor.gating_decisions || []).filter((id) => MODEL_DECISIONS[id]);
     const decision = decisionIds.length ? Object.assign({}, MODEL_DECISIONS[decisionIds[0]]) : null;
+    const decisionOpen = decision ? decision.status === "open" : false;
     // The German leg is the one series this feed publishes a duplicate reconciliation for: it is named in
     // the legs above from the inventory, so the route's own count and the factor's legs cannot disagree.
     if (decision && germanLeg && seriesList.indexOf(germanLeg.series_key) !== -1) {
@@ -633,7 +704,8 @@ function factorRows(inventory, progress, routesById, requested, packaged, german
     return {
       code: factor.code,
       name: factor.name,
-      required_input: factor.required_variables || [],
+      required_input: requiredInput,
+      required_input_source: requiredInputSubstitution,
       declared_source: {
         label: carrier ? carrier.provider : "no route named",
         routes: routeIds,
@@ -677,10 +749,17 @@ function factorRows(inventory, progress, routesById, requested, packaged, german
       },
       owner: recorded.next_step_owner || ["data-gatherer"],
       next_action: decision
-        ? `Open model decision ${decision.id} (${decision.owner.join(" and ")}): ${decision.question} Recommendation: ${decision.recommendation}. The inventory's own blocking action stays recorded: ${recorded.blocking_action || "none"}`
+        ? decisionOpen
+          ? `Open model decision ${decision.id} (${decision.owner.join(" and ")}): ${decision.question} Recommendation: ${decision.recommendation}. The inventory's own blocking action stays recorded: ${recorded.blocking_action || "none"}`
+          : germanRecord && germanRecord.next_blocker
+            ? `${germanRecord.next_blocker.question_for === "astra" ? "Astra answers" : "The owner answers"} ${germanRecord.next_blocker.id}: ${germanRecord.next_blocker.question}` +
+              " The source decision is recorded, so this is no longer a question about which series to collect." +
+              (recorded.blocking_action ? ` The inventory's own recorded action stays beside it: ${recorded.blocking_action}` : "")
+            : recorded.blocking_action || `Model decision ${decision.id} is recorded; no next action is recorded.`
         : recorded.blocking_action || "No action is recorded for this factor.",
-      open_model_decision:
-        recorded.model_decision_open === true || factor.model_decision_open === true || Boolean(decision),
+      open_model_decision: decision
+        ? decisionOpen
+        : recorded.model_decision_open === true || factor.model_decision_open === true,
       evidence: {
         storage_state: factor.storage_state,
         requirement_status: factor.requirement_status,
@@ -758,11 +837,12 @@ function collect() {
   const panel = readJson(PANEL_STATUS);
   const v3seal = readJson(V3_SEAL);
   const german = readJson(GERMAN_SAMPLE);
+  const germanRecord = readJson(GERMAN_COLLECTION);
   const selected = handoff.selected_backtest;
-  const documents = { audit, german };
-  // The German leg's stored position is the inventory's own count: rows, distinct dates, the duplicated
-  // dates and how many fall inside the window. Nothing here is re-typed.
-  const germanLeg = germanLegOf(inventory);
+  const documents = { audit, german, collection: germanRecord };
+  // The German leg's stored position is the 2026-12-07 collection record's own measurement, taken from the
+  // table after the import and the recorded supersession. The inventory's earlier read is carried beside it.
+  const germanLeg = germanLegOf(inventory, germanRecord);
 
   const routes = ROUTES.map((route) => {
     const access = accessOf(route, documents);
@@ -796,7 +876,7 @@ function collect() {
     version: dataset.version,
     sessions: sessions.length,
     carried: [String(dataset.manifest && dataset.manifest.component_id ? dataset.manifest.component_id : ""), "us_2y_yield"].filter(Boolean),
-  }, germanLeg);
+  }, germanLeg, germanRecord);
   const summary = summaryOf(rows, routes, register);
   summary.sessions.stored = sessions.length;
   return { audit, register, selected, routes, rows, summary, sessions, current, carried, clockVerified, dataset, stages, panel, seal, v3seal, component: statusExport.component || null };
