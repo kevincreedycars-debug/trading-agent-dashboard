@@ -1,9 +1,11 @@
 # The three lanes and the cTrader relay, read against the approved model
 
-**2026-12-07, 08:30Z to 08:41Z, read-only.** The owner asked whether the three live FTMO lanes and the cTrader
-copier still do what `TRADE_MODEL_SOP.md` says they do, after decision A was answered. This is that reading, taken
-from each host's own records. Nothing was sent, placed, amended, cancelled, closed, deployed or rebuilt to produce
-it: every command read a file, and no order function was called.
+**2026-12-07, 08:30Z to 08:41Z, read-only, extended at 14:20Z.** The owner asked whether the three live FTMO lanes
+and the cTrader copier still do what `TRADE_MODEL_SOP.md` says they do, after decision A was answered. This is that
+reading, taken from each host's own records. Nothing was sent, placed, amended, cancelled, closed, deployed or rebuilt
+to produce it: every command read a file, and no order function was called. The 14:20Z pass re-read the same published
+artifacts for two reasons - the owner asked for the four traders to be stated separately (§7.2), and the question the
+morning read could not answer, ticket 207265063, was answered from the terminal's own history (§7.1).
 
 It is a **conformance** check, not a performance claim. It answers "is the rule that runs the rule that was
 approved", and it says nothing about whether the model has an edge.
@@ -74,7 +76,8 @@ window   2026-12-07T05:00:00.000Z  ->  2026-12-08T05:00:00.000Z
 05:00 to 05:00 in London, resolved from the calendar (winter, so 05:00Z), on the lane, on the target-already-reached
 check and on the retirement that check can trigger (SOP page 23). The three `caps` blocks agree line for line, so no
 lane is reading a different trading day from another, and each reports its own `entries_today` beside the window - a
-count, not a limit, which is what decision C still asks about.
+count, not a limit. The same blocks state `max_per_day: null`, `expire_minutes: null` and `capped: false`, which is
+the runtime half of §7.2's answer to decisions B and C.
 
 ## 5. The code each lane runs
 
@@ -109,44 +112,95 @@ document, over a 30-day window from 2026-11-07.
 | rejections | 0 |
 | unattributed trades | 0 (net 0) |
 
-Its own eight conformance rows, by state:
+Its own eight conformance rows, by state, read again at 14:20:23Z the same day:
 
-- **tested** (4): size conversion through the destination contract; the stop carried at entry; amending a stop or
-  target after the copy (only a difference is sent, and as protection rather than as an entry); a partial close on
-  the source.
-- **broker_observed** (3): copying a resting source order (named EURUSD, XAUUSD and BTCUSD limits the copier placed);
-  cancelling a resting source order (named cancellations in the copier's own history); a full close after a source
-  exit (named destination positions with dates and nets, from named source tickets).
-- **awaiting_live_proof** (1): copying a filled source position - "no copy is open on the destination in this read".
-  The last copy to close was `63094571` BTCUSD, opened 2026-12-06T07:15:17.181Z and closed 09:53:16.942Z; lane 1 has
-  been flat since, so there has been nothing to copy this morning.
+- **broker_observed** (6): copying a filled source position - `#63137501` US100.cash sell 0.01 lot from source
+  `314207735`, observed at 14:20:22.640Z, which is the row that read `awaiting_live_proof` in the morning read; size
+  conversion through the destination contract; the stop carried at entry; copying a resting source order (named
+  EURUSD, XAUUSD and BTCUSD limits); cancelling a resting source order (twelve named cancellations in the copier's own
+  history); a full close after a source exit (named destination positions with dates and nets, from named source
+  tickets).
+- **tested** (2): amending a stop or target after the copy, and a partial close on the source. Both are exercised on
+  fixtures through the adapter, and the copier says in its own words that no source trail has moved a copy yet and
+  that no partial close has happened at the source.
 
 In the model's terms: the relay adds no entry, no stop rule and no target of its own, so it cannot diverge from the
-approved rules by deciding something - only by carrying something wrong or by carrying nothing. This morning it
-carries nothing because there is nothing, and its difference count of zero says that rather than leaving it to
-silence. The one live proof still owed is a filled copy whose stop is **amended** by a lane-1 trail move; the
-amendments so far are fixtures, and the copier says so in its own words.
+approved rules by deciding something - only by carrying something wrong or by carrying nothing. The one live proof
+still owed is a filled copy whose stop is **amended** by a lane-1 trail move.
 
-## 7. What this audit does not establish
+**Equal stops do not mean equal money, and this was measured rather than assumed.** Joining the destination's 74
+closed trades to the source tickets in `data/live-trading.json` gives 60 copies whose source trade is inside the same
+14-day window: source net **-164.47**, copy net **-165.81**, a total difference of **-1.34**. Per trade the copy came
+out between **-1.06 and +1.22** of its source (median -0.03; 41 worse, 12 better, 7 identical). The stops, targets and
+sides match; the difference is the destination's own fill, its spread and its contract, which is why the relay is
+verified as a copier and never described as reproducing the source's net.
 
-1. **Who closed lane 3's BTCUSD short, and when.** Ticket 207265063 was on the account in the 08:26:30Z run
-   (`positions reviewed=1`) and gone by the 08:31:30Z run (`positions reviewed=0`). The trader did not close it: its
-   journal holds only `status` rows between 08:26:32Z and 08:31:32Z (the 08:31:32Z row reads `pos_open=0`), and the
-   state file's `closes` and `moves` are 0 for the day. Neither of the position's own exits is explained by the
-   readings held - its stop was 48487.75 against an ask of 48123.07 at 08:35, and its target 46741.91 against a best
-   price of 47717.41. **This is the one thing on the record that the audit cannot answer.** It is not a
-   rule-conformance defect - nothing the trader was asked to do is missing - but it is a position that left the
-   account by a route these files do not name, and the terminal's own history (or whoever was watching the account)
-   is where it would show. Do not read it as a stop-out, a target or an invalid-fill closure.
-2. **A trail actually moving a stop.** All three stop rows read `keep` and no position on any lane has reached its
-   trail trigger (§2).
-3. **The FTMO 2 distance being exercised.** The row that carries it has been read and matches the approved figure,
-   but no FTMO 2 trade has travelled far enough for the trail to step. The distance is proven as a value the lane
-   runs, not yet as an action it has taken.
-4. **The relay's live proof of a copy and of a stop amendment.** Its own verification rows say
-   `awaiting_live_proof` and `tested` (§6).
-5. **Anything about edge, net return or readiness.** The balances are stated because they date the read, not as a
-   result.
+## 7. The four traders, the ticket one of them closed, and the limits still owed
+
+### 7.1 Ticket 207265063: a stop-out with slippage, not a mystery
+
+The morning read left this one open, and it was reading the wrong minute. The position was compared against the ask
+at **08:26:30Z** (48,123.07) and a best price from earlier in the session (47,717.41), and neither explained an exit.
+The terminal's own history, read back through the published snapshots, does explain it:
+
+| fact | value | where it comes from |
+| --- | --- | --- |
+| instrument, direction | **BTCUSD, sell 0.01 lot** | `closed_trades` in `data/live-trading.blind.json` |
+| entry | **48,197.45** at **07:01:02Z** (07:01 London) | entry deal `193484046` |
+| exit | **48,556.21** at **08:30:57Z** (08:30 London) | exit deal `193511136` |
+| net result | **-3.91** (-3.59 price, -0.32 commission) | two deals only: no partial, no close-by |
+| stop in force | **48,487.75** - the original, never moved | order history; the tick's 08:26:30Z row reads `decision=keep` |
+| target | 46,741.91, i.e. 4,741 points below the exit | the same row |
+| what the market did | the M5 bar starting **08:30:00** traded **48,261.06 - 48,536.64**, closing 48,532.79 | `instruments.BTCUSD.m5.bars`, in the 08:40:21Z and 09:00:21Z snapshots |
+
+So the price crossed the stop inside the minute the position closed, and the exit printed **68.46 above the stop**
+(19.57 above that minute's highest bid): the signature of a stop executed into a fast rally, not of a target, a
+cancellation or a rule. The lane's next trade, which closed at 10:03:05Z at 47,904.85 against a 47,905.81 stop, is the
+same mechanism in a quiet minute - a one-point stop-out.
+
+The trader did not close it, and that is checked rather than assumed: `close_requests.taken` is `null`, the
+invalidation sweep reviewed **0** rows and closed **0** in every tick around the close, and the state file's `closes`
+and `moves` are zero for the day. The target was never approached, so it was not a target. What remains is the
+broker's stop, filled with slippage - the only mechanism the record supports.
+
+**What is not proved:** that the exit deal carries `reason = SL`. The publisher reads the stop and target from the
+position's order history but stores only the *entry* deal's comment, so an exit deal's own comment (`[sl 48487.75]`,
+or nothing for a hand-close at market) is dropped before publication, and a manual close during the same spike would
+print the same price. The fix is one line in `tools/mt5-bridge/live-trading-snapshot.py` - carry `exit_deal.comment`
+and `exit_deal.reason` beside the fields already there - which is an evidence improvement rather than a rule change,
+so it belongs to the next scheduled bridge deployment, not to this documentation pass.
+
+### 7.2 Effective rules, runtime, broker evidence and the gap, trader by trader
+
+Read this morning and again on the 14:20Z publications. "Rules" is what each trader's configuration and heartbeat
+state; "runtime" is what the scheduled loop reported doing; "broker" is what an account, an order or a deal shows
+rather than what a file claims.
+
+| trader | rules verified | runtime verified | broker actions confirmed | remaining gap |
+| --- | --- | --- | --- | --- |
+| **FTMO 1** (`***614`, `C:\live-trading\runtime`) | `grid full`, `r_multiple 5`, rungs `2 / 3 / 3` of the trade's own R, `reentry sequence`, `require_deviation`, `session_expiry false`, magic `20261004`, 05:00-05:00 London | 300 s ticks, `code.sha256 c7c62987…` on head `411d141a`, `expire_minutes null`, `max_open null`, `max_per_day null`, `capped false`; one US100.cash short held at 26,652.03, stop 26,707.27 | entries, fills, stop amendments, cancellations and invalid-fill closures all seen on this account; the relay copies them | no lane-1 fill has travelled 3R for the trail to step, so no trail amendment exists for the copier to carry |
+| **FTMO 2** (`***841`, `C:\ftmo2`) | `grid half`, `r_multiple 3`, rungs `1 / 1.5 / 1.5` of its own R (decision A), `reentry sequence`, `--expect-identity`, magic `20261005` | 300 s ticks, same `sha256`, head `e3406286`, `expire_minutes null`, `max_per_day null`, `capped false`, `entries_today 1`; this morning's row read `1 times` the fill-based risk, not 2 | one fill (ticket 207276169, US100.cash short, fill 26,791.53, initial stop 26,835.523333) and its stop row | no FTMO 2 fill has reached 1.5R, so the 1.5R distance is a value the lane runs, not yet an action it has taken |
+| **FTMO 3 blind** (`***584`, `C:\ftmo3`) | `grid full`, `r_multiple 5`, lane-1 defaults `2 / 3 / 3`, `blind true`, `reentry level`, `session_expiry true`, magic `20261006`; direction from whichever line completes its three legs | 300 s ticks, same `sha256`, head `e3406286`, `expire_minutes null`, `max_per_day null`, `capped false`, **`entries_today 4`** - four entries in the London day and no gate closed, which is decision C's runtime answer | the short in §7.1 closed at its stop with slippage; a re-selection placed buy limit 207296704, which then filled and closed at its own stop at 10:03:05Z | `reason = SL` on §7.1's exit deal is not published (§7.1); a stop-out **with slippage** is now seen, a trail move is not |
+| **cTrader relay** (`42585819`, demo) | mirrors FTMO 1 only: size conversion, protection carried at entry, amendments sent only on a difference, cancellations followed, source closures followed; no entry, stop or target of its own | 60 s polls (`\ctrader-copier-poll`, last result 0), heartbeat `ok`, `read_only true`, `order_functions_called false`, **0 differences**, 81 mapping rows | resting-order copies, cancellations, full closes after source exits, and at 14:20Z a **filled position copy** (`#63137501` from source `314207735`) | an end-to-end stop **amendment** is fixtures only; equal stops are not equal money (60 matched tickets: source -164.47, copy -165.81) |
+
+Both decisions this audit used to leave open are answered by the same table: **no order carries a timed expiry**
+(`expire_minutes: null` on all three lanes, and `--blind` refuses the flag), and **no lane caps its entries in a day**
+(`max_per_day: null`, `capped: false`, four entries in one London day on lane 3 with nothing withheld).
+
+### 7.3 The four limits still owed
+
+These are observations, not decisions, and none of them blocks anything.
+
+1. **A trail actually moving a stop.** All three stop rows read `keep` and no position has reached its trail trigger
+   (§2, §7.2). Lane 3 has now shown a stop-out with slippage, which is the exit path, not the trail.
+2. **The FTMO 2 distance exercised.** The row that carries 1.5R matches the approved figure (§2); no FTMO 2 trade has
+   travelled far enough for the trail to step.
+3. **The relay's live proof of a stop amendment.** Six behaviours are `broker_observed`, the amendment and the partial
+   close are `tested`; a filled copy is now observed, an amendment is not.
+4. **An exit deal's own reason, published.** The one datum that would let §7.1 be attributed from files alone rather
+   than from price and process state.
+
+Anything about edge, net return or readiness is outside this audit: the balances date the read and are not a result.
 
 ## 8. How to read it again
 

@@ -6,7 +6,8 @@ editable source, and the build that turns one into the other.
 | file | what it is |
 | --- | --- |
 | `trade-model-sop.html` | **The editable source.** Text, page layout and every chart's numbers live here. |
-| `Trading_Model_SOP_Draft_for_Approval_v1.8_20261207.pdf` | **The deliverable.** The rendered 34-page A4 document. One change since 1.7: decision A is answered - the trailing distance is 1.5R of FTMO 2's own R - so every page that said that figure was in force without being approved now says it is settled. |
+| `Trading_Model_SOP_Draft_for_Approval_v1.9_20261207.pdf` | **The deliverable.** The rendered 34-page A4 document. One change since 1.8: the last two open questions are answered - no order carries a timed expiry, and no lane caps its entries in a day - so page 33 records them and asks for nothing. |
+| `Trading_Model_SOP_Draft_for_Approval_v1.8_20261207.pdf` | Version 1.8, kept unchanged as the record of decision A's answer before decisions B and C were answered. |
 | `Trading_Model_SOP_Draft_for_Approval_v1.7_20261206.pdf` | Version 1.7, kept unchanged as the record of the stop-stage split before decision A was answered. |
 | `Trading_Model_SOP_Draft_for_Approval_v1.6_20261206.pdf` | Version 1.6, kept unchanged as the record of the blind-direction correction (`../BLIND_DIRECTION_AUDIT_20261206.md`). |
 | `Trading_Model_SOP_Draft_for_Approval_v1.5_20261206.pdf` | Version 1.5, kept unchanged as the record of the session change as it was first published; its blind page still carried the older "buys the lower line, sells the upper one" wording, corrected in 1.6 (`../BLIND_DIRECTION_AUDIT_20261206.md`). |
@@ -18,14 +19,43 @@ editable source, and the build that turns one into the other.
 | `scripts/build-trade-model-sop-pdf.js` | The reproducible build: HTML &rarr; Chromium &rarr; PDF, with layout guards. |
 
 The PDF is committed, so it is served by GitHub Pages from this repository like any other
-file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.8_20261207.pdf`
+file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.9_20261207.pdf`
 
 The dashboard's **Live Trade Logic** tab links that file under the heading *The written rulebook, as a PDF*
 (`LIVE_TRADE_LOGIC_SOP` in `script.js`). The card's tag still reads *Draft, not approved* - the owner has not signed
-it - and the footnote names decision A as closed on 7 December 2026 at 1.5R of FTMO 2's own risk, with decisions B
-and C the two left to answer, so the page neither presents this document as approved nor repeats a question that has
-been answered. Like the rest of that tab it is copy and a link to a file in this repository: it reaches no order path
-and cannot trade.
+it - and the footnote now names all three answers: A at 1.5R of FTMO 2's own risk, B and C as no timed expiry and no
+daily cap, each answered on 7 December 2026. The page therefore neither presents this document as approved nor
+repeats a question the document has closed. Like the rest of that tab it is copy and a link to a file in this
+repository: it reaches no order path and cannot trade.
+
+## What changed in 1.9, and why
+
+The owner's instruction of 7 December 2026 closed the last two questions, and closed them in the direction the lanes
+already run. **B, order expiry:** no lane sets a timer, `DEFAULT_EXPIRE_MINUTES` is `null`, `--expire-minutes` exists
+only for a deliberate hand run and `--blind` refuses it, and every lane's heartbeat reports `expire_minutes: null`.
+The 30-minute lifetime that appears in the setup record of 5 October 2026 is an old record and stays history. **C,
+daily cap:** FTMO 2's four-placed-trades count was removed on 14 November 2026 and is confirmed as gone;
+`DEFAULT_MAX_PER_DAY` is `null`, `--max-per-day` is a hand cap only, and lane 3's heartbeat reported `entries_today: 4`
+with `capped: false` on the morning this was written - four entries in the London day and no gate closed. Neither
+decision changed a line of code: both corrected what the document said about the code, not the other way round.
+
+1. **Page 33 (the checklist and the decisions).** The Order expiry and Daily cap rows of the table now read *Answered
+   7 December 2026* instead of naming an open decision, the B and C paragraphs of the decision box record the answers
+   (including that the 30-minute setting and the four-a-day count are superseded rather than restored), the closing
+   line says no decision is open, and the heading and lead no longer ask for one.
+2. **Page 34 (sign-off).** The version reads 1.9, the two blank decision rows become one *Decisions* row carrying all
+   four answers, and *Approved by* and *Date approved* are left blank - the owner has not signed this.
+3. **Page 1 (cover), page 1's Contents line and every page footer.** The version reads 1.9, the *This version* line
+   states the change, and section 7's Contents line reads *your decisions on it* rather than *the decisions I need
+   from you*.
+4. **Page 15 (the endings table's footnote) and page 32 (the checklist's lead).** Two sentences still pointed at
+   decisions by their old letters: the endings footnote now states the deliberate asymmetry (a stop-out ends nothing
+   on the called lanes, the blind lane re-chooses its lines) and the checklist lead points at the signature rather
+   than at page 33.
+
+No trading code changed and nothing was deployed for this version: the two answers confirmed what all three lanes
+report on every tick. `node --test tests/live_trade_logic_tab.browser.test.js` holds the card's wording and the link,
+and the trader and lane-rungs suites pin the `null` caps and the rungs the pages describe.
 
 ## What changed in 1.8, and why
 
@@ -251,13 +281,19 @@ stays the same. The hash below therefore identifies *the committed file*, and a 
 checked by comparing it with that committed file rather than with a fresh build:
 
 ```text
+Trading_Model_SOP_Draft_for_Approval_v1.9_20261207.pdf
+34 pages, 33 charts, 4,051,005 bytes, sha256 007c14c84ae96747d3d6f9d9cb61ac1b9918734ba34cc276d768e0830380fb02
+```
+
+That build's own report is `{"pages": 34, "charts": 33, "problems": [], "status": "ok"}`. Its first attempt at 1.9
+overflowed page 33 by 64 px and the second by 16 px - the B and C paragraphs are longer than the two question lines
+they replace - so the sentences and the closing line were shortened until the guard passed with nothing clipped. The
+1.8 build needed the same treatment on six pages.
+
+```text
 Trading_Model_SOP_Draft_for_Approval_v1.8_20261207.pdf
 34 pages, 33 charts, 4,050,938 bytes, sha256 22e34bc063c3222f4b5bc413bffd9de42b722630955de95de7c78f4675e28bc6
 ```
-
-That build's own report is `{"pages": 34, "charts": 33, "problems": [], "status": "ok"}`. The first two attempts at
-1.8 failed the layout guard - the longer decision-A wording pushed pages 1, 4, 10, 13, 28 and 33 into their footers -
-so the sentences on those pages were shortened until the guard passed with no problems and nothing clipped.
 
 ```text
 Trading_Model_SOP_Draft_for_Approval_v1.6_20261206.pdf
@@ -320,16 +356,23 @@ reference: that is [`../TRADE_MODEL_SOP.md`](../TRADE_MODEL_SOP.md), which stays
 until the owner approves this version. Nothing in this folder changes a strategy, a
 configuration or a running process.
 
-Section 7 lists the decisions that need the owner's word before anything is reconciled:
+Section 7 no longer lists a decision that needs the owner's word. All four are answered:
 
-1. **B.** No timed expiry on any order.
-2. **C.** No daily cap on any lane.
+- **A.** FTMO 2's trailing *distance* is **1.5R of its own R** (0.00063 on the worked example), the owner's
+  instruction of 7 December 2026 - the figure the lane's row has run since 6 December 2026, not the 0.00075 that
+  would put the trail's first move exactly on the target (page 29).
+- **B.** No order carries a **timed expiry**, on any lane, answered 7 December 2026. The 30-minute lifetime in the
+  setup record of 5 October 2026 is superseded; an invalid order is still cancelled, which is a rule about the
+  set-up rather than a clock (page 33).
+- **C.** No lane caps its **entries in a day**, answered 7 December 2026. FTMO 2's four-placed-trades count was
+  removed on 14 November 2026 and stays removed; the count each tick prints is a record, not a gate (page 33).
+- **D.** A position filled between a target check and its cancellation is **closed at the market** when the target
+  was reached before the fill (page 23), and left alone when it was reached after it or the order of events cannot
+  be established.
 
-Answered and no longer asked: **A**, FTMO 2's trailing *distance*, is **1.5R of its own R** (0.00063 on the worked
-example), the owner's instruction of 7 December 2026 - the figure the lane's row has run since 6 December 2026, not
-the 0.00075 that would put the trail's first move exactly on the target (page 29). **D**, a position filled between a
-target check and its cancellation, is **closed at the market** when the target was reached before the fill (page 23),
-and left alone when it was reached after it or the order of events cannot be established.
+The only thing page 34 is waiting for is the signature itself, and the only thing the record still owes is
+observation rather than a decision: no live trade has yet been stopped at the small-profit floor, and no lane's stop
+has yet been moved by its trail.
 
 Settled at the review of 5 December 2026 and no longer asked: the lane 1 versus lane 2 re-entry window (FTMO 1 is the
 reference and both called lanes follow it), whether FTMO 2's trail is reachable at all (its activation is now 1.5R,
