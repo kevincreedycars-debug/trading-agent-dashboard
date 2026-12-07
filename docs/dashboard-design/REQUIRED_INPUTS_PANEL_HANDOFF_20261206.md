@@ -50,34 +50,57 @@ registry here: the panel is not a copy of the card, and the card is not a copy o
 
 ## What "progress" may say, and where it comes from
 
-The card's three columns are read as a status by whoever opens the page, so the words in them are defined here rather
-than improvised per row. **Collection and research progress comes from the gatherer's latest compatible evidence** - the
-newest artefact that names the same dataset version the registration names. Evidence naming a newer version the gatherer
-has not republished is recorded as *delivered, not counted*: it changes no column and is not a reason to widen the card
-(as at 2026-12-07, version 6 sits exactly there). Progress is never taken from another workstream's intent, from the
-existence of a plan, or from this project's own summary of either.
+The card's three columns are read as a status by whoever opens the page, so the words in them are the gatherer's own,
+not a vocabulary this note invents. Progress is published in the schema the gatherer already owns -
+`usd-l1-data-progress-v1`, carried as `gatherer-status-v2.json#progress` and built by `data_sources.js#progress` -
+beside `data-gatherer-session-status-v1` for one session's state and the register's own `status` values for research.
+Nothing here renames a field:
 
-Five collection states, each wider than the last and none implied by the one before it:
+| Read from | What it means |
+| --- | --- |
+| `state` - `building` · `blocked` · `available` | the dataset's state; `available` requires every required series READY over the whole period, so six packaged sessions of 521 is `building` |
+| `need` / `have` | series and sessions required against those packaged, with `have.sessions_dataset_version` naming the version the packaged count belongs to |
+| `missing.series[].access` - `present` · `open` · `licensed` · `absent` | whether the source can be reached at all: an access finding, and never an approval |
+| `missing.series[].collection` - `partial` · `none` · `not_reported` | measured session coverage of that series, at the version the status names |
+| `engine.connected` / `engine.consumed` | a recorded run of the selected model that selected this dataset version; a stored package, a deployed workflow and a development run are none of them |
+| `session_status` - `input_completeness` · `input_verification` · `decision_status` · `label_availability` | one session's completeness, verification, call and label, at one dataset version |
+| register `status` - `UNRESOLVED` · `CONDITIONAL` · `FIXED` | the research question itself: open, answered conditionally, or written into the register |
 
-| State | What has to exist | What it does not mean |
+Two keys, and they are not the same key:
+
+- **Research progress is keyed to the selected candidate and its requirements version** - `USD-L1-LONDON-PIT-CONDITIONAL`
+  0.1.0 through `usd-layer1-challenger-v1`, register `v0.1.2` (62 requirements, 25 chains). It does not depend on the
+  dataset version the engine currently consumes, and it is not evidence about data at all. A research row may be open
+  while the engine reads version 3, and the register's 36 `UNRESOLVED` rows are the state of the research whatever the
+  consumer read last; hiding that work until a newer dataset is consumed would misreport it in the direction that
+  matters, by making an unfinished rule look settled.
+- **Collection, verification and engine consumption are keyed to the exact dataset and component version, and say so
+  beside the claim.** `have.sessions_dataset_version`, every `collection` figure, `session_status.latest` and
+  `engine.connected` are statements about one version of one component. A version-6 figure carried into a version-3
+  claim is the mismatch this note exists to prevent, and a figure with no version beside it is not a statement about
+  anything.
+
+So the card's three progress lines come from three different artefacts, and none is inferred from another:
+
+| Line | Read from | Today |
 | --- | --- | --- |
-| `declared` | the factor or requirement is named in the register | nothing has been collected |
-| `in progress` | the gatherer's latest compatible evidence reports collection, repair or reconciliation **under way**, with a date and a scope | not that anything is stored; a plan, an authorisation or a start date is not progress in this column, and a row with no such evidence says `not started` |
-| `collected` | a stored package or series can be read back from the gatherer's store | not that it has been checked, and not that it reaches the engine |
-| `verified` | a verification record reproduces it - digests, schema, cutoff audit - and names the version it verified | not that the engine has joined it, and not that any rule reads it |
-| `engine-connected` | the engine's consumer or acceptance step joins that set under a **published** identity, with the counts in `challenger-input-consumption-v1.json` | not readiness, not accuracy, not that a morning can be called |
+| Source research | the register's own `status` values, plus the dated brief | **In progress** - `X-06`, `X-07`, `X-11`, `TGT-03` `UNRESOLVED`, a design brief issued 2026-12-06, and no rule row `FIXED` (the register's 25 `FIXED` rows are data requirements, not these) |
+| New dataset | `gatherer-delivery-note-v1.json` (`counts_as_engine_input: false`) and the status's `state` | **Delivered, awaiting engine acceptance** - version 6, `DGS2`, seal 521/521, one component of nine; the published status still says `building` at version 3 |
+| Last validated engine input | `challenger-input-consumption-v1.json` and `have.sessions_dataset_version` | **Version 3** - six packages joined on identity, one component of nine, `scoring.allowed: false`, no morning ready |
 
-Research progress is a separate ladder and shares no words with that one: a requirement that has attracted a proposal is
-`proposed`, a proposal that has been independently reviewed is `reviewed`, and a decision written into the register is
-`registered`. None of those three is `collected`, `verified` or `engine-connected`, and a model rule must never be
-displayed as a data state - nor a data fact as a rule.
+Three rules follow. **Research is never rendered as collection, and collection never as research**: the register's
+`UNRESOLVED` and a stored package are different facts, and a model rule must not be displayed as a data state nor a data
+fact as a rule. **Collection, verification and consumption belong to one component at one version**: version 6's 521
+prepared values are collected at version 6 for one of the vehicle's nine inputs, and `engine.connected` for none of them
+until the republication lands and the consumer reads that same version. And **no column is filled from a delivery
+note's own claims**: the note says what was delivered (`counts_as_engine_input: false`), the gatherer's status says what
+is stored and how far collection has got, the register says what research has settled, and the consumer's record says
+what the engine joined - each column names which of the four it read.
 
-Three rules follow. **"In progress" is never rendered as collected**, and a collection plan is never rendered as
-progress. **"Collected" and "verified" belong to one component at one version**, not to the backtest: version 6's 521
-prepared values are `collected` *and* `verified` for one of the vehicle's nine inputs, and `engine-connected` for none of
-them until the republication lands. And **no column is filled from a delivery note's own claims**: the note says what
-was delivered, the gatherer's compatible evidence says what is stored and verified, and the consumer's record says what
-the engine joined.
+One thing the schema does not lend. `progress.model` names `usd_l1_25f_h1` (version `USD-L1-25F-H1-v0.1.0`, provisional,
+subject `UNRESOLVED`): it is that model's block. The card takes the schema, the counters and their meanings, and not the
+subject - relabelling H1's nine-series counts as the challenger's would be the same substitution the panel refuses in the
+other direction.
 
 ## The rule now encoded, in both directions
 
@@ -177,16 +200,25 @@ The assertions are unchanged in what they hold the pages to - the panel states t
 
 Three corrections, all in the direction of claiming less on stronger evidence:
 
-- **Progress has a vocabulary now** (see "What 'progress' may say, and where it comes from"). Collection and research
-  progress is read from the gatherer's latest compatible evidence; `in progress` is a state of that evidence, not of a
-  plan and not of a delivery note, and it is never a synonym for `collected`, `verified` or `engine-connected`.
+- **Progress reuses the gatherer's schema, and research is keyed separately from data** (see "What 'progress' may say,
+  and where it comes from"). The card's words are the ones `usd-l1-data-progress-v1`, `data-gatherer-session-status-v1`
+  and the register's own `status` values already define - there is no second ladder. Research progress is keyed to the
+  selected candidate and its requirements version (`v0.1.2`, 62 requirements, 25 chains), not to the dataset the engine
+  consumes, so it may read **in progress** while the engine still reads version 3; collection, verification and
+  consumption are keyed to the exact component and dataset version and name it beside the claim. The page can therefore
+  state three lines at once: research in progress, version 6 delivered and awaiting engine acceptance, and the last
+  validated engine input at version 3.
 - **The gatherer request no longer suggests a commit.** It asks for an existing private export or a private transfer
   route the gatherer already supports, and records that no credential travels in a message and no raw dataset enters
   this repository. The delivered version-6 record is credited as delivered - seal, warm-up cause and retention are
   answered in `V4_RECONCILIATION_REQUEST_20261206.md` §9 - and what the request still names as outstanding is the
   republication of the 521 identities plus the transfer route, in the request's own words and not in this note's.
-- **The scoring check is conditional, not permanent.** It fails closed while the register carries `UNRESOLVED` - a
-  scored record is refused and the open requirement must be named - and it follows the register once a row is resolved.
-  `node --test tests/accept_gatherer_dataset.test.js` is 7/7, including a case that resolves all four rows and asserts
-  that acceptance still passes, that the consumer's verdict is reported rather than flipped, and that the pass is not
-  the approval.
+- **The scoring check is conditional, and a resolved register still does not permit a score.** It fails closed while the
+  register carries `UNRESOLVED` - a scored record is refused and the open requirement must be named - and it follows the
+  register once a row is resolved. But resolving `X-06`, `X-07`, `X-11` and `TGT-03` is not what enables scoring: an
+  `allowed: true` verdict is admitted only when every applicable requirement is closed **and** the verdict is accompanied
+  by `usd-l1-scoring-eligibility-v1` evidence naming the registered rule artefact with its version and a reproduced
+  digest, the evaluation configuration, and a model that declares a rule. `lib/layer1_backtesting/scoring_eligibility.js`
+  is that evaluator, and it reports ineligible today on four separate grounds. `node --test
+  tests/accept_gatherer_dataset.test.js tests/scoring_eligibility.test.js` holds both halves: acceptance still passes with
+  all four rows resolved, the consumer's verdict is reported rather than flipped, and the pass is not the approval.

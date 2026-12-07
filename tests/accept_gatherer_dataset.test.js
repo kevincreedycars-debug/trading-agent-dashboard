@@ -156,6 +156,10 @@ test("this checkout cannot accept version 6: the status names another version an
   const gate = checkOf(result, "scoring_gate").detail;
   assert.deepEqual(gate.unresolved, ["X-06", "X-07", "X-11", "TGT-03"], "the register's own state is what the gate reads");
   assert.deepEqual(gate.resolved, []);
+  // Every applicable requirement is counted, not just the four rule rows: 36 `UNRESOLVED` and 1 `CONDITIONAL`.
+  assert.equal(gate.applicable_requirements, 62);
+  assert.equal(gate.open_count, 37);
+  assert.equal(gate.eligibility.eligible, false, "no register artefact exists, so no score is eligible on this checkout");
   assert.deepEqual(fs.readFileSync(REAL_RECORD), before, "a refused version must leave the published record byte-identical");
 });
 
@@ -268,8 +272,23 @@ test("the scoring gate reads the register: an unresolved row forbids a score, a 
   assert.match(stillClosed.detail.model_rule_approval, /reads it and does not grant it/);
   assert.deepEqual(stillClosed.detail.stale_rule_blockers, ["X-06", "X-07", "X-11", "TGT-03"], "the stale citation is reported, not hidden");
 
-  const scorable = acceptance.assessScoringGate({ register: resolved, scoring: { allowed: true, blocked_by: [] } });
-  assert.equal(scorable.ok, true, "an allowed verdict on a resolved register is the rules' own evidence");
+  // The correction this test now holds: four resolved rows are not a scorable model. The other requirements are still
+  // open and no artefact is offered, so an allowed verdict has nothing behind it.
+  const fourOnly = acceptance.assessScoringGate({ register: resolved, scoring: { allowed: true, blocked_by: [] } });
+  assert.equal(fourOnly.ok, false, "closing the four rule rows does not make the model scorable");
+  assert.match(fourOnly.problems.join(" "), /other requirement\(s\) remain open/);
+  assert.match(fourOnly.problems.join(" "), /without admissible eligibility evidence/);
+  assert.equal(fourOnly.detail.eligibility.present, false, "no eligibility record existed, and the gate says so");
+
+  // A record that merely says it is eligible is not evidence: the fields it must carry are re-read.
+  const closedRegister = { ...resolved, requirements: resolved.requirements.map((row) => ({ ...row, status: "FIXED" })) };
+  const unproven = acceptance.assessScoringGate({
+    register: closedRegister,
+    scoring: { allowed: true, blocked_by: [] },
+    evidence: { schema_version: "usd-l1-scoring-eligibility-v1", eligible: true },
+  });
+  assert.equal(unproven.ok, false, "an unproven claim of eligibility is refused");
+  assert.match(unproven.problems.join(" "), /no scoring-eligibility record accompanied|cites no rule artefact/);
 
   const unreadable = acceptance.assessScoringGate({ register: null, scoring: { allowed: false, blocked_by: [blockAll] } });
   assert.equal(unreadable.ok, false, "an unreadable register is not agreement");

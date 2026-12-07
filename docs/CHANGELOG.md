@@ -1,4 +1,37 @@
 # Changelog
+## 2026-12-07 (second pass: progress is keyed twice, and a resolved register does not enable scoring)
+
+- **Progress is published in the gatherer's own schema, and research is keyed separately from data.** The designer
+  handoff (`docs/dashboard-design/REQUIRED_INPUTS_PANEL_HANDOFF_20261206.md`) no longer defines a private ladder of five
+  collection states and three research states. It reuses what the gatherer already publishes: the `usd-l1-data-progress-v1`
+  block (`gatherer-status-v2.json#progress`, built by `data_sources.js#progress`) with its `state`, `need`/`have`,
+  `missing.series[].access` (`present`/`open`/`licensed`/`absent`), `missing.series[].collection`
+  (`partial`/`none`/`not_reported`) and `engine.connected`/`consumed`; `data-gatherer-session-status-v1` for one
+  session's `input_completeness`/`input_verification`/`decision_status`/`label_availability`; and the register's own
+  `status` values (`UNRESOLVED`/`CONDITIONAL`/`FIXED`) for the research question. Two keys are stated and kept apart:
+  **research progress is keyed to the selected candidate and requirements version** (`v0.1.2`, 62 requirements, 25
+  chains) and does not depend on the dataset version the engine consumes, so the card may read research *in progress*
+  while the engine still reads version 3; **collection, verification and consumption are keyed to the exact component
+  and dataset version** and name it beside the claim. The page can therefore print three lines at once: source research
+  in progress, a new dataset delivered and awaiting engine acceptance, and the last validated engine input at version 3.
+  The `progress.model` block names `usd_l1_25f_h1`, and the note says so: the schema and counters are reused, the subject
+  is not.
+- **A resolved register is not a scorable model.** `scripts/accept_gatherer_dataset.js#assessScoringGate` still reads the
+  four rule rows from the register, and now reads every applicable requirement with them: an `allowed: true` verdict is
+  refused while any other row is open (32 of them are, plus one `CONDITIONAL`), and it is refused unless it arrives with
+  `usd-l1-scoring-eligibility-v1` evidence. `lib/layer1_backtesting/scoring_eligibility.js` is the evaluator behind that
+  evidence: it holds the rule artefact to its registered version and to a digest **recomputed from the file**, answers
+  every field `X-06` names (centring and scaling constants, coefficients, ordered thresholds, gate artefact, fallback
+  priority, model hashes), validates the split, margins and label against `X-07`, `X-11` and `TGT-03`'s own field lists
+  (including a holdout that begins after validation ends and a nonnegative `EPS_LABEL`), and requires the model to
+  declare a rule. `admissible()` re-reads that record rather than trusting an `eligible: true` flag. Dataset acceptance
+  and scoring remain separate: acceptance still passes with the four rows resolved and the consumer still refusing.
+  `tests/scoring_eligibility.test.js` is 9/9 and `tests/accept_gatherer_dataset.test.js` is 7/7; both are in
+  `test:usd-session`.
+- **Nothing consumed, nothing scored, nothing resolved.** No version-6 package is counted on either page, the published
+  consumption record is unchanged, `scoring.allowed` stays `false` on every version, and `X-06`, `X-07`, `X-11` and
+  `TGT-03` stay `UNRESOLVED`. What still blocks the next milestone is unchanged and is the gatherer's: republish the 521
+  version-6 identities through the status builder, and point the engine at an existing private export or transfer route.
 ## 2026-12-07 (three corrections: the gate reads the register, progress gets a vocabulary, and the export is asked for as a route)
 
 - **The scoring check is conditional, not permanent.** `scripts/accept_gatherer_dataset.js` no longer asserts that

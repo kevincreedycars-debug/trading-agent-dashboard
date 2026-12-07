@@ -31,6 +31,7 @@ const path = require("node:path");
 const consumer = require("../lib/layer1_backtesting/challenger_input_consumer");
 const collection = require("../lib/layer1_backtesting/gatherer_collection_request");
 const gathererDataset = require("../lib/layer1_backtesting/gatherer_dataset");
+const scoringEligibility = require("../lib/layer1_backtesting/scoring_eligibility");
 const target = require("../lib/layer1_backtesting/target_model_identity");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -38,7 +39,6 @@ const IDENTITY_PATH = "data/usd-layer1-inputs/target-model-identity-v1.json";
 // The register is the only file that says whether a rule requirement is still open, so the scoring gate is read from
 // it rather than assumed from the requirement ids.
 const REGISTER_PATH = collection.REGISTER_FILE;
-const UNRESOLVED = "UNRESOLVED";
 
 function readJson(root, relative) {
   try {
@@ -62,26 +62,38 @@ function check(id, question, problems = [], detail = null) {
 /**
  * The scoring gate, read from the register rather than asserted about the requirement ids.
  *
- * Two permissions are separate here. Whether a *dataset* may be recorded is this step's question; whether the
- * *candidate's rules* are approved is the register's, and this function reads the answer instead of supplying one.
- * So it holds the consumer's verdict to the register's own state and nothing more:
+ * Three permissions are separate here, and the gate keeps them apart. Whether a *dataset* may be recorded is this
+ * step's question; whether the *candidate's rules* are approved is the register's, and this function reads the answer
+ * instead of supplying one; and whether a *score* may be produced is neither of those, because a status field is not a
+ * coefficient. So:
  *
  *   - while any of `X-06`, `X-07`, `X-11`, `TGT-03` is `UNRESOLVED`, `scoring.allowed` must be false and that
  *     requirement must be named among the blockers - a record that scored would be a rule this research never wrote;
- *   - when the register carries a resolution for all four, a verdict is accepted either way. `allowed: true` is the
- *     rules' own evidence and is reported as such (this step does not grant it, and no pass here may be read as the
- *     approval); `allowed: false` is reported with whatever the consumer is still waiting on, including a stale
- *     citation of a requirement that has since been resolved, which is the consumer's to clear and not a reason to
- *     refuse a dataset.
+ *   - when the register carries a resolution for all four, a refusal is accepted either way, and a stale citation of a
+ *     resolved requirement is reported rather than hidden;
+ *   - and an `allowed: true` verdict is admitted only when every other applicable requirement is closed *and* the
+ *     verdict arrives with `usd-l1-scoring-eligibility-v1` evidence: the registered rule artefact with its version and
+ *     a digest reproduced from the file, the evaluation configuration frozen before validation and holdout, and a model
+ *     that declares a rule. Resolving four rows is not what enables scoring, and this step supplies none of the
+ *     artefacts it names.
  *
  * @param {object} options
  * @param {object|null} options.register the loaded `requirements.register.json`
  * @param {object} [options.scoring] the consumer's verdict
+ * @param {object|null} [options.evidence] the record `scoring_eligibility.assess(...)` returned, when one exists
  * @param {string} [options.registerPath] where the register was read from, for the report
  * @returns {{ok: boolean, problems: string[], detail: object}}
  */
-function assessScoringGate({ register = null, scoring = {}, registerPath = REGISTER_PATH } = {}) {
+function assessScoringGate({ register = null, scoring = {}, evidence = null, registerPath = REGISTER_PATH } = {}) {
   const problems = [];
+  const states = scoringEligibility.requirementsOf(register);
+  const openStates = states.filter((state) => state.open);
+  const unreadableStates = states.filter((state) => state.unknown);
+  const ruleStates = target.MISSING_RULE_REQUIREMENTS.map((id) => {
+    const found = states.find((state) => state.id === id) || null;
+    return found ? { requirement: found.id, status: found.status, unresolved: found.open } : null;
+  }).filter(Boolean);
+  const eligibilityProblems = evidence && Array.isArray(evidence.problems) ? evidence.problems : [];
   const detail = {
     register: registerPath,
     allowed: typeof scoring.allowed === "boolean" ? scoring.allowed : null,
@@ -90,6 +102,16 @@ function assessScoringGate({ register = null, scoring = {}, registerPath = REGIS
     blocked_by: [],
     closed_for: [],
     stale_rule_blockers: [],
+    applicable_requirements: states.length,
+    open_requirements: openStates.map((state) => state.id),
+    open_count: openStates.length,
+    unreadable_status: unreadableStates.map((state) => ({ requirement: state.id, status: state.status })),
+    eligibility: {
+      present: Boolean(evidence),
+      eligible: evidence ? evidence.eligible === true : null,
+      problem_count: eligibilityProblems.length,
+      reasons: eligibilityProblems.slice(0, 5),
+    },
     note:
       "dataset acceptance and model-rule approval are separate: this check reads the register's state and the " +
       "consumer's verdict, and never requires a requirement to stay unresolved or to become resolved"
@@ -99,22 +121,17 @@ function assessScoringGate({ register = null, scoring = {}, registerPath = REGIS
     problems.push(`${registerPath} could not be read, so whether ${target.MISSING_RULE_REQUIREMENTS.join(", ")} are open is unknown`);
   }
 
-  const rows = (register && (register.requirements || register.rows)) || [];
-  const states = [];
-  if (register) {
-    for (const id of target.MISSING_RULE_REQUIREMENTS) {
-      const row = rows.find((entry) => entry && entry.id === id) || null;
-      if (!row) {
-        // A requirement that has vanished is an error, not an empty row: silence must not read as resolution either.
-        problems.push(`${registerPath} no longer carries ${id}, so its state cannot be read`);
-        continue;
-      }
-      const status = row.status === null || row.status === undefined || row.status === "" ? null : String(row.status).trim();
-      states.push({ requirement: id, status, unresolved: status === null || status.toUpperCase() === UNRESOLVED });
+  // A requirement that has vanished is an error, not an empty row: silence must not read as resolution either.
+  for (const id of target.MISSING_RULE_REQUIREMENTS) {
+    if (!states.some((state) => state.id === id)) {
+      problems.push(`${registerPath} no longer carries ${id}, so its state cannot be read`);
     }
   }
-  detail.unresolved = states.filter((state) => state.unresolved).map((state) => state.requirement);
-  detail.resolved = states.filter((state) => !state.unresolved).map((state) => ({ requirement: state.requirement, status: state.status }));
+
+  detail.unresolved = ruleStates.filter((state) => state.unresolved).map((state) => state.requirement);
+  detail.resolved = ruleStates
+    .filter((state) => !state.unresolved)
+    .map((state) => ({ requirement: state.requirement, status: state.status }));
   detail.blocked_by = [...new Set((scoring.blocked_by || []).reduce((ids, entry) => ids.concat((entry && entry.requirement) || []), []))];
 
   if (detail.allowed === null) {
@@ -129,13 +146,37 @@ function assessScoringGate({ register = null, scoring = {}, registerPath = REGIS
       }
     }
   }
-  if (states.length === target.MISSING_RULE_REQUIREMENTS.length && detail.unresolved.length === 0) {
+  if (ruleStates.length === target.MISSING_RULE_REQUIREMENTS.length && detail.unresolved.length === 0) {
     detail.model_rule_approval = "the register carries a resolution for all four; this step reads it and does not grant it";
     if (detail.allowed === false) {
       detail.stale_rule_blockers = detail.blocked_by.filter((id) => target.MISSING_RULE_REQUIREMENTS.includes(id));
       detail.closed_for = (scoring.blocked_by || [])
         .filter((entry) => entry && !((entry.requirement || []).some((id) => target.MISSING_RULE_REQUIREMENTS.includes(id))))
         .map((entry) => entry.id);
+    }
+  }
+
+  // A resolved register is not a scorable model. The four rows are decisions; a score needs the artefacts those
+  // decisions describe, so the two gaps are reported together and the reader sees the whole of it at once.
+  if (detail.allowed === true) {
+    const others = openStates.map((state) => state.id).filter((id) => !target.MISSING_RULE_REQUIREMENTS.includes(id));
+    if (others.length > 0) {
+      const shown = `${others.slice(0, 6).join(", ")}${others.length > 6 ? ", …" : ""}`;
+      problems.push(
+        `scoring.allowed is true while ${others.length} other requirement(s) remain open (${shown}): resolving ` +
+          `${target.MISSING_RULE_REQUIREMENTS.length} status fields does not close the other ` +
+          `${states.length - target.MISSING_RULE_REQUIREMENTS.length}`
+      );
+    }
+    for (const state of unreadableStates) {
+      problems.push(`${state.id} carries ${state.status}, which reads as neither open nor resolved`);
+    }
+    const admission = scoringEligibility.admissible(evidence);
+    for (const line of admission.problems) {
+      problems.push(`scoring.allowed is true without admissible eligibility evidence: ${line}`);
+    }
+    if (admission.ok) {
+      detail.model_scoring_evidence = { rules: evidence.rules, evaluation: evidence.evaluation };
     }
   }
 
@@ -348,12 +389,27 @@ function finish({ root, datasetVersion, datasetDir, selected, checks }) {
     refused_at: (record.refused && record.refused.stage) || null
   });
 
+  // The register says whether a rule requirement is open; whether the artefacts a score actually consumes exist is a
+  // separate question, asked here with no artefacts offered, so the answer is the truth about this checkout rather than
+  // a permission. Asking it enables nothing.
   const registerRead = readJson(root, REGISTER_PATH);
-  const gate = assessScoringGate({ register: registerRead.value, scoring: record.scoring || {} });
+  const eligibility = scoringEligibility.assess({
+    register: registerRead.value,
+    model: { id: target.CANDIDATE.id, rule_defined: target.CANDIDATE.rule_defined, is_the_candidate: true },
+    artefacts: [],
+    evaluation: null,
+    root,
+    registerPath: REGISTER_PATH
+  });
+  const gate = assessScoringGate({
+    register: registerRead.value,
+    scoring: record.scoring || {},
+    evidence: eligibility.evidence
+  });
   if (registerRead.error) gate.problems.unshift(registerRead.error);
   const scoringCheck = check(
     "scoring_gate",
-    "is the scoring verdict consistent with the register's own state?",
+    "is the scoring verdict consistent with the register's own state, and is a score backed by registered evidence?",
     gate.problems,
     gate.detail
   );
