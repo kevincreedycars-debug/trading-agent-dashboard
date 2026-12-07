@@ -54,34 +54,48 @@ Three limits apply to it, and none of them is a reason not to propose:
   rule; it may be reviewed as a proposal only if it is labelled as one, with its own justification.
 
 
-### What the store holds today, measured rather than assumed (2026-12-06)
+### What the store holds today, measured rather than assumed (version 6, delivered 2026-12-06)
 
-**Observed.** The requested period has since been exported from the gatherer's storage under a strict version pin (read
-from `data_gatherer_current_session_packages` at 2026-12-06T17:44:48Z), and the measurement informs X-07 without
-settling it. Dataset version 4: **521 packages; 517 derived values available** over 2024-12-01 to 2026-11-30, one version
-and nothing mixed into it, and 521 of 521 content digests reproduced inside the export. Four of 521 is a small gap, and
-it is still not complete usable coverage; the brief reports the two numbers rather than one.
+**Observed, in the gatherer's records rather than in this brief's earlier read.** The authoritative delivery is dataset
+**version 6**, sealed as `datasets/front.v6.seal.json`: **521 stored of 521 declared, 0 duplicates, 0 missing,
+0 outside, 521 digests reproduced**, run `74fe6daa-7371-4ef5-8a8b-1c148d3ae72d`, storage read back as 521 packages,
+527 observations and 1,054 availability rows. The engine-input export over those stored rows reports **521 records
+carrying a value** (519 under version 5), the cutoff audit reports `cutoff leak: 0`, `rule B operand-count
+distribution [[6,521]]` and `operandsFor departs from rule B: 0`, and every earlier seal still reproduces from its own
+rows (`v3 6/6, v4 521/521, v5 521/521, v6 521/521`). The dataset identity is unchanged from version 5 -
+`a0ec8618...` - which is the machine-checkable statement that the stored source levels did not move; the manifest
+digest moved because each package's id covers its retrieval receipt. Sources:
+`docs/data-gatherer/DGS2_WARM_UP_COLLECTION_V6_20261206.md` §6 and `DGS2_CUTOFF_OPERAND_REPAIR_V6_20261206.md` §3a.
 
-**The four absent values are an unresolved historical-input issue, not a settled explanation.** The observation is
-precise and reproducible: the four sessions without a value are 2024-12-02, 2024-12-03, 2024-12-04 and 2024-12-05, and
-each carries fewer than the six operands its declared transform reads - a change over five completed observation
-intervals. What that measurement does **not** establish is why the operands are absent, and three causes remain open,
-only one of which is outside the collector's control:
+**What the earlier four absences were, now that the repair is on the record.** Under version 4 the sessions
+2024-12-02 to 2024-12-05 carried no derived value, and this brief listed three possible causes and refused to choose
+between them from outside the gatherer. The gatherer has since established which one applies, and it is the first:
+**insufficient warm-up history**. Version 5's seven-day warm-up reached only five DGS2 business days because
+2024-11-28 was Thanksgiving, so 2024-12-02 was two observations short of the six its declared transform reads and
+2024-12-03 one. Under the owner's `D1-WARMUP-FLOOR` instruction of 2026-12-06 the DGS2 observation read floor moved to
+2024-11-21, and the two added observations were checked against each affected session's 05:00 London cutoff before
+use: the observation dated 2024-11-21 was first released `2024-11-22T05:00:00Z` and the one dated 2024-11-22 on
+`2024-11-25T05:00:00Z`, seven and ten days ahead of the earliest session that reads them, so neither is a look-ahead.
+Separately, the export had been choosing operands by observation **date** where the package builder holds the level to
+the session's release **instant**; that date rule was replaced rather than kept beside the cutoff rule, which is why
+the comparable figure under version 5 is 519 of 521 and not the 520 first reported. Nothing was interpolated,
+back-filled or zeroed: every session now computes a change from operands that had been published before its cutoff.
 
-1. **Warm-up** - history before 2024-12-02 was never collected, so the first four mornings cannot have their operands.
-2. **Publication timing** - the operands exist but were not published or not stored at the moment the package was built.
-3. **Transform/lookup logic** - the history is present and the operand list attached to the package is truncated
-   between storage and the package document.
+#### Version 4, kept as the measurement that motivated the warm-up request (superseded)
 
-The gatherer establishes which one applies, through its own reconciliation; this brief neither guesses nor asks for a
-value to be filled. Until that answer arrives the four sessions are reported as absent-with-a-reason and stay in the
-period.
+**Observed, 2026-12-06.** A full-window export pinned to dataset version 4, read from
+`data_gatherer_current_session_packages` at 2026-12-06T17:44:48Z: **521 packages; 517 derived values available** over
+2024-12-01 to 2026-11-30, one version and nothing mixed into it, 521 of 521 content digests reproduced. The four
+sessions without a value - 2024-12-02, 2024-12-03, 2024-12-04, 2024-12-05 - each carried fewer than the six operands
+their declared transform reads. Those four absences are **closed in version 6, by measurement**. The paragraph is kept
+because it is the measurement the warm-up request rests on, not because it describes the current store.
 
 Three consequences follow, and none of them is a decision.
 
 - The 521 sessions are collection scope carried through to measurement, not a development, validation or holdout
-  split. X-07's dates, embargo and warm-up stay open; what the data measures is the transform's own edge, four
-  sessions, which is not the per-source warm-up the assignment declares.
+  split. X-07's dates, embargo and warm-up stay open. Version 6 removes the four-session absence; a complete value
+  column is a data fact and not a sample design, and it does not turn 521 collection-scope sessions into 521
+  development sessions.
 - One stored component is what the executable vehicle declares, and it is not a count of the candidate's factors.
   `usd-layer1-challenger-v1`, the frozen proxy, declares **nine inputs** across its nine mechanisms, and this dataset
   carries one of them (`us_2y_d5_bps`). The candidate's own checklist is its register's **twenty-five adjudicated
@@ -89,11 +103,16 @@ Three consequences follow, and none of them is a decision.
   chains to the 23-row units table, to `contract-v1.json`'s nine H1 inputs, or to the draft v2 book's inputs appears
   in the register**, and this brief supplies none: those are other models' contracts. One of nine is not one of
   twenty-five, and a prepared field inside another book's contract is not one of the candidate's inputs.
-- The engine's consumer refuses dataset version 4 at the **identity** stage, before any value: the published
-  `gatherer-status-v2.json` still names six packages of version 3, so the status and the dataset document disagree
-  about which version holds these packages. That is the identity join working as intended. It clears when the
-  gatherer republishes the 521 identities, and it is not cleared here by writing the gatherer's identity on its
-  behalf, nor by relabelling the file.
+- The engine's consumer still refuses version 6, and it refuses at two stages rather than one. Measured in this
+  checkout on 2026-12-07: `--dataset-version 6` refuses at the **dataset** stage for both directories it can read
+  (`data/usd-layer1-backtester/gatherer/front.v6.json` and `.local/engine-input/gatherer/front.v6.json` are absent, so
+  nothing is selected), and the version-4 run shows the second gate that would follow: `refused at: identity`,
+  `dataset.version: expected "3", received "4"`, because the published `gatherer-status-v2.json` still names
+  `identity.dataset.version: "3"` with six packages of a 521-session period. Two gates, one cause: the store has
+  moved to version 6 and the published identity has not been republished since 2026-12-02. That is the identity join
+  working as intended. It clears when the gatherer republishes the 521 identities through its own status builder, and
+  it is not cleared here by writing the gatherer's identity on its behalf, by relabelling a file, or by exporting a
+  newer version into the private directory.
 
 One earlier statement is corrected. The version-3 pin over the full window returned no rows, and that was reported
 as version 3 no longer existing; it does not establish that. The read goes to `data_gatherer_current_session_packages`,
@@ -101,8 +120,12 @@ a **view**, so the result shows that no version-3 row is *current*, not that non
 `data_gatherer_session_packages`. Measured in this repository, the sealed version-3 document
 (`data/usd-layer1-backtester/gatherer/front.v3.json`) still resolves and reproduces its six digests, while its six
 package ids are disjoint from the six ids published in the version-3 run manifest — the number identifies a run, not
-a set of packages. Retention is the gatherer's to confirm, and it is asked in
-`.../v0.1.2/qa/V4_RECONCILIATION_REQUEST_20261206.md`.
+a set of packages. Retention was the gatherer's to confirm, and its version-6 record answers the part that matters
+here: `verify:dataset-identity-earlier` reports `v3 6/6, v4 521/521, v5 521/521, v6 521/521` digests reproduced from
+each version's own archived rows, so versions 1 to 5 are retained and readable. The disjoint-ids fact therefore stands
+as a statement about the version number, not about loss. Of the two asks in
+`.../v0.1.2/qa/V4_RECONCILIATION_REQUEST_20261206.md`, this one and the warm-up cause are answered in the note's own §9;
+reconciliation and republication of the 521 version-6 identities are what remain open.
 
 ## X-06 - the model artefact
 
@@ -154,8 +177,10 @@ it, any accuracy figure is a figure about an unknown sample.
 what the sources turn out to cover: 2024-12-01 to 2026-11-30, 521 session starts, confirmed 2026-12-01 by owner
 instruction, with per-source warm-up declared in the assignment configuration (20 business days for rates, 5 for VIX,
 90 calendar days for events). That is a collection scope, not a development/holdout split, and it is not shortened to
-match source availability. Measured against storage on 2026-12-06, dataset version 4 holds 521 session packages and
-517 derived values; that is the scope arriving, still not a split.
+match source availability. Measured in the gatherer's own records on 2026-12-06, dataset version 6 holds 521 session
+packages and 521 derived values; that is the scope arriving complete, still not a split. The version-4 read of the same
+window (521 packages, 517 derived values) is superseded and is kept above as the measurement that motivated the
+warm-up request.
 
 **A holdout audit: which dates and outcomes have already been examined.** Before any period can be called an
 untouched holdout, the examination that has already happened has to be on the record. Measured in this repository on
@@ -166,7 +191,7 @@ untouched holdout, the examination that has already happened has to be on the re
 | Outcomes, to the end of the measured window | 486 sessions, 2024-12-02 → 2026-10-12 | the proxy's control contract, run where its evidence exists (486 ready, 0 blocked) | `data/usd-layer1-backtester/input-status-v1.json`, block `valid` |
 | The last 35 sessions' outcomes | 2026-10-13 → 2026-11-30 | the outcome-tape fetch of 2026-12-05, priced at both 05:00 London boundaries | `data/usd-layer1-backtester/h1-v1/oanda-outcome-tape-fetch-2026-12-05T16-44-37-234Z.json`; `DECISION_PACK_20261205.md` row D-10 |
 | A split over the same mornings, by another model | 725 mornings, 2024-01-02 → 2026-10-12 (325 development, 400 "unseen") | the 25-factor engine's own run | `data/usd-layer1-backtester/run-v1.json`, `sessions[].split` |
-| Stored inputs, no outcomes | 6 sessions 2026-11-23 → 2026-11-30 (version 3); 521 sessions (version 4) | the gatherer, read back by the engine's consumer | `data/usd-layer1-backtester/gatherer/front.v3.json`; `data/usd-layer1-inputs/challenger-input-consumption-v1.json` |
+| Stored inputs, no outcomes | 6 sessions 2026-11-23 → 2026-11-30 (version 3); 521 sessions (versions 4, 5 and 6) | the gatherer, read back by the engine's consumer | `data/usd-layer1-backtester/gatherer/front.v3.json`; `data/usd-layer1-inputs/challenger-input-consumption-v1.json`; `docs/data-gatherer/DGS2_WARM_UP_COLLECTION_V6_20261206.md` |
 
 Three statements follow, and the first is a correction:
 
@@ -281,11 +306,34 @@ then it prints `scoring.allowed: false` with those four requirement ids, which i
 The question "could a given stored version be consumed?" is answerable without writing anything. The export pins the
 version and refuses rows that carry another one:
 
-    node scripts/export_engine_input_dataset.js --window full --dataset-version 4 --out .local/engine-input/gatherer/front.v4.json
+    node scripts/export_engine_input_dataset.js --window full --dataset-version 6 --out .local/engine-input/gatherer/front.v6.json
 
 and the consumer reports the version it would select, its own refusal if it has one, and writes nothing:
 
-    npm run consume:gatherer-dataset -- --dataset-version 4 --dataset-dir .local/engine-input/gatherer
+    npm run consume:gatherer-dataset -- --dataset-version 6 --dataset-dir .local/engine-input/gatherer
+
+Run on 2026-12-07 in this checkout, both commands refuse, and each refusal is a different stage of the same finding:
+
+```
+$ npm run consume:gatherer-dataset -- --dataset-version 6
+dataset version 6 selected for consumption; nothing was written
+ok: false; refused at: dataset
+rows drawn: 0; scoring allowed: false
+  dataset: "data/usd-layer1-backtester/gatherer/front.v6.json" - no gatherer dataset version 6 exists for front:
+  data/usd-layer1-backtester/gatherer/front.v6.json is absent, so nothing is selected
+
+$ npm run consume:gatherer-dataset -- --dataset-version 6 --dataset-dir .local/engine-input/gatherer
+ok: false; refused at: dataset   (the same absence, in the private directory)
+
+$ npm run consume:gatherer-dataset -- --dataset-version 4 --dataset-dir .local/engine-input/gatherer
+ok: false; refused at: identity
+  dataset.version: expected "3", received "4" - the status and the dataset document disagree about which version
+  holds these packages
+```
+
+The first two need an export this checkout cannot make, because it holds no storage credential: the version-6 document
+belongs to the gatherer's own export. The third needs nothing and shows the gate that will still stand once an export
+exists — the published status has not named a version since 2026-12-02. Neither refusal was cleared here.
 
 A full-window export carries every stored value, so it lives in a private directory that git ignores and never in
 `data/`; `--dataset-dir` is how it is read from there, and the published directory remains the default so an absent
@@ -294,19 +342,19 @@ flag reads exactly what it read before. Only identities, digests, counts and the
 Both commands are readers. Neither scores, and neither may be pointed at a version whose identity has not been
 republished by the gatherer.
 
-### What consuming version 4 will and will not prove
+### What consuming version 6 will and will not prove
 
 When the gatherer's republication lands, the engine-side check is repeatable and it separates two things that are
 easy to blur:
 
 - **What loading proves.** That the store and the engine agree on 521 package identities — session date, package id
   and content digest each matched, `status_agreement.matched` 521 with none unidentified or mismatched — that every
-  digest reproduces from the stored document, and that the four absent values arrive as absent with their recorded
-  reasons instead of as numbers.
+  digest reproduces from the stored document, and that all 521 records arrive carrying a prepared value rather than a
+  filled gap (521 of 521 under version 6; 517 of 521 under version 4, with the difference explained by the warm-up
+  repair and not by a change to any stored level).
 - **What loading does not prove.** Model readiness, historical accuracy, or even that a run could start: scoring
   stays `false` while X-06, X-07, X-11 and TGT-03 are unresolved, and no split, margin or label exists to score
-  against. Four sessions carry no derived value and stay that way until the gatherer says which of the three causes
-  in the reconciliation request applies.
+  against. A complete value column does not supply any of the four, and it does not make a holdout untouched.
 - **Recorded separately.** The limitations travel with the result as their own list — one component of the vehicle's
   nine inputs, release clocks recorded as unverified (`clock_verified: false` on the stored packages), no DXY label,
   no development/holdout split — so a successful load is not later read as a successful test.

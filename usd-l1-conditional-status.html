@@ -137,10 +137,11 @@ function table(host,head,rows){
   }
   return t;
 }
-// The scope label, printed from the record rather than typed here. Two versions are in play and only one of them is
-// read: version 3 is the set of packages the loader and the controller record join on, version 4 is a measured and
-// still unreconciled identity set that this page refuses. A reader who cannot see both numbers cannot tell a stale
-// package from a refused one, so both are stated where the tags end and the rows begin.
+// The scope label, printed from the record rather than typed here. Two identities are in play and only one of them is
+// read: version 3 is the set of packages the loader and the controller record join on, and version 6 is the gatherer's
+// latest delivery - sealed, measured and still not republished through the status this page reads. A reader who cannot
+// see both numbers cannot tell a stale package from a refused one, so both are stated where the tags end and the rows
+// begin.
 function renderScope(record){
   const host=document.getElementById("scope");
   clear(host);
@@ -161,13 +162,14 @@ function renderScope(record){
     "record, "+join.digest_mismatched+" digest mismatched. The gatherer publishes a different set of ids under that "+
     "same version ("+agreement.matched+" of "+packages+" identified, "+agreement.unidentified+" unidentified), so the "+
     "version number names a run and not this set of packages.");
-  say("Version 4: measured, refused, and not counted here.",
-    "A full-window read pinned to version 4 returned 521 packages and 517 derived values. The gatherer has not "+
-    "reconciled or republished those identities yet, so this page, its record and the engine stay on version "+version+
+  say("Version 6: delivered, measured, and not counted here.",
+    "The gatherer sealed version 6 over the same 521 session starts - 521 stored of 521 declared, 521 digests "+
+    "reproduced, 521 records carrying a prepared value, against 517 under version 4 - and has not republished those "+
+    "identities through the status this page reads, so this page, its record and the engine stay on version "+version+
     ". The refusal is the identity join doing its job, not a missing dataset. The measurement is held in the "+
     "coordinator's note V4_RECONCILIATION_REQUEST_20261206.md, in neither of the two records this page reads.");
   say("What neither version changes:",
-    "scoring is not allowed on version "+version+" or on version 4 for this candidate under the USD 25-factor model"+
+    "scoring is not allowed on version "+version+" or on version 6 for this candidate under the USD 25-factor model"+
     (unresolved.length?" ("+unresolved.join(", ")+" unresolved)":"")+
     ". A consumed package is not a ready morning, and a ready morning is not a result.");
 }

@@ -129,7 +129,7 @@ test("the page shows what is missing, who handles it and the engine's own next a
     assert.match(versionbar, /dgs2-session-package-v1 v3/);
     assert.match(versionbar, /usd-layer1-challenger-v1/);
 
-    // The scope label, between the tags and the rows: the version the engine last read, why version 4 is refused, and
+    // The scope label, between the tags and the rows: the version the engine last read, why version 6 is refused, and
     // the record's own numbers behind both claims.
     const scope = (await page.locator("#scope").innerText()).replace(/\s+/g, " ");
     const dataset = record.identity.dataset;
@@ -145,9 +145,9 @@ test("the page shows what is missing, who handles it and the engine's own next a
       new RegExp(`${agreement.matched} of ${dataset.packages} identified, ${agreement.unidentified} unidentified`),
       "the gatherer's published ids must be stated as a different set, not as this run's packages"
     );
-    assert.match(scope, /Version 4: measured, refused, and not counted here\./, "version 4 must be named as measured and kept out");
-    assert.match(scope, /521 packages and 517 derived values/, "the version-4 measurement must not be rounded away");
-    assert.match(scope, /V4_RECONCILIATION_REQUEST_20261206\.md/, "the page must point at where the version-4 measurement is held");
+    assert.match(scope, /Version 6: delivered, measured, and not counted here\./, "version 6 must be named as delivered and kept out");
+    assert.match(scope, /521 records carrying a prepared value, against 517 under version 4/, "the delivery measurement must not be rounded away");
+    assert.match(scope, /V4_RECONCILIATION_REQUEST_20261206\.md/, "the page must point at where the stored-version measurement is held");
     assert.match(scope, /USD 25-factor model/, "the scope label must name the model this candidate runs on");
     assert.match(
       scope,
@@ -157,7 +157,7 @@ test("the page shows what is missing, who handles it and the engine's own next a
     assert.equal(
       JSON.stringify(record).includes("521 packages"),
       false,
-      "the version-4 measurement is not in either published record, so the page must attribute it to the note rather than to the record"
+      "the stored-version measurement is not in either published record, so the page must attribute it to the note rather than to the record"
     );
 
     // The published numbers, not a summary of them.

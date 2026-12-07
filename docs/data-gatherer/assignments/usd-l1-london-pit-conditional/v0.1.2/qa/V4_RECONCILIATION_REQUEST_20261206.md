@@ -2,6 +2,11 @@
 
 2026-12-06 · coordinator → data gatherer · research only · read-only on the gatherer's tables and workflow
 
+> **Update, 2026-12-07 — see §9.** The gatherer answered §3 and §4 in its own records
+> (`DGS2_WARM_UP_COLLECTION_V6_20261206.md`, `DGS2_CUTOFF_OPERAND_REPAIR_V6_20261206.md`) without waiting for this
+> note. §1 and §2 — reconciliation and republication — are still open, and now concern **version 6** rather than
+> version 4. Sections 1 to 8 are left as written on 2026-12-06; §9 records what arrived and what did not.
+
 This note asks for one thing: **reconcile version 4 against live storage and republish its exact package
 identities and matching status through the gatherer's existing build process.** It is not a request to change a
 version field. Nothing here edits the gatherer's artefacts, and the writer of this note has not regenerated,
@@ -172,3 +177,85 @@ That is the identity join doing its job, and it is not cleared from this side.
 asked for, no table is written on its behalf, no status field is edited, and the workflow finding stays with its owner.
 If the gatherer's own republication lands first, it satisfies this note on its own terms and the note closes without
 anything being re-asked.
+
+## 9. What has arrived since, and what is still outstanding (2026-12-07)
+
+**Sections 3 and 4 have been answered by the gatherer, on its own initiative, in its own records.** Sections 1 and 2
+have not, and they are the item that blocks the engine. This section records both, so the request is not re-sent and is
+not read as fully open.
+
+### §4 (the four missing calculations) — answered: insufficient warm-up history, corrected by collection
+
+The gatherer's `DGS2_CUTOFF_OPERAND_REPAIR_V6_20261206.md` identified two causes rather than one: the warm-up was too
+short for the first sessions, **and** the engine-input export was choosing operands by observation date where the
+package builder holds the level to the session's release instant. The export rule was replaced in one place.
+`DGS2_WARM_UP_COLLECTION_V6_20261206.md` then records the collection the owner authorised on 2026-12-06 under
+`D1-WARMUP-FLOOR`: read floor lowered to **2024-11-21**, dataset **version 6** created, versions 1 to 5 retained.
+
+```
+package version: 6, warm-up 11 day(s) from 2024-11-21 to 2024-12-01
+declared operands: 521/521 session(s) reach 6 none short
+storage: 521 packages, 527 observations, 1,054 availability rows, run 74fe6daa-7371-4ef5-8a8b-1c148d3ae72d
+seal: 521 stored of 521 declared, 0 duplicates, 0 missing, 0 outside, 521 digests reproduced
+verify:dataset-identity-earlier  v3 6/6, v4 521/521, v5 521/521, v6 521/521
+export:engine-input-dataset      521 packages; 521 hashes reproduced; records carrying a value: 521
+audit:gatherer-operand-cutoff    cutoff leak: 0; rule B sessions short of 6 = 0; operandsFor departs from rule B: 0
+```
+
+The two added observations were checked against each affected session's 05:00 London cutoff before use (released
+`2024-11-22T05:00:00Z` and `2024-11-25T05:00:00Z`, seven and ten days before the earliest session that reads them), so
+neither is a look-ahead. **`521 of 521` records now carry a derived value.** No value was interpolated, back-filled or
+zeroed, the scored window and the declared transform did not change, and the stored levels did not move — the dataset
+identity is the same `a0ec8618...` version 5 was sealed with.
+
+### §3 (retention) — answered for the sealed sets
+
+`verify:dataset-identity-earlier` reports every seal reproducing from its own archived rows, `v3 6/6, v4 521/521,
+v5 521/521` (and v6 521/521), so versions 1 to 5 are retained and readable. The version-3 finding in §3 is unchanged
+and now stands on its own: the six package ids of the sealed `front.v3.json` are disjoint from the six ids published
+in the version-3 run manifest, so the number identifies a run and not a set of packages. That is a statement about the
+version number, not evidence of loss.
+
+### §1 and §2 (reconciliation and republication) — still outstanding, unchanged
+
+Measured in this repository on 2026-12-07, the published evidence still describes the 2026-12-02 state:
+
+```
+gatherer-status-v2.json  published_at 2026-12-02, state building, "6 of 521 requested sessions are packaged"
+  identity.dataset.version          "3"
+  package_identity.dataset_version  "3"   storage 6 packages, run record 6 packages, overlap 0
+gatherer-assignment-v1.json  runtime_evidence.reported_at 2026-12-03
+  runtime_evidence.manifest.packages.rows  6 rows
+```
+
+and the engine's consumer refuses version 6 at two stages:
+
+```
+$ npm run consume:gatherer-dataset -- --dataset-version 6
+ok: false; refused at: dataset
+  dataset: "data/usd-layer1-backtester/gatherer/front.v6.json" - absent, so nothing is selected
+
+$ npm run consume:gatherer-dataset -- --dataset-version 4 --dataset-dir .local/engine-input/gatherer
+ok: false; refused at: identity
+  dataset.version: expected "3", received "4" - the status and the dataset document disagree
+```
+
+The first refusal is a missing export on this side, not a gatherer fault: this checkout holds no storage credential, so
+it cannot write `front.v6.json`, and it does not invent one. The second is the gate that will still stand once an
+export exists. So the request is now precise: **reconcile version 6 against live storage and publish its 521 package
+identities through the status builder**, in the shape §2 names, so that `identity.dataset.version`,
+`package_identity.dataset_version`, `runtime_evidence.manifest.dataset_version` and the 521 manifest rows all agree.
+Until that lands, this side keeps `data/usd-layer1-inputs/challenger-input-consumption-v1.json` exactly as published
+(version 3, six packages) and does not relabel it, does not edit the status, and does not select the highest stored
+version because it is the highest.
+
+### Ordering, restated for version 6
+
+1. Reconciliation and republication of the version-6 identities (the gatherer, §2).
+2. The engine exports version 6 into `.local/engine-input/gatherer/` — private, never committed.
+3. The engine re-runs the consumer against version 6 and only then replaces the published consumption record.
+
+A pass means `ok: true`, `rows` 521, `status_agreement.matched` 521 with `unidentified` 0 and `mismatched` 0, every
+record carrying a prepared value, and `scoring.allowed` still `false` because `X-06`, `X-07`, `X-11` and `TGT-03` remain
+unresolved. Loading 521 packages proves the connection between the gatherer's store and the engine, and nothing about
+model readiness or historical accuracy.

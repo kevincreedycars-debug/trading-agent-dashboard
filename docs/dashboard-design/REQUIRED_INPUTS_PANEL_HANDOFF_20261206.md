@@ -33,6 +33,16 @@ made the panel substitute its own model for the one in the link.
 | Checklist and progress on the diagram | the register above, evaluated by `required-inputs-checklist.js` | 25 rows, three columns, count from the register |
 | Checklist and progress on the panel | `data/usd-layer1-backtester/backtesting-screen-v1.json#data_sources` | **H1's**: `usd_l1_25f_h1` (provisional, subject `UNRESOLVED`), 25 rows from `contract-v1.json#factors`, readings from the 17-series inventory, no dataset identity published |
 
+**How a version is resolved, so the two pages cannot resolve it two ways.** Model, requirements and dataset versions are
+read from **one registration** — `backtest-engine-v2.manifest.json#build.requirements` — and corroborated, never
+replaced, by `gatherer-status-v2.json#identity` (the executable model) and `#period` (the window). Three rules follow:
+a version is the one the registration names, not the highest one anything has stored; a card and a panel that read
+different registrations are answering for different models and must say so rather than average their versions; and a
+newer stored dataset changes the card only when the gatherer has republished the identity the status carries, because
+until then the registration and the store disagree and the disagreement is the honest state. As at 2026-12-07 the
+gatherer has sealed **version 6** (521 packages, 521 prepared values) and the published status still names **version 3**
+with six packages, so the card keeps v3 and must not be widened to v6 by a reader that noticed it.
+
 The diagram and the panel read different artefacts because they answer for different models. There is no second
 registry here: the panel is not a copy of the card, and the card is not a copy of the panel.
 
@@ -65,11 +75,15 @@ intact, stating no problem.
   cannot render it. A panel that answers for `usd-layer1-challenger-v1` has to read the same requirement set the card
   does - the register, the gatherer status and the declared inputs - and draw it as that model's. Until it exists,
   the identity statement above is the correct answer and the panel must not be widened to print H1's rows.
-- **Gatherer workstream**: unchanged by this note. `V4_RECONCILIATION_REQUEST_20261206.md` is written and has no reply
-  in `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/qa/` as at 2026-12-06; the only other file
-  there is `WORKFLOW_STALENESS_FINDING_20261206.md`. Version 4 (521 packages, 517 derived values, observed 2026-12-06)
-  stays collected and refused at identity, counted nowhere; version 3 stays the last validated engine input, six
-  packages of 521 sessions.
+- **Gatherer workstream**: `V4_RECONCILIATION_REQUEST_20261206.md` now carries its own answer section (§9, 2026-12-07).
+  Two of its three asks are closed by the gatherer's own records: the warm-up cause of the missing values is
+  `DGS2_WARM_UP_COLLECTION_V6_20261206.md` (floor 2024-11-21, dataset **version 6**, 521 of 521 records carrying a
+  computed change, versions 1 to 5 retained and reproducing), and version-3 retention is answered by
+  `verify:dataset-identity-earlier` (`v3 6/6, v4 521/521, v5 521/521, v6 521/521`). The republication half is open: the
+  engine's consumer refuses version 6 at the dataset stage in this checkout (no `front.v6.json`, and no storage
+  credential to write one) and would refuse at the identity stage anyway, because the status still names version 3.
+  Version 6 stays delivered-but-unpublished in this repository; version 3 stays the last identity the engine can join
+  and the six-package consumption record stays as published. Nothing here edits the status or counts v6 anywhere.
 - **This note's own status**: written for the designer thread, not yet handed over or acknowledged.
 
 ## Verified, 2026-12-06
