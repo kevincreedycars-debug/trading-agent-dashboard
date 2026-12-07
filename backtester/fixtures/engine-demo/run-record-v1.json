@@ -1,0 +1,1576 @@
+{
+  "schema_version": "usd-l1-backtest-run-record-v1",
+  "run_id": "e6fb57611ce722c0",
+  "identity": {
+    "schema_version": "usd-l1-backtest-run-identity-v1",
+    "asset": "USD",
+    "backtest": {
+      "id": "usd-l1-engine-demo-synthetic",
+      "label": "Synthetic end-to-end engine demonstration",
+      "synthetic": true,
+      "production": false
+    },
+    "model": {
+      "id": "usd-l1-synthetic-demo-model",
+      "identity": "usd-l1-synthetic-demo-model@usd-l1-synthetic-demo-model-v1",
+      "label": "Synthetic test model - broad-dollar momentum (not a research model)",
+      "version": "usd-l1-synthetic-demo-model-v1",
+      "role": "fixture",
+      "kind": "fixture",
+      "fixture": true,
+      "source": "backtester/lib/usd_layer1_backtester/demo_model.js"
+    },
+    "requirements": {
+      "id": "usd-l1-engine-demo-inputs",
+      "version": "v1",
+      "contract_version": "usd-l1-synthetic-demo-input-contract-v1",
+      "input_keys": [
+        "broad_dollar_d5_pct",
+        "broad_dollar_d20_pct"
+      ]
+    },
+    "dataset": {
+      "path": "backtester/fixtures/engine-demo/synthetic-dataset-v1.json",
+      "digest": "f9f977cc94775a590d092df342ec0b688a30871532e7f0d809ba1bbeefa83af9",
+      "synthetic": true,
+      "schema_version": "usd-l1-synthetic-demo-dataset-v1",
+      "run_version": "usd-l1-synthetic-demo-r1",
+      "generated_at": null,
+      "sessions": 8
+    },
+    "period": {
+      "from": "2025-12-01",
+      "to": "2025-12-10",
+      "trading_days": 8,
+      "dates": [
+        "2025-12-01",
+        "2025-12-02",
+        "2025-12-03",
+        "2025-12-04",
+        "2025-12-05",
+        "2025-12-08",
+        "2025-12-09",
+        "2025-12-10"
+      ]
+    },
+    "configuration": {
+      "validation_mode": "structural",
+      "test_modules": [
+        "dxy_direction_broker_cfd",
+        "four_markets",
+        "l2l_full_5r",
+        "l2l_half_3r"
+      ],
+      "scoring": {
+        "claim": "proxy",
+        "published": false
+      }
+    },
+    "code": {
+      "controller_version": "usd-l1-backtest-controller-v1",
+      "registry_version": "usd-l1-model-registry-v1"
+    },
+    "labels": {
+      "synthetic": true,
+      "research_only": true,
+      "excluded_from": [
+        "production_readiness",
+        "collection_coverage",
+        "historical_performance"
+      ]
+    }
+  },
+  "labels": {
+    "synthetic": true,
+    "research_only": true,
+    "statement": "SYNTHETIC DEMONSTRATION - this result was produced from a labelled synthetic dataset by a registered test fixture. It illustrates that the engine runs end to end; it is not evidence about the USD model and is excluded from production readiness, collection coverage and every historical performance claim.",
+    "excluded_from": [
+      "production_readiness",
+      "collection_coverage",
+      "historical_performance"
+    ]
+  },
+  "state": "completed",
+  "progress": {
+    "expected": 8,
+    "completed": 8,
+    "events": [
+      {
+        "index": 0,
+        "date": "2025-12-01",
+        "status": "abstained",
+        "direction": "NO_CALL",
+        "completed": 1,
+        "expected": 8
+      },
+      {
+        "index": 1,
+        "date": "2025-12-02",
+        "status": "allowed",
+        "direction": "BULLISH",
+        "completed": 2,
+        "expected": 8
+      },
+      {
+        "index": 2,
+        "date": "2025-12-03",
+        "status": "allowed",
+        "direction": "BEARISH",
+        "completed": 3,
+        "expected": 8
+      },
+      {
+        "index": 3,
+        "date": "2025-12-04",
+        "status": "abstained",
+        "direction": "NO_CALL",
+        "completed": 4,
+        "expected": 8
+      },
+      {
+        "index": 4,
+        "date": "2025-12-05",
+        "status": "abstained",
+        "direction": "NO_CALL",
+        "completed": 5,
+        "expected": 8
+      },
+      {
+        "index": 5,
+        "date": "2025-12-08",
+        "status": "allowed",
+        "direction": "BULLISH",
+        "completed": 6,
+        "expected": 8
+      },
+      {
+        "index": 6,
+        "date": "2025-12-09",
+        "status": "allowed",
+        "direction": "BEARISH",
+        "completed": 7,
+        "expected": 8
+      },
+      {
+        "index": 7,
+        "date": "2025-12-10",
+        "status": "allowed",
+        "direction": "BULLISH",
+        "completed": 8,
+        "expected": 8
+      }
+    ],
+    "cancelled": null
+  },
+  "binding": {
+    "controller_version": "usd-l1-backtest-controller-v1",
+    "dataset": {
+      "path": "backtester/fixtures/engine-demo/synthetic-dataset-v1.json",
+      "schema_version": "usd-l1-synthetic-demo-dataset-v1",
+      "run_version": "usd-l1-synthetic-demo-r1",
+      "generated_at": null,
+      "sessions": 8
+    },
+    "layer1": {
+      "id": "usd-l1-synthetic-demo-model",
+      "identity": "usd-l1-synthetic-demo-model@usd-l1-synthetic-demo-model-v1",
+      "label": "Synthetic test model - broad-dollar momentum (not a research model)",
+      "version": "usd-l1-synthetic-demo-model-v1",
+      "role": "fixture",
+      "kind": "fixture",
+      "fixture": true,
+      "source": "backtester/lib/usd_layer1_backtester/demo_model.js",
+      "minimum_inputs": 1,
+      "input_contract": {
+        "contract_version": "usd-l1-synthetic-demo-input-contract-v1",
+        "source": "backtester/fixtures/engine-demo/synthetic-dataset-v1.json (synthetic values, not a collected feed)",
+        "retrieval": "synthetic_values_declared_in_the_demo_dataset",
+        "missing_input_policy": "abstain",
+        "fill_policy": "the controller never fills a missing value and this model never estimates one",
+        "warmup": {
+          "input_key": "broad_dollar_d20_pct",
+          "sessions": 20,
+          "rule": "a morning without a 20-day change has no 20-session history inside its own snapshot, so the model abstains and names the warm-up input rather than borrowing a later value",
+          "state_when_absent": "abstained"
+        },
+        "trading_day_boundary": {
+          "rule": "a session starts Monday to Friday at 05:00 Europe/London; a weekend morning is refused by the controller's structural gate before this model is called",
+          "owner": "backtester/lib/usd_layer1_backtester/backtest_controller.js#validateSnapshot"
+        },
+        "dead_band_pct": 0.2,
+        "keys": [
+          {
+            "key": "broad_dollar_d5_pct",
+            "factor": "S1",
+            "rule": "the sign of the five-day broad-dollar change, read only when it is outside the declared dead band",
+            "threshold": "|broad_dollar_d5_pct| >= 0.2%"
+          },
+          {
+            "key": "broad_dollar_d20_pct",
+            "factor": null,
+            "rule": "warm-up only: proves 20 prior trading days are present in the same saved snapshot",
+            "threshold": null
+          }
+        ]
+      }
+    },
+    "validation_mode": "structural",
+    "test_configuration": {
+      "modules": [
+        "dxy_direction_broker_cfd",
+        "four_markets",
+        "l2l_full_5r",
+        "l2l_half_3r"
+      ],
+      "defaulted": true,
+      "scored_markets": [
+        "EURUSD",
+        "XAUUSD",
+        "NAS100",
+        "BTCUSD"
+      ],
+      "simulations": [
+        "full_5r",
+        "half_3r"
+      ],
+      "market_matrix": {
+        "id": "usd-l1-synthetic-demo-matrix-v1",
+        "fingerprint": null,
+        "primary_market": "DXY",
+        "additional_markets": [
+          "EURUSD",
+          "XAUUSD",
+          "NAS100",
+          "BTCUSD"
+        ],
+        "combination_count": 4,
+        "tests": [
+          "direction"
+        ],
+        "source": "dataset.market_matrix (the artefact the run fetched)"
+      }
+    }
+  },
+  "result": {
+    "controller_version": "usd-l1-backtest-controller-v1",
+    "dataset": {
+      "path": "backtester/fixtures/engine-demo/synthetic-dataset-v1.json",
+      "schema_version": "usd-l1-synthetic-demo-dataset-v1",
+      "run_version": "usd-l1-synthetic-demo-r1",
+      "generated_at": null,
+      "sessions": 8
+    },
+    "layer1": {
+      "id": "usd-l1-synthetic-demo-model",
+      "identity": "usd-l1-synthetic-demo-model@usd-l1-synthetic-demo-model-v1",
+      "label": "Synthetic test model - broad-dollar momentum (not a research model)",
+      "version": "usd-l1-synthetic-demo-model-v1",
+      "role": "fixture",
+      "kind": "fixture",
+      "fixture": true,
+      "source": "backtester/lib/usd_layer1_backtester/demo_model.js",
+      "minimum_inputs": 1,
+      "input_contract": {
+        "contract_version": "usd-l1-synthetic-demo-input-contract-v1",
+        "source": "backtester/fixtures/engine-demo/synthetic-dataset-v1.json (synthetic values, not a collected feed)",
+        "retrieval": "synthetic_values_declared_in_the_demo_dataset",
+        "missing_input_policy": "abstain",
+        "fill_policy": "the controller never fills a missing value and this model never estimates one",
+        "warmup": {
+          "input_key": "broad_dollar_d20_pct",
+          "sessions": 20,
+          "rule": "a morning without a 20-day change has no 20-session history inside its own snapshot, so the model abstains and names the warm-up input rather than borrowing a later value",
+          "state_when_absent": "abstained"
+        },
+        "trading_day_boundary": {
+          "rule": "a session starts Monday to Friday at 05:00 Europe/London; a weekend morning is refused by the controller's structural gate before this model is called",
+          "owner": "backtester/lib/usd_layer1_backtester/backtest_controller.js#validateSnapshot"
+        },
+        "dead_band_pct": 0.2,
+        "keys": [
+          {
+            "key": "broad_dollar_d5_pct",
+            "factor": "S1",
+            "rule": "the sign of the five-day broad-dollar change, read only when it is outside the declared dead band",
+            "threshold": "|broad_dollar_d5_pct| >= 0.2%"
+          },
+          {
+            "key": "broad_dollar_d20_pct",
+            "factor": null,
+            "rule": "warm-up only: proves 20 prior trading days are present in the same saved snapshot",
+            "threshold": null
+          }
+        ]
+      }
+    },
+    "validation_mode": "structural",
+    "test_configuration": {
+      "modules": [
+        "dxy_direction_broker_cfd",
+        "four_markets",
+        "l2l_full_5r",
+        "l2l_half_3r"
+      ],
+      "defaulted": true,
+      "scored_markets": [
+        "EURUSD",
+        "XAUUSD",
+        "NAS100",
+        "BTCUSD"
+      ],
+      "simulations": [
+        "full_5r",
+        "half_3r"
+      ],
+      "market_matrix": {
+        "id": "usd-l1-synthetic-demo-matrix-v1",
+        "fingerprint": null,
+        "primary_market": "DXY",
+        "additional_markets": [
+          "EURUSD",
+          "XAUUSD",
+          "NAS100",
+          "BTCUSD"
+        ],
+        "combination_count": 4,
+        "tests": [
+          "direction"
+        ],
+        "source": "dataset.market_matrix (the artefact the run fetched)"
+      }
+    },
+    "window": {
+      "from": "2025-12-01",
+      "to": "2025-12-10",
+      "requested_dates": 8
+    },
+    "summary": {
+      "sessions": 8,
+      "statuses": {
+        "blocked": 0,
+        "allowed": 5,
+        "abstained": 3
+      },
+      "validation": {
+        "structural_accepted": 8,
+        "structural_blocked": 0,
+        "receipted_complete": 0,
+        "receipted_incomplete": 8
+      },
+      "blocked_reasons": {},
+      "markets": {
+        "EURUSD": {
+          "hit": 5,
+          "miss": 0,
+          "flat": 0,
+          "no_outcome": 0,
+          "no_call": 3,
+          "scored": 5,
+          "accuracy": 1,
+          "wilson_lower_95": 0.5655
+        },
+        "XAUUSD": {
+          "hit": 4,
+          "miss": 1,
+          "flat": 0,
+          "no_outcome": 0,
+          "no_call": 3,
+          "scored": 5,
+          "accuracy": 0.8,
+          "wilson_lower_95": 0.3755
+        },
+        "NAS100": {
+          "hit": 4,
+          "miss": 1,
+          "flat": 0,
+          "no_outcome": 0,
+          "no_call": 3,
+          "scored": 5,
+          "accuracy": 0.8,
+          "wilson_lower_95": 0.3755
+        },
+        "BTCUSD": {
+          "hit": 3,
+          "miss": 0,
+          "flat": 1,
+          "no_outcome": 1,
+          "no_call": 3,
+          "scored": 3,
+          "accuracy": 1,
+          "wilson_lower_95": 0.4385
+        }
+      },
+      "pooled": {
+        "hit": 16,
+        "miss": 2,
+        "flat": 1,
+        "no_outcome": 1,
+        "no_call": 12,
+        "scored": 18,
+        "accuracy": 0.8889,
+        "wilson_lower_95": 0.672
+      },
+      "participation": 0.625
+    }
+  },
+  "decisions": [
+    {
+      "date": "2025-12-01",
+      "model": "usd-l1-synthetic-demo-model",
+      "model_label": "Synthetic test model - broad-dollar momentum (not a research model)",
+      "model_version": "usd-l1-synthetic-demo-model-v1",
+      "status": "abstained",
+      "call": {
+        "direction": "NO_CALL",
+        "direction_label": "NO_CALL",
+        "conviction": null,
+        "raw_score": null,
+        "score_basis": "raw_score (synthetic test score, per cent of the five-day broad-dollar change)",
+        "raw_score_detail": null,
+        "factors_live": null,
+        "usable_mechanisms": 0,
+        "agreement": null,
+        "participation": null,
+        "missing_inputs": [
+          "broad_dollar_d20_pct"
+        ],
+        "reason": "synthetic_demo_model: the morning carries no broad_dollar_d20_pct, so fewer than 20 prior trading days are present in its own snapshot and the model is still in warm-up",
+        "model": "usd-l1-synthetic-demo-model",
+        "version": "usd-l1-synthetic-demo-model-v1"
+      },
+      "validation": {
+        "mode": "structural",
+        "accepted": true,
+        "structural_accepted": true,
+        "reasons": [],
+        "warnings": [
+          {
+            "code": "unclocked_inputs",
+            "message": "1 of 1 consumed inputs carry no full timestamp before the cutoff",
+            "keys": [
+              "broad_dollar_d5_pct"
+            ]
+          }
+        ],
+        "cutoff_at_utc": "2025-12-01T05:00:00.000Z",
+        "contract_cutoff_at_utc": "2025-12-01T05:00:00.000Z",
+        "inputs": {
+          "declared": 2,
+          "present": 1,
+          "missing": 1,
+          "missing_keys": [
+            "broad_dollar_d20_pct"
+          ],
+          "stamped_before_cutoff": 0
+        },
+        "receipted": {
+          "complete": false,
+          "complete_inputs": 0,
+          "required_inputs": 1,
+          "unclocked_keys": [
+            "broad_dollar_d5_pct"
+          ]
+        }
+      },
+      "tests": {
+        "modules": [
+          "dxy_direction_broker_cfd",
+          "four_markets",
+          "l2l_full_5r",
+          "l2l_half_3r"
+        ],
+        "scored_markets": [
+          "EURUSD",
+          "XAUUSD",
+          "NAS100",
+          "BTCUSD"
+        ],
+        "states": [
+          {
+            "id": "dxy_direction_broker_cfd",
+            "ordinal": 1,
+            "state": "not_run",
+            "markets": [],
+            "reason": "the replayed panel carries no broker DXY outcome per morning; test 1 is scored once per run from the broker's one-hour candles, not inside a per-morning record"
+          },
+          {
+            "id": "four_markets",
+            "ordinal": 2,
+            "state": "no_outcome",
+            "markets": [
+              "EURUSD",
+              "XAUUSD",
+              "NAS100",
+              "BTCUSD"
+            ],
+            "reason": "no selected market had a readable outcome for this morning"
+          },
+          {
+            "id": "l2l_full_5r",
+            "ordinal": 3,
+            "state": "blocked_on_history",
+            "simulation": "full_5r",
+            "markets": [],
+            "reason": "a trade path needs a 5-minute tape and a level ladder archived before the setup; neither exists for these mornings"
+          },
+          {
+            "id": "l2l_half_3r",
+            "ordinal": 4,
+            "state": "blocked_on_history",
+            "simulation": "half_3r",
+            "markets": [],
+            "reason": "a trade path needs a 5-minute tape and a level ladder archived before the setup; neither exists for these mornings"
+          }
+        ]
+      },
+      "results": {
+        "EURUSD": "no_call",
+        "XAUUSD": "no_call",
+        "NAS100": "no_call",
+        "BTCUSD": "no_call"
+      },
+      "outcomes": {
+        "EURUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "XAUUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "NAS100": {
+          "direction": "UP",
+          "move_pct": 0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "BTCUSD": {
+          "direction": "FLAT",
+          "move_pct": 0.02,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "date": "2025-12-02",
+      "model": "usd-l1-synthetic-demo-model",
+      "model_label": "Synthetic test model - broad-dollar momentum (not a research model)",
+      "model_version": "usd-l1-synthetic-demo-model-v1",
+      "status": "allowed",
+      "call": {
+        "direction": "BULLISH",
+        "direction_label": "Bullish USD (synthetic test model)",
+        "conviction": 2,
+        "raw_score": 0.42,
+        "score_basis": "raw_score (synthetic test score, per cent of the five-day broad-dollar change)",
+        "raw_score_detail": null,
+        "factors_live": null,
+        "usable_mechanisms": 1,
+        "agreement": null,
+        "participation": null,
+        "missing_inputs": [],
+        "reason": "synthetic_demo_model: broad_dollar_d5_pct +0.42% is outside the declared +/-0.2% dead band and the broad_dollar_d20_pct warm-up input is present, so the model calls BULLISH at conviction 2",
+        "model": "usd-l1-synthetic-demo-model",
+        "version": "usd-l1-synthetic-demo-model-v1"
+      },
+      "validation": {
+        "mode": "structural",
+        "accepted": true,
+        "structural_accepted": true,
+        "reasons": [],
+        "warnings": [
+          {
+            "code": "unclocked_inputs",
+            "message": "2 of 2 consumed inputs carry no full timestamp before the cutoff",
+            "keys": [
+              "broad_dollar_d5_pct",
+              "broad_dollar_d20_pct"
+            ]
+          }
+        ],
+        "cutoff_at_utc": "2025-12-02T05:00:00.000Z",
+        "contract_cutoff_at_utc": "2025-12-02T05:00:00.000Z",
+        "inputs": {
+          "declared": 2,
+          "present": 2,
+          "missing": 0,
+          "missing_keys": [],
+          "stamped_before_cutoff": 0
+        },
+        "receipted": {
+          "complete": false,
+          "complete_inputs": 0,
+          "required_inputs": 2,
+          "unclocked_keys": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d20_pct"
+          ]
+        }
+      },
+      "tests": {
+        "modules": [
+          "dxy_direction_broker_cfd",
+          "four_markets",
+          "l2l_full_5r",
+          "l2l_half_3r"
+        ],
+        "scored_markets": [
+          "EURUSD",
+          "XAUUSD",
+          "NAS100",
+          "BTCUSD"
+        ],
+        "states": [
+          {
+            "id": "dxy_direction_broker_cfd",
+            "ordinal": 1,
+            "state": "not_run",
+            "markets": [],
+            "reason": "the replayed panel carries no broker DXY outcome per morning; test 1 is scored once per run from the broker's one-hour candles, not inside a per-morning record"
+          },
+          {
+            "id": "four_markets",
+            "ordinal": 2,
+            "state": "scored",
+            "markets": [
+              "EURUSD",
+              "XAUUSD",
+              "NAS100",
+              "BTCUSD"
+            ],
+            "reason": null
+          },
+          {
+            "id": "l2l_full_5r",
+            "ordinal": 3,
+            "state": "blocked_on_history",
+            "simulation": "full_5r",
+            "markets": [],
+            "reason": "a trade path needs a 5-minute tape and a level ladder archived before the setup; neither exists for these mornings"
+          },
+          {
+            "id": "l2l_half_3r",
+            "ordinal": 4,
+            "state": "blocked_on_history",
+            "simulation": "half_3r",
+            "markets": [],
+            "reason": "a trade path needs a 5-minute tape and a level ladder archived before the setup; neither exists for these mornings"
+          }
+        ]
+      },
+      "results": {
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      },
+      "outcomes": {
+        "EURUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "XAUUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "NAS100": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "BTCUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "date": "2025-12-03",
+      "model": "usd-l1-synthetic-demo-model",
+      "model_label": "Synthetic test model - broad-dollar momentum (not a research model)",
+      "model_version": "usd-l1-synthetic-demo-model-v1",
+      "status": "allowed",
+      "call": {
+        "direction": "BEARISH",
+        "direction_label": "Bearish USD (synthetic test model)",
+        "conviction": 1,
+        "raw_score": -0.25,
+        "score_basis": "raw_score (synthetic test score, per cent of the five-day broad-dollar change)",
+        "raw_score_detail": null,
+        "factors_live": null,
+        "usable_mechanisms": 1,
+        "agreement": null,
+        "participation": null,
+        "missing_inputs": [],
+        "reason": "synthetic_demo_model: broad_dollar_d5_pct -0.25% is outside the declared +/-0.2% dead band and the broad_dollar_d20_pct warm-up input is present, so the model calls BEARISH at conviction 1",
+        "model": "usd-l1-synthetic-demo-model",
+        "version": "usd-l1-synthetic-demo-model-v1"
+      },
+      "validation": {
+        "mode": "structural",
+        "accepted": true,
+        "structural_accepted": true,
+        "reasons": [],
+        "warnings": [
+          {
+            "code": "unclocked_inputs",
+            "message": "2 of 2 consumed inputs carry no full timestamp before the cutoff",
+            "keys": [
+              "broad_dollar_d5_pct",
+              "broad_dollar_d20_pct"
+            ]
+          }
+        ],
+        "cutoff_at_utc": "2025-12-03T05:00:00.000Z",
+        "contract_cutoff_at_utc": "2025-12-03T05:00:00.000Z",
+        "inputs": {
+          "declared": 2,
+          "present": 2,
+          "missing": 0,
+          "missing_keys": [],
+          "stamped_before_cutoff": 0
+        },
+        "receipted": {
+          "complete": false,
+          "complete_inputs": 0,
+          "required_inputs": 2,
+          "unclocked_keys": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d20_pct"
+          ]
+        }
+      },
+      "tests": {
+        "modules": [
+          "dxy_direction_broker_cfd",
+          "four_markets",
+          "l2l_full_5r",
+          "l2l_half_3r"
+        ],
+        "scored_markets": [
+          "EURUSD",
+          "XAUUSD",
+          "NAS100",
+          "BTCUSD"
+        ],
+        "states": [
+          {
+            "id": "dxy_direction_broker_cfd",
+            "ordinal": 1,
+            "state": "not_run",
+            "markets": [],
+            "reason": "the replayed panel carries no broker DXY outcome per morning; test 1 is scored once per run from the broker's one-hour candles, not inside a per-morning record"
+          },
+          {
+            "id": "four_markets",
+            "ordinal": 2,
+            "state": "scored",
+            "markets": [
+              "EURUSD",
+              "XAUUSD",
+              "NAS100",
+              "BTCUSD"
+            ],
+            "reason": null
+          },
+          {
+            "id": "l2l_full_5r",
+            "ordinal": 3,
+            "state": "blocked_on_history",
+            "simulation": "full_5r",
+            "markets": [],
+            "reason": "a trade path needs a 5-minute tape and a level ladder archived before the setup; neither exists for these mornings"
+          },
+          {
+            "id": "l2l_half_3r",
+            "ordinal": 4,
+            "state": "blocked_on_history",
+            "simulation": "half_3r",
+            "markets": [],
+            "reason": "a trade path needs a 5-minute tape and a level ladder archived before the setup; neither exists for these mornings"
+          }
+        ]
+      },
+      "results": {
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "miss",
+        "BTCUSD": "hit"
+      },
+      "outcomes": {
+        "EURUSD": {
+          "direction": "UP",
+          "move_pct": 0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "XAUUSD": {
+          "direction": "UP",
+          "move_pct": 0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "NAS100": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "BTCUSD": {
+          "direction": "UP",
+          "move_pct": 0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "date": "2025-12-04",
+      "model": "usd-l1-synthetic-demo-model",
+      "model_label": "Synthetic test model - broad-dollar momentum (not a research model)",
+      "model_version": "usd-l1-synthetic-demo-model-v1",
+      "status": "abstained",
+      "call": {
+        "direction": "NO_CALL",
+        "direction_label": "NO_CALL",
+        "conviction": null,
+        "raw_score": null,
+        "score_basis": "raw_score (synthetic test score, per cent of the five-day broad-dollar change)",
+        "raw_score_detail": null,
+        "factors_live": null,
+        "usable_mechanisms": 0,
+        "agreement": null,
+        "participation": null,
+        "missing_inputs": [],
+        "reason": "synthetic_demo_model: the broad_dollar_d5_pct reading 0.05 is inside the declared +/-0.2% dead band, so there is no directional call to make",
+        "model": "usd-l1-synthetic-demo-model",
+        "version": "usd-l1-synthetic-demo-model-v1"
+      },
+      "validation": {
+        "mode": "structural",
+        "accepted": true,
+        "structural_accepted": true,
+        "reasons": [],
+        "warnings": [
+          {
+            "code": "unclocked_inputs",
+            "message": "2 of 2 consumed inputs carry no full timestamp before the cutoff",
+            "keys": [
+              "broad_dollar_d5_pct",
+              "broad_dollar_d20_pct"
+            ]
+          }
+        ],
+        "cutoff_at_utc": "2025-12-04T05:00:00.000Z",
+        "contract_cutoff_at_utc": "2025-12-04T05:00:00.000Z",
+        "inputs": {
+          "declared": 2,
+          "present": 2,
+          "missing": 0,
+          "missing_keys": [],
+          "stamped_before_cutoff": 0
+        },
+        "receipted": {
+          "complete": false,
+          "complete_inputs": 0,
+          "required_inputs": 2,
+          "unclocked_keys": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d20_pct"
+          ]
+        }
+      },
+      "tests": {
+        "modules": [
+          "dxy_direction_broker_cfd",
+          "four_markets",
+          "l2l_full_5r",
+          "l2l_half_3r"
+        ],
+        "scored_markets": [
+          "EURUSD",
+          "XAUUSD",
+          "NAS100",
+          "BTCUSD"
+        ],
+        "states": [
+          {
+            "id": "dxy_direction_broker_cfd",
+            "ordinal": 1,
+            "state": "not_run",
+            "markets": [],
+            "reason": "the replayed panel carries no broker DXY outcome per morning; test 1 is scored once per run from the broker's one-hour candles, not inside a per-morning record"
+          },
+          {
+            "id": "four_markets",
+            "ordinal": 2,
+            "state": "no_outcome",
+            "markets": [
+              "EURUSD",
+              "XAUUSD",
+              "NAS100",
+              "BTCUSD"
+            ],
+            "reason": "no selected market had a readable outcome for this morning"
+          },
+          {
+            "id": "l2l_full_5r",
+            "ordinal": 3,
+            "state": "blocked_on_history",
+            "simulation": "full_5r",
+            "markets": [],
+            "reason": "a trade path needs a 5-minute tape and a level ladder archived before the setup; neither exists for these mornings"
+          },
+          {
+            "id": "l2l_half_3r",
+            "ordinal": 4,
+            "state": "blocked_on_history",
+            "simulation": "half_3r",
+            "markets": [],
+            "reason": "a trade path needs a 5-minute tape and a level ladder archived before the setup; neither exists for these mornings"
+          }
+        ]
+      },
+      "results": {
+        "EURUSD": "no_call",
+        "XAUUSD": "no_call",
+        "NAS100": "no_call",
+        "BTCUSD": "no_call"
+      },
+      "outcomes": {
+        "EURUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "XAUUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "NAS100": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "BTCUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "date": "2025-12-05",
+      "model": "usd-l1-synthetic-demo-model",
+      "model_label": "Synthetic test model - broad-dollar momentum (not a research model)",
+      "model_version": "usd-l1-synthetic-demo-model-v1",
+      "status": "abstained",
+      "call": {
+        "direction": "NO_CALL",
+        "direction_label": "NO_CALL",
+        "conviction": null,
+        "raw_score": null,
+        "score_basis": "raw_score (synthetic test score, per cent of the five-day broad-dollar change)",
+        "raw_score_detail": null,
+        "factors_live": null,
+        "usable_mechanisms": 0,
+        "agreement": null,
+        "participation": null,
+        "missing_inputs": [
+          "broad_dollar_d5_pct"
+        ],
+        "reason": "synthetic_demo_model: the morning carries no saved broad_dollar_d5_pct, so the model abstains instead of inventing a reading",
+        "model": "usd-l1-synthetic-demo-model",
+        "version": "usd-l1-synthetic-demo-model-v1"
+      },
+      "validation": {
+        "mode": "structural",
+        "accepted": true,
+        "structural_accepted": true,
+        "reasons": [],
+        "warnings": [
+          {
+            "code": "unclocked_inputs",
+            "message": "1 of 1 consumed inputs carry no full timestamp before the cutoff",
+            "keys": [
+              "broad_dollar_d20_pct"
+            ]
+          }
+        ],
+        "cutoff_at_utc": "2025-12-05T05:00:00.000Z",
+        "contract_cutoff_at_utc": "2025-12-05T05:00:00.000Z",
+        "inputs": {
+          "declared": 2,
+          "present": 1,
+          "missing": 1,
+          "missing_keys": [
+            "broad_dollar_d5_pct"
+          ],
+          "stamped_before_cutoff": 0
+        },
+        "receipted": {
+          "complete": false,
+          "complete_inputs": 0,
+          "required_inputs": 1,
+          "unclocked_keys": [
+            "broad_dollar_d20_pct"
+          ]
+        }
+      },
+      "tests": {
+        "modules": [
+          "dxy_direction_broker_cfd",
+          "four_markets",
+          "l2l_full_5r",
+          "l2l_half_3r"
+        ],
+        "scored_markets": [
+          "EURUSD",
+          "XAUUSD",
+          "NAS100",
+          "BTCUSD"
+        ],
+        "states": [
+          {
+            "id": "dxy_direction_broker_cfd",
+            "ordinal": 1,
+            "state": "not_run",
+            "markets": [],
+            "reason": "the replayed panel carries no broker DXY outcome per morning; test 1 is scored once per run from the broker's one-hour candles, not inside a per-morning record"
+          },
+          {
+            "id": "four_markets",
+            "ordinal": 2,
+            "state": "no_outcome",
+            "markets": [
+              "EURUSD",
+              "XAUUSD",
+              "NAS100",
+              "BTCUSD"
+            ],
+            "reason": "no selected market had a readable outcome for this morning"
+          },
+          {
+            "id": "l2l_full_5r",
+            "ordinal": 3,
+            "state": "blocked_on_history",
+            "simulation": "full_5r",
+            "markets": [],
+            "reason": "a trade path needs a 5-minute tape and a level ladder archived before the setup; neither exists for these mornings"
+          },
+          {
+            "id": "l2l_half_3r",
+            "ordinal": 4,
+            "state": "blocked_on_history",
+            "simulation": "half_3r",
+            "markets": [],
+            "reason": "a trade path needs a 5-minute tape and a level ladder archived before the setup; neither exists for these mornings"
+          }
+        ]
+      },
+      "results": {
+        "EURUSD": "no_call",
+        "XAUUSD": "no_call",
+        "NAS100": "no_call",
+        "BTCUSD": "no_call"
+      },
+      "outcomes": {
+        "EURUSD": {
+          "direction": null,
+          "move_pct": null,
+          "flat_band_pct": null,
+          "present": false,
+          "reason": "this market was not recorded in the synthetic dataset"
+        },
+        "XAUUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "NAS100": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "BTCUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "date": "2025-12-08",
+      "model": "usd-l1-synthetic-demo-model",
+      "model_label": "Synthetic test model - broad-dollar momentum (not a research model)",
+      "model_version": "usd-l1-synthetic-demo-model-v1",
+      "status": "allowed",
+      "call": {
+        "direction": "BULLISH",
+        "direction_label": "Bullish USD (synthetic test model)",
+        "conviction": 3,
+        "raw_score": 0.68,
+        "score_basis": "raw_score (synthetic test score, per cent of the five-day broad-dollar change)",
+        "raw_score_detail": null,
+        "factors_live": null,
+        "usable_mechanisms": 1,
+        "agreement": null,
+        "participation": null,
+        "missing_inputs": [],
+        "reason": "synthetic_demo_model: broad_dollar_d5_pct +0.68% is outside the declared +/-0.2% dead band and the broad_dollar_d20_pct warm-up input is present, so the model calls BULLISH at conviction 3",
+        "model": "usd-l1-synthetic-demo-model",
+        "version": "usd-l1-synthetic-demo-model-v1"
+      },
+      "validation": {
+        "mode": "structural",
+        "accepted": true,
+        "structural_accepted": true,
+        "reasons": [],
+        "warnings": [
+          {
+            "code": "unclocked_inputs",
+            "message": "2 of 2 consumed inputs carry no full timestamp before the cutoff",
+            "keys": [
+              "broad_dollar_d5_pct",
+              "broad_dollar_d20_pct"
+            ]
+          }
+        ],
+        "cutoff_at_utc": "2025-12-08T05:00:00.000Z",
+        "contract_cutoff_at_utc": "2025-12-08T05:00:00.000Z",
+        "inputs": {
+          "declared": 2,
+          "present": 2,
+          "missing": 0,
+          "missing_keys": [],
+          "stamped_before_cutoff": 0
+        },
+        "receipted": {
+          "complete": false,
+          "complete_inputs": 0,
+          "required_inputs": 2,
+          "unclocked_keys": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d20_pct"
+          ]
+        }
+      },
+      "tests": {
+        "modules": [
+          "dxy_direction_broker_cfd",
+          "four_markets",
+          "l2l_full_5r",
+          "l2l_half_3r"
+        ],
+        "scored_markets": [
+          "EURUSD",
+          "XAUUSD",
+          "NAS100",
+          "BTCUSD"
+        ],
+        "states": [
+          {
+            "id": "dxy_direction_broker_cfd",
+            "ordinal": 1,
+            "state": "not_run",
+            "markets": [],
+            "reason": "the replayed panel carries no broker DXY outcome per morning; test 1 is scored once per run from the broker's one-hour candles, not inside a per-morning record"
+          },
+          {
+            "id": "four_markets",
+            "ordinal": 2,
+            "state": "scored",
+            "markets": [
+              "EURUSD",
+              "XAUUSD",
+              "NAS100",
+              "BTCUSD"
+            ],
+            "reason": null
+          },
+          {
+            "id": "l2l_full_5r",
+            "ordinal": 3,
+            "state": "blocked_on_history",
+            "simulation": "full_5r",
+            "markets": [],
+            "reason": "a trade path needs a 5-minute tape and a level ladder archived before the setup; neither exists for these mornings"
+          },
+          {
+            "id": "l2l_half_3r",
+            "ordinal": 4,
+            "state": "blocked_on_history",
+            "simulation": "half_3r",
+            "markets": [],
+            "reason": "a trade path needs a 5-minute tape and a level ladder archived before the setup; neither exists for these mornings"
+          }
+        ]
+      },
+      "results": {
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "flat"
+      },
+      "outcomes": {
+        "EURUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "XAUUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "NAS100": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "BTCUSD": {
+          "direction": "FLAT",
+          "move_pct": 0.02,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "date": "2025-12-09",
+      "model": "usd-l1-synthetic-demo-model",
+      "model_label": "Synthetic test model - broad-dollar momentum (not a research model)",
+      "model_version": "usd-l1-synthetic-demo-model-v1",
+      "status": "allowed",
+      "call": {
+        "direction": "BEARISH",
+        "direction_label": "Bearish USD (synthetic test model)",
+        "conviction": 2,
+        "raw_score": -0.44,
+        "score_basis": "raw_score (synthetic test score, per cent of the five-day broad-dollar change)",
+        "raw_score_detail": null,
+        "factors_live": null,
+        "usable_mechanisms": 1,
+        "agreement": null,
+        "participation": null,
+        "missing_inputs": [],
+        "reason": "synthetic_demo_model: broad_dollar_d5_pct -0.44% is outside the declared +/-0.2% dead band and the broad_dollar_d20_pct warm-up input is present, so the model calls BEARISH at conviction 2",
+        "model": "usd-l1-synthetic-demo-model",
+        "version": "usd-l1-synthetic-demo-model-v1"
+      },
+      "validation": {
+        "mode": "structural",
+        "accepted": true,
+        "structural_accepted": true,
+        "reasons": [],
+        "warnings": [
+          {
+            "code": "unclocked_inputs",
+            "message": "2 of 2 consumed inputs carry no full timestamp before the cutoff",
+            "keys": [
+              "broad_dollar_d5_pct",
+              "broad_dollar_d20_pct"
+            ]
+          }
+        ],
+        "cutoff_at_utc": "2025-12-09T05:00:00.000Z",
+        "contract_cutoff_at_utc": "2025-12-09T05:00:00.000Z",
+        "inputs": {
+          "declared": 2,
+          "present": 2,
+          "missing": 0,
+          "missing_keys": [],
+          "stamped_before_cutoff": 0
+        },
+        "receipted": {
+          "complete": false,
+          "complete_inputs": 0,
+          "required_inputs": 2,
+          "unclocked_keys": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d20_pct"
+          ]
+        }
+      },
+      "tests": {
+        "modules": [
+          "dxy_direction_broker_cfd",
+          "four_markets",
+          "l2l_full_5r",
+          "l2l_half_3r"
+        ],
+        "scored_markets": [
+          "EURUSD",
+          "XAUUSD",
+          "NAS100",
+          "BTCUSD"
+        ],
+        "states": [
+          {
+            "id": "dxy_direction_broker_cfd",
+            "ordinal": 1,
+            "state": "not_run",
+            "markets": [],
+            "reason": "the replayed panel carries no broker DXY outcome per morning; test 1 is scored once per run from the broker's one-hour candles, not inside a per-morning record"
+          },
+          {
+            "id": "four_markets",
+            "ordinal": 2,
+            "state": "scored",
+            "markets": [
+              "EURUSD",
+              "XAUUSD",
+              "NAS100",
+              "BTCUSD"
+            ],
+            "reason": null
+          },
+          {
+            "id": "l2l_full_5r",
+            "ordinal": 3,
+            "state": "blocked_on_history",
+            "simulation": "full_5r",
+            "markets": [],
+            "reason": "a trade path needs a 5-minute tape and a level ladder archived before the setup; neither exists for these mornings"
+          },
+          {
+            "id": "l2l_half_3r",
+            "ordinal": 4,
+            "state": "blocked_on_history",
+            "simulation": "half_3r",
+            "markets": [],
+            "reason": "a trade path needs a 5-minute tape and a level ladder archived before the setup; neither exists for these mornings"
+          }
+        ]
+      },
+      "results": {
+        "EURUSD": "hit",
+        "XAUUSD": "miss",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      },
+      "outcomes": {
+        "EURUSD": {
+          "direction": "UP",
+          "move_pct": 0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "XAUUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "NAS100": {
+          "direction": "UP",
+          "move_pct": 0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "BTCUSD": {
+          "direction": "UP",
+          "move_pct": 0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "date": "2025-12-10",
+      "model": "usd-l1-synthetic-demo-model",
+      "model_label": "Synthetic test model - broad-dollar momentum (not a research model)",
+      "model_version": "usd-l1-synthetic-demo-model-v1",
+      "status": "allowed",
+      "call": {
+        "direction": "BULLISH",
+        "direction_label": "Bullish USD (synthetic test model)",
+        "conviction": 1,
+        "raw_score": 0.22,
+        "score_basis": "raw_score (synthetic test score, per cent of the five-day broad-dollar change)",
+        "raw_score_detail": null,
+        "factors_live": null,
+        "usable_mechanisms": 1,
+        "agreement": null,
+        "participation": null,
+        "missing_inputs": [],
+        "reason": "synthetic_demo_model: broad_dollar_d5_pct +0.22% is outside the declared +/-0.2% dead band and the broad_dollar_d20_pct warm-up input is present, so the model calls BULLISH at conviction 1",
+        "model": "usd-l1-synthetic-demo-model",
+        "version": "usd-l1-synthetic-demo-model-v1"
+      },
+      "validation": {
+        "mode": "structural",
+        "accepted": true,
+        "structural_accepted": true,
+        "reasons": [],
+        "warnings": [
+          {
+            "code": "unclocked_inputs",
+            "message": "2 of 2 consumed inputs carry no full timestamp before the cutoff",
+            "keys": [
+              "broad_dollar_d5_pct",
+              "broad_dollar_d20_pct"
+            ]
+          }
+        ],
+        "cutoff_at_utc": "2025-12-10T05:00:00.000Z",
+        "contract_cutoff_at_utc": "2025-12-10T05:00:00.000Z",
+        "inputs": {
+          "declared": 2,
+          "present": 2,
+          "missing": 0,
+          "missing_keys": [],
+          "stamped_before_cutoff": 0
+        },
+        "receipted": {
+          "complete": false,
+          "complete_inputs": 0,
+          "required_inputs": 2,
+          "unclocked_keys": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d20_pct"
+          ]
+        }
+      },
+      "tests": {
+        "modules": [
+          "dxy_direction_broker_cfd",
+          "four_markets",
+          "l2l_full_5r",
+          "l2l_half_3r"
+        ],
+        "scored_markets": [
+          "EURUSD",
+          "XAUUSD",
+          "NAS100",
+          "BTCUSD"
+        ],
+        "states": [
+          {
+            "id": "dxy_direction_broker_cfd",
+            "ordinal": 1,
+            "state": "not_run",
+            "markets": [],
+            "reason": "the replayed panel carries no broker DXY outcome per morning; test 1 is scored once per run from the broker's one-hour candles, not inside a per-morning record"
+          },
+          {
+            "id": "four_markets",
+            "ordinal": 2,
+            "state": "scored",
+            "markets": [
+              "EURUSD",
+              "XAUUSD",
+              "NAS100",
+              "BTCUSD"
+            ],
+            "reason": null
+          },
+          {
+            "id": "l2l_full_5r",
+            "ordinal": 3,
+            "state": "blocked_on_history",
+            "simulation": "full_5r",
+            "markets": [],
+            "reason": "a trade path needs a 5-minute tape and a level ladder archived before the setup; neither exists for these mornings"
+          },
+          {
+            "id": "l2l_half_3r",
+            "ordinal": 4,
+            "state": "blocked_on_history",
+            "simulation": "half_3r",
+            "markets": [],
+            "reason": "a trade path needs a 5-minute tape and a level ladder archived before the setup; neither exists for these mornings"
+          }
+        ]
+      },
+      "results": {
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "no_outcome"
+      },
+      "outcomes": {
+        "EURUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "XAUUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "NAS100": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "BTCUSD": {
+          "direction": null,
+          "move_pct": null,
+          "flat_band_pct": null,
+          "present": false,
+          "reason": "this market was not recorded in the synthetic dataset"
+        }
+      }
+    }
+  ],
+  "decisions_complete": true,
+  "note": "the run completed 8 of 8 trading days"
+}
