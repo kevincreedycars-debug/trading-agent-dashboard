@@ -220,3 +220,29 @@ recorded."
   `model_candidate_v2_review`, `h1_candidate_dxy_cash` and `data_gatherer_n8n_workflow`, and 4 browser failures
   in the globe, the M5 zoom and the research library. None of them reads the files this pass changes.
 
+## 11. Publication record
+
+- Branch `agent/usd-25f-progress-feed` at `08546061` (the reconciliation commit is `0c73e011`, cut on the
+  current `main` tip `1d2003ca`).
+- Pull request **#65**, merged **2026-12-07T15:31:38Z** as merge commit `ecefb606`.
+- GitHub Pages build for `ecefb606`: **built**, 2026-12-07T15:33:48Z.
+- Live page: <https://kevincreedycars-debug.github.io/trading-agent-dashboard/backtest-engine-v2.html>
+- Live feed: <https://kevincreedycars-debug.github.io/trading-agent-dashboard/data/usd-layer1-inputs/usd-25f-collection-feed-v1.json>
+  (HTTP 200, 90,077 bytes: `access_tested` 4 - S1, S6, S10, S11; `source_accepted` 0; current dataset version 6
+  with 521 packages; history version 3 with 6).
+
+Checked on the published page, in Chromium, against the live host (not a local server):
+
+- the Required inputs card opened 25 rows, none ready, with the feed's three stages and the counts line
+  "4 of 14 source routes answered an access test with the requested sample; 0 of 14 are source-accepted …";
+- "Dataset version 3 held 6 of 521 requested session-inputs … preserved as historical evidence and superseded
+  by version 6" is drawn as history, and no visible line presents six sessions as the current position;
+- the DGS2 row states 521 of 521 stored in dataset v6 beside the 486 values the status measures, and keeps
+  "not a ready morning";
+- at 390px the panel stacks with no horizontal scroll; switching the asset to EUR removes the panel and
+  switching back to USD redraws the same 25 rows with no page errors.
+
+No publication blocker remains for this display. The owner decisions in section 7 are unchanged and are named
+on the card as blockers rather than hidden.
+
+
