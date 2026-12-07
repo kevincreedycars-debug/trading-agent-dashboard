@@ -19,10 +19,10 @@ document that disagrees with the code: the code, the tests and this page move to
 | magic | 20261004 | 20261005 | 20261006 | none (client order id `lim-<ticket>`) |
 | grid / R | full, 5 | half (a midpoint between every pair of marks), 3 | full, 5 | inherits FTMO 1 |
 | direction from | the Layer 1 call, live only inside its window | the Layer 1 call, live only inside its window | none: the side of the three-leg pattern that completes at either watched line | none of its own |
-| entry gate | three-leg M5 deviation, session window (`--reentry-sequence`) | three-leg M5 deviation, window = later of the exit and the call's seal (`--reentry-crossing`) | three-leg M5 deviation, window = the exit, session expiry on (`--blind`) | none: copies what FTMO 1 does |
+| entry gate | three-leg M5 deviation, session window (`--reentry-sequence`) | the same gate as FTMO 1 - three-leg M5 deviation, session window (`--reentry-sequence`); its 2026-11-11 `--reentry-crossing` is refused by the registration (§4.9) | three-leg M5 deviation, window = the exit, session expiry on (`--blind`) | none: copies what FTMO 1 does |
 | sizing | the instrument's own minimum (0.01) | the instrument's own minimum (0.01) | the instrument's own minimum (0.01) | source lots x source contract / destination units per lot, floored to its step |
 | caps | `--max-per-day unlimited`, one trade per pair (no cap on any lane: the four-a-day count for FTMO 2 was removed 2026-11-14 and re-confirmed 2026-12-07) | same | same | one copy per source position; duplicates refused |
-| deployed trader | `63aac364…` (2026-12-05) | `63aac364…` | `63aac364…` | relay/harness, not a trader |
+| deployed trader | `c7c62987…` (blob `0515ad9f…`, heads `411d141a` / `e3406286`) | `c7c62987…` | `c7c62987…` | relay/harness, not a trader |
 
 Instruments on every lane: `EURUSD`, `XAUUSD`, `US100.cash`, `BTCUSD` (`config/live-trading-lanes.json`). No session
 hours beyond the M5 session the deviation reads and the terminal being logged in: nothing in the models refuses a
@@ -409,9 +409,10 @@ ownership is the magic every other send in the file already uses.
 
 What each lane runs: nothing about this is per lane. The three lanes' rows state no invalidation
 option, because the ruling is the model's rather than a lane's choice - only the rungs and the put-back gate are per
-lane (§4.9). The illustrated draft carries the same ruling on its pages 23, 33 and 34 of
-`docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.9_20261207.pdf` (34 pages, see `sop/README.md` for the
-committed file's own byte count and sha256). The page numbers are the ones the 2026-12-06 build introduced
+lane (§4.9). The illustrated **approved** rulebook carries the same ruling on its pages 23, 33 and 34 of
+`docs/live-trading/sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf` (34 pages, see `sop/README.md` for the
+committed file's own byte count and sha256; the draft of the same version is kept beside it unchanged). The page
+numbers are the ones the 2026-12-06 build introduced
 (`…_v1.4_20261206.pdf`, 4,051,155 bytes, sha256 `0ac9a045…f98fa100`, re-issued that evening with page 29's Decision A
 wording corrected to *in force, not yet your instruction*; the day's earlier build was 4,050,815 bytes, sha256
 `919e1705…56c6e247`) and they have not moved since - 1.8 and 1.9 change what those pages say about decisions A, B and
@@ -420,6 +421,40 @@ verified, the after-fill target left alone, the hole in the history, a foreign m
 a cancellation that did not land, a close the account did not confirm and the retry after it, a row that is already
 done, an unarmed run, an unreadable account, the restart that picks the row back up, and the direction change that
 closes a directional position while the blind lane inherits no call requirement.
+
+### 4.11 Approval of 2026-12-07: the illustrated v1.9 is the approved rulebook (approved, nothing deployed)
+
+The owner approved the illustrated rulebook on **7 December 2026**. The signed copy is
+`docs/live-trading/sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf`: the same 34 pages, the same 33 charts and the
+same rules as the draft that was reviewed, with only the approval and status wording changed - the cover's badge,
+`Status` and `This version` lines, every page footer, page 26's deployment sentence, page 29's column header, page
+33's lead, table header and closing line, and page 34's lead, `Document`, `Version`, `Approved by`, `Date approved`,
+list lead-in and closing note. Nothing else on any page moved, and the reviewed draft
+(`…_Draft_for_Approval_v1.9_20261207.pdf`) is preserved byte for byte as the record of what was approved.
+
+**One wording correction, named rather than silent.** Page 26 still said, from the v1.0 build, that FTMO 2's
+session-wide re-entry window was *not yet deployed*. It has been since 2026-12-06 (§4.9, `--reentry-sequence` on
+lane 2's re-registered task, its ticks reading `reentry: sequence`), so the approved copy states the deployment
+instead of the intent. No rule changed: the page was the defect, and it is the second of the two stale decision
+pointers 1.9 set out to repair on pages 15 and 32.
+
+**The comparison the approval asked for** - the approved rules read against the deployed code, the effective
+configuration and the scheduled runtime, lane by lane and for the copier - is
+[`LIVE_LANES_AND_RELAY_VERIFY_20261207.md`](LIVE_LANES_AND_RELAY_VERIFY_20261207.md) §8, taken at 20:10Z the same
+day. It found **no rule running differently**: `grid`/`r_multiple` and the three rungs per lane are the approved
+figures, `reentry` is `sequence` on both called lanes and `level` on the blind one, `session_expiry` is on only where
+the approved document puts it, no cap and no expiry exist anywhere (`expire_minutes`, `max_open` and `max_per_day`
+all `null`, `capped: false`), the far side of the London window is the same three times, and every lane runs the same
+trader blob that `origin/main` holds (`0515ad9f…`). The copier reports `0` differences over its 30-day window. The
+one mismatch the comparison found was **copy, not code**: the dashboard's "out of step" card still claimed lane 1's
+task carried `--max-open 1`, which the 2026-11-22 re-registration removed, so the card was corrected to state the
+record (§4.3, [TRADER_COVERAGE_NO_DAILY_CAP_20261122.md](TRADER_COVERAGE_NO_DAILY_CAP_20261122.md) §6). Nothing was
+deployed: the deployed trader already was the committed one, so a redeploy would have been an unchanged file.
+
+**What the approval does not settle**, kept as operational evidence rather than as open questions (§8.4): a live stop
+moved by a trail on FTMO 1 or FTMO 2, a live exit at the small-profit floor, an exit deal's own `reason` published by
+the bridge, and a relay stop amendment caused by a lane-1 trail step (the copier's own stop/target amendment is now
+`broker_observed`; a trail-driven one is not).
 
 ## 5. Evidence: tests, records, and how to read them
 
@@ -477,7 +512,8 @@ closes a directional position while the blind lane inherits no call requirement.
 | `REENTRY_AFTER_STOP_AUDIT_20261205.md` | the audit behind §2.8, with the seven cases that looked like missed entries |
 | `POST_FILL_AND_SESSION_TARGET_AUDIT_20261205.md` | the audit behind §4.6 and §4.7: the BTCUSD case, the session boundary and what was wrong on all three lanes |
 | `INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md` | the deployment of §4.6, §4.7, §4.9 and §4.10 to all three lanes: per-lane hashes, lane 2's re-registered task, the fault in the first copy, and what the ticks read afterwards |
-| `sop/Trading_Model_SOP_Draft_for_Approval_v1.9_20261207.pdf` | the owner-facing illustrated copy, **current build** (34 pages, `sop/README.md` has the per-version record): page 33 records decisions A, B and C as answered and asks for nothing, and page 34 is still unsigned. v1.8 is kept unchanged as the record before B and C were answered |
+| `sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf` | **the approved rulebook**, approved by the owner on 2026-12-07 (34 pages, `sop/README.md` has the committed file's own record). The same document as the reviewed draft, with only approval and status wording changed (§4.11); page 33 records decisions A-D as answered and page 34 carries the approval |
+| `sop/Trading_Model_SOP_Draft_for_Approval_v1.9_20261207.pdf` | the draft that was reviewed and approved, kept unchanged as the record of what was shown; v1.8 and earlier are kept the same way |
 | `LIVE_LANES_AND_RELAY_VERIFY_20261207.md` | the read-only conformance check behind R2c's "what ships is what was approved": the three lanes' rungs, session window, code identity and held positions, the copier's own eight verification rows, the ticket that closed lane 3's BTCUSD short, and §7's four-trader table |
 | `sop/Trading_Model_SOP_Draft_for_Approval_v1.4_20261206.pdf` | the build that brought the illustrated copy to the same tense on 2026-12-06: pages 1, 23, 29, 33 and 34, and every page footer, say what the lanes read back instead of what was prepared. v1.0-v1.3 and v1.5-v1.7 are kept unchanged as the record of what was shown before each step |
 | the published **Live Trade Logic** page (`script.js`, `LIVE_TRADE_LOGIC`) | the operator-facing summary. It must agree with this file; where it does not, this file and the code are right and the page is the defect |

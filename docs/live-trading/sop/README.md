@@ -1,12 +1,14 @@
-# Trading Model SOP &mdash; visual draft for approval
+# Trading Model SOP &mdash; approved 7 December 2026
 
-This folder holds the owner-facing, illustrated rulebook for the three live models, its
-editable source, and the build that turns one into the other.
+This folder holds the owner-facing, illustrated rulebook for the three live models, its editable source, the approved
+copy, and the build that turns one into the other.
 
 | file | what it is |
 | --- | --- |
-| `trade-model-sop.html` | **The editable source.** Text, page layout and every chart's numbers live here. |
-| `Trading_Model_SOP_Draft_for_Approval_v1.9_20261207.pdf` | **The deliverable.** The rendered 34-page A4 document. One change since 1.8: the last two open questions are answered - no order carries a timed expiry, and no lane caps its entries in a day - so page 33 records them and asks for nothing. |
+| `trade-model-sop.html` | **The editable source of the draft.** Text, page layout and every chart's numbers live here. |
+| `trade-model-sop-approved-v1.9.html` | **The approved copy's source.** The same document with only its approval and status wording changed (see *What changed for the approval*); every rule, chart and page position is identical to the draft's. |
+| `Trading_Model_SOP_Approved_v1.9_20261207.pdf` | **The approved deliverable.** Approved by the owner on 7 December 2026. 34 pages, 33 charts, 4,049,258 bytes. |
+| `Trading_Model_SOP_Draft_for_Approval_v1.9_20261207.pdf` | The draft that was reviewed and approved, kept byte for byte as the record of what was shown. 34 pages, 4,051,005 bytes, sha256 `007c14c84ae96747d3d6f9d9cb61ac1b9918734ba34cc276d768e0830380fb02`. |
 | `Trading_Model_SOP_Draft_for_Approval_v1.8_20261207.pdf` | Version 1.8, kept unchanged as the record of decision A's answer before decisions B and C were answered. |
 | `Trading_Model_SOP_Draft_for_Approval_v1.7_20261206.pdf` | Version 1.7, kept unchanged as the record of the stop-stage split before decision A was answered. |
 | `Trading_Model_SOP_Draft_for_Approval_v1.6_20261206.pdf` | Version 1.6, kept unchanged as the record of the blind-direction correction (`../BLIND_DIRECTION_AUDIT_20261206.md`). |
@@ -18,15 +20,52 @@ editable source, and the build that turns one into the other.
 | `Trading_Model_SOP_Draft_for_Approval_v1.0_20261205.pdf` | Version 1.0, kept unchanged as the record of what was first reviewed. |
 | `scripts/build-trade-model-sop-pdf.js` | The reproducible build: HTML &rarr; Chromium &rarr; PDF, with layout guards. |
 
-The PDF is committed, so it is served by GitHub Pages from this repository like any other
-file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.9_20261207.pdf`
+Both PDFs are committed, so they are served by GitHub Pages from this repository like any other
+file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf`
+(the approved copy) and `…/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.9_20261207.pdf`
+(the draft it was approved from).
 
-The dashboard's **Live Trade Logic** tab links that file under the heading *The written rulebook, as a PDF*
-(`LIVE_TRADE_LOGIC_SOP` in `script.js`). The card's tag still reads *Draft, not approved* - the owner has not signed
-it - and the footnote now names all three answers: A at 1.5R of FTMO 2's own risk, B and C as no timed expiry and no
-daily cap, each answered on 7 December 2026. The page therefore neither presents this document as approved nor
-repeats a question the document has closed. Like the rest of that tab it is copy and a link to a file in this
-repository: it reaches no order path and cannot trade.
+The dashboard's **Live Trade Logic** tab links the **approved** file under the heading *The written rulebook, as a PDF*
+(`LIVE_TRADE_LOGIC_SOP` in `script.js`). The card's tag reads *Approved 7 December 2026*, and the footnote names all
+four answers: A at 1.5R of FTMO 2's own risk, B and C as no timed expiry and no daily cap, and D as the invalid fill
+closed at the market - A, B and C answered on 7 December 2026. It also says what the same day's comparison found: the
+approved rules were already the rules the three lanes and the copier run
+([`../LIVE_LANES_AND_RELAY_VERIFY_20261207.md`](../LIVE_LANES_AND_RELAY_VERIFY_20261207.md) §8). Like the rest of that
+tab it is copy and a link to a file in this repository: it reaches no order path and cannot trade.
+
+## What changed for the approval, and why
+
+The owner approved version 1.9 on **7 December 2026**. The approved copy is the reviewed draft with only its approval
+and status wording changed; the draft itself is kept byte for byte as the record of what was shown. Both are built by
+the same script, from the same guards:
+
+```bash
+node scripts/build-trade-model-sop-pdf.js \
+  --source docs/live-trading/sop/trade-model-sop-approved-v1.9.html \
+  --out docs/live-trading/sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf
+```
+
+1. **Page 1 (cover).** The *Draft for approval* badge becomes *Approved* (green, with a tick) and *Version 1.9 (draft)*
+   becomes *Version 1.9 (approved)*; `Status` reads *Approved by the account owner on 7 December 2026*, and *This
+   version* says 1.9 was approved on that date, one change from 1.8. The *What it is not* paragraph stops saying the
+   document approves nothing and instead says what approval makes it: the reference the code is checked against.
+2. **Page 34 (sign-off).** *Approved by* and *Date approved* are no longer blank - the account owner, by instruction of
+   7 December 2026, dated 7 December 2026 - the *Document* and *Version* rows read *Approved*, the lead says the
+   approval is in force, the heading becomes *What the approval puts in force* with the first step in the past tense,
+   and the closing note says how a correction is recorded now. The table of what the document could not verify is
+   unchanged: none of it became true by being approved.
+3. **Page 33.** The lead, the table's third column (*Status of the intent* becomes *Status after approval*) and the
+   closing line say approved rather than awaiting a signature. Every row and every decision paragraph is unchanged.
+4. **Page 26, one wording correction.** The page still said, from v1.0, that FTMO 2's session-wide re-entry window was
+   *not yet deployed*. It has been since 6 December 2026 (`--reentry-sequence` on the lane's task, its ticks reading
+   `reentry: sequence`), so the approved copy states the deployment. This is a correction to a stale sentence, not a
+   rule change - the rule on the page is exactly the rule the lane runs.
+5. **Page 29's column header and every page footer.** *FTMO 2 - this draft* becomes *FTMO 2 - the half grid*, and each
+   footer reads *Trading Model SOP | Approved 7 December 2026 - version 1.9 - 7 December 2026*.
+
+Nothing else moved: the same 34 pages, the same 33 charts, the same chart numbers, the same Contents ranges. No trading
+code, configuration, task or account was touched, and nothing was deployed. The build's own report is
+`{"pages": 34, "charts": 33, "problems": [], "status": "ok"}`.
 
 ## What changed in 1.9, and why
 
@@ -273,12 +312,24 @@ node scripts/build-trade-model-sop-pdf.js --png .local/sop-preview --report .loc
 ```
 
 `--png <dir>` writes one PNG per page, which is how the pages were inspected; `--report <file>`
-writes the build's own JSON. Keep both under `.local/`, which is ignored.
+writes the build's own JSON. Keep both under `.local/`, which is ignored. `--source <html>` and
+`--out <pdf>` build a document other than the default pair; that is how the approved copy is
+produced from `trade-model-sop-approved-v1.9.html`, through the same guards as the draft.
 
 **The rebuild is content-identical, not byte-identical.** Chromium stamps a creation instant and a
 document id into the file, so two builds of the same source differ in their sha256 while every page
 stays the same. The hash below therefore identifies *the committed file*, and a published copy is
 checked by comparing it with that committed file rather than with a fresh build:
+
+```text
+Trading_Model_SOP_Approved_v1.9_20261207.pdf
+34 pages, 33 charts, 4,049,258 bytes, sha256 2b43b6d03aa1aa7dd73c4e8bbcecc254cdf9e6e5e4397deae45b8b0778f37d04
+```
+
+That build's own report is `{"pages": 34, "charts": 33, "problems": [], "status": "ok"}`. Two attempts were refused
+before anything was written: page 33's lead and then its closing line each wrapped onto an extra line and ran 16 px
+into the footer, until both were brought back to the length the draft carries. Every page was then rendered to PNG and
+inspected, with pages 1, 26, 29, 33 and 34 read closely because they carry the changed wording.
 
 ```text
 Trading_Model_SOP_Draft_for_Approval_v1.9_20261207.pdf
@@ -351,10 +402,11 @@ have to find.
 
 ## What this document is, and is not
 
-It is a teaching copy of the rulebook for approval. It is **not** the normative technical
-reference: that is [`../TRADE_MODEL_SOP.md`](../TRADE_MODEL_SOP.md), which stays authoritative
-until the owner approves this version. Nothing in this folder changes a strategy, a
-configuration or a running process.
+It is the owner-facing rulebook, approved on 7 December 2026. It is **not** the normative technical
+reference for implementation detail: that is [`../TRADE_MODEL_SOP.md`](../TRADE_MODEL_SOP.md), which records each rule
+against the code, the tests and the deployment that carries it, and the two must state the same thing (§4.11 of that
+file is the approval record and the comparison behind it). Nothing in this folder changes a strategy, a configuration
+or a running process.
 
 Section 7 no longer lists a decision that needs the owner's word. All four are answered:
 
@@ -370,9 +422,10 @@ Section 7 no longer lists a decision that needs the owner's word. All four are a
   was reached before the fill (page 23), and left alone when it was reached after it or the order of events cannot
   be established.
 
-The only thing page 34 is waiting for is the signature itself, and the only thing the record still owes is
-observation rather than a decision: no live trade has yet been stopped at the small-profit floor, and no lane's stop
-has yet been moved by its trail.
+Page 34 now carries the approval, and what the record still owes is observation rather than a decision: no live trade
+has yet been stopped at the small-profit floor, no lane's stop has yet been moved by its trail, and no exit deal's own
+reason is published. Those are listed, with the same boundaries, in
+[`../LIVE_LANES_AND_RELAY_VERIFY_20261207.md`](../LIVE_LANES_AND_RELAY_VERIFY_20261207.md) §8.4.
 
 Settled at the review of 5 December 2026 and no longer asked: the lane 1 versus lane 2 re-entry window (FTMO 1 is the
 reference and both called lanes follow it), whether FTMO 2's trail is reachable at all (its activation is now 1.5R,
