@@ -571,6 +571,13 @@ repository, so it keeps its pre-decision read and the measured position is publi
 | `node --test backtester/tests/germany_2y_importer.test.js` | 4 of 4 |
 | `node --test backtester/tests/usd_l1_engine_v1.test.js` | 16 of 16 |
 | `node --test tests/required_inputs_handoff_contract.test.js tests/gatherer_status.test.js backtester/tests/component_requirements.test.js backtester/tests/required_inputs_identity.test.js tests/data_gatherer_package.test.js backtester/tests/required_inputs_dataset_reconciliation.test.js` | 69 of 69 |
+| `node --test backtester/tests/backtest_engine_v2.browser.test.js` (Chromium) | 17 of 17, after updating two stale expectations to the published words |
+| `node --test backtester/tests/backtest_engine_v2.build_tree.browser.test.js backtester/tests/component_requirements.browser.test.js` | 11 of 11 |
+
+Two assertions in `backtester/tests/backtest_engine_v2.browser.test.js` named the previous state and were
+updated to what the feed now publishes: S5's stage word ("Access tested, publication clock unverified"), and
+the route count, which had read "4 of 14" since before S5's access test was counted. No page file was edited:
+the panel renders `next_action` and the route words, so it followed the feed by itself.
 
 The collection used the access already recorded for the German leg: a public endpoint, no key, no account,
 no trial and no purchase. It wrote to the table and the manifests that already existed; no schema change, no
@@ -587,3 +594,23 @@ migration, no new table, and no dashboard file.
 - Not that the contract or the inventory now name ZAR: both are listed for reconciliation above, and being
   listed is not being fixed.
 
+### 13.10 Publication record for this pass
+
+- Commit `38eefb2d` on `agent/usd-25f-progress-feed`, ten files: the collection record (new), the three
+  reproduction scripts (new), the feed, its builder, its tests, the convention sample's forward pointer, the
+  source decision sheet and this record.
+- Pull request **#70**, merged **2026-12-07T20:33:32Z** as merge commit `5beae85b` onto `main`.
+- GitHub Pages build for `5beae85b`: **built**, 2026-12-07T20:33:58Z.
+- Live feed read back from the published host with a cache-buster:
+  <https://kevincreedycars-debug.github.io/trading-agent-dashboard/data/usd-layer1-inputs/usd-25f-collection-feed-v1.json>
+  - HTTP 200, **113,195 bytes**;
+  - S5 `access_verified_clock_unverified`, "Access tested, publication clock unverified", `tested` true,
+    `source_accepted` false, collection `collected`;
+  - F3 `decision` **D6 decided**, `ZAR`, 2026-12-07, `BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A`,
+    `open_model_decision` false, next action "Astra answers F3-CLOCK ...";
+  - German leg 2,285 rows, 2,264 distinct dates, 505 inside the window, last 2026-11-30;
+  - `required_input[1]` names the decided series;
+  - 5 of 14 access-tested, 0 of 14 source-accepted, 0 of 25 ready.
+- No dashboard file was touched: the card's words change because the feed it already reads changed.
+- A follow-up commit on the same branch updated the two stale browser-test expectations listed in §13.8 and
+  appended this record; the substantive publication above is the merge of `38eefb2d`.

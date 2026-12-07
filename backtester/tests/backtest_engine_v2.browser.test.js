@@ -236,7 +236,7 @@ test("the required-inputs checklist opens from the drawing, closes, and resets o
     assert.match(evidence, /1 model-definition requirement in the register, 1 outstanding/);
     assert.match(evidence, /13 label and evaluation requirements in the register, 9 outstanding/);
     assert.match(evidence, /inputs ready is not the same claim as model ready/);
-    assert.match(evidence, /4 of 14 source routes answered an access test/);
+    assert.match(evidence, /5 of 14 source routes answered an access test/);
     ["LED-10", "EV-01", "EV-03", "EV-07", "X-12"].forEach(id => assert.match(evidence, new RegExp(id)));
     ["requirements.register.json", "contract-v1.json", "gatherer-status-v2.json", "gatherer-input-path-v1.json"]
       .forEach(file => assert.match(evidence, new RegExp(file.replace(/\./g, "\\."))));
@@ -729,9 +729,11 @@ test("the USD 25-factor Required inputs panel publishes the sealed position, at 
     const feedText = await page.locator(".ri-feed").evaluate(node => node.textContent);
     assert.match(feedText, /Access tested: the endpoint returned the requested sample/);
     assert.match(feedText, /Source accepted: the source's suitability for the named instrument and its permissions are both established/);
-    // The German leg answered an access test on 2026-12-07 and its convention is still open: the row says both.
-    assert.match(feedText, /Access tested, convention not settled/);
-    assert.match(feedText, /Open model decision D6/);
+    // The German leg answered an access test on 2026-12-07, its source was decided the same day, and its
+    // publication clock is still unverified: the row says all three.
+    assert.match(feedText, /Access tested, publication clock unverified/);
+    assert.match(feedText, /ZAR 2\.0-year derived yield/);
+    assert.match(feedText, /Astra answers F3-CLOCK/);
     assert.match(feedText, /Deutsche Bundesbank/);
 
     // The earlier position is labelled as history, not published as the current one.
