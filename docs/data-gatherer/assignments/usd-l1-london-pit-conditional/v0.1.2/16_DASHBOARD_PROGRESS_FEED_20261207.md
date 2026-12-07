@@ -276,6 +276,12 @@ factor declares must resolve to one exact identity with no competing identity on
 compete. The panel's verdict is not an evidence gap; it is the honest output of a real conflict that only
 a model decision can settle.
 
+The live page states the conflict itself. Opening F3's row on the published card on 2026-12-07 prints
+"Published identity: derived: DGS2 minus a German 2Y zero-coupon spot", while the stored `de_2y_yield`
+rows carry a ZAR vendor symbol. The page is therefore naming ZST as the German identity while the warehouse
+holds ZAR - which is exactly why the column refuses to call the source identified, and why deleting or
+relabelling the stored rows before D6 is answered would hide the defect rather than fix it.
+
 ### 12.3 What we already have
 
 - **US leg.** DGS2 is packaged for 521 of 521 requested session starts in sealed dataset version 6; the
@@ -387,5 +393,21 @@ stored rows be made to agree, which is what "identified" requires.
 
 The bounded read was taken on 2026-12-07 with no key, no account and no purchase: two ranges, two series,
 four responses, 625-969 bytes each.
+
+### 12.9 Publication record for this pass
+
+- Pull request **#67**, merged **2026-12-07T19:38:46Z** as merge commit `fd4ae9fa` onto `main` (`ef562921`),
+  after merging `origin/main` into the branch (`5d21b905`) and re-running the checks.
+- GitHub Pages build for `fd4ae9fa`: **built**, 2026-12-07T19:39:16Z.
+- Live feed: <https://kevincreedycars-debug.github.io/trading-agent-dashboard/data/usd-layer1-inputs/usd-25f-collection-feed-v1.json>
+  - HTTP 200, 105,695 bytes: `access_tested` 5 (S1, S5, S6, S10, S11), `source_accepted` 0, S5
+  "Access tested, convention not settled", F3 `decision` D6 open with the ZAR recommendation, 0 of 25 ready.
+- Live card read in Chromium against the published host: the counts line reads "5 of 14 source routes
+  answered an access test ... 0 of 14 are source-accepted ... 8 have no access test recorded", the drawer
+  prints S5's new word, the German row arithmetic and "Open model decision D6 ... Recommendation: ZAR",
+  25 rows with none ready, and 390px stacks with no horizontal scroll. Screenshot: `tmp/live-f3-german-leg.png`
+  (398,560 bytes, not committed).
+- The dashboard's own files were not touched: no HTML, CSS, checklist, model or manifest change is in the
+  commit, which is why the card's words update without a page edit.
 
 
