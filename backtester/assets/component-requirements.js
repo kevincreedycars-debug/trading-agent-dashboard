@@ -4,11 +4,11 @@
   Each card on the drawing answers one question ("what does this step read, and is it there"), and each card
   owns a different set of dependencies. A reader who wants to hand work to another agent has to be able to ask,
   for any card, the same three things: what is missing, what happens next, and who handles it. This module draws
-  that answer once and the page mounts it in two places:
-
-    - under the inspector body, for every step that opens in the inspector; and
-    - under the required-inputs table, for the Required inputs card, which opens that table rather than the
-      inspector.
+  that answer once, and the page mounts it above the drawing for whichever card was pressed: the list of that
+  card's requirements, each one a short name and an evidence-backed status, and one press on a requirement opening
+  the three answers. Nothing else is drawn beside the list: no second table, no counts repeated per row and no raw
+  identifier in the closed state. What each row is read from, and the register's own rules, sit behind one closed
+  "Technical details" disclosure.
 
   The register it reads (component-requirements.register.json) names a task and the dependencies it stands on;
   this file never invents a status or an action. A row's status is the worst of the dependency reports the page
@@ -244,77 +244,96 @@
     return FALLBACK.next;
   }
 
-  function table(result, register) {
-    var columns = (register && register.columns) || FALLBACK.columns;
-    var wrap = el("div", "creq-table-wrap");
-    var node = el("table", "creq-table");
-    node.append(el("caption", "creq-caption",
-      "One row per task this component registers, in three columns: the requirement with the status the evidence " +
-      "gives it, the next action in the register's own sentence, and the one agent who answers for it. A status is " +
-      "the weakest dependency the requirement names, read from the same evidence as the card, so Available on the " +
-      "card reads here as Ready - and a requirement that is ready has nothing missing, which its own status says."));
-    var head = el("thead");
-    var headRow = el("tr");
-    columns.forEach(function (name, index) {
-      var cell = el("th", null, name);
-      cell.scope = "col";
-      if (index === 1) { cell.className = "creq-col-next"; }
-      if (index === 2) { cell.className = "creq-col-owner"; }
-      headRow.append(cell);
-    });
-    head.append(headRow);
-    node.append(head);
-    var body = el("tbody");
-    result.rows.forEach(function (row) {
-      var line = el("tr", "creq-row");
-      line.dataset.requirement = row.id;
-      line.dataset.status = row.status;
-      // The requirement is the row's own heading, and its status sits directly beneath it: the first column answers
-      // both "what is this" and "what is missing", so a reader never has to hold two columns side by side.
-      var name = el("th", "creq-cell-missing");
-      name.scope = "row";
-      name.append(el("span", "creq-requirement", row.requirement));
-      name.append(statusMark(row.status, row.label));
-      line.append(name);
-      var next = el("td", "creq-cell-next");
-      next.setAttribute("data-label", columns[1] || FALLBACK.columns[1]);
-      next.append(el("span", "creq-next", nextLine(row, register)));
-      line.append(next);
-      var who = el("td", "creq-cell-owner");
-      who.setAttribute("data-label", columns[2] || FALLBACK.columns[2]);
-      who.append(el("span", "creq-owner", row.owner.label));
-      if (row.owner.role) { who.append(el("span", "creq-owner-role", row.owner.role)); }
-      line.append(who);
-      body.append(line);
-    });
-    node.append(body);
-    wrap.append(node);
-    return wrap;
+  // What is missing, in the panel's own words. A status word alone does not say what is absent, so the row's
+  // meaning is printed, followed by the dependencies it stands on in the page's own vocabulary. A ready row says
+  // so plainly; a row no artefact answers says "Not yet reported" rather than inventing a negative reading.
+  function missingLine(row, register) {
+    var copy = (register && register.copy) || {};
+    var empty = (register && register.empty) || {};
+    var unreported = copy.unreported || empty.unreported || FALLBACK.nextUnreported;
+    if (row.status === "ready") {
+      return (register && register.summary && register.summary.row_ready) ||
+        "Nothing on this row: the evidence this panel reads is published and current for this requirement.";
+    }
+    var declared = words(register, row.status);
+    var parts = [];
+    if (declared && declared.meaning) { parts.push(declared.meaning); }
+    var reading = readingLine(row, register);
+    if (reading) { parts.push(reading + "."); }
+    if (!parts.length) { return unreported; }
+    return parts.join(" ");
   }
 
-  // Everything technical sits behind one disclosure: what each requirement reads, its owner's next step, and the
-  // register's own rules. A rule is printed rather than paraphrased, so the panel and the register cannot drift.
-  function actions(result, register) {
+  // One requirement is one pressable row: its short name and its status are the whole closed state, and pressing
+  // it opens the three answers the reader came for - what is missing, what happens next, who handles it. Another
+  // row opening does not close this one and nothing is re-read, so the panel stays one answer per question.
+  function item(row, register) {
+    var line = el("li", "creq-item");
+    line.dataset.requirement = row.id;
+    line.dataset.status = row.status;
+    var head = el("button", "creq-item-head");
+    head.type = "button";
+    head.setAttribute("aria-expanded", "false");
+    head.append(el("span", "creq-requirement", row.requirement));
+    head.append(statusMark(row.status, row.label));
+    head.append(el("span", "creq-chevron", "\u25B8"));
+    line.append(head);
+    var body = el("div", "creq-item-body");
+    body.hidden = true;
+    var id = "creqBody-" + String(row.id).replace(/[^a-z0-9]+/gi, "-");
+    body.id = id;
+    head.setAttribute("aria-controls", id);
+    head.addEventListener("click", function () {
+      var open = head.getAttribute("aria-expanded") === "true";
+      head.setAttribute("aria-expanded", open ? "false" : "true");
+      body.hidden = open;
+      if (!open && !body.firstChild) { body.append(...answers(row, register)); }
+    });
+    line.append(body);
+    return line;
+  }
+
+  function answers(row, register) {
+    var columns = (register && register.columns) || FALLBACK.columns;
+    var out = [];
+    [
+      [columns[0] || FALLBACK.columns[0], missingLine(row, register), "creq-missing"],
+      [columns[1] || FALLBACK.columns[1], row.status === "ready" ? (register && register.summary && register.summary.row_done) ||
+        "No action: this requirement is met." : nextLine(row, register), "creq-next"],
+      [columns[2] || FALLBACK.columns[2], row.owner.label + (row.owner.role ? " \u00b7 " + row.owner.role : ""), "creq-owner"]
+    ].forEach(function (entry) {
+      var part = el("p", "creq-answer " + entry[2]);
+      part.append(el("span", "creq-answer-label", entry[0]));
+      part.append(el("span", "creq-answer-text", entry[1]));
+      out.push(part);
+    });
+    return out;
+  }
+
+  function items(result, register) {
+    var list = el("ul", "creq-items");
+    result.rows.forEach(function (row) { list.append(item(row, register)); });
+    return list;
+  }
+
+  // The one technical disclosure: what each row is read from, and the register's own rules, printed rather than
+  // paraphrased so the panel and the register cannot drift. It stays closed until the reader asks for it.
+  function technical(result, register) {
     var more = el("details", "creq-more");
-    more.append(el("summary", null, "What each requirement needs"));
+    more.append(el("summary", null, "Technical details"));
     var list = el("ul", "creq-actions");
     result.rows.forEach(function (row) {
       var item = el("li", "creq-action");
       item.dataset.requirement = row.id;
       item.dataset.status = row.status;
-      var head = el("p", "creq-action-head");
-      head.append(el("span", "creq-action-name", row.requirement));
-      head.append(statusMark(row.status, row.label));
-      item.append(head);
-      item.append(el("p", "creq-action-owner", row.owner.label + (row.owner.role ? " \u00b7 " + row.owner.role : "")));
-      if (row.status !== "ready") {
-        item.append(el("p", "creq-action-next", "Next: " + nextLine(row, register)));
-      }
+      item.append(el("p", "creq-action-name", row.requirement + " \u00b7 " + row.label));
       var reading = readingLine(row, register);
       if (reading) { item.append(el("p", "creq-action-deps", "Read from: " + reading)); }
       list.append(item);
     });
     more.append(list);
+    var note = register && register.technical;
+    if (typeof note === "string" && note) { more.append(el("p", "creq-action-deps", note)); }
     var rules = (register && register.rules) || [];
     if (rules.length) {
       var ruleList = el("ul", "creq-rules");
@@ -388,8 +407,8 @@
         (identity.model ? " (" + identity.model + ")" : "") + "."));
     }
     if (register && register.intro) { wrap.append(el("p", "creq-intro", register.intro)); }
-    wrap.append(table(result, register));
-    wrap.append(actions(result, register));
+    wrap.append(items(result, register));
+    wrap.append(technical(result, register));
     wrap.append(foot(result, register, options));
     return wrap;
   }

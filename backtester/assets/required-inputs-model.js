@@ -215,7 +215,7 @@
       identified: !!(published && published.identified === true) && support.state === "supported",
       support: support,
       basis: published ? published.basis || "" : "No published identity for this series is recorded in the identity record.",
-      // Values on the requested sessions, as the gatherer's own status measures them.
+      // Values on the requested trading days, as the gatherer's own status measures them.
       sessions: measured && typeof measured.sessions === "number" ? measured.sessions : null,
       access: measured ? measured.access || null : null,
       collection: measured ? measured.collection || null : null,
@@ -257,7 +257,7 @@
         "\" and no declared inputs, so this book asks nothing for it.";
     }
     if (row.engineReady) {
-      return "Every declared input is packaged on all " + total + " requested sessions and the engine recorded a run that selected this dataset version.";
+      return "Every declared input is packaged on all " + total + " requested trading days and the engine recorded a run that selected this dataset version.";
     }
     if (!row.identified) {
       if (!row.legs.length) {
@@ -274,16 +274,16 @@
       return (unnamed.length ? unnamed[0] : row.legs[0]).basis || "";
     }
     if (row.measuredSessions === null) {
-      return "The source is identified, but no published status measures this series against the " + total + " requested sessions.";
+      return "The source is identified, but no published status measures this series against the " + total + " requested trading days.";
     }
     if (!row.complete) {
       var short = row.legs.filter(function (leg) { return typeof leg.sessions === "number" && leg.sessions < total; });
       var leg = short.length ? short[0] : row.legs[0];
       if (typeof leg.sessions !== "number") {
-        return "The source is identified, but at least one declared series has no session count against the " + total + " requested sessions.";
+        return "The source is identified, but at least one declared series has no day count against the " + total + " requested trading days.";
       }
       var packed = typeof row.packagedSessions === "number" ? row.packagedSessions : 0;
-      var text = "Source identified, but " + leg.sessions + " of " + total + " requested sessions carry a value (" +
+      var text = "Source identified, but " + leg.sessions + " of " + total + " requested trading days carry a value (" +
         (total - leg.sessions) + " have no evidence)";
       if (packed === 0) {
         text += ", and none of those values are packaged: a value is not a package the engine can read.";
@@ -291,7 +291,7 @@
         // A sealed dataset can store a package on more sessions than this status measures a value on. The two
         // counts answer different questions, so each is stated with its own denominator rather than subtracted.
         text += ". The stored position answers a different question: " + packed + " of " + total +
-          " requested sessions carry a stored package in dataset v" + row.packagedVersion +
+          " requested trading days carry a stored package in dataset v" + row.packagedVersion +
           ", and a stored package is not a ready morning.";
       } else {
         text += ", and only " + packed + " of them are packaged inside a dataset version (" + (leg.sessions - packed) + " are not).";
@@ -300,7 +300,7 @@
       return text;
     }
     if (!row.engine.packaged) {
-      return "Every requested session carries a value, but no dataset version packages this series, so the engine's input path has never held it.";
+      return "Every requested trading day carries a value, but no dataset version packages this series, so the engine's input path has never held it.";
     }
     if (!row.engine.connected || !row.engine.consumed) {
       return "The series is packaged, but the engine has recorded no run of this model that selected this dataset version.";
@@ -700,7 +700,7 @@
     if (state === "match") {
       statement = "The artefacts name the selected backtest: " + got.candidate + " / " + got.model + " / " +
         got.assignment + " " + got.assignmentVersion + " / " + got.dataset + " v" + got.datasetVersion +
-        ", " + got.sessions + " sessions and " + got.chains + " requirement chains.";
+        ", " + got.sessions + " trading days and " + got.chains + " requirement chains.";
     } else if (state === "absent") {
       statement = "The manifest declares no " + undeclared.map(function (item) { return item.field; }).join(", ") +
         " for this selection, so no row and no tick is drawn from any artefact: an identity that is not stated is " +
@@ -1018,7 +1018,7 @@
       " names " + agreement.published_packages + " package identities" +
       (published ? " for " + published.provider + " / " + published.series : "") +
       ", and the loader read " + readCount + " packages with different ids" +
-      (sameSessions ? " over the same " + read.length + " session dates (" + first + " to " + last + ")" : "") +
+      (sameSessions ? " over the same " + read.length + " trading days (" + first + " to " + last + ")" : "") +
       ", reproducing " + hashes + " of " + readCount + " digests. " +
       "The status is the older artefact of the two: recorded " + (recordedAt || "at no recorded date") +
       ", read " + (readAt || "at no recorded instant") + ". " +
@@ -1093,7 +1093,7 @@
       out.state = "connected";
       out.connected = true;
       out.sentence = "Engine loader connected: " + (run.controller_version || "the controller") + " read " +
-        run.sessions_read_by_engine + " of " + run.sessions_offered + " stored sessions" +
+        run.sessions_read_by_engine + " of " + run.sessions_offered + " stored trading days" +
         (loader ? " through " + loader.entry : "") +
         (dataset ? " of dataset v" + dataset.selected_version : "") +
         (run.run_id ? ", run " + run.run_id : "") +
@@ -1136,7 +1136,7 @@
 
     if (scope) {
       out.sentence += " Connection is not readiness: " + scope.packaged_sessions + " of " + scope.requested_sessions +
-        " requested sessions are packaged, and " + scope.records_carrying_a_value + " of those stored records carry a value.";
+        " requested trading days are packaged, and " + scope.records_carrying_a_value + " of those stored records carry a value.";
     }
     return out;
   }
@@ -1154,7 +1154,7 @@
       reasons.push("The status does not record its period as confirmed.");
     }
     if (period.sessions !== expected.sessions) {
-      reasons.push("The status covers " + period.sessions + " sessions where the confirmed period holds " + expected.sessions + ".");
+      reasons.push("The status covers " + period.sessions + " trading days where the confirmed period holds " + expected.sessions + ".");
     }
     if (period.start !== expected.start || period.end !== expected.end) {
       reasons.push("The status runs " + period.start + " to " + period.end + " where the confirmed period runs " + expected.start + " to " + expected.end + ".");
@@ -1252,7 +1252,7 @@
       return "Nothing: the book excludes this requirement and declares no input for it.";
     }
     if (row.engineReady) {
-      return "Nothing: every declared input is packaged on all " + row.sessions + " requested sessions and a run of this model selected that dataset version.";
+      return "Nothing: every declared input is packaged on all " + row.sessions + " requested trading days and a run of this model selected that dataset version.";
     }
     if (row.ruleDefect) {
       return row.owner.label + " must fix the rule the contract records as blocked (" + row.blockedCode +
@@ -1265,7 +1265,7 @@
           : ", and register that identity in the assignment.");
     }
     if (row.measuredSessions === null) {
-      return row.owner.label + " must record a session count for this series against the " + row.sessions + " requested sessions.";
+      return row.owner.label + " must record a day count for this series against the " + row.sessions + " requested trading days.";
     }
     if (!row.complete) {
       // A sealed dataset can store every session while the published status measures fewer, because the status
@@ -1274,7 +1274,7 @@
       if (typeof row.packagedSessions === "number" && row.packagedSessions >= row.sessions &&
           typeof row.measuredSessions === "number" && row.measuredSessions < row.sessions) {
         return "The sealed dataset already stores " + row.packagedSessions + " of " + row.sessions +
-          " session(s) for " + (row.legs[0] ? row.legs[0].id : row.factorId) + ", and the published status " +
+          " trading day(s) for " + (row.legs[0] ? row.legs[0].id : row.factorId) + ", and the published status " +
           "measures a value on " + row.measuredSessions + " because it was built against the earlier dataset " +
           "version. " + row.owner.label + " must re-certify that status against the sealed version and record the " +
           "release clock before this " + noun + " can be counted as collected.";
@@ -1283,13 +1283,13 @@
         return typeof leg.sessions === "number" && leg.sessions < row.sessions;
       })[0];
       var missing = short ? row.sessions - short.sessions : row.sessions - row.measuredSessions;
-      return row.owner.label + " must collect and package " + missing + " more session(s) for " +
-        (short ? short.id : row.factorId) + " inside a dataset version, then the backtest controller must record a run of this model that selects it.";
+      return row.owner.label + " must collect and package " + missing + " more trading day(s) for " +
+        (short ? short.id : row.factorId) + " inside a dataset version, then the Coordinator must record a run of this model that selects it.";
     }
     if (!row.engine.packaged) {
       return row.owner.label + " must package this series inside a dataset version.";
     }
-    return "The backtest controller must record a run of this model that selects the dataset version this series is packaged in.";
+    return "The Coordinator must record a run of this model that selects the dataset version this series is packaged in.";
   }
 
   function inputReason(row, leg, slot, ctx) {
@@ -1300,16 +1300,16 @@
     }
     if (row.measuredSessions === null) {
       return "Source identified: " + (leg.published || "") + ". No published status measures this series against the " +
-        total + " requested sessions.";
+        total + " requested trading days.";
     }
     var text = "Source identified: " + (leg.published || "") + ", but " + row.measuredSessions + " of " + total +
-      " requested sessions carry a value";
+      " requested trading days carry a value";
     if (typeof row.packagedSessions === "number") {
       text += row.packagedSessions === 0
-        ? ", and none of those sessions are packaged inside a dataset version."
+        ? ", and none of those trading days are packaged inside a dataset version."
         : row.packagedSessions > row.measuredSessions
           ? ", and the sealed dataset stores " + row.packagedSessions + " of " + total +
-            " requested sessions for it (the " + row.measuredSessions + " are this status's own earlier measurement)."
+            " requested trading days for it (the " + row.measuredSessions + " are this status's own earlier measurement)."
           : ", and " + row.packagedSessions + " of them are packaged inside a dataset version.";
     } else {
       text += ", and the status packages none of them for this series.";
@@ -1543,8 +1543,8 @@
         series: measured.series,
         totalSeries: measured.totalSeries,
         word: measured.best === null
-          ? "no published status measures a value for any series against these sessions"
-          : int(measured.best) + " of " + int(sessions) + " sessions carry a value on the longest measured series, " +
+          ? "no published status measures a value for any series against these trading days"
+          : int(measured.best) + " of " + int(sessions) + " trading days carry a value on the longest measured series, " +
             int(measured.series) + " of " + int(measured.totalSeries) + " series are measured at all"
       },
       packaged: {
@@ -1641,7 +1641,7 @@
     if (!sum) { return ""; }
     var parts = ["Summary: " + sum.ready + " of " + sum.total + " ready"];
     if (sum.identifiedShort) { parts.push(sum.identifiedShort + " identified, not ready"); }
-    if (sum.blocked) { parts.push(sum.blocked + " not identified"); }
+    if (sum.blocked) { parts.push(sum.blocked + " without an established identity"); }
     if (sum.excluded) { parts.push(sum.excluded + " excluded"); }
     var lay = sum.layers;
     if (lay && lay.publishedAt) {
@@ -1649,8 +1649,8 @@
     }
     if (lay && lay.stale) {
       parts.push(lay.publishedAt
-        ? "the status was discarded: its period is not the confirmed " + int(lay.sessions) + " sessions"
-        : "no status artefact was read, so no session count is drawn");
+        ? "the status was discarded: its period is not the confirmed " + int(lay.sessions) + " trading days"
+        : "no status artefact was read, so no day count is drawn");
     }
     if (sum.shared && sum.shared.open) {
       parts.push(sum.shared.open + " shared requirements outstanding");

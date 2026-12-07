@@ -29,9 +29,9 @@
     // A link that arrived naming a selection, and the problem it states when that selection is not the one this
     // backtest registers. Neither is ever turned into a different model's selection.
     arrival: false, arrivalProblem: "",
-    // The required-inputs table is closed until the Required inputs card asks for it, so the diagram leads the
-    // page and the table is a deliberate question rather than a wall of state.
-    requirements: false,
+    // The required-inputs facts are a deliberate question rather than a wall of state, so the area above the
+    // drawing stays closed until a card is pressed. Only one card's requirements are here at a time.
+    card: null,
     // Each panel render takes a number: a checklist that finishes after a newer render cannot write its state
     // over the newer selection's panel.
     progressRender: 0
@@ -193,12 +193,6 @@
       values && values[name] !== undefined && values[name] !== null ? String(values[name]) : whole);
   }
 
-  function reportNumber(value) {
-    if (value === null || value === undefined) return "not reported";
-    const number = Number(value);
-    return Number.isFinite(number) ? COUNT.format(number) : String(value);
-  }
-
   function renderProgress() {
     const host = document.getElementById("crProgress");
     const spec = progressSpec();
@@ -242,13 +236,7 @@
       state.textContent = fill(table.not_ready || spec.not_ready, { blockers: COUNT.format(blockers) });
     }
     head.append(state);
-    // The panel is opened from the diagram, so it also carries its own way out: the button is the second
-    // way back, and Escape is the third.
-    const close = el("button", "cr-btn cr-progress-close", "\u00d7");
-    close.type = "button";
-    close.dataset.requirementsClose = "";
-    close.setAttribute("aria-label", table.close || "Close required inputs");
-    head.append(close);
+    head.append(closeButton(table.close || "Close required inputs"));
     host.append(head);
     // The four columns, the shared-requirement line and every technical sentence are drawn by
     // required-inputs-checklist.js from the requirement set this backtest declares. It reads its own
@@ -258,49 +246,11 @@
     checklist.id = "crChecklist";
     host.append(checklist);
 
-    // The win rates and the legacy book's own figures answer a second question, so they sit behind one
-    // disclosure instead of leading the panel. A rate over no scored session prints as "no scored session"
-    // rather than 0%, and the no-call and unavailable outcomes are counted apart.
-    const results = (progress && progress.results) || {};
-    const outcomes = results.outcomes || {};
-    const rates = results.win_rate_pct || {};
-    const scored = results.scored || {};
-    const rate = (value) => (value === null || value === undefined ? "no scored session" : `${value}%`);
-    const more = el("details", "cr-progress-more");
-    more.append(el("summary", null, spec.detail || "Detail"));
-    if (foreign) {
-      // The disclosure still opens, so a reader who wants the scored figures can be told exactly why they are not
-      // here, rather than being shown another model's numbers under this backtest's name.
-      more.append(el("p", "cr-readiness-note", fill(spec.foreign_note ||
-        "The progress block in the gatherer status belongs to {model}. Its series list, session counts, engine consumption and scored figures are another model's, so none of them is repeated under this backtest.",
-        { model: named, expected: wanted[0] || "this backtest's model" })));
-      host.append(more);
-    } else {
-    if (spec.results) {
-      more.append(el("p", "cr-progress-results", fill(spec.results, {
-        verified: rate(rates.verified),
-        unverified: rate(rates.unverified),
-        combined: rate(rates.combined),
-        no_call: reportNumber(outcomes.no_call),
-        unavailable: reportNumber(outcomes.unavailable),
-        scored: reportNumber(scored.combined)
-      })));
-    }
-    const legacy = (progress && progress.legacy) || {};
-    if (spec.legacy) {
-      more.append(el("p", null, fill(spec.legacy, {
-        consumed: reportNumber(legacy.consumed),
-        denominator: reportNumber(legacy.denominator),
-        run: legacy.run_version || "run not reported"
-      })));
-    }
-    if (legacy.note) more.append(el("p", "cr-readiness-note", legacy.note));
-    if (results.note) more.append(el("p", "cr-readiness-note", results.note));
-    host.append(more);
-    }
-
-    // The panel names the one page that answers the same question in full. The next action is printed on the row it
-    // belongs to, so this panel does not repeat one agent's sentence out of context.
+    // The win rates and the legacy book's figures belong to another model and answer a second question, so they
+    // are not printed here at all: the checklist's own technical details name whose the figures are and where the
+    // selection was left.
+    // The panel names the one page that answers the same question in full. It is one link and no table: the next
+    // action is printed on the row it belongs to, so no agent's sentence is repeated here out of context.
     const foot = el("div", "cr-progress-foot");
     if (spec.link) {
       const anchor = el("a", "cr-link cr-link-primary", spec.link.label);
@@ -314,15 +264,7 @@
       foot.append(anchor);
     }
     host.append(foot);
-    syncRequirements();
-    // The Required inputs card opens this table rather than a step's detail, so the requirements panel is mounted
-    // under the table itself. It draws the card's own dependency reports, which are the same ones the checklist
-    // above reads, so the two never publish different numbers.
-    const requiredView = VIEW.find(v => v.id === "required");
-    mountRequirements(host, "crRequiredRequirements", requiredView, elementReport("required"));
 
-    // The checklist reads the artefacts its own block names, so the panel is complete before it is opened and
-    // a slower read is dropped by the checklist itself when the reader has already chosen something else.
     FLOW.checklist = null;
     const api = window.RequiredInputs;
     if (!api) {
@@ -360,6 +302,47 @@
   // required-inputs-checklist.js from the requirement set the selected backtest declares. This file keeps the
   // panel's head, its results disclosure and its way back to the page, and reads no row of its own: a state
   // the status does not measure stays unwritten there rather than being read as a zero here.
+  // Every other card answers the same question with its own registered requirements: a short list above the
+  // drawing, one press on an item opening what is missing, the next action and who handles it. The step's own
+  // artefact detail is one more press away, in the drawer, so the panel that opens stays a list.
+  function renderCard(view) {
+    const host = document.getElementById("crProgress");
+    if (!host || !view || view.id === "required") return null;
+    const table = requirementTable() || {};
+    host.textContent = "";
+    const report = elementReport(view.id);
+    const head = el("div", "cr-progress-head");
+    head.append(el("h2", "cr-progress-title", view.title));
+    const state = el("span", "cr-progress-state");
+    state.dataset.state = report.status === "available" ? "ready" : report.status === "missing" ? "not-ready" : "unknown";
+    state.textContent = buildLabel(report.status);
+    head.append(state);
+    head.append(closeButton(table.close || "Close requirements"));
+    host.append(head);
+    const panel = el("div", "cr-requirements");
+    panel.id = "crCardRequirements";
+    host.append(panel);
+    const more = el("div", "cr-progress-foot");
+    const drawer = el("button", "cr-btn cr-link", "Open this step's evidence");
+    drawer.type = "button";
+    drawer.dataset.requirementsDrawer = "";
+    // The evidence drawer opens over the panel rather than replacing it: the reader keeps the requirement they
+    // were reading while they look at the artefact behind it.
+    drawer.addEventListener("click", () => select(view.id));
+    more.append(drawer);
+    host.append(more);
+    mountRequirements(panel, "crCardRequirements", view, report);
+    return panel;
+  }
+
+  function closeButton(label) {
+    const close = el("button", "cr-btn cr-progress-close", "\u00d7");
+    close.type = "button";
+    close.dataset.requirementsClose = "";
+    close.setAttribute("aria-label", label || "Close requirements");
+    return close;
+  }
+
   function progressOf() {
     return FLOW.gatherer && FLOW.gatherer.progress ? FLOW.gatherer.progress : null;
   }
@@ -372,57 +355,78 @@
     return document.querySelector('.cr-node[data-node="required"]');
   }
 
-  // The panel and the card that opens it are kept in step from one place: the panel's own hidden state, the
-  // card's expanded state and the cue the reader presses.
-  function syncRequirements() {
+  // The one requirements area and the card that opened it are kept in step from one place: the area's own hidden
+  // state, that card's expanded state, its cue, and the selection mark every card carries. Only one card's
+  // requirements are on the page at a time, so opening another card replaces what is here rather than stacking.
+  function syncCard() {
     const host = document.getElementById("crProgress");
-    const open = Boolean(FLOW.requirements) && Boolean(currentBacktest());
+    const open = Boolean(FLOW.card);
     if (host) host.hidden = !open;
-    const card = requirementsCard();
-    if (!card) return;
     const table = requirementTable() || {};
-    card.setAttribute("aria-expanded", String(open));
-    const cue = card.querySelector(".cr-node-toggle");
-    if (cue) cue.textContent = (open ? table.toggle_close : table.toggle_open) || (open ? "Hide table" : "Show table");
+    document.querySelectorAll(".cr-node").forEach(card => {
+      const id = card.dataset.node;
+      const isOpen = Boolean(open) && id === FLOW.card;
+      const selected = id === FLOW.selection;
+      card.classList.toggle("is-selected", selected || isOpen);
+      card.setAttribute("aria-pressed", String(selected));
+      card.setAttribute("aria-expanded", String(isOpen));
+      const cue = card.querySelector(".cr-node-toggle");
+      if (cue) cue.textContent = isOpen
+        ? (table.toggle_close || "Hide requirements")
+        : (table.toggle_open || "Show requirements");
+    });
   }
 
-  function toggleRequirements() {
-    setRequirements(!FLOW.requirements, true);
-  }
-
-  // Opening is a deliberate act, so it announces what it opened and puts the reader at the table; closing
-  // returns the reader to the card rather than leaving focus on a panel that is no longer there.
-  function setRequirements(open, focusBack) {
-    const wanted = Boolean(open) && Boolean(currentBacktest()) && Boolean(requirementTable());
-    if (wanted === Boolean(FLOW.requirements)) return;
-    FLOW.requirements = wanted;
-    syncRequirements();
+  // Opening is a deliberate act that reads nothing new: the panel is drawn from evidence the page already holds.
+  // One area, one card; a press on another card replaces the contents instead of adding a second panel.
+  function openCard(id) {
+    hideTip();
+    const wanted = id && VIEW.some(view => view.id === id) ? id : null;
+    FLOW.card = wanted;
+    FLOW.selection = wanted && wanted !== "required" ? wanted : null;
+    const host = document.getElementById("crProgress");
+    if (!wanted) {
+      if (host) { host.textContent = ""; host.removeAttribute("data-identity"); }
+      renderInspector(null);
+      closeSheet(false);
+      syncCard();
+      return null;
+    }
+    // A step whose evidence is opening elsewhere is put away: the area answers one question at a time.
+    closeSheet(false);
+    if (wanted === "required") renderProgress();
+    else { renderCard(VIEW.find(view => view.id === wanted)); renderInspector(null); }
+    syncCard();
     const table = requirementTable() || {};
     const announce = document.getElementById("crAnnounce");
-    if (!wanted) {
-      if (announce && table.announce_close) announce.textContent = table.announce_close;
-      if (focusBack) {
-        const card = requirementsCard();
-        if (card) card.focus({ preventScroll: true });
-      }
-      return;
+    if (announce) {
+      announce.textContent = wanted === "required"
+        ? (table.announce_open || "Required inputs opened: the checklist this backtest registers, read from its own requirement set and evidence.")
+        : `${(VIEW.find(view => view.id === wanted) || {}).title || wanted}: what is missing, the next action and who handles it.`;
     }
-    const host = document.getElementById("crProgress");
-    // A panel that refused its artefacts says so when it opens: the reader is not told the checklist was read
-    // when the selection's own identity stopped it.
-    const identity = host && host.getAttribute("data-identity");
-    if (announce && table.announce_open) {
-      announce.textContent = identity && identity !== "match"
-        ? `${table.announce_open} Backtest identity mismatch: no row is drawn.`
-        : table.announce_open;
-    }
-    const close = host && host.querySelector("[data-requirements-close]");
-    if (close) close.focus({ preventScroll: true });
     if (host) {
       const page = document.querySelector(".cr-page");
       const smooth = !(page && page.classList.contains("cr-motion-off"));
       host.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
     }
+    return wanted;
+  }
+
+  // Closing hands the reader back to the card that opened the area rather than leaving focus on a panel that is
+  // no longer there; Escape and the panel's own button both come through here.
+  function closeCard(focusBack) {
+    const previous = FLOW.card;
+    if (!previous) return;
+    const card = document.querySelector(`.cr-node[data-node="${previous}"]`);
+    openCard(null);
+    const table = requirementTable() || {};
+    const announce = document.getElementById("crAnnounce");
+    if (announce) {
+      announce.textContent = previous === "required"
+        ? (table.announce_close || "Required inputs closed.")
+        : "Requirements closed.";
+    }
+    if (focusBack && card) card.focus({ preventScroll: true });
   }
 
   // --- Rule precedence --------------------------------------------------
@@ -1386,6 +1390,7 @@
     const assetSelect = document.getElementById("crAsset");
     const backtestSelect = document.getElementById("crBacktest");
     const note = document.getElementById("crSelectNote");
+    const days = document.getElementById("crDaysNote");
     const asset = currentAsset();
     const offered = backtestsOf(asset);
     const backtest = currentBacktest();
@@ -1445,29 +1450,11 @@
       note.textContent = FLOW.arrivalProblem ? `${stated ? `${stated} ` : ""}${FLOW.arrivalProblem}` : stated;
       note.dataset.state = FLOW.arrivalProblem ? "problem" : offered.length ? "registered" : "unregistered";
     }
-  }
-
-  function renderSummary() {
-    const host = document.getElementById("crBuildSummary");
-    if (!host) return;
-    host.textContent = "";
-    const rows = summaryRows();
-    host.hidden = !rows.length;
-    if (!rows.length) return;
-    const backtest = currentBacktest();
-    if (backtest) host.append(el("h2", "cr-summary-title", backtest.label));
-    const list = el("div", "cr-summary-rows");
-    rows.forEach(row => {
-      const item = el("div", "cr-summary-row");
-      item.dataset.summary = row.id;
-      item.dataset.status = row.status;
-      item.append(el("span", "cr-summary-label", row.label), statusMarker(row.status, "is-row"));
-      item.append(el("p", "cr-summary-sentence", row.sentence));
-      list.append(item);
-    });
-    host.append(list);
-    const note = (buildSpec() || {}).summary_note;
-    if (note) host.append(el("p", "cr-summary-note", note));
+    // The one definition of a trading day on this page. It is stated once, beside the selection, so the rows that
+    // count days do not each have to carry it; the stored field names and the 521-day denominator are unchanged.
+    if (days) {
+      days.textContent = (buildSpec() || {}).days_note || "Each trading day runs from 05:00 London to 05:00 the following day.";
+    }
   }
 
   function renderUnregistered(host) {
@@ -1558,7 +1545,7 @@
     host.textContent="";
     // An asset with no registered backtest draws no elements at all, so no node can carry another asset's
     // evidence.
-    if(!currentBacktest()) { renderUnregistered(host); syncRequirements(); return; }
+    if(!currentBacktest()) { renderUnregistered(host); syncCard(); return; }
     [["inputs","Configurable inputs"],["core","Fixed core"],["compare","Test & compare"]].forEach(([id,label])=>{
       const section=el("section","cr-band"); section.dataset.band=id;
       section.append(el("h2","cr-band-label",label));
@@ -1568,10 +1555,10 @@
         const button=el("button","cr-node"); button.type="button";
         button.dataset.node=v.id; button.dataset.status=report.status;
         button.dataset.kind=v.plug?"replaceable":"core";
-        // The Required inputs card is a disclosure rather than a selection: it answers whether the table it
-        // opens is showing, so it can be pressed again to put the table away.
-        if(v.id==="required") button.setAttribute("aria-expanded","false");
-        else button.setAttribute("aria-pressed","false");
+        // Every card is a disclosure onto the one requirements area above the drawing, so it reports that
+        // state; the cue on the Required inputs card names what pressing it does.
+        button.setAttribute("aria-expanded","false");
+        button.removeAttribute("aria-pressed");
         button.setAttribute("aria-describedby",`crNodeNote-${v.id}`);
         button.append(icon(v.icon));
         const text=el("span","cr-node-copy"); text.append(el("span","cr-node-title",v.title));
@@ -1595,9 +1582,11 @@
         const show=()=>showTip(button,v,report);
         button.addEventListener("click",()=>{
           hideTip();
-          // The Required inputs card opens and closes the table beneath the drawing; every other card is a
-          // step, and pressing it fills the inspector.
-          if(v.id==="required") toggleRequirements(); else select(v.id);
+          // Every card opens the one requirements area above the drawing; the Required inputs card opens the
+          // 25 factor rows and every other card opens its own registered requirements. Pressing the open card
+          // again puts the area away.
+          if (FLOW.card === v.id) closeCard(true);
+          else openCard(v.id);
         });
         button.addEventListener("mouseenter",show);
         button.addEventListener("focus",show);
@@ -1608,16 +1597,13 @@
       section.append(grid); host.append(section);
     });
     // The cue on the Required inputs card is written once the cards exist, so the panel and the card always
-    // agree about whether the table is open.
-    syncRequirements();
+    // agree about what is open.
+    syncCard();
   }
   function markSelection() {
-    document.querySelectorAll(".cr-node").forEach(n=>{
-      // The Required inputs card holds no step, so it reports its disclosure state rather than a selection.
-      if(n.dataset.node==="required") return;
-      const selected=n.dataset.node===FLOW.selection;
-      n.classList.toggle("is-selected",selected); n.setAttribute("aria-pressed",String(selected));
-    });
+    // The cards' selected and expanded states are written from one place, so a mark can never outlive the panel
+    // it stands for.
+    syncCard();
   }
   // --- The inspector ----------------------------------------------------
   function block(title) {
@@ -1894,9 +1880,6 @@
 
   function select(id) {
     hideTip();
-    // Choosing a step asks the inspector a different question, so the required-inputs table is put away rather
-    // than left standing beneath an inspector that now answers something else.
-    if (FLOW.requirements) setRequirements(false);
     const view=VIEW.find(v=>v.id===id);
     FLOW.selection=view?view.id:null; markSelection();
     if(!view) { renderInspector(null); return; }
@@ -1907,9 +1890,6 @@
       document.getElementById("crInspectorKicker").textContent="No backtest registered";
       title.textContent=phrase("unregistered_title"); role.textContent=""; body.textContent="";
       body.append(el("p","cr-empty",phrase("unregistered_body")));
-      // The same panel is mounted here as on any other card, so the reader is told "Select a backtest." and who
-      // answers for it rather than being left with an empty box where requirements would be.
-      mountRequirements(body, "crStepRequirements", view, elementReport(view.id));
       document.getElementById("crAnnounce").textContent=phrase("unregistered_title");
       openSheet(); drawWires(); return;
     }
@@ -1939,6 +1919,20 @@
       body.append(panelBlock);
     }
     body.append(buildDependencies(report));
+    // The three states the build keeps apart - engine software, complete dataset and a completed backtest - are
+    // evidence about the whole backtest rather than about this card, so they sit here with the rest of the detail.
+    const buildState = block("The build, kept in three parts");
+    const rows = summaryRows();
+    if (!rows.length) buildState.append(el("p", "cr-empty", phrase("no_dependencies")));
+    rows.forEach(row => {
+      const item = el("div", "cr-summary-row");
+      item.dataset.summary = row.id;
+      item.dataset.status = row.status;
+      item.append(el("span", "cr-summary-label", row.label), statusMarker(row.status, "is-row"));
+      item.append(el("p", "cr-summary-sentence", row.sentence));
+      buildState.append(item);
+    });
+    body.append(buildState);
     const links=block("Connected workflows"); const seen=new Set();
     members(view).forEach(n=>(n.links||[]).map(linkTarget).filter(Boolean).forEach(l=>{
       if(!l.href || !l.href.includes("app.n8n.cloud/workflow/") || seen.has(l.href)) return;
@@ -1955,9 +1949,6 @@
     }); body.append(progress);
     const sources=el("details","cr-component"); sources.append(el("summary",null,"Evidence sources and timestamps"));
     const sourceHost=document.getElementById("crSources"); if(sourceHost) { const copy=sourceHost.cloneNode(true); copy.removeAttribute("id"); copy.hidden=false; sources.append(copy); } body.append(sources);
-    // The same panel that answers "what does this component require" for the Required inputs card answers it here
-    // too, so a reader who opened this step does not have to go back to the table to ask.
-    mountRequirements(body, "crStepRequirements", view, report);
     document.getElementById("crAnnounce").textContent=view.title+", "+buildLabel(report.status);
     openSheet(); drawWires();
   }
@@ -2144,14 +2135,14 @@
     if (close) close.addEventListener("click", () => closeSheet(true));
     if (backdrop) backdrop.addEventListener("click", () => closeSheet(true));
 
-    // The table's own header button closes it. The listener sits on the page because the panel is redrawn with
+    // The area's own header button closes it. The listener sits on the page because the panel is redrawn with
     // every read, so a listener bound to that button would be lost on the next render.
     const flowPage = document.querySelector(".cr-page") || document;
     flowPage.addEventListener("click", event => {
       const button = event.target && event.target.closest ? event.target.closest("[data-requirements-close]") : null;
       if (!button) return;
       event.preventDefault();
-      setRequirements(false, true);
+      closeCard(true);
     });
 
     document.addEventListener("keydown", event => {
@@ -2166,10 +2157,10 @@
         event.preventDefault();
         return;
       }
-      // The required-inputs table is a panel in the page rather than a sheet, so it goes away first and the
-      // reader is returned to the card that opened it.
-      if (FLOW.requirements) {
-        setRequirements(false, true);
+      // The requirements area is a panel in the page rather than a sheet, so it goes away and the reader is
+      // returned to the card that opened it.
+      if (FLOW.card) {
+        closeCard(true);
         event.preventDefault();
         return;
       }
@@ -2217,12 +2208,13 @@
   // One redraw path, so the tree, the summary, the inspector and the status line can never disagree about
   // which asset and backtest are chosen.
   function renderTree() {
-    // A different asset, a different backtest id or a fresh read retires the table: it belongs to the evidence
-    // that has just been replaced, so it closes rather than showing the numbers of the previous choice.
-    FLOW.requirements = false;
+    // A different asset, a different backtest id or a fresh read retires the requirements area: it belongs to the
+    // evidence that has just been replaced, so it closes rather than showing the previous choice's rows.
+    FLOW.card = null;
+    FLOW.selection = null;
+    const host = document.getElementById("crProgress");
+    if (host) { host.textContent = ""; host.removeAttribute("data-identity"); }
     renderSelectors();
-    renderSummary();
-    renderProgress();
     renderNodes();
     renderInspector(null);
     applyZoom();
@@ -2344,11 +2336,6 @@
       body.append(el("p", "cr-empty", message));
     }
     if (hint) hint.textContent = "No state is shown";
-    const summary = document.getElementById("crBuildSummary");
-    if (summary) {
-      summary.textContent = "";
-      summary.hidden = true;
-    }
     const note = document.getElementById("crSelectNote");
     if (note) note.textContent = "";
   }
@@ -2414,8 +2401,6 @@
     FLOW.arrivalProblem = arrivalProblem();
     if (!FLOW.arrivalProblem) writeSelectionUrl();
     renderSelectors();
-    renderSummary();
-    renderProgress();
     renderNodes();
     renderSources();
     renderInspector(null);
@@ -2423,7 +2408,6 @@
     applyZoom();
     drawWires();
     updateStatus();
-    if (window.innerWidth > 1000 && currentBacktest()) select("history");
   }
 
   if (document.readyState === "loading") {

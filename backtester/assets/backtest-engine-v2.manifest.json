@@ -863,10 +863,10 @@
          "absent_requirements": "This backtest registers no requirement set, so no row is drawn. The page does not borrow another model's requirement list to fill the space.",
          "loading": "Reading the requirement set and the evidence this backtest declares...",
          "empty": "The register publishes no chain, so this page shows none rather than an empty checklist.",
-         "close": "Close required inputs",
-         "toggle_open": "Show checklist",
-         "toggle_close": "Hide checklist",
-         "announce_open": "Required inputs opened: the checklist this backtest registers, read from its own requirement set and evidence.",
+         "close": "Close requirements",
+         "toggle_open": "Show requirements",
+         "toggle_close": "Hide requirements",
+         "announce_open": "Required inputs opened: the 25 factor rows this backtest registers, read from its own requirement set and evidence.",
          "announce_close": "Required inputs closed.",
          "detail": "Win rates and the legacy book's evidence",
          "results": "Win rate - verified {verified}, unverified {unverified}, combined {combined}; scored {scored}, no-call {no_call}, unavailable {unavailable}.",
@@ -880,6 +880,7 @@
        }
     },
     "fallback": "The published evidence does not state this in a form this page can read.",
+    "days_note": "Each trading day runs from 05:00 London to 05:00 the following day.",
     "phrases": {
       "available": "All {count} dependencies are available.",
       "unavailable": "{status} - {dependency}: {sentence}",
@@ -1669,13 +1670,41 @@
             "why": "No requirement set is registered for the selected backtest, so no row is drawn.",
             "owner": "Model definition: the requirement set has to be registered before a collector can be pointed at it.",
             "namedBy": "gatherer-status-v2.json#identity binds candidate USD-L1-LONDON-PIT-CONDITIONAL and executable model usd-layer1-challenger-v1, which is the model this backtest's specification names.",
-            "summary_note": "Every count here is read from the artefacts this backtest declares. A row is ready only when every declared input is packaged on every requested session and a run of this model selected that dataset version. A tick on the source is an identity, not a collection: values measured, values packaged and a run that consumed them are counted apart.",
+            "summary_note": "Every count here is read from the artefacts this backtest declares. A row is ready only when every declared input is packaged on every requested trading day and a run of this model selected that dataset version. A tick on the source is an identity, not a collection: values measured, values packaged and a run that consumed them are counted apart.",
             "columns": [
-              "Required input",
-              "Source identified",
-              "Engine input ready",
+              "Factor name",
+              "Source",
+              "Engine input",
               "Responsible agent"
             ],
+            "source_words": {
+              "identified": "Identified",
+              "in_progress": "In progress",
+              "not_identified": "Not identified",
+              "unreported": "Not yet reported",
+              "in_progress_states": [
+                "partial",
+                "source_candidate_found",
+                "access_verified_identity_pending",
+                "access_verified_calendar_unverified",
+                "checking_access"
+              ],
+              "means": {
+                "identified": "An artefact names the exact source identity for every series the factor declares. It does not mean the values were collected, that the terms allow them, that they were verified or that the engine has read them.",
+                "in_progress": "The gatherer's own progress record shows work under way on a source route - a candidate, an access test or a check - and no artefact yet establishes the identity.",
+                "not_identified": "The evidence records that no source is identified for this factor, so no collector can be pointed at it.",
+                "unreported": "No artefact reports this factor at all, so the page states that rather than a negative measurement."
+              }
+            },
+            "engine_words": {
+              "ready": "Ready",
+              "not_ready": "Not ready",
+              "unreported": "Not yet reported",
+              "means": {
+                "ready": "Every declared input is packaged on every requested trading day and a run of this model selected that dataset version.",
+                "not_ready": "No run of this model has loaded the packaged input, so nothing on the source side can make this row ready."
+              }
+            },
             "expected": {
               "sessions": 521,
               "start": "2024-12-01",
@@ -1762,19 +1791,19 @@
             },
             "owners": {
               "gatherer": {
-                "label": "Data collection",
-                "rule": "The requirement and the source identity are frozen; the sessions are not all collected or packaged."
+                "label": "Data gathering agent",
+                "rule": "The requirement and the source identity are frozen; the trading days are not all collected or packaged."
               },
               "model": {
-                "label": "Model definition",
+                "label": "Astra",
                 "rule": "The source identity behind a declared dependency is not frozen, or no requirement set is registered for the model, so no collector can be pointed at it."
               },
               "controller": {
-                "label": "Backtest controller",
-                "rule": "Every declared input is present on every requested session and packaged; the engine has not recorded a run of this model that consumed it."
+                "label": "Coordinator",
+                "rule": "Every declared input is present on every requested trading day and packaged; the engine has not recorded a run of this model that consumed it."
               },
               "none": {
-                "label": "Nobody",
+                "label": "No agent",
                 "rule": "The book excludes the factor, so it asks for nothing."
               }
             },
