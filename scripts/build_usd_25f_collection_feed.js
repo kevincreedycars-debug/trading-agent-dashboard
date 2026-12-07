@@ -43,6 +43,7 @@ const STATUS_EXPORT = "automation/n8n/data-gatherer-dgs2-status-export.v1.json";
 const SEAL = "datasets/front.v6.seal.json";
 const V3_SEAL = "data/usd-layer1-backtester/gatherer/front.v3.seal.json";
 const PANEL_STATUS = "data/usd-layer1-inputs/gatherer-status-v2.json";
+const GERMAN_SAMPLE = `${ASSIGNMENT}/acquisition/samples/bundesbank-german-2y-convention-sample.json`;
 const TARGET = "data/usd-layer1-inputs/usd-25f-collection-feed-v1.json";
 const SCHEMA_VERSION = "usd-l1-usd-25f-collection-feed-v1";
 
@@ -58,6 +59,11 @@ const SEALED_DATASET_COMPONENT = "us_2y_yield";
 
 function readJson(relative) {
   return JSON.parse(fs.readFileSync(path.join(ROOT, relative), "utf8"));
+}
+
+/** A count with its thousands separators, so a sentence reads the way the rest of the feed does. */
+function count(value) {
+  return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
 function parseArgs(argv) {
@@ -90,6 +96,7 @@ const STAGE = {
   checking_access: { rag: "amber", word: "Checking access" },
   access_verified: { rag: "green", word: "Access tested" },
   access_verified_identity_pending: { rag: "amber", word: "Access tested, instrument not accepted" },
+  access_verified_convention_unverified: { rag: "amber", word: "Access tested, convention not settled" },
   access_verified_schedule_unverified: { rag: "amber", word: "Access tested, schedule not verified" },
   access_verified_consensus_unverified: { rag: "amber", word: "Access tested, pre-release consensus not verified" },
   access_verified_calendar_unverified: { rag: "amber", word: "Access tested, calendar and consensus not verified" },
@@ -126,6 +133,13 @@ const ACCESS_TEST = {
     answered: true,
     requested_sample_returned: true,
     evidence: "the 2026-12-06 bounded probe returned one DGS2 observation and DGS2 vintage dates",
+  },
+  S5: {
+    tested: true,
+    answered: true,
+    requested_sample_returned: true,
+    evidence:
+      "the 2026-12-07 bounded probe returned both BBSIS 2.0-year series (ZST and ZAR) for 2024-12-02..2024-12-13 and 2026-11-02..2026-11-28: HTTP 200, 30 aligned business days, 2-decimal percent values",
   },
   S6: {
     tested: true,
@@ -165,7 +179,7 @@ const NOT_ACCEPTED = {
   S2: "no access check has been run on the direct-download route",
   S3: "the calculation convention is not approved, so neither DTB3 nor DGS3MO is the instrument the factor names",
   S4: "one matched close is not whole-history equivalence, and the Cboe storage terms are not recorded",
-  S5: "the publication clock is declared rather than measured, and the ZAR-versus-ZST pairing is a model decision",
+  S5: "the pairing is a model decision that is still open: DGS2 is a semi-annual par constant maturity, ZST is a zero-coupon spot, ZAR is an annual-coupon derived yield, and no Bundesbank series is a semi-annual par benchmark; the publication clock is also declared rather than measured",
   S6: "a broker METAL quote is not the LBMA/IBA auction and not an official index",
   S6b: "the tested endpoints return 100 raw rows only and the adjusted endpoint is premium on this key",
   S7: "no entitlement to the official ICE DXY cash index is held and no enquiry is authorised",
@@ -175,6 +189,33 @@ const NOT_ACCEPTED = {
   S11: "there is no pre-release consensus field and the row stamp is not a publication clock",
   S12: "the reading rule that would turn the archive into a factor is not frozen",
   S13: "no access check was run and the release clock is not recorded",
+};
+
+/**
+ * Model decisions that block a factor, published on the factor's own row.
+ *
+ * A route can answer while the instrument question stays open: D6 asks which Bundesbank 2.0-year
+ * series is the German leg. Until it is answered, F3 cannot be collected against a named series, so
+ * the decision is carried beside the access word rather than hidden behind it. Only decisions whose
+ * answer changes what may be collected belong here, and each names who answers it.
+ */
+const MODEL_DECISIONS = {
+  D6: {
+    id: "D6",
+    status: "open",
+    owner: ["astra", "model"],
+    question:
+      "Which Bundesbank 2.0-year series is the German leg of the US-DE 2Y spread: the ZAR derived yield (annual coupon, par-type), the ZST Svensson zero-coupon spot, or a Schatz ISIN yield?",
+    options: [
+      "ZAR: yield derived from the term structure for a bond with annual coupon payments, 2.0 years residual maturity - par against DGS2's par, but annual coupon and model-derived",
+      "ZST: Svensson zero-coupon spot at 2.0 years residual maturity - a different curve type from DGS2's par constant maturity",
+      "a Schatz ISIN yield (BBSSY, security class A610) - an individual bond, not a constant maturity",
+    ],
+    recommendation: "ZAR",
+    why_it_matters:
+      "the answer fixes which series is collected, so it decides the sign and size of every spread the factor publishes: on the 30 aligned sample dates the two candidate series differ by up to 1 bp in either direction and the difference is not a constant offset, so neither can be substituted for the other after the fact",
+    does_not_block: "the US leg, the bounded access test already taken, or the duplicate reconciliation",
+  },
 };
 
 /**
@@ -243,14 +284,28 @@ const ROUTES = [
     id: "S5",
     title: "Bundesbank two-year derived yield",
     provider: "Deutsche Bundesbank (BBSIS daily yield curve)",
-    audit: null,
-    stage: "partial",
+    audit: "status",
+    audit_doc: "german",
+    evidence_file: GERMAN_SAMPLE,
+    asserts: ["ACCESS_TESTED_CONVENTION_DECISION_OPEN"],
+    stage: "access_verified_convention_unverified",
     words:
-      "A Bundesbank sample is committed and the German leg is stored, but the observation is usable only from the next day by the panel's own legend and the publication timing is not verified.",
+      "The Bundesbank statistics API answered on 2026-12-07: both BBSIS 2.0-year series returned two-decimal percent values inside the requested window and at the latest served date, and both were refreshed on the retrieval date at 12:18 publisher-local. The series are not interchangeable with DGS2 and the pairing is D6, so access is tested while the convention stays unsettled.",
     collection: "partial",
-    collectionWords: "2,134 stored German 2Y observations; the publication lag is declared, not measured.",
+    collectionWords: (context) => {
+      const leg = context && context.germanLeg ? context.germanLeg : null;
+      if (!leg || typeof leg.stored.rows !== "number") {
+        return "The stored German rows are not recorded in the inventory this build reads.";
+      }
+      return (
+        `${count(leg.stored.rows)} stored German 2Y observations over ${count(leg.stored.distinct_dates)} distinct dates ` +
+        `(${leg.stored.duplicate_dates} dates duplicated by a January 2024 placeholder manifest), ` +
+        `${count(leg.stored.inside_window)} of them inside the requested window because the stored series ends ${leg.stored.last}; ` +
+        "two vendor symbols share the one series key and the publication lag is declared, not measured."
+      );
+    },
     engineWords: "No dataset version packages this series.",
-    next: "Verify the BBSIS publication clock against a dated capture, then package the leg with the US leg.",
+    next: "Astra answers D6 (the series), then the chosen leg is collected for the window and packaged with the US leg.",
   },
   {
     id: "S6",
@@ -375,7 +430,7 @@ const ROUTES = [
 // Which factors each route serves. Read from the source-research register's own map, kept here so a
 // factor's row names a route rather than a provider sentence.
 const ROUTE_FACTORS = {
-  S1: ["F1", "F2", "F4", "F5", "F14", "F18", "F20", "F21", "F22"],
+  S1: ["F1", "F2", "F3", "F4", "F5", "F14", "F18", "F20", "F21", "F22"],
   S2: ["F2", "F3", "F4", "F5", "F18", "F20", "F21"],
   S3: ["F18"],
   S4: ["F1", "F9", "F14", "F15"],
@@ -409,9 +464,17 @@ function auditText(value) {
 /**
  * A route's access state is read from the audit where the audit has a verdict, and from the register's own
  * research stage where it has none. A verdict the audit no longer carries refuses the build.
+ *
+ * `documents` holds each evidence document by name, so a route can name one bounded sample rather than the
+ * provider audit when that sample is what recorded its access test. The field path is still asserted, so a
+ * test cannot outlive the evidence that carries it.
  */
-function accessOf(route, audit) {
-  const verdict = route.audit ? lookup(audit, route.audit) : undefined;
+function accessOf(route, documents) {
+  const document = documents[(route.audit_doc || "audit")];
+  if (route.audit && !document) {
+    throw new Error(`route ${route.id}: names evidence document ${JSON.stringify(route.audit_doc)} which was not read`);
+  }
+  const verdict = route.audit ? lookup(document, route.audit) : undefined;
   if (route.audit) {
     if (verdict === undefined) {
       throw new Error(`route ${route.id}: the audit publishes nothing at ${route.audit}`);
@@ -438,7 +501,7 @@ function accessOf(route, audit) {
   return {
     checked: Boolean(route.audit),
     verdict: route.audit ? auditText(verdict) : "not checked",
-    evidence: route.audit ? `${AUDIT}#${route.audit}` : null,
+    evidence: route.audit ? `${route.evidence_file || AUDIT}#${route.audit}` : null,
     // "Access tested" is a test, not an acceptance: these two are counted apart and never merged.
     tested: test.tested,
     answered: test.answered,
@@ -502,7 +565,21 @@ function storedSessionsFor(factor) {
   return { sessions: best, series: source };
 }
 
-function factorRows(inventory, progress, routesById, requested, packaged) {
+/**
+ * The stored German leg, read from the inventory's own linked-series record.
+ *
+ * One series key (`de_2y_yield`) holds two vendor symbols: a Bundesbank ZAR identifier and
+ * `DE2Y_PLACEHOLDER`. The inventory publishes rows, distinct dates, duplicated dates and the count inside
+ * the window, so the feed can state the duplicate problem with numbers instead of adjectives.
+ */
+function germanLegOf(inventory) {
+  const factor = ((inventory && inventory.factors) || []).find((entry) => entry.code === "F3") || {};
+  const link = (factor.linked_series || []).find((entry) => entry.series_key === "de_2y_yield") || null;
+  if (!link) return null;
+  return { series_key: link.series_key, relationship: link.relationship, note: link.note || null, stored: link.stored || {} };
+}
+
+function factorRows(inventory, progress, routesById, requested, packaged, germanLeg) {
   const byCode = {};
   ((progress && progress.factors) || []).forEach((row) => { byCode[row.code] = row; });
   const rows = (inventory.factors || []).map((factor) => {
@@ -527,6 +604,32 @@ function factorRows(inventory, progress, routesById, requested, packaged) {
     const carriesAll = seriesList.length > 0 && seriesList.every((key) => packaged.carried.indexOf(key) !== -1);
     const packagedSessions = stored.series && packaged.carried.indexOf(stored.series) !== -1 ? packaged.sessions : null;
     const packagedComplete = carriesAll && packagedSessions !== null && packagedSessions >= requested;
+    // A factor's legs are its linked series, not its routes: each one carries what is stored for it, whether
+    // the sealed dataset packages it, and the inventory's own note about how clean that series is.
+    const legs = (factor.linked_series || []).map((link) => ({
+      series_key: link.series_key,
+      relationship: link.relationship || null,
+      stored: link.stored || null,
+      packaged: packaged.carried.indexOf(link.series_key) !== -1,
+      note: link.note || null,
+    }));
+    // A factor blocked by a named model decision carries that decision, with its owner and its options, so
+    // the choice is visible where the collection stops rather than in a separate sheet.
+    const decisionIds = (factor.gating_decisions || []).filter((id) => MODEL_DECISIONS[id]);
+    const decision = decisionIds.length ? Object.assign({}, MODEL_DECISIONS[decisionIds[0]]) : null;
+    // The German leg is the one series this feed publishes a duplicate reconciliation for: it is named in
+    // the legs above from the inventory, so the route's own count and the factor's legs cannot disagree.
+    if (decision && germanLeg && seriesList.indexOf(germanLeg.series_key) !== -1) {
+      decision.subject_leg = germanLeg;
+    }
+    // Where a factor stops on a named decision about one leg, the row must say what each leg's route answered:
+    // otherwise the worst route's sentence reads as if nothing on the factor had been tested.
+    const legWords =
+      decision && bound.length > 1
+        ? " The factor's legs are not in the same state: " +
+          bound.map((entry) => `${entry.id} ${entry.provider} reads "${entry.access.stage.word}"`).join("; ") +
+          "."
+        : "";
     return {
       code: factor.code,
       name: factor.name,
@@ -536,7 +639,9 @@ function factorRows(inventory, progress, routesById, requested, packaged) {
         routes: routeIds,
         confirmed: Boolean(carrier && carrier.access.rag === "green"),
       },
-      access: carrier ? carrier.access.stage : stage("not_started", "No source route is named for this factor."),
+      access: carrier
+        ? Object.assign({}, carrier.access.stage, { words: (carrier.access.stage.words || "") + legWords })
+        : stage("not_started", "No source route is named for this factor."),
       access_routes: routeIds,
       collection: {
         stored_observations: stored.sessions,
@@ -558,6 +663,8 @@ function factorRows(inventory, progress, routesById, requested, packaged) {
               : "No value of this factor is stored inside the window.",
       },
       storage_state: factor.storage_state,
+      legs,
+      decision,
       research_stage: recorded.research_stage || null,
       engine_input: {
         state: "not_loaded",
@@ -569,8 +676,11 @@ function factorRows(inventory, progress, routesById, requested, packaged) {
             : "No dataset version packages this factor, so there is nothing for a run to load.",
       },
       owner: recorded.next_step_owner || ["data-gatherer"],
-      next_action: recorded.blocking_action || "No action is recorded for this factor.",
-      open_model_decision: recorded.model_decision_open === true || factor.model_decision_open === true,
+      next_action: decision
+        ? `Open model decision ${decision.id} (${decision.owner.join(" and ")}): ${decision.question} Recommendation: ${decision.recommendation}. The inventory's own blocking action stays recorded: ${recorded.blocking_action || "none"}`
+        : recorded.blocking_action || "No action is recorded for this factor.",
+      open_model_decision:
+        recorded.model_decision_open === true || factor.model_decision_open === true || Boolean(decision),
       evidence: {
         storage_state: factor.storage_state,
         requirement_status: factor.requirement_status,
@@ -647,11 +757,18 @@ function collect() {
   const seal = readJson(SEAL);
   const panel = readJson(PANEL_STATUS);
   const v3seal = readJson(V3_SEAL);
+  const german = readJson(GERMAN_SAMPLE);
   const selected = handoff.selected_backtest;
+  const documents = { audit, german };
+  // The German leg's stored position is the inventory's own count: rows, distinct dates, the duplicated
+  // dates and how many fall inside the window. Nothing here is re-typed.
+  const germanLeg = germanLegOf(inventory);
 
   const routes = ROUTES.map((route) => {
-    const access = accessOf(route, audit);
+    const access = accessOf(route, documents);
     const registered = ((research.routes || []).find((entry) => entry.id === route.id)) || null;
+    const collectionWords =
+      typeof route.collectionWords === "function" ? route.collectionWords({ germanLeg }) : route.collectionWords;
     return {
       id: route.id,
       title: route.title,
@@ -660,7 +777,7 @@ function collect() {
       requirements: registered && Array.isArray(registered.requirements) ? registered.requirements : [],
       access,
       research_stage: registered ? registered.stage : null,
-      collection: { state: route.collection, words: route.collectionWords },
+      collection: { state: route.collection, words: collectionWords },
       engine_input: { state: "not_loaded", words: route.engineWords },
       owner: ["data-gatherer", "owner"],
       next_action: route.next,
@@ -679,7 +796,7 @@ function collect() {
     version: dataset.version,
     sessions: sessions.length,
     carried: [String(dataset.manifest && dataset.manifest.component_id ? dataset.manifest.component_id : ""), "us_2y_yield"].filter(Boolean),
-  });
+  }, germanLeg);
   const summary = summaryOf(rows, routes, register);
   summary.sessions.stored = sessions.length;
   return { audit, register, selected, routes, rows, summary, sessions, current, carried, clockVerified, dataset, stages, panel, seal, v3seal, component: statusExport.component || null };

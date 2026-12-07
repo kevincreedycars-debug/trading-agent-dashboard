@@ -1,7 +1,8 @@
 # 16 - What the USD 25-factor backtest has actually secured, on the page
 
 Written 2026-12-07 by the data-gatherer lane (`agent/usd-25f-progress-feed`, cut from `origin/main` at
-`690a5763`). Branch only; not merged, therefore not live.
+`690a5763`). Published on 2026-12-07: see section 11 for the merge commits, the Pages build and the live
+read-back, and section 12 for the F3 pass that followed it.
 
 ## 1. The gap this closes
 
@@ -244,5 +245,147 @@ Checked on the published page, in Chromium, against the live host (not a local s
 
 No publication blocker remains for this display. The owner decisions in section 7 are unchanged and are named
 on the card as blockers rather than hidden.
+
+## 12. F3, narrowed: the German leg
+
+Written 2026-12-07 in the same pass as sections 8-11. Only F3 is touched: no other factor, no dashboard
+file. The feed is rebuilt from committed evidence, and one new bounded sample is committed.
+
+### 12.1 What F3 requires
+
+`CH-F3` (`live.f3-us-de-2y-spread-delta`) asks for **DGS2 plus a German 2-year series with matched
+convention and source-calendar evidence**, and permits only one nonredundant basis - the level, one leg's
+delta, or the spread delta - with per-leg vintages and the age gap retained. The register marks the
+requirement `UNRESOLVED` and blocks it on `Q-04`, which asks for the named source and instrument of every
+chain, the German 2Y convention among them. The register's own note is the whole problem in one line:
+"Schatz, CMT and OIS definitions are not interchangeable without explicit evidence."
+
+### 12.2 Why the source is not marked identified
+
+Four committed statements disagree, and that disagreement is the reason - not an omission:
+
+| artefact | what it says the German leg is |
+| --- | --- |
+| `data/usd-layer1-inputs/contract-v1.json#bundesbank_bbsis_2y` | "German 2-year Svensson **zero-coupon spot**", instrument `D.I.ZST...` |
+| `backtester/importers/germany_2y/README.md` (default feed) | `BBSIS.D.I.**ZAR**...`, the derived yield |
+| the warehouse rows under `de_2y_yield` | a ZAR vendor symbol and `DE2Y_PLACEHOLDER` under one key |
+| `07_SOURCE_DECISION_SHEET.md` §0 | recommend **ZAR** as the pairing; ZST against DGS2 would mix par with zero-coupon |
+
+So the panel's "Source identified: not identified" is correct on its own definition: every series the
+factor declares must resolve to one exact identity with no competing identity on record, and two do
+compete. The panel's verdict is not an evidence gap; it is the honest output of a real conflict that only
+a model decision can settle.
+
+### 12.3 What we already have
+
+- **US leg.** DGS2 is packaged for 521 of 521 requested session starts in sealed dataset version 6; the
+  status measures 486 values and the stored macro table holds 458 inside the window. Presence is not
+  readiness: 0 of 521 packages carry `clock_verified`.
+- **German leg, stored.** 2,134 rows over 2,113 distinct dates: **21 duplicated dates** from a January
+  2024 placeholder manifest that overlap the Bundesbank manifest, and therefore **two vendor symbols under
+  one series key**. 354 of the rows fall inside the requested window because the stored series ends
+  2026-04-30. The originals are untouched; nothing was deleted or merged.
+- **German leg, access.** Tested today, both candidate series, on two bounded ranges.
+
+### 12.4 What was collected
+
+Nothing was written to `de_2y_yield` and no spread was computed. What was collected is a **bounded access
+test of both candidate series** - the two weeks at the start of the requested window (2024-12-02 to
+2024-12-13) and the latest two weeks served (2026-11-02 to 2026-11-28) - committed as
+`acquisition/samples/bundesbank-german-2y-convention-sample.json` (22,517 bytes, sha256 `06651562...`).
+It records, per series and per range: HTTP 200, body bytes, sha256, the publisher's own `last update`
+stamp, the unit and decimals, and every dated value including the explicit no-value rows.
+
+Three findings, each measured rather than remembered:
+
+1. **Neither series matches DGS2's convention.** DGS2 is a semi-annual par constant maturity rebuilt from
+   the on-the-run note. ZST is a zero-coupon spot out of the Svensson curve; ZAR is a par-type yield, but
+   derived from the same curve and on an **annual** coupon basis; a Schatz ISIN yield is one bond. No
+   Bundesbank series is a semi-annual par benchmark, so "matched convention" has to be *defined*, not
+   discovered.
+2. **"About 1 bp higher" is not a constant.** On the 30 aligned dates the ZAR-minus-ZST difference runs
+   from -1 bp to +1 bp, mean -0.1 bp, and it **changes sign between the two samples**: ZAR sits at or above
+   ZST at the window start and at or below it at the latest date. Neither series can be recovered from the
+   other by adding a fixed number, which is exactly why the substitution is not a technical detail.
+3. **The refresh was observed.** Both files were refreshed on 2026-12-07 at 12:18 publisher-local, after
+   05:00 London on the same date, with no time-zone field on the CSV. That supports the declared T+1
+   bound; it does not verify any historical publication instant.
+
+### 12.5 What the feed now says
+
+Rebuilt (`npm run build:usd-25f-collection-feed`), the feed changes in five places and nowhere else:
+
+- route **S5** moves from "Partially collected" to **"Access tested, convention not settled"** (amber),
+  with `tested`, `answered` and `requested_sample_returned` all true and the sample's `status` as its
+  cited evidence; `source_accepted` stays **false**, and the reason names the convention gap and the
+  declared clock.
+- **5 of 14** routes have now answered an access test (S1, **S5**, S6, S10, S11); 1 answered without the
+  requested sample; 8 have none recorded; **0 of 14** are source-accepted.
+- S5's collection line states the row arithmetic: 2,134 rows, 2,113 distinct dates, 21 duplicated, 354
+  inside the window, series ends 2026-04-30, two vendor symbols on one key.
+- **F3's row** gains a `legs` block (both legs, their stored counts and whether the sealed dataset packages
+  them) and a `decision` block for **D6** (open, owner Astra and model, three options, the recommendation,
+  why it matters). Its `next_action` now opens with that decision, and the inventory's own blocking action
+  is kept in the same sentence rather than replaced. `open_model_decision` is now true for F3.
+- F3's access sentence states each leg's own state instead of the worst route's alone, and S1 is named on
+  F3 because it is the route the sealed DGS2 component actually travels: the factor's own route list is
+  S5, S2, S1.
+
+One consequence is disclosed rather than hidden: **F19** (`rates.relative-front-end-delta`) shares route
+S5, so its access word moves with the route's - from "Partially collected" to "Access tested, convention
+not settled" - and every factor row gains the additive `legs` block. F19's own collection, engine state,
+next action and decision field are unchanged, and no other factor's access word moves.
+
+Readiness is unchanged: 25 rows, 0 ready, 0 collected, 0 engine-ready, four denominators still never summed.
+
+### 12.6 What remains before F3 is ready
+
+1. **D6 answered** - the one decision below. Nothing else can be collected against a named German series
+   until it is.
+2. **The German series collected for the whole window**: 152 requested session starts (2026-05-01 to
+   2026-11-30) are after the last stored German date, and the count of in-window session starts the 354
+   stored rows actually cover is not published, so the gap is at least those 152 trading days.
+3. **The duplicate reconciliation applied, not just counted**: the 21 January 2024 dates need a
+   supersession record (placeholder rows marked superseded, originals kept), not a delete.
+4. **The pairing packaged with the US leg** under one session rule, with both legs' observation dates and
+   vintages carried, and the age gap kept as an input rather than erased.
+5. **The publication clock verified** against dated captures rather than declared - one capture exists now,
+   and one capture is not a history.
+
+### 12.7 The one decision needed (D6)
+
+**Question for Astra.** Which Bundesbank 2.0-year series is the German leg of the US-DE 2Y spread for this
+backtest?
+
+- **A. ZAR** - yield derived from the term structure for a bond with annual coupon payments, 2.0 years
+  residual maturity. Par-type against DGS2's par; annual rather than semi-annual coupon; model-derived
+  rather than an observed on-the-run benchmark.
+- **B. ZST** - Svensson zero-coupon spot at 2.0 years residual maturity. A different curve type from DGS2:
+  this is the pairing the contract currently names and the one the 2024 replay subtracted from DGS2.
+- **C. A Schatz ISIN yield** - an individual bond, not a constant maturity.
+
+**Recommendation: A, ZAR.** It is the only candidate that agrees with DGS2 on curve type, and the
+assignment's own correction (§0.3 of the source decision sheet) already reaches that conclusion; it has
+simply never been confirmed. B would put a zero-coupon spot into a par spread, and C would make the factor
+bond-specific.
+
+**Why it matters.** The answer fixes which series is collected, so it fixes the sign and size of every
+spread the factor publishes, and the contract, the importer and the warehouse currently name different
+answers. On the sample they differ by up to 1 bp in both directions - small per day, but a five-trading-day
+change of a sub-10 bp spread sits inside a +/-5 bp threshold, so a 1 bp leg difference is not cosmetic. A
+confirmation also lets the contract's `bundesbank_bbsis_2y` identity, the importer's default and the
+stored rows be made to agree, which is what "identified" requires.
+
+### 12.8 Checks run for this pass
+
+| Check | Result |
+| --- | --- |
+| `node scripts/build_usd_25f_collection_feed.js --check` | the committed feed is the build |
+| `node --test tests/usd_25f_collection_feed.test.js backtester/tests/required_inputs_dataset_reconciliation.test.js` | 21 of 21 |
+| `node --test backtester/tests/backtest_engine_v2.browser.test.js` | 17 of 17, Chromium |
+| `node --test tests/required_inputs_handoff_contract.test.js tests/gatherer_status.test.js backtester/tests/component_requirements.test.js backtester/tests/backtest_engine_v2.presentation.test.js backtester/tests/required_inputs_identity.test.js tests/data_gatherer_package.test.js` | 68 of 68 |
+
+The bounded read was taken on 2026-12-07 with no key, no account and no purchase: two ranges, two series,
+four responses, 625-969 bytes each.
 
 
