@@ -21149,6 +21149,21 @@ const LIVE_TRADE_LOGIC_FILES = [
   { label: "docs/live-trading/STRATEGY_LIVE.md", detail: "the rule, and every ruling and correction behind it, in the order they were made." },
   { label: "The Live Trading tab", detail: "the reading this rule produces now: each market's stage, the level in play, and the ticket it would take." }
 ];
+// The written rulebook, linked rather than copied into the page: `docs/live-trading/sop/trade-model-sop.html` is the
+// source of the owner-facing draft and the PDF beside it is what a reader is asked to approve, so the page points at
+// the document instead of restating it in a second place that would then drift. The status is draft and stays draft
+// while one number is open - FTMO 2's trailing distance, decision A on page 33 - because a document that reads as
+// approved while a figure in it is still in force rather than agreed would be the page claiming more than it knows.
+// This is the tab's only anchor: the link opens a file in this repository and reaches no order path, which is what the
+// read-only case in `tests/live_trade_logic_tab.browser.test.js` still holds every other element to.
+const LIVE_TRADE_LOGIC_SOP = {
+  title: "The written rulebook, as a PDF",
+  tag: "Draft, not approved",
+  href: "docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.7_20261206.pdf",
+  label: "Open the draft SOP, version 1.7 (PDF, 34 pages, 6 December 2026)",
+  detail: "The whole rule written out model by model - the three accounts, the entry, the stop's two rungs and their floor, the endings, the gates, the session boundary and the sign-off checklist - with the charts that show each one.",
+  status: "Still a draft, and it says so on its cover: the thresholds are settled (floor at 2R, trail from 3R on the full-size accounts; 1R and 1.5R on the half-size one), but FTMO 2's trailing distance is in force at 1.5R of its own risk without being approved, so decision A on page 33 is one figure only - 0.00063 as it runs, or 0.00075 - and it stays open until it is answered."
+};
 function liveTradeLogicRows(rows) {
   return rows.map(row => `
         <li>
@@ -21227,6 +21242,16 @@ function renderLiveTradeLogic() {
       <ul class="live-trade-logic-rows mono">
         ${liveTradeLogicRows(LIVE_TRADE_LOGIC_FILES)}
       </ul>
+    </article>
+
+    <article class="live-trade-logic-card document">
+      <div class="live-trade-logic-head">
+        <h3>${escapeHtml(LIVE_TRADE_LOGIC_SOP.title)}</h3>
+        <span class="live-trade-logic-tag">${escapeHtml(LIVE_TRADE_LOGIC_SOP.tag)}</span>
+      </div>
+      <p>${escapeHtml(LIVE_TRADE_LOGIC_SOP.detail)}</p>
+      <a class="live-trade-logic-link" href="${escapeHtml(LIVE_TRADE_LOGIC_SOP.href)}" rel="noopener">${escapeHtml(LIVE_TRADE_LOGIC_SOP.label)}</a>
+      <p class="live-trade-logic-footnote">${escapeHtml(LIVE_TRADE_LOGIC_SOP.status)}</p>
     </article>
 
     <article class="live-trade-logic-card note">
