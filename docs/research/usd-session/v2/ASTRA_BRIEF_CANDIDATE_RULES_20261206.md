@@ -325,12 +325,20 @@ rows drawn: 0; scoring allowed: false
   data/usd-layer1-backtester/gatherer/front.v6.json is absent, so nothing is selected
 
 $ npm run consume:gatherer-dataset -- --dataset-version 6 --dataset-dir .local/engine-input/gatherer
-ok: false; refused at: dataset   (the same absence, in the private directory)
+dataset version 6 selected for consumption; nothing was written
+ok: false; refused at: dataset
+rows drawn: 0; scoring allowed: false
+  dataset: ".local/engine-input/gatherer/front.v6.json" - no gatherer dataset version 6 exists for front:
+  .local/engine-input/gatherer/front.v6.json is absent, so nothing is selected
+dataset directory read: .local/engine-input/gatherer/front.v6.json
 
 $ npm run consume:gatherer-dataset -- --dataset-version 4 --dataset-dir .local/engine-input/gatherer
+dataset version 4 selected for consumption; nothing was written
 ok: false; refused at: identity
+rows drawn: 0; scoring allowed: false
   dataset.version: expected "3", received "4" - the status and the dataset document disagree about which version
   holds these packages
+dataset directory read: .local/engine-input/gatherer/front.v4.json
 ```
 
 The first two need an export this checkout cannot make, because it holds no storage credential: the version-6 document
