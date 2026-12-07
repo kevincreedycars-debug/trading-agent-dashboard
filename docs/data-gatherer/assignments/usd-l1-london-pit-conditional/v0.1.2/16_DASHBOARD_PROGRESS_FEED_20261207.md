@@ -1,4 +1,4 @@
-# 16 - What the USD 25-factor backtest has actually secured, on the page
+﻿# 16 - What the USD 25-factor backtest has actually secured, on the page
 
 Written 2026-12-07 by the data-gatherer lane (`agent/usd-25f-progress-feed`, cut from `origin/main` at
 `690a5763`). Published on 2026-12-07: see section 11 for the merge commits, the Pages build and the live
@@ -173,16 +173,16 @@ collection feed publishes the sealed version 6, which stores 521 of 521. Both st
 version, and before this pass the panel printed the version 3 count as though it were the present position.
 
 - The feed now carries a `dataset` block: `current` (version 6, 521 packages, sealed
-  2026-12-06T21:25:35.830Z, identity `a0ec8618…`, manifest `4b988fb8…`, 0 clock-verified) and `history`
+  2026-12-06T21:25:35.830Z, identity `a0ec8618â€¦`, manifest `4b988fb8â€¦`, 0 clock-verified) and `history`
   (version 3, six packages, read 2026-12-03T20:42:24.988Z, `reading: historical`, `superseded_by: 6`).
 - `stages.storage.panel_status` and `stages.engine.panel_path` keep the panel's own version 3 read and label it
   `historical` / `earlier`; `reconciliation` names what is no longer left standing.
 - `required-inputs-model.js` reads the sealed position from the feed per contract series (the identity map ties
   gatherer `us_2y_yield` to contract `h15_dgs2`). The coverage layer now reads "521 of 521 requested
-  session-inputs are stored in dataset v6, sealed at …, The panel's own status records its earlier dataset v3
+  session-inputs are stored in dataset v6, sealed at â€¦, The panel's own status records its earlier dataset v3
   read of 6 session-inputs, preserved as historical evidence".
 - The DGS2 factor's row states both numbers with their own denominators: "486 of 521 requested sessions carry a
-  value … 521 of 521 requested sessions carry a stored package in dataset v6, and a stored package is not a
+  value â€¦ 521 of 521 requested sessions carry a stored package in dataset v6, and a stored package is not a
   ready morning". The next action is a re-certification against the sealed version and the release clock, not
   another collection run.
 - The manifest's `binding.dataset` stays version 3 **on purpose**: it is the identity the status artefact and
@@ -235,8 +235,8 @@ recorded."
 Checked on the published page, in Chromium, against the live host (not a local server):
 
 - the Required inputs card opened 25 rows, none ready, with the feed's three stages and the counts line
-  "4 of 14 source routes answered an access test with the requested sample; 0 of 14 are source-accepted …";
-- "Dataset version 3 held 6 of 521 requested session-inputs … preserved as historical evidence and superseded
+  "4 of 14 source routes answered an access test with the requested sample; 0 of 14 are source-accepted â€¦";
+- "Dataset version 3 held 6 of 521 requested session-inputs â€¦ preserved as historical evidence and superseded
   by version 6" is drawn as history, and no visible line presents six sessions as the current position;
 - the DGS2 row states 521 of 521 stored in dataset v6 beside the 486 values the status measures, and keeps
   "not a ready morning";
@@ -269,7 +269,7 @@ Four committed statements disagree, and that disagreement is the reason - not an
 | `data/usd-layer1-inputs/contract-v1.json#bundesbank_bbsis_2y` | "German 2-year Svensson **zero-coupon spot**", instrument `D.I.ZST...` |
 | `backtester/importers/germany_2y/README.md` (default feed) | `BBSIS.D.I.**ZAR**...`, the derived yield |
 | the warehouse rows under `de_2y_yield` | a ZAR vendor symbol and `DE2Y_PLACEHOLDER` under one key |
-| `07_SOURCE_DECISION_SHEET.md` §0 | recommend **ZAR** as the pairing; ZST against DGS2 would mix par with zero-coupon |
+| `07_SOURCE_DECISION_SHEET.md` Â§0 | recommend **ZAR** as the pairing; ZST against DGS2 would mix par with zero-coupon |
 
 So the panel's "Source identified: not identified" is correct on its own definition: every series the
 factor declares must resolve to one exact identity with no competing identity on record, and two do
@@ -371,7 +371,7 @@ backtest?
 - **C. A Schatz ISIN yield** - an individual bond, not a constant maturity.
 
 **Recommendation: A, ZAR.** It is the only candidate that agrees with DGS2 on curve type, and the
-assignment's own correction (§0.3 of the source decision sheet) already reaches that conclusion; it has
+assignment's own correction (Â§0.3 of the source decision sheet) already reaches that conclusion; it has
 simply never been confirmed. B would put a zero-coupon spot into a par spread, and C would make the factor
 bond-specific.
 
@@ -410,4 +410,180 @@ four responses, 625-969 bytes each.
 - The dashboard's own files were not touched: no HTML, CSS, checklist, model or manifest change is in the
   commit, which is why the card's words update without a page edit.
 
+
+
+## 13. F3 after D6: the leg is decided and collected
+
+Written 2026-12-07 in a pass that touched F3 only. Section 12 records the state before the owner's answer;
+this section records the answer, the collection it authorised, and what is still not established. No
+dashboard file was edited, no other factor was started, and no spread was computed.
+
+### 13.1 The decision, as recorded
+
+The owner answered D6 on 2026-12-07:
+
+> I approve Bundesbank's 2.0-year ZAR series as the German source for collection:
+> `BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A`. Record D6 as this source-selection decision.
+> Preserve its annual-coupon derived-yield convention; do not describe it as perfectly matched to DGS2 or
+> silently convert it.
+
+It is recorded as `OWNER_INSTRUCTION`, not as a source approval, in
+`acquisition/samples/bundesbank-german-2y-collection-record-20261207.json`, and it is published on F3's own
+feed row. The convention is carried exactly as the publisher states it - "Yields, derived from the term
+structure of interest rates, on listed Federal securities with annual coupon payments / residual maturity of
+2.0 years / daily data" - and nothing converts it: the leg is an annual-coupon, model-derived par-type yield,
+DGS2 is a semi-annual par constant maturity, and the difference stays visible instead of being netted out.
+
+The decision settles the series. It does not settle the clock, the rights, or any spread arithmetic beyond
+the registered rule; those are named in the record rather than assumed away.
+
+### 13.2 What was collected and stored
+
+One fetch, kept byte-for-byte, and the existing importer fed with that file, so the imported rows are exactly
+the bytes whose digest is recorded:
+
+| property | reading |
+| --- | --- |
+| endpoint | public BBSIS series route, no key, no account, no trial, no purchase |
+| response | HTTP 200, 233,850 bytes, sha256 `13cf454c8698ecb37c27ec5b895693ba952119738148ac72df4ef92c02fd0d54` |
+| history returned | 7,447 dated observations, 1997-08-07 to 2026-12-07, 3,274 weekend/holiday rows marked "No value available" |
+| publisher stamp | `last update 2026-12-07 12:18:17`, unit `PROZENT`, two decimals |
+| rows written | 151 for 2026-05-01..2026-11-30 (63 non-print days skipped), into the existing Bundesbank manifest |
+| rows reused | 2,264 stored dates compared against the same fetch: **0 mismatches, 0 dates absent from the source** |
+| warm-up | 25 business days from 2024-10-28, already stored and verified rather than rewritten |
+| stored now | 2,264 current rows on 2,264 distinct dates, 2018-01-02..2026-11-30 |
+| staged for the engine | `backtester/tmp/bundesbank-de-2y-observations.json`, 549 observations, git-ignored because raw values stay private |
+
+### 13.3 Coverage against the requested trading days
+
+The registered join in `config/usd_l1_factor_rulebook_v1.json` (`age_profiles.bundesbank_daily`) reads the
+newest observation dated **strictly before** the session date and carries it while at most five business
+days old. Measured against the 521 requested session starts:
+
+- **521 of 521 sessions** have an earlier German print;
+- **521 of 521** are inside the five-business-day ceiling;
+- **0** sessions are missing a print, **0** are expired by age;
+- staleness in business days: 1 on 505 sessions, 2 on 8, 3 on 6, 4 on 2 (never 5 or more);
+
+- the window holds 505 German prints plus 25 in the warm-up.
+
+So the requested two-year coverage has no gap. What is covered is the *reading the registered join produces*,
+not a print on every one of 521 dates: the Bundesbank prints on its own calendar, and a German holiday is
+carried, which is what the rule says to do.
+
+### 13.4 Duplicates and placeholders, reconciled by record
+
+The 21 duplicated January 2024 dates were never a data-quality accident to be tidied away: the placeholder
+rows were built as `us 2y - 2 points`, so their value on a shared date is **not** the Bundesbank value (2024-01-02:
+placeholder 2.33, verified ZAR 2.41). They are now reconciled without deleting or merging anything:
+
+- each of the 21 rows keeps its own value and id, gains `revision_tag = superseded_by_zar_20261207` and a
+  `metadata.supersession` block naming the verified row that now speaks for its date;
+- no row was deleted, and no value was rewritten;
+- the placeholder manifest (21 rows, 2024-01-02..2024-01-31) carries a reconciliation note saying exactly that;
+- the Bundesbank manifest's `row_count`, `coverage_start` and `coverage_end` were refreshed from the table
+  (the import had left them describing the 151-row increment: `row_count` 151, start 2026-05-04), and the
+  convention note and source digest were added to its metadata.
+
+After the pass: 2,264 current readings on 2,264 dates, 21 dates holding a superseded row beside the reading,
+**0 dates with two current readings**.
+
+### 13.5 Timing: what was verified, and what could not be
+
+The registered treatment is T-1, and it was not changed:
+
+> `age_profiles.bundesbank_daily.first_usable`: "the newest Bundesbank BBSIS observation dated strictly before
+> the session date", carried unchanged while at most five business days old.
+
+What the source actually exposes was probed rather than assumed:
+
+| probe | result |
+| --- | --- |
+| `GET /rest/` | HTTP 404, unknown path - no service index |
+| `GET /rest/dataflow/BBSIS?format=structure` | HTTP 404, unknown path - no structure route |
+| `GET /rest/data/BBSIS?format=csv&lang=en` | HTTP 400, mixed frequencies - CSV is per series |
+| `GET /rest/data/BBSIS/<series>?startperiod=…&endperiod=…&attributes=all` | HTTP 200, 233,847 bytes - **the window parameters and the attributes request are ignored**; the whole current history comes back |
+| `bundesbank.de/en/statistics/release-calendar`, `…/time-series/interest-rates` | HTTP 404 on both |
+
+So the public API serves the **current revision only**: no vintage archive, no per-observation publication
+instant, no stated time zone. Today's file was refreshed at 12:18 publisher-local on the same calendar date
+as its newest observation, which is *consistent with* the T-1 assumption and proves nothing about any earlier
+date. **Timing is therefore: join rule registered, publication clock unverified.** No row claims a verified
+clock, and this pass did not invent a lookback or a tolerance.
+
+### 13.6 Calculation: registered, and deliberately not computed
+
+The rule is already registered in `config/usd_l1_factor_rulebook_v1.json`
+(`rates.relative-front-end-delta`, RG-1):
+
+> `usd_signal = sign((US2Y - DE2Y)_t - (US2Y - DE2Y)_{t-5})`; widening +1 USD, narrowing -1, unchanged 0.
+
+`backtester/lib/usd_layer1_backtester/de_2y.js` and `rule_wiring.js` already implement the T-1 join and the
+five-session change, so the calculation was **not** an open model question and is not invented here. It was
+also **not run**: this pass collected and stored the leg, staged it privately for the engine, and computed no
+spread, sign, threshold or weight. The leg has not been read by a run of the model.
+
+### 13.7 What the feed now publishes, and the one question left
+
+Rebuilt (`npm run build:usd-25f-collection-feed`), four things change and nothing else:
+
+- **S5** reads "**Access tested, publication clock unverified**" (amber), with `tested`, `answered` and
+  `requested_sample_returned` true, `source_accepted` still **false**, and its evidence now the collection
+  record's `decision.status`;
+- **D6** is published as **decided** (`ZAR`, 2026-12-07, owner instruction, series string, convention
+  preserved, what it does not settle), and F3's `open_model_decision` is **false**;
+- **F3's** required input names the decided series, with the inventory's replaced label quoted beside the
+  substitution instead of being silently overwritten; the German leg's stored numbers are the collection
+  record's own (2,285 rows, 2,264 dates, 505 inside the window, ending 2026-11-30), and the inventory's
+  earlier read is carried beside them;
+- **F3's `next_action`** is the one open question, not the answered one.
+
+Counts that must not move do not move: **5 of 14** routes access-tested, **0 of 14** source-accepted, 8 with
+no access test recorded, **0 of 25** factors ready, 0 collected, 0 engine-loaded.
+
+**The one question left, for Astra:**
+
+> Does the registered T-1 join count as sufficient availability evidence for the German leg, or must a
+> per-release publication instant be obtained before any observation may be used at the 05:00 London cutoff?
+
+It is one question because the series is decided, the coverage is complete and the arithmetic is registered;
+what is unresolved is whether "dated strictly before the session" is accepted as the availability proof when
+the publisher exposes no vintage archive. Either answer changes admissibility, not a single stored value.
+
+
+Also named for the coordinator, not rewritten here: `contract-v1.json` still labels the series "Svensson
+zero-coupon spot" with a `D.I.ZST…` instrument, because it is generated by
+`scripts/build_usd_l1_input_contract.js`, which carries the ZST literal; the importer already defaults to
+ZAR and needs no change; and the central inventory is a generated artefact whose generator is not in this
+repository, so it keeps its pre-decision read and the measured position is published in the record instead.
+
+### 13.8 Checks run for this pass
+
+| Check | Result |
+| --- | --- |
+| `node backtester/importers/germany_2y/import_germany_2y.js --preview-only=true --start=2026-05-01 --end=2026-11-30` | `prepared_rows` 151, `skipped_missing` 63, `source_format` bundesbank_csv |
+| the same importer with `--file=backtester/tmp/f3-zar-journal-20261207.csv …` and credentials | `[DE2Y] prepared=151 submitted=151 skipped_missing=63` |
+| collection read-back (`scripts/f3_german_2y_collect.js`) | 2,285 rows under the key; 2,264 compared, **0 mismatches**; **0** dates missing in the warm-up and window; 521 of 521 sessions usable; staleness 1/505, 2/8, 3/6, 4/2 |
+| reconciliation dry run, then `--apply` (`scripts/f3_german_2y_reconcile.js`) | 21 placeholder rows marked, 0 deleted, 0 values rewritten; 2,264 ZAR rows on 2,264 dates, 0 duplicate dates |
+| post-write verification (`scripts/f3_german_2y_verify.js`) | 2,264 current rows, tag `base`; 21 placeholder rows, tag `superseded_by_zar_20261207`; every one carries its supersession block |
+| `node scripts/build_usd_25f_collection_feed.js --check` | the committed feed is the build |
+| `node --test tests/usd_25f_collection_feed.test.js` | 15 of 15 |
+| `node --test backtester/tests/germany_2y_importer.test.js` | 4 of 4 |
+| `node --test backtester/tests/usd_l1_engine_v1.test.js` | 16 of 16 |
+| `node --test tests/required_inputs_handoff_contract.test.js tests/gatherer_status.test.js backtester/tests/component_requirements.test.js backtester/tests/required_inputs_identity.test.js tests/data_gatherer_package.test.js backtester/tests/required_inputs_dataset_reconciliation.test.js` | 69 of 69 |
+
+The collection used the access already recorded for the German leg: a public endpoint, no key, no account,
+no trial and no purchase. It wrote to the table and the manifests that already existed; no schema change, no
+migration, no new table, and no dashboard file.
+
+### 13.9 What this pass does not claim
+
+- Not that the German series is a matched convention for DGS2: it is annual-coupon and model-derived, and no
+  conversion was invented to close the difference.
+- Not that the source is accepted: storage, derived-reuse and redistribution terms are still unrecorded.
+- Not that any observation was knowable at 05:00 London on its own date.
+- Not that F3 is collected or ready: the spread is uncomputed, the US leg's clock is unverified, and no
+  session package carries the German series.
+- Not that the contract or the inventory now name ZAR: both are listed for reconciliation above, and being
+  listed is not being fixed.
 
