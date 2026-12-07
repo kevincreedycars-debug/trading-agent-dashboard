@@ -40,8 +40,10 @@ a version is the one the registration names, not the highest one anything has st
 different registrations are answering for different models and must say so rather than average their versions; and a
 newer stored dataset changes the card only when the gatherer has republished the identity the status carries, because
 until then the registration and the store disagree and the disagreement is the honest state. As at 2026-12-07 the
-gatherer has sealed **version 6** (521 packages, 521 prepared values) and the published status still names **version 3**
-with six packages, so the card keeps v3 and must not be widened to v6 by a reader that noticed it.
+gatherer has sealed **version 6** over the full 521-session period, with a prepared value on every stored record, and the
+published status still names **version 3** with six packages - the figures and their provenance are held in
+`data/usd-layer1-inputs/gatherer-delivery-note-v1.json` rather than typed into any page, so the card keeps v3 and must
+not be widened to v6 by a reader that noticed it.
 
 The diagram and the panel read different artefacts because they answer for different models. There is no second
 registry here: the panel is not a copy of the card, and the card is not a copy of the panel.
@@ -86,6 +88,33 @@ intact, stating no problem.
   and the six-package consumption record stays as published. Nothing here edits the status or counts v6 anywhere.
 - **This note's own status**: prepared, and pending relay to the designer thread - not handed over, not acknowledged,
   and not a decision anyone has taken on the designer's behalf.
+
+## Published, 2026-12-07 (display safeguard only - Historical data integration is still pending)
+
+- **PR #60 merged** into `main` at `e17f6ae4` (2026-12-07T10:13:20Z), from branch head `bb4e1231`. Current `main` was
+  merged into the branch twice before publication (`ed7f9f6f`, `bb4e1231`, both clean), so no review comment was
+  discarded and no shared history was rewritten.
+- **Live, served from GitHub Pages** (the repository's production deployment, not the Netlify preview):
+  `https://kevincreedycars-debug.github.io/trading-agent-dashboard/usd-l1-conditional-status.html` returns **200** and
+  carries the delivery line; `.../data/usd-layer1-inputs/gatherer-delivery-note-v1.json` returns **200** with
+  `dataset_version 6` and `counts_as_engine_input false`.
+- **What the reader now meets.** The conditional status page prints the delivery line **from the note**, dated and
+  attributed to `V4_RECONCILIATION_REQUEST_20261206.md` §9, and prints "no delivery beyond version N is recorded" when
+  the note is absent or names the version already consumed. The panel intro names the card and the note instead of
+  typing a version number and a package total; `backtester/tests/component_requirements.test.js` fails if either is
+  typed back in, and `tests/usd_l1_conditional_status.browser.test.js` fails if the page types the note's figures.
+- **What the engine gained.** `npm run accept:gatherer-dataset` checks candidate, model, the 62-requirement/25-chain
+  register, the confirmed period, the dataset version in all three status fields, the manifest rows, the package
+  identities and their reproduced digests, then reads through the consumer. It writes nothing; `--write` is refused
+  unless every check passes, and `scoring.allowed` must still be `false` with `X-06`, `X-07`, `X-11` and `TGT-03` named.
+- **What it does not do.** It does not consume version 6, does not count a version-6 package on either page, does not
+  score, and does not resolve `X-06`, `X-07`, `X-11` or `TGT-03`. The safeguard prevents the wrong model being
+  displayed; the integration is still the gatherer's republication and then the engine's acceptance step.
+- **For the designer, unchanged and now live**: the selection interface is `backtest-engine-v2.js#HANDOFF_KEYS` (five
+  keys) read by `backtesting.html#readArrival`; the authoritative registration is
+  `backtest-engine-v2.manifest.json#build.requirements`; the current publication is PR #60 / `e17f6ae4`. The panel still
+  refuses this selection rather than rendering it, so the remaining designer task is rendering the challenger's own 25
+  chains in the Historical data view without widening the panel to H1's rows.
 
 ## Verified, 2026-12-06
 

@@ -1,4 +1,39 @@
 # Changelog
+## 2026-12-07 (the delivered dataset is dated and kept out of the engine's input, and the acceptance step that decides when it may stop being kept out)
+
+- **The delivery figures left the page and became a record.** `usd-l1-conditional-status.html` no longer types the
+  gatherer's version-6 measurement; it reads `data/usd-layer1-inputs/gatherer-delivery-note-v1.json`, which is dated
+  2026-12-07, names the section it transcribes (`V4_RECONCILIATION_REQUEST_20261206.md` §9) and carries
+  `counts_as_engine_input: false`. When the note is absent, or names the version the record already consumed, the page
+  prints *"no delivery beyond version N is recorded"* rather than a figure. A note that went stale would now be a
+  wrong note, not a wrong page.
+- **The panel stopped typing a version number and a package total.** The register intro names the card and the note
+  instead. `backtester/tests/component_requirements.test.js` fails if `version <n>` or `<n> packages` is typed back in,
+  and `tests/usd_l1_conditional_status.browser.test.js` fails if the note's version line, its prepared-value count or
+  its stored/declared line appears in the page's own text - the note is the only place a version this page has not
+  consumed is described.
+- **An acceptance step now stands between a delivered version and the record.** `npm run accept:gatherer-dataset`
+  (`scripts/accept_gatherer_dataset.js`) checks the candidate, the executable model, the 62-requirement/25-chain
+  register, the confirmed period, the dataset version in `identity.dataset.version`,
+  `package_identity.dataset_version` and `runtime_evidence.manifest.dataset_version`, the manifest rows, the stored
+  package identities and their reproduced digests, and only then reads through the consumer. It writes nothing;
+  `--write` regenerates `challenger-input-consumption-v1.json` and is refused unless every check passes, and
+  `scoring.allowed` must still be `false` with `X-06`, `X-07`, `X-11` and `TGT-03` named among the blockers.
+- **Probed on this checkout, both answers are refusals.** Version 6 is not accepted (the status names version 3 and
+  `front.v6.json` is absent, so the consumer refuses at the dataset stage); version 3 is not accepted either (six
+  records for a 521-session period). `tests/accept_gatherer_dataset.test.js` also holds the accept path, on a store
+  whose manifest rows carry the gatherer's own digest field name.
+- **The manifest's digest field is joined by name.** `lib/layer1_backtesting/gatherer_dataset.js` compares the row's
+  `sha256` as well as `content_sha256`, because that is what the gatherer's manifest carries; a row with neither is
+  unidentified, not matched. The published consumption record is byte-identical: `check:consume-gatherer-dataset`
+  unchanged, `check:usd-l1-target-identity` unchanged.
+- **Published, and what it is not.** PR #60 merged into `main` at `e17f6ae4` (2026-12-07T10:13:20Z) after merging
+  current `main` into the branch twice without conflict; GitHub Pages serves the page and the note as `200`.
+  Historical data integration is **still pending**: no version-6 package is consumed on either page, nothing scores,
+  and `X-06`, `X-07`, `X-11` and `TGT-03` remain unresolved. Tests: `test:usd-session` 294/294,
+  `component_requirements.test.js` 14/14, `component_requirements.browser.test.js` 6/6,
+  `backtest_engine_v2.browser.test.js` 16/16, `usd_l1_conditional_status.browser.test.js` 4/4,
+  `historical_data_checklist.browser.test.js` 1/1, `accept_gatherer_dataset.test.js` 5/5.
 ## 2026-12-06 (SOP 1.7 is linked from the Live Trade Logic tab, and stays labelled a draft)
 
 - **The link.** `renderLiveTradeLogic` (`script.js`) now closes the tab with one more card, *The written rulebook, as a
