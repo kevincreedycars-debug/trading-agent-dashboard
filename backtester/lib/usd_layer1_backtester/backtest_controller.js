@@ -18,9 +18,14 @@
  * Nothing here reads the network, the warehouse, the dispatcher or a production path.
  */
 
+const fs = require("node:fs");
+const path = require("node:path");
+
 const contracts = require("./contracts");
 const registry = require("./model_registry");
 const testModules = require("../../../lib/layer1_backtesting/test_modules");
+const scoringEligibility = require("../../../lib/layer1_backtesting/scoring_eligibility");
+const targetModel = require("../../../lib/layer1_backtesting/target_model_identity");
 const { resolveSession } = require("../usd_session_engine_interface");
 
 const CONTROLLER_VERSION = "usd-l1-backtest-controller-v1";
@@ -625,6 +630,110 @@ function missingDateDecision(date, modelId) {
 
 
 /**
+ * Where the candidate's own register is read from, and the shape a refusal takes.
+ *
+ * The gate sits in the scoring entry point rather than beside it: a caller may not compute a morning and then decide
+ * whether it was allowed to. `ScoringRefused` is thrown before a single decision exists, and it carries the problems
+ * and the eligibility record so the caller can print the whole of the refusal instead of a sentence.
+ */
+const SCORING_ROOT = path.resolve(__dirname, "../../..");
+const CANDIDATE_REGISTER_PATH =
+  "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json";
+
+class ScoringRefused extends Error {
+  constructor(problems, { claim = "candidate", eligibility = null } = {}) {
+    const list = Array.isArray(problems) ? problems.filter(Boolean) : [String(problems)];
+    super(`scoring refused before any result was produced: ${list[0] || "no reason given"}`);
+    this.name = "ScoringRefused";
+    this.stage = "scoring";
+    this.claim = claim;
+    this.problems = list;
+    this.eligibility = eligibility;
+  }
+}
+
+function readJsonIfPresent(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+  } catch (error) {
+    return null;
+  }
+}
+
+/**
+ * The scoring gate: what this run is claiming, and whether that claim survives the register and the artefacts.
+ *
+ * Two claims are named, and only one of them is a score. `proxy` is the default: it runs the registered research books
+ * and reports what they did, and its accuracy is a proxy measurement that may not be published as the candidate's
+ * result - the report says so on every one of them. `candidate` claims the result *is* the candidate's, and that claim
+ * is checked before anything is computed: the register's blocking requirements by scope, a model that declares a rule
+ * and a design, a registered rule artefact with a version, an approval and a digest reproduced from the file, and a
+ * frozen evaluation configuration. A caller cannot pass `eligible: true`: this function always re-runs `assess` and
+ * always re-reads the record through `admissible`.
+ *
+ * @param {object} options
+ * @param {object|null} [options.scoring] `{ claim, register, model, artefacts, evaluation, root, registerPath }`
+ * @param {object|null} [options.adapter] the resolved Layer 1 adapter the run would score with
+ * @returns {{claim: string, allowed: boolean, candidate: string, reason?: string, eligibility?: object}}
+ * @throws {ScoringRefused} when the claim is `candidate` and the evidence does not hold
+ */
+function scoringGate({ scoring = null, adapter = null, root = SCORING_ROOT } = {}) {
+  const request = scoring && typeof scoring === "object" ? scoring : {};
+  const claim =
+    request.claim === undefined || request.claim === null ? "proxy" : String(request.claim).trim().toLowerCase();
+  if (claim !== "proxy" && claim !== "candidate") {
+    throw new Error(`unknown scoring claim ${JSON.stringify(request.claim)}; expected proxy or candidate`);
+  }
+  if (claim === "proxy") {
+    return {
+      claim,
+      allowed: false,
+      published: false,
+      candidate: targetModel.CANDIDATE.id,
+      reason:
+        "a proxy measurement is not a score: the registered books run, their accuracy is reported as a proxy, and no " +
+        `number from them is published as ${targetModel.CANDIDATE.id}'s result`,
+    };
+  }
+
+  // A candidate claim is about the candidate's own run, so the adapter has to be the candidate's own book. The registry
+  // carries control, challenger and fixture adapters and no candidate adapter, which is the same fact the identity
+  // module records: the candidate is not executable yet.
+  const adapterProblems = [];
+  if (!adapter || adapter.is_the_candidate !== true || String(adapter.id) !== targetModel.CANDIDATE.id) {
+    adapterProblems.push(
+      `a candidate claim requires an adapter registered as ${targetModel.CANDIDATE.id} with is_the_candidate: true; ` +
+        `this run would score ${adapter && adapter.id ? adapter.id : "nothing"}`
+    );
+  }
+
+  const base = request.root || root;
+  const registerPath = request.registerPath || CANDIDATE_REGISTER_PATH;
+  const register = request.register === undefined ? readJsonIfPresent(path.join(base, registerPath)) : request.register;
+  const model = request.model || {
+    id: targetModel.CANDIDATE.id,
+    rule_defined: targetModel.CANDIDATE.rule_defined,
+    is_the_candidate: true,
+    design: request.design || null,
+  };
+  const verdict = scoringEligibility.assess({
+    register,
+    model,
+    artefacts: Array.isArray(request.artefacts) ? request.artefacts : [],
+    evaluation: request.evaluation || null,
+    root: base,
+    registerPath,
+  });
+  const admission = scoringEligibility.admissible(verdict.evidence);
+  const problems = adapterProblems.slice();
+  for (const line of verdict.problems.concat(admission.problems)) {
+    if (!problems.includes(line)) problems.push(line);
+  }
+  if (problems.length > 0) throw new ScoringRefused(problems, { claim, eligibility: verdict.evidence });
+  return { claim, allowed: true, published: true, candidate: targetModel.CANDIDATE.id, eligibility: verdict.evidence };
+}
+
+/**
  * Run one model over a dataset, a date range or an explicit date list.
  *
  * `validationMode` names the published label. `structural` runs every internally valid morning.
@@ -641,12 +750,17 @@ function runBacktest({
   to = null,
   validationMode = "structural",
   testModules: requestedTests = null,
-  includeDecisions = true
+  includeDecisions = true,
+  scoring = null
 } = {}) {
   if (!VALIDATION_MODES.includes(validationMode)) {
     throw new Error(`unknown validation mode "${validationMode}"; expected one of ${VALIDATION_MODES.join(", ")}`);
   }
+  // Before a single decision exists: what is this run claiming, and may it claim it? A `candidate` claim that the
+  // register, the rule artefact or the evaluation plan does not support throws here, so no result is ever produced and
+  // then retracted.
   const layer1 = resolveLayer1(adapter || model);
+  const scoringClaim = scoringGate({ scoring, adapter: layer1 });
   const selection = testModules.resolveModules(requestedTests);
   const matrix = dataset && dataset.market_matrix ? dataset.market_matrix : null;
   const marketDefinitions = marketDefinitionsFromDataset(dataset) || contracts.MARKETS;
@@ -703,6 +817,7 @@ function runBacktest({
         : null
     },
     window: sessionWindow(decisions),
+    scoring: scoringClaim,
     summary: summarise(decisions, { markets: scoredMarketKeys, catalog: marketDefinitions }),
     decisions: includeDecisions ? decisions : undefined
   };
@@ -722,7 +837,8 @@ function compareBacktests({
   from = null,
   to = null,
   validationMode = "structural",
-  includeDecisions = false
+  includeDecisions = false,
+  scoring = null
 } = {}) {
   if (!Array.isArray(models) || models.length === 0) throw new Error("models must be a non-empty array");
   const reports = {};
@@ -735,7 +851,8 @@ function compareBacktests({
       from,
       to,
       validationMode,
-      includeDecisions
+      includeDecisions,
+      scoring
     });
   }
   const baselineId = models[0];
@@ -881,6 +998,9 @@ module.exports = {
   MODEL_IDS,
   LAYER1_ADAPTERS,
   CURRENT_INPUT_KEYS,
+  CANDIDATE_REGISTER_PATH,
+  ScoringRefused,
+  scoringGate,
   TEST_MODULES: testModules.MODULES,
   DEFAULT_TEST_MODULES: testModules.DEFAULT_SELECTION,
   resolveTestModules: testModules.resolveModules,

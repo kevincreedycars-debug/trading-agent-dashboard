@@ -1,4 +1,49 @@
 # Changelog
+## 2026-12-07 (third pass: a requirement blocks by its scope, and the gate sits in the scoring entry point)
+
+- **A requirement blocks by the scope the register declares, not because its status is open.**
+  `lib/layer1_backtesting/scoring_eligibility.js` now reads all 62 rows and places each one in the part of the run it
+  governs, recording the basis on the row itself: `X-06` is a `model_artefact`, so an open `X-06` means the model cannot
+  execute; the `evaluation` rows (`X-07`, `X-09`, `X-10`, `X-11`) and the `TGT` family (`TGT-01`..`TGT-05`) mean a result
+  cannot be evaluated; `X-12` is the shadow-collection declaration, so a result produced under it may not be published;
+  and the `CH-F`, `EV-` and `LED-` rows are *inputs*. An open input is not a universal blocker, because the register has
+  already declared what an absent value means: `X-02` (quarantine a failed optional feature, invalidate a failed
+  required one), `TGT-06` (an unscorable label), `LED-06`/`LED-08` (retain and report). In this checkout that is
+  **11 blockers** (execution 1, evaluation 9, publication 1) and **26 open input rows deferred** to those rules - not 37
+  blockers - and if any of the four missing-data rows stops being `FIXED`, the deferred inputs are promoted to blockers
+  rather than being handed to a rule the register no longer carries. `CH-F20` is `CONDITIONAL` and the register names no
+  field deciding when it applies, so it is reported under `unstated_applicability` with its own note and is not silently
+  dropped or silently counted. A row whose `category` the module cannot place is reported as unclassified and blocks.
+- **A rule-based design is held to its own schema, and neither design is approved because its fields exist.** A fitted
+  design is still held to `X-06`'s list (`mu_j`, `sigma_j>0`, `intercept/beta/gamma`, `THETA_DOWN/THETA_UP`, gate
+  artefact, `FALLBACK_PRIORITY`, model hashes); a `rule_based` design is held to the schema its own artefact declares,
+  so a frozen voting rule is never asked for coefficients it does not have - and an artefact that declares no schema has
+  nothing to check, which is refused rather than passed. Every artefact must also carry an `APPROVED` state naming who
+  approved it and when, be named by the register at that exact version, and have a digest **recomputed from the file**.
+  `admissible()` re-reads all of it, including the record's own `problems` list, so an `eligible: true` flag cannot
+  certify itself.
+- **The check now sits in the scoring entry point, not only in the consumer's displayed verdict.**
+  `backtester/lib/usd_layer1_backtester/backtest_controller.js#runBacktest` (and `compareBacktests`, which delegates to
+  it) evaluates the claim *before* the first morning is scored. A run that claims nothing is labelled on its own report
+  as a proxy measurement (`scoring.allowed: false`, `published: false`) and no number from it may be reported as the
+  candidate's; a `scoring: { claim: "candidate" }` run must also be using an adapter registered as the candidate, must
+  pass the register, and must pass an artefact with a reproduced digest and an approval plus a frozen evaluation plan -
+  otherwise it throws `ScoringRefused` (stage `scoring`) with every problem, and `--claim candidate` on the CLI exits 1
+  with those problems printed. Dataset acceptance is untouched by this: `assessScoringGate` now asks the same scoped
+  question, so a dataset is accepted while scoring is refused.
+- **Tests.** `tests/scoring_eligibility.test.js` 15/15 (scope blocking and non-blocking, the unclassified row, both
+  designs, approval, version and digest, the promoted inputs, the frozen plan, the self-certifying record);
+  `tests/accept_gatherer_dataset.test.js` 8/8 (including a dataset accepted while scoring is refused);
+  `backtester/tests/scoring_entry_gate.test.js` 8/8 (proxy labelling, refusal before a result, a fully registered
+  candidate run, a changed artefact, an unfrozen plan, a reopened blocking row, an unknown claim, the CLI's exit code);
+  `test:usd-l1-controller` 25/25 and `test:usd-session` 312/312.
+- **Nothing consumed, nothing scored, nothing resolved.** No version-6 package is counted, the published consumption
+  record is unchanged, `scoring.allowed` stays `false`, and `X-06`, `X-07`, `X-11`, `TGT-03` stay `UNRESOLVED`. The
+  gatherer's own branch now carries a version-6 seal (`datasets/front.v6.seal.json`: component `us_2y_yield`,
+  `package_count: 521`, manifest `4b988fb8…`), but the two engine-facing deliverables are still absent: no republished
+  `gatherer-status-v2.json` / `gatherer-assignment-v1.json` naming version 6 with 521 manifest rows, and no
+  `front.v6.json` export or private route the engine can read.
+
 ## 2026-12-07 (second pass: progress is keyed twice, and a resolved register does not enable scoring)
 
 - **Progress is published in the gatherer's own schema, and research is keyed separately from data.** The designer

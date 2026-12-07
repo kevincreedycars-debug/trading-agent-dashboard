@@ -18,6 +18,8 @@ const test = require("node:test");
 
 const acceptance = require("../scripts/accept_gatherer_dataset");
 const consumer = require("../lib/layer1_backtesting/challenger_input_consumer");
+const scoringEligibility = require("../lib/layer1_backtesting/scoring_eligibility");
+const target = require("../lib/layer1_backtesting/target_model_identity");
 
 const ROOT = path.resolve(__dirname, "..");
 const REAL_RECORD = path.join(ROOT, consumer.OUTPUT_PATH);
@@ -272,20 +274,26 @@ test("the scoring gate reads the register: an unresolved row forbids a score, a 
   assert.match(stillClosed.detail.model_rule_approval, /reads it and does not grant it/);
   assert.deepEqual(stillClosed.detail.stale_rule_blockers, ["X-06", "X-07", "X-11", "TGT-03"], "the stale citation is reported, not hidden");
 
-  // The correction this test now holds: four resolved rows are not a scorable model. The other requirements are still
-  // open and no artefact is offered, so an allowed verdict has nothing behind it.
+  // The correction this test now holds: four resolved rows are not a scorable model. The requirements the register
+  // scopes to execution, evaluation and publication are still open and no artefact is offered, so an allowed verdict
+  // has nothing behind it.
   const fourOnly = acceptance.assessScoringGate({ register: resolved, scoring: { allowed: true, blocked_by: [] } });
   assert.equal(fourOnly.ok, false, "closing the four rule rows does not make the model scorable");
-  assert.match(fourOnly.problems.join(" "), /other requirement\(s\) remain open/);
+  assert.match(fourOnly.problems.join(" "), /requirement\(s\) still block a score/);
   assert.match(fourOnly.problems.join(" "), /without admissible eligibility evidence/);
   assert.equal(fourOnly.detail.eligibility.present, false, "no eligibility record existed, and the gate says so");
+  assert.equal(fourOnly.detail.blocking.count > 0, true, "the blocking set is not empty");
+  assert.ok(
+    fourOnly.detail.blocking.by_scope.evaluation.includes("X-09"),
+    "and its grounds are named by scope: the evaluation rows X-06 does not cover"
+  );
 
   // A record that merely says it is eligible is not evidence: the fields it must carry are re-read.
   const closedRegister = { ...resolved, requirements: resolved.requirements.map((row) => ({ ...row, status: "FIXED" })) };
   const unproven = acceptance.assessScoringGate({
     register: closedRegister,
     scoring: { allowed: true, blocked_by: [] },
-    evidence: { schema_version: "usd-l1-scoring-eligibility-v1", eligible: true },
+    evidence: { schema_version: "usd-l1-scoring-eligibility-v2", eligible: true },
   });
   assert.equal(unproven.ok, false, "an unproven claim of eligibility is refused");
   assert.match(unproven.problems.join(" "), /no scoring-eligibility record accompanied|cites no rule artefact/);
@@ -315,5 +323,34 @@ test("a resolved register does not stop a dataset being accepted, and the pass i
   assert.match(gate.detail.note, /dataset acceptance and model-rule approval are separate/);
   // The record still carries the consumer's own verdict; nothing here flips it open on the register's behalf.
   assert.equal(result.record.scoring.allowed, false);
+});
+
+
+test("a dataset is accepted while scoring is refused, and neither answer is borrowed from the other", (t) => {
+  const tmp = buildAgreeingStore();
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const register = JSON.parse(fs.readFileSync(path.join(ROOT, acceptance.REGISTER_PATH), "utf8"));
+  fs.writeFileSync(path.join(tmp, acceptance.REGISTER_PATH), JSON.stringify(register, null, 2));
+
+  const result = acceptance.runAcceptance({ root: tmp, datasetVersion: 9 });
+  assert.equal(result.ok, true, JSON.stringify(result.checks.filter((entry) => !entry.ok)));
+  assert.equal(result.record.scoring.allowed, false, "the record still refuses the score");
+
+  // The scoring question, asked of the same register with no artefacts offered: refused, and refused on the grounds
+  // the register declares rather than on the dataset's state.
+  const eligibility = scoringEligibility.assess({
+    register,
+    model: { id: target.CANDIDATE.id, rule_defined: target.CANDIDATE.rule_defined, is_the_candidate: true },
+    root: tmp,
+    registerPath: acceptance.REGISTER_PATH,
+  });
+  assert.equal(eligibility.eligible, false);
+  assert.equal(scoringEligibility.admissible(eligibility.evidence).ok, false);
+
+  const gate = checkOf(result, "scoring_gate");
+  assert.equal(gate.ok, true, "the gate agrees with the register's state");
+  assert.equal(gate.detail.blocking.count, 11);
+  assert.ok(gate.detail.deferred_inputs.length > 0, "the open inputs are disclosed, not counted as blockers");
+  assert.deepEqual(gate.detail.missing_data_rules.ok, true);
 });
 

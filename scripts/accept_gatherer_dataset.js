@@ -93,6 +93,9 @@ function assessScoringGate({ register = null, scoring = {}, evidence = null, reg
     const found = states.find((state) => state.id === id) || null;
     return found ? { requirement: found.id, status: found.status, unresolved: found.open } : null;
   }).filter(Boolean);
+  // The same question the scorer asks: which requirements block *a score*, by the scope the register declares. An open
+  // input requirement is deferred to the register's own missing-data rules and is reported rather than counted.
+  const blocking = scoringEligibility.blockingRequirements(register);
   const eligibilityProblems = evidence && Array.isArray(evidence.problems) ? evidence.problems : [];
   const detail = {
     register: registerPath,
@@ -106,8 +109,17 @@ function assessScoringGate({ register = null, scoring = {}, evidence = null, reg
     open_requirements: openStates.map((state) => state.id),
     open_count: openStates.length,
     unreadable_status: unreadableStates.map((state) => ({ requirement: state.id, status: state.status })),
+    blocking: {
+      count: blocking.count,
+      by_scope: blocking.by_scope,
+      requirements: blocking.requirements.slice(0, 12),
+    },
+    deferred_inputs: blocking.deferred.map((entry) => ({ requirement: entry.requirement, handled_by: entry.handled_by })),
+    unstated_applicability: blocking.unstated_applicability,
+    missing_data_rules: { ok: blocking.missing_data_rules.ok, problems: blocking.missing_data_rules.problems },
     eligibility: {
       present: Boolean(evidence),
+      schema_version: evidence ? evidence.schema_version || null : null,
       eligible: evidence ? evidence.eligible === true : null,
       problem_count: eligibilityProblems.length,
       reasons: eligibilityProblems.slice(0, 5),
@@ -159,13 +171,15 @@ function assessScoringGate({ register = null, scoring = {}, evidence = null, reg
   // A resolved register is not a scorable model. The four rows are decisions; a score needs the artefacts those
   // decisions describe, so the two gaps are reported together and the reader sees the whole of it at once.
   if (detail.allowed === true) {
-    const others = openStates.map((state) => state.id).filter((id) => !target.MISSING_RULE_REQUIREMENTS.includes(id));
-    if (others.length > 0) {
-      const shown = `${others.slice(0, 6).join(", ")}${others.length > 6 ? ", …" : ""}`;
+    if (blocking.count > 0) {
+      const shown = blocking.requirements
+        .slice(0, 6)
+        .map((entry) => `${entry.requirement} (${entry.scope})`)
+        .join(", ");
       problems.push(
-        `scoring.allowed is true while ${others.length} other requirement(s) remain open (${shown}): resolving ` +
-          `${target.MISSING_RULE_REQUIREMENTS.length} status fields does not close the other ` +
-          `${states.length - target.MISSING_RULE_REQUIREMENTS.length}`
+        `scoring.allowed is true while ${blocking.count} requirement(s) still block a score (${shown}` +
+          `${blocking.count > 6 ? ", ..." : ""}): resolving the four rule rows does not close what the register scopes ` +
+          "to execution, evaluation or publication"
       );
     }
     for (const state of unreadableStates) {
