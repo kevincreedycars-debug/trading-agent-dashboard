@@ -42,6 +42,12 @@ gaps — not a distance, not a surprise.
    sentence and the exact question `D3` has to answer.
 
 Two things this assignment explicitly does **not** do: it reads **no** BLS, BEA or Federal Reserve page (route
+`S10` carries `needs_owner_permission: true` and this assignment does not grant it — the official pages already
+read on 2026-12-01 are quoted from `official-calendar-samples.json`, read-only), and it probes **no** second
+marketplace product. The Forex Factory host returned 403 "You are not subscribed to this API" and is not retried.
+
+Do not compute a days-since/days-until distance, a surprise, a standardised score, a z-value or any factor value.
+Do not decide what "high impact" means for the model.
 
 ## Source and factors
 
@@ -95,6 +101,23 @@ artifact — the 2026-12-07 audit found this key already embedded in repository 
 outstanding, so a new copy is a new leak. Never echo the body of a response to the console: write it to staging.
 
 ## Permitted requests and budget
+
+- **At most 40 HTTP requests**, all to `economic-calendar-api.p.rapidapi.com`. The quota header read on
+  2026-12-07 was `header_limit: 1000` with `header_remaining_after_samples: 910`, and the period the limit covers
+  is unstated; record `limit` and `remaining` after **every** request and stop before `remaining` falls below 100.
+- Cover 2024-09-03 .. 2026-11-30 by **calendar month** (27 slices) with `countryCode=US`, `timezone` set
+  explicitly, and no `volatility` filter — plus the five LOW-inclusive re-queries step 2 needs and any splits a
+  capped page forces. A response returning exactly 500 rows is **page-capped**: record `page_capped: true`, split
+  that slice in half, and re-request. Never present a capped response as a complete month.
+- **No second marketplace product, no purchase, no trial, no subscription change, no overage.** Do not re-probe
+  the Forex Factory host, which answered 403 "You are not subscribed to this API".
+- Raw bodies go to staging only: `.local/staging/usd-25f-calendar/` (gitignored), one file per request named by
+  date range and receipt time. Nothing raw is committed.
+
+Gate position: `assignment.config.json` records `bulk_collection_authorised: false` and
+`source_confirmation_required_before_collection: true`. This assignment is bounded sampling under the owner's
+2026-12-08 dispatch instruction, not bulk collection and not a source approval; it moves no gate flag and claims
+no factor readiness.
 
 ## Owned files
 
@@ -155,28 +178,3 @@ Finish only by reporting:
    canonical root by absolute path;
 3. stop and wait for a reply:
    `node D:/trading-agent-data-gatherer/scripts/coordination.js check --worker usd-25f-calendar`.
-
-
-- **At most 40 HTTP requests**, all to `economic-calendar-api.p.rapidapi.com`. The quota header read on
-  2026-12-07 was `header_limit: 1000` with `header_remaining_after_samples: 910`, and the period the limit covers
-  is unstated; record `limit` and `remaining` after **every** request and stop before `remaining` falls below 100.
-- Cover 2024-09-03 .. 2026-11-30 by **calendar month** (27 slices) with `countryCode=US`, `timezone` set
-  explicitly, and no `volatility` filter — plus the five LOW-inclusive re-queries step 2 needs and any splits a
-  capped page forces. A response returning exactly 500 rows is **page-capped**: record `page_capped: true`, split
-  that slice in half, and re-request. Never present a capped response as a complete month.
-- **No second marketplace product, no purchase, no trial, no subscription change, no overage.** Do not re-probe
-  the Forex Factory host, which answered 403 "You are not subscribed to this API".
-- Raw bodies go to staging only: `.local/staging/usd-25f-calendar/` (gitignored), one file per request named by
-  date range and receipt time. Nothing raw is committed.
-
-Gate position: `assignment.config.json` records `bulk_collection_authorised: false` and
-`source_confirmation_required_before_collection: true`. This assignment is bounded sampling under the owner's
-2026-12-08 dispatch instruction, not bulk collection and not a source approval; it moves no gate flag and claims
-no factor readiness.
-
-`S10` carries `needs_owner_permission: true` and this assignment does not grant it — the official pages already
-read on 2026-12-01 are quoted from `official-calendar-samples.json`, read-only), and it probes **no** second
-marketplace product. The Forex Factory host returned 403 "You are not subscribed to this API" and is not retried.
-
-Do not compute a days-since/days-until distance, a surprise, a standardised score, a z-value or any factor value.
-Do not decide what "high impact" means for the model.

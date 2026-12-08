@@ -39,6 +39,9 @@ not the delta.
    `D:/trading-agent-data-gatherer.wt/usd-25f-nominal`. You fetch none of them, and you say so in the artifact,
    so the coordinator never has to guess whether a nominal row here is a duplicate.
 
+Do not join real to nominal, do not compute a yield delta, a breakeven, a slope or any factor value, and do not
+write to storage.
+
 ## Source and factors
 
 - Source route `S2` "Federal Reserve and Treasury direct"; hosts `home.treasury.gov` and
@@ -82,6 +85,25 @@ not the delta.
 - **No API key, no FRED/ALFRED call, no storage write, no credential, no purchase.** FRED is gated by decisions
   `D1`/`D5`, whose `owner_decision` is `null`; using it would spend an authorisation you have not got. If a
   publisher serves the rows only through an interactive form you cannot address, submit `blocked` with the exact
+  URL shape you observed.
+- Raw response bytes go to staging only: `.local/staging/usd-25f-real/` (gitignored). Nothing raw is committed.
+
+Gate position: `assignment.config.json` records `bulk_collection_authorised: false` and
+`source_confirmation_required_before_collection: true`. This assignment is bounded sampling under the owner's
+2026-12-08 dispatch instruction, not bulk collection and not a source approval; it moves no gate flag and claims
+no factor readiness.
+
+## Owned files
+
+You may write exactly three committed files and nothing else:
+
+- `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/us-real-yield-identity-20261208.json`
+- `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/us-real-yield-publication-dates-20261208.json`
+- `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/us-real-yield-coverage-20261208.json`
+
+plus your own gitignored `tmp/` (submission envelope) and `.local/staging/usd-25f-real/` (raw). If any of those
+committed paths already exists, stop and report instead of overwriting it. Every `git commit` you make goes on
+`workers/usd-25f-real-20261208` and nowhere else.
 
 ## Boundaries
 
@@ -121,27 +143,3 @@ Finish only by reporting:
    canonical root by absolute path;
 3. stop and wait for a reply:
    `node D:/trading-agent-data-gatherer/scripts/coordination.js check --worker usd-25f-real`.
-
-  URL shape you observed.
-- Raw response bytes go to staging only: `.local/staging/usd-25f-real/` (gitignored). Nothing raw is committed.
-
-Gate position: `assignment.config.json` records `bulk_collection_authorised: false` and
-`source_confirmation_required_before_collection: true`. This assignment is bounded sampling under the owner's
-2026-12-08 dispatch instruction, not bulk collection and not a source approval; it moves no gate flag and claims
-no factor readiness.
-
-## Owned files
-
-You may write exactly three committed files and nothing else:
-
-- `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/us-real-yield-identity-20261208.json`
-- `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/us-real-yield-publication-dates-20261208.json`
-- `docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/us-real-yield-coverage-20261208.json`
-
-plus your own gitignored `tmp/` (submission envelope) and `.local/staging/usd-25f-real/` (raw). If any of those
-committed paths already exists, stop and report instead of overwriting it. Every `git commit` you make goes on
-`workers/usd-25f-real-20261208` and nowhere else.
-
-
-Do not join real to nominal, do not compute a yield delta, a breakeven, a slope or any factor value, and do not
-write to storage.
