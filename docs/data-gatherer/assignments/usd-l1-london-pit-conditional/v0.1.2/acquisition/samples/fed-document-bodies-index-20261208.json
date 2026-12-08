@@ -1,0 +1,657 @@
+{
+  "schema_version": 1,
+  "deliverable": "fed-document-bodies-index-20261208.json",
+  "assignment_id": "usd-25f-fedtext-002",
+  "worker_id": "usd-25f-fedtext",
+  "branch": "workers/usd-25f-fedtext-20261208",
+  "base_commit": "5c44aa3733e5f2e6fc3e6870f88abaabec756551",
+  "generated_at_utc": "2026-12-08T20:25:52.363Z",
+  "note": "An index of the F8 Fed bodies actually held in the gitignored staging directory: one record per document with its address, retrieval instant, byte count, sha256, title, and whether the page states its own release time. No body text is reproduced and nothing is scored.",
+  "what_this_file_is_not": "It is not a sentiment score, a hawkish or dovish label, an embedding or a token count, and it does not open D9. It is a file manifest.",
+  "scope": {
+    "window": {
+      "start": "2024-10-28",
+      "end": "2026-11-30"
+    },
+    "documents_assigned": 18,
+    "documents_indexed": 13,
+    "documents_missing": 5,
+    "statements_assigned": 17,
+    "statements_indexed": 12,
+    "minutes_indexed": 1,
+    "coverage": "13 of 18 assigned documents are indexed; this is not a complete window"
+  },
+  "request_budget": {
+    "limit": 12,
+    "issued_by_this_session": 0,
+    "issued_by_the_session_that_produced_these_receipts": 12,
+    "total_issued_under_this_assignment": 12,
+    "bodies_reused_without_a_request": 1,
+    "basis_for_the_count": "tmp/requests-002.json holds one receipt per transfer, request_index 1..12, host www.federalreserve.gov, status 200 on every row, requested_at_utc 2026-12-08T19:23:11Z..19:23:12Z, each with a byte count and sha256 that this build re-derived from the staged body. The harness refuses to overwrite a staged file, so this is one pass and not a retry loop. The 2024-12-18 statement is the thirteenth indexed document: staged under 001 and reused here, so its receipt is the one committed in the accepted archive.",
+    "what_this_means": "the 12-GET bound was consumed in full before this session started, so this session issued no request at all. Zero requests this session must not be read as an untouched budget, and the twelve bodies are not of unknown provenance: each one has a receipt.",
+    "exhausted": true,
+    "note": "the assignment as dispatched asks for 18 documents (17 statements plus one minutes page) within 12 GETs. Those two numbers cannot both hold, and the bound is the tighter of the two, so five statements are unavoidably absent."
+  },
+  "receipt_log": {
+    "path": "tmp/requests-002.json",
+    "tracked_by_git": false,
+    "why": "the receipt log lives in the worker's gitignored tmp/, so it cannot be committed. Its per-row status, instants, byte counts and hashes are transcribed into each document below so the receipt survives the commit, and every transcription was checked against the staged bytes by sha256 before it was written.",
+    "rows": 12,
+    "all_rows_status_200": true,
+    "host": "www.federalreserve.gov",
+    "first_requested_at_utc": "2026-12-08T19:23:11Z",
+    "last_completed_at_utc": "2026-12-08T19:23:12Z"
+  },
+  "release_clock_finding": {
+    "what_was_asked": "establish the 14:00 Eastern minutes release clock flagged as the gap a rule would care about most",
+    "answer": "the publisher states a release clock for the statement and no clock for the minutes. The 14:00 Eastern minutes clock is therefore an assumption and this index does not make it.",
+    "statements": {
+      "pages_stating_their_own_release_time": 12,
+      "of_statements_indexed": 12,
+      "verbatim_pattern": "For release at 2:00 p.m. EDT / For release at 2:00 p.m. EST",
+      "finding": "every indexed statement page states 2:00 p.m. Eastern in its own words. The abbreviation follows daylight saving, so one stated clock is 18:00Z under EDT and 19:00Z under EST; a rule that hard-codes either offset is wrong for part of the year.",
+      "hours_to_next_london_0500_cutoff": "10 under EDT (18:00Z to 05:00Z) and 11 under EST (19:00Z to 06:00Z), so the statement is always readable before the following London cutoff",
+      "instants": [
+        {
+          "document_date": "2026-01-28",
+          "zone_abbreviation": "EST",
+          "publication_instant_utc": "2026-01-28T19:00:00.000Z"
+        },
+        {
+          "document_date": "2026-03-18",
+          "zone_abbreviation": "EDT",
+          "publication_instant_utc": "2026-03-18T18:00:00.000Z"
+        },
+        {
+          "document_date": "2026-04-29",
+          "zone_abbreviation": "EDT",
+          "publication_instant_utc": "2026-04-29T18:00:00.000Z"
+        },
+        {
+          "document_date": "2026-06-17",
+          "zone_abbreviation": "EDT",
+          "publication_instant_utc": "2026-06-17T18:00:00.000Z"
+        },
+        {
+          "document_date": "2026-07-29",
+          "zone_abbreviation": "EDT",
+          "publication_instant_utc": "2026-07-29T18:00:00.000Z"
+        },
+        {
+          "document_date": "2026-09-16",
+          "zone_abbreviation": "EDT",
+          "publication_instant_utc": "2026-09-16T18:00:00.000Z"
+        },
+        {
+          "document_date": "2026-10-28",
+          "zone_abbreviation": "EDT",
+          "publication_instant_utc": "2026-10-28T18:00:00.000Z"
+        },
+        {
+          "document_date": "2025-07-30",
+          "zone_abbreviation": "EDT",
+          "publication_instant_utc": "2025-07-30T18:00:00.000Z"
+        },
+        {
+          "document_date": "2025-09-17",
+          "zone_abbreviation": "EDT",
+          "publication_instant_utc": "2025-09-17T18:00:00.000Z"
+        },
+        {
+          "document_date": "2025-10-29",
+          "zone_abbreviation": "EDT",
+          "publication_instant_utc": "2025-10-29T18:00:00.000Z"
+        },
+        {
+          "document_date": "2025-12-10",
+          "zone_abbreviation": "EST",
+          "publication_instant_utc": "2025-12-10T19:00:00.000Z"
+        },
+        {
+          "document_date": "2024-12-18",
+          "zone_abbreviation": "EST",
+          "publication_instant_utc": "2024-12-18T19:00:00.000Z"
+        }
+      ]
+    },
+    "minutes": {
+      "page_fetched": "https://www.federalreserve.gov/monetarypolicy/fomcminutes20261028.htm",
+      "page_states_its_own_release_time": false,
+      "what_the_page_says": "'Last Update: November 18, 2026', with no clock",
+      "what_the_calendar_says": "'Minutes: PDF | HTML (Released November 18, 2026)' on the October 27-28, 2026 row, with no clock",
+      "consequence": "the minutes release date is stated twice and the two agree, but no release time appears on either page. The three occurrences of \"for release at 2:00 p.m.\" on the minutes page are quotations of the directive and the statement, so borrowing them as the minutes clock would date the minutes by the meeting statement.",
+      "publication_instant_utc": null
+    }
+  },
+  "cross_checks": [
+    "every one of the 13 staged bodies resolves to a receipt whose byte count and sha256 were re-derived from the bytes on disk and agree, so no indexed body is of unknown provenance and none is a page for a neighbouring meeting.",
+    "the 2024-12-18 body hashes to c4cc5d61312913db98bf7770771c55d6d7425f24c853a32f9b0c62002cfea9e7 over 82,618 bytes, exactly the byte count and hash the accepted 001 archive receipted for that URL at 2026-12-08T15:28:20Z with status 200. It was not requested again: it was staged under 001 and reused here, which is why the assignment spent 12 GETs and still indexes 13 documents.",
+    "each staged body's filesystem mtime agrees to the second with the completed_at_utc of its own receipt, so the filesystem and the receipt describe the same instant rather than two unrelated ones.",
+    "the calendar's '(Released November 18, 2026)' for the October 27-28, 2026 minutes agrees with that page's own 'Last Update: November 18, 2026', so the minutes publication date is stated twice by the publisher and was not inferred.",
+    "every indexed statement carries a Last Update stamp equal to its own URL stem date, so each staged body is the page for the URL that names it rather than a neighbouring meeting.",
+    "the 2025-08-22 body in staging is the out-of-cycle framework revision, not one of the 17 meeting statements, and is already dated in the accepted 001 archive; it is deliberately not counted here."
+  ],
+  "documents": [
+    {
+      "document_type": "fomc_statement",
+      "document_date": "2024-12-18",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20241218a.htm",
+      "stored_as": "monetary20241218a.htm",
+      "title": "Federal Reserve Board - Federal Reserve issues FOMC statement",
+      "body_bytes": 82618,
+      "body_sha256": "c4cc5d61312913db98bf7770771c55d6d7425f24c853a32f9b0c62002cfea9e7",
+      "retrieval": {
+        "receipt_source": "accepted 001 archive, request_budget.receipts[11] (the committed receipt for the transfer that first staged this body; it was not requested again)",
+        "requested_at_utc": "2026-12-08T15:28:19Z",
+        "completed_at_utc": "2026-12-08T15:28:20Z",
+        "instant_utc": "2026-12-08T15:28:20Z",
+        "http_status": 200,
+        "final_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20241218a.htm",
+        "content_type": null,
+        "receipt_body_bytes": 82618,
+        "receipt_body_sha256": "c4cc5d61312913db98bf7770771c55d6d7425f24c853a32f9b0c62002cfea9e7",
+        "receipt_agrees_with_staged_body": true,
+        "staged_mtime_utc": "2026-12-08T15:28:20.112Z",
+        "staged_mtime_agrees_with_receipt": true
+      },
+      "page_states_its_own_release_time": true,
+      "stated_release_time_verbatim": "For release at 2:00 p.m. EST",
+      "stated_clock": {
+        "local_time": "2:00 p.m.",
+        "zone_abbreviation": "EST",
+        "hour_24": 14,
+        "minute": 0
+      },
+      "publication_instant_utc": "2024-12-18T19:00:00.000Z",
+      "publication_instant_basis": "the page's own release line, converted from America/New_York with zonedInstant() from lib/layer1_backtesting/h1_acquire.js",
+      "last_update_stamp": "December 18, 2024",
+      "last_update_stamp_date": "2024-12-18",
+      "last_update_stamp_agrees_with_url_date": true
+    },
+    {
+      "document_type": "fomc_statement",
+      "document_date": "2025-07-30",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250730a.htm",
+      "stored_as": "monetary20250730a.htm",
+      "title": "Federal Reserve Board - Federal Reserve issues FOMC statement",
+      "body_bytes": 82499,
+      "body_sha256": "d44ab161bf2d63a1d77e88b676152b4e9d34db6e9b0c7cf892d2ed8a4d662d52",
+      "retrieval": {
+        "receipt_source": "tmp/requests-002.json, row 12 (the receipt log written by the session that issued this assignment's transfers; gitignored, so its status lines are transcribed here)",
+        "requested_at_utc": "2026-12-08T19:23:12Z",
+        "completed_at_utc": "2026-12-08T19:23:12Z",
+        "instant_utc": "2026-12-08T19:23:12Z",
+        "http_status": 200,
+        "final_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250730a.htm",
+        "content_type": "text/html",
+        "receipt_body_bytes": 82499,
+        "receipt_body_sha256": "d44ab161bf2d63a1d77e88b676152b4e9d34db6e9b0c7cf892d2ed8a4d662d52",
+        "receipt_agrees_with_staged_body": true,
+        "staged_mtime_utc": "2026-12-08T19:23:12.869Z",
+        "staged_mtime_agrees_with_receipt": true
+      },
+      "page_states_its_own_release_time": true,
+      "stated_release_time_verbatim": "For release at 2:00 p.m. EDT",
+      "stated_clock": {
+        "local_time": "2:00 p.m.",
+        "zone_abbreviation": "EDT",
+        "hour_24": 14,
+        "minute": 0
+      },
+      "publication_instant_utc": "2025-07-30T18:00:00.000Z",
+      "publication_instant_basis": "the page's own release line, converted from America/New_York with zonedInstant() from lib/layer1_backtesting/h1_acquire.js",
+      "last_update_stamp": "July 30, 2025",
+      "last_update_stamp_date": "2025-07-30",
+      "last_update_stamp_agrees_with_url_date": true
+    },
+    {
+      "document_type": "fomc_statement",
+      "document_date": "2025-09-17",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250917a.htm",
+      "stored_as": "monetary20250917a.htm",
+      "title": "Federal Reserve Board - Federal Reserve issues FOMC statement",
+      "body_bytes": 82542,
+      "body_sha256": "6b7417b2cd33a2b523e8d114d2a01a8fc54d4bf49bb4f3e17ddf7a17cb857325",
+      "retrieval": {
+        "receipt_source": "tmp/requests-002.json, row 11 (the receipt log written by the session that issued this assignment's transfers; gitignored, so its status lines are transcribed here)",
+        "requested_at_utc": "2026-12-08T19:23:12Z",
+        "completed_at_utc": "2026-12-08T19:23:12Z",
+        "instant_utc": "2026-12-08T19:23:12Z",
+        "http_status": 200,
+        "final_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250917a.htm",
+        "content_type": "text/html",
+        "receipt_body_bytes": 82542,
+        "receipt_body_sha256": "6b7417b2cd33a2b523e8d114d2a01a8fc54d4bf49bb4f3e17ddf7a17cb857325",
+        "receipt_agrees_with_staged_body": true,
+        "staged_mtime_utc": "2026-12-08T19:23:12.719Z",
+        "staged_mtime_agrees_with_receipt": true
+      },
+      "page_states_its_own_release_time": true,
+      "stated_release_time_verbatim": "For release at 2:00 p.m. EDT",
+      "stated_clock": {
+        "local_time": "2:00 p.m.",
+        "zone_abbreviation": "EDT",
+        "hour_24": 14,
+        "minute": 0
+      },
+      "publication_instant_utc": "2025-09-17T18:00:00.000Z",
+      "publication_instant_basis": "the page's own release line, converted from America/New_York with zonedInstant() from lib/layer1_backtesting/h1_acquire.js",
+      "last_update_stamp": "September 17, 2025",
+      "last_update_stamp_date": "2025-09-17",
+      "last_update_stamp_agrees_with_url_date": true
+    },
+    {
+      "document_type": "fomc_statement",
+      "document_date": "2025-10-29",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20251029a.htm",
+      "stored_as": "monetary20251029a.htm",
+      "title": "Federal Reserve Board - Federal Reserve issues FOMC statement",
+      "body_bytes": 82714,
+      "body_sha256": "7970cf8e9d3de34b998981c2993b63ba8569c54429479f22eede49f42358aac1",
+      "retrieval": {
+        "receipt_source": "tmp/requests-002.json, row 10 (the receipt log written by the session that issued this assignment's transfers; gitignored, so its status lines are transcribed here)",
+        "requested_at_utc": "2026-12-08T19:23:12Z",
+        "completed_at_utc": "2026-12-08T19:23:12Z",
+        "instant_utc": "2026-12-08T19:23:12Z",
+        "http_status": 200,
+        "final_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20251029a.htm",
+        "content_type": "text/html",
+        "receipt_body_bytes": 82714,
+        "receipt_body_sha256": "7970cf8e9d3de34b998981c2993b63ba8569c54429479f22eede49f42358aac1",
+        "receipt_agrees_with_staged_body": true,
+        "staged_mtime_utc": "2026-12-08T19:23:12.582Z",
+        "staged_mtime_agrees_with_receipt": true
+      },
+      "page_states_its_own_release_time": true,
+      "stated_release_time_verbatim": "For release at 2:00 p.m. EDT",
+      "stated_clock": {
+        "local_time": "2:00 p.m.",
+        "zone_abbreviation": "EDT",
+        "hour_24": 14,
+        "minute": 0
+      },
+      "publication_instant_utc": "2025-10-29T18:00:00.000Z",
+      "publication_instant_basis": "the page's own release line, converted from America/New_York with zonedInstant() from lib/layer1_backtesting/h1_acquire.js",
+      "last_update_stamp": "October 29, 2025",
+      "last_update_stamp_date": "2025-10-29",
+      "last_update_stamp_agrees_with_url_date": true
+    },
+    {
+      "document_type": "fomc_statement",
+      "document_date": "2025-12-10",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20251210a.htm",
+      "stored_as": "monetary20251210a.htm",
+      "title": "Federal Reserve Board - Federal Reserve issues FOMC statement",
+      "body_bytes": 82855,
+      "body_sha256": "477f13b89ff51ba1f04356e49321c0aecee8094d3c803f4bc5675814844cd658",
+      "retrieval": {
+        "receipt_source": "tmp/requests-002.json, row 9 (the receipt log written by the session that issued this assignment's transfers; gitignored, so its status lines are transcribed here)",
+        "requested_at_utc": "2026-12-08T19:23:12Z",
+        "completed_at_utc": "2026-12-08T19:23:12Z",
+        "instant_utc": "2026-12-08T19:23:12Z",
+        "http_status": 200,
+        "final_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20251210a.htm",
+        "content_type": "text/html",
+        "receipt_body_bytes": 82855,
+        "receipt_body_sha256": "477f13b89ff51ba1f04356e49321c0aecee8094d3c803f4bc5675814844cd658",
+        "receipt_agrees_with_staged_body": true,
+        "staged_mtime_utc": "2026-12-08T19:23:12.427Z",
+        "staged_mtime_agrees_with_receipt": true
+      },
+      "page_states_its_own_release_time": true,
+      "stated_release_time_verbatim": "For release at 2:00 p.m. EST",
+      "stated_clock": {
+        "local_time": "2:00 p.m.",
+        "zone_abbreviation": "EST",
+        "hour_24": 14,
+        "minute": 0
+      },
+      "publication_instant_utc": "2025-12-10T19:00:00.000Z",
+      "publication_instant_basis": "the page's own release line, converted from America/New_York with zonedInstant() from lib/layer1_backtesting/h1_acquire.js",
+      "last_update_stamp": "December 10, 2025",
+      "last_update_stamp_date": "2025-12-10",
+      "last_update_stamp_agrees_with_url_date": true
+    },
+    {
+      "document_type": "fomc_statement",
+      "document_date": "2026-01-28",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260128a.htm",
+      "stored_as": "monetary20260128a.htm",
+      "title": "Federal Reserve Board - Federal Reserve issues FOMC statement",
+      "body_bytes": 82285,
+      "body_sha256": "94c715282601b6e5e5e96b05436b00e6363e6a4359a61b9eb64989d0de0d60c1",
+      "retrieval": {
+        "receipt_source": "tmp/requests-002.json, row 8 (the receipt log written by the session that issued this assignment's transfers; gitignored, so its status lines are transcribed here)",
+        "requested_at_utc": "2026-12-08T19:23:12Z",
+        "completed_at_utc": "2026-12-08T19:23:12Z",
+        "instant_utc": "2026-12-08T19:23:12Z",
+        "http_status": 200,
+        "final_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260128a.htm",
+        "content_type": "text/html",
+        "receipt_body_bytes": 82285,
+        "receipt_body_sha256": "94c715282601b6e5e5e96b05436b00e6363e6a4359a61b9eb64989d0de0d60c1",
+        "receipt_agrees_with_staged_body": true,
+        "staged_mtime_utc": "2026-12-08T19:23:12.274Z",
+        "staged_mtime_agrees_with_receipt": true
+      },
+      "page_states_its_own_release_time": true,
+      "stated_release_time_verbatim": "For release at 2:00 p.m. EST",
+      "stated_clock": {
+        "local_time": "2:00 p.m.",
+        "zone_abbreviation": "EST",
+        "hour_24": 14,
+        "minute": 0
+      },
+      "publication_instant_utc": "2026-01-28T19:00:00.000Z",
+      "publication_instant_basis": "the page's own release line, converted from America/New_York with zonedInstant() from lib/layer1_backtesting/h1_acquire.js",
+      "last_update_stamp": "January 28, 2026",
+      "last_update_stamp_date": "2026-01-28",
+      "last_update_stamp_agrees_with_url_date": true
+    },
+    {
+      "document_type": "fomc_statement",
+      "document_date": "2026-03-18",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260318a.htm",
+      "stored_as": "monetary20260318a.htm",
+      "title": "Federal Reserve Board - Federal Reserve issues FOMC statement",
+      "body_bytes": 82366,
+      "body_sha256": "369905bf9294a3242a646d00942ed7b3955928475c73d297f2f6c69571c45ea3",
+      "retrieval": {
+        "receipt_source": "tmp/requests-002.json, row 7 (the receipt log written by the session that issued this assignment's transfers; gitignored, so its status lines are transcribed here)",
+        "requested_at_utc": "2026-12-08T19:23:11Z",
+        "completed_at_utc": "2026-12-08T19:23:12Z",
+        "instant_utc": "2026-12-08T19:23:12Z",
+        "http_status": 200,
+        "final_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260318a.htm",
+        "content_type": "text/html",
+        "receipt_body_bytes": 82366,
+        "receipt_body_sha256": "369905bf9294a3242a646d00942ed7b3955928475c73d297f2f6c69571c45ea3",
+        "receipt_agrees_with_staged_body": true,
+        "staged_mtime_utc": "2026-12-08T19:23:12.130Z",
+        "staged_mtime_agrees_with_receipt": true
+      },
+      "page_states_its_own_release_time": true,
+      "stated_release_time_verbatim": "For release at 2:00 p.m. EDT",
+      "stated_clock": {
+        "local_time": "2:00 p.m.",
+        "zone_abbreviation": "EDT",
+        "hour_24": 14,
+        "minute": 0
+      },
+      "publication_instant_utc": "2026-03-18T18:00:00.000Z",
+      "publication_instant_basis": "the page's own release line, converted from America/New_York with zonedInstant() from lib/layer1_backtesting/h1_acquire.js",
+      "last_update_stamp": "March 18, 2026",
+      "last_update_stamp_date": "2026-03-18",
+      "last_update_stamp_agrees_with_url_date": true
+    },
+    {
+      "document_type": "fomc_statement",
+      "document_date": "2026-04-29",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260429a.htm",
+      "stored_as": "monetary20260429a.htm",
+      "title": "Federal Reserve Board - Federal Reserve issues FOMC statement",
+      "body_bytes": 82590,
+      "body_sha256": "a27a9e19621a4d833b8722ffad58d44188fcca5f9766ade5812118d910b5045b",
+      "retrieval": {
+        "receipt_source": "tmp/requests-002.json, row 6 (the receipt log written by the session that issued this assignment's transfers; gitignored, so its status lines are transcribed here)",
+        "requested_at_utc": "2026-12-08T19:23:11Z",
+        "completed_at_utc": "2026-12-08T19:23:11Z",
+        "instant_utc": "2026-12-08T19:23:11Z",
+        "http_status": 200,
+        "final_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260429a.htm",
+        "content_type": "text/html",
+        "receipt_body_bytes": 82590,
+        "receipt_body_sha256": "a27a9e19621a4d833b8722ffad58d44188fcca5f9766ade5812118d910b5045b",
+        "receipt_agrees_with_staged_body": true,
+        "staged_mtime_utc": "2026-12-08T19:23:11.967Z",
+        "staged_mtime_agrees_with_receipt": true
+      },
+      "page_states_its_own_release_time": true,
+      "stated_release_time_verbatim": "For release at 2:00 p.m. EDT",
+      "stated_clock": {
+        "local_time": "2:00 p.m.",
+        "zone_abbreviation": "EDT",
+        "hour_24": 14,
+        "minute": 0
+      },
+      "publication_instant_utc": "2026-04-29T18:00:00.000Z",
+      "publication_instant_basis": "the page's own release line, converted from America/New_York with zonedInstant() from lib/layer1_backtesting/h1_acquire.js",
+      "last_update_stamp": "April 29, 2026",
+      "last_update_stamp_date": "2026-04-29",
+      "last_update_stamp_agrees_with_url_date": true
+    },
+    {
+      "document_type": "fomc_statement",
+      "document_date": "2026-06-17",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260617a.htm",
+      "stored_as": "monetary20260617a.htm",
+      "title": "Federal Reserve Board - Federal Reserve issues FOMC statement",
+      "body_bytes": 81259,
+      "body_sha256": "4f968e45e08aa3b9a0ab51e24125cb206253577e0d3bfcba5f400f3fee1faa42",
+      "retrieval": {
+        "receipt_source": "tmp/requests-002.json, row 5 (the receipt log written by the session that issued this assignment's transfers; gitignored, so its status lines are transcribed here)",
+        "requested_at_utc": "2026-12-08T19:23:11Z",
+        "completed_at_utc": "2026-12-08T19:23:11Z",
+        "instant_utc": "2026-12-08T19:23:11Z",
+        "http_status": 200,
+        "final_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260617a.htm",
+        "content_type": "text/html",
+        "receipt_body_bytes": 81259,
+        "receipt_body_sha256": "4f968e45e08aa3b9a0ab51e24125cb206253577e0d3bfcba5f400f3fee1faa42",
+        "receipt_agrees_with_staged_body": true,
+        "staged_mtime_utc": "2026-12-08T19:23:11.824Z",
+        "staged_mtime_agrees_with_receipt": true
+      },
+      "page_states_its_own_release_time": true,
+      "stated_release_time_verbatim": "For release at 2:00 p.m. EDT",
+      "stated_clock": {
+        "local_time": "2:00 p.m.",
+        "zone_abbreviation": "EDT",
+        "hour_24": 14,
+        "minute": 0
+      },
+      "publication_instant_utc": "2026-06-17T18:00:00.000Z",
+      "publication_instant_basis": "the page's own release line, converted from America/New_York with zonedInstant() from lib/layer1_backtesting/h1_acquire.js",
+      "last_update_stamp": "June 17, 2026",
+      "last_update_stamp_date": "2026-06-17",
+      "last_update_stamp_agrees_with_url_date": true
+    },
+    {
+      "document_type": "fomc_statement",
+      "document_date": "2026-07-29",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm",
+      "stored_as": "monetary20260729a.htm",
+      "title": "Federal Reserve Board - Federal Reserve issues FOMC statement",
+      "body_bytes": 81389,
+      "body_sha256": "07919d2ca7e902e214000d6d71e87137a03a4aa9a93660cd74fd91c14729ae1c",
+      "retrieval": {
+        "receipt_source": "tmp/requests-002.json, row 4 (the receipt log written by the session that issued this assignment's transfers; gitignored, so its status lines are transcribed here)",
+        "requested_at_utc": "2026-12-08T19:23:11Z",
+        "completed_at_utc": "2026-12-08T19:23:11Z",
+        "instant_utc": "2026-12-08T19:23:11Z",
+        "http_status": 200,
+        "final_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm",
+        "content_type": "text/html",
+        "receipt_body_bytes": 81389,
+        "receipt_body_sha256": "07919d2ca7e902e214000d6d71e87137a03a4aa9a93660cd74fd91c14729ae1c",
+        "receipt_agrees_with_staged_body": true,
+        "staged_mtime_utc": "2026-12-08T19:23:11.685Z",
+        "staged_mtime_agrees_with_receipt": true
+      },
+      "page_states_its_own_release_time": true,
+      "stated_release_time_verbatim": "For release at 2:00 p.m. EDT",
+      "stated_clock": {
+        "local_time": "2:00 p.m.",
+        "zone_abbreviation": "EDT",
+        "hour_24": 14,
+        "minute": 0
+      },
+      "publication_instant_utc": "2026-07-29T18:00:00.000Z",
+      "publication_instant_basis": "the page's own release line, converted from America/New_York with zonedInstant() from lib/layer1_backtesting/h1_acquire.js",
+      "last_update_stamp": "July 29, 2026",
+      "last_update_stamp_date": "2026-07-29",
+      "last_update_stamp_agrees_with_url_date": true
+    },
+    {
+      "document_type": "fomc_statement",
+      "document_date": "2026-09-16",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260916a.htm",
+      "stored_as": "monetary20260916a.htm",
+      "title": "Federal Reserve Board - Federal Reserve issues FOMC statement",
+      "body_bytes": 82812,
+      "body_sha256": "5d9319df5df6a901e1ff50fc9e0e3233066c3b71ab55311428df1a0ddfb341ce",
+      "retrieval": {
+        "receipt_source": "tmp/requests-002.json, row 3 (the receipt log written by the session that issued this assignment's transfers; gitignored, so its status lines are transcribed here)",
+        "requested_at_utc": "2026-12-08T19:23:11Z",
+        "completed_at_utc": "2026-12-08T19:23:11Z",
+        "instant_utc": "2026-12-08T19:23:11Z",
+        "http_status": 200,
+        "final_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260916a.htm",
+        "content_type": "text/html",
+        "receipt_body_bytes": 82812,
+        "receipt_body_sha256": "5d9319df5df6a901e1ff50fc9e0e3233066c3b71ab55311428df1a0ddfb341ce",
+        "receipt_agrees_with_staged_body": true,
+        "staged_mtime_utc": "2026-12-08T19:23:11.550Z",
+        "staged_mtime_agrees_with_receipt": true
+      },
+      "page_states_its_own_release_time": true,
+      "stated_release_time_verbatim": "For release at 2:00 p.m. EDT",
+      "stated_clock": {
+        "local_time": "2:00 p.m.",
+        "zone_abbreviation": "EDT",
+        "hour_24": 14,
+        "minute": 0
+      },
+      "publication_instant_utc": "2026-09-16T18:00:00.000Z",
+      "publication_instant_basis": "the page's own release line, converted from America/New_York with zonedInstant() from lib/layer1_backtesting/h1_acquire.js",
+      "last_update_stamp": "September 16, 2026",
+      "last_update_stamp_date": "2026-09-16",
+      "last_update_stamp_agrees_with_url_date": true
+    },
+    {
+      "document_type": "fomc_statement",
+      "document_date": "2026-10-28",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm",
+      "stored_as": "monetary20261028a.htm",
+      "title": "Federal Reserve Board - Federal Reserve issues FOMC statement",
+      "body_bytes": 83055,
+      "body_sha256": "7039563ddbaab7103153c2885d07f2bd8b7180980a995fa8eae127eb7a8f9e63",
+      "retrieval": {
+        "receipt_source": "tmp/requests-002.json, row 2 (the receipt log written by the session that issued this assignment's transfers; gitignored, so its status lines are transcribed here)",
+        "requested_at_utc": "2026-12-08T19:23:11Z",
+        "completed_at_utc": "2026-12-08T19:23:11Z",
+        "instant_utc": "2026-12-08T19:23:11Z",
+        "http_status": 200,
+        "final_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm",
+        "content_type": "text/html",
+        "receipt_body_bytes": 83055,
+        "receipt_body_sha256": "7039563ddbaab7103153c2885d07f2bd8b7180980a995fa8eae127eb7a8f9e63",
+        "receipt_agrees_with_staged_body": true,
+        "staged_mtime_utc": "2026-12-08T19:23:11.487Z",
+        "staged_mtime_agrees_with_receipt": true
+      },
+      "page_states_its_own_release_time": true,
+      "stated_release_time_verbatim": "For release at 2:00 p.m. EDT",
+      "stated_clock": {
+        "local_time": "2:00 p.m.",
+        "zone_abbreviation": "EDT",
+        "hour_24": 14,
+        "minute": 0
+      },
+      "publication_instant_utc": "2026-10-28T18:00:00.000Z",
+      "publication_instant_basis": "the page's own release line, converted from America/New_York with zonedInstant() from lib/layer1_backtesting/h1_acquire.js",
+      "last_update_stamp": "October 28, 2026",
+      "last_update_stamp_date": "2026-10-28",
+      "last_update_stamp_agrees_with_url_date": true
+    },
+    {
+      "document_type": "fomc_minutes",
+      "document_date": "2026-10-28",
+      "url": "https://www.federalreserve.gov/monetarypolicy/fomcminutes20261028.htm",
+      "stored_as": "fomcminutes20261028.htm",
+      "title": "The Fed - Monetary Policy:",
+      "body_bytes": 122840,
+      "body_sha256": "6b80278b39077cb7821758ceb6f0c354e5fc78613fff7b9d3023b7f87faa12bb",
+      "retrieval": {
+        "receipt_source": "tmp/requests-002.json, row 1 (the receipt log written by the session that issued this assignment's transfers; gitignored, so its status lines are transcribed here)",
+        "requested_at_utc": "2026-12-08T19:23:11Z",
+        "completed_at_utc": "2026-12-08T19:23:11Z",
+        "instant_utc": "2026-12-08T19:23:11Z",
+        "http_status": 200,
+        "final_url": "https://www.federalreserve.gov/monetarypolicy/fomcminutes20261028.htm",
+        "content_type": "text/html",
+        "receipt_body_bytes": 122840,
+        "receipt_body_sha256": "6b80278b39077cb7821758ceb6f0c354e5fc78613fff7b9d3023b7f87faa12bb",
+        "receipt_agrees_with_staged_body": true,
+        "staged_mtime_utc": "2026-12-08T19:23:11.334Z",
+        "staged_mtime_agrees_with_receipt": true
+      },
+      "page_states_its_own_release_time": false,
+      "stated_release_time_verbatim": null,
+      "why_no_release_time_stated": "the page carries no 'For release at' line of its own; its three occurrences of 'for release at 2:00 p.m.' sit inside the domestic policy directive and the statement text that the minutes reproduce, so they state the clock of the 2026-10-28 statement and not the clock of the minutes. The page's only date is a 'Last Update' stamp",
+      "publication_instant_utc": null,
+      "publication_date": "2026-11-18",
+      "publication_date_basis": "the FOMC calendar's '(Released November 18, 2026)' on the October 27-28, 2026 row, corroborated by the page's own 'Last Update: November 18, 2026'",
+      "publication_lag_days": 21,
+      "last_update_stamp": "November 18, 2026",
+      "last_update_stamp_date": "2026-11-18"
+    }
+  ],
+  "missing_documents": [
+    {
+      "document_type": "fomc_statement",
+      "document_date": "2025-01-29",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250129a.htm",
+      "stored_as": null,
+      "reason": "no byte of this document is held, and no request for it was ever completed: the 12-GET bound of this assignment was already fully consumed by the twelve transfers that produced the indexed bodies, so this URL was never requested"
+    },
+    {
+      "document_type": "fomc_statement",
+      "document_date": "2025-03-19",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250319a.htm",
+      "stored_as": null,
+      "reason": "no byte of this document is held, and no request for it was ever completed: the 12-GET bound of this assignment was already fully consumed by the twelve transfers that produced the indexed bodies, so this URL was never requested"
+    },
+    {
+      "document_type": "fomc_statement",
+      "document_date": "2025-05-07",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250507a.htm",
+      "stored_as": null,
+      "reason": "no byte of this document is held, and no request for it was ever completed: the 12-GET bound of this assignment was already fully consumed by the twelve transfers that produced the indexed bodies, so this URL was never requested"
+    },
+    {
+      "document_type": "fomc_statement",
+      "document_date": "2025-06-18",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250618a.htm",
+      "stored_as": null,
+      "reason": "no byte of this document is held, and no request for it was ever completed: the 12-GET bound of this assignment was already fully consumed by the twelve transfers that produced the indexed bodies, so this URL was never requested"
+    },
+    {
+      "document_type": "fomc_statement",
+      "document_date": "2024-11-07",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20241107a.htm",
+      "stored_as": null,
+      "reason": "no byte of this document is held, and no request for it was ever completed: the 12-GET bound of this assignment was already fully consumed by the twelve transfers that produced the indexed bodies, so this URL was never requested"
+    }
+  ],
+  "what_this_file_does_not_contain": {
+    "document_bodies": "no body text: only the address, the instant, the byte count, the hash, the title and an eight-word release line quoted from the page",
+    "sentiment": "nothing scores, classifies or reads tone; D9 stays open with owner_decision null and no rule is proposed",
+    "committed_receipt_log": "the receipt log itself is not committed, because it lives in the gitignored tmp/. Its per-row content is transcribed per document and re-checked against the staged bytes, but a reviewer re-deriving from committed files alone can confirm the bytes and hashes, not the status lines."
+  },
+  "limitations": [
+    "five of the seventeen assigned statements are absent, so this index is 13 of 18 assigned documents and is not a complete window",
+    "the twelve transfers of this assignment were made before this session began, by a session that closed without filing; the receipts survive in tmp/ and are transcribed here, but this session did not witness the responses themselves",
+    "one capture per URL: an in-place reissue of any of these date-stamped pages cannot be detected from a single capture",
+    "the minutes publication clock is unstated by the publisher, so the minutes cannot be given a publication instant from these pages",
+    "the 12-GET bound and the 18-document assignment cannot both be satisfied, so completeness is bounded by the budget rather than by the publisher"
+  ],
+  "cross_reference": {
+    "catalogues": [
+      "fed-document-archive-20261208.json",
+      "fed-document-release-instants-20261208.json"
+    ],
+    "covering_note": "fed-document-bodies-index-20261208.md",
+    "factor": "F8 / CH-F8, inventory state absent, D9 open with owner_decision null"
+  }
+}
