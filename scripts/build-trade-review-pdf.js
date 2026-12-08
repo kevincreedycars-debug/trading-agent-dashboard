@@ -1383,6 +1383,73 @@ function reentriesFor({ state, trade, feed, magic, rows, fillMs, exitMs, cutoffM
     }));
 }
 
+// What the account's own record says about later entries, when the trader's placement rows are missing --------------
+//
+// An R needs both halves: the placement row that says a fill was a re-entry, and the fill itself. Where a night's freeze
+// carried no trader state, the second half is still there - every close and every open position the account published,
+// plus every close the recovered history holds - and a chart that simply shows no R leaves the reader unable to tell "no
+// re-entry" from "no evidence of one". This counts the later fills the record does hold after each of this night's exits,
+// split by where they fall: inside the candles the trade's chart already draws (where an R would stand), after the exit
+// but outside those candles, and at or after the cutoff (the next night's). It marks nothing and classifies nothing: the
+// row that would say a fill was a re-entry is exactly the row that is missing, and a placement that never filled would
+// not appear in this record at all.
+function reentryEvidence({ cases, rows, win, stateSupplied, snapshotUtc }) {
+  const record = Array.isArray(rows) ? rows : [];
+  const cutoffMs = Number(win?.to_ms);
+  const fills = record
+    .map(row => ({
+      ticket: Number(row?.position_id ?? row?.ticket),
+      symbol: row?.symbol || null,
+      comment: String(row?.comment || ""),
+      opened_ms: Date.parse(row?.opened?.time_utc || ""),
+      from: row?.recovered_from
+        ? `commit ${String(row.recovered_from).slice(0, 8)}`
+        : snapshotUtc ? `the snapshot this lane published at ${snapshotUtc}` : null
+    }))
+    .filter(fill => Number.isFinite(fill.opened_ms) && Number.isFinite(fill.ticket));
+  const exits = (Array.isArray(cases) ? cases : [])
+    .filter(entry => entry && entry.trade && Number.isFinite(Date.parse(entry.trade?.closed_utc || "")));
+  const seen = new Set();
+  const kept = [];
+  for (const entry of exits) {
+    const trade = entry.trade;
+    const exitMs = Date.parse(trade.closed_utc);
+    const firstMs = Date.parse(entry.window?.from || "");
+    const lastMs = Date.parse(entry.window?.to || "");
+    for (const fill of fills) {
+      if (fill.ticket === Number(trade.ticket)) continue;
+      if (fill.symbol !== trade.symbol || fill.comment !== String(trade.comment || "")) continue;
+      if (!(fill.opened_ms > exitMs)) continue;
+      const key = `${trade.ticket}:${fill.ticket}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const inside = Number.isFinite(firstMs) && Number.isFinite(lastMs) && fill.opened_ms >= firstMs && fill.opened_ms <= lastMs + BAR_MS;
+      const where = Number.isFinite(cutoffMs) && fill.opened_ms >= cutoffMs
+        ? "after_cutoff"
+        : inside ? "inside_candles" : "outside_candles";
+      kept.push({
+        ticket: fill.ticket,
+        after_ticket: Number(trade.ticket),
+        symbol: fill.symbol,
+        opened_utc: new Date(fill.opened_ms).toISOString(),
+        where,
+        from: fill.from
+      });
+    }
+  }
+  kept.sort((a, b) => Date.parse(a.opened_utc) - Date.parse(b.opened_utc));
+  return {
+    state_supplied: Boolean(stateSupplied),
+    exits: exits.length,
+    later_fills: kept.length,
+    inside_candles: kept.filter(row => row.where === "inside_candles").length,
+    outside_candles: kept.filter(row => row.where === "outside_candles").length,
+    after_cutoff: kept.filter(row => row.where === "after_cutoff").length,
+    rows: kept,
+    source: "the lane's own record - its snapshot's closes and open positions plus every close the recovered history holds - paired by instrument and strategy comment with a trade's exit on this night; it proves a fill, never that the fill was a re-entry"
+  };
+}
+
 // The chart's panels: a long trade is drawn across two or three panes rather than squeezed into one, so a candle keeps a
 // readable width. Each panel is a contiguous run of the same series, never a sample of it.
 const MAX_BARS_PER_PANEL = 120;
@@ -4703,6 +4770,10 @@ function summaryOf(lanes, meta = {}) {
       history_window_days: Number.isFinite(Number(lane.history_window_days)) ? Number(lane.history_window_days) : null,
       history_recovered: lane.history_recovered || null,
       history_trades: Number(lane.history_trades) || 0,
+      // What the account's own record says about later entries after this night's exits, counted where no trader state
+      // supplied the placement rows that would mark an R: the fills it holds, where each falls against the drawn candles
+      // and the cutoff, and the file or commit each was read from. It marks no chart and classifies nothing.
+      reentry_evidence: lane.reentry_evidence || null,
       // What evidences each position's original stop on this account, and the trader state file the levels came from
       // when there was one. The appendix's evidence page is set from these counts.
       stop_evidence: lane.stop_evidence || null,
@@ -5365,6 +5436,30 @@ function evidenceGaps(lanes, totals, relay) {
     // whether there was no re-entry or no evidence of one. The sentence says which, in the one place the review collects
     // what it cannot state - not under every chart, where the same absence would be printed once per page.
     gaps.push(`The charts for ${stateLanes.join(", ")} can mark no later re-entry: an R is drawn only from that lane's own placement row, and no such row is among the files this review was built from.`);
+    // ...and what the account's own record still says, because a page with no R must not be read as a night with no later
+    // entry. Counted for the lanes that supplied no state and closed a trade inside the window: a lane with placement rows
+    // marks its own charts and states no limit here. The three places a later fill can fall are named separately, so
+    // "outside the chart" is never printed as "none", and the missing rows stay the reason none is marked.
+    const counted = stateLanes
+      .map(id => lanes.find(lane => lane.id === id))
+      .filter(lane => lane && lane.reentry_evidence && lane.reentry_evidence.state_supplied !== true && lane.reentry_evidence.exits > 0);
+    if (counted.length) {
+      const described = counted.map(lane => {
+        const evidence = lane.reentry_evidence;
+        const parts = [];
+        if (evidence.inside_candles) parts.push(`${evidence.inside_candles} inside the candles these charts draw`);
+        if (evidence.outside_candles) parts.push(`${evidence.outside_candles} after the exit but outside them`);
+        if (evidence.after_cutoff) parts.push(`${evidence.after_cutoff} after the cutoff, on the next review's side of it`);
+        return `${lane.id}: ${parts.length ? parts.join(" and ") : "none"}`;
+      });
+      const anyLater = counted.some(lane => {
+        const evidence = lane.reentry_evidence;
+        return evidence.inside_candles + evidence.outside_candles + evidence.after_cutoff > 0;
+      });
+      gaps.push(anyLater
+        ? `The account's own record holds later fills on the same instrument and comment after those exits, counted once for each of these charts a fill follows (${described.join("; ")}), so a chart without an R is not a trade the account left alone: whether any of those fills was a re-entry is what the missing placement rows would say, and a placement that never filled would not appear in this record at all.`
+        : `The account's own record holds no later fill on the same instrument and comment after any of those exits, and a placement that never filled would not appear in it: the missing placement rows are still what would say whether a re-entry was placed.`);
+    }
   }
   const noLevel = lanes
     .filter(lane => lane.available)
@@ -7484,6 +7579,17 @@ function buildLane({ def, laneRoot, levelsDoc, levelsPath, win, statePath, state
       .concat(openCases.map(entry => ({ trade: entry.trade, status: "open", evidence: entry.r && entry.r.stop_evidence ? entry.r.stop_evidence : null }))),
     state
   });
+  // What the account's own record says about later entries, with the trader's placement rows missing. It is counted from
+  // the same rows the periods are read from plus the positions still open at the read, because a later entry the cutoff
+  // caught is a fill the record holds and no close of it exists yet. Nothing here marks a chart: see `reentryEvidence`.
+  lane.reentry_evidence = reentryEvidence({
+    cases: lane.cases,
+    rows: recordRows.concat((Array.isArray(feed.positions) ? feed.positions : [])
+      .filter(row => row && Number(row.magic) === Number(lane.magic) && String(row.comment || "").startsWith("l2l-rule"))),
+    win,
+    stateSupplied: Boolean(state),
+    snapshotUtc: lane.snapshot_utc
+  });
   if (state) {
     const stamps = ["placements", "cancellations", "closes", "moves"].flatMap(key => {
       const field = { placements: "placed_at_utc", cancellations: "cancelled_at_utc", closes: "closed_at_utc", moves: "moved_at_utc" }[key];
@@ -7801,6 +7907,7 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
       history_window_days: lane.history_window_days,
       history_trades: lane.history_trades,
       history_recovered: lane.history_recovered || null,
+      reentry_evidence: lane.reentry_evidence || null,
       cases: lane.cases
     })),
     totals: { ...totals, scope: "the three FTMO lanes, excluding the relay" },
@@ -8005,6 +8112,7 @@ module.exports = {
   stopHistory,
   stopAt,
   reentriesFor,
+  reentryEvidence,
   chartPanels,
   MAX_BARS_PER_PANEL,
   CHART_WIDTH,

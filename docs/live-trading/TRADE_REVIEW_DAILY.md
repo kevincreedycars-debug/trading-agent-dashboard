@@ -1304,4 +1304,86 @@ Artefacts (all under `reports/`, which Git ignores): `reports/trade-review/2026-
 and `-email.html`, and `2026-12-06/provisional/trade-review-2026-12-06-provisional.*` likewise. The 4 December report,
 `revised-1206/`, `revised-1214/` and every delivery marker are untouched.
 
+## 2026-12-08: the two data checks before handover, and what a missing R does not mean
+
+The 5 and 6 December previews were finished after two data checks that had been left open. Neither moved a figure: the
+first proved a coverage statement both reports already made, and the second added the sentence a reader needs beside a
+chart that carries no R. The restored chart layout - the dot at the event, the thin vertical leader at that event's own x,
+the label in a row reserved above or below the pane - is untouched, and so is every calculation. Nothing was sent,
+deployed or emailed.
+
+**The 21:00 interval is covered, on both nights, for all three lanes and for the relay.** The freeze cut each night where
+the review was written, so the snapshots end before the cutoff: 5 December at 20:50:20Z (FTMO 2 at 20:46:30Z) and
+6 December at 19:20:20Z (FTMO 2 at 19:16:30Z). The publisher went on publishing after those instants, and every read from
+the frozen one to the first at or after 21:00 was walked and compared with the read before it
+(`.local/tmp/cash-coverage.js`, reading the publisher's own branch by `git show`):
+
+| night | lane | reads walked | closes | balance | open at the last read |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | ftmo-1 | 20:50:20Z → 21:10:20Z | 75 → 75 | 10,327.60 → 10,327.60 | 0 |
+| 2026-12-05 | ftmo-2 | 20:46:30Z → 21:06:30Z | 86 → 86 | 9,986.42 → 9,986.42 | 0 |
+| 2026-12-05 | ftmo-3 | 20:50:20Z → 21:10:20Z | 145 → 145 | 9,902.08 → 9,902.08 | 1 |
+| 2026-12-05 | relay | 4 copier reads, 20:50:20Z → 21:20:21Z | 71 closes, 78 mappings | 23,558.44 throughout | 0 |
+| 2026-12-06 | ftmo-1 | 7 reads, 19:20:20Z → 21:20:20Z | 75 → 75 | 10,315.56 throughout | 0 |
+| 2026-12-06 | ftmo-2 | 7 reads, 19:16:30Z → 21:16:30Z | 85 → 85 | 9,986.42 throughout | 0 |
+| 2026-12-06 | ftmo-3 | 7 reads, 19:20:20Z → 21:20:20Z | 144 → 144 | 9,889.49 throughout | 2 |
+| 2026-12-06 | relay | 13 copier reads, 19:20:21Z → 21:20:21Z | 74 closes, 80 mappings | 23,546.40 throughout | 0 |
+
+Not one close appeared between the frozen read and the cutoff, no balance moved, and the open book at the cutoff is the
+book the frozen read already held - so the minutes that night's snapshot stopped short of were read rather than assumed
+quiet. The relay's 21:00:20Z read states the same 71 (5th) and 74 (6th) closes, the same mappings and the same balance as
+the frozen one, 21 seconds after the cutoff. The last session's own extracts of lane 1 (`snap-1205-2050` against
+`snap-1205-2110`, `snap-1206-1920` against `snap-1206-2100`, `.local/tmp/snap-pair.js`) say the same thing from the file
+on disk: 0 closes added, balance identical, open positions 0 → 0, and on 5 December the one working order still working at
+21:10Z (ticket 313933993, placed 18:36:32Z, filled 21:32:25Z on the next night's side of the line).
+
+What that check does not buy is a cutoff valuation, and the reports already say so in the two places that matter: Open P/L
+is Unavailable on both nights (no file valued the positions still open at 21:00, and the only read is named with its
+distance from the cutoff), and the candles a chart draws end at the snapshot they were published in. Execution-history
+coverage and the cutoff's floating value stay two separate statements, and the interval that has no valuation remains
+labelled partial rather than being filled from a later read.
+
+**A chart with no R is not a night with no later entry.** The 5th and 6th were frozen without the lanes' trader state, and
+the `reentry: true` row in that file is the only record that says a fill was a re-entry. The cover said that once ("The
+charts for ... can mark no later re-entry"), which is true but incomplete: a reader could take it for "nothing followed
+those exits". The account's own record holds the other half of the question, and it is now counted beside that sentence -
+`reentryEvidence` in the builder, `reentry_evidence` on every lane in the case JSON, one sentence on the cover:
+
+| night | lane | later fills on the same instrument and comment, after that lane's exits | inside the candles the charts draw | after the exit, outside them | after the cutoff |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | ftmo-1 | 1 | 1 | 0 | 0 |
+| 2026-12-05 | ftmo-2 | 6 | 4 | 2 | 0 |
+| 2026-12-05 | ftmo-3 | 21 | 6 | 15 | 0 |
+| 2026-12-06 | ftmo-1 | 3 | 2 | 1 | 0 |
+| 2026-12-06 | ftmo-2 | 0 (no exit that night) | 0 | 0 | 0 |
+| 2026-12-06 | ftmo-3 | 3 | 1 | 2 | 0 |
+
+The counts are per chart: one fill that follows two of the night's exits is counted for each of them, and each row carries
+the file it was read from - the lane's own snapshot with its publish instant, or the recovery commit
+(`data/recovered/<lane>.json`, rows with `recovered_from`). A fill the cutoff caught still open counts, which is how
+6 December's ticket 207120766 (BTCUSD, opened 13:05:34Z, still open at 21:00) appears twice: it is a later entry after two
+of FTMO 3's exits and it is outside both charts' candles.
+
+Three states, and the wording keeps them apart: **verified no later entry** (the record holds none after any of those
+exits - printed as exactly that, with the admission that a placement that never filled would not appear in the record);
+**a later entry outside the chart's own window** (counted separately, so it is never printed as "none"); and **evidence
+missing** (the placement rows that would say a fill was a re-entry, which the cover names as the thing that is absent). No
+R is drawn from any of this: `reentriesFor` is unchanged and still needs the placement row, so these counts mark nothing
+and no fill was classified as a re-entry to produce them. Nor was any placement-validity assessment touched: *before
+placing* is still NOT STATED for every ticket on both nights, for the same missing file.
+
+**Verification.** `tests/trade_review_pdf.test.js` **86/86** (two new: the record's later fills counted where they fall -
+inside the candles, outside them, after the cutoff, never the trade's own ticket or another instrument's fill - with the
+same fill marked only where a placement row says `reentry`; and the cover sentence's counts, its "no later fill" wording
+and the absence of either where the lane supplied its state), `tests/trade_review_periods.test.js` and
+`tests/recover_trade_history.test.js` **22/22** together. On the rebuilt artefacts: 0 of 22 and 0 of 15 pages overflowing,
+every page measured in the browser the PDF is printed from, and the chart audit clean on both - 136 and 62 labels, 108 and
+53 vertical leaders, 0 diagonal, 0 overlaps, 0 dropped, 0 outside the plot's columns. Each build's `.eml` carries the
+`-email.html` byte for byte and the PDF on disk as its attachment (`eml-html-match`), and no `deliveries.jsonl` exists
+beside either build.
+
+Artefacts: `reports/trade-review/2026-12-05/rolling30/` and `reports/trade-review/2026-12-06/rolling30/` - the PDF, HTML,
+case JSON, ledger CSV, the assembled `.eml` and the `-email.html` beside each. The frozen inputs, `PERIODS.md`, the
+reconciliations and every delivery marker are as they were; the 4 December builds were not rebuilt.
+
 

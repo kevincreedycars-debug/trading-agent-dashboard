@@ -1655,6 +1655,40 @@ test("the re-entry's R stays against its dot and no event label covers it", () =
 
 
 
+// A night whose freeze carried no trader state still holds the other half of a re-entry in the account's own record:
+// the fill. Each of this night's exits is asked, once, which fills on the same instrument and strategy comment followed
+// it, and each fill is placed against the candles the trade's chart already draws and against the cutoff. Nothing is
+// marked: `reentriesFor` needs the placement row, and this test states that the count never becomes an R by itself.
+test("with no placement rows the record's later fills are counted where they fall, and none becomes an R", () => {
+  const bars = [HELD, EXCURSION, RECLAIM, bar("2026-11-30T14:00:00+00:00", 3640, 3642), bar("2026-11-30T14:05:00+00:00", 3642, 3645)];
+  const trade = closedTrade({ closed: { time_utc: "2026-11-30T13:21:00+00:00" }, duration_seconds: 363 });
+  const inside = laterEntry();
+  const outside = laterEntry({ position_id: 311700001, opened: { time_utc: "2026-11-30T18:00:00+00:00" }, closed: { time_utc: "2026-11-30T18:30:00+00:00" } });
+  const afterCutoff = laterEntry({ position_id: 311700002, opened: { time_utc: "2026-11-30T21:30:00+00:00" }, closed: { time_utc: "2026-11-30T22:00:00+00:00" } });
+  const otherInstrument = laterEntry({ position_id: 311700003, symbol: "EURUSD", comment: "l2l-rule-eur" });
+  const ownTicket = laterEntry({ position_id: 311628131, opened: { time_utc: "2026-11-30T13:40:00+00:00" }, closed: { time_utc: "2026-11-30T13:55:00+00:00" } });
+  const doc = caseWith({ trade, feed: feedWith(bars, [trade, inside]), bars });
+  const evidence = review.reentryEvidence({
+    cases: [doc],
+    rows: [trade, inside, outside, afterCutoff, otherInstrument, ownTicket],
+    win: review.reviewWindow("2026-11-30"),
+    stateSupplied: false,
+    snapshotUtc: "2026-11-30T20:50:21Z"
+  });
+  assert.equal(evidence.exits, 1, "one exit on the night is the denominator");
+  assert.equal(evidence.inside_candles, 1);
+  assert.equal(evidence.outside_candles, 1);
+  assert.equal(evidence.after_cutoff, 1);
+  assert.deepEqual(evidence.rows.map(row => row.ticket), [311700000, 311700001, 311700002], "the trade's own ticket, and another instrument's fill, are not later entries of this one");
+  assert.deepEqual(evidence.rows.map(row => row.where), ["inside_candles", "outside_candles", "after_cutoff"]);
+  assert.equal(evidence.rows[0].from, "the snapshot this lane published at 2026-11-30T20:50:21Z", "a snapshot row states the read it came from");
+  assert.equal(evidence.state_supplied, false);
+  // The count is not a mark: without the placement row the chart draws no R, whatever the record holds.
+  assert.equal(caseWith({ trade, feed: feedWith(bars, [trade, inside]), bars, state: null }).reentries.length, 0);
+  assert.equal(caseWith({ trade, feed: feedWith(bars, [trade, inside]), bars, state: reentryState() }).reentries.length, 1, "the same fill is a mark only where the placement row says reentry");
+});
+
+
 // The plot rectangles a chart declares, so a test can ask what stands outside them rather than guessing the geometry.
 function plotBoxes(svg) {
   return [...svg.matchAll(/<rect x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="none" data-plot="(\d+)"/g)]
@@ -2375,6 +2409,51 @@ test("a gap that names two lanes without trader state keeps the verb singular", 
   const stated = noState("ftmo-1", 206650101);
   stated.cases[0].sequence.at_placement = { assessed: true };
   assert.ok(!review.evidenceGaps([stated], { ...totals, closed: 1 }, null).some(gap => gap.includes("no later re-entry")));
+});
+
+// "No R on this chart" is not "no later entry that night". The count the account's record supports is printed beside the
+// reason no mark is drawn, split by where each later fill falls - inside the candles the chart draws, after the exit but
+// outside them, and after the cutoff - and the sentence says in words that the missing placement rows, not the absent R,
+// are what would say whether any of them was a re-entry.
+test("the cover counts the later fills the record holds and never reads a missing R as no re-entry", () => {
+  const totals = { closed: 1, open: 0, realised: 0, floating: 0, later_observation: null };
+  const lane = (id, evidence) => ({
+    id,
+    available: true,
+    notes: [],
+    cases: [
+      {
+        trade: { ticket: 206650101, later_close: null },
+        level: { price: 27000 },
+        sequence: { at_placement: { assessed: false } }
+      }
+    ],
+    reentry_evidence: evidence
+  });
+  const counts = over => ({ state_supplied: false, exits: 3, later_fills: 0, inside_candles: 0, outside_candles: 0, after_cutoff: 0, rows: [], ...over });
+  const withFills = review.evidenceGaps([lane("ftmo-2", counts({ later_fills: 4, inside_candles: 3, outside_candles: 1 }))], totals, null);
+  const sentence = withFills.find(gap => gap.includes("The account's own record holds later fills"));
+  assert.ok(sentence, "the record's own count is stated");
+  assert.match(sentence, /counted once for each of these charts a fill follows \(ftmo-2: 3 inside the candles these charts draw and 1 after the exit but outside them\)/);
+  assert.match(sentence, /so a chart without an R is not a trade the account left alone/);
+  assert.match(sentence, /whether any of those fills was a re-entry is what the missing placement rows would say/);
+  // Two lanes in one sentence, each with its own counts, and a lane whose record holds none says so rather than nothing.
+  const pair = review.evidenceGaps([
+    lane("ftmo-2", counts({ later_fills: 1, inside_candles: 1 })),
+    lane("ftmo-3", counts({ later_fills: 2, outside_candles: 1, after_cutoff: 1 }))
+  ], totals, null);
+  assert.match(pair.find(gap => gap.includes("The account's own record holds later fills")), /ftmo-2: 1 inside the candles these charts draw; ftmo-3: 1 after the exit but outside them and 1 after the cutoff, on the next review's side of it/);
+  // No later fill on the record is stated as exactly that, and the placement rows still own the question.
+  const none = review.evidenceGaps([lane("ftmo-3", counts({ exits: 2 }))], totals, null);
+  const quiet = none.find(gap => gap.includes("holds no later fill"));
+  assert.match(quiet, /after any of those exits, and a placement that never filled would not appear in it/);
+  assert.match(quiet, /the missing placement rows are still what would say whether a re-entry was placed/);
+  assert.ok(!none.some(gap => /is not a trade the account left alone/.test(gap)), "an empty record is never printed as a chart that hides a trade");
+  // A lane that supplied placement rows states no limit and no count: its own marks are the statement.
+  const stated = lane("ftmo-1", counts({ state_supplied: true, later_fills: 2, inside_candles: 2 }));
+  stated.cases[0].sequence.at_placement = { assessed: true };
+  const withState = review.evidenceGaps([stated], totals, null);
+  assert.ok(!withState.some(gap => /no later fill|later fills|no later re-entry/.test(gap)));
 });
 
 // --- the four accounts: the relay in the headline, the signs kept, and one total for one night ------------------------
