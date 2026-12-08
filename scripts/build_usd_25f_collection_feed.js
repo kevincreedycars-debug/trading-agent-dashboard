@@ -186,7 +186,7 @@ const NOT_ACCEPTED = {
   S6b: "the tested endpoints return 100 raw rows only and the adjusted endpoint is premium on this key",
   S7: "no entitlement to the official ICE DXY cash index is held and no enquiry is authorised",
   S8: "the model's own role for the term premium is open, so the series cannot be checked",
-  S9: "the exact FRED identifier and the ICE storage terms have not been checked",
+  S9: "the identity is checked but no storage or derived-reuse right is held - ICE's public terms describe internal-use-only data and condition database storage on prior written permission - and the tested route returned zero bytes from this host, which is a route failure rather than an unavailable series",
   S10: "the event record carries no schedule-vintage or reschedule record",
   S11: "there is no pre-release consensus field and the row stamp is not a publication clock",
   S12: "the reading rule that would turn the archive into a factor is not frozen",
@@ -265,7 +265,7 @@ const ROUTES = [
       "The audit never probed a Treasury or direct-download endpoint, so the route has no access-test row. It was exercised anyway on 2026-12-08, when the nominal and real lanes read the publisher's own CSVs directly and the rows entered storage through the treasury importer rather than through FRED, whose storage right is still UNRESOLVED while US Treasury data is recorded as PUBLIC_GOVERNMENT_DATA.",
     collection: "partial",
     collectionWords:
-      "Five yield keys now hold 498 stored dates each: us_5y_yield and us_5y_real_yield were introduced by that import, and us_10y_yield, us_2y_yield and us_10y_real_yield were topped up by 40 rows each only after 458 shared dates agreed with the stored FRED rows at the publishers' two-decimal resolution. Read back from storage rather than from the importer's report: manifest 1116 rows, 498 dates per key, no duplicate date, every captured date present, 0 value differences, and a re-run of the dry plan prints Nothing to write. That is storage; it is not a sealed dataset version and not an engine input. The bill leg and every other H.15 series on this route remain uncollected.",
+      "Five yield keys now hold 498 stored dates each: us_5y_yield and us_5y_real_yield were introduced by that import, and us_10y_yield, us_2y_yield and us_10y_real_yield were topped up by 40 rows each only after 458 shared dates agreed with the stored FRED rows at the publishers' two-decimal resolution. Read back from storage rather than from the importer's report: manifest 1116 rows, 498 dates per key, no duplicate date, every captured date present, 0 value differences, and a re-run of the dry plan prints Nothing to write. That is storage; it is not a sealed dataset version and not an engine input. The bill leg and every other H.15 series on this route remain uncollected. The H.10 broad dollar package was captured on the same day and not stored: one undated full-history file serves 546 weekdays and 522 valued business days over the window, and because the Board publishes at 16:15 New York with past releases never revised, only 105 distinct observation dates are ever readable by a 05:00 London session, roughly one observation per week.",
     engineWords: "No dataset version packages these five keys, so a run has nothing from this route to load.",
     next: "Decide whether the five stored yield keys are sealed into a dataset version, and settle the three-month convention (K-3M-CONVENTION) before any bill series is collected.",
   },
@@ -306,7 +306,7 @@ const ROUTES = [
     asserts: ["DECIDED_ZAR"],
     stage: "access_verified_clock_unverified",
     words:
-      "The Bundesbank statistics API answered on 2026-12-07 and the owner answered D6 the same day: the ZAR 2.0-year derived yield (annual coupon) is the German leg, and its whole history came back in one response - 7,447 dated observations from 1997-08-07, two-decimal percent values, and the publisher's own title naming the annual-coupon convention. The clock is what stays open: the API serves the current revision only, with no vintage archive and no per-observation publication instant, so the leg is joined at T-1 and no row claims a verified arrival.",
+      "The Bundesbank statistics API answered on 2026-12-07 and the owner answered D6 the same day: the ZAR 2.0-year derived yield (annual coupon) is the German leg, and its whole history came back in one response - 7,447 dated observations from 1997-08-07, two-decimal percent values, and the publisher's own title naming the annual-coupon convention. On 2026-12-08 the same endpoint served the requested window in full: 764 rows, 530 of the 546 weekdays (97.07 per cent) and no weekend, with the 16 missing weekdays listed as the publisher's own non-calculating days rather than gaps, and every warm-up weekday among them. The clock is what stays open: the API serves the current revision only, with no vintage archive and no per-observation publication instant, the file-level last-update stamp is unzoned and equals the capture date, so a same-date join would be look-ahead on the 505 sessions that carry their own-date print and the leg is joined at T-1 (smallest observed margin about 16 hours) with no row claiming a verified arrival.",
     collection: "collected",
     collectionWords: (context) => {
       const leg = context && context.germanLeg ? context.germanLeg : null;
@@ -334,9 +334,9 @@ const ROUTES = [
     asserts: ["ACCESS_ACTIVE", "IDENTITY_MISMATCH"],
     stage: "access_verified_identity_pending",
     words:
-      "Historical access is verified: XAU_USD answers as a METAL instrument (precision 3, margin 0.05), daily, hourly and five-minute history all reach the window start, and the 05:00 Europe/London instant is observable. The instrument itself is not accepted - a broker METAL quote is not the LBMA/IBA auction and not an official index - so instrument acceptance is pending.",
+      "Historical access is verified: XAU_USD answers as a METAL instrument (precision 3, margin 0.05), daily, hourly and five-minute history all reach the window start, and the 05:00 Europe/London instant is observable. The instrument itself is not accepted - a broker METAL quote is not the LBMA/IBA auction and not an official index - so instrument acceptance is pending. The competing instrument was also named and tested on 2026-12-08: the LBMA gold benchmark is an administered two-auction price under IBA oversight while the CME gold contract is an exchange contract with its own expiry, tick, margin and settlement, so the contract specification is not evidence about the benchmark's publication, and the specification fields were left unread after the publisher's anti-scraping response. The licence is the wall: ICE's public terms condition retention and redistribution on written permission, so ten sampled sessions were filed as attempts with zero priced values rather than as values, and no licence request, account, trial or enquiry was opened.",
     collection: "not_started",
-    collectionWords: "Full collection has not started: no session of any dataset version carries a gold price.",
+    collectionWords: "Full collection has not started: no session of any dataset version carries a gold price, and the ten sampled LBMA sessions that were attempted carry no priced value.",
     engineWords: "Nothing is ready to export.",
     next: "Decide whether the book accepts a broker METAL quote or needs the LBMA/IBA auction, then collect on the accepted instrument.",
   },
@@ -386,12 +386,14 @@ const ROUTES = [
     title: "ICE BofA US high yield OAS",
     provider: "ICE BofA indices (via FRED where published)",
     audit: null,
-    stage: "checking_access",
-    words: "The series is named; the exact FRED identifier and the ICE storage terms have not been checked.",
+    stage: "access_not_established",
+    words:
+      "The identity is now checked and the route is not. The register's F22 candidate is FRED BAMLH0A0HYM2, the ICE BofA US High Yield Index Option-Adjusted Spread, named to the level the factor needs (rating universe, maturity band, weighting, percent unit, basis and exact title) on 2026-12-08. Four permitted GETs to fred.stlouisfed.org returned zero bytes to four different clients from this host while indices.ice.com answered 200 to the same host in the same minutes, so the failure is a route at this host, not an absence of the series: nothing establishes that the history cannot be obtained, only that this route did not deliver it. ICE's public terms describe the data as internal-use-only and condition database storage on prior written permission, so no storage right is held either.",
     collection: "not_started",
-    collectionWords: "No session of this route is stored.",
+    collectionWords:
+      "No session of this route is stored. Five held prints (2026-11-23..2026-11-27) are recorded as an unlicensed sample of five of the ten the assignment asked for, and no 2023, 2024 or 2025 observation exists in the checkout.",
     engineWords: "Nothing is ready to export.",
-    next: "Check the FRED identifier and the licence for a stored copy, then record the check.",
+    next: "Astra answers F22-ROUTE: an alternative route for the same FRED identifier (a different host or an approved API with a key) or a licensed ICE end-of-day route, with the storage permission D5 decided by the owner either way.",
   },
   {
     id: "S10",
@@ -427,11 +429,13 @@ const ROUTES = [
     provider: "Federal Reserve Board",
     audit: null,
     stage: "partial",
-    words: "A text archive is reachable as a research sample; the scoring rule that would turn it into a factor is not frozen.",
+    words:
+      "A text archive is reachable, and on 2026-12-08 it was catalogued rather than read: 300 catalogue rows across eight document types inside the window, each dated twice (the date the document is about, the publisher's publication date, and a release instant where one was read), with no machine-readable index on any fetched page - no RSS, Atom, JSON-LD, time datetime attribute or API path - so the human listing pages are the index. Two document pages only were fetched inside a 12-request budget, so exactly two rows carry a release instant quoted from their own page, and none of the 300 is a downloaded document body. The scoring rule that would turn any of it into a factor is still not frozen.",
     collection: "partial",
-    collectionWords: "No numeric series is stored for this route.",
+    collectionWords:
+      "No numeric series and no document body is stored: what is committed is an index of 300 catalogued documents with two verified release instants, not 300 documents.",
     engineWords: "Nothing is ready to export.",
-    next: "Freeze the reading rule first; a sentiment factor with no rule cannot be collected against.",
+    next: "Read the bodies the factor would consume - the 17 in-window FOMC statements first, then one minutes page to close the 14:00 Eastern minutes clock - and freeze the reading rule before any of it can become a factor.",
   },
   {
     id: "S13",
