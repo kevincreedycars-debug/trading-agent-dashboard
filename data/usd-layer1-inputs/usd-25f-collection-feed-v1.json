@@ -135,6 +135,14 @@
       "means": "the selected model's engine has loaded the export and recorded a run that consumed it",
       "does_not_mean": "that the model has an edge, or that any backtest result exists"
     },
+    "investigated_candidate": {
+      "means": "a specific candidate identity is in hand for the factor's own route: evidenced where a returned sample, a reconciled print, a stored observation or a committed capture touches it, named where only the register or the research record names it",
+      "does_not_mean": "that the identity is accepted, that the terms allow storage, that the instrument was chosen, or that any value of the factor was collected",
+      "states": [
+        "evidenced_candidate",
+        "named_candidate"
+      ]
+    },
     "rule": "each word has one meaning, a count names its denominator, and no two counts are added together"
   },
   "reconciliation": {
@@ -225,26 +233,26 @@
         "source_accepted": false,
         "source_words": "Not a source-accepted route: suitability and permissions are not both established - no access check has been run on the direct-download route.",
         "stage": {
-          "state": "source_candidate_found",
+          "state": "collecting",
           "rag": "amber",
-          "word": "Source candidate found",
-          "words": "A named publisher and series exist for the leg, but no access check was run on this route: the audit did not probe a Treasury or direct-download endpoint."
+          "word": "Collecting",
+          "words": "The audit never probed a Treasury or direct-download endpoint, so the route has no access-test row. It was exercised anyway on 2026-12-08, when the nominal and real lanes read the publisher's own CSVs directly and the rows entered storage through the treasury importer rather than through FRED, whose storage right is still UNRESOLVED while US Treasury data is recorded as PUBLIC_GOVERNMENT_DATA."
         }
       },
       "research_stage": "source_candidate_found",
       "collection": {
-        "state": "not_started",
-        "words": "No session of this route is stored."
+        "state": "partial",
+        "words": "Five yield keys now hold 498 stored dates each: us_5y_yield and us_5y_real_yield were introduced by that import, and us_10y_yield, us_2y_yield and us_10y_real_yield were topped up by 40 rows each only after 458 shared dates agreed with the stored FRED rows at the publishers' two-decimal resolution. Read back from storage rather than from the importer's report: manifest 1116 rows, 498 dates per key, no duplicate date, every captured date present, 0 value differences, and a re-run of the dry plan prints Nothing to write. That is storage; it is not a sealed dataset version and not an engine input. The bill leg and every other H.15 series on this route remain uncollected. The H.10 broad dollar package was captured on the same day and not stored: one undated full-history file serves 546 weekdays and 522 valued business days over the window, and because the Board publishes at 16:15 New York with past releases never revised, only 105 distinct observation dates are ever readable by a 05:00 London session, roughly one observation per week."
       },
       "engine_input": {
         "state": "not_loaded",
-        "words": "Nothing is ready to export."
+        "words": "No dataset version packages these five keys, so a run has nothing from this route to load."
       },
       "owner": [
         "data-gatherer",
         "owner"
       ],
-      "next_action": "Check whether the direct route carries the instrument and the publication clock, then record the check."
+      "next_action": "Decide whether the five stored yield keys are sealed into a dataset version, and settle the three-month convention (K-3M-CONVENTION) before any bill series is collected."
     },
     {
       "id": "S3",
@@ -311,7 +319,7 @@
           "state": "partial",
           "rag": "amber",
           "word": "Partially collected",
-          "words": "A bounded Cboe sample is committed and the stored VIX series carries an identity match, but the return treats one matched close as insufficient for whole-history equivalence; the holiday and early-close comparison and the storage terms are still outstanding."
+          "words": "A bounded Cboe sample is committed and ten named closes reconcile to the stored series, so the stored VIXCLS values are the right numbers on the publisher's prints; the 16:15 New York closing print is a different stamp from the 05:00 London cutoff reading, which makes a close an alignment question rather than a copy. The publisher's terms permit internal retention. One matched sample is still not whole-history equivalence, and the change lookback stays a model decision."
         }
       },
       "research_stage": "partial",
@@ -327,7 +335,7 @@
         "data-gatherer",
         "owner"
       ],
-      "next_action": "Compare ten closes including a holiday and an early close, record when each became available, and record the Cboe storage and derived-reuse terms."
+      "next_action": "Correct the stored session clock before any cutoff or as-of arithmetic uses it: the 725-row weekday list on file counts 27 US holidays as sessions and carries only 718 distinct publisher dates. Then decide the change lookback."
     },
     {
       "id": "S5",
@@ -352,7 +360,7 @@
           "state": "access_verified_clock_unverified",
           "rag": "amber",
           "word": "Access tested, publication clock unverified",
-          "words": "The Bundesbank statistics API answered on 2026-12-07 and the owner answered D6 the same day: the ZAR 2.0-year derived yield (annual coupon) is the German leg, and its whole history came back in one response - 7,447 dated observations from 1997-08-07, two-decimal percent values, and the publisher's own title naming the annual-coupon convention. The clock is what stays open: the API serves the current revision only, with no vintage archive and no per-observation publication instant, so the leg is joined at T-1 and no row claims a verified arrival."
+          "words": "The Bundesbank statistics API answered on 2026-12-07 and the owner answered D6 the same day: the ZAR 2.0-year derived yield (annual coupon) is the German leg, and its whole history came back in one response - 7,447 dated observations from 1997-08-07, two-decimal percent values, and the publisher's own title naming the annual-coupon convention. On 2026-12-08 the same endpoint served the requested window in full: 764 rows, 530 of the 546 weekdays (97.07 per cent) and no weekend, with the 16 missing weekdays listed as the publisher's own non-calculating days rather than gaps, and every warm-up weekday among them. The clock is what stays open: the API serves the current revision only, with no vintage archive and no per-observation publication instant, the file-level last-update stamp is unzoned and equals the capture date, so a same-date join would be look-ahead on the 505 sessions that carry their own-date print and the leg is joined at T-1 (smallest observed margin about 16 hours) with no row claiming a verified arrival."
         }
       },
       "research_stage": "partial",
@@ -392,13 +400,13 @@
           "state": "access_verified_identity_pending",
           "rag": "amber",
           "word": "Access tested, instrument not accepted",
-          "words": "Historical access is verified: XAU_USD answers as a METAL instrument (precision 3, margin 0.05), daily, hourly and five-minute history all reach the window start, and the 05:00 Europe/London instant is observable. The instrument itself is not accepted - a broker METAL quote is not the LBMA/IBA auction and not an official index - so instrument acceptance is pending."
+          "words": "Historical access is verified: XAU_USD answers as a METAL instrument (precision 3, margin 0.05), daily, hourly and five-minute history all reach the window start, and the 05:00 Europe/London instant is observable. The instrument itself is not accepted - a broker METAL quote is not the LBMA/IBA auction and not an official index - so instrument acceptance is pending. The competing instrument was also named and tested on 2026-12-08: the LBMA gold benchmark is an administered two-auction price under IBA oversight while the CME gold contract is an exchange contract with its own expiry, tick, margin and settlement, so the contract specification is not evidence about the benchmark's publication, and the specification fields were left unread after the publisher's anti-scraping response. The licence is the wall: ICE's public terms condition retention and redistribution on written permission, so ten sampled sessions were filed as attempts with zero priced values rather than as values, and no licence request, account, trial or enquiry was opened."
         }
       },
       "research_stage": "checking_access",
       "collection": {
         "state": "not_started",
-        "words": "Full collection has not started: no session of any dataset version carries a gold price."
+        "words": "Full collection has not started: no session of any dataset version carries a gold price, and the ten sampled LBMA sessions that were attempted carry no priced value."
       },
       "engine_input": {
         "state": "not_loaded",
@@ -511,16 +519,16 @@
         "source_accepted": false,
         "source_words": "Not a source-accepted route: suitability and permissions are not both established - the model's own role for the term premium is open, so the series cannot be checked.",
         "stage": {
-          "state": "checking_access",
+          "state": "access_verified_clock_unverified",
           "rag": "amber",
-          "word": "Checking access",
-          "words": "The model's own role for the term premium (K-ACM-ROLE) is open, so the exact series cannot be checked yet."
+          "word": "Access tested, publication clock unverified",
+          "words": "The model's own role for the term premium (K-ACM-ROLE) is still open. The published artifacts were read anyway, and they answer: 498 ACM observations sit inside 2024-12-02..2026-11-30 with 23 warm-up rows in 2024-10-28..2024-11-29, and a session is served by the most recent observation strictly earlier than the session date, never the same-date row, which had not been published at the 05:00 cutoff. The vintage clock is therefore inferred from the as-of rule rather than measured."
         }
       },
       "research_stage": "checking_access",
       "collection": {
         "state": "not_started",
-        "words": "No session of this route is stored."
+        "words": "No session of this route is stored: the reading is a bounded sample, not a collected series."
       },
       "engine_input": {
         "state": "not_loaded",
@@ -530,7 +538,7 @@
         "data-gatherer",
         "owner"
       ],
-      "next_action": "Settle the ACM role in the model, then check access for the named series."
+      "next_action": "Settle the ACM role in the model, then decide whether the as-of reading is the published clock before anything is stored."
     },
     {
       "id": "S9",
@@ -551,18 +559,18 @@
         "requested_sample_returned": false,
         "test_evidence": null,
         "source_accepted": false,
-        "source_words": "Not a source-accepted route: suitability and permissions are not both established - the exact FRED identifier and the ICE storage terms have not been checked.",
+        "source_words": "Not a source-accepted route: suitability and permissions are not both established - the identity is checked but no storage or derived-reuse right is held - ICE's public terms describe internal-use-only data and condition database storage on prior written permission - and the tested route returned zero bytes from this host, which is a route failure rather than an unavailable series.",
         "stage": {
-          "state": "checking_access",
-          "rag": "amber",
-          "word": "Checking access",
-          "words": "The series is named; the exact FRED identifier and the ICE storage terms have not been checked."
+          "state": "access_not_established",
+          "rag": "red",
+          "word": "Access not established",
+          "words": "The identity is now checked and the route is not. The register's F22 candidate is FRED BAMLH0A0HYM2, the ICE BofA US High Yield Index Option-Adjusted Spread, named to the level the factor needs (rating universe, maturity band, weighting, percent unit, basis and exact title) on 2026-12-08. Four permitted GETs to fred.stlouisfed.org returned zero bytes to four different clients from this host while indices.ice.com answered 200 to the same host in the same minutes, so the failure is a route at this host, not an absence of the series: nothing establishes that the history cannot be obtained, only that this route did not deliver it. ICE's public terms describe the data as internal-use-only and condition database storage on prior written permission, so no storage right is held either."
         }
       },
       "research_stage": "checking_access",
       "collection": {
         "state": "not_started",
-        "words": "No session of this route is stored."
+        "words": "No session of this route is stored. Five held prints (2026-11-23..2026-11-27) are recorded as an unlicensed sample of five of the ten the assignment asked for, and no 2023, 2024 or 2025 observation exists in the checkout."
       },
       "engine_input": {
         "state": "not_loaded",
@@ -572,7 +580,7 @@
         "data-gatherer",
         "owner"
       ],
-      "next_action": "Check the FRED identifier and the licence for a stored copy, then record the check."
+      "next_action": "Astra answers F22-ROUTE: an alternative route for the same FRED identifier (a different host or an approved API with a key) or a licensed ICE end-of-day route, with the storage permission D5 decided by the owner either way."
     },
     {
       "id": "S10",
@@ -680,13 +688,13 @@
           "state": "partial",
           "rag": "amber",
           "word": "Partially collected",
-          "words": "A text archive is reachable as a research sample; the scoring rule that would turn it into a factor is not frozen."
+          "words": "A text archive is reachable, and on 2026-12-08 it was catalogued rather than read: 300 catalogue rows across eight document types inside the window, each dated twice (the date the document is about, the publisher's publication date, and a release instant where one was read), with no machine-readable index on any fetched page - no RSS, Atom, JSON-LD, time datetime attribute or API path - so the human listing pages are the index. Two document pages only were fetched inside a 12-request budget, so exactly two rows carry a release instant quoted from their own page, and none of the 300 is a downloaded document body. The scoring rule that would turn any of it into a factor is still not frozen."
         }
       },
       "research_stage": "partial",
       "collection": {
         "state": "partial",
-        "words": "No numeric series is stored for this route."
+        "words": "No numeric series and no document body is stored: what is committed is an index of 300 catalogued documents with two verified release instants, not 300 documents."
       },
       "engine_input": {
         "state": "not_loaded",
@@ -696,7 +704,7 @@
         "data-gatherer",
         "owner"
       ],
-      "next_action": "Freeze the reading rule first; a sentiment factor with no rule cannot be collected against."
+      "next_action": "Read the bodies the factor would consume - the 17 in-window FOMC statements first, then one minutes page to close the 14:00 Eastern minutes clock - and freeze the reading rule before any of it can become a factor."
     },
     {
       "id": "S13",
@@ -748,6 +756,16 @@
         "prior observation history"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "Cboe VIXCLS, the official daily close",
+        "evidence": "ten named closes reconcile to the stored series, 1,031 observations are stored, and 35 sessions of the panel are accounted for as a stale tail rather than a publisher non-print",
+        "routes": [
+          "S4",
+          "S1"
+        ],
+        "blocker": "Compare ten closes including a holiday and an early close, record when each close became available, and record the Cboe storage and derived-reuse terms; the change lookback stays a model decision."
+      },
       "declared_source": {
         "label": "Cboe",
         "routes": [
@@ -760,7 +778,7 @@
         "state": "partial",
         "rag": "amber",
         "word": "Partially collected",
-        "words": "A bounded Cboe sample is committed and the stored VIX series carries an identity match, but the return treats one matched close as insufficient for whole-history equivalence; the holiday and early-close comparison and the storage terms are still outstanding."
+        "words": "A bounded Cboe sample is committed and ten named closes reconcile to the stored series, so the stored VIXCLS values are the right numbers on the publisher's prints; the 16:15 New York closing print is a different stamp from the 05:00 London cutoff reading, which makes a close an alignment question rather than a copy. The publisher's terms permit internal retention. One matched sample is still not whole-history equivalence, and the change lookback stays a model decision."
       },
       "access_routes": [
         "S4",
@@ -834,6 +852,16 @@
         "prior observations"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "the Federal Reserve H.15 and Treasury direct CSVs for the five stored yield keys",
+        "evidence": "five keys hold 498 stored dates each after the 2026-12-08 direct import, with 0 value differences on 458 shared dates",
+        "routes": [
+          "S1",
+          "S2"
+        ],
+        "blocker": "Record the H.15 and ALFRED publication evidence the seam still needs before any other variable of this factor is read as collected."
+      },
       "declared_source": {
         "label": "Federal Reserve H.15/H.10 and Treasury direct downloads",
         "routes": [
@@ -843,10 +871,10 @@
         "confirmed": false
       },
       "access": {
-        "state": "source_candidate_found",
+        "state": "collecting",
         "rag": "amber",
-        "word": "Source candidate found",
-        "words": "A named publisher and series exist for the leg, but no access check was run on this route: the audit did not probe a Treasury or direct-download endpoint."
+        "word": "Collecting",
+        "words": "The audit never probed a Treasury or direct-download endpoint, so the route has no access-test row. It was exercised anyway on 2026-12-08, when the nominal and real lanes read the publisher's own CSVs directly and the rows entered storage through the treasury importer rather than through FRED, whose storage right is still UNRESOLVED while US Treasury data is recorded as PUBLIC_GOVERNMENT_DATA."
       },
       "access_routes": [
         "S1",
@@ -924,8 +952,19 @@
         "with": "German 2Y series: Bundesbank BBSIS ZAR 2.0-year derived yield, annual coupon (decided by D6 on 2026-12-07)",
         "why": "the inventory records the label from before the decision; the decided identity and its record are the current evidence, and the inventory is left unrewritten because its generator is not in this repository"
       },
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "Bundesbank BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A (the D6 decision)",
+        "evidence": "the endpoint served the whole requested window - 764 rows, 530 of 546 weekdays - and its per-observation publication instant is what stays missing",
+        "routes": [
+          "S5",
+          "S2",
+          "S1"
+        ],
+        "blocker": "Astra answers F3-CLOCK: Does the registered T-1 join count as sufficient availability evidence for the German leg, or must a per-release publication instant be obtained before any observation may be used at the 05:00 London cutoff? The source decision is recorded, so this is no longer a question about which series to collect. The inventory's own recorded action stays beside it: Reconcile the German duplicate dates and placeholder rows without deleting originals, then pair the legs under one session rule before any spread is computed."
+      },
       "declared_source": {
-        "label": "Federal Reserve H.15/H.10 and Treasury direct downloads",
+        "label": "Deutsche Bundesbank (BBSIS daily yield curve)",
         "routes": [
           "S5",
           "S2",
@@ -934,10 +973,10 @@
         "confirmed": false
       },
       "access": {
-        "state": "source_candidate_found",
+        "state": "access_verified_clock_unverified",
         "rag": "amber",
-        "word": "Source candidate found",
-        "words": "A named publisher and series exist for the leg, but no access check was run on this route: the audit did not probe a Treasury or direct-download endpoint. The factor's legs are not in the same state: S5 Deutsche Bundesbank (BBSIS daily yield curve) reads \"Access tested, publication clock unverified\"; S2 Federal Reserve H.15/H.10 and Treasury direct downloads reads \"Source candidate found\"; S1 Federal Reserve Bank of St. Louis (FRED values, ALFRED vintages) reads \"Access tested\"."
+        "word": "Access tested, publication clock unverified",
+        "words": "The Bundesbank statistics API answered on 2026-12-07 and the owner answered D6 the same day: the ZAR 2.0-year derived yield (annual coupon) is the German leg, and its whole history came back in one response - 7,447 dated observations from 1997-08-07, two-decimal percent values, and the publisher's own title naming the annual-coupon convention. On 2026-12-08 the same endpoint served the requested window in full: 764 rows, 530 of the 546 weekdays (97.07 per cent) and no weekend, with the 16 missing weekdays listed as the publisher's own non-calculating days rather than gaps, and every warm-up weekday among them. The clock is what stays open: the API serves the current revision only, with no vintage archive and no per-observation publication instant, the file-level last-update stamp is unzoned and equals the capture date, so a same-date join would be look-ahead on the 505 sessions that carry their own-date print and the leg is joined at T-1 (smallest observed margin about 16 hours) with no row claiming a verified arrival. The factor's legs are not in the same state: S5 Deutsche Bundesbank (BBSIS daily yield curve) reads \"Access tested, publication clock unverified\"; S2 Federal Reserve H.15/H.10 and Treasury direct downloads reads \"Collecting\"; S1 Federal Reserve Bank of St. Louis (FRED values, ALFRED vintages) reads \"Access tested\"."
       },
       "access_routes": [
         "S5",
@@ -1111,6 +1150,16 @@
         "matched DGS10/DGS5"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "the Federal Reserve H.15 and Treasury direct CSVs for the five stored yield keys",
+        "evidence": "five keys hold 498 stored dates each after the 2026-12-08 direct import, with 0 value differences on 458 shared dates",
+        "routes": [
+          "S1",
+          "S2"
+        ],
+        "blocker": "Confirm the exact inflation-indexed series identity and its publication evidence, then extend coverage to the window end."
+      },
       "declared_source": {
         "label": "Federal Reserve H.15/H.10 and Treasury direct downloads",
         "routes": [
@@ -1120,10 +1169,10 @@
         "confirmed": false
       },
       "access": {
-        "state": "source_candidate_found",
+        "state": "collecting",
         "rag": "amber",
-        "word": "Source candidate found",
-        "words": "A named publisher and series exist for the leg, but no access check was run on this route: the audit did not probe a Treasury or direct-download endpoint."
+        "word": "Collecting",
+        "words": "The audit never probed a Treasury or direct-download endpoint, so the route has no access-test row. It was exercised anyway on 2026-12-08, when the nominal and real lanes read the publisher's own CSVs directly and the rows entered storage through the treasury importer rather than through FRED, whose storage right is still UNRESOLVED while US Treasury data is recorded as PUBLIC_GOVERNMENT_DATA."
       },
       "access_routes": [
         "S1",
@@ -1212,6 +1261,16 @@
         "prior observations"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "named_candidate",
+        "candidate": "the Board's H.10 broad dollar index, as its own instrument - explicitly not the ICE DXY cash index",
+        "evidence": "the full window is captured (546 weekdays, 522 valued, 105 distinct observation dates readable at a 05:00 cutoff) and the register excludes a broad index as a substitute for this label, so the captured series does not make F5 identified",
+        "routes": [
+          "S2",
+          "S1"
+        ],
+        "blocker": "The per-session age question is now measured and filed: of 521 scored sessions, 309 carry an H.10 print 2-4 business days old at the 05:00 London cutoff and are usable, and 212 carry one 5-7 business days old and expire by age (ages 2:101, 3:104, 4:104, 5:104, 6:105, 7:3, and no session sits on both sides). What stays open is the label itself: no entitlement to the official ICE DXY cash index is held, no enquiry is authorised, and a broad trade-weighted index is a substitute the register excludes and may not be relabelled as DXY."
+      },
       "declared_source": {
         "label": "Federal Reserve H.15/H.10 and Treasury direct downloads",
         "routes": [
@@ -1221,10 +1280,10 @@
         "confirmed": false
       },
       "access": {
-        "state": "source_candidate_found",
+        "state": "collecting",
         "rag": "amber",
-        "word": "Source candidate found",
-        "words": "A named publisher and series exist for the leg, but no access check was run on this route: the audit did not probe a Treasury or direct-download endpoint."
+        "word": "Collecting",
+        "words": "The audit never probed a Treasury or direct-download endpoint, so the route has no access-test row. It was exercised anyway on 2026-12-08, when the nominal and real lanes read the publisher's own CSVs directly and the rows entered storage through the treasury importer rather than through FRED, whose storage right is still UNRESOLVED while US Treasury data is recorded as PUBLIC_GOVERNMENT_DATA."
       },
       "access_routes": [
         "S2",
@@ -1269,7 +1328,7 @@
       "owner": [
         "data-gatherer"
       ],
-      "next_action": "Sample the H.10 window directly and record the weekly release clock before the stored rows are re-used for a delta.",
+      "next_action": "The per-session age question is now measured and filed: of 521 scored sessions, 309 carry an H.10 print 2-4 business days old at the 05:00 London cutoff and are usable, and 212 carry one 5-7 business days old and expire by age (ages 2:101, 3:104, 4:104, 5:104, 6:105, 7:3, and no session sits on both sides). What stays open is the label itself: no entitlement to the official ICE DXY cash index is held, no enquiry is authorised, and a broad trade-weighted index is a substitute the register excludes and may not be relabelled as DXY.",
       "open_model_decision": false,
       "evidence": {
         "storage_state": "stored_identity_match",
@@ -1299,6 +1358,15 @@
         "roll/adjustment convention"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "OANDA XAU_USD as a broker METAL quote, against the LBMA/IBA benchmark and the CME contract as competing instruments",
+        "evidence": "XAU_USD answered as a METAL instrument with history to the window start, and ten LBMA sessions were attempted and filed as attempts with zero priced values",
+        "routes": [
+          "S6"
+        ],
+        "blocker": "Test XAU_USD and its historical candles inside the existing allowance, recording instrument class, units, price convention, timezone and history depth."
+      },
       "declared_source": {
         "label": "OANDA v20 REST",
         "routes": [
@@ -1310,7 +1378,7 @@
         "state": "access_verified_identity_pending",
         "rag": "amber",
         "word": "Access tested, instrument not accepted",
-        "words": "Historical access is verified: XAU_USD answers as a METAL instrument (precision 3, margin 0.05), daily, hourly and five-minute history all reach the window start, and the 05:00 Europe/London instant is observable. The instrument itself is not accepted - a broker METAL quote is not the LBMA/IBA auction and not an official index - so instrument acceptance is pending."
+        "words": "Historical access is verified: XAU_USD answers as a METAL instrument (precision 3, margin 0.05), daily, hourly and five-minute history all reach the window start, and the 05:00 Europe/London instant is observable. The instrument itself is not accepted - a broker METAL quote is not the LBMA/IBA auction and not an official index - so instrument acceptance is pending. The competing instrument was also named and tested on 2026-12-08: the LBMA gold benchmark is an administered two-auction price under IBA oversight while the CME gold contract is an exchange contract with its own expiry, tick, margin and settlement, so the contract specification is not evidence about the benchmark's publication, and the specification fields were left unread after the publisher's anti-scraping response. The licence is the wall: ICE's public terms condition retention and redistribution on written permission, so ten sampled sessions were filed as attempts with zero priced values rather than as values, and no licence request, account, trial or enquiry was opened."
       },
       "access_routes": [
         "S6"
@@ -1400,6 +1468,16 @@
         "standardisation scale"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "the same calendar product read for its consensus, actual and revised fields",
+        "evidence": "consensus fields are present on the event row and the dated capture records them, while no consensus-as-of field, publication clock or schedule vintage exists",
+        "routes": [
+          "S10",
+          "S11"
+        ],
+        "blocker": "Decide between a licensed consensus archive and a scheduled-actuals-only definition, then register the exact series and their clocks."
+      },
       "declared_source": {
         "label": "The same RapidAPI economic-calendar product, read for consensus fields",
         "routes": [
@@ -1473,6 +1551,15 @@
         "expectation reference"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "the Federal Reserve Board's own document pages, statements first and minutes second",
+        "evidence": "300 catalogue rows across eight document types are committed with two release instants read from the pages themselves; the document bodies are what the factor would consume and are not yet read",
+        "routes": [
+          "S12"
+        ],
+        "blocker": "Keep the archive staged, record its scope and freeze date, and define a scoring rule before any wiring or extension."
+      },
       "declared_source": {
         "label": "Federal Reserve Board",
         "routes": [
@@ -1484,7 +1571,7 @@
         "state": "partial",
         "rag": "amber",
         "word": "Partially collected",
-        "words": "A text archive is reachable as a research sample; the scoring rule that would turn it into a factor is not frozen."
+        "words": "A text archive is reachable, and on 2026-12-08 it was catalogued rather than read: 300 catalogue rows across eight document types inside the window, each dated twice (the date the document is about, the publisher's publication date, and a release instant where one was read), with no machine-readable index on any fetched page - no RSS, Atom, JSON-LD, time datetime attribute or API path - so the human listing pages are the index. Two document pages only were fetched inside a 12-request budget, so exactly two rows carry a release instant quoted from their own page, and none of the 300 is a downloaded document body. The scoring rule that would turn any of it into a factor is still not frozen."
       },
       "access_routes": [
         "S12"
@@ -1537,6 +1624,16 @@
       "name": "Dollar smile regime",
       "required_input": [],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "FRED BAMLH0A0HYM2, the ICE BofA US High Yield Index Option-Adjusted Spread",
+        "evidence": "the identity is established to the level the factor needs and five prints are held; the four zero-byte GETs are a route failure at this host, not an absent series",
+        "routes": [
+          "S4",
+          "S9"
+        ],
+        "blocker": "The model must declare which instruments form the smile and in what order; nothing is collected until that membership is written down."
+      },
       "declared_source": {
         "label": "ICE BofA indices (via FRED where published)",
         "routes": [
@@ -1546,10 +1643,10 @@
         "confirmed": false
       },
       "access": {
-        "state": "checking_access",
-        "rag": "amber",
-        "word": "Checking access",
-        "words": "The series is named; the exact FRED identifier and the ICE storage terms have not been checked."
+        "state": "access_not_established",
+        "rag": "red",
+        "word": "Access not established",
+        "words": "The identity is now checked and the route is not. The register's F22 candidate is FRED BAMLH0A0HYM2, the ICE BofA US High Yield Index Option-Adjusted Spread, named to the level the factor needs (rating universe, maturity band, weighting, percent unit, basis and exact title) on 2026-12-08. Four permitted GETs to fred.stlouisfed.org returned zero bytes to four different clients from this host while indices.ice.com answered 200 to the same host in the same minutes, so the failure is a route at this host, not an absence of the series: nothing establishes that the history cannot be obtained, only that this route did not deliver it. ICE's public terms describe the data as internal-use-only and condition database storage on prior written permission, so no storage right is held either."
       },
       "access_routes": [
         "S4",
@@ -1606,6 +1703,15 @@
         "entitlement"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "QQQ official close (Invesco NAV/close) as against the Nasdaq-100 index - two identities on record",
+        "evidence": "the tested Alpha Vantage endpoints were exercised and rejected on evidence (100 raw rows, adjusted endpoints premium), so the route is answered while the instrument question is not",
+        "routes": [
+          "S6b"
+        ],
+        "blocker": "Name a licensed official-close route for the exact equity leg and decide whether that leg is the Nasdaq-100 index or QQQ; the tested Alpha Vantage route is rejected on evidence (100 raw rows only, adjusted endpoints premium) and two instrument identities are on record, so the route question and the instrument question are separate."
+      },
       "declared_source": {
         "label": "Alpha Vantage",
         "routes": [
@@ -1662,7 +1768,7 @@
         "data-gatherer",
         "owner"
       ],
-      "next_action": "Resolve the instrument identity (ticker, adjustment, exchange) and test the exact endpoint inside the existing allowance.",
+      "next_action": "Name a licensed official-close route for the exact equity leg and decide whether that leg is the Nasdaq-100 index or QQQ; the tested Alpha Vantage route is rejected on evidence (100 raw rows only, adjusted endpoints premium) and two instrument identities are on record, so the route question and the instrument question are separate.",
       "open_model_decision": false,
       "evidence": {
         "storage_state": "stored_partial",
@@ -1688,6 +1794,13 @@
         "DXY observations at trailing endpoints"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "none",
+        "candidate": null,
+        "evidence": null,
+        "routes": [],
+        "blocker": null
+      },
       "declared_source": {
         "label": "ICE",
         "routes": [
@@ -1770,6 +1883,13 @@
         "cutoff quote C"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "none",
+        "candidate": null,
+        "evidence": null,
+        "routes": [],
+        "blocker": null
+      },
       "declared_source": {
         "label": "ICE",
         "routes": [
@@ -1852,6 +1972,13 @@
         "DXY observations on the frozen sampling grid"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "none",
+        "candidate": null,
+        "evidence": null,
+        "routes": [],
+        "blocker": null
+      },
       "declared_source": {
         "label": "ICE",
         "routes": [
@@ -1935,6 +2062,16 @@
         "VIX change"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "Cboe VIXCLS, the official daily close",
+        "evidence": "ten named closes reconcile to the stored series, 1,031 observations are stored, and 35 sessions of the panel are accounted for as a stale tail rather than a publisher non-print",
+        "routes": [
+          "S4",
+          "S1"
+        ],
+        "blocker": "Define the lookback and the cutoff-aggregation rule, and produce an availability record before any change is computed from the Cboe close."
+      },
       "declared_source": {
         "label": "Cboe",
         "routes": [
@@ -1947,7 +2084,7 @@
         "state": "partial",
         "rag": "amber",
         "word": "Partially collected",
-        "words": "A bounded Cboe sample is committed and the stored VIX series carries an identity match, but the return treats one matched close as insufficient for whole-history equivalence; the holiday and early-close comparison and the storage terms are still outstanding."
+        "words": "A bounded Cboe sample is committed and ten named closes reconcile to the stored series, so the stored VIXCLS values are the right numbers on the publisher's prints; the 16:15 New York closing print is a different stamp from the 05:00 London cutoff reading, which makes a close an alignment question rather than a copy. The publisher's terms permit internal retention. One matched sample is still not whole-history equivalence, and the change lookback stays a model decision."
       },
       "access_routes": [
         "S4",
@@ -2022,6 +2159,16 @@
         "component ages"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "FRED BAMLH0A0HYM2, the ICE BofA US High Yield Index Option-Adjusted Spread",
+        "evidence": "the identity is established to the level the factor needs and five prints are held; the four zero-byte GETs are a route failure at this host, not an absent series",
+        "routes": [
+          "S4",
+          "S9"
+        ],
+        "blocker": "Define the state set and its thresholds before the components are stored; a cross-asset state is a model construction, not a series."
+      },
       "declared_source": {
         "label": "ICE BofA indices (via FRED where published)",
         "routes": [
@@ -2031,10 +2178,10 @@
         "confirmed": false
       },
       "access": {
-        "state": "checking_access",
-        "rag": "amber",
-        "word": "Checking access",
-        "words": "The series is named; the exact FRED identifier and the ICE storage terms have not been checked."
+        "state": "access_not_established",
+        "rag": "red",
+        "word": "Access not established",
+        "words": "The identity is now checked and the route is not. The register's F22 candidate is FRED BAMLH0A0HYM2, the ICE BofA US High Yield Index Option-Adjusted Spread, named to the level the factor needs (rating universe, maturity band, weighting, percent unit, basis and exact title) on 2026-12-08. Four permitted GETs to fred.stlouisfed.org returned zero bytes to four different clients from this host while indices.ice.com answered 200 to the same host in the same minutes, so the failure is a route at this host, not an absence of the series: nothing establishes that the history cannot be obtained, only that this route did not deliver it. ICE's public terms describe the data as internal-use-only and condition database storage on prior written permission, so no storage right is held either."
       },
       "access_routes": [
         "S4",
@@ -2137,6 +2284,15 @@
         "or timestamped flow/positioning"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "named_candidate",
+        "candidate": "the CFTC Commitments of Traders weekly currency-futures download",
+        "evidence": "the dated calendar capture carried five positioning and flow notices that name the release, and none of them carries a holdings value, a tenor or a vintage",
+        "routes": [
+          "S13"
+        ],
+        "blocker": "Decide whether the positioning report is the intended variable, then sample two releases and record the lag and revision practice."
+      },
       "declared_source": {
         "label": "Commodity Futures Trading Commission",
         "routes": [
@@ -2207,6 +2363,13 @@
         "criticality"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "none",
+        "candidate": null,
+        "evidence": null,
+        "routes": [],
+        "blocker": null
+      },
       "declared_source": {
         "label": "no route named",
         "routes": [],
@@ -2266,6 +2429,17 @@
         "quote conventions"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "named_candidate",
+        "candidate": "FRED DTB3 on a discount basis or DGS3MO as a constant maturity - the register's F18 does not yet say which",
+        "evidence": "both identifiers are named by the register's own convention question and neither has been sampled, so the blocker is the convention rather than the route",
+        "routes": [
+          "S3",
+          "S2",
+          "S1"
+        ],
+        "blocker": "The three-month convention must be approved before any series is renamed, converted or substituted."
+      },
       "declared_source": {
         "label": "Federal Reserve H.15 (secondary market rates)",
         "routes": [
@@ -2356,6 +2530,15 @@
         "country weights"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "Bundesbank BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A (the D6 decision)",
+        "evidence": "the endpoint served the whole requested window - 764 rows, 530 of 546 weekdays - and its per-observation publication instant is what stays missing",
+        "routes": [
+          "S5"
+        ],
+        "blocker": "Complete the German identity and revision check before any relative front-end delta is computed."
+      },
       "declared_source": {
         "label": "Deutsche Bundesbank (BBSIS daily yield curve)",
         "routes": [
@@ -2367,7 +2550,7 @@
         "state": "access_verified_clock_unverified",
         "rag": "amber",
         "word": "Access tested, publication clock unverified",
-        "words": "The Bundesbank statistics API answered on 2026-12-07 and the owner answered D6 the same day: the ZAR 2.0-year derived yield (annual coupon) is the German leg, and its whole history came back in one response - 7,447 dated observations from 1997-08-07, two-decimal percent values, and the publisher's own title naming the annual-coupon convention. The clock is what stays open: the API serves the current revision only, with no vintage archive and no per-observation publication instant, so the leg is joined at T-1 and no row claims a verified arrival."
+        "words": "The Bundesbank statistics API answered on 2026-12-07 and the owner answered D6 the same day: the ZAR 2.0-year derived yield (annual coupon) is the German leg, and its whole history came back in one response - 7,447 dated observations from 1997-08-07, two-decimal percent values, and the publisher's own title naming the annual-coupon convention. On 2026-12-08 the same endpoint served the requested window in full: 764 rows, 530 of the 546 weekdays (97.07 per cent) and no weekend, with the 16 missing weekdays listed as the publisher's own non-calculating days rather than gaps, and every warm-up weekday among them. The clock is what stays open: the API serves the current revision only, with no vintage archive and no per-observation publication instant, the file-level last-update stamp is unzoned and equals the capture date, so a same-date join would be look-ahead on the 505 sessions that carry their own-date print and the leg is joined at T-1 (smallest observed margin about 16 hours) with no row claiming a verified arrival."
       },
       "access_routes": [
         "S5"
@@ -2437,6 +2620,16 @@
         "matched nominal legs"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "the Federal Reserve H.15 and Treasury direct CSVs for the five stored yield keys",
+        "evidence": "five keys hold 498 stored dates each after the 2026-12-08 direct import, with 0 value differences on 458 shared dates",
+        "routes": [
+          "S2",
+          "S1"
+        ],
+        "blocker": "Resolve the five-year series identity, then test ten observations of both legs before they are combined into one delta."
+      },
       "declared_source": {
         "label": "Federal Reserve H.15/H.10 and Treasury direct downloads",
         "routes": [
@@ -2446,10 +2639,10 @@
         "confirmed": false
       },
       "access": {
-        "state": "source_candidate_found",
+        "state": "collecting",
         "rag": "amber",
-        "word": "Source candidate found",
-        "words": "A named publisher and series exist for the leg, but no access check was run on this route: the audit did not probe a Treasury or direct-download endpoint."
+        "word": "Collecting",
+        "words": "The audit never probed a Treasury or direct-download endpoint, so the route has no access-test row. It was exercised anyway on 2026-12-08, when the nominal and real lanes read the publisher's own CSVs directly and the rows entered storage through the treasury importer rather than through FRED, whose storage right is still UNRESOLVED while US Treasury data is recorded as PUBLIC_GOVERNMENT_DATA."
       },
       "access_routes": [
         "S2",
@@ -2521,8 +2714,19 @@
         "optional term-premium model output and parameters"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "the NY Fed ACM term-premium series",
+        "evidence": "498 ACM observations sit inside 2024-12-02..2026-11-30 plus 23 warm-up rows, read from the published artifacts",
+        "routes": [
+          "S8",
+          "S1",
+          "S2"
+        ],
+        "blocker": "Read ten ACM observations, match them to the stored legs by identity, and decide whether the premium is a factor component or an input to the slope."
+      },
       "declared_source": {
-        "label": "Federal Reserve H.15/H.10 and Treasury direct downloads",
+        "label": "Federal Reserve Bank of New York",
         "routes": [
           "S8",
           "S1",
@@ -2531,10 +2735,10 @@
         "confirmed": false
       },
       "access": {
-        "state": "source_candidate_found",
+        "state": "access_verified_clock_unverified",
         "rag": "amber",
-        "word": "Source candidate found",
-        "words": "A named publisher and series exist for the leg, but no access check was run on this route: the audit did not probe a Treasury or direct-download endpoint."
+        "word": "Access tested, publication clock unverified",
+        "words": "The model's own role for the term premium (K-ACM-ROLE) is still open. The published artifacts were read anyway, and they answer: 498 ACM observations sit inside 2024-12-02..2026-11-30 with 23 warm-up rows in 2024-10-28..2024-11-29, and a session is served by the most recent observation strictly earlier than the session date, never the same-date row, which had not been published at the 05:00 cutoff. The vintage clock is therefore inferred from the as-of rule rather than measured."
       },
       "access_routes": [
         "S8",
@@ -2641,6 +2845,16 @@
         "release age"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "FRED BAMLH0A0HYM2, the ICE BofA US High Yield Index Option-Adjusted Spread",
+        "evidence": "the identity is established to the level the factor needs and five prints are held; the four zero-byte GETs are a route failure at this host, not an absent series",
+        "routes": [
+          "S1",
+          "S9"
+        ],
+        "blocker": "Astra answers F22-ROUTE for an alternative route to the same identifier (FRED BAMLH0A0HYM2) or a licensed ICE end-of-day route with its storage clause quoted, and the owner records under D5 whether this book proceeds under those terms: the four zero-byte GETs are a route failure at this host rather than an absent series, and an owner's approval cannot create a storage right."
+      },
       "declared_source": {
         "label": "ICE BofA indices (via FRED where published)",
         "routes": [
@@ -2650,10 +2864,10 @@
         "confirmed": false
       },
       "access": {
-        "state": "checking_access",
-        "rag": "amber",
-        "word": "Checking access",
-        "words": "The series is named; the exact FRED identifier and the ICE storage terms have not been checked."
+        "state": "access_not_established",
+        "rag": "red",
+        "word": "Access not established",
+        "words": "The identity is now checked and the route is not. The register's F22 candidate is FRED BAMLH0A0HYM2, the ICE BofA US High Yield Index Option-Adjusted Spread, named to the level the factor needs (rating universe, maturity band, weighting, percent unit, basis and exact title) on 2026-12-08. Four permitted GETs to fred.stlouisfed.org returned zero bytes to four different clients from this host while indices.ice.com answered 200 to the same host in the same minutes, so the failure is a route at this host, not an absence of the series: nothing establishes that the history cannot be obtained, only that this route did not deliver it. ICE's public terms describe the data as internal-use-only and condition database storage on prior written permission, so no storage right is held either."
       },
       "access_routes": [
         "S1",
@@ -2682,7 +2896,7 @@
       "owner": [
         "owner"
       ],
-      "next_action": "Record which mirror the terms permit for private storage and derived use before any read, and keep the spread out of two factors at once.",
+      "next_action": "Astra answers F22-ROUTE for an alternative route to the same identifier (FRED BAMLH0A0HYM2) or a licensed ICE end-of-day route with its storage clause quoted, and the owner records under D5 whether this book proceeds under those terms: the four zero-byte GETs are a route failure at this host rather than an absent series, and an owner's approval cannot create a storage right.",
       "open_model_decision": false,
       "evidence": {
         "storage_state": "absent",
@@ -2714,6 +2928,15 @@
         "phase/package id"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "the same calendar product read for its consensus, actual and revised fields",
+        "evidence": "consensus fields are present on the event row and the dated capture records them, while no consensus-as-of field, publication clock or schedule vintage exists",
+        "routes": [
+          "S11"
+        ],
+        "blocker": "The 2026-12-08 dated capture puts 596 of 605 schedule rows in hand before their own 05:00 London cutoff, and the product carries no vintage field and no reschedule archive, so a schedule change cannot be detected from it; F23 stays unresolved until the owner names a second dated capture or a source that publishes vintages explicitly."
+      },
       "declared_source": {
         "label": "The same RapidAPI economic-calendar product, read for consensus fields",
         "routes": [
@@ -2753,7 +2976,7 @@
       "owner": [
         "data-gatherer"
       ],
-      "next_action": "Attach a known-from time to every staged row or mark it unusable; a calendar date alone is not a point-in-time event.",
+      "next_action": "The 2026-12-08 dated capture puts 596 of 605 schedule rows in hand before their own 05:00 London cutoff, and the product carries no vintage field and no reschedule archive, so a schedule change cannot be detected from it; F23 stays unresolved until the owner names a second dated capture or a source that publishes vintages explicitly.",
       "open_model_decision": false,
       "evidence": {
         "storage_state": "absent",
@@ -2781,6 +3004,15 @@
         "importance classification"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "the same calendar product read for its consensus, actual and revised fields",
+        "evidence": "consensus fields are present on the event row and the dated capture records them, while no consensus-as-of field, publication clock or schedule vintage exists",
+        "routes": [
+          "S11"
+        ],
+        "blocker": "The dated capture supplies event instants, cutoffs and a per-row verdict, but no known-from record exists for a rescheduled or revised row, so F24 stays unresolved until a schedule vintage exists or the owner accepts the dated capture as the known-from record."
+      },
       "declared_source": {
         "label": "The same RapidAPI economic-calendar product, read for consensus fields",
         "routes": [
@@ -2821,7 +3053,7 @@
         "model",
         "data-gatherer"
       ],
-      "next_action": "Define distance in minutes, sessions or both, and produce known-from times before any distance is computed.",
+      "next_action": "The dated capture supplies event instants, cutoffs and a per-row verdict, but no known-from record exists for a rescheduled or revised row, so F24 stays unresolved until a schedule vintage exists or the owner accepts the dated capture as the known-from record.",
       "open_model_decision": true,
       "evidence": {
         "storage_state": "absent",
@@ -2850,6 +3082,16 @@
         "release timestamps"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "the same calendar product read for its consensus, actual and revised fields",
+        "evidence": "consensus fields are present on the event row and the dated capture records them, while no consensus-as-of field, publication clock or schedule vintage exists",
+        "routes": [
+          "S10",
+          "S11"
+        ],
+        "blocker": "Record the first-print rule and a vintage or archive check for each release before any actual is stored as a surprise input."
+      },
       "declared_source": {
         "label": "The same RapidAPI economic-calendar product, read for consensus fields",
         "routes": [
@@ -2939,8 +3181,8 @@
       "carries_a_sealed_dataset_ids": [
         "S1"
       ],
-      "checking_or_partial": 11,
-      "rejected_or_unresolved": 2,
+      "checking_or_partial": 10,
+      "rejected_or_unresolved": 3,
       "note": "a count of source routes: not a count of factors and not a count of requirements. 'Access tested' means the endpoint returned the requested sample. 'Source accepted' means suitability and permissions are both established, and no route reaches that yet. 'Carries a sealed dataset' counts the routes whose series a sealed dataset version stores, which is not the same as a tested route"
     },
     "factors": {

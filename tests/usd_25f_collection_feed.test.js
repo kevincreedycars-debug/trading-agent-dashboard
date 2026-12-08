@@ -57,6 +57,80 @@ test("every factor row carries the input, the source, the access, the coverage, 
 });
 
 
+test("a candidate in hand is reported as progress, and only an absent candidate reads as unidentified", () => {
+  // Every factor carries the block, so the page never has to infer a candidate from a stage word alone.
+  for (const row of feed.factors) {
+    const block = row.investigation;
+    assert.ok(block, `${row.code} carries no investigation block`);
+    assert.ok(["evidenced_candidate", "named_candidate", "none"].includes(block.state), `${row.code} has an unknown investigation state`);
+    if (block.state === "none") {
+      assert.equal(block.candidate, null, `${row.code} claims no candidate but names one`);
+      assert.equal(block.blocker, null, `${row.code} names no candidate but carries a blocker`);
+    } else {
+      assert.ok(block.candidate, `${row.code} reports an investigation with no candidate named`);
+      assert.ok(block.evidence, `${row.code} reports an investigation with no evidence sentence`);
+      assert.equal(block.blocker, row.next_action, `${row.code} prints a blocker that is not its own next action`);
+    }
+  }
+  // The one genuinely unidentified case: no entitlement is held and no enquiry is authorised, so no candidate
+  // identity is on record and the page may paint grey. A broad-dollar substitute does not fill this label.
+  for (const code of ["F11", "F12", "F13"]) {
+    const row = feed.factors.find((entry) => entry.code === code);
+    assert.equal(row.investigation.state, "none", `${code} claims a candidate for the ICE DXY label`);
+    assert.equal(row.investigation.candidate, null);
+  }
+  // The credit factor is the case the word exists for: a named identity with held prints, no storage right and
+  // no working route. It is progress, not an identification.
+  const credit = feed.factors.find((entry) => entry.code === "F22");
+  assert.equal(credit.investigation.state, "evidenced_candidate");
+  assert.match(credit.investigation.candidate, /BAMLH0A0HYM2/);
+  // A substitute is named as itself: F5's captured series is the Board's broad index, not the DXY label.
+  const dollar = feed.factors.find((entry) => entry.code === "F5");
+  assert.equal(dollar.investigation.state, "named_candidate");
+  assert.match(dollar.investigation.candidate, /H\.10 broad dollar index/);
+  assert.match(dollar.investigation.candidate, /not the ICE DXY cash index/);
+  // No factor is ready, and a candidate never turns an engine input on.
+  assert.equal(feed.factors.filter((row) => row.investigation.state !== "none").length > 0, true);
+  for (const row of feed.factors) {
+    assert.equal(row.engine_input.state, "not_loaded", `${row.code} claims an engine input`);
+  }
+});
+
+test("the page's own source-word list paints an evidenced candidate amber and never green", () => {
+  // Walked rather than addressed by path: the block sits inside the manifest's node tree, and a test that
+  // hard-codes its depth would pass while reading nothing.
+  const found = [];
+  (function walk(node) {
+    if (!node || typeof node !== "object") { return; }
+    if (node.source_words && node.source_words.in_progress_states) { found.push(node); return; }
+    for (const value of Object.values(node)) { walk(value); }
+  })(manifest);
+  assert.equal(found.length, 1, `expected one block declaring source words, found ${found.length}`);
+  const words = found[0].source_words;
+  // A factor with a candidate in hand must reach the amber word by one of the two routes the checklist has: its
+  // stage is listed, or its investigation block names the candidate. Otherwise it would read as unidentified.
+  const candidates = feed.factors.filter((row) => row.investigation.state !== "none");
+  assert.ok(candidates.length > 0);
+  for (const row of candidates) {
+    const byStage = words.in_progress_states.includes(row.access.state);
+    const byCandidate = ["evidenced_candidate", "named_candidate"].includes(row.investigation.state);
+    assert.ok(byStage || byCandidate, `${row.code} would read as unidentified although a candidate is in hand`);
+  }
+  // A rejected or unestablished route is not an amber stage by itself: on its own it is the negative word, and
+  // only the candidate block may lift such a row. That is how the DXY factors keep the negative word.
+  assert.equal(words.in_progress_states.includes("route_rejected"), false);
+  assert.equal(words.in_progress_states.includes("access_not_established"), false);
+  const negative = feed.factors.filter(
+    (row) => !words.in_progress_states.includes(row.access.state) && row.investigation.state === "none"
+  );
+  assert.ok(negative.length > 0, "no factor reaches the negative word, so it is never exercised");
+  for (const code of ["F11", "F12", "F13"]) {
+    assert.ok(negative.some((row) => row.code === code), `${code} no longer reads as unidentified`);
+  }
+  assert.equal(words.in_progress, "In progress");
+  assert.notEqual(words.in_progress, words.identified);
+});
+
 test("DGS2 is stored for 521 of 521 sessions and the engine still has not loaded it", () => {
   const storage = feed.stages.storage;
   assert.equal(storage.sessions.requested, 521);

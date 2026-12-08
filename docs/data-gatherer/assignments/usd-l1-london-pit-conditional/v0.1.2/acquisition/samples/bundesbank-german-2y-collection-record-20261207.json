@@ -213,6 +213,184 @@
     "conclusion": "the public API serves the current revision only: no vintage archive, no per-observation publication instant and no stated time zone. The historical release time of any observation cannot be established from this source today, so no row may claim a verified clock; the registered T-1 join is the conservative treatment and is what the coverage above measures.",
     "status": "JOIN_RULE_REGISTERED__PUBLICATION_CLOCK_UNVERIFIED"
   },
+  "astra_followup_20261208": {
+    "asked_by": "astra",
+    "recorded_on": "2026-12-08",
+    "scope": "evidence only: the German history was not fetched again, the T-1 join was not changed, no timestamp was invented, no calculation was run and no dashboard file was edited",
+    "supersedes_a_probe": {
+      "row": "timing.verification_attempted_on_2026_12_07[5]: the release-calendar and time-series pages under bundesbank.de/en/statistics returned 404 on both guessed paths, so no release-time page was reported",
+      "correction": "the pages exist and were read on 2026-12-08; the guessed paths were wrong. The statistical release calendar is /en/statistics/statistical-release-calendar and the time-series hub is /en/statistics/time-series-and-real-time-data. The 404 is withdrawn as a statement about the publisher and kept only as a record of the probe"
+    },
+    "availability_evidence": {
+      "what_was_looked_for": "a documented publication schedule applicable to the backtest period, dated releases or captures, and the publisher's revision policy, per the Astra return",
+      "publisher_release_calendar": {
+        "url": "https://www.bundesbank.de/en/statistics/statistical-release-calendar",
+        "read_on": "2026-12-08",
+        "entries_on_the_default_view": 147,
+        "entry_shape": "date + statistic + reporting period, e.g. '07.12.2026 DE Securities holdings statistics Reporting period September 2026'",
+        "clock_times_listed": 0,
+        "time_zone_stated": false,
+        "categories_listed": 22,
+        "daily_term_structure_entry": "none: the calendar lists issues (Securities Issues Statistics, Capital market indicators, Securities holdings statistics), never a daily yield-curve or BBSIS series release",
+        "historian_query": "the page's own filter was used: dateFrom=2024-11-01 with dateTo=2025-01-31 returned 0 results, while dateFrom=2026-12-01 with dateTo=2026-12-31 returned 10",
+        "reading": "the calendar is forward-looking: it publishes dates, never a clock time, for upcoming issues and retains no entry for the backtest window, so it cannot evidence availability for any 2024-2025 observation"
+      },
+      "series_metadata": {
+        "dataflow": "GET https://api.statistiken.bundesbank.de/rest/metadata/dataflow/BBK/BBSIS - HTTP 200, 1,554 bytes; id BBSIS v1.0, name 'Yields, term structure and securities issues statistics', DSD BBK_SEIS, no annotation",
+        "datastructure": "GET https://api.statistiken.bundesbank.de/rest/metadata/datastructure/BBK/BBK_SEIS - HTTP 200, 54,786 bytes, 0 annotations, and no occurrence of release, calendar, publication or revision",
+        "reading": "the publisher's machine-readable metadata declares no publication schedule and no revision policy for this dataflow"
+      },
+      "api_documentation": {
+        "url": "https://statistiken.bundesbank.de/statistiken-en/help-991452?article=bundesbank-sdmx-web-service-api-991448",
+        "documented_vintage_parameters": ["firstNVintages", "lastNVintages", "startVintage", "endVintage"],
+        "documented_scope_of_those_parameters": "'This parameter applies only to real-time data'",
+        "reading": "vintages are an API feature of the real-time flows only; BBSIS is not one of them, which is why the vintage and window parameters were ignored on the BBSIS series route"
+      },
+      "only_publication_stamp_that_exists": {
+        "field": "the CSV header's series-level 'last update'",
+        "stamps_observed": [
+          { "stamp": "2026-11-19 12:22:17", "seen_by": "the 2026-11-20 fetch recorded in lib/layer1_backtesting/h1_acquire.js SOURCES.spread" },
+          { "stamp": "2026-12-01 12:41:44", "seen_by": "the 2026-12-01 bounded sample, acquisition/samples/bundesbank-german-2y-sample.json" },
+          { "stamp": "2026-12-07 12:18:17", "seen_by": "this pass's single fetch" }
+        ],
+        "time_zone_in_the_payload": null,
+        "time_zone_this_repository_reads_it_in": "Europe/Berlin, per lib/layer1_backtesting/h1_acquire.js ('The Bundesbank stamps its daily files in Europe/Berlin')",
+        "pattern": "three separate reads across November and December 2026 each show a refresh on the observation day itself, around midday Berlin time (11:18-11:42 UTC), and each file already carried the same-day observation",
+        "what_the_pattern_proves": "that the daily curve is refreshed after 05:00 London on the observation day, in the weeks observed; a same-date value therefore cannot be assumed readable at that morning's cutoff",
+        "what_the_pattern_does_not_prove": "anything about a 2024 or 2025 morning: it is three reads from one month, not a per-release record for the backtest period"
+      },
+      "not_found": [
+        "any per-observation publication instant for the BBSIS series",
+        "any dated capture of this series before 2026-11-20 (the repository holds three, all in November-December 2026)",
+        "any publisher release-time statement covering 2024-12-02..2026-11-30",
+        "any official release archive or calendar archive for the backtest window"
+      ],
+      "conclusion": "Availability before 05:00 London is established for no observation in the backtest window: the documented schedule is issue-level and date-only, holds no entry for that period, and the series metadata declares no schedule at all. The registered T-1 join stays a conservative treatment, not an availability proof, and nothing here upgrades it"
+    },
+    "revision_evidence": {
+      "publisher_statement": {
+        "url": "https://www.bundesbank.de/en/statistics/time-series-and-real-time-data/-/macroeconomic-real-time-database-622290",
+        "quotes": [
+          "When first published, many economic data are initially provisional, as they are partly based on estimates. They are thus subject to later statistical revision, which means that the results for the same reporting period may change over time.",
+          "Real-time datasets store the vintages of macroeconomic time series in chronological order."
+        ],
+        "coverage_quoted": "historical vintages of about 280 economic indicators from the national accounts, the monthly business and labour market surveys, as well as the price statistics",
+        "vintage_dating_quoted": "the vintages - marked with the precise date of publication - are available in their entirety from May 2005 in the case of the national accounts and from November 2005 in the case of the monthly economic indicators",
+        "reading": "the publisher revises published statistics and keeps a vintage archive, but only for macroeconomic indicators; the daily term-structure series is not in that archive"
+      },
+      "help_article": {
+        "url": "https://statistiken.bundesbank.de/statistiken-en/help-991452?article=macroeconomic-real-time-data-991450",
+        "quotes": [
+          "real-time data sets of macroeconomic indicators (subject to revision)",
+          "The column heading corresponds to the publication date of a vintage and is displayed in the format yyyy-mm-dd."
+        ]
+      },
+      "retrievability_for_this_series": "none: no vintage of BBSIS is served by the API (the vintage parameters apply to real-time flows only) and no previous version of the daily curve is published anywhere this pass could find",
+      "own_dated_comparison": {
+        "rows_compared": 2264,
+        "mismatches_against_the_2026_12_07_fetch": 0,
+        "rows_already_stored_before_this_pass": 2113,
+        "dates_covered": "2018-01-02..2026-04-30",
+        "storage_read_used": "the central inventory's own storage snapshot, observed_at_utc 2026-12-06T14:00:41.929Z, records de_2y_yield as 2,134 rows on 2,113 distinct dates with 21 duplicates and a last date of 2026-04-30",
+        "what_it_shows": "the values already in the warehouse at that snapshot equal the 2026-12-07 fetch to two decimals, so no revision of those dates happened between 2026-12-06 14:00Z and 2026-12-07 20:23Z",
+        "what_it_does_not_show": "whether the stored values had themselves been revised before they were stored: the rows' own capture instant is not recorded in this repository and created_at could not be read this session (SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY absent), so the comparison rules out a revision over one day, not over 2018-2026"
+      },
+      "conclusion": "The stored leg is today's version of history, not a reconstruction of what a 2024 morning could have read. No earlier vintage of this series exists to compare against, and the only comparison available spans about 30 hours, so the revision position is: unverified, and to be treated as current-revision data"
+    },
+    "model_binding": {
+      "question": "are RG-1 and the rulebook it is cited from explicitly bound to this selected 25-factor model",
+      "selected_model": {
+        "source": "the published feed's backtest block",
+        "backtest": "usd-25-factor-research",
+        "model": "usd-layer1-challenger-v1",
+        "candidate": "USD-L1-LONDON-PIT-CONDITIONAL",
+        "implementation": "backtester/lib/usd_layer1_backtester/challenger_v1.js, frozen 2026-11-10"
+      },
+      "findings": [
+        "the selected model's own mechanism list is nine entries (vix_regime, vix_momentum, us_2y, us_10y_real, broad_dollar_momentum, gold, equities, eurusd_mirror, usdjpy_mirror): it has no spread or relative-front-end mechanism, and its own what_changed line reads 'F3 (US-DE 2Y spread) is no longer read through EUR/USD: the spread is missing data and the pairs are accounted under F11'",
+        "RG-1 lives only in backtester/lib/usd_layer1_backtester/rule_wiring.js, whose header says 'Experimental rule wiring for the intended USD model (research only)' and 'Nothing here votes in the published challenger'; it names no model id, and its own freeze date is 2026-11-13",
+        "config/usd_l1_decision_rules_v1.json names RG-5, RG-3, RG-2, RG-4 and RG-8 and never RG-1; its relative_front_end signal states the same arithmetic in words ('sign of the five-session change in bps: widening votes +1 USD, narrowing -1, unchanged 0') without citing RG-1",
+        "config/usd_l1_factor_rulebook_v1.json carries no model id at all; its F3 row is role counted_elsewhere with no rule id, and the book attributes the sign-only choice to RG-1 by date only, on F2's row",
+        "data/usd-layer1-backtester/engine-v1.json binds book_version usd-l1-factor-rulebook-v1.0.0 and decision_version usd-l1-decision-rules-v1.0.0 through usd-session-engine-v1: that is the experimental book's own run, and the feed reports the selected model as not having loaded any export",
+        "build_usd_l1_decision_rules_page.js signalVotes maps relative_front_end to ruleOf(wiring, 'RG-1').vote, so RG-1's arithmetic does feed one page's decision - a code path, not a declared binding",
+        "backtester/packages/USD-L1-25F-H1-v0.1.0 computes its own spread vote with a 5 bps threshold, and its RULEBOOK.md says the two reference config files (rulebook v1 and decision rules v1) 'describe the old experiment', so RG-1 is not bound there either"
+      ],
+      "conclusion": "No. RG-1 and the 25-row rulebook exist in this repository, but neither is explicitly bound to the selected model: the model reads no German leg and records F3's spread as missing data. Running the calculation now would produce a number with no model to belong to, which is not the same thing as an unverified run under declared missing-data rules"
+    },
+    "status_after_this_pass": {
+      "input_verification": "UNVERIFIED",
+      "availability": "NOT_ESTABLISHED_FOR_THE_BACKTEST_WINDOW",
+      "revision": "CURRENT_REVISION_ONLY_NO_VINTAGE",
+      "model_binding": "NOT_BOUND",
+      "verified": false,
+      "engine_ready": false,
+      "engine_input_ready": false,
+      "calculation_run": false,
+      "join_changed": false,
+      "recollected": false,
+      "timestamps_invented": 0,
+      "dashboard_files_edited": 0,
+      "preserved_as": "unverified retrospective input; its use must follow assignment.config.json missing_policy and session_status.input_verification, and no artefact may call it verified or engine-ready",
+      "remaining_decisions": [
+        "F3-CLOCK, narrowed: accept the registered T-1 join as the availability rule when no per-release instant is obtainable, or keep the leg unused until a dated capture or release-time record exists",
+        "whether the selected model gains a bound spread or F3 rule at all, since challenger v1 records the spread as missing data and RG-1 sits outside it",
+        "the owner's or coordinator's call on binding RG-1 and the rulebook to a named model version before any calculation is run"
+      ]
+    }
+  },
+  "f3_closure_20261208": {
+    "closed_on": "2026-12-08",
+    "closes": "the F3 question opened by Astra's F3-CLOCK return, as far as evidence gathering can close it",
+    "decided_here": false,
+    "what_is_closed": "the evidence-gathering pass: every route tested for a per-release publication instant and for a historical vintage of the daily curve has been read and reported, and nothing further was collected",
+    "availability": {
+      "state": "UNVERIFIED_BEFORE_EACH_CUTOFF",
+      "statement": "Historical availability before each 05:00 London cutoff remains unverified for every observation in 2024-12-02..2026-11-30. The release calendar carries dates, statistics and reference periods with no clock time and no time zone, and no entries for 2024-11-01..2025-01-31; the two SDMX structures carry zero annotations; the SDMX vintage parameters do not apply to this flow. The only stamp any artefact carries is a series-level last update seen at midday Berlin, which is consistent with T-1 and is not a per-release record.",
+      "not_concluded": "No evidence was found through the tested routes. That is not the statement that no evidence can exist, and this record does not make it."
+    },
+    "vintages": {
+      "state": "NO_ESTABLISHED_HISTORICAL_VINTAGE",
+      "statement": "The stored history has no established historical vintages. The publisher's real-time vintage archive covers roughly 280 macro indicators and not the daily curve, so today's revision state was all that could be measured: the rows present at the 2026-12-06T14:00:41Z inventory snapshot equal the 2026-12-07 fetch to two decimal places over 2018-01-02..2026-04-30, 0 mismatches in 2,264 compared. That bounds revision to the final thirty-odd hours and cannot reach 2024."
+    },
+    "join": {
+      "state": "RULE_NOT_PROOF",
+      "statement": "The registered T-1 join is a rule, not proof of publication timing. It says which observation a session may read; it does not say when the publisher made it readable, and it is not evidence that the value existed at 05:00 London."
+    },
+    "model_binding": {
+      "state": "NOT_BOUND",
+      "statement": "RG-1 is not explicitly bound to the selected model and must not be run as its F3 calculation. The selected model usd-layer1-challenger-v1 declares the F3 spread missing and reads no German leg; RG-1 lives in the backtester's rule wiring, config/usd_l1_decision_rules_v1.json never names it, and the rulebook carries no model id."
+    },
+    "status_kept": {
+      "treated_as": "collected raw data",
+      "with_blockers": ["input_verification", "model_binding"],
+      "engine_ready": false,
+      "engine_input_ready": false,
+      "calculation_run": false,
+      "recollected": false,
+      "timestamps_invented": 0,
+      "excluded_from_the_required_25_factors": false,
+      "exclusion_statement": "F3 stays one of the 25 required factors. It is neither satisfied nor dropped: it is collected, unverified and unbound, and any count of the 25 that treats it as ready is wrong."
+    },
+    "if_used_under_assumed_timing": {
+      "permitted_only_with": "an explicit, labelled unverified-run policy",
+      "must_state": [
+        "which assumed timing rule each observation was read under, by name",
+        "that the assumption is unverified and is not evidence of publication timing",
+        "that the run output is conditional on the assumption and cannot be reported as verified evidence"
+      ],
+      "never": [
+        "counted as verified evidence",
+        "described as clock-verified, publication-verified or availability-verified",
+        "used to promote the factor to ready or engine-ready"
+      ],
+      "state_today": "no such policy has been written or approved, so no calculation may be run on this leg"
+    },
+    "remaining_blockers": [
+      "F3-CLOCK, narrowed: accept the registered join as the availability rule, or keep the leg unused until a dated capture or release-time record exists",
+      "the model-binding blocker, owned by the coordinator: the intended 25-factor model has no bound F3 mechanism"
+    ],
+    "next_owner": "coordinator"
+  },
   "calculation": {
     "registered_rule": "config/usd_l1_factor_rulebook_v1.json rows rates.relative-front-end-delta: usd_signal = sign((US2Y - DE2Y)_t - (US2Y - DE2Y)_{t-5}); widening +1 USD, narrowing -1, unchanged 0; the differential is measured in basis points and the vote belongs to that row, F3 being the same print counted once",
     "engine_wiring_present": "backtester/lib/usd_layer1_backtester/rule_wiring.js RG1 and backtester/lib/usd_layer1_backtester/de_2y.js already implement the T-1 join and the five-session change",

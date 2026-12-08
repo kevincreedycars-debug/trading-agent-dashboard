@@ -1,0 +1,232 @@
+{
+  "schema_version": "source-storage-terms-v1",
+  "assignment_id": "usd-25f-cboe-002",
+  "worker_id": "usd-25f-cboe",
+  "generated_at_utc": "2026-12-08T13:40:00.000Z",
+  "factors": [
+    "F1 risk.vix-level-and-regime",
+    "F14 risk.vix-level-and-change-at-cutoff"
+  ],
+  "scope_note": "What Cboe's own bytes say about this file: identity, clock, vintage archive, and the four rights lanes in rights-lane-matrix.json. This is a source-access record, not legal advice. A lane is left UNRESOLVED where no staged page states the condition, and nothing is promoted on the strength of the file being publicly readable.",
+  "requirement": {
+    "assignment_selection_rule": "one confirmed source per requirement, with publisher, series, clock, vintage archive, licence and redistribution terms",
+    "rights_matrix_file": "acquisition/samples/rights-lane-matrix.json",
+    "rights_matrix_schema": "source-rights-lanes-v1",
+    "lanes": ["retrieval_and_private_research", "storage_in_supabase", "public_raw_redistribution", "public_derived_results_and_status"],
+    "licence_policy_in_force": {
+      "purchase_authorised": false,
+      "api_credit_spend_authorised": false,
+      "licensed_rows_may_stay_outside_git": true,
+      "public_raw_redistribution_required_for_private_collection": false
+    },
+    "rendered_as": "one section per element of the selection rule, then the four lanes, then what would settle each unresolved lane"
+  },
+  "source": {
+    "publisher": "Cboe Global Markets",
+    "publisher_legal_entity_seen_in_page_footer": "Cboe Exchange, Inc.",
+    "dataset": "VIX_History.csv (Cboe Volatility Index daily closing values)",
+    "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",
+    "final_url_after_redirect": "https://cdn-api.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",
+    "landing_page": "https://www.cboe.com/tradable-products/vix/vix-historical-data",
+    "access": "anonymous GET, no API key, no login, no cookie, no subscription; HTTP 200 text/csv",
+    "staged_files": {
+      "csv": ".local/staging/usd-25f-cboe/VIX_History.csv (475675 bytes, sha256 ed206c6bbe61fbb2fb21c634110d6da2914536db1855611ca3ffb1f08f44402a)",
+      "landing_page": ".local/staging/usd-25f-cboe/vix-historical-data.html (413925 bytes, sha256 f45c20863fccfeed6e96b4620e8de44b592914743695e8d8b600edec6f43556d), text rendering as vix-historical-data.txt (183 lines)",
+      "hours_page": ".local/staging/usd-25f-cboe/hours.html (404118 bytes, sha256 d744e139832a393e2ed05849161d197d1d0ea8ca6f008dc8892f1c2d4ad5f65f), text rendering as page-hours.txt (273 lines)"
+    },
+    "staging_and_git": "raw bytes live under .local/staging/usd-25f-cboe, which is gitignored; nothing from the publisher is committed into docs/"
+  },
+  "publisher_identity": {
+    "stated_in": "page footer of both staged pages: '© 2026 Cboe Exchange, Inc. All rights reserved.'",
+    "index_owner": "'Historical Price Data for VIX Index' and 'Cboe Global Markets calculates and disseminates dozens of volatility indices' on the landing page",
+    "file_itself": "the CSV carries no owner, notice or header comment: line 1 is 'DATE,OPEN,HIGH,LOW,CLOSE' and the last line is '12/07/2026,22.240000,24.710000,21.330000,23.260000', so identity comes from the URL and the landing page, not from the bytes"
+  },
+  "series_identity": {
+    "name_as_published": "Cboe Volatility Index (VIX Index)",
+    "verbatim": "Click on the links below for daily closing values of the Cboe Volatility Index® (VIX Index), the world’s premier gauge of U.S. equity market volatility.",
+    "frequency_as_published": "VIX Index data for 1990 to present (Updated Daily)",
+    "frequency_note": "the same line continues with a second link label, 'VIX Index data for 1990 - 2003', for the older-methodology file; only the first link's file was read",
+    "methodology_version_as_published": "the landing page describes the 2003 revision in narrative form: 'In 1993, Cboe Global Markets, Incorporated® (Cboe®) introduced the original version of the Cboe Volatility Index® (VIX® Index) ... Ten years later in 2003, Cboe together with Goldman Sachs, updated the VIX Index to reflect a new way to measure expected volatility ... The new VIX Index is based on the S&P 500® Index (SPX®)'",
+    "methodology_version_verdict": "the file contains no version column and the page names no version identifier for the rows, so rows before and after the 2003 revision are not distinguishable from the bytes; the whole 1990-2026 range is a single unversioned series",
+    "columns": ["DATE", "OPEN", "HIGH", "LOW", "CLOSE"],
+    "observations": 9332,
+    "first_observation": "1990-01-02",
+    "last_observation": "2026-12-07",
+    "related_paid_channel": "the page advertises 'Get custom VIX options and futures historical data on-demand. Visit DataShop'; no purchase was made and no DataShop data was read"
+  },
+  "terms_evidence": {
+    "fetched": [
+      {
+        "request": 1,
+        "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",
+        "what_it_is": "the series itself, with no accompanying notice",
+        "http_status": 200,
+        "bytes": 475675,
+        "sha256": "ed206c6bbe61fbb2fb21c634110d6da2914536db1855611ca3ffb1f08f44402a",
+        "last_modified_header": "Tue, 08 Dec 2026 02:11:03 GMT",
+        "returns_a_licence_statement": false
+      },
+      {
+        "request": 3,
+        "url": "https://www.cboe.com/tradable-products/vix/vix-historical-data",
+        "what_it_is": "the VIX historical data landing page, including its disclaimer paragraph and the site-wide footer",
+        "http_status": 200,
+        "bytes": 413925,
+        "sha256": "f45c20863fccfeed6e96b4620e8de44b592914743695e8d8b600edec6f43556d",
+        "returns_a_licence_statement": "one disclaimer paragraph and footer link labels, no licence text"
+      },
+      {
+        "request": 4,
+        "url": "https://www.cboe.com/about/hours",
+        "what_it_is": "the trading-hours and holiday page, fetched to date the early closes rather than to read terms",
+        "http_status": 200,
+        "bytes": 404118,
+        "sha256": "d744e139832a393e2ed05849161d197d1d0ea8ca6f008dc8892f1c2d4ad5f65f",
+        "returns_a_licence_statement": false
+      }
+    ],
+    "present_but_not_fetched": [
+      {"label": "Terms & Conditions", "target_read_from_staged_html": "/terms", "seen_in": "footer label at line 180 of vix-historical-data.txt and line 270 of page-hours.txt; href present in the staged landing HTML at offset 199737"},
+      {"label": "Use of Content", "target_read_from_staged_html": "/use-of-content", "seen_in": "footer label at line 181 of vix-historical-data.txt and line 271 of page-hours.txt; href present in the staged landing HTML at offset 200221"},
+      {"label": "Disclaimers", "target_read_from_staged_html": "/global-disclaimers/", "seen_in": "footer label at line 175 of vix-historical-data.txt and line 265 of page-hours.txt; href present in the staged landing HTML at offset 197219"},
+      {"label": "Copyright, Trademark & Patents", "seen_in": "footer label at line 174 of vix-historical-data.txt and line 264 of page-hours.txt", "target_read_from_staged_html": "not extracted: the label's anchor markup was not isolated in the staged bytes"},
+      {"label": "Privacy Statement", "seen_in": "footer of both staged pages; not relevant to data rights and not fetched"}
+    ],
+    "not_fetched_reason": "the assignment's request budget is 4 GETs and all four were spent before the terms question was raised by this sample; the three hrefs above come from the already-staged HTML, so the next reader needs no discovery work, but no clause is quoted, paraphrased or guessed from a label",
+    "consequence": "no licence or redistribution clause is evidenced at all; the lanes below are left exactly as unresolved as rights-lane-matrix.json already recorded, with the additional finding that the disclaimer paragraph does not address storage or redistribution"
+  },
+  "verbatim_quotes": [
+    {
+      "quote": "Cboe Volatility Index data is compiled for the convenience of site visitors and is furnished without responsibility for accuracy and is accepted by the site visitor on the condition that transmission or omissions shall not be made the basis for any claim, demand or cause for action. The information and data was obtained from sources believed to be reliable, but accuracy is not guaranteed.",
+      "location": "https://www.cboe.com/tradable-products/vix/vix-historical-data, disclaimer paragraph at line 159 of .local/staging/usd-25f-cboe/vix-historical-data.txt",
+      "what_it_does_state": "a no-warranty and no-liability condition on the visitor's acceptance of the data, and that the data is furnished for the convenience of site visitors",
+      "what_it_does_not_state": "no grant of storage, retention, redistribution or derived-publication rights, and no prohibition of them either; the clause is about accuracy and claims, not about reuse"
+    },
+    {
+      "quote": "Click on the links below for daily closing values of the Cboe Volatility Index® (VIX Index), the world’s premier gauge of U.S. equity market volatility.",
+      "location": "line 145 of .local/staging/usd-25f-cboe/vix-historical-data.txt",
+      "what_it_does_state": "the series identity and that the linked files are daily closing values",
+      "what_it_does_not_state": "no time of day, no time zone, no early-close convention, no revision policy"
+    },
+    {
+      "quote": "VIX Index data for 1990 to present (Updated Daily)",
+      "location": "line 146 of .local/staging/usd-25f-cboe/vix-historical-data.txt, the link label for the file that was read",
+      "what_it_does_state": "a daily frequency and that the file is updated rather than versioned",
+      "what_it_does_not_state": "no statement that a prior version of the file is available after an update, which is why the vintage archive lane below is reported as absent rather than pending"
+    },
+    {
+      "quote": "Get custom VIX options and futures historical data on-demand.",
+      "location": "line 148 of .local/staging/usd-25f-cboe/vix-historical-data.txt, followed by the link label 'Visit DataShop'",
+      "what_it_does_state": "that Cboe sells a separate custom historical data channel",
+      "what_it_does_not_state": "no price, no licence text, and nothing about the free daily file's reuse; purchase is not authorised by the assignment, so this route was not taken"
+    },
+    {
+      "quote": "© 2026 Cboe Exchange, Inc. All rights reserved.",
+      "location": "footer of both staged pages (line 160 of vix-historical-data.txt, line 250 of page-hours.txt)",
+      "what_it_does_state": "the copyright holder and a reservation of rights",
+      "what_it_does_not_state": "no permission and no carve-out; it is the only rights-shaped statement in the staged bytes"
+    }
+  ],
+  "vintage_archive": {
+    "required_by_selection_rule": true,
+    "status": "ABSENT_AT_SOURCE",
+    "what_the_publisher_offers": "'(Updated Daily)' on a single fixed URL, with no dated file list, no version parameter, no API and no archive link on the landing page",
+    "what_the_file_carries": "no per-row timestamp and no version column; the only time signal is the response header Last-Modified: Tue, 08 Dec 2026 02:11:03 GMT, which describes the whole file and changes when it is rewritten",
+    "restatement_evidence": {
+      "read_2026_12_01": "request 2026-12-01T11:44:04.190Z, 475420 bytes, last row 11/30/2026,23.260000,24.080000,21.490000,21.960000 (recorded from the earlier v0.1.1 read in acquisition/samples/cboe-vix-history-sample.json)",
+      "read_2026_12_08": "request 2026-12-08T12:55:04.562Z, 475675 bytes, 11/30/2026,23.260000,24.080000,21.490000,21.850000",
+      "differences_found": [
+        {"row": "11/27/2026", "before": "24.890000,27.520000,23.810000,23.810000", "after": "24.890000,27.520000,23.760000,23.760000", "fields_changed": ["LOW", "CLOSE"]},
+        {"row": "11/30/2026", "before": "23.260000,24.080000,21.490000,21.960000", "after": "23.260000,24.080000,21.490000,21.850000", "fields_changed": ["CLOSE"]}
+      ],
+      "reading": "the same URL returned different values for the same two dates seven days apart, so the file is mutable in place and a PIT record cannot be reconstructed from it after the fact"
+    },
+    "what_that_means_for_this_project": {
+      "vintages_held_as_bytes": 1,
+      "which": "the 2026-12-08 read, staged and hashed",
+      "vintages_held_only_as_quoted_rows": 1,
+      "which_quoted": "the 2026-12-01 read, of which only five rows survive in acquisition/samples/cboe-vix-history-sample.json; the 475420 bytes themselves were not retained, so that vintage can be believed but not re-verified",
+      "consequence": "any as-of claim about a value on a given date has to come from a capture, not from the file; and no capture exists for the 2024 dates in the comparison, so those values rest on the 2026-12-08 rewrite of history and on the publisher's claim that the series is what it was"
+    }
+  },
+  "clock": {
+    "stated_by_the_publisher": false,
+    "detail": "the landing page states a daily frequency and nothing finer; no time of day, no time zone, no early-close convention",
+    "evidence_file": "cboe-vix-cutoff-alignment-20261208.json, which reports the 16:15 ET reconstruction from the stored records and the 13:00 ET early-close clock from the assignment, and shows the 05:00 London cutoff is clear of both"
+  },
+  "lane_assessment": {
+    "schema": "source-rights-lanes-v1",
+    "legal_advice": false,
+    "note": "Each status is carried forward from rights-lane-matrix.json and is either confirmed or explicitly left open by the staged bytes. Public readability is not treated as a storage or redistribution right.",
+    "cboe_vix": {
+      "retrieval_and_private_research": {
+        "status": "PUBLIC_FILE_UNDER_WEBSITE_TERMS",
+        "confirmed_by_this_sample": true,
+        "basis": "anonymous GET returned HTTP 200 text/csv, 475675 bytes, no key, no login, no click-through; the landing page links the file publicly"
+      },
+      "storage_in_supabase": {
+        "status": "UNRESOLVED",
+        "changed_by_this_sample": false,
+        "basis": "no staged page states or withholds a storage right; the disclaimer paragraph is about accuracy and claims, and the Terms & Conditions and Use of Content pages were not fetched"
+      },
+      "public_raw_redistribution": {
+        "status": "UNRESOLVED",
+        "changed_by_this_sample": false,
+        "basis": "nothing read permits redistribution and nothing read prohibits it; the CSV itself carries no notice, and the '© 2026 Cboe Exchange, Inc. All rights reserved.' footer reserves rights without granting any"
+      },
+      "public_derived_results_and_status": {
+        "status": "UNRESOLVED",
+        "changed_by_this_sample": false,
+        "basis": "no staged page addresses derived output or model status; the DataShop line shows Cboe sells a custom channel but says nothing about derived publication"
+      }
+    },
+    "not_promoted_here": [
+      "no lane was upgraded on the strength of public readability",
+      "no lane was downgraded to prohibited: absence of a grant is not a prohibition, and the matrix already recorded UNRESOLVED rather than PROHIBITED"
+    ]
+  },
+  "what_would_settle_each_open_lane": [
+    "read https://www.cboe.com/terms (target of the 'Terms & Conditions' footer link, recorded from the staged HTML) and quote any clause on use of site content",
+    "read https://www.cboe.com/use-of-content (target of the 'Use of Content' footer link) for any storage, retention or redistribution condition, which is the single most likely source for the storage_in_supabase lane",
+    "read https://www.cboe.com/global-disclaimers/ (target of the 'Disclaimers' footer link) to see whether the paragraph quoted here repeats in longer form",
+    "ask Cboe DataShop in writing whether internal storage and derived-feature publication are permitted for the free daily file, since the paid channel is the only route the page advertises",
+    "record the answer beside rights-lane-matrix.json rather than editing this sample, so the lane history stays traceable"
+  ],
+  "request_budget": {
+    "limit": 4,
+    "used": 4,
+    "used_by_this_file": 0,
+    "evidence": ".local/staging/usd-25f-cboe/request-log.json, itemised in cboe-vix-close-comparison-20261208.json request_budget",
+    "note": "No additional GET was issued for the terms question. The three target pages that would answer it are named above and were not fetched, because the budget was already spent and a fifth request would break the assignment's limit."
+  },
+  "what_this_project_retains": {
+    "raw_publisher_bytes": "one vintage, staged under .local/staging/usd-25f-cboe and gitignored, so it stays outside the repository while remaining re-verifiable by hash",
+    "in_repository": "quoted rows only: five rows in acquisition/samples/cboe-vix-history-sample.json and the rows quoted in cboe-vix-close-comparison-20261208.json; these are citation-sized, not a redistribution of the series",
+    "licence_position": "the assignment allows licensed rows to stay outside git (licence_policy.licensed_rows_may_stay_outside_git true), which is the arrangement actually used here"
+  },
+  "compared_with_the_earlier_cboe_vix_history_sample": {
+    "earlier_file": "acquisition/samples/cboe-vix-history-sample.json, read 2026-12-01T11:44:04.190Z, 475420 bytes",
+    "what_it_recorded": "publisher, url, columns, coverage first row, coverage last row, and five sample rows",
+    "what_it_did_not_record": "no licence terms, no redistribution terms, no vintage archive finding, no clock statement, and no hash, so its own read cannot be re-verified byte for byte",
+    "what_this_file_adds": "the verbatim disclaimer and footer, the three unfetched policy targets, the absent vintage archive with two restated rows as proof, the four lanes carried forward unchanged, and hashes for all three staged responses",
+    "what_it_corrects": "the earlier file's coverage_last_row (11/30/2026 close 21.960000) no longer matches the publisher: the 2026-12-08 read returns 21.850000 for the same date, and the last row is now 12/07/2026"
+  },
+  "what_this_does_not_establish": [
+    "any storage, retention or redistribution right: no licence text was read, so all three such lanes stay UNRESOLVED",
+    "that the free file may be stored in Supabase: the disclaimer addresses accuracy and claims only, and silence is not a permission",
+    "that a prior version of the file can be obtained from Cboe after an update: the two restated rows show it cannot be obtained by re-reading the same URL",
+    "that the values for the 2024 dates are what the publisher published in 2024: the only capture is from 2026-12-08, and the 2026-12-01 capture already shows two rows of this very series being restated within a week",
+    "the methodology version that applies to any individual row: the page narrates the 2003 revision but the file carries no version column, so a row cannot be attributed to a methodology version from the bytes",
+    "that Cboe endorses this project or its use of the index: the footer reserves rights and the DataShop channel is the publisher's own commercial route",
+    "any legal conclusion: this file records what the publisher's staged bytes say and what they do not say, and a reader who needs a licence must obtain it in writing"
+  ],
+  "validation": {
+    "json_parse": "node -e JSON.parse on this file after every edit",
+    "shape_check": "terms_evidence.fetched has the three responses actually read, each with url, status, bytes and sha256; present_but_not_fetched carries the three footer targets with the offsets at which their hrefs sit in the staged HTML; every verbatim_quotes entry carries a location that resolves to an existing line of a staged file",
+    "quotes": "transcribed from .local/staging/usd-25f-cboe/vix-historical-data.txt by line number and re-read from the file, including the ® marks and the typographic apostrophe in 'world’s'",
+    "restatement_check": "11/26/2026,11/27/2026,11/30/2026 and 11/28/2024 were re-read from the staged CSV at 9332 rows before being quoted, and 2026-12-07 confirmed as the last row",
+    "lane_statuses": "compared key by key with rights-lane-matrix.json sources.cboe_vix; no status string was altered",
+    "no_recomputation": "data/usd-layer1-backtester/h1-v1/vix.json and run-v1.json were read only; nothing outside the three sample files, tmp/ and .local/staging/usd-25f-cboe/ was written"
+  },
+  "status": "ready_for_review"
+}

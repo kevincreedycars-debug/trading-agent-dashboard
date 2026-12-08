@@ -443,14 +443,41 @@
     })[0] || null;
   }
 
+  // A candidate identity in hand is not an identification. The feed says which factors have one and what
+  // touches it, and the row says "In progress" with the blocker - never "Identified", which stays reserved for
+  // evidence that names the exact source for every declared series.
+  function investigated(factor) {
+    var found = factor && factor.investigation;
+    if (!found || !found.state || found.state === "none") { return null; }
+    return found;
+  }
+
   function sourceState(row, spec, feed) {
     var words = wordsFor(spec);
     if (!row.included) { return { label: null, tone: "muted", key: "not_applicable" }; }
     if (row.identified) { return { label: words.identified, tone: "done", key: "identified" }; }
     var factor = feedFactor(feed, row);
     var state = factor && factor.access ? String(factor.access.state || "") : "";
+    var candidate = investigated(factor);
+    if (candidate) {
+      return {
+        label: words.in_progress,
+        tone: "part",
+        key: "in_progress",
+        investigation: candidate.state,
+        candidate: candidate.candidate || null,
+        blocker: candidate.blocker || row.nextAction || null
+      };
+    }
     if (state && words.inProgressStates.indexOf(state) !== -1) {
-      return { label: words.in_progress, tone: "part", key: "in_progress" };
+      return {
+        label: words.in_progress,
+        tone: "part",
+        key: "in_progress",
+        investigation: null,
+        candidate: null,
+        blocker: (factor && factor.next_action) || row.nextAction || null
+      };
     }
     if (!factor && !row.legs.length && !row.note) {
       return { label: words.unreported, tone: "none", key: "unreported" };
@@ -475,7 +502,16 @@
     var word = el("span", "ri-word", state.label);
     word.setAttribute("data-tone", state.tone);
     word.setAttribute("data-source-state", state.key);
+    if (state.investigation) { word.setAttribute("data-investigation", state.investigation); }
     cell.append(word);
+    // An amber word has to say what is blocking it, or a reader has to guess. The sentence is the row's own
+    // next action, printed under the word and clamped to two lines with the whole of it on the title.
+    if (state.blocker) {
+      var blocker = el("span", "ri-word-blocker", state.blocker);
+      blocker.setAttribute("data-source-blocker", state.investigation || "stage");
+      blocker.title = (state.candidate ? state.candidate + " \u2014 " : "") + state.blocker;
+      cell.append(blocker);
+    }
     return cell;
   }
 
@@ -881,7 +917,11 @@
     mount: mount,
     build: build,
     expectation: expectation,
-    readArtefacts: readArtefacts
+    readArtefacts: readArtefacts,
+    // The two words about the source column, exported so a node test can hold the amber distinction without a
+    // document: "In progress" is work under way with a candidate in hand, and it is never "Identified".
+    sourceState: sourceState,
+    feedFactor: feedFactor
   };
 
   if (root) { root.RequiredInputs = api; }

@@ -1,0 +1,6169 @@
+{
+  "schema_version": "nyfed-acm-term-premium-sample-v1",
+  "purpose": "F21 (rates.term-premium-and-curve) source test, assignment usd-25f-acm-002: read the New York Fed's published ACM 10-year term premium for 2024-10-28..2026-11-30 from the publisher's own host, record the receipt and the publisher's stated convention for each observation, and match identities against the stored legs. No factor value, delta, slope or premium change is computed here.",
+  "source": {
+    "publisher": "Federal Reserve Bank of New York",
+    "dataset": "Treasury Term Premia (Adrian, Crump and Moench)",
+    "file": "ACMTermPremium.xls",
+    "sheet": "ACM Daily",
+    "column": "ACMTP10",
+    "series_name": "Ten-year nominal Treasury term premium, ACM model, daily",
+    "code": "ACMTP10",
+    "url": "https://www.newyorkfed.org/medialibrary/media/research/data_indicators/ACMTermPremium.xls",
+    "format_served": "BIFF8 workbook inside an OLE2 compound file (first bytes d0cf11e0a1b11ae1); Content-Type application/vnd.ms-excel",
+    "units": "percentage points, annualised",
+    "maturity": "10 years",
+    "sheet_columns": [
+      "DATE",
+      "ACMY01",
+      "ACMY02",
+      "ACMY03",
+      "ACMY04",
+      "ACMY05",
+      "ACMY06",
+      "ACMY07",
+      "ACMY08",
+      "ACMY09",
+      "ACMY10",
+      "ACMTP01",
+      "ACMTP02",
+      "ACMTP03",
+      "ACMTP04",
+      "ACMTP05",
+      "ACMTP06",
+      "ACMTP07",
+      "ACMTP08",
+      "ACMTP09",
+      "ACMTP10",
+      "ACMRNY01",
+      "ACMRNY02",
+      "ACMRNY03",
+      "ACMRNY04",
+      "ACMRNY05",
+      "ACMRNY06",
+      "ACMRNY07",
+      "ACMRNY08",
+      "ACMRNY09",
+      "ACMRNY10"
+    ],
+    "sheet_rows_excluding_header": 16333,
+    "sheet_coverage": "1961-06-14..2026-12-04"
+  },
+  "series_choice": {
+    "read": "ACMTP10, ACM Daily sheet",
+    "monthly_equivalent": "ACMTP10, ACM Monthly sheet (the publisher states the monthly file is end-of-month observations)",
+    "daily_series_exists_at_this_host": true,
+    "why_daily": "The requested range is scored by session date, not by month end: a monthly series carries at most 24 observations across 2024-10-28..2026-11-30 and cannot cover 521 sessions, while the daily sheet carries one observation per bond-market business day. The monthly sheet was read as well and its ACMTP10 is the same series at month ends, so choosing the daily sheet loses no monthly information.",
+    "both_sheets_in_one_file": true
+  },
+  "request": {
+    "url": "https://www.newyorkfed.org/medialibrary/media/research/data_indicators/ACMTermPremium.xls",
+    "method": "GET",
+    "requested_at_utc": "2026-12-08T12:50:50.743Z",
+    "received_at_utc": "2026-12-08T12:50:53.383Z",
+    "http_status": 200,
+    "content_type": "application/vnd.ms-excel",
+    "content_length_header": "10181632",
+    "bytes_written": 10181632,
+    "sha256": "9c64d614ce4baa31a3992a44685868744bcc36e154800c4a45b21fb5ff65144e",
+    "stored_path": ".local/staging/usd-25f-acm/ACMTermPremium.xls",
+    "second_read": {
+      "requested_at_utc": "2026-12-08T12:54:58.713Z",
+      "received_at_utc": "2026-12-08T12:55:01.505Z",
+      "http_status": 200,
+      "bytes_written": 10181632,
+      "sha256": "9c64d614ce4baa31a3992a44685868744bcc36e154800c4a45b21fb5ff65144e",
+      "identical_to_first_read": true,
+      "recorded_response_headers": {
+        "date": "Tue, 08 Dec 2026 12:54:59 GMT",
+        "cache-control": "no-cache, no-store"
+      }
+    }
+  },
+  "conventions": {
+    "C1": {
+      "id": "C1",
+      "publisher_stated_frequency": "daily, and monthly as end-of-month observations",
+      "publisher_stated_clock_time": null,
+      "publisher_stated_time_zone": null,
+      "published_at_utc": null,
+      "utc_conversion": "None is possible from the publisher's statement: it states a frequency and a monthly re-estimation, not a clock time or a time zone. No UTC instant is derived, because deriving one would be a reconstruction, and a reconstructed clock is not a receipt.",
+      "availability_instant_used": "2026-12-08T12:50:53.383Z",
+      "availability_instant_kind": "fetch receipt, one per file read, not a per-release record",
+      "per_release_record": false,
+      "statement_ids": [
+        "S1",
+        "S2",
+        "S3"
+      ]
+    }
+  },
+  "coverage": {
+    "observation_range": {
+      "start": "2024-10-28",
+      "end": "2026-11-30",
+      "borrowed_warmup": "2024-10-28..2024-11-29 is the assignment's borrowed warm-up start (us_nominal_rates.retrieval_start, borrowed deliberately because the confirmed specification declares no ACM row); those 23 business days are captured, not scored"
+    },
+    "weekdays_in_range": 546,
+    "weekdays_in_scored_range": 521,
+    "acm_observations_in_range": 521,
+    "first_observation": "2024-10-28",
+    "last_observation": "2026-11-30",
+    "against_521_requested_sessions": {
+      "requested_sessions": 521,
+      "captured_observations_dated_in_the_scored_range": 498,
+      "gap_against_weekdays": 23,
+      "note": "The scored range 2024-12-02..2026-11-30 holds 521 weekdays; 23 of them are US bond-market holidays on which the publisher carries no observation, so 498 scored weekdays carry a value. Against the 521 requested sessions the dated gap is therefore 23, and each of those dates is a bond-market holiday rather than a withheld value; the reason for each is listed under against_546_weekdays. The 521 total captured observations include the 23 warm-up observations dated 2024-10-28..2024-11-29."
+    },
+    "against_546_weekdays": {
+      "weekdays_in_observation_range": 546,
+      "weekdays_with_an_observation": 521,
+      "weekdays_without_an_observation": 25,
+      "missing": [
+        "2024-11-11",
+        "2024-11-28",
+        "2024-12-25",
+        "2025-01-01",
+        "2025-01-20",
+        "2025-02-17",
+        "2025-04-18",
+        "2025-05-26",
+        "2025-06-19",
+        "2025-07-04",
+        "2025-09-01",
+        "2025-10-13",
+        "2025-11-11",
+        "2025-11-27",
+        "2025-12-25",
+        "2026-01-01",
+        "2026-01-19",
+        "2026-02-16",
+        "2026-05-25",
+        "2026-06-19",
+        "2026-07-03",
+        "2026-09-07",
+        "2026-10-12",
+        "2026-11-11",
+        "2026-11-26"
+      ],
+      "missing_by_holiday": [
+        {
+          "date": "2024-11-11",
+          "holiday": "Veterans Day"
+        },
+        {
+          "date": "2024-11-28",
+          "holiday": "Thanksgiving Day"
+        },
+        {
+          "date": "2024-12-25",
+          "holiday": "Christmas Day"
+        },
+        {
+          "date": "2025-01-01",
+          "holiday": "New Year's Day"
+        },
+        {
+          "date": "2025-01-20",
+          "holiday": "Martin Luther King Jr. Day"
+        },
+        {
+          "date": "2025-02-17",
+          "holiday": "Washington's Birthday (Presidents Day)"
+        },
+        {
+          "date": "2025-04-18",
+          "holiday": "Good Friday"
+        },
+        {
+          "date": "2025-05-26",
+          "holiday": "Memorial Day"
+        },
+        {
+          "date": "2025-06-19",
+          "holiday": "Juneteenth National Independence Day"
+        },
+        {
+          "date": "2025-07-04",
+          "holiday": "Independence Day"
+        },
+        {
+          "date": "2025-09-01",
+          "holiday": "Labor Day"
+        },
+        {
+          "date": "2025-10-13",
+          "holiday": "Columbus Day"
+        },
+        {
+          "date": "2025-11-11",
+          "holiday": "Veterans Day"
+        },
+        {
+          "date": "2025-11-27",
+          "holiday": "Thanksgiving Day"
+        },
+        {
+          "date": "2025-12-25",
+          "holiday": "Christmas Day"
+        },
+        {
+          "date": "2026-01-01",
+          "holiday": "New Year's Day"
+        },
+        {
+          "date": "2026-01-19",
+          "holiday": "Martin Luther King Jr. Day"
+        },
+        {
+          "date": "2026-02-16",
+          "holiday": "Washington's Birthday (Presidents Day)"
+        },
+        {
+          "date": "2026-05-25",
+          "holiday": "Memorial Day"
+        },
+        {
+          "date": "2026-06-19",
+          "holiday": "Juneteenth National Independence Day"
+        },
+        {
+          "date": "2026-07-03",
+          "holiday": "Independence Day observed (4 July 2026 is a Saturday)"
+        },
+        {
+          "date": "2026-09-07",
+          "holiday": "Labor Day"
+        },
+        {
+          "date": "2026-10-12",
+          "holiday": "Columbus Day"
+        },
+        {
+          "date": "2026-11-11",
+          "holiday": "Veterans Day"
+        },
+        {
+          "date": "2026-11-26",
+          "holiday": "Thanksgiving Day"
+        }
+      ],
+      "missing_reason": "Every one of the 25 is a US bond-market holiday, named date by date in missing_by_holiday. The publisher carries no observation on those dates, so nothing is missing from the source and nothing is interpolated, forward-filled or estimated here."
+    },
+    "observations_on_a_calendar_weekend": 0,
+    "non_numeric_or_blank_values": 0,
+    "forward_fill_or_interpolation": "none"
+  },
+  "reading_rules": {
+    "convention_pointer": "every observation carries convention_id C1, which resolves to conventions.C1: the publisher's stated frequency, its stated clock time (none) and stated time zone (none), and the UTC conversion of that statement (none derivable, because the statement carries no clock). The pointer is used instead of repeating those five fields on all 521 rows.",
+    "daily_clock": "an observation is stamped with its session date in the publisher's own DD-Mon-YYYY form converted to ISO 8601; no clock time and no time zone is attached, because the publisher states none",
+    "receipt": "the availability instant carried on every observation is the fetch receipt at 2026-12-08T12:50:53.383Z, the instant the file was readable here; it is not a release instant",
+    "missing_dates": "a weekday with no observation is left absent and named in coverage.against_546_weekdays.missing_by_holiday; it is never filled",
+    "no_derived_quantities": "the value is the published number as served, rounded nowhere; no change, average, spread or slope is computed or stored"
+  },
+  "identity_match_against_stored_legs": {
+    "method": "A captured observation is identity-matched when data/usd-layer1-backtester/h1-v1/vix.json and broad.json each carry a record whose session_date equals the observation date. The match is by identity only; no stored leg value is compared with the premium.",
+    "shared_calendar": {
+      "files": [
+        "data/usd-layer1-backtester/h1-v1/vix.json",
+        "data/usd-layer1-backtester/h1-v1/broad.json"
+      ],
+      "identical_and_same_order": true,
+      "first_session_date": "2024-01-02",
+      "last_session_date": "2026-10-12",
+      "records": 725,
+      "shape": "a pure weekday calendar: 725 weekdays from 2024-01-02 to 2026-10-12, no weekend rows and no omitted weekdays, so it carries bond-market holidays such as 2024-12-25 and 2026-10-12 as sessions",
+      "sessions_within_the_observation_range": 511,
+      "receipts_declared_by_the_legs": 0
+    },
+    "matched_observations": 488,
+    "captured_observations_without_a_session_row": {
+      "count": 33,
+      "first": "2026-10-13",
+      "last": "2026-11-30",
+      "reason": "the shared calendar ends at 2026-10-12, so every observation dated 2026-10-13 or later has no session row to match; the gap is in the stored calendar, not in the source, which serves all of them"
+    },
+    "calendar_sessions_without_an_acm_observation": {
+      "count": 23,
+      "dates": [
+        "2024-11-11",
+        "2024-11-28",
+        "2024-12-25",
+        "2025-01-01",
+        "2025-01-20",
+        "2025-02-17",
+        "2025-04-18",
+        "2025-05-26",
+        "2025-06-19",
+        "2025-07-04",
+        "2025-09-01",
+        "2025-10-13",
+        "2025-11-11",
+        "2025-11-27",
+        "2025-12-25",
+        "2026-01-01",
+        "2026-01-19",
+        "2026-02-16",
+        "2026-05-25",
+        "2026-06-19",
+        "2026-07-03",
+        "2026-09-07",
+        "2026-10-12"
+      ],
+      "reason": "the stored calendar is a weekday calendar; these dates are bond-market holidays on which the publisher carries no observation (Columbus Day and Veterans Day among them are stock-market sessions but not Treasury sessions)"
+    },
+    "ten_observation_bar": {
+      "definition": "the register's bar of ten matched observations, drawn across the range",
+      "as_named_by_the_assignment": {
+        "first_five_sessions_of_december_2024": [
+          {
+            "date": "2024-12-02",
+            "value": 0.042821655815489024,
+            "vix_session_date": true,
+            "broad_session_date": true
+          },
+          {
+            "date": "2024-12-03",
+            "value": 0.09190930019788723,
+            "vix_session_date": true,
+            "broad_session_date": true
+          },
+          {
+            "date": "2024-12-04",
+            "value": 0.09716766703653867,
+            "vix_session_date": true,
+            "broad_session_date": true
+          },
+          {
+            "date": "2024-12-05",
+            "value": 0.03340889992857221,
+            "vix_session_date": true,
+            "broad_session_date": true
+          },
+          {
+            "date": "2024-12-06",
+            "value": 0.054213758046328664,
+            "vix_session_date": true,
+            "broad_session_date": true
+          }
+        ],
+        "last_five_sessions_of_november_2026": [
+          {
+            "date": "2026-11-23",
+            "value": 0.6630420734313347,
+            "vix_session_date": false,
+            "broad_session_date": false
+          },
+          {
+            "date": "2026-11-24",
+            "value": 0.6498576547824362,
+            "vix_session_date": false,
+            "broad_session_date": false
+          },
+          {
+            "date": "2026-11-25",
+            "value": 0.6089370528108384,
+            "vix_session_date": false,
+            "broad_session_date": false
+          },
+          {
+            "date": "2026-11-27",
+            "value": 0.6738763801103431,
+            "vix_session_date": false,
+            "broad_session_date": false
+          },
+          {
+            "date": "2026-11-30",
+            "value": 0.6304847474175812,
+            "vix_session_date": false,
+            "broad_session_date": false
+          }
+        ],
+        "matched": 5,
+        "not_matched": [
+          "2026-11-23",
+          "2026-11-24",
+          "2026-11-25",
+          "2026-11-27",
+          "2026-11-30"
+        ],
+        "why_not_matched": "the shared calendar stops at 2026-10-12 and holds no session row for 2026-10-13..2026-11-30, so the five November 2026 observations cannot be identity-matched; 2026-11-26 is also a Thanksgiving holiday on which the publisher carries no observation and is therefore not a session",
+        "bar_met_as_named": false
+      },
+      "best_available_ten": {
+        "first_five_sessions_of_december_2024": [
+          "2024-12-02",
+          "2024-12-03",
+          "2024-12-04",
+          "2024-12-05",
+          "2024-12-06"
+        ],
+        "last_five_identity_matched_sessions": [
+          "2026-10-05",
+          "2026-10-06",
+          "2026-10-07",
+          "2026-10-08",
+          "2026-10-09"
+        ],
+        "matched": 10,
+        "note": "With the November 2026 tail absent from the stored legs, ten matched observations are available as the first five sessions of December 2024 plus the last five stored sessions the publisher also carries",
+        "bar_met": true
+      }
+    }
+  },
+  "value_mapping_checks": {
+    "acm_tp10_equals_acmy10_minus_acmrny10": "holds for every captured row to a tolerance of 1e-9, which fixes the column mapping from the publisher's own columns without needing a stored-leg comparison",
+    "monthly_equals_daily_on_the_same_date": "ACM Monthly ACMTP10 equals ACM Daily ACMTP10 on all 786 month-end dates (largest absolute difference 1.7763568394002505e-14), so the monthly series is the month-end slice of the daily series",
+    "second_publisher_file_acmPlot_data_csv": "the acmPlot_data.csv TERMYld column equals the monthly ACMTP10 on all 786 rows (largest absolute difference 5.329070518200751e-15, 0 CSV rows without a matching monthly row), so the publisher's own chart file carries the same series"
+  },
+  "observations": [
+    {
+      "session_date": "2024-10-28",
+      "value": 0.2062298326802008,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-10-29",
+      "value": 0.22022315588431152,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-10-30",
+      "value": 0.19198287499130728,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-10-31",
+      "value": 0.1545882629802513,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-11-01",
+      "value": 0.27243543991113395,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-11-04",
+      "value": 0.21274771665267966,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-11-05",
+      "value": 0.15503199230802878,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-11-06",
+      "value": 0.29837007005510063,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-11-07",
+      "value": 0.22532695020680826,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-11-08",
+      "value": 0.1337053708692464,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-11-12",
+      "value": 0.21433563734292171,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-11-13",
+      "value": 0.3134019311820504,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-11-14",
+      "value": 0.2043204020895928,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-11-15",
+      "value": 0.26927227221536043,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-11-18",
+      "value": 0.27712425999661594,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-11-19",
+      "value": 0.23845737442046833,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-11-20",
+      "value": 0.20775874492662538,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-11-21",
+      "value": 0.19968707410676245,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-11-22",
+      "value": 0.17350733747907388,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-11-25",
+      "value": 0.06364245292996351,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-11-26",
+      "value": 0.11924530134926314,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-11-27",
+      "value": 0.08316403663742644,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-11-29",
+      "value": 0.07373676967062259,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-12-02",
+      "value": 0.042821655815489024,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-12-03",
+      "value": 0.09190930019788723,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-12-04",
+      "value": 0.09716766703653867,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-12-05",
+      "value": 0.03340889992857221,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-12-06",
+      "value": 0.054213758046328664,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-12-09",
+      "value": 0.07836443018959738,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-12-10",
+      "value": 0.0914900342328604,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-12-11",
+      "value": 0.15144049638848944,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-12-12",
+      "value": 0.2117375274162816,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-12-13",
+      "value": 0.26961094010550113,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-12-16",
+      "value": 0.2551616460439545,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-12-17",
+      "value": 0.26680299800033946,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-12-18",
+      "value": 0.3090905427591162,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-12-19",
+      "value": 0.4251667113469635,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-12-20",
+      "value": 0.3734888367739915,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-12-23",
+      "value": 0.43255669215269954,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-12-24",
+      "value": 0.4197433295919293,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-12-26",
+      "value": 0.42089379483778533,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-12-27",
+      "value": 0.48499622505427187,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-12-30",
+      "value": 0.45108649637568554,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2024-12-31",
+      "value": 0.4734218930522145,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-01-02",
+      "value": 0.47224561785575414,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-01-03",
+      "value": 0.4885652259479851,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-01-06",
+      "value": 0.5221965040068932,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-01-07",
+      "value": 0.5876429379209114,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-01-08",
+      "value": 0.5971914386789434,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-01-09",
+      "value": 0.6157381196357248,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-01-10",
+      "value": 0.634272581151647,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-01-13",
+      "value": 0.6445944637042089,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-01-14",
+      "value": 0.6651028342565368,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-01-15",
+      "value": 0.5726213622128853,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-01-16",
+      "value": 0.56646209503901,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-01-17",
+      "value": 0.5136513612924469,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-01-21",
+      "value": 0.4532007837224583,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-01-22",
+      "value": 0.47249133827246936,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-01-23",
+      "value": 0.5309494469502374,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-01-24",
+      "value": 0.5213919624378551,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-01-27",
+      "value": 0.4215070132272505,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-01-28",
+      "value": 0.47319827997141406,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-01-29",
+      "value": 0.45434953306465165,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-01-30",
+      "value": 0.441730572204178,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-01-31",
+      "value": 0.4830050765259246,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-02-03",
+      "value": 0.4051689896931343,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-02-04",
+      "value": 0.4163420161241511,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-02-05",
+      "value": 0.32306042841781224,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-02-06",
+      "value": 0.3088681094961263,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-02-07",
+      "value": 0.30080492876459797,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-02-10",
+      "value": 0.31694228017173387,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-02-11",
+      "value": 0.3591735791097941,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-02-12",
+      "value": 0.43644135056331823,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-02-13",
+      "value": 0.33596820402019567,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-02-14",
+      "value": 0.31557687254050926,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-02-18",
+      "value": 0.3802771156158542,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-02-19",
+      "value": 0.38511518066482786,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-02-20",
+      "value": 0.36062686119735954,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-02-21",
+      "value": 0.32604724037377153,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-02-24",
+      "value": 0.3267641520199849,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-02-25",
+      "value": 0.26430814204587616,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-02-26",
+      "value": 0.22660406957657564,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-02-27",
+      "value": 0.26783475252469646,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-02-28",
+      "value": 0.2523121255270322,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-03-03",
+      "value": 0.1955861995350352,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-03-04",
+      "value": 0.2685303069855922,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-03-05",
+      "value": 0.30231679135185807,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-03-06",
+      "value": 0.34896836620657057,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-03-07",
+      "value": 0.36276862513077157,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-03-10",
+      "value": 0.3082877342529047,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-03-11",
+      "value": 0.3661541350790154,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-03-12",
+      "value": 0.38285876824179166,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-03-13",
+      "value": 0.3570231584538557,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-03-14",
+      "value": 0.36296871324834434,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-03-17",
+      "value": 0.335254294234514,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-03-18",
+      "value": 0.3218944775541095,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-03-19",
+      "value": 0.2988946557242369,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-03-20",
+      "value": 0.3008721258347089,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-03-21",
+      "value": 0.3432204263395042,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-03-24",
+      "value": 0.3922652129258184,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-03-25",
+      "value": 0.3848437737615549,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-03-26",
+      "value": 0.4197081608503481,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-03-27",
+      "value": 0.464381463958806,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-03-28",
+      "value": 0.3928205220069505,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-03-31",
+      "value": 0.3619371743493933,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-04-01",
+      "value": 0.30908637724822796,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-04-02",
+      "value": 0.31426170469535686,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-04-03",
+      "value": 0.29558291809080295,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-04-04",
+      "value": 0.22891151760273054,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-04-07",
+      "value": 0.40816723507598507,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-04-08",
+      "value": 0.5787059360079536,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-04-09",
+      "value": 0.5181635476862558,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-04-10",
+      "value": 0.6849547800685669,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-04-11",
+      "value": 0.6697426279285525,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-04-14",
+      "value": 0.6291591884083005,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-04-15",
+      "value": 0.6218609279761171,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-04-16",
+      "value": 0.5985120422771444,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-04-17",
+      "value": 0.6463785193010061,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-04-21",
+      "value": 0.816692726539507,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-04-22",
+      "value": 0.7519510816800876,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-04-23",
+      "value": 0.6676109282691285,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-04-24",
+      "value": 0.6265777554772924,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-04-25",
+      "value": 0.5923374808085371,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-04-28",
+      "value": 0.5781217130737306,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-04-29",
+      "value": 0.5376531789553178,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-04-30",
+      "value": 0.5846324230817004,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-05-01",
+      "value": 0.6268939560397371,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-05-02",
+      "value": 0.6342525918828525,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-05-05",
+      "value": 0.672071344567907,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-05-06",
+      "value": 0.6745368843214599,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-05-07",
+      "value": 0.6174347806091598,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-05-08",
+      "value": 0.6581706486199255,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-05-09",
+      "value": 0.6602513773101601,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-05-12",
+      "value": 0.6687302463591478,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-05-13",
+      "value": 0.7208707479679881,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-05-14",
+      "value": 0.7319997941061782,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-05-15",
+      "value": 0.7086799890345912,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-05-16",
+      "value": 0.6792242651897977,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-05-19",
+      "value": 0.72990796929157,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-05-20",
+      "value": 0.7714651503488739,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-05-21",
+      "value": 0.8895137489867317,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-05-22",
+      "value": 0.850669338991926,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-05-23",
+      "value": 0.8110295051811409,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-05-27",
+      "value": 0.7336714744232933,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-05-28",
+      "value": 0.7580033731135112,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-05-29",
+      "value": 0.7230016257132994,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-05-30",
+      "value": 0.7313965754531289,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-06-02",
+      "value": 0.7820883464597013,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-06-03",
+      "value": 0.7660237608616809,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-06-04",
+      "value": 0.6927245622924207,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-06-05",
+      "value": 0.6728150981285004,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-06-06",
+      "value": 0.7282146449254645,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-06-09",
+      "value": 0.7207389134679234,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-06-10",
+      "value": 0.6968984387239834,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-06-11",
+      "value": 0.6788271656929159,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-06-12",
+      "value": 0.6180452534723031,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-06-13",
+      "value": 0.6798454342686089,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-06-16",
+      "value": 0.7272099303746313,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-06-17",
+      "value": 0.6501597928042742,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-06-18",
+      "value": 0.6602993797929386,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-06-20",
+      "value": 0.6795805914455211,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-06-23",
+      "value": 0.6730466427546618,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-06-24",
+      "value": 0.6516538506229783,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-06-25",
+      "value": 0.6602463114381685,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-06-26",
+      "value": 0.661201865274192,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-06-27",
+      "value": 0.6862054072483783,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-06-30",
+      "value": 0.6151818497142569,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-01",
+      "value": 0.5932549080508824,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-02",
+      "value": 0.6496752851277603,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-03",
+      "value": 0.6378069510201239,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-07",
+      "value": 0.711940951078482,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-08",
+      "value": 0.7231922805737088,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-09",
+      "value": 0.6608816366412191,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-10",
+      "value": 0.6527331856010306,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-11",
+      "value": 0.7486267866899836,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-14",
+      "value": 0.7563908844275007,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-15",
+      "value": 0.7971893163746038,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-16",
+      "value": 0.8146738650595347,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-17",
+      "value": 0.8074365960388623,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-18",
+      "value": 0.798287668473217,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-21",
+      "value": 0.7377823996184594,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-22",
+      "value": 0.7168246893696435,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-23",
+      "value": 0.7273926067109131,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-24",
+      "value": 0.7264994678733245,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-25",
+      "value": 0.695883788996547,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-28",
+      "value": 0.7245124631397859,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-29",
+      "value": 0.6332449441223376,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-30",
+      "value": 0.6385996990081266,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-07-31",
+      "value": 0.6247933778832033,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-08-01",
+      "value": 0.6177411826120358,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-08-04",
+      "value": 0.6161726829976648,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-08-05",
+      "value": 0.6021718291136562,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-08-06",
+      "value": 0.6456250865880291,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-08-07",
+      "value": 0.6338865916020806,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-08-08",
+      "value": 0.6579558241224777,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-08-11",
+      "value": 0.6422439433153091,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-08-12",
+      "value": 0.6975735965781653,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-08-13",
+      "value": 0.6634151784569307,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-08-14",
+      "value": 0.7048780943436062,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-08-15",
+      "value": 0.7541142906989315,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-08-18",
+      "value": 0.7667041403896153,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-08-19",
+      "value": 0.7394688098939057,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-08-20",
+      "value": 0.7272232092626294,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-08-21",
+      "value": 0.7388467151139229,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-08-22",
+      "value": 0.72559696519868,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-08-25",
+      "value": 0.7304397172865942,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-08-26",
+      "value": 0.7563392670287499,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-08-27",
+      "value": 0.7689379035720401,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-08-28",
+      "value": 0.7243704113519738,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-08-29",
+      "value": 0.7667374511501084,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-09-02",
+      "value": 0.8128145944824929,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-09-03",
+      "value": 0.7541267208445839,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-09-04",
+      "value": 0.7228888342564743,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-09-05",
+      "value": 0.6675779653848535,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-09-08",
+      "value": 0.606927061081378,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-09-09",
+      "value": 0.6076333471782513,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-09-10",
+      "value": 0.5648023228565515,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-09-11",
+      "value": 0.5279156156584559,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-09-12",
+      "value": 0.5635576871741761,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-09-15",
+      "value": 0.551938033674273,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-09-16",
+      "value": 0.5571336334297814,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-09-17",
+      "value": 0.5563387975814678,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-09-18",
+      "value": 0.6074854601899005,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-09-19",
+      "value": 0.6351801388643055,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-09-22",
+      "value": 0.6367020567172159,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-09-23",
+      "value": 0.6089887636845552,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-09-24",
+      "value": 0.619788660524736,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-09-25",
+      "value": 0.5892690722273817,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-09-26",
+      "value": 0.6225424806600333,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-09-29",
+      "value": 0.5766165365247304,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-09-30",
+      "value": 0.6054304197710771,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-01",
+      "value": 0.6098177995521725,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-02",
+      "value": 0.5816977948981377,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-03",
+      "value": 0.5963406643485367,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-06",
+      "value": 0.6423741563832035,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-07",
+      "value": 0.6167833510913567,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-08",
+      "value": 0.6035901425357904,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-09",
+      "value": 0.6078110776855206,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-10",
+      "value": 0.5379980077216473,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-14",
+      "value": 0.5436148724541354,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-15",
+      "value": 0.5606427764414006,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-16",
+      "value": 0.5263266895894851,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-17",
+      "value": 0.5368944785165293,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-20",
+      "value": 0.5179487165749705,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-21",
+      "value": 0.4881546556234837,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-22",
+      "value": 0.48054405623194096,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-23",
+      "value": 0.5067186477604766,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-24",
+      "value": 0.525385471383014,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-27",
+      "value": 0.49725760017525955,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-28",
+      "value": 0.4820711054043074,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-29",
+      "value": 0.499616923211879,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-30",
+      "value": 0.5394115753834687,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-10-31",
+      "value": 0.5571926247621275,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-11-03",
+      "value": 0.5736932689206418,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-11-04",
+      "value": 0.5621454475591157,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-11-05",
+      "value": 0.6115007750910513,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-11-06",
+      "value": 0.5864913403176018,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-11-07",
+      "value": 0.6025837706739052,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-11-10",
+      "value": 0.5995856854515536,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-11-12",
+      "value": 0.5616720301685216,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-11-13",
+      "value": 0.5880649687075414,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-11-14",
+      "value": 0.6191214337125635,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-11-17",
+      "value": 0.5983537491610784,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-11-18",
+      "value": 0.6263375141347169,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-11-19",
+      "value": 0.6272815143154826,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-11-20",
+      "value": 0.6190259366042667,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-11-21",
+      "value": 0.6220967952377565,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-11-24",
+      "value": 0.5907083980918304,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-11-25",
+      "value": 0.5822394976216154,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-11-26",
+      "value": 0.5542040875828671,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-11-28",
+      "value": 0.5765357674555069,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-01",
+      "value": 0.6372761059886254,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-02",
+      "value": 0.6514563364082329,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-03",
+      "value": 0.6396263254020544,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-04",
+      "value": 0.66110347887397,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-05",
+      "value": 0.6671384458293783,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-08",
+      "value": 0.6894503011580917,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-09",
+      "value": 0.6605824842698889,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-10",
+      "value": 0.6869280811254805,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-11",
+      "value": 0.6968471144692989,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-12",
+      "value": 0.7690500976200392,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-15",
+      "value": 0.768794165278182,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-16",
+      "value": 0.7484891748769367,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-17",
+      "value": 0.7562117718502805,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-18",
+      "value": 0.7334782380505152,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-19",
+      "value": 0.7527323060285562,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-22",
+      "value": 0.7470314360756096,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-23",
+      "value": 0.7043281571709983,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-24",
+      "value": 0.6715929964229739,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-26",
+      "value": 0.7219497759084894,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-29",
+      "value": 0.7133062140490649,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-30",
+      "value": 0.7285519879947158,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2025-12-31",
+      "value": 0.7462318123537335,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-01-02",
+      "value": 0.788597183233902,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-01-05",
+      "value": 0.7743121096768193,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-01-06",
+      "value": 0.7821066219307489,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-01-07",
+      "value": 0.7295684687251258,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-01-08",
+      "value": 0.7516002838068396,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-01-09",
+      "value": 0.6970333111610292,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-01-12",
+      "value": 0.7120821968296078,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-01-13",
+      "value": 0.7101401853094109,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-01-14",
+      "value": 0.6776602458061469,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-01-15",
+      "value": 0.6588647131085241,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-01-16",
+      "value": 0.7014708626010937,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-01-20",
+      "value": 0.8026447388419329,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-01-21",
+      "value": 0.7614387544038168,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-01-22",
+      "value": 0.7243342132697124,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-01-23",
+      "value": 0.7083340184588756,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-01-26",
+      "value": 0.6785535202681219,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-01-27",
+      "value": 0.7131092765211657,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-01-28",
+      "value": 0.7356442826250396,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-01-29",
+      "value": 0.7495822940806032,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-01-30",
+      "value": 0.7604725448759191,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-02-02",
+      "value": 0.7915561290947677,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-02-03",
+      "value": 0.7846082662307263,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-02-04",
+      "value": 0.779885789690987,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-02-05",
+      "value": 0.773390151654298,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-02-06",
+      "value": 0.7691759853359326,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-02-09",
+      "value": 0.7740225784694714,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-02-10",
+      "value": 0.7204516689653633,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-02-11",
+      "value": 0.7277116780980601,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-02-12",
+      "value": 0.6624848131264756,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-02-13",
+      "value": 0.648911199670009,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-02-17",
+      "value": 0.6268738338729745,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-02-18",
+      "value": 0.6496609852705331,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-02-19",
+      "value": 0.6375021737276456,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-02-20",
+      "value": 0.6466074834115294,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-02-23",
+      "value": 0.6291638132573114,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-02-24",
+      "value": 0.6206656550046681,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-02-25",
+      "value": 0.6115993095921652,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-02-26",
+      "value": 0.5938230462617451,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-02-27",
+      "value": 0.5898095259142409,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-02",
+      "value": 0.6102927880260705,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-03",
+      "value": 0.606731196839724,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-04",
+      "value": 0.5947246946812927,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-05",
+      "value": 0.611124562149207,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-06",
+      "value": 0.642202972852179,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-09",
+      "value": 0.6095507346732827,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-10",
+      "value": 0.6215039894122714,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-11",
+      "value": 0.6711766446036962,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-12",
+      "value": 0.654605618348687,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-13",
+      "value": 0.6985164971691997,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-16",
+      "value": 0.659763422018353,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-17",
+      "value": 0.6399857287797572,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-18",
+      "value": 0.6441554900569879,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-19",
+      "value": 0.5888913325550966,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-20",
+      "value": 0.7120743986585842,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-23",
+      "value": 0.6895218005572343,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-24",
+      "value": 0.6716949761353548,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-25",
+      "value": 0.624621683080758,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-26",
+      "value": 0.6503602697661313,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-27",
+      "value": 0.7356850286046996,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-30",
+      "value": 0.6804096839705807,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-03-31",
+      "value": 0.647984710921941,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-01",
+      "value": 0.6795557405704611,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-02",
+      "value": 0.6521086091715365,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-03",
+      "value": 0.6641447591087579,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-06",
+      "value": 0.6397171422358112,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-07",
+      "value": 0.6607380560000653,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-08",
+      "value": 0.6400097024851465,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-09",
+      "value": 0.653595986184413,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-10",
+      "value": 0.6676806682134981,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-13",
+      "value": 0.6570448711280754,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-14",
+      "value": 0.6239076439534923,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-15",
+      "value": 0.6462790358727539,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-16",
+      "value": 0.6833420067956761,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-17",
+      "value": 0.6608225663538874,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-20",
+      "value": 0.6489469297571415,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-21",
+      "value": 0.6486909828200065,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-22",
+      "value": 0.6490631576759904,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-23",
+      "value": 0.6654614979268243,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-24",
+      "value": 0.6666861385588625,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-27",
+      "value": 0.6922664960437279,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-28",
+      "value": 0.6816280935001755,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-29",
+      "value": 0.6964045024979386,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-04-30",
+      "value": 0.7134435402697132,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-05-01",
+      "value": 0.6955515653170199,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-05-04",
+      "value": 0.7236420222721414,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-05-05",
+      "value": 0.703015639843807,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-05-06",
+      "value": 0.6622102669368224,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-05-07",
+      "value": 0.6817733973968187,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-05-08",
+      "value": 0.6571835327071538,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-05-11",
+      "value": 0.6797143027392423,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-05-12",
+      "value": 0.7158015613669422,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-05-13",
+      "value": 0.7278644064624396,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-05-14",
+      "value": 0.7032070342058399,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-05-15",
+      "value": 0.8174398161038265,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-05-18",
+      "value": 0.825889099486139,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-05-19",
+      "value": 0.8756852146016629,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-05-20",
+      "value": 0.8059698873413139,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-05-21",
+      "value": 0.7760077855327303,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-05-22",
+      "value": 0.7241153975705164,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-05-26",
+      "value": 0.6991384483303942,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-05-27",
+      "value": 0.6866899177653991,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-05-28",
+      "value": 0.6583636701734776,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-05-29",
+      "value": 0.6596588607455778,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-06-01",
+      "value": 0.6575086957019285,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-06-02",
+      "value": 0.6333525209391073,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-06-03",
+      "value": 0.6567010318242721,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-06-04",
+      "value": 0.6548170527623713,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-06-05",
+      "value": 0.6630353787152532,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-06-08",
+      "value": 0.6805772191448005,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-06-09",
+      "value": 0.6649828455523745,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-06-10",
+      "value": 0.6854797394348391,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-06-11",
+      "value": 0.6155881857054988,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-06-12",
+      "value": 0.6328881530844663,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-06-15",
+      "value": 0.6267767509129256,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-06-16",
+      "value": 0.5796067798291551,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-06-17",
+      "value": 0.5331663857059512,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-06-18",
+      "value": 0.5023722878031824,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-06-22",
+      "value": 0.525883779424535,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-06-23",
+      "value": 0.537524447801851,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-06-24",
+      "value": 0.4590337696911422,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-06-25",
+      "value": 0.4627060554339595,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-06-26",
+      "value": 0.46964145087673925,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-06-29",
+      "value": 0.4543674133329412,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-06-30",
+      "value": 0.5051792551625889,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-01",
+      "value": 0.54137784450436,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-02",
+      "value": 0.5830651170180188,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-06",
+      "value": 0.5865109406670004,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-07",
+      "value": 0.6232790817747551,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-08",
+      "value": 0.6410972568257849,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-09",
+      "value": 0.6443301355784117,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-10",
+      "value": 0.6420759088754417,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-13",
+      "value": 0.656573328652545,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-14",
+      "value": 0.6735797703324549,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-15",
+      "value": 0.6777753941820133,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-16",
+      "value": 0.6845532350278876,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-17",
+      "value": 0.6469157440183486,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-20",
+      "value": 0.6802450818326644,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-21",
+      "value": 0.6868406171803354,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-22",
+      "value": 0.6989444517051684,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-23",
+      "value": 0.7132901656670754,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-24",
+      "value": 0.69901825982791,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-27",
+      "value": 0.6579849405003699,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-28",
+      "value": 0.6425792772949457,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-29",
+      "value": 0.7667032857440201,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-30",
+      "value": 0.778627406895402,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-07-31",
+      "value": 0.8322119143213333,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-08-03",
+      "value": 0.7829381059807448,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-08-04",
+      "value": 0.7469606487031188,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-08-05",
+      "value": 0.7503473642164065,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-08-06",
+      "value": 0.7696344736162439,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-08-07",
+      "value": 0.7748942207507845,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-08-10",
+      "value": 0.8157857164843985,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-08-11",
+      "value": 0.8135929062415781,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-08-12",
+      "value": 0.8210150511668011,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-08-13",
+      "value": 0.7986585013570107,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-08-14",
+      "value": 0.8471304538891911,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-08-17",
+      "value": 0.8893906713870892,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-08-18",
+      "value": 0.865302276149202,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-08-19",
+      "value": 0.7663745797272381,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-08-20",
+      "value": 0.8104616188082012,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-08-21",
+      "value": 0.834559605767542,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-08-24",
+      "value": 0.7828220166724242,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-08-25",
+      "value": 0.7324654662042356,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-08-26",
+      "value": 0.7442147779948995,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-08-27",
+      "value": 0.7521940638468898,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-08-28",
+      "value": 0.7225791560751986,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-08-31",
+      "value": 0.7583611290504502,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-09-01",
+      "value": 0.777983747078526,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-09-02",
+      "value": 0.7189405501224924,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-09-03",
+      "value": 0.7533667552601946,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-09-04",
+      "value": 0.6760163216154469,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-09-08",
+      "value": 0.7557752082544189,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-09-09",
+      "value": 0.7034029709967751,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-09-10",
+      "value": 0.7565665222342135,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-09-11",
+      "value": 0.7139886218980598,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-09-14",
+      "value": 0.6933447613337291,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-09-15",
+      "value": 0.7056194826277462,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-09-16",
+      "value": 0.666225659198175,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-09-17",
+      "value": 0.6070658497780075,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-09-18",
+      "value": 0.6324506831981651,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-09-21",
+      "value": 0.5762971858989712,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-09-22",
+      "value": 0.5720912097768522,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-09-23",
+      "value": 0.6423265079249756,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-09-24",
+      "value": 0.7270165444576389,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-09-25",
+      "value": 0.7718078616241906,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-09-28",
+      "value": 0.790100824791085,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-09-29",
+      "value": 0.8441663447471877,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-09-30",
+      "value": 0.8853526112058612,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-10-01",
+      "value": 0.9049395111590579,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-10-02",
+      "value": 0.9140328386358831,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-10-05",
+      "value": 0.9623969960750243,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-10-06",
+      "value": 0.9464341945839045,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-10-07",
+      "value": 0.9849119296238449,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-10-08",
+      "value": 0.919860768228907,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-10-09",
+      "value": 0.9024839158610227,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": true,
+        "broad": true
+      }
+    },
+    {
+      "session_date": "2026-10-13",
+      "value": 0.8515680038468751,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-10-14",
+      "value": 0.8087127116050405,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-10-15",
+      "value": 0.7475796388610725,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-10-16",
+      "value": 0.7561839311042666,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-10-19",
+      "value": 0.799591764122189,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-10-20",
+      "value": 0.7299661867133826,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-10-21",
+      "value": 0.7181773576419435,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-10-22",
+      "value": 0.6387188288400347,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-10-23",
+      "value": 0.6735266019024868,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-10-26",
+      "value": 0.6299891381610703,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-10-27",
+      "value": 0.6061473560949553,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-10-28",
+      "value": 0.6911282048026886,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-10-29",
+      "value": 0.6642961784358139,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-10-30",
+      "value": 0.6792313362212301,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-11-02",
+      "value": 0.7203662083094322,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-11-03",
+      "value": 0.6748146068859047,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-11-04",
+      "value": 0.7035773744530012,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-11-05",
+      "value": 0.719828108707782,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-11-06",
+      "value": 0.6406305778221224,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-11-09",
+      "value": 0.706625772290205,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-11-10",
+      "value": 0.6477740714300726,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-11-12",
+      "value": 0.6725823019164414,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-11-13",
+      "value": 0.7221262048468251,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-11-16",
+      "value": 0.7328214909747741,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-11-17",
+      "value": 0.745131523208185,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-11-18",
+      "value": 0.689425452435735,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-11-19",
+      "value": 0.6933115992330281,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-11-20",
+      "value": 0.7133592032787783,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-11-23",
+      "value": 0.6630420734313347,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-11-24",
+      "value": 0.6498576547824362,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-11-25",
+      "value": 0.6089370528108384,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-11-27",
+      "value": 0.6738763801103431,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    },
+    {
+      "session_date": "2026-11-30",
+      "value": 0.6304847474175812,
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "per_release_record": false,
+      "convention_id": "C1",
+      "stored_legs_session_date": {
+        "vix": false,
+        "broad": false
+      }
+    }
+  ],
+  "limits": [
+    "One file read, one receipt: all 521 observations share the file-level receipt 2026-12-08T12:50:53.383Z, which is the instant the value became readable to this reader, not the instant it was first published. No per-release record exists for this series at this host.",
+    "The file is a current-vintage snapshot. The publisher states the model is re-estimated once a month and that this may change historical values; this host serves no vintage archive, so no earlier value for a given session date can be recovered from it. FRED/ALFRED is blocked by owner question Q1 and was not called.",
+    "The identity match is by session date only. Nothing here compares the premium with any stored leg value, and no factor, delta, slope or premium change is computed.",
+    "The stored calendar ends 2026-10-12, so the 33 captured observations dated after it carry stored_legs_session_date false for both legs."
+  ],
+  "verification": {
+    "checks_run": 14,
+    "failures": [],
+    "identity_ACMTP10_equals_ACMY10_minus_ACMRNY10_max_abs_diff": 0,
+    "monthly_versus_daily_max_abs_diff_on_month_ends": 1.7763568394002505e-14,
+    "captured_observations": 521,
+    "weekdays_without_an_observation": 25,
+    "matched_against_stored_legs": 488,
+    "calendar_sessions_in_range_without_an_acm_observation": 23,
+    "note": "every number in this document is computed from the staged file and the stored legs by tmp/build-artifacts.js; the script throws rather than writing if any check fails"
+  }
+}

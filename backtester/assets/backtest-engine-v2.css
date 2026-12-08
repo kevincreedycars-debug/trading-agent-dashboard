@@ -1062,9 +1062,9 @@
 .ri-row[data-status="partial"]{border-left-color:var(--cr-pending)}
 .ri-row[data-status="ready"]{border-left-color:var(--cr-complete)}
 .ri-row[data-status="excluded"]{border-left-color:var(--cr-inactive);opacity:.78}
-.ri-colhead{display:grid;grid-template-columns:minmax(0,1.6fr) 108px 104px 118px 12px;gap:8px;padding:0 10px 4px 9px;color:var(--cr-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase}
+.ri-colhead{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(150px,1fr) 104px 118px 12px;gap:8px;padding:0 10px 4px 9px;color:var(--cr-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase}
 .ri-col{min-width:0}
-.ri-row-head{display:grid;grid-template-columns:minmax(0,1.6fr) 108px 104px 118px 12px;gap:8px;align-items:start;width:100%;padding:9px 10px 9px 9px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ri-row-head{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(150px,1fr) 104px 118px 12px;gap:8px;align-items:start;width:100%;padding:9px 10px 9px 9px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .ri-row-head:hover{background:rgba(30,48,72,.45)}
 .ri-row-head:focus-visible{outline:2px solid #a8c8ff;outline-offset:-2px}
 .ri-cell{display:flex;flex-wrap:wrap;gap:4px;align-items:baseline;min-width:0}
@@ -1343,6 +1343,8 @@
 .ri-word[data-tone="part"]{border-color:rgba(232,185,95,.45);color:#f2c97e;background:rgba(72,54,18,.4)}
 .ri-word[data-tone="muted"]{color:var(--cr-ink-faint)}
 .ri-cell-source,.ri-cell-engine{min-width:0}
+/* An amber source word carries its blocker underneath, clamped so one long sentence cannot take the row over. */
+.ri-word-blocker{flex:1 1 100%;font-size:11px;line-height:1.35;color:var(--cr-ink-faint);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:left}
 .ri-technical{margin:12px 0 0}
 .ri-technical > summary{padding:2px 0;color:#8fc7e8;font-weight:600;cursor:pointer;list-style:none}
 .ri-technical > summary::-webkit-details-marker{display:none}

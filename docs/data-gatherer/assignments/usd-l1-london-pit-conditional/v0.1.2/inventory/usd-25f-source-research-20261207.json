@@ -149,7 +149,7 @@
       "spends_credits": false,
       "needs_owner_permission": true,
       "evidence": "The indexed methodology describes one-second publication, and a 2021 notice links DXY and NYICDX and records Friday 17:00 Eastern cessation and Christmas/New Year closures. No historical sample, entitlement, quote precision or correction record exists.",
-      "blocking_action": "Inspect existing entitlements for official cash distribution first; the enquiry for a ten-session sample, precision, corrections, methodology versions and storage rights is unsent and needs separate owner authorisation. A Friday session whose Saturday endpoint follows the Friday cessation keeps an unavailable label and is never substituted.",
+      "blocking_action": "Inspect existing entitlements for official cash distribution first; the enquiry for a ten-session sample, precision, corrections, methodology versions and storage rights is unsent and needs separate owner authorisation, and that authorisation is an instruction to enquire rather than a permission in itself. A Friday session whose Saturday endpoint follows the Friday cessation keeps an unavailable label and is never substituted, and no substitute carries the DXY label under its own name: a broad index, a broker quote or a pair is recorded and reported as itself.",
       "checklist_rows": ["P0-1 ICE DXY cash"],
       "links": [
         "https://www.theice.com/publicdocs/data/ICE_FX_Indexes_Methodology.pdf",
@@ -210,7 +210,7 @@
       "spends_credits": false,
       "needs_owner_permission": true,
       "evidence": "Trading Economics, Investing.com and similar aggregators publish calendars and consensus series; the return treats each as unevidenced for point-in-time consensus, and every one needs a licence before a stored copy could be used.",
-      "blocking_action": "Choose whether a licensed consensus archive is bought at all, or whether F7 is redefined to scheduled actuals only; until that decision, calendars are readable but not storable as evidence.",
+      "blocking_action": "Choose whether a licensed consensus archive is bought at all, or whether F7 is restated as scheduled-actuals-only; until that decision, calendars are readable but not storable as evidence. A scheduled-actuals-only restatement is a change to the requirement, not its satisfaction: an actual series does not record what was known about the schedule before the cutoff, so F7 stays unmet under the shipped wording.",
       "checklist_rows": ["P1 consensus archive", "P1 event calendar"],
       "links": [
         "https://tradingeconomics.com/api/",
@@ -281,8 +281,8 @@
       "name": "US-DE 2Y spread delta",
       "stage": "partial",
       "route_ids": ["S5", "S2", "S1"],
-      "evidence": "The US leg is sealed; the German leg is partial, and the return reports 21 duplicate dates and placeholder rows that do not prove membership in the proposed derived-yield series.",
-      "blocking_action": "Reconcile the German duplicate dates and placeholder rows without deleting originals, then pair the legs under one session rule before any spread is computed.",
+      "evidence": "The US leg is sealed; the German leg's series is decided and its window was captured in full on 2026-12-08 (764 rows, 530 of 546 weekdays, 16 publisher non-calculating weekdays listed, warm-up complete), so the duplicate dates and placeholder rows are a storage reconciliation, not an identity question.",
+      "blocking_action": "Astra answers whether the registered T-1 join is sufficient publication evidence for the German leg (the publisher states no clock, serves the current revision only and carries no per-observation instant); D6 is decided on 2026-12-07 (ZAR derived yield), and the duplicate-date and placeholder reconciliation must happen at import without deleting originals.",
       "next_step_owner": ["data-gatherer", "model"],
       "model_decision_open": false
     },
@@ -341,9 +341,9 @@
       "name": "Credit spread delta",
       "stage": "checking_access",
       "route_ids": ["S1", "S9"],
-      "evidence": "No option-adjusted spread is stored; the FRED mirror and the ICE indices page describe the same index and neither permission is established.",
-      "blocking_action": "Record which mirror the terms permit for private storage and derived use before any read, and keep the spread out of two factors at once.",
-      "next_step_owner": ["owner"],
+      "evidence": "The candidate is named to the level the factor needs (ICE BofA US High Yield Index Option-Adjusted Spread, percent, OAS basis) with the licensor's public terms quoted. Four permitted FRED GETs returned zero bytes from this host while indices.ice.com answered 200 in the same minutes, which establishes a route failure rather than an unavailable series.",
+      "blocking_action": "Astra answers F22-ROUTE: an alternative route for the same identifier (FRED BAMLH0A0HYM2) or a licensed ICE end-of-day route, and the owner records under D5 whether this book proceeds under whatever terms that route states. An owner's approval is not the provider's permission: it can accept a recorded risk, and it cannot create a storage right that ICE's terms do not grant. The identity itself is established and no longer part of the question.",
+      "next_step_owner": ["astra","owner"],
       "model_decision_open": false
     },
     {
@@ -351,8 +351,8 @@
       "name": "DXY / broad dollar delta",
       "stage": "partial",
       "route_ids": ["S2", "S1"],
-      "evidence": "Broad-dollar rows are stored from the existing route; the direct H.10 publication schedule is documented and no direct sample is taken.",
-      "blocking_action": "Sample the H.10 window directly and record the weekly release clock before the stored rows are re-used for a delta.",
+      "evidence": "Broad-dollar rows are stored from the existing route; on 2026-12-08 the H.10 package was captured from one undated full-history file and the release clock was anchored at 16:15 America/New_York by a receipt. Publication delay is an observation-age measurement, not a finding that the data is expired.",
+      "blocking_action": "Read the captured H.10 window against F5's own expiry rule - the newest print at or before the cutoff, expiring only when the carried print is older than four business days - and state per session how many carry a print inside that age and how many expire; the window is captured (546 weekdays, 522 valued, 105 distinct observation dates readable at a 05:00 London cutoff).",
       "next_step_owner": ["data-gatherer"],
       "model_decision_open": false
     },
@@ -361,10 +361,10 @@
       "name": "Gold delta",
       "stage": "checking_access",
       "route_ids": ["S6"],
-      "evidence": "A gold series is stored as a substitute only, and the OANDA probe proves account listing rather than XAU/USD historical candles.",
-      "blocking_action": "Test XAU_USD and its historical candles inside the existing allowance, recording instrument class, units, price convention, timezone and history depth.",
+      "evidence": "The benchmark and the contract were named as different instruments on 2026-12-08; ten sampled LBMA sessions carry zero priced values because retention is conditioned on written permission, and the CME specification fields were left unread after an anti-scraping response rather than filled from memory.",
+      "blocking_action": "Owner decision D7: which instrument F6 consumes (the LBMA/IBA benchmark or an exchange contract) and whether the redistribution licence is obtainable. Contract documentation does not approve an instrument swap, no further specification material changes the question, and an owner's decision cannot grant a licence the provider does not offer: it records whether the book accepts the terms on offer or declines the factor, and nothing here records that a licence would be free.",
       "next_step_owner": ["owner", "data-gatherer"],
-      "model_decision_open": false
+      "model_decision_open": true
     },
     {
       "code": "F9",
@@ -392,7 +392,7 @@
       "stage": "checking_access",
       "route_ids": ["S10", "S11"],
       "evidence": "No expectation series is stored; scheduled BLS and BEA releases are public, and consensus archives are unevidenced for point-in-time use.",
-      "blocking_action": "Decide between a licensed consensus archive and a scheduled-actuals-only definition, then register the exact series and their clocks.",
+      "blocking_action": "Decide between a licensed consensus archive and a scheduled-actuals-only restatement, then register the exact series and their clocks; a restatement changes what F25 measures and does not complete the consensus requirement, which stays unmet until a pre-release consensus is captured.",
       "next_step_owner": ["owner", "model"],
       "model_decision_open": true
     },
@@ -401,8 +401,8 @@
       "name": "Fed bias text",
       "stage": "partial",
       "route_ids": ["S12"],
-      "evidence": "A bounded official-text archive is staged and frozen at 2026-11-14 with no scoring rule and no wiring to any factor.",
-      "blocking_action": "Keep the archive staged, record its scope and freeze date, and define a scoring rule before any wiring or extension.",
+      "evidence": "A 300-row catalogue across eight document types is committed with every row dated twice, but only two per-document pages were fetched, so exactly two rows carry a release instant quoted from their own page and no document body is held. A catalogue row is not a document body, and the scoring rule is still not frozen.",
+      "blocking_action": "Read the document bodies the factor would consume - the 17 in-window FOMC statements first, then one minutes page to close the 14:00 Eastern minutes clock - and freeze the reading rule before any of it becomes a factor.",
       "next_step_owner": ["model", "data-gatherer"],
       "model_decision_open": true
     },
@@ -472,7 +472,7 @@
       "stage": "partial",
       "route_ids": ["S11", "S10"],
       "evidence": "Calendar rows are staged without a record of when each release became known to the market.",
-      "blocking_action": "Attach a known-from time to every staged row or mark it unusable; a calendar date alone is not a point-in-time event.",
+      "blocking_action": "Capture the release schedule at a dated instant so each staged calendar row carries a known-from time; the economic-calendar product answers with historical events but has no schedule-vintage or reschedule record, and a calendar date alone is not a point-in-time event.",
       "next_step_owner": ["data-gatherer"],
       "model_decision_open": false
     },
@@ -482,7 +482,7 @@
       "stage": "partial",
       "route_ids": ["S11", "S10"],
       "evidence": "Shares the staged calendar rows and their missing known-from record.",
-      "blocking_action": "Define distance in minutes, sessions or both, and produce known-from times before any distance is computed.",
+      "blocking_action": "Define distance in minutes, sessions or both, and only then compute it over rows that carry a known-from time; the staged calendar rows still lack that record.",
       "next_step_owner": ["model", "data-gatherer"],
       "model_decision_open": true
     },
@@ -627,6 +627,48 @@
       "correction": "The identity block states 25 factor chains and 62 requirements, including 37 cross-cutting requirements, against the supplied requirements hash.",
       "effect_on_this_package": "Recorded as the research scope; the register itself is unchanged by this return.",
       "disposition": "recorded, not verified here"
+    },
+    {
+      "id": "C13",
+      "item": "German leg wording (D6)",
+      "correction": "D6 was decided by the owner on 2026-12-07 - the Bundesbank ZAR 2.0-year derived yield is the German leg - so every record still saying the instrument is unresolved repeats stale wording.",
+      "effect_on_this_package": "CH-F3's field label and note are corrected, and F3's blocking action names the publication clock and the import-time reconciliation instead of the identity.",
+      "disposition": "applied; the decision sheet governs and the convention difference is preserved"
+    },
+    {
+      "id": "C14",
+      "item": "Credit spread availability",
+      "correction": "A route that returns no HTTP response does not establish that a series or its history is unavailable. The four FRED receipts carry the sha256 of zero bytes, which is an empty body, not a hidden payload.",
+      "effect_on_this_package": "F22 is recorded as candidate named with the route unestablished, and the 2023-2025 prints as not attempted by this lane rather than unavailable.",
+      "disposition": "applied; the storage permission remains D5 and open"
+    },
+    {
+      "id": "C15",
+      "item": "Gold sampling quota",
+      "correction": "A date quota may not be met by repeating an attempt the licence forbids; a recorded shortfall is the correct outcome where the wall is contractual.",
+      "effect_on_this_package": "The gold submission is accepted with its shortfall recorded as a limitation of the instrument under the licence, and F6 carries an open model decision (D7).",
+      "disposition": "applied"
+    },
+    {
+      "id": "C16",
+      "item": "Fed text count",
+      "correction": "300 catalogue entries are not 300 downloaded document bodies, and two verified release instants are not a publication clock for the archive.",
+      "effect_on_this_package": "F8's blocking action asks for the bodies and the reading rule; the catalogue is described as an index.",
+      "disposition": "applied"
+    },
+    {
+      "id": "C17",
+      "item": "Broad-dollar delay",
+      "correction": "A publication delay is not automatically invalid or expired data. F5's expiry test is whether the carried print is older than four business days, which is a per-session age measurement.",
+      "effect_on_this_package": "F5's blocking action asks for the per-session age against that rule rather than for a stale-or-valid verdict on all 521 sessions.",
+      "disposition": "applied"
+    },
+    {
+      "id": "C18",
+      "item": "Calendar boundaries",
+      "correction": "The calendar factors are bounded by the selected requirement's event set, not by every event a provider lists, and a schedule instant is required before a row can be called known.",
+      "effect_on_this_package": "F23 and F24 name a dated capture as the next action.",
+      "disposition": "applied"
     }
   ],
   "permissions": {

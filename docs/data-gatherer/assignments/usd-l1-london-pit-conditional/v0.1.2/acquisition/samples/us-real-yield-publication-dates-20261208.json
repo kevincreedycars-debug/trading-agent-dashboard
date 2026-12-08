@@ -1,0 +1,613 @@
+{
+  "schema_version": 1,
+  "deliverable": "us-real-yield-publication-dates-20261208.json",
+  "assignment_id": "usd-25f-real-001",
+  "worker_id": "usd-25f-real",
+  "branch": "workers/usd-25f-real-20261208",
+  "base_commit": "ba86b9f8c3c96cd71eb41965bd33d15a300c007f",
+  "generated_at_utc": "2026-12-08T13:30:03.629Z",
+  "note": "When each real-yield row became readable. Both publishers serve business-day observations; neither ships a per-row release timestamp, so the rule plus the observed batch/release stamps below are the evidence, and the eleven sampled rows carry the resulting instants in UTC and in local time.",
+  "date_convention": "All *_utc fields are UTC instants in ISO 8601 with a Z suffix. All *_local fields carry the publisher local wall-clock time and its UTC offset, so New York daylight saving is visible without a tz database. hours_* fields are signed hours relative to the London 05:00 cutoff of the observation date: positive means the row was already on the wire before that cutoff, negative means it appeared after it.",
+  "cutoff": {
+    "definition": "the London 05:00 boundary on the session date, the point-in-time limit the factor runs against",
+    "zone_used": "Europe/London, not UTC, so the instant tracks British Summer Time",
+    "value_under_gmt": "05:00Z",
+    "value_under_bst": "04:00Z",
+    "worked_examples": [
+      {
+        "session_date": "2024-12-02",
+        "london": "GMT",
+        "cutoff_utc": "2024-12-02T05:00:00.000Z"
+      },
+      {
+        "session_date": "2025-06-20",
+        "london": "BST",
+        "cutoff_utc": "2025-06-20T04:00:00.000Z"
+      },
+      {
+        "session_date": "2025-11-28",
+        "london": "GMT",
+        "cutoff_utc": "2025-11-28T05:00:00.000Z"
+      },
+      {
+        "session_date": "2026-10-13",
+        "london": "BST",
+        "cutoff_utc": "2026-10-13T04:00:00.000Z"
+      }
+    ],
+    "why_it_matters": "a fixed 05:00Z cutoff would be an hour late through the months when London is on BST, which is enough to admit a Treasury row that a London-based reader could not yet have seen"
+  },
+  "conventions": [
+    {
+      "publisher": "home.treasury.gov",
+      "dataset": "Daily Treasury Par Real Yield Curve Rates (type=daily_treasury_real_yield_curve)",
+      "stated_clock": "the methodology page says the input quotations are taken \"at approximately 3:30 PM\" each business day, Eastern time",
+      "release_instant_used": "16:50 America/New_York on the observation date",
+      "why_that_instant": "the batch that carries observation 2026-12-07 was served with Last-Modified 2026-12-07T21:50:39Z, i.e. 16:50:39 New York on the same calendar day as the row it carries. 15:30 is when the quotes are taken; 16:50 is when the row is on the wire.",
+      "first_session_that_can_use_observation_d": "the next session, because 16:50 New York is 21:50Z (EST) or 20:50Z (EDT), which is after that day 05:00/04:00 London cutoff",
+      "tightest_observed_margin": "7.2 hours before the next session cutoff",
+      "batch_evidence": {
+        "label": "treasury-real-yield-csv-2026",
+        "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_real_yield_curve&field_tdr_date_value=2026&page=1&_format=csv",
+        "http_status": 200,
+        "retrieved_at_utc": "2026-12-08T12:54:35.645Z",
+        "last_modified_header": "Mon, 07 Dec 2026 21:50:39 GMT",
+        "body_bytes": 8430,
+        "body_sha256": "29dd222c6b17cac22e89c56cb607b4d5e2e1fbaa2a106471f4cf9fc06d4a714f"
+      }
+    },
+    {
+      "publisher": "www.federalreserve.gov",
+      "release": "H.15 (Board DDP download file, series RIFLGFCY10_XII_N.B and RIFLGFCY05_XII_N.B)",
+      "stated_clock": "the release page says \"The release is posted daily Monday through Friday at 4:15pm\" and \"The release is not posted on holidays or in the event that the Board is closed\"",
+      "release_instant_used": "16:15 America/New_York on the next publishing day after the observation date",
+      "why_that_instant": "the release dated 2026-12-07 (Last-Modified 2026-12-07T21:15:02Z = 16:15:02 New York) prints its newest column as 2026-12-04, its previous business day. Observation D therefore first appears in the release posted on the next publishing day after D.",
+      "publishing_day_definition": "a weekday the Board does not close on. The closure set is read out of the file itself: every market holiday appears on the daily series as an OBS_STATUS=\"ND\" row, so no external holiday calendar is needed.",
+      "first_session_that_can_use_observation_d": "the session after the next publishing day, two business days out",
+      "tightest_observed_margin": "7.8 hours before that later session cutoff",
+      "release_evidence": {
+        "label": "fed-h15-release-page",
+        "url": "https://www.federalreserve.gov/releases/h15/",
+        "http_status": 200,
+        "retrieved_at_utc": "2026-12-08T12:54:39.436Z",
+        "last_modified_header": "Mon, 07 Dec 2026 21:15:02 GMT",
+        "body_bytes": 106629,
+        "body_sha256": "a553ffc546207445fb85565492fae67b96b97dc265f1cda12baec76f2bdd1857"
+      }
+    }
+  ],
+  "per_row_timestamp_availability": {
+    "what_the_treasury_csv_carries": "columns Date, 5 YR, 7 YR, 10 YR, 20 YR, 30 YR and nothing else. There is no as-of, release or vintage column, so the file answers only \"what is the value for this date\"; the response Last-Modified header is what dates the batch.",
+    "what_the_h15_download_carries": "every Obs element has exactly three attributes (OBS_STATUS, OBS_VALUE, TIME_PERIOD). The string RELEASE_DATE does not occur anywhere in H15_data.xml, so the download file carries no per-observation release date either.",
+    "what_the_h15_release_page_carries": "the page prints \"Release date: December 7, 2026\" above five dated columns, which is the only per-release record inside the six GETs.",
+    "consequence": "per-release records exist only for the one release that was live at fetch time. Every other row below is dated from the publisher stated clock plus the observed batch or release stamp. That is a limit of these two sources, not a shortcut taken here.",
+    "release_records": [
+      {
+        "publisher": "www.federalreserve.gov",
+        "release": "H.15",
+        "release_date_on_page": "December 7, 2026",
+        "posted_utc": "2026-12-07T21:15:00.000Z",
+        "posted_local": "2026-12-07T16:15:00-05:00 (EST)",
+        "newest_column": "2026-12-04",
+        "columns": [
+          "2026-11-30",
+          "2026-12-01",
+          "2026-12-02",
+          "2026-12-03",
+          "2026-12-04"
+        ],
+        "columns_inside_requested_range": [
+          "2026-11-30"
+        ],
+        "page_row_quoted_verbatim": "Inflation indexed 10 5-year 2.59 2.69 2.72 2.77 2.73 7-year 2.68 2.77 2.81 2.85 2.81 10-year 2.78 2.88 2.91 2.95 2.90 20-year 3.03 3.12 3.14 3.17 3.13 30-year 3.18 3.25 3.28 3.30 3.26",
+        "note": "the four columns after 2026-11-30 are release-level evidence only; they are not counted as captured rows anywhere in these deliverables"
+      }
+    ]
+  },
+  "sampled_rows": [
+    {
+      "observation_date": "2024-10-28",
+      "weekday": "Monday",
+      "in_requested_range": true,
+      "why_sampled": "first weekday of the requested range, inside the warmup block",
+      "treasury": {
+        "series": "Daily Treasury Par Real Yield Curve Rates, columns \"10 YR\" and \"5 YR\"",
+        "values": {
+          "y10": "1.99",
+          "y5": "1.80"
+        },
+        "publication_utc": "2024-10-28T20:50:00.000Z",
+        "publication_local": "2024-10-28T16:50:00-04:00 (EDT)",
+        "publication_rule": "same calendar day as the observation, 16:50 America/New_York",
+        "evidence_kind": "publisher clock + observed batch stamp (Last-Modified 2026-12-07T21:50:39Z on the 2026 file)",
+        "per_release_record": false,
+        "published_hours_before_that_dates_london_cutoff": -15.83,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "2024-12-02"
+      },
+      "h15": {
+        "series": "RIFLGFCY10_XII_N.B / RIFLGFCY05_XII_N.B (INSTRUMENT=TCMII, MATURITY=Y10/Y5)",
+        "values": {
+          "y10": "1.99",
+          "y5": "1.80"
+        },
+        "status": "A",
+        "publishing_day": "2024-10-29",
+        "publication_utc": "2024-10-29T20:15:00.000Z",
+        "publication_local": "2024-10-29T16:15:00-04:00 (EDT)",
+        "publication_rule": "16:15 America/New_York on the next publishing day after the observation date",
+        "evidence_kind": "publisher clock + observed release record (release dated 2026-12-07, Last-Modified 2026-12-07T21:15:02Z, newest column 2026-12-04)",
+        "per_release_record": false,
+        "published_hours_before_that_dates_london_cutoff": -39.25,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "2024-12-02"
+      },
+      "reconciled": {
+        "both_after_the_london_cutoff_of_the_observation_date": true,
+        "note": "neither publisher serves the observation date itself before 05:00 London on that date, so a session cannot read the same date it trades on"
+      }
+    },
+    {
+      "observation_date": "2024-10-29",
+      "weekday": "Tuesday",
+      "in_requested_range": true,
+      "why_sampled": "EDT still in force: the same 16:50 New York stamp converts to 20:50Z, not 21:50Z",
+      "treasury": {
+        "series": "Daily Treasury Par Real Yield Curve Rates, columns \"10 YR\" and \"5 YR\"",
+        "values": {
+          "y10": "1.98",
+          "y5": "1.78"
+        },
+        "publication_utc": "2024-10-29T20:50:00.000Z",
+        "publication_local": "2024-10-29T16:50:00-04:00 (EDT)",
+        "publication_rule": "same calendar day as the observation, 16:50 America/New_York",
+        "evidence_kind": "publisher clock + observed batch stamp (Last-Modified 2026-12-07T21:50:39Z on the 2026 file)",
+        "per_release_record": false,
+        "published_hours_before_that_dates_london_cutoff": -15.83,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "2024-12-02"
+      },
+      "h15": {
+        "series": "RIFLGFCY10_XII_N.B / RIFLGFCY05_XII_N.B (INSTRUMENT=TCMII, MATURITY=Y10/Y5)",
+        "values": {
+          "y10": "1.98",
+          "y5": "1.78"
+        },
+        "status": "A",
+        "publishing_day": "2024-10-30",
+        "publication_utc": "2024-10-30T20:15:00.000Z",
+        "publication_local": "2024-10-30T16:15:00-04:00 (EDT)",
+        "publication_rule": "16:15 America/New_York on the next publishing day after the observation date",
+        "evidence_kind": "publisher clock + observed release record (release dated 2026-12-07, Last-Modified 2026-12-07T21:15:02Z, newest column 2026-12-04)",
+        "per_release_record": false,
+        "published_hours_before_that_dates_london_cutoff": -39.25,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "2024-12-02"
+      },
+      "reconciled": {
+        "both_after_the_london_cutoff_of_the_observation_date": true,
+        "note": "neither publisher serves the observation date itself before 05:00 London on that date, so a session cannot read the same date it trades on"
+      }
+    },
+    {
+      "observation_date": "2024-11-29",
+      "weekday": "Friday",
+      "in_requested_range": true,
+      "why_sampled": "last warmup weekday, the Friday after Thanksgiving; the following Monday therefore carries a three-day lag",
+      "treasury": {
+        "series": "Daily Treasury Par Real Yield Curve Rates, columns \"10 YR\" and \"5 YR\"",
+        "values": {
+          "y10": "1.92",
+          "y5": "1.72"
+        },
+        "publication_utc": "2024-11-29T21:50:00.000Z",
+        "publication_local": "2024-11-29T16:50:00-05:00 (EST)",
+        "publication_rule": "same calendar day as the observation, 16:50 America/New_York",
+        "evidence_kind": "publisher clock + observed batch stamp (Last-Modified 2026-12-07T21:50:39Z on the 2026 file)",
+        "per_release_record": false,
+        "published_hours_before_that_dates_london_cutoff": -16.83,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "2024-12-02"
+      },
+      "h15": {
+        "series": "RIFLGFCY10_XII_N.B / RIFLGFCY05_XII_N.B (INSTRUMENT=TCMII, MATURITY=Y10/Y5)",
+        "values": {
+          "y10": "1.92",
+          "y5": "1.72"
+        },
+        "status": "A",
+        "publishing_day": "2024-12-02",
+        "publication_utc": "2024-12-02T21:15:00.000Z",
+        "publication_local": "2024-12-02T16:15:00-05:00 (EST)",
+        "publication_rule": "16:15 America/New_York on the next publishing day after the observation date",
+        "evidence_kind": "publisher clock + observed release record (release dated 2026-12-07, Last-Modified 2026-12-07T21:15:02Z, newest column 2026-12-04)",
+        "per_release_record": false,
+        "published_hours_before_that_dates_london_cutoff": -88.25,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "2024-12-03"
+      },
+      "reconciled": {
+        "both_after_the_london_cutoff_of_the_observation_date": true,
+        "note": "neither publisher serves the observation date itself before 05:00 London on that date, so a session cannot read the same date it trades on"
+      }
+    },
+    {
+      "observation_date": "2025-01-17",
+      "weekday": "Friday",
+      "in_requested_range": true,
+      "why_sampled": "its next publishing day is 2025-01-21, because the MLK closure of 2025-01-20 is not a publishing day — the one case where the H.15 release date crosses a holiday rather than a weekend",
+      "treasury": {
+        "series": "Daily Treasury Par Real Yield Curve Rates, columns \"10 YR\" and \"5 YR\"",
+        "values": {
+          "y10": "2.20",
+          "y5": "1.90"
+        },
+        "publication_utc": "2025-01-17T21:50:00.000Z",
+        "publication_local": "2025-01-17T16:50:00-05:00 (EST)",
+        "publication_rule": "same calendar day as the observation, 16:50 America/New_York",
+        "evidence_kind": "publisher clock + observed batch stamp (Last-Modified 2026-12-07T21:50:39Z on the 2026 file)",
+        "per_release_record": false,
+        "published_hours_before_that_dates_london_cutoff": -16.83,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "2025-01-20"
+      },
+      "h15": {
+        "series": "RIFLGFCY10_XII_N.B / RIFLGFCY05_XII_N.B (INSTRUMENT=TCMII, MATURITY=Y10/Y5)",
+        "values": {
+          "y10": "2.20",
+          "y5": "1.90"
+        },
+        "status": "A",
+        "publishing_day": "2025-01-21",
+        "publication_utc": "2025-01-21T21:15:00.000Z",
+        "publication_local": "2025-01-21T16:15:00-05:00 (EST)",
+        "publication_rule": "16:15 America/New_York on the next publishing day after the observation date",
+        "evidence_kind": "publisher clock + observed release record (release dated 2026-12-07, Last-Modified 2026-12-07T21:15:02Z, newest column 2026-12-04)",
+        "per_release_record": false,
+        "published_hours_before_that_dates_london_cutoff": -112.25,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "2025-01-22"
+      },
+      "reconciled": {
+        "both_after_the_london_cutoff_of_the_observation_date": true,
+        "note": "neither publisher serves the observation date itself before 05:00 London on that date, so a session cannot read the same date it trades on"
+      }
+    },
+    {
+      "observation_date": "2025-03-03",
+      "weekday": "Monday",
+      "in_requested_range": true,
+      "why_sampled": "plain EST weekday, both publishers on the same observation date",
+      "treasury": {
+        "series": "Daily Treasury Par Real Yield Curve Rates, columns \"10 YR\" and \"5 YR\"",
+        "values": {
+          "y10": "1.80",
+          "y5": "1.38"
+        },
+        "publication_utc": "2025-03-03T21:50:00.000Z",
+        "publication_local": "2025-03-03T16:50:00-05:00 (EST)",
+        "publication_rule": "same calendar day as the observation, 16:50 America/New_York",
+        "evidence_kind": "publisher clock + observed batch stamp (Last-Modified 2026-12-07T21:50:39Z on the 2026 file)",
+        "per_release_record": false,
+        "published_hours_before_that_dates_london_cutoff": -16.83,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "2025-03-04"
+      },
+      "h15": {
+        "series": "RIFLGFCY10_XII_N.B / RIFLGFCY05_XII_N.B (INSTRUMENT=TCMII, MATURITY=Y10/Y5)",
+        "values": {
+          "y10": "1.80",
+          "y5": "1.38"
+        },
+        "status": "A",
+        "publishing_day": "2025-03-04",
+        "publication_utc": "2025-03-04T21:15:00.000Z",
+        "publication_local": "2025-03-04T16:15:00-05:00 (EST)",
+        "publication_rule": "16:15 America/New_York on the next publishing day after the observation date",
+        "evidence_kind": "publisher clock + observed release record (release dated 2026-12-07, Last-Modified 2026-12-07T21:15:02Z, newest column 2026-12-04)",
+        "per_release_record": false,
+        "published_hours_before_that_dates_london_cutoff": -40.25,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "2025-03-05"
+      },
+      "reconciled": {
+        "both_after_the_london_cutoff_of_the_observation_date": true,
+        "note": "neither publisher serves the observation date itself before 05:00 London on that date, so a session cannot read the same date it trades on"
+      }
+    },
+    {
+      "observation_date": "2025-06-20",
+      "weekday": "Friday",
+      "in_requested_range": true,
+      "why_sampled": "British Summer Time in force (London cutoff 04:00Z) and the day after the Juneteenth closure of 2025-06-19",
+      "treasury": {
+        "series": "Daily Treasury Par Real Yield Curve Rates, columns \"10 YR\" and \"5 YR\"",
+        "values": {
+          "y10": "2.05",
+          "y5": "1.59"
+        },
+        "publication_utc": "2025-06-20T20:50:00.000Z",
+        "publication_local": "2025-06-20T16:50:00-04:00 (EDT)",
+        "publication_rule": "same calendar day as the observation, 16:50 America/New_York",
+        "evidence_kind": "publisher clock + observed batch stamp (Last-Modified 2026-12-07T21:50:39Z on the 2026 file)",
+        "per_release_record": false,
+        "published_hours_before_that_dates_london_cutoff": -16.83,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "2025-06-23"
+      },
+      "h15": {
+        "series": "RIFLGFCY10_XII_N.B / RIFLGFCY05_XII_N.B (INSTRUMENT=TCMII, MATURITY=Y10/Y5)",
+        "values": {
+          "y10": "2.05",
+          "y5": "1.59"
+        },
+        "status": "A",
+        "publishing_day": "2025-06-23",
+        "publication_utc": "2025-06-23T20:15:00.000Z",
+        "publication_local": "2025-06-23T16:15:00-04:00 (EDT)",
+        "publication_rule": "16:15 America/New_York on the next publishing day after the observation date",
+        "evidence_kind": "publisher clock + observed release record (release dated 2026-12-07, Last-Modified 2026-12-07T21:15:02Z, newest column 2026-12-04)",
+        "per_release_record": false,
+        "published_hours_before_that_dates_london_cutoff": -88.25,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "2025-06-24"
+      },
+      "reconciled": {
+        "both_after_the_london_cutoff_of_the_observation_date": true,
+        "note": "neither publisher serves the observation date itself before 05:00 London on that date, so a session cannot read the same date it trades on"
+      }
+    },
+    {
+      "observation_date": "2025-11-28",
+      "weekday": "Friday",
+      "in_requested_range": true,
+      "why_sampled": "the Friday after Thanksgiving with London back on GMT, so the cutoff is 05:00Z again",
+      "treasury": {
+        "series": "Daily Treasury Par Real Yield Curve Rates, columns \"10 YR\" and \"5 YR\"",
+        "values": {
+          "y10": "1.79",
+          "y5": "1.30"
+        },
+        "publication_utc": "2025-11-28T21:50:00.000Z",
+        "publication_local": "2025-11-28T16:50:00-05:00 (EST)",
+        "publication_rule": "same calendar day as the observation, 16:50 America/New_York",
+        "evidence_kind": "publisher clock + observed batch stamp (Last-Modified 2026-12-07T21:50:39Z on the 2026 file)",
+        "per_release_record": false,
+        "published_hours_before_that_dates_london_cutoff": -16.83,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "2025-12-01"
+      },
+      "h15": {
+        "series": "RIFLGFCY10_XII_N.B / RIFLGFCY05_XII_N.B (INSTRUMENT=TCMII, MATURITY=Y10/Y5)",
+        "values": {
+          "y10": "1.79",
+          "y5": "1.30"
+        },
+        "status": "A",
+        "publishing_day": "2025-12-01",
+        "publication_utc": "2025-12-01T21:15:00.000Z",
+        "publication_local": "2025-12-01T16:15:00-05:00 (EST)",
+        "publication_rule": "16:15 America/New_York on the next publishing day after the observation date",
+        "evidence_kind": "publisher clock + observed release record (release dated 2026-12-07, Last-Modified 2026-12-07T21:15:02Z, newest column 2026-12-04)",
+        "per_release_record": false,
+        "published_hours_before_that_dates_london_cutoff": -88.25,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "2025-12-02"
+      },
+      "reconciled": {
+        "both_after_the_london_cutoff_of_the_observation_date": true,
+        "note": "neither publisher serves the observation date itself before 05:00 London on that date, so a session cannot read the same date it trades on"
+      }
+    },
+    {
+      "observation_date": "2025-12-31",
+      "weekday": "Wednesday",
+      "in_requested_range": true,
+      "why_sampled": "its next publishing day is 2026-01-02, because the New Year closure of 2026-01-01 is not a publishing day",
+      "treasury": {
+        "series": "Daily Treasury Par Real Yield Curve Rates, columns \"10 YR\" and \"5 YR\"",
+        "values": {
+          "y10": "1.93",
+          "y5": "1.47"
+        },
+        "publication_utc": "2025-12-31T21:50:00.000Z",
+        "publication_local": "2025-12-31T16:50:00-05:00 (EST)",
+        "publication_rule": "same calendar day as the observation, 16:50 America/New_York",
+        "evidence_kind": "publisher clock + observed batch stamp (Last-Modified 2026-12-07T21:50:39Z on the 2026 file)",
+        "per_release_record": false,
+        "published_hours_before_that_dates_london_cutoff": -16.83,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "2026-01-01"
+      },
+      "h15": {
+        "series": "RIFLGFCY10_XII_N.B / RIFLGFCY05_XII_N.B (INSTRUMENT=TCMII, MATURITY=Y10/Y5)",
+        "values": {
+          "y10": "1.93",
+          "y5": "1.47"
+        },
+        "status": "A",
+        "publishing_day": "2026-01-02",
+        "publication_utc": "2026-01-02T21:15:00.000Z",
+        "publication_local": "2026-01-02T16:15:00-05:00 (EST)",
+        "publication_rule": "16:15 America/New_York on the next publishing day after the observation date",
+        "evidence_kind": "publisher clock + observed release record (release dated 2026-12-07, Last-Modified 2026-12-07T21:15:02Z, newest column 2026-12-04)",
+        "per_release_record": false,
+        "published_hours_before_that_dates_london_cutoff": -64.25,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "2026-01-05"
+      },
+      "reconciled": {
+        "both_after_the_london_cutoff_of_the_observation_date": true,
+        "note": "neither publisher serves the observation date itself before 05:00 London on that date, so a session cannot read the same date it trades on"
+      }
+    },
+    {
+      "observation_date": "2026-10-13",
+      "weekday": "Tuesday",
+      "in_requested_range": true,
+      "why_sampled": "inside the scored window but not in the shared session calendar; the day after the Columbus closure of 2026-10-12",
+      "treasury": {
+        "series": "Daily Treasury Par Real Yield Curve Rates, columns \"10 YR\" and \"5 YR\"",
+        "values": {
+          "y10": "2.88",
+          "y5": "2.67"
+        },
+        "publication_utc": "2026-10-13T20:50:00.000Z",
+        "publication_local": "2026-10-13T16:50:00-04:00 (EDT)",
+        "publication_rule": "same calendar day as the observation, 16:50 America/New_York",
+        "evidence_kind": "publisher clock + observed batch stamp (Last-Modified 2026-12-07T21:50:39Z on the 2026 file)",
+        "per_release_record": false,
+        "published_hours_before_that_dates_london_cutoff": -16.83,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "2026-10-14"
+      },
+      "h15": {
+        "series": "RIFLGFCY10_XII_N.B / RIFLGFCY05_XII_N.B (INSTRUMENT=TCMII, MATURITY=Y10/Y5)",
+        "values": {
+          "y10": "2.88",
+          "y5": "2.67"
+        },
+        "status": "A",
+        "publishing_day": "2026-10-14",
+        "publication_utc": "2026-10-14T20:15:00.000Z",
+        "publication_local": "2026-10-14T16:15:00-04:00 (EDT)",
+        "publication_rule": "16:15 America/New_York on the next publishing day after the observation date",
+        "evidence_kind": "publisher clock + observed release record (release dated 2026-12-07, Last-Modified 2026-12-07T21:15:02Z, newest column 2026-12-04)",
+        "per_release_record": false,
+        "published_hours_before_that_dates_london_cutoff": -40.25,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "2026-10-15"
+      },
+      "reconciled": {
+        "both_after_the_london_cutoff_of_the_observation_date": true,
+        "note": "neither publisher serves the observation date itself before 05:00 London on that date, so a session cannot read the same date it trades on"
+      }
+    },
+    {
+      "observation_date": "2026-11-25",
+      "weekday": "Wednesday",
+      "in_requested_range": true,
+      "why_sampled": "the day before the Thanksgiving closure of 2026-11-26, so its H.15 release is the 2026-11-27 one",
+      "treasury": {
+        "series": "Daily Treasury Par Real Yield Curve Rates, columns \"10 YR\" and \"5 YR\"",
+        "values": {
+          "y10": "2.73",
+          "y5": "2.52"
+        },
+        "publication_utc": "2026-11-25T21:50:00.000Z",
+        "publication_local": "2026-11-25T16:50:00-05:00 (EST)",
+        "publication_rule": "same calendar day as the observation, 16:50 America/New_York",
+        "evidence_kind": "publisher clock + observed batch stamp (Last-Modified 2026-12-07T21:50:39Z on the 2026 file)",
+        "per_release_record": false,
+        "published_hours_before_that_dates_london_cutoff": -16.83,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "2026-11-26"
+      },
+      "h15": {
+        "series": "RIFLGFCY10_XII_N.B / RIFLGFCY05_XII_N.B (INSTRUMENT=TCMII, MATURITY=Y10/Y5)",
+        "values": {
+          "y10": "2.73",
+          "y5": "2.52"
+        },
+        "status": "A",
+        "publishing_day": "2026-11-27",
+        "publication_utc": "2026-11-27T21:15:00.000Z",
+        "publication_local": "2026-11-27T16:15:00-05:00 (EST)",
+        "publication_rule": "16:15 America/New_York on the next publishing day after the observation date",
+        "evidence_kind": "publisher clock + observed release record (release dated 2026-12-07, Last-Modified 2026-12-07T21:15:02Z, newest column 2026-12-04)",
+        "per_release_record": false,
+        "published_hours_before_that_dates_london_cutoff": -64.25,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "2026-11-30"
+      },
+      "reconciled": {
+        "both_after_the_london_cutoff_of_the_observation_date": true,
+        "note": "neither publisher serves the observation date itself before 05:00 London on that date, so a session cannot read the same date it trades on"
+      }
+    },
+    {
+      "observation_date": "2026-11-30",
+      "weekday": "Monday",
+      "in_requested_range": true,
+      "why_sampled": "last day of the requested range and the only row inside it that the H.15 release page also prints as a dated column",
+      "treasury": {
+        "series": "Daily Treasury Par Real Yield Curve Rates, columns \"10 YR\" and \"5 YR\"",
+        "values": {
+          "y10": "2.78",
+          "y5": "2.59"
+        },
+        "publication_utc": "2026-11-30T21:50:00.000Z",
+        "publication_local": "2026-11-30T16:50:00-05:00 (EST)",
+        "publication_rule": "same calendar day as the observation, 16:50 America/New_York",
+        "evidence_kind": "publisher clock + observed batch stamp (Last-Modified 2026-12-07T21:50:39Z on the 2026 file)",
+        "per_release_record": false,
+        "published_hours_before_that_dates_london_cutoff": -16.83,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "none: the row is first readable after the last cutoff of 2026-11-30 05:00 Europe/London"
+      },
+      "h15": {
+        "series": "RIFLGFCY10_XII_N.B / RIFLGFCY05_XII_N.B (INSTRUMENT=TCMII, MATURITY=Y10/Y5)",
+        "values": {
+          "y10": "2.78",
+          "y5": "2.59"
+        },
+        "status": "A",
+        "publishing_day": "2026-12-01",
+        "publication_utc": "2026-12-01T21:15:00.000Z",
+        "publication_local": "2026-12-01T16:15:00-05:00 (EST)",
+        "publication_rule": "16:15 America/New_York on the next publishing day after the observation date",
+        "evidence_kind": "publisher clock + observed release record (release dated 2026-12-07, Last-Modified 2026-12-07T21:15:02Z, newest column 2026-12-04)",
+        "per_release_record": true,
+        "published_hours_before_that_dates_london_cutoff": -40.25,
+        "available_at_that_dates_london_cutoff": false,
+        "first_session_that_can_use_it": "none: the row is first readable after the last cutoff of 2026-11-30 05:00 Europe/London"
+      },
+      "reconciled": {
+        "both_after_the_london_cutoff_of_the_observation_date": true,
+        "note": "neither publisher serves the observation date itself before 05:00 London on that date, so a session cannot read the same date it trades on"
+      }
+    }
+  ],
+  "what_that_implies_for_a_daily_factor": {
+    "weekday_cutoffs_tested": 521,
+    "publishing_sessions_among_them": 498,
+    "sessions_in_the_whole_requested_window": 521,
+    "scored_window": "2024-12-02..2026-11-30",
+    "lag_histogram_treasury_calendar_days": {
+      "1": 397,
+      "2": 9,
+      "3": 101,
+      "4": 14
+    },
+    "lag_histogram_h15_calendar_days": {
+      "2": 289,
+      "3": 12,
+      "4": 185,
+      "5": 35
+    },
+    "max_lag_days": {
+      "treasury": 4,
+      "h15": 5
+    },
+    "min_hours_before_the_cutoff": {
+      "treasury": 7.2,
+      "h15": 7.8
+    },
+    "weekdays_where_no_treasury_row_was_readable": 0,
+    "weekdays_where_no_h15_row_was_readable": 0,
+    "weekdays_where_the_publishers_sit_on_different_observation_dates": {
+      "count": 521,
+      "of_weekday_cutoffs_tested": 521,
+      "note": "not a value disagreement: the two legs simply sit on different observation dates at the cutoff. The full per-date list is the per_session_map in us-real-yield-coverage-20261208.json."
+    },
+    "reading": "at the cutoff the Treasury leg can supply the previous session date while H.15 can only supply the date before that, so a factor reading both legs \"as of\" the session date mixes two different observation dates on every one of the 521 weekday cutoffs tested. The delta has to be taken per leg against its own observation date, or both legs on the H.15 timetable.",
+    "publishers_agree_where_they_overlap": true,
+    "publisher_value_disagreements": 0
+  },
+  "limits": [
+    "The two stated clocks were read from the publisher own pages (Treasury methodology page, H.15 release page) and each was corroborated by one observed stamp. No release-time history was fetched, so a past change of either clock would not be visible here.",
+    "The 16:50 and 16:15 minutes are the observed stamps of the 2026-12-07 batch and release; a release posted a few minutes late on some other day is not modelled.",
+    "Holiday closures come from the H.15 ND rows, the Board own list. Treasury closures are inferred from missing rows, and the two lists coincide inside the window (us-real-yield-coverage-20261208.json).",
+    "Only the requested range was dated. The four H.15 release-page columns after 2026-11-30 are quoted as release evidence, not as captured observations."
+  ]
+}

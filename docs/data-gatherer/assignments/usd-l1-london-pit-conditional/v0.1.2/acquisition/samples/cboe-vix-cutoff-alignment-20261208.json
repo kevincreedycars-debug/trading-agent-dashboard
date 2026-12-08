@@ -1,0 +1,399 @@
+{
+  "schema_version": "cboe-vix-cutoff-alignment-v1",
+  "assignment_id": "usd-25f-cboe-002",
+  "worker_id": "usd-25f-cboe",
+  "generated_at_utc": "2026-12-08T13:40:00.000Z",
+  "factors": [
+    "F1 risk.vix-level-and-regime (identity match)",
+    "F14 risk.vix-level-and-change-at-cutoff (the aligned clock this record lacks)"
+  ],
+  "scope_note": "One cutoff row per requested date plus the two Thanksgiving dates: what a 05:00 Europe/London read sees, that observation's offset from the compared date, the margin in hours from publication to that cutoff, and the field set the file actually carries. Both publication clocks are reported because the assignment names a 13:00 ET early close and the stored record reconstructs 16:15 ET.",
+  "cutoff_basis": {
+    "cutoff_local": "05:00",
+    "cutoff_zone": "Europe/London",
+    "helper": "zonedInstant() in lib/layer1_backtesting/h1_acquire.js, the repository's own conversion, not a local re-implementation",
+    "offset_this_window": "GMT (UTC+0) on all twelve dates; every date is after the 2026-10-25 UK clock change or after the 2024-10-27 one",
+    "session_contract": "start_weekdays [1,2,3,4,5], nominal 24 hours; 05:00 London is midnight New York in both GMT and BST, so the session begins on the New York calendar day boundary",
+    "rule_used_for_what_is_visible": "the last publisher row whose date is strictly before the cutoff instant"
+  },
+  "publication_clock": {
+    "ordinary": {
+      "rule": "16:15 America/New_York",
+      "evidence": "the stored records' own clock_rule cboe_eod_close on all 725 records, converted to 20:15Z in daylight time and 21:15Z in standard time",
+      "status": "reconstructed, not receipted"
+    },
+    "early_close": {
+      "rule": "13:00 America/New_York, taken from the assignment's own wording: '2024-11-29 (early close, 13:00 ET)', '2024-12-24 (early close)', '2026-11-27 (early close)'",
+      "evidence": "the staged hours page (.local/staging/usd-25f-cboe/page-hours.txt, 404118 bytes, sha256 d744e139832a393e2ed05849161d197d1d0ea8ca6f008dc8892f1c2d4ad5f65f) names the early closes but publishes no early-close clock time: its 2026 Equities Holiday Schedule lists 'Thanksgiving Day November 26' and 'Thanksgiving Early Close November 27', and its trading-hours tables stop at the regular 9:30 a.m. to 4:00 p.m. Eastern session",
+      "status": "named by the assignment, consistent with the hours page naming the same 2026 dates; the 13:00 hour itself is not evidenced by any staged page",
+      "coverage_gap": "the staged hours page carries only the 2026 and 2027 schedules, so the 2024-11-29 and 2024-12-24 early closes rest on the assignment's date list alone; the correct 2024 early-close clock was not fetched and was not assumed to be different from 13:00 ET"
+    },
+    "what_the_publisher_states_about_timing": {
+      "quote": "Click on the links below for daily closing values of the Cboe Volatility Index (VIX Index), the world's premier gauge of U.S. equity market volatility. ... VIX Index data for 1990 to present (Updated Daily)",
+      "page": "https://www.cboe.com/tradable-products/vix/vix-historical-data",
+      "reading": "a daily frequency and nothing finer; no hour, no time zone, no statement about early closes"
+    }
+  },
+  "field_set": {
+    "columns": ["DATE", "OPEN", "HIGH", "LOW", "CLOSE"],
+    "carries_change_column": false,
+    "observations": 9332,
+    "first_observation": "1990-01-02",
+    "last_observation": "2026-12-07",
+    "reading": "levels only: no change, return or lookback column exists, so any change has to be derived by the model from two closes it can see at its own cutoff"
+  },
+  "rows": [
+    {
+      "date": "2024-11-27",
+      "session_kind": "ordinary",
+      "in_comparison": true,
+      "cutoff_at_utc": "2024-11-27T05:00:00.000Z",
+      "cutoff_utc_offset_hours": 0,
+      "cutoff_offset_abbrev": "GMT",
+      "cutoff_in_stored_calendar": "2024-11-27T05:00:00.000Z",
+      "cutoff_agrees_with_stored_calendar": true,
+      "observation_visible_at_cutoff": {
+        "row_date": "2024-11-26",
+        "close": 14.1,
+        "raw_row": "11/26/2024,14.950000,15.030000,13.880000,14.100000",
+        "is_holiday_row": false,
+        "is_early_close_row": false,
+        "offset_calendar_days_from_compared_date": 1,
+        "publisher_rows_between_observation_and_compared_date": 0
+      },
+      "publication_clock_utc": {"ordinary_1615_et":"2024-11-26T21:15:00.000Z","early_close_1300_et":"2024-11-26T18:00:00.000Z"},
+      "margin_hours_to_cutoff": {"ordinary_clock":7.75,"early_close_clock":11},
+      "margin_is_positive": true
+    },
+    {
+      "date": "2024-11-29",
+      "session_kind": "early_close",
+      "in_comparison": true,
+      "cutoff_at_utc": "2024-11-29T05:00:00.000Z",
+      "cutoff_utc_offset_hours": 0,
+      "cutoff_offset_abbrev": "GMT",
+      "cutoff_in_stored_calendar": "2024-11-29T05:00:00.000Z",
+      "cutoff_agrees_with_stored_calendar": true,
+      "observation_visible_at_cutoff": {
+        "row_date": "2024-11-28",
+        "close": 13.9,
+        "raw_row": "11/28/2024,14.070000,14.070000,13.870000,13.900000",
+        "is_holiday_row": true,
+        "is_early_close_row": false,
+        "offset_calendar_days_from_compared_date": 1,
+        "publisher_rows_between_observation_and_compared_date": 0,
+        "note": "the observation a 05:00 read on the early-close morning sees is the publisher's own Thanksgiving row, which the exchange calendar says should not exist"
+      },
+      "publication_clock_utc": {"ordinary_1615_et":"2024-11-28T21:15:00.000Z","early_close_1300_et":"2024-11-28T18:00:00.000Z"},
+      "margin_hours_to_cutoff": {"ordinary_clock":7.75,"early_close_clock":11},
+      "margin_is_positive": true
+    },
+    {
+      "date": "2024-12-03",
+      "session_kind": "ordinary",
+      "in_comparison": true,
+      "cutoff_at_utc": "2024-12-03T05:00:00.000Z",
+      "cutoff_utc_offset_hours": 0,
+      "cutoff_offset_abbrev": "GMT",
+      "cutoff_in_stored_calendar": "2024-12-03T05:00:00.000Z",
+      "cutoff_agrees_with_stored_calendar": true,
+      "observation_visible_at_cutoff": {
+        "row_date": "2024-12-02",
+        "close": 13.34,
+        "raw_row": "12/02/2024,14.080000,14.100000,13.300000,13.340000",
+        "is_holiday_row": false,
+        "is_early_close_row": false,
+        "offset_calendar_days_from_compared_date": 1,
+        "publisher_rows_between_observation_and_compared_date": 0
+      },
+      "publication_clock_utc": {"ordinary_1615_et":"2024-12-02T21:15:00.000Z","early_close_1300_et":"2024-12-02T18:00:00.000Z"},
+      "margin_hours_to_cutoff": {"ordinary_clock":7.75,"early_close_clock":11},
+      "margin_is_positive": true
+    },
+    {
+      "date": "2024-12-24",
+      "session_kind": "early_close",
+      "in_comparison": true,
+      "cutoff_at_utc": "2024-12-24T05:00:00.000Z",
+      "cutoff_utc_offset_hours": 0,
+      "cutoff_offset_abbrev": "GMT",
+      "cutoff_in_stored_calendar": "2024-12-24T05:00:00.000Z",
+      "cutoff_agrees_with_stored_calendar": true,
+      "observation_visible_at_cutoff": {
+        "row_date": "2024-12-23",
+        "close": 16.78,
+        "raw_row": "12/23/2024,18.090000,20.020000,16.740000,16.780000",
+        "is_holiday_row": false,
+        "is_early_close_row": false,
+        "offset_calendar_days_from_compared_date": 1,
+        "publisher_rows_between_observation_and_compared_date": 0
+      },
+      "publication_clock_utc": {"ordinary_1615_et":"2024-12-23T21:15:00.000Z","early_close_1300_et":"2024-12-23T18:00:00.000Z"},
+      "margin_hours_to_cutoff": {"ordinary_clock":7.75,"early_close_clock":11},
+      "margin_is_positive": true
+    },
+    {
+      "date": "2024-12-26",
+      "session_kind": "ordinary",
+      "in_comparison": true,
+      "cutoff_at_utc": "2024-12-26T05:00:00.000Z",
+      "cutoff_utc_offset_hours": 0,
+      "cutoff_offset_abbrev": "GMT",
+      "cutoff_in_stored_calendar": "2024-12-26T05:00:00.000Z",
+      "cutoff_agrees_with_stored_calendar": true,
+      "observation_visible_at_cutoff": {
+        "row_date": "2024-12-24",
+        "close": 14.27,
+        "raw_row": "12/24/2024,16.970000,17.040000,14.270000,14.270000",
+        "is_holiday_row": false,
+        "is_early_close_row": true,
+        "offset_calendar_days_from_compared_date": 2,
+        "publisher_rows_between_observation_and_compared_date": 0,
+        "note": "the observation is the 2024-12-24 early close; Christmas Day 2024-12-25 printed no row, so a 05:00 read on 2024-12-26 is two calendar days past that close and one business day past the last row"
+      },
+      "publication_clock_utc": {"ordinary_1615_et":"2024-12-24T21:15:00.000Z","early_close_1300_et":"2024-12-24T18:00:00.000Z"},
+      "margin_hours_to_cutoff": {"ordinary_clock":31.75,"early_close_clock":35},
+      "margin_is_positive": true
+    },
+    {
+      "date": "2024-12-31",
+      "session_kind": "ordinary",
+      "in_comparison": true,
+      "cutoff_at_utc": "2024-12-31T05:00:00.000Z",
+      "cutoff_utc_offset_hours": 0,
+      "cutoff_offset_abbrev": "GMT",
+      "cutoff_in_stored_calendar": "2024-12-31T05:00:00.000Z",
+      "cutoff_agrees_with_stored_calendar": true,
+      "observation_visible_at_cutoff": {
+        "row_date": "2024-12-30",
+        "close": 17.4,
+        "raw_row": "12/30/2024,17.210000,19.220000,16.440000,17.400000",
+        "is_holiday_row": false,
+        "is_early_close_row": false,
+        "offset_calendar_days_from_compared_date": 1,
+        "publisher_rows_between_observation_and_compared_date": 0
+      },
+      "publication_clock_utc": {"ordinary_1615_et":"2024-12-30T21:15:00.000Z","early_close_1300_et":"2024-12-30T18:00:00.000Z"},
+      "margin_hours_to_cutoff": {"ordinary_clock":7.75,"early_close_clock":11},
+      "margin_is_positive": true
+    },
+    {
+      "date": "2026-11-03",
+      "session_kind": "ordinary",
+      "in_comparison": true,
+      "cutoff_at_utc": "2026-11-03T05:00:00.000Z",
+      "cutoff_utc_offset_hours": 0,
+      "cutoff_offset_abbrev": "GMT",
+      "cutoff_in_stored_calendar": null,
+      "cutoff_agrees_with_stored_calendar": null,
+      "stored_calendar_note": "the stored calendar ends at 2026-10-12, so there is no stored session to agree with; the cutoff is the 05:00 London instant on the date itself, computed by zonedInstant, and the value is null rather than false because nothing contradicts it",
+      "observation_visible_at_cutoff": {
+        "row_date": "2026-11-02",
+        "close": 21.15,
+        "raw_row": "11/02/2026,19.050000,21.770000,18.030000,21.150000",
+        "is_holiday_row": false,
+        "is_early_close_row": false,
+        "offset_calendar_days_from_compared_date": 1,
+        "publisher_rows_between_observation_and_compared_date": 0
+      },
+      "publication_clock_utc": {"ordinary_1615_et":"2026-11-02T21:15:00.000Z","early_close_1300_et":"2026-11-02T18:00:00.000Z"},
+      "margin_hours_to_cutoff": {"ordinary_clock":7.75,"early_close_clock":11},
+      "margin_is_positive": true
+    },
+    {
+      "date": "2026-11-25",
+      "session_kind": "ordinary",
+      "in_comparison": true,
+      "cutoff_at_utc": "2026-11-25T05:00:00.000Z",
+      "cutoff_utc_offset_hours": 0,
+      "cutoff_offset_abbrev": "GMT",
+      "cutoff_in_stored_calendar": null,
+      "cutoff_agrees_with_stored_calendar": null,
+      "observation_visible_at_cutoff": {
+        "row_date": "2026-11-24",
+        "close": 26.36,
+        "raw_row": "11/24/2026,26.520000,32.380000,25.980000,26.360000",
+        "is_holiday_row": false,
+        "is_early_close_row": false,
+        "offset_calendar_days_from_compared_date": 1,
+        "publisher_rows_between_observation_and_compared_date": 0
+      },
+      "publication_clock_utc": {"ordinary_1615_et":"2026-11-24T21:15:00.000Z","early_close_1300_et":"2026-11-24T18:00:00.000Z"},
+      "margin_hours_to_cutoff": {"ordinary_clock":7.75,"early_close_clock":11},
+      "margin_is_positive": true
+    },
+    {
+      "date": "2026-11-27",
+      "session_kind": "early_close",
+      "in_comparison": true,
+      "cutoff_at_utc": "2026-11-27T05:00:00.000Z",
+      "cutoff_utc_offset_hours": 0,
+      "cutoff_offset_abbrev": "GMT",
+      "cutoff_in_stored_calendar": null,
+      "cutoff_agrees_with_stored_calendar": null,
+      "observation_visible_at_cutoff": {
+        "row_date": "2026-11-26",
+        "close": 26.8,
+        "raw_row": "11/26/2026,27.180000,27.540000,26.570000,26.800000",
+        "is_holiday_row": true,
+        "is_early_close_row": false,
+        "offset_calendar_days_from_compared_date": 1,
+        "publisher_rows_between_observation_and_compared_date": 0,
+        "note": "the only observation in this read is the publisher's Thanksgiving row; under the exchange calendar the previous real close is 2026-11-25 at 28.29, so a model that trusts the file's row dates carries a close that has no session behind it into the early-close day"
+      },
+      "publication_clock_utc": {"ordinary_1615_et":"2026-11-26T21:15:00.000Z","early_close_1300_et":"2026-11-26T18:00:00.000Z"},
+      "margin_hours_to_cutoff": {"ordinary_clock":7.75,"early_close_clock":11},
+      "margin_is_positive": true
+    },
+    {
+      "date": "2026-11-30",
+      "session_kind": "ordinary",
+      "in_comparison": true,
+      "cutoff_at_utc": "2026-11-30T05:00:00.000Z",
+      "cutoff_utc_offset_hours": 0,
+      "cutoff_offset_abbrev": "GMT",
+      "cutoff_in_stored_calendar": null,
+      "cutoff_agrees_with_stored_calendar": null,
+      "observation_visible_at_cutoff": {
+        "row_date": "2026-11-27",
+        "close": 23.76,
+        "raw_row": "11/27/2026,24.890000,27.520000,23.760000,23.760000",
+        "is_holiday_row": false,
+        "is_early_close_row": true,
+        "offset_calendar_days_from_compared_date": 3,
+        "publisher_rows_between_observation_and_compared_date": 0,
+        "note": "the observation is the Thanksgiving early close itself, three calendar days before the cutoff across the weekend"
+      },
+      "publication_clock_utc": {"ordinary_1615_et":"2026-11-27T21:15:00.000Z","early_close_1300_et":"2026-11-27T18:00:00.000Z"},
+      "margin_hours_to_cutoff": {"ordinary_clock":55.75,"early_close_clock":59},
+      "margin_is_positive": true
+    },
+    {
+      "date": "2024-11-28",
+      "session_kind": "holiday",
+      "in_comparison": false,
+      "cutoff_at_utc": "2024-11-28T05:00:00.000Z",
+      "cutoff_utc_offset_hours": 0,
+      "cutoff_offset_abbrev": "GMT",
+      "cutoff_in_stored_calendar": "2024-11-28T05:00:00.000Z",
+      "cutoff_agrees_with_stored_calendar": true,
+      "session_exists_on_the_exchange": false,
+      "observation_visible_at_cutoff": {
+        "row_date": "2024-11-27",
+        "close": 14.1,
+        "raw_row": "11/27/2024,14.280000,15.130000,13.960000,14.100000",
+        "is_holiday_row": false,
+        "is_early_close_row": false,
+        "offset_calendar_days_from_compared_date": 1,
+        "publisher_rows_between_observation_and_compared_date": 0
+      },
+      "publication_clock_utc": {"ordinary_1615_et":"2024-11-27T21:15:00.000Z","early_close_1300_et":"2024-11-27T18:00:00.000Z"},
+      "margin_hours_to_cutoff": {"ordinary_clock":7.75,"early_close_clock":11},
+      "margin_is_positive": true
+    },
+    {
+      "date": "2026-11-26",
+      "session_kind": "holiday",
+      "in_comparison": false,
+      "cutoff_at_utc": "2026-11-26T05:00:00.000Z",
+      "cutoff_utc_offset_hours": 0,
+      "cutoff_offset_abbrev": "GMT",
+      "cutoff_in_stored_calendar": null,
+      "cutoff_agrees_with_stored_calendar": null,
+      "session_exists_on_the_exchange": false,
+      "observation_visible_at_cutoff": {
+        "row_date": "2026-11-25",
+        "close": 28.29,
+        "raw_row": "11/25/2026,28.160000,34.950000,27.490000,28.290000",
+        "is_holiday_row": false,
+        "is_early_close_row": false,
+        "offset_calendar_days_from_compared_date": 1,
+        "publisher_rows_between_observation_and_compared_date": 0
+      },
+      "publication_clock_utc": {"ordinary_1615_et":"2026-11-25T21:15:00.000Z","early_close_1300_et":"2026-11-25T18:00:00.000Z"},
+      "margin_hours_to_cutoff": {"ordinary_clock":7.75,"early_close_clock":11},
+      "margin_is_positive": true
+    }
+  ],
+  "summary": {
+    "rows": 12,
+    "comparison_rows": 10,
+    "holiday_rows": 2,
+    "cutoff_offset_abbrev_used": "GMT on every row",
+    "margins_all_positive": true,
+    "min_margin_hours_ordinary_clock": 7.75,
+    "max_margin_hours_ordinary_clock": 55.75,
+    "min_margin_hours_early_close_clock": 11,
+    "rows_where_the_visible_observation_is_a_publisher_holiday_row": ["2024-11-29", "2026-11-27"],
+    "rows_with_a_gap_larger_than_one_ordinary_overnight": {
+      "2024-12-26": "31.75 h, the 2024-12-24 early close held across Christmas Day",
+      "2026-11-30": "55.75 h, the Thanksgiving early close held across the weekend"
+    },
+    "cutoff_agreement_with_the_stored_calendar": {"agree": 7, "disagree": 0, "not_testable": 5},
+    "clock_verdict": "the 05:00 London cutoff never falls before the close it needs on any of the twelve dates, but that conclusion rests on a reconstructed 16:15 ET publication clock; on the three early-close dates the assignment's own 13:00 ET clock widens the margin by 3.25 hours rather than narrowing it, so the alignment holds under both clocks",
+    "field_set_verdict": "levels only, no change column, so F14 cannot read a change out of the file; any change is a model-side derivation over two closes the model could see at its own cutoff"
+  },
+  "derived_reuse_terms": {
+    "level": {
+      "for_cutoff_dates_covered_by_storage": "directly reusable: the stored record whose session_date equals the cutoff date already holds the close published the evening before that date, so the value at a 05:00 London cutoff is read straight out of storage with no derivation and no fetch. Storage ends 2026-10-12, so 6 of the 10 requested dates (all six 2024 dates) are served this way.",
+      "for_cutoff_dates_after_storage_ends": "not reusable from this file: the four 2026-11 dates need a fresh read, which the 2026-12-07 observation shows the publisher would return. The value cannot be extrapolated from the stored series."
+    },
+    "clock": {
+      "what_is_stored": "session_date plus clock_rule cboe_eod_close plus published_time_of_day_utc per record; received_at_utc is null on all 725 records",
+      "what_can_be_reused": "the stored session_date is sufficient as an as-of key: session S carries the close published at 16:15 ET on S-1, which is 21:15Z in standard time and 20:15Z in daylight time, i.e. 7.75 h to 8.75 h before the 05:00 London cutoff on S, and 11 h if S-1 was a 13:00 ET early close",
+      "what_cannot_be_reused": "the stored clock is a fixed 16:15 ET reconstruction, so on a 13:00 ET early close the record's own timestamp is 3.25 hours later than the real publication. Using published_time_of_day_utc as an availability proof would therefore delay, never advance, the moment the value is considered known.",
+      "derivation_allowed": "yes, with the exchange calendar: replace the fixed 16:15 ET clock by 13:00 ET on the early-close dates listed on the Cboe hours page, and the ordering against a 05:00 London cutoff is unchanged on every date tested"
+    },
+    "change": {
+      "status": "not stored and not derivable from storage alone as a published field",
+      "derivation_allowed": "yes: (close at cutoff date) minus (close at the previous exchange session in the exchange calendar), both read at or before the cutoff. The second leg must come from the calendar, not from the previous row of the file, because on 2024-11-29 and 2026-11-27 the previous row of the file is a day the exchange did not trade.",
+      "prohibited_derivation": "subtracting a close that publishes after the cutoff; this is exactly the leak the aligned clock exists to prevent and the file gives no timestamp that would stop a careless implementation from doing it"
+    },
+    "holiday_handling": {
+      "status": "must be corrected on reuse, not reused",
+      "detail": "the stored calendar is a plain weekday enumeration and asserts 27 US market holidays as sessions; the publisher also prints a close row on both requested holidays (2024-11-28 13.90, 2026-11-26 26.80). Reuse must join on an exchange calendar before computing lags or changes, and any row dated on a closure must be dropped rather than treated as a session close."
+    },
+    "receipts": {
+      "status": "absent",
+      "detail": "nothing in storage records what was actually available at any past moment: received_at_utc is null on all 725 records and no archived vendor response exists. Every statement about availability in this file is a reconstruction from a clock rule, and should be labelled that way in any downstream manifest."
+    }
+  },
+  "source": {
+    "publisher": "Cboe Global Markets",
+    "dataset": "VIX_History.csv (Cboe Volatility Index daily closing values)",
+    "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",
+    "page": "https://www.cboe.com/tradable-products/vix/vix-historical-data",
+    "hours_page": "https://www.cboe.com/about/hours",
+    "staged_files": {
+      ".local/staging/usd-25f-cboe/VIX_History.csv": "475675 bytes, sha256 ed206c6bbe61fbb2fb21c634110d6da2914536db1855611ca3ffb1f08f44402a",
+      ".local/staging/usd-25f-cboe/vix-historical-data.txt": "413925-byte response staged as vix-historical-data.html, text rendering in vix-historical-data.txt",
+      ".local/staging/usd-25f-cboe/page-hours.txt": "text rendering of the 404118-byte /about/hours response"
+    },
+    "note": "Same four requests as cboe-vix-close-comparison-20261208.json; this file adds a reinterpretation of the same bytes and issues no new request."
+  },
+  "request_budget": {
+    "limit": 4,
+    "used": 4,
+    "used_by_this_file": 0,
+    "evidence": ".local/staging/usd-25f-cboe/request-log.json, itemised in cboe-vix-close-comparison-20261208.json request_budget",
+    "note": "No additional GET, no API key, no FRED call, no Supabase write. The alignment was computed offline from the staged CSV and the staged pages."
+  },
+  "what_this_does_not_establish": [
+    "that any of these closes was actually in hand at 05:00 London on the date shown: every margin is reconstructed from a clock rule, and received_at_utc is null on all 725 stored records, so there is no receipt anywhere in this chain",
+    "that the publisher states a 16:15 ET or a 13:00 ET publication time: the historical-data page states only '(Updated Daily)', and the 13:00 ET early-close clock comes from the assignment's wording and from the hours page naming an early close, not from a statement about when VIX closes are posted",
+    "that the stored calendar is an exchange calendar: it is a weekday enumeration that asserts 27 market holidays as sessions, so a cutoff series built from it is wrong on exactly those dates",
+    "that the early-close clock is represented in storage: every stored record uses the same 16:15 ET rule regardless of the session type, so the stored clock is 3.25 hours late on a 13:00 ET early close",
+    "which of the two clocks governs in production: this file shows the alignment survives either clock on these twelve dates, not which clock the pipeline actually runs",
+    "that the 2024 early-close dates were confirmed against a 2024 calendar: the staged hours page carries only the 2026 and 2027 Equities Holiday Schedules, and the request budget was already spent, so 2024-11-29 and 2024-12-24 are early closes because the assignment says so",
+    "any statement about VIX values after 2026-12-07, or about the 2026-11 dates from storage, which simply has no record for them",
+    "that the publisher's own holiday rows are erroneous: the file shows rows on both requested closure dates, and file 1 reports them as present rather than judging the publisher's intent"
+  ],
+  "validation": {
+    "json_parse": "node -e JSON.parse on this file after every edit",
+    "shape_check": "rows has 12 entries: the 10 requested dates plus the two holiday dates; every row carries cutoff_at_utc, cutoff_agrees_with_stored_calendar (boolean or null), observation_visible_at_cutoff with the verbatim publisher row, both publication clocks and both margins",
+    "cutoff_derivation": "05:00 Europe/London on each date passed through zonedInstant() from lib/layer1_backtesting/h1_acquire.js, the repository's own conversion; all twelve resolve to UTC+0",
+    "margins_cross_checked": "recomputed by hand against the staged CSV timestamps: 21:15Z and 20:15Z publications against a 05:00Z cutoff give 7.75 h and 8.75 h for an ordinary overnight, 7.75 h to 55.75 h across the holiday gaps",
+    "no_recomputation": "data/usd-layer1-backtester/h1-v1/vix.json and run-v1.json were read only; nothing outside the three sample files, tmp/ and .local/staging/usd-25f-cboe/ was written"
+  },
+  "status": "ready_for_review"
+}
