@@ -15,30 +15,63 @@
       "id": "usd-25f-acm",
       "path": "D:/trading-agent-data-gatherer.wt/usd-25f-acm",
       "branch": "workers/usd-25f-acm-20261208",
-      "assignment_id": "usd-25f-acm-001",
+      "assignment_id": "usd-25f-acm-002",
       "assignment": "docs/orchestration/assignments/usd-25f-acm.md",
       "status": "instructions_published_awaiting_worker",
-      "last_verified": "2026-12-08: worktree exists at base dfd8e5ec, branch checked out, clean tree, staging and tmp directories created, `check --worker` run from inside the worktree returned this row; no worker started and no submission filed",
+      "last_verified": "2026-12-08: worktree fast-forwarded dfd8e5ec..5442718c (clean tree before and after, staging and tmp directories present), branch checked out, `check --worker` run from inside the worktree returned this row; assignment raised from -001 to -002; no worker started and no submission filed",
       "baseline": "git rev-parse HEAD in the worktree at start; the worker records it as base_commit",
-      "next": "Pilot worker 1: F21 term premium, NY Fed ACM source test only. No FRED, no DGS2, no German ZAR, no storage write, no model change."
+      "next": "Worker 1: F21 term premium, NY Fed ACM source test over the full 2024-10-28..2026-11-30 range (546 weekdays, 521 scored). No FRED, no DGS2, no German ZAR, no storage write, no model change."
     },
     {
       "id": "usd-25f-cboe",
       "path": "D:/trading-agent-data-gatherer.wt/usd-25f-cboe",
       "branch": "workers/usd-25f-cboe-20261208",
-      "assignment_id": "usd-25f-cboe-001",
+      "assignment_id": "usd-25f-cboe-002",
       "assignment": "docs/orchestration/assignments/usd-25f-cboe.md",
       "status": "instructions_published_awaiting_worker",
-      "last_verified": "2026-12-08: worktree exists at base dfd8e5ec, branch checked out, clean tree, staging and tmp directories created; this row's assignments are published and unread — no worker started and no submission filed",
+      "last_verified": "2026-12-08: worktree fast-forwarded dfd8e5ec..5442718c (clean tree before and after, staging and tmp directories present), branch checked out; assignment raised from -001 to -002 (F1+F14, three owned artifacts, GET budget 4); this row's assignment is published and unread — no worker started and no submission filed",
       "baseline": "git rev-parse HEAD in the worktree at start; the worker records it as base_commit",
-      "next": "Pilot worker 2: F1 Cboe VIX ten-close comparison, availability record and Cboe terms. Reuses the committed 725-record evidence; no FRED, no DGS2, no German ZAR."
+      "next": "Worker 2: F1 and F14 data side — ten-close comparison including an early close and a holiday, availability record, cutoff alignment, and Cboe's storage and derived-reuse terms. Reuses the committed 725-record evidence; no FRED, no DGS2, no German ZAR."
+    },
+    {
+      "id": "usd-25f-real",
+      "path": "D:/trading-agent-data-gatherer.wt/usd-25f-real",
+      "branch": "workers/usd-25f-real-20261208",
+      "assignment_id": "usd-25f-real-001",
+      "assignment": "docs/orchestration/assignments/usd-25f-real.md",
+      "status": "instructions_published_awaiting_worker",
+      "last_verified": "2026-12-08: worktree created at 5442718c from the canonical root, branch checked out, `.local/staging/usd-25f-real/` and `tmp/` created; this row's assignment is published and unread — no worker started and no submission filed",
+      "baseline": "git rev-parse HEAD in the worktree at start; the worker records it as base_commit",
+      "next": "Worker 3: F4 and F20 real yields — primary-publisher identity for DFII10/DFII5, full 2024-10-28..2026-11-30 capture, per-row publication dates and 521-session coverage. No FRED, no nominal leg, no storage write."
+    },
+    {
+      "id": "usd-25f-nominal",
+      "path": "D:/trading-agent-data-gatherer.wt/usd-25f-nominal",
+      "branch": "workers/usd-25f-nominal-20261208",
+      "assignment_id": "usd-25f-nominal-001",
+      "assignment": "docs/orchestration/assignments/usd-25f-nominal.md",
+      "status": "instructions_published_awaiting_worker",
+      "last_verified": "2026-12-08: worktree created at 5442718c from the canonical root, branch checked out, `.local/staging/usd-25f-nominal/` and `tmp/` created; this row's assignment is published and unread — no worker started and no submission filed",
+      "baseline": "git rev-parse HEAD in the worktree at start; the worker records it as base_commit",
+      "next": "Worker 4: F18 and F21 nominal legs — 10Y and 5Y identity and full-range capture, both 3-month conventions captured unconverted, sealed front-v6 2Y slice re-verified read-only. No FRED call, no real leg, no storage write."
+    },
+    {
+      "id": "usd-25f-calendar",
+      "path": "D:/trading-agent-data-gatherer.wt/usd-25f-calendar",
+      "branch": "workers/usd-25f-calendar-20261208",
+      "assignment_id": "usd-25f-calendar-001",
+      "assignment": "docs/orchestration/assignments/usd-25f-calendar.md",
+      "status": "instructions_published_awaiting_worker",
+      "last_verified": "2026-12-08: worktree created at 5442718c from the canonical root, branch checked out, `.local/staging/usd-25f-calendar/` and `tmp/` created; this row's assignment is published and unread — no worker started and no submission filed",
+      "baseline": "git rev-parse HEAD in the worktree at start; the worker records it as base_commit",
+      "next": "Worker 5: F23 and F24 with the F7/F25 evidence — US event universe 2024-09-03..2026-11-30 through the subscribed RapidAPI product, 521-session coverage, observed importance values, vintage finding, D4 capture plan. No second product, no official-page read, no storage write."
     }
   ],
   "coordinator": {
     "id": "data-gatherer",
     "path": "D:/trading-agent-data-gatherer",
-    "assignment_id": "usd-25f-collection-pilot-20261208",
-    "assignment": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/17_TWO_WORKER_PILOT_20261208.md",
-    "next": "Sole integrator: verify identity, coverage, timestamps, rights and duplicates, then import accepted results through the guarded ingestion path. Two workers, no merge rights, no shared-file ownership."
+    "assignment_id": "usd-25f-five-worker-dispatch-20261208",
+    "assignment": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/18_FIVE_WORKER_DISPATCH_20261208.md",
+    "next": "Sole integrator: verify identity, coverage, timestamps, rights and duplicates, then import accepted results through the guarded ingestion path. Five workers, no merge rights, no shared-file ownership, no overlapping owned series."
   }
 }

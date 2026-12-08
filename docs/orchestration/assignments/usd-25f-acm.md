@@ -1,11 +1,14 @@
 # F21 term premium — NY Fed ACM source test
 
-Assignment: `usd-25f-acm-001`. Published 2026-12-08.
+Assignment: `usd-25f-acm-002`. Published 2026-12-08. Supersedes `usd-25f-acm-001`, published earlier the same
+day, whose two bounded windows were a pilot economy: the owner's five-worker instruction fixes the range at the
+521 requested trading days plus the earlier warm-up, so the test is widened to that range. No window was opened
+under `-001`, so nothing is retired with work in it.
 Worker: `usd-25f-acm`. Worktree: `D:/trading-agent-data-gatherer.wt/usd-25f-acm`.
-Branch: `workers/usd-25f-acm-20261208`. Starting commit: the pilot commit that carries this assignment —
+Branch: `workers/usd-25f-acm-20261208`. Starting commit: the dispatch commit that carries this assignment —
 record it with `git rev-parse HEAD` in the worktree, do not retype it.
-User authorization: the owner's 2026-12-08 instruction to prepare a two-worker collection pilot and to
-continue already-authorised independent acquisition; source route `S8` in
+User authorization: the owner's 2026-12-08 instructions — the two-worker pilot, the five-worker dispatch, and
+the direction to keep collecting independently specified raw inputs; source route `S8` in
 `v0.1.2/inventory/usd-25f-source-research-20261207.json` records `needs_owner_permission: false` and
 `spends_credits: false`, and decision `Q5` states in terms that the open model clocks "none blocks a source
 test".
@@ -13,8 +16,9 @@ test".
 ## Scope
 
 One source test, nothing else: read the New York Fed's published **ACM term premium** series from the
-publisher's own host, for two bounded windows, and report what the publisher publishes, how often, and what
-each observation's availability actually is. You are not deciding what the term premium *does* in the model.
+publisher's own host, across the full requested range below, and report what the publisher publishes, how often,
+and what each observation's availability actually is. You are not deciding what the term premium *does* in the
+model.
 
 1. Identify the series exactly: series name, code (`ACMTP10` daily or the monthly equivalent — record which
    one you read and why), the file format actually served, the publisher's own stated update convention, and
@@ -38,20 +42,28 @@ factor component or an input to the slope — that is the model owner's open dec
   and decide whether the premium is a factor component or an input to the slope."* The first two clauses are
   yours; the third is not.
 
-## Requested dates and warm-up
+## Requested range and warm-up
 
-- Head observation range **2024-11-25 .. 2024-12-31** (27 weekdays); the scored sessions inside it are
-  **2024-12-02 .. 2024-12-31** (22 weekday sessions). The five weekdays before 2024-12-02 are captured, not
-  scored — the same rule the DGS2 slice uses, and it is not widened here.
-- Tail observation range **2026-10-19 .. 2026-11-30** (31 weekdays); the scored sessions inside it are
-  **2026-11-02 .. 2026-11-30** (21 weekday sessions), with the five weekdays before 2026-11-02 captured, not
-  scored.
-- 43 scored sessions, 58 weekday dates in total. Nothing outside these two ranges, and no third range.
+The owner's five-worker instruction fixes this worker's range at the assignment's own 521 requested trading
+days plus the earlier warm-up observations, so the two-window sample is replaced by the full range:
+
+- **Observation range 2024-10-28 .. 2026-11-30** — 546 weekdays, of which the scored sessions are
+  **2024-12-02 .. 2026-11-30**, 521 of them, the period `assignment.config.json` records. The 25 weekdays
+  `2024-10-28..2024-11-29` are captured, not scored.
+- That 2024-10-28 floor is the assignment's `warmup.us_nominal_rates.retrieval_start`, borrowed deliberately
+  and labelled as borrowed: the ACM premium is a rates series, but the confirmed specification declares **no
+  ACM row** in `warmup` and its policy is *"per-source lookback plus declared warm-up; no global constant"*.
+  Record the borrowed start as borrowed and say so in the artifact. Nothing outside 2024-10-28..2026-11-30 is
+  read.
+- Every weekday in the observation range is captured, not only the scored ones, so a later lookback never has a
+  hole in it. The five-weekday rule the DGS2 slice used is a floor here, not the target.
+- The register's own bar — ten matched observations — is still recorded, and the ten are drawn from across the
+  range: the first five sessions of December 2024 and the last five sessions of November 2026.
 
 ## Existing data to reuse (do not re-download)
 
 - `data/usd-layer1-backtester/h1-v1/vix.json` and `.../broad.json` — their `records[].session_date` lists are
-  the **shared session calendar for this pilot**. Both workers read them; neither fetches a calendar.
+  the **shared session calendar for this dispatch**. All five workers read them; none fetches a calendar.
 - `data/usd-layer1-backtester/h1-v1/real.json` and `front.json` — the stored legs, read-only, for the identity
   match. Do not edit them.
 - `v0.1.2/inventory/usd-25f-source-research-20261207.json` — F21 and S8 rows, read-only.
@@ -60,8 +72,10 @@ factor component or an input to the slope — that is the model owner's open dec
 
 ## Permitted requests and budget
 
-- **At most 6 HTTP GETs**, all to `www.newyorkfed.org` (series file, its metadata or documentation page, its
-  update-convention statement). Record every request: URL, UTC timestamp, status, byte count.
+- **At most 6 HTTP GETs**, all to `www.newyorkfed.org` (the series file or per-period files, its metadata or
+  documentation page, its update-convention statement). If the host serves the history as one file per period,
+  three period files are within the budget and the count is reported. Record every request: URL, UTC timestamp,
+  status, byte count.
 - **No API key, no FRED/ALFRED call, no Supabase write, no credential, no purchase.** The FRED route is blocked
   by owner question `Q1`; using it would spend an authorisation you have not got.
 - Raw response bytes go to staging only: `.local/staging/usd-25f-acm/` (gitignored). Nothing raw is committed.
@@ -94,15 +108,17 @@ git status --porcelain                                               # only your
 
 Each captured observation must carry: session date, value, `received_at_utc`, the publisher's stated
 convention and its UTC conversion, and `per_release_record: true|false`. A value with no availability line is
-not evidence. State the observed request count against the budget of 6.
+not evidence. State the observed request count against the budget of 6, and state the captured-session count
+against the 521 requested sessions — the gap, if any, with the reason for each missing date.
 
 ## Expected return
 
 One submission, status `ready_for_review`, containing: the exact series identity and URL, the request log,
-the capture with per-observation availability, the ten-observation identity match against the stored legs,
-the publisher's update convention in its own words, and the two committed artifact hashes. If the publisher
-cannot be read, or the series is not the one F21 names, submit `blocked` with what you tried — that is a
-useful answer, and a negative one is not a claim that no evidence can exist.
+the capture across 2024-10-28..2026-11-30 with per-observation availability and its coverage against the 521
+requested sessions, the ten-observation identity match against the stored legs, the publisher's update
+convention in its own words, and the two committed artifact hashes. If the publisher cannot be read, or the
+series is not the one F21 names, submit `blocked` with what you tried — that is a useful answer, and a negative
+one is not a claim that no evidence can exist.
 
 ## Reporting (mandatory)
 
