@@ -45,12 +45,17 @@
 // Exit codes: 0 the review was built (and sent, if asked), 1 it could not be built or sent, 2 the command line was
 // wrong. A window with no trade is a review of nothing rather than a failure: the PDF still states the window, every
 // lane and what each account did or did not publish.
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 
 const strategy = require("../lib/l2l_strategy.js");
 const mail = require("../lib/smtp_client.js");
 const n8nMail = require("../lib/n8n_mail_client.js");
+// The day, the week to date, the month to date and the rolling 30 days, added up in one place: the cover, every model's
+// summary page and the mail are all set from the same tallies, so the two documents cannot state different figures for one
+// night.
+const { periodWindows, periodBundle, reconciles } = require("../lib/trade_review_periods.js");
 
 const REPO_ROOT = path.resolve(__dirname, "..");
 const REVIEW_TIMEZONE = "Europe/London";
@@ -91,7 +96,16 @@ const USAGE = [
   "  --dry-run             with --send, assemble and name everything and deliver nothing",
   "  --mail-key <key>      the duplicate-protection slot to send under (default: the review day). A hand-run test",
   "                        passes its own key so it does not consume the day's slot; the scheduled wrapper never does",
+  "  --only <lane:ticket,…> build only these tickets, as a preview of a layout rather than the day's review; each lane's",
+  "                        counts and money are recomputed from what is left and the cover says it is a preview",
   "  --missed-days <list>  comma-separated days whose review was never delivered, stated on the cover",
+  "  --history <lane=path> closes an earlier published snapshot still holds for one lane, recovered by",
+  "                        scripts/recover-trade-history.js: the record's own rows, extending the week, the month and the",
+  "                        rolling 30 days back past this snapshot's bounded window, and adding no page to the night",
+  "  --history-dir <dir>   one <lane>.json in that directory, read the same way",
+  "  --copier-later <path> the relay's own document as it was read at the cutoff, when the one named by --copier was",
+  "                        written before it: used only to prove the relay's record covers the minutes to 21:00, never",
+  "                        to restate a copy's money or a position's floating value",
   "  --help                this text",
   "",
   "The window is the 24 hours from 21:00 London the day before to 21:00 London on the review day. A trade is on the",
@@ -112,6 +126,7 @@ function parseArgs(argv = []) {
     lanes: DEFAULT_LANES,
     laneRoot: null,
     copier: null,
+    copierLater: null,
     state: [],
     magic: DEFAULT_MAGIC,
     lane: "ftmo-1",
@@ -123,6 +138,9 @@ function parseArgs(argv = []) {
     revised: false,
     mailKey: null,
     missedDays: [],
+    only: [],
+    history: [],
+    historyDir: null,
     help: false
   };
   const take = (token, next) => {
@@ -159,6 +177,9 @@ function parseArgs(argv = []) {
         break;
       case "--copier":
         options.copier = path.resolve(REPO_ROOT, take(token, next));
+        break;
+      case "--copier-later":
+        options.copierLater = path.resolve(REPO_ROOT, take(token, next));
         break;
       case "--magic": {
         const raw = take(token, next);
@@ -200,6 +221,24 @@ function parseArgs(argv = []) {
           .map(entry => entry.trim())
           .filter(entry => /^\d{4}-\d{2}-\d{2}$/.test(entry));
         break;
+      case "--history": {
+        const raw = take(token, next);
+        if (!/^[A-Za-z0-9._-]+=(.+)$/.test(raw)) throw new UsageError(`--history ${raw} is not a lane=path pair.`);
+        options.history.push(raw);
+        break;
+      }
+      case "--history-dir":
+        options.historyDir = path.resolve(REPO_ROOT, take(token, next));
+        break;
+      case "--only":
+        options.only = take(token, next)
+          .split(",")
+          .map(entry => entry.trim())
+          .filter(Boolean);
+        for (const key of options.only) {
+          if (!/^[A-Za-z0-9._-]+:\d+$/.test(key)) throw new UsageError(`--only ${key} is not a lane:ticket key.`);
+        }
+        break;
       default:
         throw new UsageError(`Unknown option ${token}. Run with --help.`);
     }
@@ -213,6 +252,18 @@ function readJson(filePath, what) {
     return JSON.parse(String(fs.readFileSync(filePath, "utf8")).replace(/^\uFEFF/, ""));
   } catch (error) {
     throw new Error(`${what} could not be read from ${filePath}: ${error.message}`);
+  }
+}
+
+// A file this build read, as the audit states it: its path, its size and the sha256 of the exact bytes read. A reader
+// with the same file can check that the denominator a page prints came from the bytes named here, rather than from a
+// copy that happened to be on disk an hour later.
+function fileFacts(target) {
+  try {
+    const bytes = fs.readFileSync(target);
+    return { path: target, bytes: bytes.length, sha256: crypto.createHash("sha256").update(bytes).digest("hex") };
+  } catch {
+    return { path: target, bytes: null, sha256: null };
   }
 }
 
@@ -238,6 +289,30 @@ function reviewDay(instantMs) {
 function addDays(day, delta) {
   const [year, month, date] = String(day).split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, date + Number(delta))).toISOString().slice(0, 10);
+}
+
+// The date in the words a reader takes a summary from, and the short form the reporting-period line uses. Spelled here
+// rather than through a locale, so the same day reads the same way on every host that builds a review.
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+function dayParts(day) {
+  const [year, month, date] = String(day).split("-").map(Number);
+  return { year, month, date, at: Date.UTC(year, month - 1, date) };
+}
+
+// "4 December" - the day and the month, with no zero-padded number in front of it.
+function shortDate(day) {
+  const parts = dayParts(day);
+  if (!Number.isFinite(parts.at)) return String(day || "—");
+  return `${parts.date} ${MONTH_NAMES[parts.month - 1] || ""}`.trim();
+}
+
+// "Friday 4 December 2026" - the review's own date, as a person would say it.
+function longDate(day) {
+  const parts = dayParts(day);
+  if (!Number.isFinite(parts.at)) return String(day || "—");
+  return `${WEEKDAY_NAMES[new Date(parts.at).getUTCDay()]} ${parts.date} ${MONTH_NAMES[parts.month - 1] || ""} ${parts.year}`.trim();
 }
 
 // The London clock's own offset at an instant, measured rather than assumed: 0 in winter, one hour in summer, and the
@@ -292,6 +367,13 @@ function reviewWindow(day) {
     to_london: `${day} ${String(CUTOFF_HOUR).padStart(2, "0")}:00`,
     hours: Math.round(((to - from) / 3600000) * 100) / 100
   };
+}
+
+// The review day's four periods: the night itself, the week to date, the month to date and the rolling 30 days, each
+// placed on the London clock with the same cutoff the night uses. The arithmetic is lib/trade_review_periods.js; this only
+// names the day.
+function periodsForDay(day) {
+  return periodWindows({ day, londonInstant, cutoffHour: CUTOFF_HOUR });
 }
 
 
@@ -416,6 +498,241 @@ function round(value, digits = 2) {
   return Math.round(number * scale) / scale;
 }
 
+// --- R, and the money risk it is divided by ------------------------------------------------------------------------
+//
+// An R is a result over the money the trade was placed at risk with. The account's record states the risk as a price
+// distance - the stop the ticket was accepted with, and the price it actually filled at - so the money risk is that
+// distance times the instrument's contract size times the lot size, in the currency the instrument pays its profit in.
+// Every one of those facts is read, never guessed: where any is missing the ticket states `Unavailable` and the reason.
+// A zero or unknown risk rendered as "0R" is a figure a reader would take and be wrong about, so it is not printed.
+const PROFIT_CURRENCY_BY_SYMBOL = {
+  // The CFDs these lanes trade, whose symbols do not end in a currency code: they are quoted and settled in dollars,
+  // which is also the accounts' own currency. A symbol that is neither named here nor shaped like a pair states no
+  // currency rather than borrowing the account's, and its tickets then state no R.
+  XAUUSD: "USD",
+  XAGUSD: "USD",
+  BTCUSD: "USD",
+  ETHUSD: "USD",
+  US100: "USD",
+  "US100.CASH": "USD",
+  US30: "USD",
+  "US30.CASH": "USD",
+  US500: "USD",
+  "US500.CASH": "USD",
+  NAS100: "USD"
+};
+
+function profitCurrency(symbol) {
+  const key = String(symbol === null || symbol === undefined ? "" : symbol).trim().toUpperCase();
+  if (!key) return null;
+  if (PROFIT_CURRENCY_BY_SYMBOL[key]) return PROFIT_CURRENCY_BY_SYMBOL[key];
+  // A pair states its own: EURUSD pays in dollars, GBPJPY in yen.
+  return /^[A-Z]{6}$/.test(key) ? key.slice(3) : null;
+}
+
+// An R in the one form the page and the mail both print: the sign, two places, and the letter. A value that is not
+// stated is `Unavailable` - never a zero, which would read as a break-even trade.
+function rText(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "Unavailable";
+  const sign = number < 0 ? "\u2212" : number > 0 ? "+" : "";
+  return `${sign}${Math.abs(number).toFixed(2)}R`;
+}
+
+// The stop the risk is measured from is the one the position was *accepted* with, which `stopEvidence` names along with
+// the record it was read from - the trader's own placement row, or the stop held before its first amendment. A stop the
+// account later trailed to is not a denominator: it is stated beside the R as what the stop was moved to, so a reader can
+// see that the position's risk was taken from the level it opened with rather than from the level it ended on.
+//
+// `after_costs_exact` and `before_costs_exact` are the same quotients unrounded: the pages print two places, and the
+// period totals add these, so a total is rounded once rather than once per ticket.
+//
+// `costs_r` is the third of those quotients and the one the "How Net R adds up" tables print: this position's own signed
+// charges - its net result less its gross result - divided by its own original risk. It is calculated here, at full
+// precision, from the position's own record, and never back-solved from a set of rounded columns: a cost column that was
+// whatever made the printed columns add could not be checked against the venue's own charges.
+function costsInR({ net, gross, riskMoney }) {
+  const money = Number.isFinite(gross) && Number.isFinite(net) ? net - gross : null;
+  const r = money === null || !(Number(riskMoney) > 0) ? null : money / Number(riskMoney);
+  return {
+    money_exact: money,
+    money: money === null ? null : round(money, 2),
+    r_exact: r,
+    r: r === null ? null : round(r, 2)
+  };
+}
+
+function rMultiple({ trade, instrument, accountCurrency = null, status = "closed", stopEvidence = null }) {
+  const base = {
+    available: false,
+    reason: null,
+    risk_price: null,
+    risk_money: null,
+    risk_money_exact: null,
+    risk_currency: null,
+    account_currency: accountCurrency ? String(accountCurrency).toUpperCase() : null,
+    gross: null,
+    net: null,
+    costs: null,
+    costs_money_exact: null,
+    costs_r: null,
+    costs_r_exact: null,
+    before_costs: null,
+    after_costs: null,
+    before_costs_exact: null,
+    after_costs_exact: null,
+    // More deals than an entry and an exit is a position that was partly closed: its R is the whole position's, stated
+    // with the fact so a reader is never told a partial is a separate ticket.
+    partial: Number(trade && trade.deal_count) > 2,
+    stop_source: null,
+    stop_snapshot: null,
+    stop_snapshot_agrees: null,
+    stop_moved_to: null,
+    stop_evidence: null,
+    text: "Unavailable"
+  };
+  const unavailable = reason => ({ ...base, reason });
+  if (!trade) return unavailable("no trade is recorded, so there is no risk to divide a result by");
+  if (status === "open") return unavailable("the position was still open at the cutoff, so no result is realised and no R is stated");
+  const fill = Number(trade.price_open);
+  const snapshotStop = Number(trade.stop_loss);
+  const evidenceStop = stopEvidence ? statedNumber(stopEvidence.price) : null;
+  const stop = evidenceStop === null ? snapshotStop : evidenceStop;
+  const volume = Number(trade.volume);
+  const contract = Number(instrument && instrument.contract_size);
+  const gross = Number(trade.profit);
+  const net = Number(trade.net_profit);
+  const currency = profitCurrency(trade.symbol);
+  if (!Number.isFinite(stop) || stop <= 0) return unavailable("no stop is recorded on this ticket, so there is no risk to divide by");
+  if (!Number.isFinite(fill) || fill <= 0) return unavailable("no fill is recorded on this ticket, so the distance to its own stop cannot be read");
+  if (!Number.isFinite(volume) || volume <= 0) return unavailable("no lot size is recorded on this ticket, so the money risk cannot be counted");
+  if (!Number.isFinite(contract) || contract <= 0) return unavailable(`the account's record states no contract size for ${trade.symbol}, so a money risk cannot be counted`);
+  if (!currency) return unavailable(`the currency ${trade.symbol}'s profit is paid in is not stated by this record, so no money risk in the account's money can be counted`);
+  if (!base.account_currency) return unavailable("the account's own currency is not in this build, so its risk and its result cannot be put in the same money");
+  if (currency !== base.account_currency) return unavailable(`the result is paid in ${currency} and the account is kept in ${base.account_currency}, so a multiple of the risk would mix two currencies`);
+  const riskPrice = Math.abs(fill - stop);
+  if (!(riskPrice > 0)) return unavailable("the fill sits on the stop, so the money risk is zero and an R would divide by it");
+  if (!Number.isFinite(net)) return unavailable("the record states no net result for this ticket, so there is nothing to divide by its risk");
+  const riskMoney = riskPrice * contract * volume;
+  const netR = net / riskMoney;
+  const grossR = Number.isFinite(gross) ? gross / riskMoney : null;
+  const charges = costsInR({ net, gross, riskMoney });
+  // The account's own record should still carry the level the position ended holding: the stop it was accepted with where
+  // the stop never moved, and the level it was moved to where it did. A record that carries neither is stated as the
+  // disagreement it is, rather than silently divided by.
+  const tolerance = 0.5 * Math.pow(10, -Math.max(0, Math.min(8, Number(trade.digits) || 2)));
+  const movedTo = stopEvidence ? statedNumber(stopEvidence.moved_to) : null;
+  const expected = movedTo !== null ? movedTo : stopEvidence ? statedNumber(stopEvidence.price) : null;
+  const agrees = stopEvidence && Number.isFinite(snapshotStop) && expected !== null
+    ? Math.abs(snapshotStop - expected) <= tolerance
+    : null;
+  return {
+    ...base,
+    available: true,
+    risk_price: round(riskPrice, 6),
+    risk_money: round(riskMoney, 2),
+    risk_money_exact: riskMoney,
+    risk_currency: currency,
+    gross: Number.isFinite(gross) ? round(gross, 2) : null,
+    net: round(net, 2),
+    costs: charges.money,
+    costs_money_exact: charges.money_exact,
+    costs_r: charges.r,
+    costs_r_exact: charges.r_exact,
+    before_costs: Number.isFinite(gross) ? round(grossR, 2) : null,
+    after_costs: round(netR, 2),
+    before_costs_exact: Number.isFinite(gross) ? grossR : null,
+    after_costs_exact: netR,
+    stop_snapshot: Number.isFinite(snapshotStop) ? snapshotStop : null,
+    stop_snapshot_agrees: agrees,
+    stop_moved_to: stopEvidence ? statedNumber(stopEvidence.moved_to) : null,
+    stop_evidence: stopEvidence || null,
+    stop_source: stopEvidence && stopEvidence.text
+      ? `${stopEvidence.text}: ${stop} against the fill at ${fill}`
+      : `the stop the ticket was placed with, ${stop}, and the price it filled at, ${fill}`,
+    text: rText(round(netR, 2))
+  };
+}
+
+// How often a closed trade went the right way, over every closed trade there was.
+//
+// The owner's rule (2026-12-04): a close of exactly zero at the account's money precision is a break-even, so it is not
+// a win - and it still counts in the denominator, because the rate says "of every trade closed", not "of the trades that
+// went one way or the other". An open position has decided nothing and is in neither figure. A window with no closed
+// trade states `Unavailable` rather than a percentage of nothing.
+function winRateOf(cases) {
+  const list = Array.isArray(cases) ? cases : [];
+  // A relay copy carries its money at the top level and a lane's ticket under `trade`, so both shapes are read here: a
+  // copy whose result was looked for in the wrong place would have counted as a break-even.
+  const netOf = entry => {
+    const raw = entry && entry.trade ? entry.trade.net_profit : entry && entry.net_profit;
+    return raw === null || raw === undefined || raw === "" ? Number.NaN : Number(raw);
+  };
+  const closed = list.filter(entry => entry && entry.status !== "open" && Number.isFinite(netOf(entry)));
+  const wins = closed.filter(entry => netOf(entry) > 0).length;
+  const losses = closed.filter(entry => netOf(entry) < 0).length;
+  const breakevens = closed.length - wins - losses;
+  return {
+    wins,
+    losses,
+    breakevens,
+    // The two names the trade pages already read: the trades that went one way or the other, and the break-evens.
+    decisions: wins + losses,
+    scratch: breakevens,
+    closed: closed.length,
+    value: closed.length ? round(wins / closed.length, 4) : null,
+    stated: closed.length > 0,
+    text: closed.length ? `${Math.round((wins / closed.length) * 100)}% (${wins}/${closed.length})` : "Unavailable",
+    basis: "wins over every closed trade, with a break-even counted in the denominator; an open position has decided nothing"
+  };
+}
+
+// The lane's, and the window's, R totals: how many tickets carry one, the sum gross and net of charges, the mean, and
+// the best and worst ticket - each null where no ticket carries an R, so a total of nothing is stated as unavailable
+// rather than as zero.
+//
+// The sum is over the unrounded quotients each ticket's R was calculated as, rounded once at the end: a headline that
+// added seventy-three already-rounded figures would carry seventy-three roundings into one number. A ticket whose R
+// carries only its printed value is summed at that value, which is the same rule with one rounding fewer.
+function rTotals(cases) {
+  const list = Array.isArray(cases) ? cases : [];
+  const rows = list.filter(entry => entry.r && entry.r.available === true);
+  const exact = (entry, key) => {
+    const value = Number(entry.r[`${key}_exact`]);
+    if (Number.isFinite(value)) return value;
+    // A row that states no such figure states nothing: a missing gross result is not a gross result of zero, and adding
+    // it as one is how a total comes to cover part of a set without saying so.
+    const printed = entry.r[key];
+    if (printed === null || printed === undefined || printed === "") return null;
+    const number = Number(printed);
+    return Number.isFinite(number) ? number : null;
+  };
+  const sum = key => {
+    if (!rows.length) return null;
+    const values = rows.map(entry => exact(entry, key));
+    if (values.some(value => value === null)) return null;
+    return round(values.reduce((total, value) => total + value, 0), 2);
+  };
+  const values = rows.map(entry => exact(entry, "after_costs")).filter(Number.isFinite);
+  return {
+    count: rows.length,
+    sum_before: sum("before_costs"),
+    sum_after: sum("after_costs"),
+    mean_after: values.length ? round(values.reduce((total, value) => total + value, 0) / values.length, 2) : null,
+    best: values.length ? round(Math.max(...values), 2) : null,
+    worst: values.length ? round(Math.min(...values), 2) : null,
+    // Every ticket that could not carry an R, with the reason, so the cover can state how many and the case JSON can
+    // say why ticket by ticket.
+    unavailable: list
+      .filter(entry => !(entry.r && entry.r.available === true))
+      .map(entry => ({
+        lane: entry.lane && entry.lane.id ? entry.lane.id : null,
+        ticket: entry.trade ? entry.trade.ticket : null,
+        reason: (entry.r && entry.r.reason) || "no R is stated"
+      }))
+  };
+}
+
 // The bars a page draws: fifty completed candles before the fill, every candle the trade lived through, and up to fifty
 // after the exit. The trade itself is never cut short - a page that drew only a lead-in and a lead-out could not show
 // what happened in the middle of a long position.
@@ -423,11 +740,98 @@ function round(value, digits = 2) {
 // The series is also cut at the cutoff. A catch-up run reads a snapshot written after 21:00, and those candles belong
 // to the next review day: drawing them would put trading the window excludes inside the window's own chart.
 //
+// The frame is fixed and the trade is not, so a long position is what gives way: where the fifty-and-fifty framing would
+// push the chart past the candles a legible panel holds, the lead-in narrows to thirty and the lead-out to twenty-five.
+// What is never done is change the timeframe or shorten the trade, and the page states which framing it used.
+//
 // What the series actually holds is counted as well as drawn. A snapshot can begin an hour before the fill, and it can
 // end before fifty candles after the exit have finished; both are stated on the page rather than padded with candles
 // that were never published.
+// One ticket as the period tables count it.
+//
+// The period arithmetic counts rows, not cases: the instant a ticket closed, the money it made and its own R. That is
+// deliberate - a row is the whole of what a period needs and nothing else, so a total over rows cannot start to depend
+// on a chart, a stop history or a page's prose.
+//
+// `null` is the record saying nothing, and it stays null. Read as a zero, a ticket with no money on it would be counted
+// as a break-even, and a ticket with no R would quietly shrink the R total it is not in: both are the faults the tally's
+// completeness rule exists to stop.
+function statedNumber(value) {
+  if (value === null || value === undefined || value === "" || typeof value === "boolean") return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+function periodRowOf(account, entry) {
+  const trade = entry && entry.trade ? entry.trade : {};
+  const open = !entry || entry.status === "open";
+  const closedMs = Date.parse(trade.closed_utc || "");
+  return {
+    account: String(account),
+    ticket: trade.ticket === null || trade.ticket === undefined ? null : String(trade.ticket),
+    symbol: trade.symbol || null,
+    status: open ? "open" : "closed",
+    closed_ms: open || !Number.isFinite(closedMs) ? null : closedMs,
+    net: open ? null : statedNumber(trade.net_profit),
+    r: entry && entry.r && entry.r.available === true ? statedNumber(entry.r.after_costs) : null,
+    // The same figure unrounded, so the period's total is the quotient added and rounded once rather than the sum of
+    // rounded rows. Both travel on the row: the page prints `r`, the tally sums `r_exact`.
+    r_exact: entry && entry.r && entry.r.available === true ? statedNumber(entry.r.after_costs_exact) : null,
+    // The same ticket's R before the venue's charges, carried beside its net R so a period's tally can state both: the
+    // model pages print the net figure and the gross one, and neither is re-derived from a page's prose.
+    r_before: entry && entry.r && entry.r.available === true ? statedNumber(entry.r.before_costs) : null,
+    r_before_exact: entry && entry.r && entry.r.available === true ? statedNumber(entry.r.before_costs_exact) : null,
+    // The charges themselves in this ticket's own R, as `costsInR` calculated them: what the "How Net R adds up" cost
+    // column sums. Carried on the row rather than recomputed by the tally, so the column is the record's own arithmetic.
+    costs_r: entry && entry.r && entry.r.available === true ? statedNumber(entry.r.costs_r) : null,
+    costs_r_exact: entry && entry.r && entry.r.available === true ? statedNumber(entry.r.costs_r_exact) : null,
+    r_reason: entry && entry.r && entry.r.available === true ? null : (entry && entry.r && entry.r.reason) || "no R is stated for this ticket"
+  };
+}
+
+// One closed ticket as the account's own record keeps it, whether or not it closed inside this night's window. The rows
+// the week, the month and the rolling 30 days are counted from have to be the record's closes, not the pages this review
+// happens to show: a week summed over the night's own pages is the night wearing the week's name.
+//
+// Its R is the same arithmetic its page states - `rMultiple` over the record row itself, with the same instrument spec, the
+// same account currency and the same evidenced original stop `buildCase` passes - so a ticket in a table and the page
+// printed for it can never state two different multiples.
+function closedPeriodRow(lane, feed, row, state = null) {
+  const closedMs = Date.parse(row && row.closed ? row.closed.time_utc || "" : "");
+  const instrument = instrumentFor(feed, row && row.symbol);
+  const stopEvidence = originalStopEvidence({ trade: row, state });
+  const r = rMultiple({ trade: row, instrument, accountCurrency: lane.currency, status: "closed", stopEvidence });
+  return {
+    account: String(lane.id),
+    ticket: row && (row.position_id ?? row.ticket) !== undefined && (row.position_id ?? row.ticket) !== null ? String(row.position_id ?? row.ticket) : null,
+    symbol: (row && row.symbol) || null,
+    status: "closed",
+    closed_ms: Number.isFinite(closedMs) ? closedMs : null,
+    net: statedNumber(row && row.net_profit),
+    r: r.available === true ? statedNumber(r.after_costs) : null,
+    r_exact: r.available === true ? statedNumber(r.after_costs_exact) : null,
+    r_before: r.available === true ? statedNumber(r.before_costs) : null,
+    r_before_exact: r.available === true ? statedNumber(r.before_costs_exact) : null,
+    costs_r: r.available === true ? statedNumber(r.costs_r) : null,
+    costs_r_exact: r.available === true ? statedNumber(r.costs_r_exact) : null,
+    r_reason: r.available === true ? null : r.reason,
+    // The account's own identity of the position and what its denominator rests on, so the week's rows and the day's
+    // pages are evidenced by one record rather than two.
+    position_id: row && row.position_id !== undefined ? row.position_id : null,
+    stop_evidence: stopEvidence
+  };
+}
+
+// The instrument vocabulary the period tables group on: the report's own, so an instrument row can never name a
+// different instrument than the trade pages beneath it.
+const PERIOD_KEYS = { keyOf: instrumentKey, labelOf: instrumentLabel, orderOf: instrumentOrder };
+
 const BARS_BEFORE_FILL = 50;
 const BARS_AFTER_EXIT = 50;
+// The narrower framing, used only when the wide one would not fit. The lead-in gives up more than the lead-out because
+// the trade's own candles are the ones a reader is reading.
+const FITTED_BARS_BEFORE = 30;
+const FITTED_BARS_AFTER = 25;
 
 function windowBars(bars, { fillMs, exitMs, capMs = null }) {
   const rows = (Array.isArray(bars) ? bars : []).filter(row => Number.isFinite(Date.parse(row?.time_utc || "")));
@@ -441,9 +845,21 @@ function windowBars(bars, { fillMs, exitMs, capMs = null }) {
   const fillIndex = sorted.findIndex(row => Date.parse(row.time_utc) <= fillMs && Date.parse(row.time_utc) + BAR_MS > fillMs);
   const exitIndex = sorted.findIndex(row => Date.parse(row.time_utc) <= exitMs && Date.parse(row.time_utc) + BAR_MS > exitMs);
   const complete = row => Date.parse(row.time_utc) + BAR_MS <= fillMs;
-  const start = Math.max(0, (fillIndex === -1 ? sorted.length - 1 : fillIndex) - BARS_BEFORE_FILL);
-  const end = Math.min(sorted.length, (exitIndex === -1 ? sorted.length - 1 : exitIndex) + 1 + BARS_AFTER_EXIT);
-  const drawn = sorted.slice(start, end);
+  const centre = fillIndex === -1 ? sorted.length - 1 : fillIndex;
+  const last = exitIndex === -1 ? sorted.length - 1 : exitIndex;
+  const frameOf = (before, after) => {
+    const start = Math.max(0, centre - before);
+    const end = Math.min(sorted.length, last + 1 + after);
+    return { before, after, start, end, rows: sorted.slice(start, end) };
+  };
+  const wide = frameOf(BARS_BEFORE_FILL, BARS_AFTER_EXIT);
+  // The wide framing draws more candles than a panel can hold legibly: narrow the lead-in and the lead-out rather than
+  // the trade, and say so on the page.
+  const adaptive = wide.rows.length > MAX_BARS_PER_PANEL;
+  const frame = adaptive ? frameOf(FITTED_BARS_BEFORE, FITTED_BARS_AFTER) : wide;
+  const drawn = frame.rows;
+  const start = frame.start;
+  const end = frame.end;
   // The published candles on each side of the trade, counted before anything is dropped: how many completed candles the
   // series holds before the fill, and how many it holds after the exit and before the cutoff.
   const availableBefore = sorted.filter(complete).length;
@@ -462,17 +878,22 @@ function windowBars(bars, { fillMs, exitMs, capMs = null }) {
     capped: sorted.length < rows.length,
     cut_at_cutoff: cappedByCutoff,
     cap_ms: cap,
-    // The coverage the page states: requested, drawn, and what the series actually held on each side.
-    requested_before: BARS_BEFORE_FILL,
-    requested_after: BARS_AFTER_EXIT,
+    // The coverage the page states: requested, drawn, and what the series actually held on each side. `adaptive` and the
+    // two default figures are here so the caption can say which of the two framings the frame is drawn in, rather than
+    // implying fifty candles on a chart that holds thirty.
+    adaptive,
+    requested_before: frame.before,
+    requested_after: frame.after,
+    default_before: BARS_BEFORE_FILL,
+    default_after: BARS_AFTER_EXIT,
     before_fill: drawnBefore,
     after_exit: drawnAfter,
     available_before: availableBefore,
     available_after: availableAfter,
     // A side is short when the series itself runs out, not when the cutoff stops the drawing: those are different
     // statements and the page makes only the one that is true.
-    missing_before: Math.max(0, BARS_BEFORE_FILL - Math.min(availableBefore, BARS_BEFORE_FILL)),
-    missing_after: cappedByCutoff ? 0 : Math.max(0, BARS_AFTER_EXIT - Math.min(availableAfter, BARS_AFTER_EXIT)),
+    missing_before: Math.max(0, frame.before - Math.min(availableBefore, frame.before)),
+    missing_after: cappedByCutoff ? 0 : Math.max(0, frame.after - Math.min(availableAfter, frame.after)),
     // A fill before the series begins has no lead-in at all, which is worth stating plainly.
     fill_bar_published: fillIndex !== -1,
     exit_bar_published: Number.isFinite(exitMs) ? exitIndex !== -1 : null
@@ -694,7 +1115,123 @@ function stopMovesFor(state, trade) {
     .sort((a, b) => Date.parse(a.at_utc || 0) - Date.parse(b.at_utc || 0));
 }
 
-// The limit an entry came from. The trader writes the order's own number into the placement row, and the account fills
+// The risk a position was placed at, evidenced rather than assumed.
+//
+// The account's snapshot states a stop for a closed position, but it states the level the position's order was left
+// holding - after any amendment the trader sent. A trailed stop is not a denominator: dividing a result by the distance to
+// a breakeven stop divides by a risk the position was never placed at. So the stop is read from the two records that do
+// state the original: the lane's own placement row, which carries the stop the order was sent with, and the first
+// amendment's `held_stop`, which is the level in force before it moved. Where neither exists, the level the account's own
+// record carries is used and named as exactly that - the account's stop, with no placement or amendment row to contradict
+// it.
+//
+// The result is the evidence itself, not just a number: `kind` says which record the stop came from, `snapshot` and
+// `moved_to` say what the position ended up holding, and `conflict` is set where two records that should agree do not - so
+// the appendix can state a disagreement instead of choosing silently between two levels.
+function originalStopEvidence({ trade, state, level = null }) {
+  const moves = stopMovesFor(state, trade).filter(move => move.accepted === true && Number.isFinite(move.from));
+  const placement = placementFor(state, trade, level);
+  // A raw record row calls the account's stop `stop_loss`; a case's own trade block calls it `initial_stop`. Both are the
+  // level the position ended holding, which is what the record evidences.
+  const rawStop = trade && trade.stop_loss !== undefined && trade.stop_loss !== null ? trade.stop_loss : trade && trade.initial_stop;
+  const snapshot = Number(rawStop);
+  const digits = Number.isFinite(Number(trade?.digits)) ? Number(trade.digits) : 2;
+  const tolerance = 0.5 * Math.pow(10, -Math.max(0, Math.min(8, digits)));
+  const placed = placement && Number.isFinite(Number(placement.stop)) ? Number(placement.stop) : null;
+  const firstHeld = moves.length ? Number(moves[0].from) : null;
+  const movedTo = moves.length ? Number(moves[moves.length - 1].to) : null;
+  const base = {
+    snapshot: Number.isFinite(snapshot) ? snapshot : null,
+    moved_to: movedTo,
+    amendments: moves.length,
+    placement_stop: placed,
+    first_held: firstHeld,
+    conflict: placed !== null && firstHeld !== null && Math.abs(placed - firstHeld) > tolerance
+  };
+  if (placed !== null) {
+    return {
+      ...base,
+      price: placed,
+      kind: "placement",
+      text: "the stop the order was accepted with, from the lane's own placement row"
+    };
+  }
+  if (firstHeld !== null) {
+    return {
+      ...base,
+      price: firstHeld,
+      kind: "amendment",
+      text: `the stop held before this ticket's first amendment (${moves.length} amendment${moves.length === 1 ? "" : "s"} since), which is the level it was accepted with`
+    };
+  }
+  if (Number.isFinite(snapshot)) {
+    return {
+      ...base,
+      price: snapshot,
+      kind: "record",
+      text: "the stop the account's own record carries, with no placement or amendment row in this build to contradict it"
+    };
+  }
+  return {
+    ...base,
+    price: null,
+    kind: "none",
+    text: null
+  };
+}
+
+// What evidences each position's original stop, counted by account and by the record the level was read from.
+//
+// The level a position's R is divided by is the stop the order was accepted with. Three records can establish it, in
+// this order of strength:
+//
+//   1. `placement` - the trader's own placement row, written when the order was accepted. It is the only record that
+//      states the accepted stop by construction.
+//   2. `amendment` - where no placement row survives (an order placed before tickets were carried), the stop held before
+//      the ticket's first accepted amendment. A level is amended from the level in force, so that `from` is the accepted
+//      stop.
+//   3. `record` - the stop the account's own record carries. It is what the position ended holding: where the stop never
+//      moved it is the accepted level, and where it did it is the level it was moved to. On its own it cannot prove the
+//      stop was never moved, so a position evidenced this way is stated as such and never as "accepted".
+//
+// Agreement between two later records does not prove the stop was never moved: a snapshot's stop and a later amendment
+// agree by construction where the trader trailed the stop to the level the position ended on, which is exactly what a
+// moved stop looks like. So the counts keep "the snapshot agrees with the level this denominator rests on" separate from
+// "a placement row establishes the opening level", and a reader can see how many of an account's denominators rest on
+// each.
+function evidenceCounts({ rows = [], state = null }) {
+  const bucket = () => ({ placement: 0, amendment: 0, record: 0, none: 0, moved: 0, conflict: 0, snapshot_agrees: 0, snapshot_differs: 0 });
+  const out = { closed: bucket(), open: bucket(), total: 0, accepted_evidenced: 0 };
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const trade = row && row.trade ? row.trade : {};
+    // A page's own evidence block is the record of what its R was divided by; a caller without one (an open position,
+    // whose R is unavailable) has the same evidence worked out from its row here.
+    const evidence = row && row.evidence && row.evidence.kind ? row.evidence : originalStopEvidence({ trade, state });
+    const kind = ["placement", "amendment", "record"].includes(evidence.kind) ? evidence.kind : "none";
+    const target = row && row.status === "open" ? out.open : out.closed;
+    target[kind] += 1;
+    out.total += 1;
+    if (kind === "placement" || kind === "amendment") out.accepted_evidenced += 1;
+    if (Number(evidence.amendments) > 0) target.moved += 1;
+    if (evidence.conflict === true) target.conflict += 1;
+    // A case's trade block keeps the account's stop as `initial_stop`; a raw record row calls it `stop_loss`.
+    const snapshot = Number(trade.stop_loss !== undefined && trade.stop_loss !== null ? trade.stop_loss : trade.initial_stop);
+    const digits = Number.isFinite(Number(trade.digits)) ? Number(trade.digits) : 2;
+    const tolerance = 0.5 * Math.pow(10, -Math.max(0, Math.min(8, digits)));
+    // No evidenced level is no comparison: a null price is not a stop at zero, and counting it as a difference would
+    // report a disagreement where there is only an absence.
+    const expected = evidence.price === null || evidence.price === undefined
+      ? null
+      : evidence.moved_to !== null && evidence.moved_to !== undefined ? Number(evidence.moved_to) : Number(evidence.price);
+    if (Number.isFinite(snapshot) && expected !== null && Number.isFinite(expected)) {
+      if (Math.abs(snapshot - expected) <= tolerance) target.snapshot_agrees += 1;
+      else target.snapshot_differs += 1;
+    }
+  }
+  return out;
+}
+
+
 // that same number, so the placement is matched on the ticket when both are readable - two limits on the same pair at
 // the same level are otherwise indistinguishable, and picking the wrong one would put another entry's placement time
 // beside this trade's fill. The level-and-time match stays as the fallback for a state file written before tickets
@@ -712,7 +1249,9 @@ function placementFor(state, trade, level) {
   const matching = placed
     .filter(row => row.symbol === trade.symbol)
     .filter(row => level === null || Math.abs(Number(row.level ?? row.entry) - level) < 1e-6)
-    .filter(row => !Number.isFinite(openedMs) || Date.parse(row.placed_at_utc) <= openedMs);
+    // A placement can only be tied to a ticket whose own open instant is known: without it, a same-symbol order is just
+    // an order, and reading its stop as this ticket's would put another entry's risk under this result.
+    .filter(row => Number.isFinite(openedMs) && Date.parse(row.placed_at_utc) <= openedMs);
   return latest(matching);
 }
 
@@ -895,6 +1434,17 @@ function instrumentLabel(symbol) {
   return hit ? hit.label : String(symbol);
 }
 
+// The same instrument, in the two or three characters a card has room for: the four names a reader already knows from
+// the charts, and the account's own symbol for anything else. The short form is for the summary only - a trade page
+// prints the symbol the account actually used.
+const SHORT_INSTRUMENT = { EURUSD: "EURUSD", NASDAQ: "US100", GOLD: "XAU", BITCOIN: "BTC" };
+
+function instrumentShort(symbol) {
+  const hit = INSTRUMENT_ORDER[instrumentOrder(symbol)];
+  if (!hit) return String(symbol === null || symbol === undefined ? "" : symbol);
+  return SHORT_INSTRUMENT[hit.key] || hit.label;
+}
+
 // The lanes in model order: the named ones first and in the order above, then any lane this build does not know, by id.
 function lanesByModel(lanes) {
   const rank = lane => {
@@ -935,7 +1485,130 @@ function casesByModel(cases) {
 // one night's result twice. A copy that closed after the cutoff is on the review as a copy the cutoff caught, with its
 // money named and kept apart - the same rule the lanes' own tickets get.
 
-function relayDocument({ copierPath, win, nowMs = Date.now() }) {
+// --- the relay's window: proving the minutes between its frozen read and the cutoff --------------------------------
+//
+// The freeze takes the relay's document as the last commit at or before the build, which is usually minutes or hours before
+// 21:00, so the same question the lanes' recovered history answers is asked of it: what happened between the read this
+// review names and the cutoff? A document written *after* the cutoff states a thirty-day horizon that reaches back over the
+// interval, so it evidences those minutes instead of assuming them quiet. What it must not do is restate anything the
+// frozen read already said: the copies' money and any floating value stay the frozen read's, and the later document is used
+// only to prove that nothing closed, opened or moved in between. Anything that would change a figure - a close inside the
+// window it does not hold, a copy opened in the gap, a revised amount, a balance that moved - is named and left for the
+// reader rather than merged, because a relay row taken from a different read than the one the review names is the fault
+// this check exists to catch.
+function relayCoverage({ doc, laterDoc, win }) {
+  const coverage = {
+    available: Boolean(laterDoc),
+    verified: false,
+    frozen_read_utc: doc?.generated_at_utc || null,
+    read_utc: laterDoc?.generated_at_utc || null,
+    cutoff_utc: win ? win.to_utc : null,
+    horizon_to_utc: laterDoc?.horizon?.to_utc || null,
+    closed: { frozen: 0, later: 0, newest_utc: null, added: [], dropped: [], revised: [] },
+    copies: { frozen: 0, later: 0, added: [] },
+    open_positions: { frozen: null, later: null },
+    cash: { frozen: null, later: null },
+    reason: null
+  };
+  if (!laterDoc) {
+    coverage.reason = "no later read of the relay's own document was supplied, so the minutes between the read this review names and the cutoff are not covered";
+    return coverage;
+  }
+  const cutoffMs = Number(win?.to_ms);
+  const readMs = Date.parse(coverage.read_utc || "");
+  const horizonToMs = Date.parse(coverage.horizon_to_utc || "");
+  const rowsOf = source => {
+    const map = new Map();
+    for (const row of source && Array.isArray(source.closed_trades) ? source.closed_trades : []) {
+      if (!row || row.position_id === undefined || row.position_id === null) continue;
+      map.set(String(row.position_id), row);
+    }
+    return map;
+  };
+  const frozen = rowsOf(doc);
+  const later = rowsOf(laterDoc);
+  const closedMs = row => Date.parse(row?.closed?.time_utc || "");
+  coverage.closed.frozen = frozen.size;
+  coverage.closed.later = later.size;
+  const closes = [...later.values()].map(closedMs).filter(Number.isFinite);
+  coverage.closed.newest_utc = closes.length ? new Date(Math.max(...closes)).toISOString() : null;
+  for (const [id, row] of frozen) {
+    const other = later.get(id);
+    if (!other) {
+      coverage.closed.dropped.push({ position_id: id, closed_utc: row?.closed?.time_utc || null });
+      continue;
+    }
+    if (Number(other.net_profit) !== Number(row.net_profit) || Number(other.profit) !== Number(row.profit) || closedMs(other) !== closedMs(row)) {
+      coverage.closed.revised.push({
+        position_id: id,
+        frozen: { closed_utc: row?.closed?.time_utc || null, net_profit: row.net_profit },
+        later: { closed_utc: other?.closed?.time_utc || null, net_profit: other.net_profit }
+      });
+    }
+  }
+  for (const [id, row] of later) {
+    if (frozen.has(id)) continue;
+    const ms = closedMs(row);
+    coverage.closed.added.push({
+      position_id: id,
+      closed_utc: row?.closed?.time_utc || null,
+      net_profit: Number.isFinite(Number(row.net_profit)) ? Number(row.net_profit) : null,
+      // A close before the cutoff is inside this review's window and the frozen document is short of it; one at or after it
+      // belongs to the next night and is not a gap in this one.
+      inside_window: Number.isFinite(ms) && Number.isFinite(cutoffMs) && ms < cutoffMs
+    });
+  }
+  const ticketsOf = source => new Set((source && Array.isArray(source.mappings) ? source.mappings : [])
+    .map(mapping => (mapping && mapping.source_ticket !== undefined && mapping.source_ticket !== null ? String(mapping.source_ticket) : null))
+    .filter(Boolean));
+  const frozenTickets = ticketsOf(doc);
+  const laterTickets = ticketsOf(laterDoc);
+  coverage.copies.frozen = frozenTickets.size;
+  coverage.copies.later = laterTickets.size;
+  coverage.copies.added = [...laterTickets].filter(ticket => !frozenTickets.has(ticket));
+  const accountOf = source => (source && source.account) || {};
+  const openOf = source => {
+    const value = Number(accountOf(source).open_positions);
+    return Number.isFinite(value) ? value : null;
+  };
+  const cashOf = source => ({
+    balance: Number.isFinite(Number(accountOf(source).balance)) ? Number(accountOf(source).balance) : null,
+    equity: Number.isFinite(Number(accountOf(source).equity)) ? Number(accountOf(source).equity) : null
+  });
+  coverage.open_positions = { frozen: openOf(doc), later: openOf(laterDoc) };
+  coverage.cash = { frozen: cashOf(doc), later: cashOf(laterDoc) };
+  // The checks, in the order a reader would ask them. Each one is a reason the later read cannot carry the claim; with none
+  // failing, the interval is evidenced: the later read was written at or after the cutoff, its own horizon reaches it, every
+  // close the frozen read held is still there unchanged, no close inside this window is missing, no ticket was sent in the
+  // gap, the open count did not rise, and no money moved between the two reads.
+  const insideAdds = coverage.closed.added.filter(entry => entry.inside_window);
+  const { balance: frozenBalance } = coverage.cash.frozen;
+  const { balance: laterBalance } = coverage.cash.later;
+  if (!Number.isFinite(readMs)) {
+    coverage.reason = "the later document states no instant it was written, so it cannot be placed against the cutoff";
+  } else if (Number.isFinite(cutoffMs) && readMs < cutoffMs) {
+    coverage.reason = `the later document was written ${Math.round((cutoffMs - readMs) / 60000)} minutes before the cutoff, so it states nothing after 21:00 either`;
+  } else if (!Number.isFinite(horizonToMs) || (Number.isFinite(cutoffMs) && horizonToMs < cutoffMs)) {
+    coverage.reason = "the later document states a horizon that ends before the cutoff, so the minutes to 21:00 are outside it";
+  } else if (coverage.closed.dropped.length) {
+    coverage.reason = `${coverage.closed.dropped.length} close${coverage.closed.dropped.length === 1 ? "" : "s"} the frozen read held (${coverage.closed.dropped.map(entry => entry.position_id).join(", ")}) is not in the later one`;
+  } else if (coverage.closed.revised.length) {
+    coverage.reason = `${coverage.closed.revised.length} close${coverage.closed.revised.length === 1 ? " was" : "s were"} stated differently by the two reads (${coverage.closed.revised.map(entry => entry.position_id).join(", ")})`;
+  } else if (insideAdds.length) {
+    coverage.reason = `${insideAdds.length} cop${insideAdds.length === 1 ? "y" : "ies"} closed inside this window and the frozen read does not hold ${insideAdds.length === 1 ? "it" : "them"} (${insideAdds.map(entry => entry.position_id).join(", ")})`;
+  } else if (coverage.copies.added.length) {
+    coverage.reason = `${coverage.copies.added.length} ticket${coverage.copies.added.length === 1 ? "" : "s"} the frozen read does not map (${coverage.copies.added.join(", ")}) was sent between the two reads`;
+  } else if (Number.isFinite(coverage.open_positions.frozen) && Number.isFinite(coverage.open_positions.later) && coverage.open_positions.later > coverage.open_positions.frozen) {
+    coverage.reason = `the later read holds ${coverage.open_positions.later} open position${coverage.open_positions.later === 1 ? "" : "s"} where the frozen one held ${coverage.open_positions.frozen}, so a copy opened in the gap`;
+  } else if (Number.isFinite(frozenBalance) && Number.isFinite(laterBalance) && frozenBalance !== laterBalance) {
+    coverage.reason = `the destination's balance moved between the two reads (${fmt(frozenBalance, 2)} to ${fmt(laterBalance, 2)}) without a close this review holds`;
+  } else {
+    coverage.verified = true;
+  }
+  return coverage;
+}
+
+function relayDocument({ copierPath, win, nowMs = Date.now(), laterDoc = null }) {
   const relay = {
     available: false,
     document: copierPath ? path.basename(copierPath) : null,
@@ -958,6 +1631,29 @@ function relayDocument({ copierPath, win, nowMs = Date.now() }) {
     gaps: [],
     copies: [],
     by_ticket: new Map(),
+    // The destination's whole closed book inside the document's own horizon, and the mapping row behind each position:
+    // what the relay's week to date, month to date and rolling 30 days are counted from, and the store's own identity of
+    // every copy. The copies in `copies` are this window's; these are what the document holds, so a longer period can be
+    // stated from it.
+    all_closed: [],
+    mapping_by_position: new Map(),
+    // The horizon the copier says it read the destination's history over: the instant before which its store states
+    // nothing, which is not the oldest copy in it.
+    horizon_from_ms: null,
+    horizon_window_days: null,
+    // The destination positions the copier itself classifies as placed before it started: their money is the account's,
+    // and they have no source ticket to read an original stop from.
+    pre_copier_positions: new Set(),
+    history: null,
+    // The destination's own statement of the money the copies are kept in, the places it keeps it at, and the lot size of
+    // each symbol it trades. A copy's R is not the source ticket's R: the copy filled at its own price, on its own size,
+    // and those two facts are only convertible to money through these - never through the FTMO lane's own spec file.
+    account_currency: null,
+    money_digits: 2,
+    specs: new Map(),
+    // The interval between the read this review names and the cutoff, as a later read of the same document evidences it.
+    // Null when no later read was supplied; `verified` is the whole claim, and `reason` says what failed when it is false.
+    coverage: null,
     notes: []
   };
   if (!copierPath) {
@@ -986,6 +1682,35 @@ function relayDocument({ copierPath, win, nowMs = Date.now() }) {
     demo: destination.demo === true
   };
   relay.generated_utc = doc.generated_at_utc || null;
+  // Whether a later read of the same document proves the interval between this read and the cutoff. Computed here, beside
+  // the document it is about, so the gap list below can use it: a read written before the cutoff is no longer a gap in the
+  // window when a later read states the same closes and the same open book.
+  relay.coverage = relayCoverage({ doc, laterDoc, win });
+  // The store's own statement of how far back it read, and over how many days. It is the reach the relay's cash rests
+  // on; the oldest copy inside the horizon is a fact about the account's activity, not about the store's coverage.
+  const horizon = doc?.horizon || null;
+  if (horizon) {
+    relay.horizon_from_ms = Date.parse(horizon.from_utc || "");
+    relay.horizon_window_days = Number.isFinite(Number(horizon.window_days)) ? Number(horizon.window_days) : null;
+  }
+  for (const id of Array.isArray(doc?.pre_copier?.position_ids) ? doc.pre_copier.position_ids : []) {
+    if (id !== undefined && id !== null) relay.pre_copier_positions.add(String(id));
+  }
+  const accountBlock = (doc && doc.account) || {};
+  relay.account_currency = accountBlock.currency
+    ? String(accountBlock.currency).toUpperCase()
+    : doc?.connection?.currency
+      ? String(doc.connection.currency).toUpperCase()
+      : null;
+  relay.money_digits = Number.isFinite(Number(accountBlock.money_digits)) ? Number(accountBlock.money_digits) : 2;
+  for (const row of Array.isArray(doc?.symbols) ? doc.symbols : []) {
+    const symbol = row && row.target_symbol ? String(row.target_symbol).toUpperCase() : "";
+    if (!symbol) continue;
+    relay.specs.set(symbol, {
+      lot_units: Number.isFinite(Number(row.lot_units)) && Number(row.lot_units) > 0 ? Number(row.lot_units) : null,
+      digits: Number.isFinite(Number(row.digits)) ? Number(row.digits) : null
+    });
+  }
   const generatedMs = Date.parse(relay.generated_utc || "");
   relay.age_seconds = Number.isFinite(generatedMs) ? Math.max(0, Math.round((Number(nowMs) - generatedMs) / 1000)) : null;
   relay.stale_after_seconds = Number.isFinite(Number(doc?.stale_after_seconds)) ? Number(doc.stale_after_seconds) : null;
@@ -1006,6 +1731,15 @@ function relayDocument({ copierPath, win, nowMs = Date.now() }) {
   for (const row of Array.isArray(doc?.closed_trades) ? doc.closed_trades : []) {
     if (row && row.position_id !== undefined && row.position_id !== null) closedRows.set(String(row.position_id), row);
   }
+  // The store's own identity of each copy: the position on the destination, and the lane ticket it came from. A mapping
+  // row per destination position is the copier's statement that this position is this ticket's copy - so a row the
+  // destination closed is attributable to a source ticket rather than guessed at from a symbol and an instant.
+  for (const mapping of Array.isArray(doc?.mappings) ? doc.mappings : []) {
+    const positionId = mapping?.target_position_id === undefined || mapping?.target_position_id === null ? null : String(mapping.target_position_id);
+    if (!positionId) continue;
+    relay.mapping_by_position.set(positionId, mapping);
+  }
+  relay.all_closed = [...closedRows.values()];
   const from = Number(win?.from_ms);
   const to = Number(win?.to_ms);
   // The copier writes one mapping per attempt, so a ticket can appear more than once: ticket 312219391 was copied,
@@ -1048,6 +1782,14 @@ function relayDocument({ copierPath, win, nowMs = Date.now() }) {
       // The copy's money at the destination's own two places: this is the destination account's result on the copy,
       // not the lane's, and the two differ by a few cents on every ticket (the pair's own spread and commission).
       net_profit: copy && Number.isFinite(Number(copy.net_profit)) ? Number(copy.net_profit) : null,
+      // The copy's own three lines of money, so its R can be stated gross and net of the charges the destination
+      // actually took: the gross result, and the commission and swap it paid on top.
+      profit: copy && Number.isFinite(Number(copy.profit)) ? Number(copy.profit) : null,
+      commission: copy && Number.isFinite(Number(copy.commission)) ? Number(copy.commission) : null,
+      swap: copy && Number.isFinite(Number(copy.swap)) ? Number(copy.swap) : null,
+      // The destination's stop as the mapping store last wrote it. It is the stop the copy holds *now*, which is not
+      // the stop it was placed with once the copier has trailed it: the risk behind a copy's R is decided in
+      // `copyRisk`, from this value, the source ticket's accepted stop and the source's own amendments.
       stop: Number.isFinite(Number(mapping?.stop_price)) ? Number(mapping.stop_price) : null,
       digits: Number.isFinite(Number(copy?.digits)) ? Number(copy.digits) : null,
       copy_kind: copy?.copy_kind || null,
@@ -1082,6 +1824,9 @@ function relayDocument({ copierPath, win, nowMs = Date.now() }) {
       closed_utc: chosen.closed_utc,
       volume: chosen.volume,
       net_profit: chosen.net_profit,
+      profit: chosen.profit,
+      commission: chosen.commission,
+      swap: chosen.swap,
       status: chosen.status,
       status_detail: chosen.status_detail,
       cancelled: chosen.cancelled,
@@ -1103,7 +1848,6 @@ function relayDocument({ copierPath, win, nowMs = Date.now() }) {
   // the copies the cutoff caught do have a value at the read - the figure the copier's page alone never gave. It is used
   // only when the account states exactly as many open positions as this review holds open at the cutoff, so no other
   // position's money can be inside it, and it is named as the estimate the document itself calls it rather than as a mark.
-  const accountBlock = (doc && doc.account) || {};
   const balance = Number(accountBlock.balance);
   const equity = Number(accountBlock.equity);
   const heldOpen = Number(accountBlock.open_positions);
@@ -1154,10 +1898,11 @@ function relayDocument({ copierPath, win, nowMs = Date.now() }) {
     ? (doc.differences.missing_copies || []).length + (doc.differences.orphaned_mappings || []).length + (doc.differences.unresolved_pending || []).length
     : null;
   relay.gaps = [];
+  const covered = relay.coverage && relay.coverage.verified === true;
   if (!Number.isFinite(generatedMs)) {
     relay.gaps.push("the document states no instant it was written, so it cannot be placed against the 21:00 cutoff");
-  } else if (Number.isFinite(Number(win?.to_ms)) && generatedMs < Number(win.to_ms)) {
-    relay.gaps.push(`it was written ${Math.abs(relay.minutes_after_cutoff)} minutes before the cutoff, so it states nothing after 21:00`);
+  } else if (Number.isFinite(Number(win?.to_ms)) && generatedMs < Number(win.to_ms) && !covered) {
+    relay.gaps.push(`it was written ${Math.abs(relay.minutes_after_cutoff)} minutes before the cutoff, so it states nothing after 21:00${relay.coverage && relay.coverage.available ? `, and the later read does not close that interval (${relay.coverage.reason})` : ""}`);
   }
   if (unresolved.length) {
     relay.gaps.push(`${unresolved.length} ticket${unresolved.length === 1 ? "" : "s"} it sent (${unresolved.map(copy => copy.source_ticket).join(", ")}) has no destination position the broker read, so whether it filled is not stated`);
@@ -1169,6 +1914,30 @@ function relayDocument({ copierPath, win, nowMs = Date.now() }) {
     relay.gaps.push(`${openAtRead.length} cop${openAtRead.length === 1 ? "y" : "ies"} it still carries as open ${openAtRead.length === 1 ? "is" : "are"} open as at ${stamp(relay.generated_utc)}, ${relay.minutes_after_cutoff} minutes after the cutoff, since the document holds no earlier read`);
   }
   relay.complete = !relay.gaps.length;
+  // The coverage the later read buys, stated with its own evidence rather than left implicit in the absence of a gap: which
+  // two reads bracket the interval, what the later one holds, and that nothing moved between them. It is quiet only in the
+  // sense that the cover does not carry it - the appendix does, and the case JSON carries every field it is set from.
+  if (relay.coverage && relay.coverage.available === true) {
+    const c = relay.coverage;
+    const seconds = Number.isFinite(Date.parse(c.read_utc || "")) && Number.isFinite(Number(win?.to_ms))
+      ? Math.round((Date.parse(c.read_utc) - Number(win.to_ms)) / 1000)
+      : null;
+    const held = Number.isFinite(c.open_positions.later) ? c.open_positions.later : null;
+    if (c.verified) {
+      const before = Number.isFinite(relay.minutes_after_cutoff) && relay.minutes_after_cutoff < 0
+        ? `was written ${Math.abs(relay.minutes_after_cutoff)} minutes before the cutoff`
+        : "is the read this review names";
+      relay.notes.push({
+        text: `the relay's document ${before}, and the same document read again at ${stamp(c.read_utc)}${seconds === null ? "" : `, ${seconds} seconds after it`}, states the same ${c.closed.later} closes - the newest ${stamp(c.closed.newest_utc)} - the same balance (${fmt(c.cash.later.balance, 2)}), the same ${held === null ? "open count" : `${held} open position${held === 1 ? "" : "s"}`} and no ticket it had not already mapped: the minutes between the two reads were read, and no copy closed or opened in them`,
+        quiet: false
+      });
+    } else {
+      relay.notes.push({
+        text: `the relay's record is not proven to cover the cutoff: ${c.reason}`,
+        quiet: false
+      });
+    }
+  }
   if (relay.stale) {
     relay.notes.push({
       text: `the relay's document was written ${Math.round(relay.late_seconds / 60)} minutes after the cutoff, past the ${Math.round(relay.stale_after_seconds / 60)} minutes it allows itself, so it is a late read of the window rather than a read at 21:00`,
@@ -1206,6 +1975,9 @@ function relayCopyFor(relay, trade, laneId) {
     position_id: null,
     order_id: null,
     symbol: null,
+    // The direction the copy was taken in, as the destination's own row states it: a page that printed the lane's side
+    // under a copy's ticket would be stating the source's record on the destination's page.
+    side: null,
     copied_utc: null,
     opened_utc: null,
     closed_utc: null,
@@ -1236,15 +2008,24 @@ function relayCopyFor(relay, trade, laneId) {
     position_id: chosen.position_id,
     order_id: chosen.order_id,
     symbol: chosen.symbol,
+    side: chosen.side || null,
     copied_utc: chosen.copied_utc,
     opened_utc: chosen.opened_utc,
     closed_utc: chosen.closed_utc,
     net_profit: chosen.net_profit,
+    profit: chosen.profit,
+    commission: chosen.commission,
+    swap: chosen.swap,
     volume: chosen.volume,
     price_open: chosen.price_open,
     price_close: chosen.price_close,
     stop: chosen.stop,
     digits: chosen.digits,
+    // The destination's own money and lot sizes, carried on the copy so its R can be counted from the account that
+    // held it rather than from the lane it was copied off.
+    account_currency: relay.account_currency,
+    money_digits: relay.money_digits,
+    spec: relay.specs.get(String(chosen.symbol || "").toUpperCase()) || null,
     open_at_cutoff: chosen.open_at_cutoff,
     cancelled,
     reason: chosen.status_detail || null
@@ -1256,6 +2037,117 @@ function relayCopyFor(relay, trade, laneId) {
   // A copy that opened and closed before the window: the store holds it, the night does not.
   return { ...base, ...shared, state: "copied_outside" };
 }
+
+// The copy's own R, and the evidence it rests on.
+//
+// A copy is not the lane's ticket: the destination filled it at its own price, on its own lot size, and took its own
+// commission and swap. So its R is that result over the money *the copy* was placed at risk with, and every input comes
+// from a record that states it - the destination's fill and size, the destination's own lot size for the symbol, and the
+// stop the copy was placed with.
+//
+// That last one needs care, because the copier mirrors the trader's stop amendments: its mapping store holds the stop
+// the copy has *now*, so on a trailed copy it is a moved stop. The stop the copy was placed with is the source ticket's
+// accepted stop (the one the lane's own risk is counted from), and the mapping store evidences it: where the stop was
+// never moved the mapping still holds that same price, and where it was trailed the mapping holds exactly the level the
+// trader moved its own stop to. Where neither is true the copy's original risk is not evidenced, and its R is
+// Unavailable rather than guessed from whatever the stop happens to be now.
+// `stopEvidence` is the source ticket's own risk evidence - the stop its order was accepted with, read from the lane's
+// placement or amendment record. It is the level the copy was placed at, because the copier mirrors the order the trader
+// sent; the destination's own fill and lot size are what turn that level into the copy's money risk.
+function copyRisk({ copy, trade, moves = [], stopEvidence = null }) {
+  const base = {
+    available: false,
+    reason: null,
+    source_ticket: copy ? copy.source_ticket : null,
+    position_id: copy ? copy.position_id : null,
+    symbol: copy ? copy.symbol : null,
+    stop: null,
+    mapping_stop: copy ? copy.stop : null,
+    stop_basis: null,
+    risk_price: null,
+    risk_money: null,
+    risk_money_exact: null,
+    risk_currency: null,
+    account_currency: copy && copy.account_currency ? copy.account_currency : null,
+    gross: null,
+    net: null,
+    costs: null,
+    costs_money_exact: null,
+    costs_r: null,
+    costs_r_exact: null,
+    before_costs: null,
+    after_costs: null,
+    before_costs_exact: null,
+    after_costs_exact: null,
+    text: "Unavailable"
+  };
+  const unavailable = reason => ({ ...base, reason });
+  if (!copy) return unavailable("the relay carries no copy of this ticket, so no copy's result is realised");
+  if (copy.state === "copied_open" || copy.state === "copied_closed_later") {
+    return unavailable("the copy was still open at the cutoff, so no result is realised and no R is stated");
+  }
+  if (copy.state !== "copied_closed") return unavailable("the copy did not close inside this window, so it has no result in it");
+  const fill = Number(copy.price_open);
+  const evidenceStop = stopEvidence ? statedNumber(stopEvidence.price) : null;
+  const stop = evidenceStop === null ? Number(trade ? trade.stop_loss : Number.NaN) : evidenceStop;
+  const volume = Number(copy.volume);
+  const units = Number(copy.spec && copy.spec.lot_units);
+  const net = Number(copy.net_profit);
+  const gross = Number(copy.profit);
+  const currency = profitCurrency(copy.symbol);
+  if (!Number.isFinite(stop) || stop <= 0) return unavailable("the source ticket records no stop, so the copy's original risk cannot be read");
+  if (!Number.isFinite(fill) || fill <= 0) return unavailable("the destination records no fill for the copy, so its distance to its own stop cannot be read");
+  if (!Number.isFinite(volume) || volume <= 0) return unavailable("the copy's lot size is not on file, so its money risk cannot be counted");
+  if (!Number.isFinite(units) || units <= 0) return unavailable(`the destination states no lot size for ${copy.symbol}, so a money risk cannot be counted`);
+  if (!currency) return unavailable(`the currency ${copy.symbol}'s profit is paid in is not stated, so no money risk can be counted`);
+  if (!copy.account_currency) return unavailable("the destination's own currency is not in this build, so its risk and its result cannot be put in the same money");
+  if (currency !== copy.account_currency) return unavailable(`the copy is paid in ${currency} and the account is kept in ${copy.account_currency}, so a multiple of the risk would mix two currencies`);
+  if (!Number.isFinite(net)) return unavailable("the destination states no net result for the copy, so there is nothing to divide by its risk");
+  const digits = Number.isFinite(Number(copy.digits)) ? Number(copy.digits) : Number.isFinite(Number(copy.spec && copy.spec.digits)) ? Number(copy.spec.digits) : 2;
+  const tolerance = 0.5 * Math.pow(10, -digits);
+  const mappingStop = Number(copy.stop);
+  const stillAccepted = Number.isFinite(mappingStop) && Math.abs(mappingStop - stop) <= tolerance;
+  const amendment = stillAccepted
+    ? null
+    : moves.find(move => move.accepted && Number.isFinite(Number(move.to)) && Number.isFinite(mappingStop) && Math.abs(Number(move.to) - mappingStop) <= tolerance) || null;
+  if (!stillAccepted && !amendment) {
+    return unavailable(`the destination's stop (${fmt(mappingStop, digits)}) is neither the stop this ticket was accepted with (${fmt(stop, digits)}) nor a level the trader moved its own stop to, so the copy's original risk is not evidenced`);
+  }
+  const riskPrice = Math.abs(fill - stop);
+  if (!(riskPrice > 0)) return unavailable("the copy's fill sits on its stop, so the money risk is zero and an R would divide by it");
+  const riskMoney = riskPrice * units * volume;
+  const netR = net / riskMoney;
+  const grossR = Number.isFinite(gross) ? gross / riskMoney : null;
+  // The copy's own charges in the copy's own R: its commission and swap over the risk it was placed at, which is the
+  // distance from its own fill to the stop its source ticket was accepted with. Never the source lane's costs.
+  const charges = costsInR({ net, gross, riskMoney });
+  return {
+    ...base,
+    available: true,
+    stop: round(stop, digits),
+    // The record the accepted stop was read from, carried on the copy's R exactly as it is on a lane ticket's.
+    stop_evidence: stopEvidence || null,
+    stop_basis: stillAccepted
+      ? "the stop the ticket was accepted with, which the copy still holds"
+      : "the stop the ticket was accepted with; the copier has since trailed the copy's stop to the same level the trader moved its own to",
+    risk_price: round(riskPrice, 6),
+    risk_money: round(riskMoney, 2),
+    risk_money_exact: riskMoney,
+    risk_currency: currency,
+    gross: Number.isFinite(gross) ? round(gross, 2) : null,
+    net: round(net, 2),
+    costs: charges.money,
+    costs_money_exact: charges.money_exact,
+    costs_r: charges.r,
+    costs_r_exact: charges.r_exact,
+    before_costs: Number.isFinite(gross) ? round(grossR, 2) : null,
+    after_costs: round(netR, 2),
+    before_costs_exact: Number.isFinite(gross) ? grossR : null,
+    after_costs_exact: netR,
+    text: rText(round(netR, 2))
+  };
+}
+
 
 // The relay's summary is counted over the lane's own cases, never over the copier's whole mapping store: a row about a
 // November ticket tells the owner nothing about this night, and a refusal of a ticket with no page has no page to
@@ -1270,7 +2162,140 @@ function relayCaseCounts(copies) {
   };
 }
 
-// One trade as the page states it - a closed ticket or a position still open at the cutoff. Everything here is read or
+// The relay's week to date, month to date and rolling 30 days, from the copier's own store.
+//
+// The copier's document reads a thirty-day horizon of the destination account, so a copy that closed on Monday sits in
+// the same store as the one that closed at the cutoff: its own fill, its own lot size, its own commission and swap, and
+// the mapping row that ties it to the lane ticket it copied. What a two-page reading of the store could not do is state
+// the week - its rows have to be matched to the stop each source ticket was accepted with, and that is in the lane's own
+// record, not in the destination's.
+//
+// So each row is matched by the copier's own `source_ticket` to the source lane's history, and its R is the copy's own:
+// the destination's fill and lot size over the distance from that fill to the level the source order was accepted with.
+// A row whose source ticket is not in the lane's record, or whose stop cannot be tied to the accepted level or to an
+// amendment the trader made, is stated with no R and listed in `gaps` - never dropped, and never given a denominator
+// borrowed from another position. The rows carry what the appendix's ledger prints, so the page and the JSON are one
+// reading of one record.
+function relayHistoryRows({ relay, lanes, fromMs, toMs }) {
+  const out = { rows: [], from_ms: null, to_ms: Number(toMs), oldest_ms: null, horizon_from_ms: null, gaps: [], complete: null, r_complete: null, cash_note: null, cash_missing: 0 };
+  if (!relay || !relay.available) {
+    out.gaps.push({ position_id: null, reason: "the copier's document was not read, so no longer period can be stated for the relay" });
+    out.complete = false;
+    out.r_complete = false;
+    return out;
+  }
+  const sourceLane = (Array.isArray(lanes) ? lanes : []).find(lane => String(lane.id) === String(relay.source_lane || "")) || null;
+  if (!sourceLane) {
+    out.gaps.push({ position_id: null, reason: "the copier's document names no source lane this review holds, so a copy cannot be matched to the ticket it copied" });
+    out.complete = false;
+    out.r_complete = false;
+    return out;
+  }
+  // How far back the store itself speaks for. The copier states the horizon it read the destination's history over, and
+  // that horizon - not the oldest copy in it - is the instant before which the store says nothing. A destination that
+  // made no trade for four days is not an account with a four-day hole: the store read those days and found nothing,
+  // which is a verified absence of activity, while a store that begins after a period opened cannot state that period.
+  out.horizon_from_ms = Number.isFinite(Number(relay.horizon_from_ms)) ? Number(relay.horizon_from_ms) : null;
+  const closes = (relay.all_closed || [])
+    .map(row => ({ row, ms: Date.parse(row?.closed?.time_utc || "") }))
+    .filter(entry => Number.isFinite(entry.ms))
+    .sort((a, b) => a.ms - b.ms);
+  out.oldest_ms = closes.length ? closes[0].ms : null;
+  if (!closes.length) {
+    // An empty store over a stated horizon is a verified quiet account: the read covered the window and found no close.
+    // Without a horizon it is a store this build cannot read, which is a different fact and is stated as one.
+    if (out.horizon_from_ms !== null) {
+      out.from_ms = out.horizon_from_ms;
+      out.complete = true;
+      out.r_complete = true;
+      out.cash_note = "the store holds no closed copy at all, so every longer period it reaches is a stated zero";
+      return out;
+    }
+    out.gaps.push({ position_id: null, reason: "the copier's store holds no closed copy, so no longer period can be stated for the relay" });
+    out.complete = false;
+    out.r_complete = false;
+    return out;
+  }
+  out.from_ms = out.horizon_from_ms !== null ? Math.min(out.horizon_from_ms, out.oldest_ms) : out.oldest_ms;
+  const scanFrom = Math.min(Number(fromMs), out.from_ms);
+  for (const { row, ms } of closes) {
+    if (!(ms >= scanFrom && ms < Number(toMs))) continue;
+    const positionId = row.position_id === undefined || row.position_id === null ? null : String(row.position_id);
+    const mapping = positionId ? relay.mapping_by_position.get(positionId) || null : null;
+    const ticket = mapping && mapping.source_ticket !== undefined && mapping.source_ticket !== null
+      ? String(mapping.source_ticket)
+      : row.source_ticket !== undefined && row.source_ticket !== null ? String(row.source_ticket) : null;
+    const source = ticket ? (sourceLane.history ? sourceLane.history.get(ticket) : null) : null;
+    const spec = relay.specs.get(String(row.symbol || "").toUpperCase()) || null;
+    const copy = {
+      source_ticket: ticket,
+      position_id: Number(positionId),
+      symbol: row.symbol || null,
+      side: row.side || null,
+      copied_utc: mapping ? mapping.copied_utc || null : null,
+      opened_utc: row?.opened?.time_utc || null,
+      closed_utc: row?.closed?.time_utc || null,
+      volume: Number.isFinite(Number(row.volume_lots)) ? Number(row.volume_lots) : null,
+      net_profit: Number.isFinite(Number(row.net_profit)) ? Number(row.net_profit) : null,
+      profit: Number.isFinite(Number(row.profit)) ? Number(row.profit) : null,
+      commission: Number.isFinite(Number(row.commission)) ? Number(row.commission) : null,
+      swap: Number.isFinite(Number(row.swap)) ? Number(row.swap) : null,
+      price_open: Number.isFinite(Number(row.price_open)) ? Number(row.price_open) : null,
+      price_close: Number.isFinite(Number(row.price_close)) ? Number(row.price_close) : null,
+      stop: mapping && Number.isFinite(Number(mapping.stop_price)) ? Number(mapping.stop_price) : null,
+      digits: Number.isFinite(Number(row.digits)) ? Number(row.digits) : null,
+      spec,
+      account_currency: relay.account_currency,
+      state: "copied_closed"
+    };
+    const moves = source && Array.isArray(source.move_tos) ? source.move_tos.map(to => ({ accepted: true, to })) : [];
+    const r = copyRisk({ copy, trade: source ? source.row : null, moves, stopEvidence: source ? source.stopEvidence : null });
+    const periodRow = {
+      account: "relay",
+      ticket: positionId,
+      symbol: copy.symbol,
+      status: "closed",
+      closed_ms: ms,
+      net: statedNumber(row.net_profit),
+      r: r.available === true ? statedNumber(r.after_costs) : null,
+      r_exact: r.available === true ? statedNumber(r.after_costs_exact) : null,
+      r_before: r.available === true ? statedNumber(r.before_costs) : null,
+      r_before_exact: r.available === true ? statedNumber(r.before_costs_exact) : null,
+      costs_r: r.available === true ? statedNumber(r.costs_r) : null,
+      costs_r_exact: r.available === true ? statedNumber(r.costs_r_exact) : null,
+      r_reason: r.available === true ? null : r.reason,
+      position_id: positionId,
+      source_ticket: ticket,
+      source_lane: sourceLane.id,
+      stop_evidence: source ? source.stopEvidence : null,
+      copy
+    };
+    out.rows.push(periodRow);
+    if (!source) {
+      out.gaps.push({
+        position_id: positionId,
+        ticket,
+        reason: ticket
+          ? `the copy on position ${positionId} names source ticket ${ticket}, which ${sourceLane.name || sourceLane.id}'s record does not hold`
+          : `the copy on position ${positionId} has no source ticket in the copier's mapping store${relay.pre_copier_positions && relay.pre_copier_positions.has(String(positionId)) ? " - it was placed on the destination before the copier started -" : ""}, so the stop it was accepted with is not evidenced`
+      });
+    } else if (r.available !== true) {
+      out.gaps.push({ position_id: positionId, ticket, reason: r.reason });
+    }
+  }
+  // Two completeness answers, because they rest on different evidence and only one of them is about money. The cash is
+  // whole where every copy the store holds states an amount and an instant: that is all a verified P/L needs. The multiple
+  // also needs the stop each copy's source ticket was accepted with, and a copy whose destination stop cannot be tied to
+  // that level states no R - a gap in R and in nothing else. Reading the two as one was how a whole account's verified
+  // money came to be withheld from a period over a denominator that period never used.
+  const cashMissing = out.rows.filter(row => row.net === null || !Number.isFinite(Number(row.closed_ms)));
+  out.cash_missing = cashMissing.length;
+  out.complete = cashMissing.length === 0;
+  out.r_complete = out.gaps.length === 0;
+  if (!out.complete) out.cash_note = `${cashMissing.length} closed cop${cashMissing.length === 1 ? "y" : "ies"} in the store states no money or no instant, so its cash is not a whole period's`;
+  return out;
+}
+
 // measured; nothing is inferred silently, and every field the artifacts cannot answer is null with the reason stated
 // beside it in the page.
 function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, laneId, state, stateNote = null, feedPath, levelsPath, reviewWindow: win = null, snapshotUtc = null, relay = null, feed = null, grid = "full" }) {
@@ -1561,6 +2586,20 @@ function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, 
     ? Math.abs(Number(trade.price_open) - Number(trade.stop_loss))
     : null;
   const net = Number(trade.net_profit);
+  // The R the page states: the result over the money the trade was placed at risk with. Every input is read from the
+  // record - the stop the ticket was accepted with, the price it filled at, the lot size, the instrument's contract size
+  // and the account's currency - and `rMultiple` states which one is missing rather than dividing by a guess.
+  //
+  // The stop itself is evidenced before it is divided by: `originalStopEvidence` reads the level the order was accepted
+  // with from the lane's own placement or amendment record, so a stop the account trailed afterwards cannot become the
+  // denominator. Where the two records disagree the evidence says so, and the page and the case JSON carry it.
+  const accountCurrency = feed && feed.account && feed.account.currency ? String(feed.account.currency).toUpperCase() : null;
+  const stopEvidence = originalStopEvidence({ trade, state, level: line.level });
+  const r = rMultiple({ trade, instrument, accountCurrency, status, stopEvidence });
+  // The copy this ticket became, and the R of that copy: its own fill, its own size and its own charges over the money
+  // it was placed at risk with. Stated on the copy beside the lane ticket's own R, never mixed into it.
+  const relayCopy = relayCopyFor(relay, trade, laneId);
+  if (relayCopy) relayCopy.r = copyRisk({ copy: relayCopy, trade, moves: stopMovesFor(state, trade), stopEvidence });
   return {
     status,
     lane: {
@@ -1613,12 +2652,21 @@ function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, 
           }
         : null,
       risk: risk === null ? null : round(risk, digits),
-      // No R multiple is stated: an R needs the money risk, and the account's record carries the risk as a price
-      // distance only. Dividing a money result by a price distance is a number, not a multiple of anything.
+      // The money risk the R is divided by - the price distance above, times the instrument's contract size, times the
+      // lot size - and the currency all three of them are counted in. Null where the R states Unavailable.
+      risk_money: r.available === true ? r.risk_money : null,
+      contract_size: Number.isFinite(Number(instrument?.contract_size)) && Number(instrument.contract_size) > 0 ? Number(instrument.contract_size) : null,
+      account_currency: accountCurrency,
+      profit_currency: r.risk_currency || profitCurrency(trade.symbol),
+      // The price-distance counterpart of the risk, kept for the page's own sentences about the stop.
       risk_points: risk === null || !Number.isFinite(point) || point <= 0 ? null : Math.round(risk / point),
       entry_deal: trade.entry_deal ?? null,
       exit_deal: trade.exit_deal ?? null
     },
+    // The ticket's own R multiple: gross and net of the charges the account recorded, over the money risk above. A
+    // position still open at the cutoff, a ticket with no recorded stop, and an instrument whose contract size or profit
+    // currency is not stated all carry `available: false` and the reason, and the page prints `Unavailable` for them.
+    r,
     level: {
       price: line.level,
       spacing: line.spacing === null ? null : round(line.spacing, 6),
@@ -1718,6 +2766,12 @@ function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, 
       after_exit: drawnAfterExit,
       requested_before: window.requested_before,
       requested_after: window.requested_after,
+      // Which framing this chart is drawn in. `adaptive` is true where the trade is long enough that fifty candles either
+      // side would not fit a legible panel, and the frame was narrowed to the two defaults below rather than the trade
+      // being shortened or the timeframe changed.
+      adaptive: Boolean(window.adaptive),
+      default_before: window.default_before,
+      default_after: window.default_after,
       // What the published series actually held on each side, so a page can state missing history instead of padding it.
       available_before: window.available_before,
       available_after: window.available_after,
@@ -1747,7 +2801,7 @@ function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, 
     bars: window.rows,
     // The copy this ticket became on the relay's own account - null when the relay does not cover this lane, so a page
     // on another lane carries no line about an account that never saw the trade.
-    relay: relayCopyFor(relay, trade, laneId),
+    relay: relayCopy,
     sources: {
       feed: path.basename(feedPath),
       levels: path.basename(levelsPath),
@@ -1785,6 +2839,17 @@ const esc = value => String(value === null || value === undefined ? "" : value)
 const hhmm = iso => (iso && Number.isFinite(Date.parse(iso)) ? new Date(iso).toISOString().slice(11, 16) : "—");
 const dayMonth = iso => (iso && Number.isFinite(Date.parse(iso)) ? new Date(iso).toISOString().slice(0, 10) : "—");
 const stamp = iso => (iso && Number.isFinite(Date.parse(iso)) ? `${dayMonth(iso)} ${hhmm(iso)}Z` : "—");
+
+// An account's notes are sentences the record stated, joined here into one paragraph: each begins with a capital and
+// ends with a full stop, so a reader can tell where one caveat ends and the next begins without a list marker.
+function sentencesOf(texts) {
+  return (texts || [])
+    .map(text => String(text === null || text === undefined ? "" : text).trim())
+    .filter(Boolean)
+    .map(text => text.charAt(0).toUpperCase() + text.slice(1))
+    .map(text => (/[.!?]$/.test(text) ? text : `${text}.`))
+    .join(" ");
+}
 
 function durationText(seconds) {
   const total = Number(seconds);
@@ -1832,27 +2897,39 @@ function pointsText(value) {
 // --- the chart ---------------------------------------------------------------------------------------------------
 //
 // One frame, three figures: the trade's own chart, and the two zoomed windows beneath it - ten candles either side of
-// the fill, and ten either side of the exit (or of the last candle the cutoff caught).
+// the fill, and ten either side of the exit (or of the last candle the cutoff caught). The main chart is the figure a
+// reader works from and gets most of the column; the two windows are supporting views and are drawn small.
 //
-// Every label stands in a band outside the plot. The bands are reserved before a candle is drawn: the price axis is
-// measured from the widest label it will print, then a label band is cut on each side of the plot, and a candle is
-// never drawn in one. A label is joined to its own point by an elbow - a vertical run inside its band, and a
-// horizontal run at the anchor's own price - plus a small dot at the anchor, so a number can be followed back to the
-// candle it belongs to without any number being printed over a candle. That costs plot width, and the cost is paid
-// deliberately: the labels belong in white space, not over the candles.
+// Every callout stands in white space directly ABOVE or BELOW the event it belongs to: a dot at the event, a thin
+// vertical leader at the event's own x, and the label in one of the rows reserved above or below the pane. The nearer
+// edge of the pane is tried first, so a leader is never longer than half a pane; a label that would touch a neighbour
+// moves a few pixels along its row, then to the next row, then to the other side. Because every leader is vertical and
+// stands at its own event's x, two callouts cannot cross - and there is no stack of labels down either margin.
 //
-// What the frame draws is what the page states: the window's candles, the line the trade was triggered on and the grid
-// around it (the marked ladder, and the halfway lines the second account trades), the stop's own path in its own red,
-// the target, the three legs, the account's fill and exit - and one small R for a verified later re-entry.
-const CHART_WIDTH = 656;
-const CHART_HEIGHT = 366;
-const DETAIL_WIDTH = 322;
-const DETAIL_HEIGHT = 206;
+// The level's own price stands in a gutter on the right, beside the line it names, so the plot carries no price text at
+// all. What the frame draws is what the page states: the window's candles, the line the trade was triggered on and the
+// grid around it (the marked ladder, and the halfway lines the second account trades), the stop's own path in its own
+// red, the target, the three legs, the account's fill and exit - and one small R for a verified later re-entry.
+const CHART_WIDTH = 736;
+const CHART_HEIGHT = 496;
+const DETAIL_WIDTH = 352;
+// The two detail windows are the page's elastic height: the chart column (main chart, its caption band, the legend and
+// these two windows) has to clear the footer rule on the tallest page, and one ticket's caption takes two lines where the
+// other fifty-nine take one. Measured on the 2026-12-04 build: 128 px of window put the column 17.2 px past the footer on
+// that page and 6.1 px past it on the others; 116 px, with the caption band reserved at two lines, puts every page at
+// the same height and 2.8 px inside the room the footer keeps. The main chart, its price scale and every label in it are
+// untouched, and no type size or sentence changed.
+const DETAIL_HEIGHT = 116;
 // Ten candles either side of the event, in each detail window. Named here because the page states the number.
 const CONTEXT_BARS = 10;
-// The width of a label band: wide enough for "stop 52561.39" at the sizes these charts print.
-const LABEL_BAND = 84;
-const DETAIL_BAND = 70;
+// The white space a callout stands in: one row above or below a pane, and the gap between two rows. A row is reserved
+// before a candle is drawn, so a label never lands on one - the height a crowded corner needs is taken from the frame
+// rather than from the type size.
+const LABEL_ROW_HEIGHT = 13;
+const LABEL_ROW_GAP = 4;
+// The gutter on the right, where the level's own price stands beside the line it labels: wide enough for
+// "L2L 26927.13" at the size these charts print, and never over a candle.
+const LINE_GUTTER = 78;
 
 // The price range a figure draws: the candles it holds, plus every mark that has to stay inside the box.
 function priceRange(bars, extraPrices = []) {
@@ -1868,13 +2945,20 @@ function priceRange(bars, extraPrices = []) {
 }
 
 // Round prices on the axis: a step of 1e-4 on EURUSD rather than 0.5, which would put no tick in the range at all. The
-// step is chosen so the pane always carries at least three and at most nine ticks - a fallback to min/mid/max prints
-// prices nobody trades at (27 325.35 on an index whose ladder is 27 100, 27 200 ...), which reads as a bug in the axis.
-function tickPrices(yMin, yMax, digits) {
+// step is chosen so the pane always carries the number of ticks it has room for - about one every 55 px, three at least -
+// because a fallback to min/mid/max prints prices nobody trades at (27 325.35 on an index whose ladder is 27 100,
+// 27 200 ...), which reads as a bug in the axis, and six ticks in a detail window's short pane reads as a grid.
+function tickPrices(yMin, yMax, digits, hint = 5) {
   const range = yMax - yMin;
   if (!(range > 0)) return [];
   const places = Math.min(8, Math.max(0, Number(digits) || 2) + 2);
-  for (const target of [5, 6, 4, 7, 3]) {
+  const wanted = Math.max(3, Math.min(6, Number(hint) || 5));
+  const targets = [];
+  for (let offset = 0; offset <= 3; offset += 1) {
+    if (wanted + offset <= 6) targets.push(wanted + offset);
+    if (wanted - offset >= 3) targets.push(wanted - offset);
+  }
+  for (const target of targets) {
     const raw = range / target;
     const magnitude = 10 ** Math.floor(Math.log10(raw));
     for (const multiplier of [1, 2, 2.5, 5, 10]) {
@@ -1885,7 +2969,7 @@ function tickPrices(yMin, yMax, digits) {
         list.push(Number(price.toFixed(places)));
         if (list.length > 9) break;
       }
-      if (list.length >= 3 && list.length <= 9) return list;
+      if (list.length >= 3 && list.length <= 6) return list;
     }
   }
   return [yMin, (yMin + yMax) / 2, yMax].map(value => Number(value.toFixed(places)));
@@ -1898,8 +2982,9 @@ function boxesClash(a, b) {
 }
 
 // A line segment and a box, for the leader check: an elbow may not run through a label that is not its own. Clipped
-// against the box the way a graphics library would clip it, so an axis-aligned run and a diagonal are both tested.
-function segmentCrossesBox(from, to, box) {
+// against the box the way a graphics library would clip it, so an axis-aligned run and a diagonal are both tested. The
+// box is inset by a pixel first: a hairline that grazes a label's edge is not a hairline running through the number.
+function segmentCrossesBox(from, to, box, inset = 0) {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   let t0 = 0;
@@ -1916,10 +3001,11 @@ function segmentCrossesBox(from, to, box) {
     }
     return true;
   };
-  const left = box.x;
-  const right = box.x + box.width;
-  const top = box.y;
-  const bottom = box.y + box.height;
+  const left = box.x + inset;
+  const right = box.x + box.width - inset;
+  const top = box.y + inset;
+  const bottom = box.y + box.height - inset;
+  if (!(right > left) || !(bottom > top)) return false;
   if (!clip(-dx, from.x - left)) return false;
   if (!clip(dx, right - from.x)) return false;
   if (!clip(-dy, from.y - top)) return false;
@@ -1928,9 +3014,9 @@ function segmentCrossesBox(from, to, box) {
 }
 
 
-// The frame: the box, the measured price axis, the panes, and the two label bands. It owns every string drawn, so a
-// caller writes candles and marks while the frame keeps the ledger of what stands where - which is also the ledger the
-// audit of a finished chart reads back.
+// The frame: the box, the measured price axis, the panes, the white space above and below each pane, and the gutter on
+// the right. It owns every string drawn, so a caller writes candles and marks while the frame keeps the ledger of what
+// stands where - which is also the ledger the audit of a finished chart reads back.
 function chartFrame({
   width,
   height,
@@ -1938,12 +3024,12 @@ function chartFrame({
   digits,
   range,
   panels,
-  bandLeft = 0,
-  bandRight = 0,
+  rows = { above: 2, below: 2 },
   axis = true,
-  axisHeight = 18,
-  topPad = 12,
-  panelGap = 10
+  axisHeight = 16,
+  gutterRight = 0,
+  topPad = 5,
+  panelGap = 8
 }) {
   const parts = [];
   const labels = [];
@@ -1956,11 +3042,22 @@ function chartFrame({
     problems.push(message);
     if (debug) console.error(`[chart] ${message}`);
   };
-  const ticks = tickPrices(range.min, range.max, digits);
+  const rowStride = LABEL_ROW_HEIGHT + LABEL_ROW_GAP;
+  const rowCount = name => Math.max(0, Number(rows[name]) || 0);
+  // How much of the frame's height one pane's rows take, on each side. Above: a gap, the rows, a pixel of slack.
+  // Below: the same, standing after the pane's own time axis.
+  const aboveExtent = rowCount("above") ? 4 + LABEL_ROW_HEIGHT + (rowCount("above") - 1) * rowStride + 1 : 0;
+  const belowExtent = rowCount("below") ? LABEL_ROW_HEIGHT + (rowCount("below") - 1) * rowStride + 2 : 0;
+  const count = Math.max(1, panels.length);
+  const overhead = aboveExtent + axisHeight + (rowCount("below") ? 1 : 0) + belowExtent;
+  const plotHeight = Math.max(48, Math.floor((height - topPad - 3 - count * overhead - (count - 1) * panelGap) / count));
+  // The axis is measured from the widest label it will print, and carries about one tick every 55 px of pane: a short
+  // pane gets three, a tall one six, and neither gets a grid.
+  const ticks = tickPrices(range.min, range.max, digits, Math.round(plotHeight / 55));
   const widest = ticks.reduce((most, price) => Math.max(most, Number(price).toFixed(digits).length), 0);
   const axisWidth = axis ? Math.max(34, Math.round(widest * 6.9) + 10) : 0;
-  const plotLeft = axisWidth + (bandLeft ? bandLeft + 4 : 0);
-  const plotRight = width - (bandRight ? bandRight + 4 : 0);
+  const plotLeft = axisWidth + 6;
+  const plotRight = width - gutterRight;
 
   // The instant an x position belongs to, in the series' own bar space: a bar's left edge is its open, and a time past
   // the last bar sits past its right edge, which keeps an amendment at 20:58 on the bar that was still forming.
@@ -1980,17 +3077,21 @@ function chartFrame({
     if (!Number.isFinite(ms)) return -1;
     return bars.findIndex(bar => Date.parse(bar.time_utc) <= ms && Date.parse(bar.time_utc) + BAR_MS > ms);
   };
-  const panelHeight = Math.floor((height - topPad - panels.length * axisHeight - (panels.length - 1) * panelGap - 4) / Math.max(1, panels.length));
   const geom = panels.map((panel, index) => {
-    const top = topPad + index * (panelHeight + axisHeight + panelGap);
-    const bottom = top + panelHeight;
+    const top = topPad + aboveExtent + index * (plotHeight + axisHeight + overhead - aboveExtent + panelGap);
+    const bottom = top + plotHeight;
     const paneWidth = (plotRight - plotLeft) / Math.max(1, panel.end - panel.start);
+    // The centre of one label row: rows are counted outward from the pane, and row 0 stands nearest it.
+    const rowCentre = (side, row) => (side === "above"
+      ? top - 4 - LABEL_ROW_HEIGHT / 2 - row * rowStride
+      : bottom + axisHeight + 1 + LABEL_ROW_HEIGHT / 2 + row * rowStride);
     return {
       ...panel,
       index,
       top,
       bottom,
       width: paneWidth,
+      rowCentre,
       xBar: i => plotLeft + (i - panel.start + 0.5) * paneWidth,
       xTime: ms => plotLeft + (indexAt(ms) - panel.start) * paneWidth,
       yOf: price => bottom - ((Number(price) - range.min) / (range.max - range.min)) * (bottom - top)
@@ -1999,102 +3100,154 @@ function chartFrame({
   const panelOfIndex = index => geom.find(item => index >= item.start && index < item.end) || null;
   const panelOfY = y => geom.find(item => y >= item.top - 1 && y <= item.bottom + 1) || null;
 
+
   const svgLine = (x1, y1, x2, y2, colour, thickness = 1, dash = "", extra = "") =>
     parts.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${colour}" stroke-width="${thickness}"${dash ? ` stroke-dasharray="${dash}"` : ""}${extra}/>`);
   const svgText = (x, y, content, colour, size = 11, anchor = "start", extra = "") =>
-    parts.push(`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-family="ui-monospace, Menlo, monospace" font-size="${size}" fill="${colour}"${extra}>${esc(content)}</text>`);
-  const svgCircle = (x, y, { r = 8.5, stroke = INK.ink, dash = "", fill = "#ffffff", thickness = 1.6 } = {}) =>
+    parts.push(`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-family="Georgia, 'Times New Roman', serif" font-size="${size}" fill="${colour}"${extra}>${esc(content)}</text>`);
+  const svgCircle = (x, y, { r = 7.5, stroke = INK.ink, dash = "", fill = "#ffffff", thickness = 1.6 } = {}) =>
     parts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${thickness}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`);
   const svgRect = (x, y, w, h, fill, opacity = null) =>
     parts.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}"${opacity === null ? "" : ` opacity="${opacity}"`}/>`);
 
   // The frame's own furniture: the background, one plot rectangle per pane (drawn as markup so the audit can read it
-  // back), the price grid and its labels, and the pane number where there is more than one.
+  // back), the price grid and its labels, and the pane number where there is more than one. A tick's own label is
+  // reserved, so a callout that reaches the left of the plot steps over the axis rather than printing on it.
   svgRect(0, 0, width, height, "#ffffff");
   for (const panel of geom) {
     parts.push(`<rect x="${plotLeft.toFixed(1)}" y="${panel.top.toFixed(1)}" width="${(plotRight - plotLeft).toFixed(1)}" height="${(panel.bottom - panel.top).toFixed(1)}" fill="none" data-plot="${panel.index}"/>`);
     for (const price of ticks) {
       const y = panel.yOf(price);
       svgLine(plotLeft, y, plotRight, y, INK.border, 1, "2 4");
-      svgText(axisWidth + 4, y + 4, Number(price).toFixed(digits), INK.faint, 10, "end");
+      const text = Number(price).toFixed(digits);
+      svgText(axisWidth + 4, y + 4, text, INK.faint, 10, "end");
+      reserved.push({ x: axisWidth + 4 - (text.length * 6.2 + 3), y: y - 5.5, width: text.length * 6.2 + 3, height: 11 });
     }
     if (geom.length > 1) svgText(plotRight - 2, panel.top - 4, `${panel.index + 1} / ${geom.length}`, INK.faint, 9, "end");
   }
 
-  // Where a label may stand: a band's own box, and the inner edge of the plot it hugs.
-  const bandOf = name => (name === "left" ? { x0: axisWidth, x1: plotLeft - 4 } : { x0: plotRight + 4, x1: width - 2 });
-  const sideAvailable = name => (name === "left" ? bandLeft > 0 : bandRight > 0);
-  const clashAny = rect => labels.some(entry => boxesClash(rect, entry.rect)) || reserved.some(entry => boxesClash(rect, entry));
+  const clashAny = rect => labels.some(entry =>
+    boxesClash({ x: rect.x - 3, y: rect.y - 1, width: rect.width + 6, height: rect.height + 2 }, entry.rect)) ||
+    reserved.some(entry => boxesClash(rect, entry));
+  // A label's box may stand over a hairline already drawn - the label is painted last, on its own white ground - but it
+  // may not stand over another label or over the furniture the frame reserved.
+  const freeBox = rect => rect.x >= 1 && rect.x + rect.width <= width - 1 && !clashAny(rect);
 
-  // A label in a band, joined to its anchor by an elbow and a dot. A numbered badge is the same thing with a ring
-  // drawn round its number, so 1, 2 and 3 stand in the margin beside the candles rather than on them. The box is
-  // returned so a caller can chain, and so the audit reads the same rectangle the page prints.
-  function marginLabel({ anchor, text, colour, size = 9, side = "auto", panel = null, shape = null, ghost = false, hint = null, downward = false, quiet = false }) {
+  // A callout: a label in the first free row directly above or below its own event, joined to the event by a vertical
+  // hairline at the event's own x and closed with a dot on the event itself. A numbered badge is the same thing with a
+  // ring round its number. The box is returned so the audit reads the same rectangle the page prints.
+  //
+  // Placement is tried twice. First for a slot whose column no nearer label already stands in, so the leader reaches its
+  // own dot without passing anyone; then, for a cluster of closes a candle or two apart, for any free slot at all - the
+  // label is painted last, on its own white ground, so a hairline that passes behind it is masked rather than printed
+  // across the number. That is what lets five events at one instant share a column without either one's leader reading
+  // as the other's.
+  function callout({ anchor, text, colour, size = 9.5, shape = null, ghost = false, side = "auto", panel = null, quiet = false }) {
     const badge = shape === "circle";
-    const boxWidth = badge ? 17 : 4 + String(text).length * size * 0.62;
-    const boxHeight = badge ? 17 : size + 3;
+    // A badge is a 15 px ring in an 18 px box, so two of them in one row stand a clear two pixels apart and two in
+    // neighbouring rows never touch either.
+    const boxWidth = badge ? 18 : 3 + String(text).length * size * 0.62;
+    const boxHeight = badge ? 16 : size + 3;
     const home = panel || panelOfY(anchor.y) || geom[0];
-    const nearest = anchor.x <= (plotLeft + plotRight) / 2 ? "left" : "right";
+    // The nearer edge of the pane first: a leader that has to cross a whole pane is a line the reader has to follow.
+    const nearest = anchor.y - home.top <= home.bottom - anchor.y ? "above" : "below";
     const first = side === "auto" ? nearest : side;
-    const order = [first, first === "left" ? "right" : "left"].filter(sideAvailable);
-    for (const band of order) {
-      const bounds = bandOf(band);
-      const top = home.top + 2;
-      const bottom = home.bottom - 2;
-      if (bottom - top < boxHeight) continue;
-      const asked = hint === null || hint === undefined ? anchor.y : hint;
-      const wanted = Math.min(Math.max(asked, top + boxHeight / 2), bottom - boxHeight / 2);
-      const stride = boxHeight + 2;
-      const offsets = [0];
-      // A stack of badges is placed downward only, in the order their closes happened, so 1 stays above 2 above 3 and no
-      // two leaders have to cross to reach their own points.
-      if (downward) for (let step = 1; step <= 28; step += 1) offsets.push(step * stride);
-      else for (let step = 1; step <= 14; step += 1) offsets.push(step * stride, -step * stride);
-      for (const offset of offsets) {
-        const centre = wanted + offset;
-        if (centre - boxHeight / 2 < top - 0.01 || centre + boxHeight / 2 > bottom + 0.01) continue;
-        const left = band === "left" ? bounds.x1 - boxWidth : bounds.x0;
-        const rect = { x: left, y: centre - boxHeight / 2, width: boxWidth, height: boxHeight };
-        if (clashAny(rect)) continue;
-        const index = labels.length;
-        const data = ` data-i="${index}" data-band="${band}" data-box="${rect.x.toFixed(1)},${rect.y.toFixed(1)},${rect.width.toFixed(1)},${rect.height.toFixed(1)}" data-panel="${home.index}"`;
-        labels.push({ index, rect, band, panel: home.index, text, anchor });
-        if (badge) {
-          svgCircle(left + boxWidth / 2, centre, { r: 7.5, stroke: colour, dash: ghost ? "2 2" : "" });
-          svgText(left + boxWidth / 2, centre + 3.5, text, colour, 10.5, "middle", data);
-        } else {
-          svgText(band === "left" ? bounds.x1 : bounds.x0, centre + size * 0.35, text, colour, size, band === "left" ? "end" : "start", data);
+    const order = [first, first === "above" ? "below" : "above"];
+    // A label may move along its row, but no further than its own box: the leader has to land under it.
+    const step = 4;
+    const reach = Math.max(0, Math.floor((boxWidth / 2 - 1) / step));
+    const shifts = [0];
+    for (let hop = 1; hop <= reach; hop += 1) shifts.push(hop * step, -hop * step);
+    // The candidates are ranked rather than taken in order: the near side of the pane first, then the nearest row, then
+    // the smallest step along it, and only after all of those a slot whose leader has to pass behind another label. So a
+    // masked slot two rows above its event beats an unmasked one at the far side of the pane - the label stays near what
+    // it names, which is the whole point of the row.
+    let best = null;
+    for (const name of order) {
+      for (let row = 0; row < rowCount(name); row += 1) {
+        for (const shift of shifts) {
+          const centre = home.rowCentre(name, row);
+          const rect = { x: anchor.x + shift - boxWidth / 2, y: centre - boxHeight / 2, width: boxWidth, height: boxHeight };
+          if (!freeBox(rect)) continue;
+          // The leader: a vertical hairline from the label's own edge to the event, at the event's x. A slot whose leader
+          // would run through a label that is not its own is still usable - that label is painted over the line - but it
+          // costs more, so it is chosen only when nothing nearer is free.
+          const edge = name === "above" ? rect.y + rect.height : rect.y;
+          const lead = { from: { x: anchor.x, y: edge }, to: { x: anchor.x, y: anchor.y } };
+          const crossings = labels.filter(entry => entry.band !== "plot" && segmentCrossesBox(lead.from, lead.to, entry.rect, 1));
+          // A hairline already drawn through this slot is the other direction of the same problem: the label is painted
+          // over it, which masks it, but a slot no line runs through is worth more.
+          const overlaid = leaders.some(existing => segmentCrossesBox(existing.from, existing.to, rect, 1));
+          const cost = (name === first ? 0 : 1000) + row * 12 + Math.abs(shift) +
+            (crossings.length ? 150 : 0) + (overlaid ? 150 : 0);
+          if (!best || cost < best.cost) best = { rect, name, row, edge, lead, crossings, overlaid, cost };
+          if (cost === 0) break;
         }
-        // The leader: a short run out of the band at the label's own height, then a straight line to the point. The
-        // diagonal is what keeps a callout from reading as a price level - a long horizontal run at the anchor's price
-        // looks exactly like a line the trade was placed with, and one of them would eventually be drawn right over the
-        // level itself, since a fill often sits on the line it was triggered from.
-        const edge = band === "left" ? plotLeft - 3 : plotRight + 3;
-        const stub = band === "left" ? plotLeft + 9 : plotRight - 9;
-        if (Math.abs(edge - anchor.x) > 0.5) {
-          svgLine(edge, centre, stub, centre, colour, 0.9, "", ` data-for="${index}"`);
-          leaders.push({ from: { x: edge, y: centre }, to: { x: stub, y: centre } });
-          if (Math.hypot(anchor.x - stub, anchor.y - centre) > 2) {
-            svgLine(stub, centre, anchor.x, anchor.y, colour, 0.9, "", ` data-for="${index}"`);
-            leaders.push({ from: { x: stub, y: centre }, to: { x: anchor.x, y: anchor.y } });
-          }
-        }
-        svgCircle(anchor.x, anchor.y, { r: 2.4, stroke: colour, fill: colour, thickness: 1 });
-        // The dot is a mark too: a label that has to live inside the plot - the R - must step around it, exactly as it
-        // steps around a triangle or a badge.
-        reserved.push({ x: anchor.x - 2.4, y: anchor.y - 2.4, width: 4.8, height: 4.8 });
-        return rect;
+        if (best && best.cost === 0) break;
       }
+      if (best && best.cost < 1000) break;
     }
-    if (quiet) return null;
-    noteDrop(`the label "${text}" found no room in a margin band`);
+    if (!best) {
+      if (quiet) return null;
+      noteDrop(`the label "${text}" found no room above or below its event`);
+      return null;
+    }
+    // A label this leader passes behind will be painted over it: both are marked, so the audit knows the crossing is a
+    // masked one and not a callout printed across another's number.
+    for (const entry of best.crossings) entry.masked = true;
+    const index = labels.length;
+    labels.push({
+      index, kind: "callout", rect: best.rect, band: best.name, row: best.row, panel: home.index,
+      text, colour, size, badge, ghost, masked: best.crossings.length > 0 || best.overlaid, anchor
+    });
+    if (Math.abs(anchor.y - best.edge) > 1) {
+      svgLine(anchor.x, best.edge, anchor.x, anchor.y, colour, 0.8, "", ` data-for="${index}" stroke-opacity="0.75"`);
+      leaders.push({ from: best.lead.from, to: best.lead.to, index });
+    }
+    svgCircle(anchor.x, anchor.y, { r: 2.3, stroke: colour, fill: colour, thickness: 1 });
+    // The dot is a mark too: a label that has to live inside the plot - the R - must step around it.
+    reserved.push({ x: anchor.x - 2.3, y: anchor.y - 2.3, width: 4.6, height: 4.6 });
+    return best.rect;
+  }
+
+  // The level's price, in the gutter on the right at the line's own height: the line ends, its price begins, and nothing
+  // is printed over a candle. A label that would sit on a neighbour steps a text line away and keeps a hairline at the
+  // line's own price, so a nudged price still says which line it belongs to.
+  function lineLabel({ y, text, colour, size = 9 }) {
+    if (!gutterRight) {
+      noteDrop(`the line label "${text}" has no gutter to stand in`);
+      return null;
+    }
+    const boxWidth = 3 + String(text).length * size * 0.62;
+    const boxHeight = size + 3;
+    const left = plotRight + 5;
+    if (left + boxWidth > width - 1) {
+      noteDrop(`the line label "${text}" is wider than the gutter`);
+      return null;
+    }
+    const home = panelOfY(Math.min(Math.max(y, geom[0].top), geom[geom.length - 1].bottom));
+    const steps = [0];
+    for (let hop = 1; hop <= 8; hop += 1) steps.push(hop * (boxHeight + 1), -hop * (boxHeight + 1));
+    for (const hop of steps) {
+      const centre = y + hop;
+      const rect = { x: left, y: centre - boxHeight / 2, width: boxWidth, height: boxHeight };
+      if (home && (rect.y < home.top - 2 || rect.y + rect.height > home.bottom + 2)) continue;
+      if (!freeBox(rect)) continue;
+      const tick = { from: { x: plotRight, y }, to: { x: left - 1, y } };
+      if (labels.some(entry => segmentCrossesBox(tick.from, tick.to, entry.rect))) continue;
+      const index = labels.length;
+      labels.push({ index, kind: "line", rect, band: "right", row: hop === 0 ? 0 : 1, panel: home ? home.index : geom[0].index, text, colour, size, masked: false });
+      svgLine(tick.from.x, tick.from.y, tick.to.x, tick.to.y, colour, 0.8, "", ` data-tick="${index}"`);
+      return rect;
+    }
+    noteDrop(`the line label "${text}" found no room in the gutter`);
     return null;
   }
 
   // A label that has to sit inside the plot - the R of a later re-entry, which stays one small mark - is placed
   // against the boxes already reserved, and only where it touches nothing.
   function inlineLabel({ anchor, text, colour, size = 9, candidates = [], reservedBoxes = [] }) {
-    const boxWidth = 4 + String(text).length * size * 0.62;
+    const boxWidth = 3 + String(text).length * size * 0.62;
     const boxHeight = size + 3;
     for (const candidate of candidates) {
       const anchorSide = candidate.anchor || "middle";
@@ -2105,16 +3258,36 @@ function chartFrame({
       if (!home || rect.y < home.top + 1 || rect.y + rect.height > home.bottom - 1) continue;
       if (reservedBoxes.some(box => boxesClash(rect, box))) continue;
       if (clashAny(rect)) continue;
-      // An elbow already drawn is a line this label may not be printed across: the leader belongs to another label, and
-      // a number sitting on one reads as part of that other callout.
+      // A leader already drawn is a line this label may not be printed across: the leader belongs to another label, and
+      // a letter sitting on one reads as part of that other callout.
       if (leaders.some(lead => segmentCrossesBox(lead.from, lead.to, rect))) continue;
       const index = labels.length;
-      labels.push({ index, rect, band: "plot", panel: home.index, text, anchor });
-      svgText(candidate.x, candidate.y, text, colour, size, anchorSide, ` data-i="${index}" data-band="plot" data-box="${rect.x.toFixed(1)},${rect.y.toFixed(1)},${rect.width.toFixed(1)},${rect.height.toFixed(1)}" data-panel="${home.index}"`);
+      labels.push({ index, kind: "inline", rect, band: "plot", row: 0, panel: home.index, text, colour, size, masked: false, x: candidate.x, y: candidate.y, anchorSide });
       return rect;
     }
     noteDrop(`the label "${text}" found no room inside the plot`);
     return null;
+  }
+
+  // Every label is painted here, after every mark, leader and line: each stands on its own white ground, so one callout's
+  // hairline is masked where it passes behind another callout's number rather than printed across it.
+  function paint() {
+    for (const entry of labels) {
+      const { rect } = entry;
+      const data = ` data-i="${entry.index}" data-band="${entry.band}" data-row="${entry.row}" data-box="${rect.x.toFixed(1)},${rect.y.toFixed(1)},${rect.width.toFixed(1)},${rect.height.toFixed(1)}" data-panel="${entry.panel}"${entry.masked ? " data-masked=\"1\"" : ""}`;
+      if (entry.kind === "inline") {
+        svgRect(rect.x - 0.5, rect.y, rect.width + 1, rect.height, "#ffffff");
+        svgText(entry.x, entry.y, entry.text, entry.colour, entry.size, entry.anchorSide, data);
+        continue;
+      }
+      if (entry.badge) {
+        svgCircle(rect.x + rect.width / 2, rect.y + rect.height / 2, { r: 7.5, stroke: entry.colour, dash: entry.ghost ? "2 2" : "" });
+        svgText(rect.x + rect.width / 2, rect.y + rect.height / 2 + 3.5, entry.text, entry.colour, 10.5, "middle", data);
+        continue;
+      }
+      svgRect(rect.x - 1, rect.y, rect.width + 2, rect.height, "#ffffff");
+      svgText(rect.x + rect.width / 2, rect.y + rect.height / 2 + entry.size * 0.35, entry.text, entry.colour, entry.size, "middle", data);
+    }
   }
 
 
@@ -2125,6 +3298,7 @@ function chartFrame({
     geom,
     ticks,
     range,
+    rows,
     axisWidth,
     plotLeft,
     plotRight,
@@ -2134,36 +3308,24 @@ function chartFrame({
     indexOfInstant,
     panelOfIndex,
     panelOfY,
-    // How much room a band has left in a pane, counted in slots of the size a badge needs: the figure asks this before it
-    // decides which margin a stack of numbered badges goes in, so the stack goes where it fits rather than where it
-    // starts and then run out of page.
-    bandRoom: (name, panel, slot = 19) => {
-      if (!sideAvailable(name)) return 0;
-      const bounds = bandOf(name);
-      const width = Math.min(slot, bounds.x1 - bounds.x0);
-      let free = 0;
-      for (let y = panel.top + 2; y + slot <= panel.bottom - 2; y += 3) {
-        const rect = { x: name === "left" ? bounds.x1 - width : bounds.x0, y, width, height: slot };
-        if (!clashAny(rect)) free += 1;
-      }
-      return free;
-    },
     line: svgLine,
     text: svgText,
     circle: svgCircle,
     rect: svgRect,
     // A label whose place in the queue matters less than the numbers on the chart is deferred: the frame collects it and
     // prints it at the end, so the numbered badges and the fill and exit are placed first and everything else flows
-    // around them.
+    // around them. A line's own price is deferred the same way, into the gutter.
     defer: spec => {
-      pending.push(spec);
+      pending.push({ callout: spec });
       return pending.length;
     },
     flush: () => {
-      pending.splice(0).forEach(spec => marginLabel(spec));
+      pending.splice(0).forEach(spec => (spec.line ? lineLabel(spec.line) : callout(spec.callout)));
     },
-    marginLabel,
+    callout,
+    lineLabel,
     inlineLabel,
+    paint,
     reserve: box => {
       reserved.push(box);
       return box;
@@ -2187,10 +3349,10 @@ function chartFrame({
         }
       }
     },
-    // A horizontal price line across every pane it crosses. Its label is printed once, in the first pane the line
-    // reaches, because the same price named twice on one chart is a label spent for nothing - and it is deferred, so the
-    // numbered badges are placed before it.
-    priceLine: ({ price, colour, dash = "", thickness = 1.2, label = null, size = 9, side = "auto" }) => {
+    // A horizontal price line across every pane it crosses. Its price is printed once, in the gutter beside the first
+    // pane the line reaches, because the same price named twice on one chart is a label spent for nothing - and it is
+    // deferred, so the numbered badges are placed before it.
+    priceLine: ({ price, colour, dash = "", thickness = 1.2, label = null, size = 9 }) => {
       let labelled = false;
       for (const panel of geom) {
         const y = panel.yOf(price);
@@ -2198,7 +3360,7 @@ function chartFrame({
         svgLine(plotLeft, y, plotRight, y, colour, thickness, dash);
         if (label && !labelled) {
           labelled = true;
-          pending.push({ anchor: { x: plotLeft, y }, text: label, colour, size, side, panel });
+          pending.push({ line: { y, text: label, colour, size } });
         }
       }
     },
@@ -2213,7 +3375,7 @@ function chartFrame({
           if ((index - panel.start) % every !== 0) continue;
           const x = panel.xBar(index);
           const anchorSide = x + 20 > width ? "end" : x - 20 < 0 ? "start" : "middle";
-          svgText(x, panel.bottom + 15, hhmm(bars[index] && bars[index].time_utc), INK.faint, 10, anchorSide);
+          svgText(x, panel.bottom + 11, hhmm(bars[index] && bars[index].time_utc), INK.faint, 9.5, anchorSide);
         }
       }
     }
@@ -2221,25 +3383,31 @@ function chartFrame({
 }
 
 
-// What the audit reads back from a finished figure: every label's own box, the band it stands in, and the plot it must
+// What the audit reads back from a finished figure: every label's own box, the row it stands in, and the plot it must
 // stay out of. A page's charts are markup, so this is the check that measures what a reader sees - and it runs over
 // every chart the tests and the layout scans build, the two detail windows included.
+//
+// The rules are the ones the drawing keeps: a label never stands in the candles, never stands on another label, and no
+// leader runs through a label that is not its own. A callout's leader is vertical by construction, so a leader that
+// crosses into another label's box is the one failure a reader would see as two callouts reading as one.
 function chartAudit(svg) {
   const problems = [];
   // A label the chart could not place is a label a reader does not see: it is counted here rather than dropped in
   // silence, so a crowded page cannot pass a scan by printing less.
   const dropped = Number((svg.match(/data-dropped="(\d+)"/) || [])[1] || 0);
-  if (dropped > 0) problems.push(`${dropped} label${dropped === 1 ? "" : "s"} had no room in a margin and ${dropped === 1 ? "was" : "were"} not printed`);
+  if (dropped > 0) problems.push(`${dropped} label${dropped === 1 ? "" : "s"} had no room above or below its event and ${dropped === 1 ? "was" : "were"} not printed`);
   const plots = [...svg.matchAll(/<rect x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="none" data-plot="(\d+)"/g)]
     .map(match => ({ x: Number(match[1]), y: Number(match[2]), width: Number(match[3]), height: Number(match[4]), panel: Number(match[5]) }));
-  const labels = [...svg.matchAll(/<text x="(-?[\d.]+)" y="(-?[\d.]+)" text-anchor="\w+" font-family="[^"]*" font-size="([\d.]+)" fill="[^"]*" data-i="(\d+)" data-band="(\w+)" data-box="(-?[\d.]+),(-?[\d.]+),([\d.]+),([\d.]+)" data-panel="(\d+)">([^<]*)<\/text>/g)]
+  const labels = [...svg.matchAll(/<text x="(-?[\d.]+)" y="(-?[\d.]+)" text-anchor="\w+" font-family="[^"]*" font-size="([\d.]+)" fill="[^"]*" data-i="(\d+)" data-band="(\w+)" data-row="(\d+)" data-box="(-?[\d.]+),(-?[\d.]+),([\d.]+),([\d.]+)" data-panel="(\d+)"( data-masked="1")?>([^<]*)<\/text>/g)]
     .map(match => ({
       index: Number(match[4]),
       size: Number(match[3]),
       band: match[5],
-      panel: Number(match[10]),
-      text: match[11],
-      rect: { x: Number(match[6]), y: Number(match[7]), width: Number(match[8]), height: Number(match[9]) }
+      row: Number(match[6]),
+      masked: Boolean(match[12]),
+      panel: Number(match[11]),
+      text: match[13],
+      rect: { x: Number(match[7]), y: Number(match[8]), width: Number(match[9]), height: Number(match[10]) }
     }));
   const circles = [...svg.matchAll(/<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="([\d.]+)"/g)]
     .map(match => ({ x: Number(match[1]), y: Number(match[2]), r: Number(match[3]) }));
@@ -2249,21 +3417,13 @@ function chartAudit(svg) {
       const base = tip + Number(match[3]);
       return { x: Number(match[1]) - 6, y: Math.min(tip, base), width: 12, height: 10 };
     });
-  const leads = [...svg.matchAll(/<line x1="(-?[\d.]+)" y1="(-?[\d.]+)" x2="(-?[\d.]+)" y2="(-?[\d.]+)" stroke="[^"]*" stroke-width="0.9"[^>]*data-for="(\d+)"/g)]
+  const leads = [...svg.matchAll(/<line x1="(-?[\d.]+)" y1="(-?[\d.]+)" x2="(-?[\d.]+)" y2="(-?[\d.]+)" stroke="[^"]*" stroke-width="0.8"[^>]*data-for="(\d+)"/g)]
     .map(match => ({ from: { x: Number(match[1]), y: Number(match[2]) }, to: { x: Number(match[3]), y: Number(match[4]) }, label: Number(match[5]) }));
   const inside = (rect, box) => rect.x >= box.x - 0.5 && rect.y >= box.y - 0.5 &&
     rect.x + rect.width <= box.x + box.width + 0.5 && rect.y + rect.height <= box.y + box.height + 0.5;
   for (const label of labels) {
     const home = plots.find(plot => plot.panel === label.panel) || null;
-    if (label.band !== "plot") {
-      for (const plot of plots) {
-        if (boxesClash(label.rect, plot)) problems.push(`"${label.text}" stands in the candles of pane ${plot.panel + 1}`);
-      }
-      if (home && (label.rect.y < home.y - 1 || label.rect.y + label.rect.height > home.y + home.height + 1)) {
-        problems.push(`"${label.text}" runs past the ${label.band} band of pane ${label.panel + 1}`);
-      }
-      if (label.rect.x < -0.5) problems.push(`"${label.text}" runs outside the chart's own box`);
-    } else {
+    if (label.band === "plot") {
       if (home && !inside(label.rect, home)) problems.push(`"${label.text}" is printed outside the plot it belongs to`);
       for (const circle of circles) {
         if (boxesClash(label.rect, { x: circle.x - circle.r, y: circle.y - circle.r, width: circle.r * 2, height: circle.r * 2 })) {
@@ -2273,6 +3433,14 @@ function chartAudit(svg) {
       for (const triangle of triangles) {
         if (boxesClash(label.rect, triangle)) problems.push(`"${label.text}" is printed over a triangle`);
       }
+    } else {
+      // A callout stands above or below its pane, in a row of its own; a line's price stands in the gutter beside it.
+      for (const plot of plots) {
+        if (boxesClash(label.rect, plot)) problems.push(`"${label.text}" stands in the candles of pane ${plot.panel + 1}`);
+      }
+      if (label.rect.x < -0.5 || label.rect.x + label.rect.width > Number((svg.match(/viewBox="0 0 ([\d.]+)/) || [])[1] || 1e6) + 0.5) {
+        problems.push(`"${label.text}" runs outside the chart's own box`);
+      }
     }
     for (const other of labels) {
       if (other.index === label.index) continue;
@@ -2280,20 +3448,36 @@ function chartAudit(svg) {
     }
     for (const lead of leads) {
       if (lead.label === label.index) continue;
-      if (segmentCrossesBox(lead.from, lead.to, label.rect)) problems.push(`a leader runs through "${label.text}"`);
+      // A label painted over a leader it does not own is masked, not mangled: the label stands on its own white ground, so
+      // the reader sees the line stop at the number and start again below it. That is stated once, in the count below.
+      if (label.masked) continue;
+      if (segmentCrossesBox(lead.from, lead.to, label.rect, 1)) problems.push(`a leader runs through "${label.text}"`);
     }
   }
   return problems;
 }
 
-// The chart's own key, in one short line under it: which style is which. Kept out of the plot, so no key has to stand
-// on a candle either.
+// The chart's own key, in one short line under it: what each mark and each line style is. Kept out of the plot, so no key
+// has to stand on a candle either, and it is the one place the triangles and the R are named.
 function chartLegend(caseDoc) {
+  // A page names only the marks its chart draws. A position the cutoff caught has no exit bar inside its window, so no
+  // exit triangle is drawn: the key names the circle as the last observation and says in the same line that there was no
+  // exit, so the circle cannot be read as one. The exit is named only where an exit price is on the record.
+  const open = caseDoc.status === "open";
+  const exitPrice = caseDoc.trade ? caseDoc.trade.exit_price : null;
+  const exitDrawn = !open && exitPrice !== null && exitPrice !== undefined && Number.isFinite(Number(exitPrice));
+  const marks = ["\u25b2 fill"];
+  if (exitDrawn) marks.push("\u25bc exit");
+  if (open) marks.push("\u25cf last observation (no exit: still open at the cutoff)");
+  if (Array.isArray(caseDoc.reentries) && caseDoc.reentries.length) marks.push("R = later re-entry");
   const entries = ["solid thin = main L2L line"];
   if (caseDoc.levels && caseDoc.levels.grid === "half") entries.push("dashed thin = halfway (0.5 L2L) line");
   entries.push("heavier = the line this trade was triggered on");
-  entries.push("red dashed step = the stop it actually held");
-  return entries.join(" · ");
+  entries.push("red dashed step: the stop it actually held");
+  // The numbers are the setup's own three closes and nothing else. The order and the fill have their own marks and their
+  // own words down the page, and a reader who took "1" for an order or a fill would be reading a different trade.
+  const events = "1 held \u00b7 2 left \u00b7 3 reclaimed = the setup's three closes, never the order and never the fill";
+  return `${events} \u00b7 ${marks.join(" \u00b7 ")} \u00b7 ${entries.join(" \u00b7 ")}`;
 }
 
 
@@ -2323,15 +3507,19 @@ function chartSvg(caseDoc) {
   const targetDrawn = stated(trade.target) && Number(trade.target) <= candleHigh + candleSpan * 0.6 && Number(trade.target) >= candleLow - candleSpan * 0.6;
   if (targetDrawn) marks.push(Number(trade.target));
   const range = priceRange(bars, marks);
+  const panels = chartPanels(bars.length);
   const frame = chartFrame({
     width: CHART_WIDTH,
     height: CHART_HEIGHT,
     bars,
     digits,
     range,
-    panels: chartPanels(bars.length),
-    bandLeft: LABEL_BAND,
-    bandRight: LABEL_BAND
+    panels,
+    // A single pane has room for three rows above and three below; a long trade split across two panes keeps two rows
+    // each, because the panes are shorter and the callouts on such a chart are few. Either way the rows are reserved
+    // before a candle is drawn: a crowded corner costs white space, never type size.
+    rows: panels.length > 1 ? { above: 2, below: 2 } : { above: 3, below: 3 },
+    gutterRight: LINE_GUTTER
   });
   const { geom } = frame;
   const fillMs = Date.parse(trade.opened_utc);
@@ -2374,8 +3562,8 @@ function chartSvg(caseDoc) {
 
   // The stop's own path: one horizontal run per level it held, joined by a riser at each accepted amendment. Its style
   // is its own - red, dashed, heavier than any placed price - so a reader never mistakes it for a level, a target or a
-  // candle. It is never moved to make room for a label: the label moves instead, into the margin. Only rows the lane's
-  // own record says the stop was moved to are drawn; a refused or planned request is not a stop.
+  // candle. It is never moved to make room for a label: the label moves instead, above or below the pane. Only rows the
+  // lane's own record says the stop was moved to are drawn; a refused or planned request is not a stop.
   for (const panel of geom) {
     stops.segments.forEach((segment, index) => {
       const startX = Math.max(frame.plotLeft, panel.xTime(Date.parse(segment.from_utc)));
@@ -2413,12 +3601,13 @@ function chartSvg(caseDoc) {
     return { price: Number(segment.price), x, y, changed: index > 0 };
   }).filter(Boolean);
 
-  // The line the trade was triggered on, heavier than its neighbours, and the target it aimed at.
+  // The line the trade was triggered on, heavier than its neighbours, and the target it aimed at. Each price stands in
+  // the gutter beside the end of its own line, so the plot carries no price text at all.
   if (triggerPrice !== null) {
     const label = grid.grid === "half" && level.role === "midpoint" ? `0.5 ${triggerPrice.toFixed(digits)}` : `L2L ${triggerPrice.toFixed(digits)}`;
     frame.priceLine({ price: triggerPrice, colour: INK.gold, thickness: 2.2, label, size: 9 });
   }
-  if (targetDrawn) frame.priceLine({ price: Number(trade.target), colour: INK.green, dash: "2 4", thickness: 1.4, label: `target ${fmt(trade.target, digits)}`, size: 9 });
+  if (targetDrawn) frame.priceLine({ price: Number(trade.target), colour: INK.green, dash: "2 4", thickness: 1.4, label: `TP ${fmt(trade.target, digits)}`, size: 9 });
 
   // Every point this chart marks is reserved before the first label is placed, and each label then stands in a band:
   // the three legs, the fill and the exit, the carried price of a position the cutoff caught, and each later re-entry.
@@ -2460,75 +3649,43 @@ function chartSvg(caseDoc) {
   if (exitPoint) frame.reserve({ x: exitPoint.x - 6, y: exitPoint.y - 1, width: 12, height: 14 });
   if (openPoint) frame.reserve({ x: openPoint.x - 6, y: openPoint.y - 6, width: 12, height: 12 });
 
-  // The labels, in the bands: the stop's levels, the three legs as numbered badges, then the fill and the exit.
-  const sideOf = x => (x > (frame.plotLeft + frame.plotRight) / 2 ? "right" : "left");
+  // The labels, in the rows above and below the panes: the three legs as numbered badges first, then the account's fill
+  // and exit, then - deferred, so the numbers keep the rows they need - the stop's levels. Each is joined to its own
+  // event by a vertical hairline at that event's x, so read left to right the rows follow the trade: the held close,
+  // the close that left, the reclaim, the fill, then whatever the stop did and where the trade ended.
   for (const label of stopLabels) {
-    frame.defer({ anchor: { x: label.x, y: label.y }, text: `stop ${label.price.toFixed(digits)}`, colour: INK.stop, size: 9, side: sideOf(label.x) });
+    frame.defer({ anchor: { x: label.x, y: label.y }, text: `stop ${label.price.toFixed(digits)}`, colour: INK.stop, size: 9 });
   }
-  // The three badges as one stack per pane, in the order their closes happened: 1 above 2 above 3 wherever the band has
-  // room, so no two leaders have to cross on their way out of the margin. The stack is shifted as a whole if its last
-  // badge would run past the pane.
-  const badgeStack = (marks, colourOf, orderOf = mark => mark.y) => {
-    const groups = new Map();
-    for (const mark of marks) {
-      const key = mark.panel ? mark.panel.index : 0;
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(mark);
-    }
-    for (const [, list] of groups) {
-      // Ordered by what the number means - 1, then 2, then 3 - rather than by price: three closes a point apart must still
-      // read 1, 2, 3 down the margin, because that is the order the rule happened in.
-      const ordered = list.slice().sort((a, b) => orderOf(a) - orderOf(b));
-      const home = ordered[0].panel || frame.panelOfY(ordered[ordered.length - 1].y) || geom[0];
-      const stride = 19;
-      const hints = [];
-      ordered.forEach((mark, index) => hints.push(index === 0 ? mark.y : Math.max(mark.y, hints[index - 1] + stride)));
-      const overflow = hints[hints.length - 1] + 8 - (home.bottom - 2);
-      if (overflow > 0) hints.forEach((value, index) => { hints[index] = value - overflow; });
-      // Whichever margin has more room left takes the whole stack, so the three numbers stay together.
-      const room = { left: frame.bandRoom("left", home), right: frame.bandRoom("right", home) };
-      const stackSide = room.right > room.left ? "right" : "left";
-      ordered.forEach((mark, index) => {
-        const style = colourOf(mark);
-        const placed = frame.marginLabel({
-          anchor: { x: mark.x, y: mark.y },
-          text: style.text,
-          colour: style.colour,
-          side: stackSide,
-          shape: "circle",
-          ghost: style.ghost,
-          panel: home,
-          hint: hints[index],
-          downward: true,
-          quiet: true
-        });
-        // A badge is never dropped: if the ordered stack has no room left, it takes the nearest free slot instead, even
-        // though its leader then has to cross a neighbour's.
-        if (!placed) {
-          frame.marginLabel({ anchor: { x: mark.x, y: mark.y }, text: style.text, colour: style.colour, side: stackSide === "left" ? "right" : "left", shape: "circle", ghost: style.ghost });
-        }
-      });
-    }
-  };
-  badgeStack(legMarks, mark => ({ text: mark.passed ? mark.glyph : "\u00d7", colour: mark.passed ? mark.colour : INK.faint, ghost: !mark.passed }), mark => Number(mark.glyph) || 9);
+  legMarks.slice().sort((a, b) => a.index - b.index).forEach(mark => {
+    frame.callout({
+      anchor: { x: mark.x, y: mark.y },
+      text: mark.passed ? mark.glyph : "\u00d7",
+      colour: mark.passed ? mark.colour : INK.faint,
+      shape: "circle",
+      ghost: !mark.passed,
+      panel: mark.panel
+    });
+  });
   // The account's own fill and exit: a triangle at the price each happened at, with its own price on the label, so the
   // signal the legs describe and the entry the account actually got are two different marks on the same chart.
   const triangle = point => {
     const up = point.kind === "fill";
     const tip = up ? point.y - 12 : point.y + 12;
     frame.parts.push(`<path d="M ${point.x.toFixed(1)} ${tip.toFixed(1)} l 6 ${up ? 10 : -10} l -12 0 z" fill="${point.colour}"/>`);
-    frame.marginLabel({ anchor: { x: point.x, y: point.y }, text: point.text, colour: point.colour, size: 9, side: sideOf(point.x) });
+    frame.callout({ anchor: { x: point.x, y: point.y }, text: point.text, colour: point.colour, size: 9, panel: point.panel });
   };
   if (fillPoint) triangle({ ...fillPoint, kind: "fill", colour: INK.navy, text: `fill ${fmt(trade.entry_price, digits)}` });
   if (exitPoint) triangle({ ...exitPoint, kind: "exit", colour: INK.mid, text: `exit ${fmt(trade.exit_price, digits)}` });
 
   // A position that had not closed has no exit bar: the last candle the snapshot published is marked, with the price
-  // the account was carrying, so the chart ends where the review ends rather than where a trade did. A position that
-  // has closed since carries no current price, and marking it at 0.00 would draw it off the pane: it gets no marker.
+  // the account was carrying, so the chart ends where the review ends rather than where a trade did. The label says
+  // "last read", never "open": a reader who took the last observation for an exit would be reading a trade that has not
+  // happened. A position that has closed since carries no current price, and marking it at 0.00 would draw it off the
+  // pane: it gets no marker.
   if (openPoint) {
-    frame.line(Math.max(frame.plotLeft, openPoint.x - 300), openPoint.y, openPoint.x, openPoint.y, INK.navy, 1.2, "3 3");
+    frame.line(Math.max(frame.plotLeft, openPoint.x - 26), openPoint.y, openPoint.x, openPoint.y, INK.navy, 1.2, "3 3");
     frame.circle(openPoint.x, openPoint.y, { r: 6, stroke: INK.navy });
-    frame.marginLabel({ anchor: { x: openPoint.x, y: openPoint.y }, text: `open ${carried.toFixed(digits)}`, colour: INK.navy, size: 9, side: sideOf(openPoint.x) });
+    frame.callout({ anchor: { x: openPoint.x, y: openPoint.y }, text: `last read ${carried.toFixed(digits)}`, colour: INK.navy, size: 9, panel: openPoint.panel });
   }
 
   // One small dot and an R for each verified later re-entry, at its own fill instant and price. Nothing else of that
@@ -2559,13 +3716,14 @@ function chartSvg(caseDoc) {
   if (win.capped_at_cutoff) {
     const x = frame.plotRight - 0.5;
     frame.line(x, lastPanel.top, x, lastPanel.bottom, INK.faint, 1, "4 4");
-    frame.marginLabel({ anchor: { x: frame.plotRight - 2, y: lastPanel.top + 6 }, text: "cutoff 21:00", colour: INK.faint, size: 8.5, side: "right" });
+    frame.callout({ anchor: { x: x - 1, y: lastPanel.top + 7 }, text: "cutoff 21:00", colour: INK.faint, size: 8.5, panel: lastPanel });
   }
 
   frame.timeAxis();
-  // Everything deferred - the level, the target, the stop's levels - is printed now, around the badges and the fill and
-  // exit labels that were placed first.
+  // Everything deferred - the stop's levels - is printed now, around the badges and the fill and exit labels that were
+  // placed first, and then every label is painted on its own white ground over the leaders it may pass behind.
   frame.flush();
+  frame.paint();
   return `<svg viewBox="0 0 ${CHART_WIDTH} ${CHART_HEIGHT}" width="${CHART_WIDTH}" height="${CHART_HEIGHT}" role="img" data-dropped="${frame.problems.length}" data-dropped-note="${esc(frame.problems.join(" / "))}" data-labels="${frame.labels.length}" aria-label="candles, the level and its grid, the stop path in red, the target, the fill, the exit and the three legs">${frame.parts.join("")}</svg>`;
 }
 
@@ -2583,10 +3741,21 @@ function detailChartSvg(caseDoc, which) {
     return `<svg viewBox="0 0 ${DETAIL_WIDTH} ${DETAIL_HEIGHT}" width="${DETAIL_WIDTH}" height="${DETAIL_HEIGHT}" role="img" aria-label="${title}: nothing to draw"><rect width="${DETAIL_WIDTH}" height="${DETAIL_HEIGHT}" fill="#ffffff"/><text x="12" y="${DETAIL_HEIGHT / 2}" font-family="Georgia, serif" font-size="11.5" fill="${INK.muted}">${esc(detail && detail.note ? detail.note : "No M5 candle was published around this event.")}</text></svg>`;
   }
   const stated = value => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value));
-  const levels = Array.isArray(detail.levels) ? detail.levels : [];
+  const levels = (Array.isArray(detail.levels) ? detail.levels : []);
   const stops = Array.isArray(detail.stops) ? detail.stops : [];
+  // A window is about the candles around its event, so a line is drawn only when it is near them: a rung 150 points away
+  // would otherwise set the range and squeeze twenty-one candles into a flat band the reader cannot read anything from.
+  const span = (() => {
+    const highs = bars.map(row => Number(row.high)).filter(Number.isFinite);
+    const lows = bars.map(row => Number(row.low)).filter(Number.isFinite);
+    const high = highs.length ? Math.max(...highs) : 0;
+    const low = lows.length ? Math.min(...lows) : 0;
+    return { high, low, size: (high - low) || 1 };
+  })();
+  const near = value => stated(value) && Number(value) >= span.low - span.size * 0.35 && Number(value) <= span.high + span.size * 0.35;
+  const drawnLevels = levels.filter(line => near(line.price));
   const extra = [detail.fill && detail.fill.price, detail.exit && detail.exit.price, detail.carried];
-  for (const line of levels) extra.push(line.price);
+  for (const line of drawnLevels) extra.push(line.price);
   for (const segment of stops) extra.push(segment.price);
   const range = priceRange(bars, extra.filter(stated));
   const frame = chartFrame({
@@ -2596,26 +3765,24 @@ function detailChartSvg(caseDoc, which) {
     digits,
     range,
     panels: [{ start: 0, end: bars.length }],
-    bandLeft: DETAIL_BAND,
-    bandRight: DETAIL_BAND,
-    axisHeight: 16,
-    topPad: 10,
-    panelGap: 6
+    // One row either side: a detail window carries the event and its price, and nothing the chart above has not already
+    // named. Its job is to show the candles around the moment, not to repeat the callouts.
+    rows: { above: 1, below: 1 },
+    axisHeight: 14,
+    topPad: 4,
+    panelGap: 4
   });
   const panel = frame.geom[0];
-  // The grid around this event: the marked ladder solid, the halfway lines dashed - the trade's own line heavier, and
-  // labelled in the left margin, so the level it was read against and the event itself never share a margin.
-  for (const line of levels) {
+  // The grid around this event, drawn but not labelled: the trade's own line heavier, a halfway line dashed, the rest of
+  // the ladder thin. The key under the main chart says which is which, and the events themselves carry the only text.
+  for (const line of drawnLevels) {
     if (!stated(line.price)) continue;
     const trigger = line.kind === "trigger";
     frame.priceLine({
       price: Number(line.price),
       colour: INK.gold,
       dash: trigger ? "" : line.kind === "half" ? "4 3" : "",
-      thickness: trigger ? 2 : 1,
-      label: trigger ? line.label : null,
-      size: 8,
-      side: "left"
+      thickness: trigger ? 2 : 1
     });
   }
   frame.candles();
@@ -2628,7 +3795,8 @@ function detailChartSvg(caseDoc, which) {
     if (y < panel.top - 1 || y > panel.bottom + 1) continue;
     frame.line(startX, y, endX, y, INK.stop, 2.2, "9 4");
   }
-  // The event itself, and - where one falls inside the window - the signal that produced it.
+  // The event itself: a triangle at its price and one short callout above or below it. A detail window says the price
+  // this window is about; it does not reprint the three numbers the chart above already carries.
   const eventIndex = Number.isFinite(Number(detail.event_index)) ? Number(detail.event_index) : -1;
   const marker = detail.fill || detail.exit || null;
   if (marker && eventIndex >= 0 && stated(marker.price)) {
@@ -2637,27 +3805,18 @@ function detailChartSvg(caseDoc, which) {
     const up = Boolean(detail.fill);
     const tip = up ? y - 10 : y + 10;
     frame.parts.push(`<path d="M ${x.toFixed(1)} ${tip.toFixed(1)} l 5 ${up ? 9 : -9} l -10 0 z" fill="${up ? INK.navy : INK.mid}"/>`);
-    frame.marginLabel({ anchor: { x, y }, text: `${up ? "fill" : "exit"} ${fmt(marker.price, digits)}`, colour: up ? INK.navy : INK.mid, size: 8, side: sideOf(frame, x) });
+    frame.callout({ anchor: { x, y }, text: `${up ? "fill" : "exit"} ${fmt(marker.price, digits)}`, colour: up ? INK.navy : INK.mid, size: 8.5, panel });
   }
   if (!marker && stated(detail.carried) && bars.length) {
     const x = panel.xBar(bars.length - 1);
     const y = panel.yOf(Number(detail.carried));
     frame.circle(x, y, { r: 4.5, stroke: INK.navy });
-    frame.marginLabel({ anchor: { x, y }, text: `open ${fmt(detail.carried, digits)}`, colour: INK.navy, size: 8.5, side: sideOf(frame, x) });
-  }
-  if (detail.signal && Number.isFinite(Number(detail.signal.index)) && Number(detail.signal.index) >= 0) {
-    const x = panel.xBar(Number(detail.signal.index));
-    const y = panel.yOf(Number(detail.signal.price));
-    frame.marginLabel({ anchor: { x, y }, text: "3", colour: INK.green, size: 8, side: sideOf(frame, x), shape: "circle", ghost: detail.signal.complete !== true });
+    frame.callout({ anchor: { x, y }, text: `last read ${fmt(detail.carried, digits)}`, colour: INK.navy, size: 8.5, panel });
   }
   frame.timeAxis();
   frame.flush();
+  frame.paint();
   return `<svg viewBox="0 0 ${DETAIL_WIDTH} ${DETAIL_HEIGHT}" width="${DETAIL_WIDTH}" height="${DETAIL_HEIGHT}" role="img" data-dropped="${frame.problems.length}" data-dropped-note="${esc(frame.problems.join(" / "))}" data-labels="${frame.labels.length}" aria-label="${esc(title)}: ${bars.length} M5 candles around the event">${frame.parts.join("")}</svg>`;
-}
-
-// The side of a figure a label should stand on: the margin nearer its anchor, so the leader stays short.
-function sideOf(frame, x) {
-  return x > (frame.plotLeft + frame.plotRight) / 2 ? "right" : "left";
 }
 
 // What a detail window shows, stated under it: the candles it holds, which side of the event they run, and - where the
@@ -2723,32 +3882,38 @@ function chartCoverage(caseDoc) {
       ? "cut at 21:00 London"
       : `the snapshot ends at ${hhmm(caseDoc.trade.last_seen_utc)}Z, before the cutoff`);
   } else {
-    if (Number(win.missing_before) > 0) pieces.push(`only ${win.available_before} of the ${win.requested_before} candles before the fill were published`);
-    if (Number(win.missing_after) > 0) pieces.push(`only ${win.available_after} of the ${win.requested_after} candles after the exit were published`);
+    // The count leads, so the verb follows it: "only 1 of the 50 candles after the exit was published", never "were" -
+    // the agreement the entry and exit detail captions already keep, on a line a reader meets right under the chart.
+    if (Number(win.missing_before) > 0) pieces.push(`only ${win.available_before} of the ${win.requested_before} candles before the fill ${Number(win.available_before) === 1 ? "was" : "were"} published`);
+    if (Number(win.missing_after) > 0) pieces.push(`only ${win.available_after} of the ${win.requested_after} candles after the exit ${Number(win.available_after) === 1 ? "was" : "were"} published`);
     if (win.capped_at_cutoff) pieces.push("cut at 21:00 London");
   }
+  // A long trade is drawn in a narrower frame rather than with its own candles dropped: the page says so here, once,
+  // beside the counts rather than in a note of its own.
+  if (win.adaptive) pieces.push(`the ${win.default_before}/${win.default_after} framing narrowed to ${win.requested_before}/${win.requested_after} so the trade is drawn whole`);
+
   return pieces.join(" · ");
 }
 
 
 // --- the facts a page states ------------------------------------------------------------------------------------
 
-// The two checks as two badges, so a page can no longer be read as "valid" while its own second check failed.
+// The two checks as one line of type under the result, so a page can no longer be read as "valid" while its own second
+// check failed: the same two words the column states in full further down, in the same colours, without a pair of boxes
+// shouting over the chart.
 const CHECK_WORD = { complete: "COMPLETE", incomplete: "NOT COMPLETE", unstated: "NOT STATED" };
 
-function verdictBadges(caseDoc) {
+function verdictLine(caseDoc) {
   const { sequence, level } = caseDoc;
-  const inferred = level && level.provisional ? " · LINE INFERRED" : "";
+  const inferred = level && level.provisional ? " (line inferred)" : "";
+  const word = record => (record.verdict === "complete" ? "complete" : record.verdict === "incomplete" ? "not complete" : "not assessed");
+  const tone = record => (record.verdict === "complete" ? "ok" : record.verdict === "incomplete" ? "bad" : "unknown");
   const fill = sequence.at_fill;
   const placed = sequence.at_placement;
-  const fillBadge = {
-    label: `BEFORE FILL ${fill.verdict === "unstated" ? "NOT ASSESSED" : CHECK_WORD[fill.verdict]}${inferred}`,
-    tone: fill.verdict === "complete" ? "green" : fill.verdict === "incomplete" ? (inferred ? "gold" : "red") : "gold"
-  };
-  const placeBadge = placed.assessed
-    ? { label: `BEFORE PLACING ${CHECK_WORD[placed.verdict]}${inferred}`, tone: placed.verdict === "complete" ? "green" : "red" }
-    : { label: "BEFORE PLACING NOT STATED", tone: "gold" };
-  return [fillBadge, placeBadge];
+  const placing = placed.assessed
+    ? `<span class="${tone(placed)}">${esc(word(placed))}</span>`
+    : `<span class="unknown">not stated</span>`;
+  return `before fill <span class="${tone(fill)}">${esc(word(fill))}</span> \u00b7 before placing ${placing}${esc(inferred)}`;
 }
 
 // The full sentence about the sequence, kept for callers that want it and for the readings behind the case JSON. The
@@ -2819,28 +3984,32 @@ function checksShort(caseDoc) {
   return `Not complete at the fill (${missing}): the order was placed at ${hhmm(placed.when_utc)}Z and the reading there was ${placed.complete ? "complete" : "not complete"}.`;
 }
 
-// The two checks side by side, which is the whole point of the page: "the sequence was complete before the account
-// filled" and "the sequence was complete before the limit was placed" are different statements, and a trade can pass
-// the first and fail the second - the 2026-11-30 review turned on exactly that.
+// The two checks as two short lines, which is the whole point of the page: "the sequence was complete before the
+// account filled" and "the sequence was complete before the limit was placed" are different statements, and a trade can
+// pass the first and fail the second - the 2026-11-30 review turned on exactly that. Each line carries its own instant
+// and its own verdict, and the one sentence under them says only what the pair amounts to.
 function checksBlock(caseDoc) {
   const { sequence, trade } = caseDoc;
   const digits = trade.digits ?? 2;
   const reading = record => {
     if (!record.assessed) return record.reason || "";
-    if (record.complete) return record.reclaim ? `reclaim ${hhmm(record.reclaim.time_utc)}Z at ${fmt(record.reclaim.close, digits)}` : "complete";
+    if (record.complete) return record.reclaim ? `the reclaim at ${hhmm(record.reclaim.time_utc)}Z (${fmt(record.reclaim.close, digits)})` : "complete";
     if (record.missing) return `missing leg: ${record.missing}`;
     return record.reclaim ? `newest close ${hhmm(record.reclaim.time_utc)}Z at ${fmt(record.reclaim.close, digits)}` : "";
   };
-  const row = (name, record) => `<tr>
-    <td class="check-name">${esc(name)}</td>
-    <td class="check-when">${record.when_utc ? esc(stamp(record.when_utc)) : "\u2014"}</td>
-    <td class="check-verdict" style="color:${record.verdict === "complete" ? INK.green : record.verdict === "incomplete" ? INK.red : INK.muted}">${esc(CHECK_WORD[record.verdict] || String(record.verdict).toUpperCase())}</td>
-    <td class="check-note">${esc(reading(record))}</td>
-  </tr>`;
+  const line = (name, record) => {
+    const colour = record.verdict === "complete" ? INK.green : record.verdict === "incomplete" ? INK.red : INK.muted;
+    const verdict = CHECK_WORD[record.verdict] || String(record.verdict).toUpperCase();
+    const when = record.when_utc ? `at ${esc(stamp(record.when_utc))} \u00b7 ` : "";
+    const note = reading(record);
+    return `<p class="check"><b>${esc(name)}</b> <span style="color:${colour}">${esc(verdict)}</span> \u00b7 ${when}${esc(note)}</p>`;
+  };
   return `<section class="block">
     <h2>Sequence: two checks</h2>
-    <table class="checks"><thead><tr><th>check</th><th>at</th><th>verdict</th><th>reading</th></tr></thead><tbody>${row("before the fill", sequence.at_fill)}${row("before the order was placed", sequence.at_placement)}</tbody></table>
-    <p class="rule">${esc(checksShort(caseDoc))}</p>
+    <p class="note">The same three closes read twice: at the fill, and before the order was placed.</p>
+    ${line("BEFORE FILL", sequence.at_fill)}
+    ${line("BEFORE PLACING", sequence.at_placement)}
+    <p class="note">${esc(checksShort(caseDoc))}</p>
   </section>`;
 }
 
@@ -2851,7 +4020,7 @@ function checksBlock(caseDoc) {
 // keep the meaning they have always had on this chart, and the words follow the side (a long holds above its level and
 // reclaims back above it, a short holds below and reclaims back below), because "held" without a side says nothing.
 function chartKey(caseDoc) {
-  const { sequence, level, trade, stops } = caseDoc;
+  const { sequence, level, trade } = caseDoc;
   const digits = trade.digits ?? 2;
   const long = trade.side === "long";
   const heldSide = long ? "above" : "below";
@@ -2860,73 +4029,54 @@ function chartKey(caseDoc) {
   const levelText = level.price === null ? "the level" : fmt(level.price, digits);
   const lineWords = level.price === null
     ? `No marked line is tied to this fill - ${esc(level.reason || "the ladder does not say which line it belongs to")} - so 1, 2 and 3 are not read.`
-    : `Read on <b>${fmt(level.price, digits)}</b>, ${level.role === "midpoint"
-      ? "a halfway line of this lane's 0.5L2L grid"
+    : `Read on ${fmt(level.price, digits)}, ${level.role === "midpoint"
+      ? "a halfway line of this lane's 0.5 L2L grid"
       : "a marked L2L line"}, ${fmt(level.distance, digits)} from the fill${level.provisional ? `, with another line only ${fmt(level.next_gap, digits)} away, so the line is inferred` : ""}.`;
   const item = (number, colour, verb, text, ok) =>
     `<li${ok ? "" : " class=\"gap\""}><b class="n" style="color:${colour};border-color:${ok ? colour : INK.faint}" data-n="${number}">${number}</b><b>${verb}</b> ${text}</li>`;
   const legs = [
     item("1", INK.navy, "Held", sequence.held
-      ? `- the ${hhmm(sequence.held.time_utc)}Z close (${fmt(sequence.held.close, digits)}) stayed ${heldSide} ${levelText}: the close that established the level on this trade's side`
-      : `- no close stayed ${heldSide} ${levelText}`, Boolean(sequence.held)),
+      ? `the ${hhmm(sequence.held.time_utc)}Z close at ${fmt(sequence.held.close, digits)} stayed ${heldSide} it - the close that established the level on this trade's side`
+      : `no close stayed ${heldSide} ${levelText}`, Boolean(sequence.held)),
     item("2", INK.red, "Left", sequence.excursion
-      ? `- the ${hhmm(sequence.excursion.time_utc)}Z close (${fmt(sequence.excursion.close, digits)}) finished ${leftSide}, ${sequence.excursion_points === null ? "a point" : pointsText(sequence.excursion_points)} past it`
-      : `- no close finished ${leftSide} ${levelText}`, Boolean(sequence.excursion)),
+      ? `the ${hhmm(sequence.excursion.time_utc)}Z close at ${fmt(sequence.excursion.close, digits)} finished ${leftSide}, ${sequence.excursion_points === null ? "a point" : pointsText(sequence.excursion_points)} past it`
+      : `no close finished ${leftSide} ${levelText}`, Boolean(sequence.excursion)),
     item("3", INK.green, "Reclaimed", sequence.reclaim
       ? sequence.complete
-        ? `- the ${hhmm(sequence.reclaim.time_utc)}Z close (${fmt(sequence.reclaim.close, digits)}) came back ${backSide}, ${sequence.reclaim_beyond_points === null ? "a point" : pointsText(sequence.reclaim_beyond_points)} across - the entry signal`
-        : `- the newest close before the fill (${hhmm(sequence.reclaim.time_utc)}Z at ${fmt(sequence.reclaim.close, digits)}) had not finished back ${backSide}`
-      : `- no close came back ${backSide} ${levelText}`, sequence.complete === true)
+        ? `the ${hhmm(sequence.reclaim.time_utc)}Z close at ${fmt(sequence.reclaim.close, digits)} came back ${backSide}, ${sequence.reclaim_beyond_points === null ? "a point" : pointsText(sequence.reclaim_beyond_points)} across - the entry signal`
+        : `the newest close before the fill (${hhmm(sequence.reclaim.time_utc)}Z at ${fmt(sequence.reclaim.close, digits)}) had not finished back ${backSide}`
+      : `no close came back ${backSide} ${levelText}`, sequence.complete === true)
   ];
-  // The marks, as one line: what the triangles are, what the step line is, and what an R means here.
-  const marks = [];
-  if (trade.entry_price !== null && trade.entry_price !== undefined) marks.push(`▲ fill ${fmt(trade.entry_price, digits)} at ${hhmm(trade.opened_utc)}Z`);
-  if (trade.exit_price !== null && trade.exit_price !== undefined && caseDoc.status !== "open") marks.push(`▼ exit ${fmt(trade.exit_price, digits)} at ${hhmm(trade.closed_utc)}Z`);
-  if (caseDoc.status === "open" && trade.current_price !== null && trade.current_price !== undefined) marks.push(`● open ${fmt(trade.current_price, digits)} at ${hhmm(trade.last_seen_utc)}Z`);
-  if (stops && Array.isArray(stops.segments) && stops.segments.length) {
-    marks.push(`red dashed step: the stop, ${stops.drawn ? `${stops.drawn} amendment${stops.drawn === 1 ? "" : "s"}` : "no amendment recorded"}`);
-  }
-  if (Array.isArray(caseDoc.reentries) && caseDoc.reentries.length) marks.push("R = later re-entry taken");
-  const rule = level.price === null
-    ? "The legs are not read, so this page states no sequence."
-    : sequence.complete
-      ? "The signal is those three closes, in that order, inside one session; number 3 is the bar it completed on. The order that took the retrace and the fill itself are separate events, stated below."
-      : "The sequence was not complete when the account filled: the legs above are what the record shows, and the missing one is named in it.";
   return `<section class="block">
-    <h2>The numbers on the chart: the three events</h2>
-    <p class="line">${lineWords}</p>
+    <h2>Setup: the three events</h2>
+    <p class="note">${lineWords}</p>
     <ol class="keys">${legs.join("")}</ol>
-    <p class="rule">${esc(rule)}</p>
-    <p class="marks">${marks.map(mark => esc(mark)).join(" · ")}</p>
   </section>`;
 }
 
-// The order and the fill, stated separately from the three closes above: what established the setup, what triggered the
-// signal, and when and where the limit was placed and the trade actually filled. Each of the four is said once, so no
-// sentence on this page repeats another.
+// The order and the fill, stated separately from the three closes above: what triggered the signal, when and where the
+// limit was placed, and when and at what price the account actually filled. Three labelled lines, each said once, so a
+// reader can tell the order the trader placed from the fill the account got.
 function orderBlock(caseDoc) {
   const { level, sequence, trade, placement } = caseDoc;
   const digits = trade.digits ?? 2;
   const long = trade.side === "long";
-  const setup = level.price === null
-    ? "Nothing here establishes a setup: no line is tied to this fill."
-    : `The setup is the level at ${fmt(level.price, digits)}: a close held it, a later close left it and a third came back across it - 1, 2 and 3 above.`;
   const signal = level.price === null
-    ? "No signal is read."
+    ? "no signal is read: no line is tied to this fill."
     : sequence.complete
-      ? `The signal is that sequence complete, which number 3's close finished${sequence.reclaim ? ` at ${hhmm(sequence.reclaim.time_utc)}Z` : ""}.`
-      : "The signal was not complete when the account filled, so what the rule asked for is stated above rather than met.";
+      ? `the sequence completed${sequence.reclaim ? ` at ${hhmm(sequence.reclaim.time_utc)}Z` : ""}, on number 3's close.`
+      : "not complete when the account filled, so what the rule asked for is stated above rather than met.";
   // The placement is evidence of its own: the trader's row says when the limit went in and at what price. Where no state
   // file carries that row, the page says it is not stated instead of inferring an instant from the fill.
   const order = placement && Number.isFinite(Date.parse(placement.placed_at_utc || ""))
-    ? `The order: a limit at <b>${placement.price === null || placement.price === undefined ? "—" : fmt(placement.price, digits)}</b> was placed at <b>${esc(stamp(placement.placed_at_utc))}</b>${placement.minutes_before_fill === null ? "" : placement.minutes_before_fill === 0 ? ", in the same minute as the fill" : `, ${Math.abs(placement.minutes_before_fill)} minutes ${placement.minutes_before_fill > 0 ? "before" : "after"} the fill`}.`
-    : "The order: no trader state from this lane carries the limit's placement row, so when it was placed is not stated.";
+    ? `a limit at ${placement.price === null || placement.price === undefined ? "\u2014" : fmt(placement.price, digits)}, placed ${esc(stamp(placement.placed_at_utc))}${placement.minutes_before_fill === null ? "" : placement.minutes_before_fill === 0 ? ", in the same minute as the fill" : `, ${Math.abs(placement.minutes_before_fill)} minutes ${placement.minutes_before_fill > 0 ? "before" : "after"} the fill`}.`
+    : "no trader state from this lane carries the limit's placement row, so when it was placed is not stated.";
+  const fill = `${long ? "bought" : "sold"} ${esc(String(trade.volume))} lot at ${fmt(trade.entry_price, digits)}, ${esc(stamp(trade.opened_utc))}.`;
   return `<section class="block">
-    <h2>Setup, signal, order, fill</h2>
-    <p class="lead">${long ? "Bought" : "Sold"} ${esc(String(trade.volume))} lot at <b>${fmt(trade.entry_price, digits)}</b> · filled <b>${esc(stamp(trade.opened_utc))}</b></p>
-    <p class="line">${setup}</p>
-    <p class="line">${signal}</p>
-    <p class="line">${order}</p>
+    <h2>Entry</h2>
+    <p><b>Signal</b> ${signal}</p>
+    <p><b>Order</b> ${order}</p>
+    <p><b>Fill</b> ${fill}</p>
   </section>`;
 }
 
@@ -2941,20 +4091,20 @@ function stopsBlock(caseDoc) {
   const afterCutoff = Number(state.after_cutoff) || Number(caseDoc.moves_after_cutoff) || 0;
   const segments = Array.isArray(state.segments) ? state.segments : [];
   const last = segments.length ? segments[segments.length - 1] : null;
-  const placed = Number.isFinite(Number(state.initial)) ? `<b>${fmt(state.initial, digits)}</b>` : "not stated";
+  const placed = Number.isFinite(Number(state.initial)) ? fmt(state.initial, digits) : "not stated";
   const amended = Number.isFinite(Number(state.drawn)) ? Number(state.drawn) : Number(state.accepted) || 0;
   const summary = amended
-    ? `Placed ${placed} · ${amended} accepted amendment${amended === 1 ? "" : "s"} · last <b>${fmt(state.last, digits)}</b>${last ? ` from ${esc(stamp(last.from_utc))}` : ""}`
-    : `Placed ${placed} · no amendment recorded for this ticket`;
+    ? `placed ${placed} \u00b7 ${amended} accepted amendment${amended === 1 ? "" : "s"} \u00b7 last ${fmt(state.last, digits)}${last ? ` from ${esc(stamp(last.from_utc))}` : ""}`
+    : `placed ${placed} \u00b7 no amendment recorded for this ticket`;
   const notes = [];
-  if (amended) notes.push("The levels are the stepped line on the chart.");
+  if (amended) notes.push("The levels are the red step on the chart.");
   if (Number(state.rejected)) notes.push(`${state.rejected} request${state.rejected === 1 ? "" : "s"} the broker refused ${state.rejected === 1 ? "is" : "are"} not drawn.`);
   if (Number(state.planned)) notes.push(`${state.planned} planned move${state.planned === 1 ? "" : "s"} never sent ${state.planned === 1 ? "is" : "are"} not drawn.`);
   if (afterCutoff) notes.push(`${afterCutoff} further move row${afterCutoff === 1 ? "" : "s"} for this ticket carr${afterCutoff === 1 ? "ies" : "y"} an instant at or after the cutoff and ${afterCutoff === 1 ? "is" : "are"} not on this page: this review ends at 21:00 London, and that row is the next window's.`);
   return `<section class="block">
     <h2>Stop history</h2>
-    <p class="line">${summary}</p>
-    ${notes.length ? `<p class="muted">${esc(notes.join(" "))}</p>` : ""}
+    <p>${summary}</p>
+    ${notes.length ? `<p class="note">${esc(notes.join(" "))}</p>` : ""}
     ${state.complete === false && state.note ? `<p class="warn">${esc(state.note)}</p>` : ""}
   </section>`;
 }
@@ -2999,40 +4149,52 @@ function exitBlock(caseDoc) {
     const after = trade.later_close.minutes_after_cutoff === null ? "after the cutoff" : `${trade.later_close.minutes_after_cutoff} minutes after the cutoff`;
     return `<section class="block">
       <h2>Exit reason</h2>
-      <p class="lead"><b>Open at the cutoff, closed after it</b> at <b>${fmt(trade.later_close.price, digits)}</b> · <b>${esc(stamp(trade.later_close.time_utc))}</b> · ${esc(money(trade.later_close.net_profit))}</p>
-      <p class="muted">${esc(`Closed ${after}, so that exit and its money belong to the next review. Held ${durationText(closedSecs)} in all.`)}</p>
+      <p><b>Open at the cutoff, closed after it</b> at ${fmt(trade.later_close.price, digits)} \u00b7 ${esc(stamp(trade.later_close.time_utc))} \u00b7 ${esc(money(trade.later_close.net_profit))}</p>
+      <p class="note">${esc(`Closed ${after}, so that exit and its money belong to the next review. Held ${durationText(closedSecs)} in all.`)}</p>
     </section>`;
   }
   if (status === "open") {
-    const carried = Number.isFinite(Number(trade.current_price)) ? fmt(Number(trade.current_price), digits) : "—";
+    const carried = Number.isFinite(Number(trade.current_price)) ? fmt(Number(trade.current_price), digits) : "\u2014";
     return `<section class="block">
       <h2>Exit reason</h2>
-      <p class="lead"><b>Open at the cutoff</b> · carried <b>${carried}</b> · last seen <b>${esc(stamp(trade.last_seen_utc))}</b></p>
-      <p class="muted">No exit has happened inside this window, so no exit reason is stated. The stop on the record is ${fmt(trade.initial_stop, digits)}, the take-profit ${fmt(trade.target, digits)}.</p>
+      <p><b>Open at the cutoff</b> \u00b7 carried ${carried} \u00b7 last seen ${esc(stamp(trade.last_seen_utc))}</p>
+      <p class="note">No exit has happened inside this window, so no exit reason is stated. The stop on the record is ${fmt(trade.initial_stop, digits)}, the take-profit ${fmt(trade.target, digits)}.</p>
     </section>`;
   }
   const price = Number.isFinite(Number(trade.exit_price)) ? fmt(Number(trade.exit_price), digits) : "\u2014";
   return `<section class="block">
     <h2>Exit reason</h2>
-    <p class="lead"><b>${esc(exit.label)}</b> at <b>${price}</b> · <b>${esc(stamp(trade.closed_utc))}</b> · held ${esc(durationText(trade.duration_seconds))}</p>
-    <p class="muted">${esc(exitReading(caseDoc))}</p>
+    <p><b>${esc(exit.label)}</b> at ${price} \u00b7 ${esc(stamp(trade.closed_utc))} \u00b7 held ${esc(durationText(trade.duration_seconds))}</p>
+    <p class="note">${esc(exitReading(caseDoc))}</p>
   </section>`;
 }
 
 
 // The result: the money, then what it was made on. An open position states the figure it has and which instant that
 // figure belongs to - the cutoff's own valuation only where the build holds one, otherwise the later read it does hold.
+// The R stated beside a result: the multiple, the money it was divided by, and - where the ticket had partial closes -
+// the fact that the position is counted once rather than once per deal. Where no R can be stated the sentence is the
+// reason, because a page that printed "0R" for a ticket with no recorded stop would be stating a break-even trade.
+function rSentence(caseDoc) {
+  const r = caseDoc.r || {};
+  if (r.available !== true) return `No R is stated: ${r.reason || "the risk this ticket was placed with is not stated"}.`;
+  const parts = [`${rText(r.after_costs)} net of the charges`];
+  if (Number.isFinite(Number(r.before_costs)) && Number(r.before_costs) !== Number(r.after_costs)) parts.push(`${rText(r.before_costs)} before them`);
+  const riskText = `${Number(r.risk_money).toFixed(2)} ${r.risk_currency} at risk`;
+  return `${parts.join(", ")} on ${riskText}${r.partial ? ", counted once for the position's partial closes" : ""}.`;
+}
+
 function resultBlock(caseDoc) {
   const { trade, status } = caseDoc;
   const digits = trade.digits ?? 2;
-  const size = `${esc(String(trade.volume))} lot${Number(trade.volume) === 1 ? "" : "s"} · price risk ${trade.risk_points === null ? "\u2014" : `${trade.risk_points} points (${fmt(trade.risk, digits)})`}`;
+  const size = `${esc(String(trade.volume))} lot${Number(trade.volume) === 1 ? "" : "s"} \u00b7 price risk ${trade.risk_points === null ? "\u2014" : `${trade.risk_points} points (${fmt(trade.risk, digits)})`}`;
   if (status === "open" && trade.later_close) {
     const net = Number(trade.later_close.net_profit);
     const colour = net < 0 ? INK.red : net > 0 ? INK.green : INK.muted;
     return `<section class="block">
       <h2>Result</h2>
       <p class="result" style="color:${colour}">${esc(money(trade.later_close.net_profit))} after the cutoff</p>
-      <p class="muted">Not in this night's result: the position was open at 21:00 and closed at ${esc(stamp(trade.later_close.time_utc))}${trade.later_close.minutes_after_cutoff === null ? "" : `, ${trade.later_close.minutes_after_cutoff} minutes after the cutoff`}. The realised total counts only closes inside the window. ${size}.</p>
+      <p class="note">Not in this night's result: the position was open at 21:00 and closed at ${esc(stamp(trade.later_close.time_utc))}${trade.later_close.minutes_after_cutoff === null ? "" : `, ${trade.later_close.minutes_after_cutoff} minutes after the cutoff`}. The realised total counts only closes inside the window. ${size}. ${esc(rSentence(caseDoc))}</p>
     </section>`;
   }
   if (status === "open") {
@@ -3046,16 +4208,16 @@ function resultBlock(caseDoc) {
       ? `${esc(money(trade.floating))} open`
       : later
         ? `${esc(money(trade.floating))} ${readSide} the cutoff`
-        : "cutoff P/L not stated";
+        : "cutoff P/L unavailable";
     const explain = valuation.available_at_cutoff === true
       ? `Not realised: the position was still open at 21:00, and the figure is the snapshot's floating profit at that instant. Kept out of the realised total.`
       : later
-        ? `Not the night's open P/L: no file in this build valued the position at 21:00, and the only read is ${stamp(valuation.read_utc)}, ${sideText(readGap)} the cutoff. Stated as that observation, never as the cutoff's.`
-        : `Not realised and not valued: the position was still open at the cutoff, and no file in this build carries a floating figure for it.`;
+        ? `Open P/L Unavailable: no file in this build valued the position at 21:00, and the only read is ${stamp(valuation.read_utc)}, ${sideText(readGap)} the cutoff. Stated as that observation, never as the cutoff's.`
+        : `Open P/L Unavailable: the position was still open at the cutoff, and no file in this build carries a floating figure for it.`;
     return `<section class="block">
       <h2>Result</h2>
       <p class="result" style="color:${colour}">${figure}</p>
-      <p class="muted">${esc(explain)} ${size}.</p>
+      <p class="note">${esc(explain)} ${size}. ${esc(rSentence(caseDoc))}</p>
     </section>`;
   }
   const net = Number(trade.net_profit);
@@ -3063,7 +4225,7 @@ function resultBlock(caseDoc) {
   return `<section class="block">
     <h2>Result</h2>
     <p class="result" style="color:${colour}">${esc(money(trade.net_profit))} net</p>
-    <p class="muted">Profit ${esc(money(trade.profit))} · commission ${esc(money(trade.commission))} · swap ${esc(money(trade.swap))} · ${size}. No R multiple is stated: the record carries a price risk, not a money risk.</p>
+    <p class="note">Profit ${esc(money(trade.profit))} \u00b7 commission ${esc(money(trade.commission))} \u00b7 swap ${esc(money(trade.swap))} \u00b7 ${size}. ${esc(rSentence(caseDoc))}</p>
   </section>`;
 }
 
@@ -3093,15 +4255,15 @@ function relayBlock(caseDoc) {
   if (relay.state === "copied_closed") {
     return `<section class="block">
       <h2>Relay: the cTrader copy</h2>
-      <p class="lead"><b>#${esc(relay.position_id)}</b> copied <b>${esc(hhmm(relay.opened_utc))}Z</b> → closed <b>${esc(hhmm(relay.closed_utc))}Z</b> · <b>${esc(money(relay.net_profit))}</b> on the destination${esc(size)}${esc(prices)}</p>
-      <p class="muted">Paired by the copier's own source-ticket record. ${esc(own)}${esc(earlier)} ${esc(owned)}</p>
+      <p><b>#${esc(relay.position_id)}</b> copied <b>${esc(hhmm(relay.opened_utc))}Z</b> → closed <b>${esc(hhmm(relay.closed_utc))}Z</b> · <b>${esc(money(relay.net_profit))}</b> on the destination${esc(size)}${esc(prices)}</p>
+      <p class="note">Paired by the copier's own source-ticket record. ${esc(own)}${esc(earlier)} ${esc(owned)}</p>
     </section>`;
   }
   if (relay.state === "copied_closed_later") {
     return `<section class="block">
       <h2>Relay: the cTrader copy</h2>
-      <p class="lead"><b>#${esc(relay.position_id)}</b> copied <b>${esc(hhmm(relay.opened_utc))}Z</b> · still open at the cutoff · closed <b>${esc(hhmm(relay.closed_utc))}Z</b> · <b>${esc(money(relay.net_profit))}</b></p>
-      <p class="muted">The close is after this window, so it is stated and not counted - the same rule the lane's own ticket gets. ${esc(own)}${esc(earlier)} ${esc(owned)}</p>
+      <p><b>#${esc(relay.position_id)}</b> copied <b>${esc(hhmm(relay.opened_utc))}Z</b> · still open at the cutoff · closed <b>${esc(hhmm(relay.closed_utc))}Z</b> · <b>${esc(money(relay.net_profit))}</b></p>
+      <p class="note">The close is after this window, so it is stated and not counted - the same rule the lane's own ticket gets. ${esc(own)}${esc(earlier)} ${esc(owned)}</p>
     </section>`;
   }
   if (relay.state === "copied_open") {
@@ -3112,8 +4274,8 @@ function relayBlock(caseDoc) {
       : "The document publishes no floating value for a position, so none is stated here.";
     return `<section class="block">
       <h2>Relay: the cTrader copy</h2>
-      <p class="lead"><b>#${esc(relay.position_id)}</b> copied <b>${esc(hhmm(relay.opened_utc))}Z</b> · still open when the document was written, <b>${esc(stamp(relay.document_generated_utc))}</b>${esc(size)}</p>
-      <p class="muted">${esc(openValue)} ${esc(own)}${esc(earlier)} ${esc(owned)}</p>
+      <p><b>#${esc(relay.position_id)}</b> copied <b>${esc(hhmm(relay.opened_utc))}Z</b> · still open when the document was written, <b>${esc(stamp(relay.document_generated_utc))}</b>${esc(size)}</p>
+      <p class="note">${esc(openValue)} ${esc(own)}${esc(earlier)} ${esc(owned)}</p>
     </section>`;
   }
 
@@ -3125,137 +4287,201 @@ function relayBlock(caseDoc) {
     const placedAt = relay.closed_utc && relay.copied_utc ? `, where the copier had placed it at ${stamp(relay.copied_utc)}` : "";
     return `<section class="block">
       <h2>Relay: the cTrader copy</h2>
-      <p class="lead">The copier tried this ticket and the destination refused it: the copy${relay.order_id ? ` (order <b>#${esc(relay.order_id)}</b>)` : ""} was <b>cancelled</b> at <b>${esc(stamp(refusedAt))}</b>${esc(placedAt)}.</p>
-      <p class="muted">A cancelled copy opened no position and made no money on the destination. The copier's own words: ${esc(relay.reason || "no detail was recorded")}.</p>
+      <p>The copier tried this ticket and the destination refused it: the copy${relay.order_id ? ` (order <b>#${esc(relay.order_id)}</b>)` : ""} was <b>cancelled</b> at <b>${esc(stamp(refusedAt))}</b>${esc(placedAt)}.</p>
+      <p class="note">A cancelled copy opened no position and made no money on the destination. The copier's own words: ${esc(relay.reason || "no detail was recorded")}.</p>
     </section>`;
   }
   if (relay.state === "copied_outside") {
     return `<section class="block">
       <h2>Relay: the cTrader copy</h2>
-      <p class="lead"><b>#${esc(relay.position_id)}</b> copied <b>${esc(stamp(relay.copied_utc))}</b> · closed <b>${esc(stamp(relay.closed_utc))}</b> · <b>${esc(money(relay.net_profit))}</b></p>
-      <p class="muted">Both instants fall outside this window, so the copy is stated for the record rather than counted in this night. ${esc(owned)}</p>
+      <p><b>#${esc(relay.position_id)}</b> copied <b>${esc(stamp(relay.copied_utc))}</b> · closed <b>${esc(stamp(relay.closed_utc))}</b> · <b>${esc(money(relay.net_profit))}</b></p>
+      <p class="note">Both instants fall outside this window, so the copy is stated for the record rather than counted in this night. ${esc(owned)}</p>
     </section>`;
   }
   if (relay.state === "working_order") {
     return `<section class="block">
       <h2>Relay: the cTrader copy</h2>
-      <p class="lead">The relay holds this ticket as a working order (<b>#${esc(relay.order_id)}</b>) and the broker read no position for it: ${esc(relay.reason || "the copier's document states no reason")}.</p>
-      <p class="muted">Nothing on this page states that the trade reached the cTrader account; it states what the copier's own document holds at ${esc(stamp(relay.document_generated_utc))}.</p>
+      <p>The relay holds this ticket as a working order (<b>#${esc(relay.order_id)}</b>) and the broker read no position for it: ${esc(relay.reason || "the copier's document states no reason")}.</p>
+      <p class="note">Nothing on this page states that the trade reached the cTrader account; it states what the copier's own document holds at ${esc(stamp(relay.document_generated_utc))}.</p>
     </section>`;
   }
   return `<section class="block">
     <h2>Relay: the cTrader copy</h2>
-    <p class="lead">No copy of ticket ${esc(relay.source_ticket)} is in the relay's mapping store, so nothing on this page states that the trade reached the cTrader account.</p>
-    <p class="muted">An absent row is not proof the copier did nothing: the store is the only record it keeps, and this page reads what is in it, as at ${esc(stamp(relay.document_generated_utc))}.${esc(earlier)}</p>
+    <p>No copy of ticket ${esc(relay.source_ticket)} is in the relay's mapping store, so nothing on this page states that the trade reached the cTrader account.</p>
+    <p class="note">An absent row is not proof the copier did nothing: the store is the only record it keeps, and this page reads what is in it, as at ${esc(stamp(relay.document_generated_utc))}.${esc(earlier)}</p>
   </section>`;
 }
 
 const PAGE_CSS = `
   @page { size: A4 landscape; margin: 0; }
   * { box-sizing: border-box; }
+  /* One family, and a three-step hierarchy: 10.5px for what a reader reads, 9px for an evidence note, 9px uppercase bold
+     for a heading. Bold is spent on headings and on the result the page exists to state, and on nothing else. */
   body { margin: 0; background: #ffffff; color: ${INK.ink}; font-family: Georgia, "Times New Roman", serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .page { width: 1120px; height: 790px; padding: 20px 30px 18px; page-break-after: always; position: relative; overflow: hidden; background: #ffffff; }
+  .page { width: 1120px; height: 790px; padding: 18px 30px 16px; page-break-after: always; position: relative; overflow: hidden; background: #ffffff; }
   .page:last-child { page-break-after: auto; }
-  header.top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1.5px solid ${INK.ink}; padding-bottom: 6px; }
-  .kicker { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: ${INK.muted}; }
-  h1 { font-size: 21px; margin: 4px 0 2px; letter-spacing: -0.01em; }
-  .sub { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: ${INK.muted}; }
-  .badge { border: 1.4px solid ${INK.ink}; padding: 5px 10px; font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; }
+  header.top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1.5px solid ${INK.ink}; padding-bottom: 5px; }
+  .kicker { font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: ${INK.muted}; }
+  h1 { font-size: 20px; margin: 3px 0 1px; letter-spacing: -0.01em; }
+  .sub { font-size: 9.5px; color: ${INK.muted}; }
+  /* The cover's own badge: one boxed statement of the window's shape. A trade page states the same two checks as a line
+     of text, not as boxes. */
+  .badge { border: 1.2px solid ${INK.mid}; padding: 4px 9px; font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; }
   .badge.green { border-color: ${INK.green}; color: ${INK.green}; background: #eef5f0; }
   .badge.red { border-color: ${INK.red}; color: ${INK.red}; background: #fbeceb; }
   .badge.gold { border-color: ${INK.gold}; color: ${INK.gold}; background: #fbf4e4; }
   /* align-items: flex-start, because a stretched column reports the row's height rather than its own: the fit check
      below measures the column it has to shrink, and a stretched box never shrank (measured 2026-12-02, every page
      reported 2 px over at the floor). */
-  .body { display: flex; gap: 16px; margin-top: 6px; align-items: flex-start; }
-  .chart { width: 656px; flex: 0 0 656px; }
-  .facts { flex: 1 1 auto; width: 380px; max-width: 380px; overflow: hidden; }
-  .block { border-top: 1px solid ${INK.border}; padding: 5px 0 4px; }
+  .body { display: flex; gap: 16px; margin-top: 4px; align-items: flex-start; }
+  /* The main chart takes three quarters of the chart column's height and its full width; the two detail windows share
+     what is left, side by side beneath it. The column is exactly as wide as the figure it holds (736 px), so nothing
+     overflows into the facts column: 736 + 16 gap + 308 = the page's 1060 px of content. */
+  .chart { width: 736px; flex: 0 0 736px; }
+  .chart svg { display: block; }
+  /* The column is exactly as tall as the page leaves it, so every band in it has a height that cannot depend on the page:
+     the caption takes one line on fifty-nine of the sixty trade pages and two on the one whose window it describes in
+     more words, so it is always given two. The 8 px of the column's own gaps went with it - 2 above the column, 1 under
+     the chart, 1 under its caption, 3 above the detail windows and 1 above their captions - so no chart, no axis and no
+     line of text is a pixel smaller than it was. */
+  .chart-caption { margin: 1px 0 0; min-height: 22px; font-size: 8.5px; line-height: 1.3; color: ${INK.faint}; }
+  .chart-legend { margin: 0; font-size: 8.5px; line-height: 1.3; color: ${INK.muted}; }
+  .details { display: flex; gap: 12px; margin-top: 0; }
+  .detail { margin: 0; width: 352px; flex: 0 0 352px; }
+  .detail svg { display: block; border-top: 1px solid ${INK.border}; }
+  .detail figcaption { margin: 0; font-size: 8px; line-height: 1.3; color: ${INK.faint}; }
+  .facts { flex: 1 1 auto; width: 308px; max-width: 308px; overflow: hidden; }
+  .block { border-top: 1px solid ${INK.border}; padding: 5px 0 3px; }
   .block:first-child { border-top: 0; padding-top: 0; }
-  h2 { font-family: ui-monospace, Menlo, monospace; font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: ${INK.muted}; margin: 0 0 3px; font-weight: 600; }
-  p { margin: 0 0 3px; font-size: 10.5px; line-height: 1.36; }
-  p.muted, .muted { color: ${INK.muted}; font-size: 9.5px; line-height: 1.34; }
-  p.rule { color: ${INK.mid}; font-size: 9.5px; font-style: italic; line-height: 1.34; }
-  .result { font-size: 16px; font-family: Georgia, serif; margin-bottom: 2px; }
-  table { width: 100%; border-collapse: collapse; table-layout: fixed; font-family: ui-monospace, Menlo, monospace; font-size: 9px; }
-  th { text-align: left; color: ${INK.faint}; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; font-size: 8px; padding: 1px 3px; }
+  h2 { font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: ${INK.mid}; margin: 0 0 2px; font-weight: 700; }
+  p { margin: 0 0 3px; font-size: 10.5px; line-height: 1.4; }
+  p.note { color: ${INK.muted}; font-size: 9px; line-height: 1.36; }
+  p.check { font-size: 10px; line-height: 1.38; }
+  p.check b { font-weight: 400; letter-spacing: 0.05em; }
+  .result { font-size: 15px; font-weight: 700; margin: 0 0 1px; }
+  .keys { margin: 0; padding: 0; list-style: none; }
+  .keys li { font-size: 10.5px; line-height: 1.38; margin-bottom: 1px; }
+  .keys li b { font-weight: 700; }
+  .keys li b.n { display: inline-block; width: 13px; height: 13px; margin-right: 4px; border: 1.3px solid; border-radius: 50%; font-size: 8px; line-height: 11px; text-align: center; vertical-align: 1px; font-weight: 400; }
+  .keys li.gap { color: ${INK.red}; }
+  p.warn { margin: 2px 0 0; font-size: 9px; line-height: 1.32; color: ${INK.gold}; font-style: italic; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9px; }
+  th { text-align: left; color: ${INK.faint}; font-weight: 400; text-transform: uppercase; letter-spacing: 0.06em; font-size: 8px; padding: 1px 3px; }
   td { padding: 1px 3px; border-top: 1px solid #efeae0; vertical-align: top; word-break: break-word; }
-  .leg-n { color: ${INK.faint}; width: 10px; }
-  .leg-name { width: 86px; }
-  .leg-when { width: 40px; }
-/* The five stop-move columns, sized here because table-layout: fixed splits an unsized table into five equal slivers
-   and the rule cell - the only one carrying a sentence - then reads one word to a line (2026-12-01, page 4). */
-.moves th:nth-child(1) { width: 40px; }
-.moves th:nth-child(2), .moves th:nth-child(3) { width: 42px; }
-.moves th:nth-child(4) { width: 34px; }
-  .leg-close { width: 44px; text-align: right; }
-  .leg-extra { color: ${INK.muted}; font-size: 8.5px; width: 52px; }
-  .leg-mark { width: 10px; text-align: right; }
-  footer { position: absolute; left: 30px; right: 30px; bottom: 14px; border-top: 1px solid ${INK.border}; padding-top: 6px; display: flex; justify-content: space-between; font-family: ui-monospace, Menlo, monospace; font-size: 9px; color: ${INK.faint}; }
-  .summary-row { display: flex; justify-content: space-between; font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; padding: 4px 0; border-top: 1px solid #efeae0; }
-  .summary-row b { font-weight: 600; }
-  .cover-note { font-size: 11px; line-height: 1.4; max-width: 900px; }
-  .cover-note p { font-size: 11px; }
-  .cover-facts { font-family: ui-monospace, Menlo, monospace; font-size: 10px; line-height: 1.5; }
-/* The two checks: a fixed table, because table-layout: fixed gives an unsized four-column table four equal slivers and
-   the verdict then wraps to one word a line. */
-  .checks th:nth-child(1) { width: 96px; }
-  .checks th:nth-child(2) { width: 62px; }
-  .checks th:nth-child(3) { width: 68px; }
-  .check-note { color: ${INK.muted}; font-size: 8.5px; }
-  .check-verdict { font-size: 8px; letter-spacing: 0.03em; }
-  .badges { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
-  .lane-head { display: flex; justify-content: space-between; font-family: ui-monospace, Menlo, monospace; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: ${INK.mid}; margin: 9px 0 2px; border-bottom: 1px solid ${INK.border}; padding-bottom: 2px; }
-  .lane-note { font-family: ui-monospace, Menlo, monospace; font-size: 9px; color: ${INK.red}; margin: 2px 0 0; }
-  /* An instrument's own heading inside a lane's index rows: the symbol the account used, and the name this report sorts
-     it by, so the group is visible rather than implied. */
-  .instrument-head { display: flex; justify-content: space-between; font-family: ui-monospace, Menlo, monospace; font-size: 9px; letter-spacing: 0.06em; color: ${INK.muted}; margin: 5px 0 1px; border-bottom: 1px dotted ${INK.border}; padding-bottom: 1px; }
+  footer { position: absolute; left: 30px; right: 30px; bottom: 12px; border-top: 1px solid ${INK.border}; padding-top: 5px; display: flex; justify-content: space-between; font-size: 8.5px; color: ${INK.faint}; }
+  /* The cover states the night, not the method: a title, the date, one period line, four figures and four account cards.
+     Everything a reader might want to check - the definitions, the gaps, the per-ticket detail - is in the appendix and
+     the case JSON, so nothing here has to be small to fit. */
+  .cover-date { font-size: 13px; margin: 2px 0 0; letter-spacing: 0.01em; }
+  .cover-period { font-size: 9.5px; color: ${INK.muted}; margin: 1px 0 0; }
+  .built { font-size: 8.5px; color: ${INK.faint}; text-align: right; line-height: 1.4; }
+  .lane-note { font-size: 9px; color: ${INK.red}; margin: 2px 0 0; }
   .lane-note.quiet { color: ${INK.muted}; }
-  /* The cover's per-lane notes sit under the table, one per line: they are short and monospaced, and two columns made
-     every one of them wrap instead of saving height. */
-  .cover-notes { margin-top: 4px; }
-  .cover-notes .lane-note { margin-top: 1px; }
-  .coverage { font-size: 9.5px; }
-  .coverage th:nth-child(1) { width: 74px; }
-  .coverage th:nth-child(2) { width: 150px; }
-  .coverage th:nth-child(3) { width: 96px; }
-  .coverage th:nth-child(4), .coverage th:nth-child(5) { width: 56px; }
-  .coverage th:nth-child(6) { width: 62px; }
-  .coverage td.num { text-align: right; }
+  /* The four figures: one label, one number, one line saying what it counts. The number carries its own unit, and its
+     colour is repeated by the sign in front of it, so nothing here depends on colour to be read. */
+  .figures { display: flex; gap: 12px; margin: 12px 0 6px; }
+  .figure { flex: 1 1 0; border-top: 2px solid ${INK.ink}; padding: 5px 0 0; }
+  .figure-label { font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.11em; color: ${INK.mid}; }
+  .figure-value { font-size: 27px; line-height: 1.1; letter-spacing: -0.015em; margin: 2px 0 1px; }
+  .figure-value.negative { color: ${INK.red}; }
+  .figure-value.positive { color: ${INK.green}; }
+  .figure-value.flat { color: ${INK.ink}; }
+  .figure-note { font-size: 9px; line-height: 1.35; color: ${INK.muted}; }
+  /* The four accounts, one card each, two by two: the account named in the record's own words, its money in the largest
+     type on the card, then the lines that explain it. Two columns rather than four so the type stays the size of the rest
+     of the page and the four cards fill the sheet instead of crowding its top edge. */
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 8px 0 0; }
+  .card { border: 1px solid ${INK.border}; border-top: 3px solid ${INK.ink}; padding: 12px 16px 14px; background: #ffffff; }
+  .card-name { font-size: 13.5px; font-weight: 700; letter-spacing: 0.01em; }
+  .card-label { font-size: 10.5px; color: ${INK.mid}; margin: 1px 0 0; }
+  .card-detail { font-size: 9px; color: ${INK.faint}; margin: 0 0 6px; }
+  .card-pl { font-size: 30px; line-height: 1.1; letter-spacing: -0.015em; margin: 2px 0 0; }
+  .card-pl .unit { font-size: 11px; letter-spacing: 0.06em; color: ${INK.muted}; }
+  .card-pl.negative { color: ${INK.red}; }
+  .card-pl.positive { color: ${INK.green}; }
+  .card-pl.flat { color: ${INK.ink}; }
+  .card-r { font-size: 11.5px; margin: 2px 0 8px; }
+  .card-r .before { color: ${INK.faint}; }
+  .card-r .negative { color: ${INK.red}; }
+  .card-r .positive { color: ${INK.green}; }
+  .card-rows { border-top: 1px solid #efeae0; padding-top: 6px; }
+  .card-row { display: grid; grid-template-columns: 88px 1fr; gap: 10px; font-size: 10.5px; line-height: 1.65; align-items: baseline; }
+  .card-row span:first-child { color: ${INK.muted}; text-transform: uppercase; letter-spacing: 0.07em; font-size: 8.5px; }
+  .card-row span:last-child { text-align: left; }
+  .card.missing { border-top-color: ${INK.gold}; background: #fdfbf6; }
+  .card-missing { font-size: 10.5px; line-height: 1.45; color: ${INK.gold}; margin: 4px 0 0; }
+  /* One short evidence line under the cards: what the four figures cannot say for themselves. */
+  .evidence { margin: 9px 0 0; border-left: 3px solid ${INK.gold}; padding: 2px 0 2px 9px; font-size: 9px; line-height: 1.45; color: ${INK.mid}; }
+  .evidence b { color: ${INK.ink}; }
+  .evidence .more { color: ${INK.muted}; }
+  /* The four periods: one row each, the window it covers and the five figures a reader takes from it. Column widths are
+     fixed so the day, the week, the month and the rolling 30 days line up under the same headings, and a period that
+     cannot be stated holds one wide cell in words rather than a row of dashes that could be read as zero. */
+  .period-block { margin: 12px 0 0; }
+  table.periods, table.instruments, table.r-split, table.ledger { width: 100%; border-collapse: collapse; }
+  table.periods caption { caption-side: top; text-align: left; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.11em; color: ${INK.mid}; padding: 0 0 3px; }
+  table.periods th, table.instruments th, table.r-split th, table.ledger th { font-size: 8px; text-transform: uppercase; letter-spacing: 0.08em; color: ${INK.muted}; font-weight: 400; text-align: left; border-bottom: 1.4px solid ${INK.ink}; padding: 3px 4px; }
+  table.periods td, table.instruments td, table.r-split td, table.ledger td { font-size: 10.5px; padding: 3px 4px; border-bottom: 1px solid #efeae0; vertical-align: baseline; }
+  table.periods td.pl, table.r-split td.pl { font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
+  table.periods td.win { font-size: 9px; color: ${INK.muted}; white-space: nowrap; }
+  table.periods th.n, table.periods td.n, table.instruments td.n, table.r-split th.n, table.r-split td.n, table.ledger th.n, table.ledger td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.periods td.negative, table.instruments td.negative, table.r-split td.negative, table.ledger td.negative { color: ${INK.red}; }
+  table.periods td.positive, table.instruments td.positive, table.r-split td.positive, table.ledger td.positive { color: ${INK.green}; }
+  table.periods tr.partial td, table.instruments td.na, table.r-split tr.partial td { font-size: 9px; line-height: 1.4; color: ${INK.gold}; }
+  table.instruments tr.total td, table.ledger tr.total td { border-top: 1.4px solid ${INK.ink}; border-bottom: none; font-weight: 700; }
+  /* A file hash on the evidence page: small, monospaced, and read as a check rather than as prose. */
+  table.instruments td.hash { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8.5px; color: ${INK.muted}; }
+  /* The split of Net R: one line per period, the two gross contributions and the charges between them. It sits under the
+     period table it explains, at the same width, so the two read as one block rather than as two tables of figures. */
+  h2.split-head { margin: 9px 0 2px; }
+  table.r-split td { font-size: 10px; padding: 2px 4px; }
+  table.r-split th { padding: 2px 4px; }
+  /* The appendix's position ledger: one row per position over the day, grouped by account. It is printed at the size of a
+     table a reader checks rather than reads, and its own heading says which money it is in. */
+  table.ledger { table-layout: auto; }
+  table.ledger th { padding: 2px 4px; }
+  table.ledger td { font-size: 9px; padding: 0.5px 4px; line-height: 1.28; }
+  table.ledger tr.account td { font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.08em; color: ${INK.mid}; border-bottom: 1px solid ${INK.border}; padding-top: 3px; }
+  table.ledger tr.total td { font-size: 9px; }
+  .ledger-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  .ledger-panels .lp h3 { margin: 0 0 3px; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.11em; color: ${INK.mid}; font-weight: 400; }
+  .open-tag { font-size: 7px; text-transform: uppercase; letter-spacing: 0.08em; color: ${INK.muted}; }
+  .period-note { font-size: 9px; line-height: 1.45; color: ${INK.muted}; margin: 5px 0 0; }
+  /* A model's page: the four periods over the account, then the same four over its instruments side by side, because a
+     trader reading its week wants every instrument's week at once rather than a table per instrument. */
+  .period-instruments { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin: 12px 0 0; }
+  /* A panel that has the page to itself: the cover's day, and the appendix's three longer periods. */
+  .period-instruments.single { grid-template-columns: 1fr; }
+  .period-instruments .pi h3 { margin: 0 0 3px; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.11em; color: ${INK.mid}; font-weight: 400; }
+  .period-instruments.stack { display: block; }
+  .period-instruments.stack .pi { margin: 0 0 9px; }
+  .period-instruments.stack .pi:last-child { margin-bottom: 0; }
+  p.banner { font-size: 9.5px; line-height: 1.4; border-left: 2.5px solid ${INK.gold}; padding: 1px 0 1px 7px; margin: 6px 0 0; color: ${INK.muted}; }
+  p.open-sentence { font-size: 10px; line-height: 1.4; margin: 4px 0 3px; }
+  p.gaps { font-size: 9.5px; line-height: 1.45; color: ${INK.gold}; margin: 3px 0 0; }
+  /* The appendix: the same page, set for reading rather than for a glance. Everything the cover leaves out lives here, so
+     the summary itself never has to be small to fit. */
+  .appendix h2 { margin: 9px 0 3px; }
+  .appendix p { font-size: 9.5px; line-height: 1.45; margin: 0 0 5px; }
+  .appendix .source { font-size: 8.5px; line-height: 1.5; color: ${INK.muted}; margin-top: 8px; border-top: 1px solid ${INK.border}; padding-top: 6px; }
   /* A trade page leads with what it was and what it did: the direction in words and in a symbol, the closed result, or
      the fact that the position was still open at the cutoff. Colour is never the only carrier of either. */
-  h1 .dir { display: inline-block; font-family: ui-monospace, Menlo, monospace; font-size: 14px; letter-spacing: 0.08em; padding: 2px 8px 3px; vertical-align: 3px; color: #ffffff; }
+  h1 .dir { display: inline-block; font-size: 12px; letter-spacing: 0.09em; padding: 2px 7px 3px; vertical-align: 3px; color: #ffffff; font-weight: 400; }
   h1 .dir.long { background: ${INK.green}; }
   h1 .dir.short { background: ${INK.red}; }
-  .headright { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
-  .net { font-family: Georgia, serif; font-size: 25px; line-height: 1.05; }
+  .headright { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; text-align: right; }
+  .net { font-size: 24px; line-height: 1.05; }
   .net.negative { color: ${INK.red}; }
   .net.positive { color: ${INK.green}; }
   .net.flat { color: ${INK.muted}; }
-  .netcap { font-family: ui-monospace, Menlo, monospace; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.1em; color: ${INK.muted}; }
-  .state { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; letter-spacing: 0.08em; text-transform: uppercase; color: ${INK.gold}; border: 1.4px solid ${INK.gold}; padding: 3px 8px; background: #fbf4e4; }
-  .badges { display: flex; flex-direction: row; gap: 4px; align-items: flex-end; margin-top: 3px; }
-  .badges .badge { font-size: 8px; padding: 2px 6px; letter-spacing: 0.06em; }
-  .chart svg { display: block; }
-  /* The two zoomed windows under the main chart, side by side, each with its own caption. They are actual candles from
-     the same published series, so they are drawn at the same scale of detail as the chart above and never squeezed. */
-  .details { display: flex; gap: 12px; margin-top: 3px; }
-  .detail { margin: 0; width: 322px; flex: 0 0 322px; }
-  .detail svg { display: block; border-top: 1px solid ${INK.border}; }
-  .detail figcaption { margin: 1px 0 0; font-family: ui-monospace, Menlo, monospace; font-size: 8px; line-height: 1.3; color: ${INK.faint}; }
-  /* The numbered key, in the facts column: a ring round each number so 1, 2 and 3 read the same here as they do on the
-     chart, in the same colour each one is drawn in. */
-  .keys li { display: block; }
-  .keys li b.n { display: inline-block; width: 13px; height: 13px; margin-right: 4px; border: 1.3px solid; border-radius: 50%; font-family: ui-monospace, Menlo, monospace; font-size: 8px; line-height: 11px; text-align: center; vertical-align: 1px; }
-  .chart-key { border-top: 1px solid ${INK.border}; margin-top: 2px; padding-top: 4px; }
-  .keys { margin: 0; padding: 0; list-style: none; }
-  .keys li { font-size: 9.5px; line-height: 1.32; color: ${INK.mid}; }
-  .keys li b { font-family: ui-monospace, Menlo, monospace; letter-spacing: 0.04em; color: ${INK.ink}; }
-  .keys li.gap { color: ${INK.red}; }
-  .marks { margin: 3px 0 0; font-family: ui-monospace, Menlo, monospace; font-size: 8.5px; color: ${INK.muted}; }
-  .chart-caption { margin: 2px 0 0; font-family: ui-monospace, Menlo, monospace; font-size: 8.5px; color: ${INK.faint}; }
-  p.lead { font-size: 12px; line-height: 1.34; }
-  p.warn { margin: 2px 0 0; font-size: 9px; line-height: 1.32; color: ${INK.gold}; font-style: italic; }
+  .netcap { font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.1em; color: ${INK.muted}; }
+  /* A position still open at the cutoff: words, in the page's own colour for a state rather than for a result. */
+  .state { font-size: 13px; letter-spacing: 0.06em; color: ${INK.gold}; }
+  /* The two checks, as one line under the result: the same two words a reader finds again in the column below. */
+  .verdicts { font-size: 9px; color: ${INK.muted}; letter-spacing: 0.02em; }
+  .verdicts .ok { color: ${INK.green}; }
+  .verdicts .bad { color: ${INK.red}; }
+  .verdicts .unknown { color: ${INK.gold}; }
 `;
 
 
@@ -3265,7 +4491,6 @@ const PAGE_CSS = `
 // beside the PDF, not here.
 function pageHtml(caseDoc, { index, total, generatedAt, window: win = null }) {
   const { trade, lane } = caseDoc;
-  const badges = verdictBadges(caseDoc);
   const long = trade.side === "long";
   const digits = trade.digits ?? 2;
   const computed = Number(trade.net_profit);
@@ -3277,7 +4502,7 @@ function pageHtml(caseDoc, { index, total, generatedAt, window: win = null }) {
     ? `<div class="netcap">closed result · net of costs</div>`
     : Number.isFinite(Number(trade.floating))
       ? `<div class="netcap">${esc(money(trade.floating))} ${floating.available_at_cutoff === true ? "open at the cutoff" : `${Number(floating.minutes_after_cutoff) < 0 ? "before" : "after"} the cutoff`}</div>`
-      : `<div class="netcap">open P/L not stated</div>`;
+      : `<div class="netcap">open P/L unavailable</div>`;
   const headline = caseDoc.status === "open"
     ? `<div class="state">Open at the cutoff</div>`
     : `<div class="net ${tone}">${esc(money(trade.net_profit))}</div>`;
@@ -3299,7 +4524,7 @@ function pageHtml(caseDoc, { index, total, generatedAt, window: win = null }) {
       <div class="headright">
         ${headline}
         ${openNote}
-        <div class="badges">${badges.map(badge => `<div class="badge ${badge.tone}">${esc(badge.label)}</div>`).join("")}</div>
+        <div class="verdicts">${verdictLine(caseDoc)}</div>
       </div>
     </header>
     <div class="body">
@@ -3321,10 +4546,10 @@ function pageHtml(caseDoc, { index, total, generatedAt, window: win = null }) {
       <div class="facts">
         ${chartKey(caseDoc)}
         ${orderBlock(caseDoc)}
-        ${checksBlock(caseDoc)}
-        ${stopsBlock(caseDoc)}
         ${exitBlock(caseDoc)}
+        ${stopsBlock(caseDoc)}
         ${resultBlock(caseDoc)}
+        ${checksBlock(caseDoc)}
         ${relayBlock(caseDoc)}
       </div>
     </div>
@@ -3335,18 +4560,792 @@ function pageHtml(caseDoc, { index, total, generatedAt, window: win = null }) {
   </section>`;
 }
 
+// A lane's own summary, recomputed from the cases a preview keeps: the same arithmetic `buildLane` did over the whole
+// day, over the tickets still on the page, so a preview's cover states the money of what it actually shows.
+function caseTotals(cases) {
+  const closed = cases.filter(entry => entry.status !== "open");
+  const open = cases.filter(entry => entry.status === "open");
+  const valued = open.filter(entry => entry.valuation && entry.valuation.available_at_cutoff === true);
+  return {
+    counts: { closed: closed.length, open: open.length },
+    realised: round(closed.reduce((sum, entry) => sum + (Number(entry.trade.net_profit) || 0), 0), 2),
+    floating: !open.length ? 0 : valued.length === open.length ? round(valued.reduce((sum, entry) => sum + (Number(entry.trade.floating) || 0), 0), 2) : null
+  };
+}
+// The read this build holds of positions it could not value at the cutoff: one figure, the latest instant, and the lanes
+// it came from. Stated as another instant's observation, never as the cutoff's value.
+function laterObservationOf(lanes) {
+  const rows = (Array.isArray(lanes) ? lanes : [])
+    .filter(lane => lane.available && lane.later_observation)
+    .map(lane => ({ lane: lane.id, ...lane.later_observation }));
+  if (!rows.length) return null;
+  const latest = rows.slice().sort((a, b) => Date.parse(b.read_utc) - Date.parse(a.read_utc))[0];
+  return {
+    read_utc: latest.read_utc || null,
+    minutes_after_cutoff: Number.isFinite(Number(latest.minutes_after_cutoff)) ? Number(latest.minutes_after_cutoff) : null,
+    value: round(rows.reduce((total, row) => total + (Number(row.value) || 0), 0), 2),
+    positions: rows.reduce((total, row) => total + (Number(row.positions) || 0), 0),
+    lanes: rows.map(row => row.lane)
+  };
+}
+
+// One summary, computed once, that the cover page and the mail are both set from: the counts, the money, the R totals,
+// the win rate, and the sentences that say what each of them counts. Two readers of one night cannot be given two
+// accounts of it, so the arithmetic is here and the two documents only lay it out.
+function summaryOf(lanes, meta = {}) {
+  const rows = Array.isArray(lanes) ? lanes.slice() : [];
+  const win = meta.window || null;
+  const relay = meta.relay || null;
+  const available = rows.filter(lane => lane.available);
+  const cases = available.flatMap(lane => lane.cases || []);
+  // A trade is "entered" here when the account opened it inside the window. One carried in from before it is on the
+  // review because it closed inside the window, and it is not counted as an entry the night did not have.
+  const insideWindow = iso => {
+    const ms = Date.parse(iso || "");
+    return Boolean(win) && Number.isFinite(ms) && ms >= Number(win.from_ms) && ms < Number(win.to_ms);
+  };
+  const closed = cases.filter(entry => entry.status !== "open");
+  const open = cases.filter(entry => entry.status === "open");
+  const valued = open.filter(entry => entry.valuation && entry.valuation.available_at_cutoff === true);
+  const realised = round(closed.reduce((total, entry) => total + (Number(entry.trade.net_profit) || 0), 0), 2);
+  // The open figure is a total only where every position is valued at the cutoff: a sum that silently leaves one out is
+  // the one figure a reader would take from the cover and be wrong about.
+  const floating = !open.length ? 0 : valued.length === open.length ? round(valued.reduce((total, entry) => total + (Number(entry.trade.floating) || 0), 0), 2) : null;
+  const r = rTotals(cases);
+  const winRate = winRateOf(cases);
+  const later = meta.totals && meta.totals.later_observation !== undefined
+    ? meta.totals.later_observation
+    : laterObservationOf(available);
+  const totals = {
+    lanes: rows.length,
+    tickets: cases.length,
+    closed: closed.length,
+    open: open.length,
+    valued_open: valued.length,
+    unavailable: rows.filter(lane => !lane.available).length,
+    realised,
+    floating,
+    placed_early: cases.filter(entry => entry.sequence && entry.sequence.verdict === "placed_early").length,
+    incomplete: cases.filter(entry => entry.sequence && entry.sequence.at_fill && entry.sequence.at_fill.verdict === "incomplete").length,
+    later_closes: cases.filter(entry => entry.trade && entry.trade.later_close).length,
+    later_observation: later || null
+  };
+  // The R figure is a sum of ticket R over the closed tickets that carry one, and it is stated as that wherever it
+  // appears: a figure introduced as "over 58 tickets whose risk is on file" was read as a return on the accounts. The
+  // scope names the closed tickets it covers, the note under the figure says it is not an account return, and the
+  // definitions state how many closed tickets carry no R - each with its reason on its own page.
+  const closedWithoutR = closed.filter(entry => !(entry.r && entry.r.available === true)).length;
+  const rAllClosed = totals.closed > 0 && r.count === totals.closed;
+  const rTickets = `closed ticket${totals.closed === 1 ? "" : "s"}`;
+  const rScope = totals.closed === 1 ? "the one" : rAllClosed ? `all ${totals.closed}` : `${r.count} of the ${totals.closed}`;
+  const rHeadline = r.count ? `${rText(r.sum_after)} summed over ${rScope} ${rTickets}` : "no R stated";
+  const rNote = r.count
+    ? `sum of ticket R, never an account return${closedWithoutR ? `; ${closedWithoutR} ${rTickets} with no R` : ""}`
+    : "no closed ticket's money risk is on file";
+  const laneRows = rows.map(lane => {
+    // One row per ticket on this account. A snapshot that lists a position twice - or a preview that repeats one - would
+    // otherwise count one trade twice in the card and in the headline; a partial close is one ticket here already, its
+    // `deal_count` saying how many deals it took.
+    const mine = [];
+    const duplicates = [];
+    const seenTickets = new Set();
+    for (const entry of lane.cases || []) {
+      const raw = entry && entry.trade ? entry.trade.ticket : null;
+      const ticket = raw === null || raw === undefined ? `row-${mine.length}` : String(raw);
+      if (seenTickets.has(ticket)) {
+        duplicates.push(ticket);
+        continue;
+      }
+      seenTickets.add(ticket);
+      mine.push(entry);
+    }
+    const mineClosed = mine.filter(entry => entry.status !== "open");
+    const mineOpen = mine.filter(entry => entry.status === "open");
+    const mineValued = mineOpen.filter(entry => entry.valuation && entry.valuation.available_at_cutoff === true);
+    const mineR = rTotals(mine);
+    return {
+      id: lane.id,
+      label: lane.label || null,
+      account: lane.account || null,
+      currency: lane.currency ? String(lane.currency).toUpperCase() : null,
+      enabled: lane.enabled !== false,
+      available: Boolean(lane.available),
+      snapshot_utc: lane.snapshot_utc || null,
+      counts: { closed: mineClosed.length, open: mineOpen.length, entered: mine.filter(entry => insideWindow(entry.trade && entry.trade.opened_utc)).length },
+      realised: round(mineClosed.reduce((total, entry) => total + (Number(entry.trade.net_profit) || 0), 0), 2),
+      floating: !mineOpen.length ? 0 : mineValued.length === mineOpen.length ? round(mineValued.reduce((total, entry) => total + (Number(entry.trade.floating) || 0), 0), 2) : null,
+      r: {
+        count: mineR.count,
+        before: mineR.sum_before,
+        after: mineR.sum_after,
+        mean: mineR.mean_after,
+        best: mineR.best,
+        worst: mineR.worst,
+        unavailable: mineR.unavailable
+      },
+      // Every closed trade carries an R, or the account's own R is not a whole account's result and the cover says so.
+      // A closed trade with no R leaves `after` a sum over part of the account, so the account is not complete however
+      // large the count is.
+      r_complete: mineClosed.length > 0 && mineR.count === mineClosed.length && Number.isFinite(mineR.sum_after),
+      win_rate: winRateOf(mine),
+      instruments: [...new Set(mine.map(entry => instrumentShort(entry.trade.symbol)))],
+      duplicates,
+      // The rows the period tables count, and how far back this account's own record reaches: the two things the day, the
+      // week and the month are added up from. They are removed from the account before this summary is returned, so the
+      // case JSON keeps one copy of each ticket - its page - rather than two.
+      // The rows the period tables count: every close this account's record holds for this lane plus the positions the
+      // cutoff caught open, and how far back that record reaches. A lane built without them (a caller that only wants the
+      // night) falls back to the window's own cases, which states the day and says nothing of the week.
+      period_rows: Array.isArray(lane.period_rows) ? lane.period_rows : mine.map(entry => periodRowOf(lane.id, entry)),
+      history_from_ms: Number.isFinite(Number(lane.history_from_ms)) ? Number(lane.history_from_ms) : null,
+      history_oldest_close_ms: Number.isFinite(Number(lane.history_oldest_close_ms)) ? Number(lane.history_oldest_close_ms) : null,
+      history_truncated: lane.history_truncated === true,
+      history_window_days: Number.isFinite(Number(lane.history_window_days)) ? Number(lane.history_window_days) : null,
+      history_recovered: lane.history_recovered || null,
+      history_trades: Number(lane.history_trades) || 0,
+      // What evidences each position's original stop on this account, and the trader state file the levels came from
+      // when there was one. The appendix's evidence page is set from these counts.
+      stop_evidence: lane.stop_evidence || null,
+      state_file: lane.state_file || null,
+      state_latest_utc: lane.state_latest_utc || null,
+      state_rows: Number(lane.state_rows) || 0,
+      period_notes: null,
+      // A lane whose window held no trade says so in words - zeroes alone can read as a failure to publish - and its own
+      // notes follow. Both are the account's own words, carried to the appendix and to the mail.
+      notes: [
+        ...(lane.available && !mine.length ? [{ text: "no trade was opened or closed in the window, and none was open at the cutoff", quiet: true }] : []),
+        ...(lane.notes || []).map(note => (typeof note === "string" ? { text: note, quiet: false } : { text: note.text, quiet: note.quiet === true }))
+      ]
+    };
+  });
+  const relayRow = relay ? {
+    available: Boolean(relay.available),
+    source_lane: relay.source_lane || null,
+    destination: relay.destination || null,
+    generated_utc: relay.generated_utc || null,
+    closed: relay.counts ? relay.counts.closed : null,
+    open: relay.counts ? relay.counts.open : null,
+    realised: Number.isFinite(Number(relay.realised)) ? Number(relay.realised) : null,
+    floating: Number.isFinite(Number(relay.floating)) ? Number(relay.floating) : null,
+    floating_estimated: Boolean(relay.floating_basis && relay.floating_basis.estimated),
+    complete: relay.complete !== false,
+    notes: (relay.notes || []).map(note => ({ text: note.text, quiet: note.quiet === true }))
+  } : null;
+  const badge = totals.unavailable
+    ? { label: `${totals.unavailable} LANE${totals.unavailable === 1 ? "" : "S"} UNPUBLISHED`, tone: "gold" }
+    : totals.open > 0 && totals.floating === null
+      ? { label: "OPEN P/L UNAVAILABLE", tone: "gold" }
+      : { label: `${rows.length} LANES IN`, tone: "green" };
+  // --- the four accounts, and the one night they add up to ----------------------------------------------------------
+  //
+  // The relay is the fourth account and not an appendix to the first: its copies are trades the owner took on an account
+  // he funds, so their money and their R belong in the headline. What they are not is a second record of a lane's trade:
+  // a copy is its own execution, at its own price, size and costs, and the two accounts are counted once each - by
+  // account and by the trade's identity on that account. A retried copy cannot become two trades: `relay.copies` holds
+  // one chosen attempt per source ticket and this list keeps one row per copy.
+  const relayCases = [];
+  const seenCopies = new Set();
+  for (const lane of available) {
+    for (const entry of lane.cases || []) {
+      const copy = entry.relay;
+      if (!copy) continue;
+      if (copy.state !== "copied_closed" && copy.state !== "copied_open" && copy.state !== "copied_closed_later") continue;
+      const ticket = copy.source_ticket === null || copy.source_ticket === undefined ? `position-${copy.position_id}` : String(copy.source_ticket);
+      if (seenCopies.has(ticket)) continue;
+      seenCopies.add(ticket);
+      relayCases.push({
+        status: copy.state === "copied_closed" ? "closed" : "open",
+        lane: { id: "relay" },
+        copy,
+        trade: {
+          ticket: Number(String(ticket).replace(/^position-/, "")),
+          symbol: copy.symbol,
+          opened_utc: copy.opened_utc,
+          closed_utc: copy.closed_utc,
+          // A copy the cutoff caught that closed afterwards has closed outside this window: its money is stated beside
+          // it and is not in the night's realised figure, exactly as a lane's own late close is treated.
+          net_profit: copy.state === "copied_closed" ? copy.net_profit : null,
+          later_close: copy.state === "copied_closed_later" ? { time_utc: copy.closed_utc, net_profit: copy.net_profit } : null
+        },
+        r: copy.r || { available: false, reason: "no R was counted for this copy" }
+      });
+    }
+  }
+  const relayClosed = relayCases.filter(entry => entry.status === "closed");
+  const relayOpen = relayCases.filter(entry => entry.status === "open");
+  const relayR = rTotals(relayCases);
+  // The relay's week, month and rolling thirty days are read from the copier's own store, which holds the destination's
+  // closes over its stated horizon. Its cash is stated wherever that store reaches the period's first instant and every
+  // copy in it states an amount and an instant; its R only where every copy could also be matched to the stop its source
+  // ticket was accepted with - `relayHistoryRows` keeps those two answers apart, because they rest on different records.
+  // A period with an R gap states its money, its closed count and its win rate and no multiple: the copies happened, and
+  // what they made is on the destination's statement whatever the source stop was.
+  const relayHistory = relay && relay.history && Array.isArray(relay.history.rows) ? relay.history : null;
+  const relayHistoryWhole = Boolean(relayHistory && relayHistory.complete === true && Number.isFinite(Number(relayHistory.from_ms)));
+  // Which of the longer periods the relay can state, period by period, and which of its figures. Two different limits,
+  // and they are not the same sentence: a store that does not reach a period's first instant states none of that period -
+  // the money would be the part wearing the whole's name - while a store that does reach it but cannot tie some earlier
+  // copy to the stop its source ticket was accepted with states the period's cash, its counts and its win rate and no R.
+  // The second is the common case: the destination's closes are its own recorded trades, and the denominator for a
+  // multiple is the one thing a copy's destination record cannot supply on its own.
+  const periodProse = key => (key === "wtd" ? "week to date" : key === "mtd" ? "month to date" : key === "roll30" ? "rolling 30 days" : String(key));
+  const periodNameList = list => (list.length <= 1 ? String(list[0] || "") : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`);
+  const relayPeriods = (() => {
+    const longer = (Array.isArray(meta.periods) ? meta.periods : []).filter(period => period && period.key !== "daily");
+    const notes = {};
+    const stated = [];
+    const cashStated = [];
+    if (relay && relay.available) {
+      for (const period of longer) {
+        const cashWhole = Boolean(relayHistory && relayHistory.complete === true && Number.isFinite(Number(relayHistory.from_ms)));
+        const rWhole = Boolean(cashWhole && relayHistory.r_complete === true);
+        if (!cashWhole) {
+          const gapReason = relayHistory && Array.isArray(relayHistory.gaps) && relayHistory.gaps.length
+            ? relayHistory.gaps[0].reason
+            : null;
+          notes[period.key] = {
+            text: relayHistory && Number.isFinite(Number(relayHistory.from_ms)) && Number(relayHistory.from_ms) > Number(period.from_ms)
+              ? `the copier's store holds no copy before ${new Date(Number(relayHistory.from_ms)).toISOString()}, so it cannot state a period that opened earlier`
+              : gapReason
+                ? `the copier's store cannot state this period's money: ${gapReason}`
+                : "the copier's store does not reach back to the period's first instant",
+            exclude: true
+          };
+          continue;
+        }
+        cashStated.push(period.key);
+        if (!rWhole) {
+          const count = relayHistory.gaps.length;
+          const example = relayHistory.gaps.length
+            ? (count === 1 ? ` (${relayHistory.gaps[0].reason})` : ` (for example, ${relayHistory.gaps[0].reason})`)
+            : "";
+          const short = `${count} earlier cop${count === 1 ? "y is" : "ies are"} not tied to the stop ${count === 1 ? "its" : "their"} source ticket${count === 1 ? " was" : "s were"} accepted with${example}`;
+          notes[period.key] = {
+            text: short,
+            // The money, the closed count and the win rate are stated; only the multiple is not. This is the distinction
+            // the note exists for: a missing denominator is not a missing account.
+            exclude_r: true,
+            r_reason: `the cTrader relay's copies state no original risk: ${short}`
+          };
+          continue;
+        }
+        stated.push(period.key);
+      }
+    }
+    const keys = Object.keys(notes);
+    const cashOut = keys.filter(key => notes[key].exclude === true);
+    const rOut = keys.filter(key => notes[key].exclude !== true);
+    return {
+      notes: keys.length ? notes : null,
+      outKeys: keys,
+      cashOutKeys: cashOut,
+      rOutKeys: rOut,
+      statedKeys: stated,
+      cashStatedKeys: cashStated,
+      outLabel: cashOut.length ? periodNameList(cashOut.map(periodProse)) : null,
+      rOutLabel: rOut.length ? periodNameList(rOut.map(periodProse)) : null,
+      statedLabel: stated.length ? periodNameList(stated.map(periodProse)) : null,
+      cashStatedLabel: cashStated.length ? periodNameList(cashStated.map(periodProse)) : null
+    };
+  })();
+  const relayPeriodNotes = relayPeriods.notes;
+  const relayStatedPeriodKeys = relayPeriods.statedKeys;
+  const relayCashStatedKeys = relayPeriods.cashStatedKeys;
+  const relayStatedPeriodCount = relayPeriods.statedKeys.length;
+  const relayAccount = {
+    id: "relay",
+    name: "cTrader relay",
+    label: relay && relay.available
+      ? `copy of ${relay.source_lane || "the lane"}${relay.destination && relay.destination.login ? ` → #${relay.destination.login}` : ""}`
+      : relay
+        ? "the copier's document could not be read"
+        : "no copier document was supplied",
+    detail: relay && relay.available && relay.destination ? [relay.destination.broker, relay.destination.environment].filter(Boolean).join(" ") || null : null,
+    currency: relay && relay.available ? relay.account_currency || null : null,
+    available: Boolean(relay && relay.available),
+    snapshot_utc: relay ? relay.generated_utc || null : null,
+    counts: {
+      entered: relayCases.filter(entry => insideWindow(entry.trade.opened_utc)).length,
+      closed: relayClosed.length,
+      open: relayOpen.length
+    },
+    realised: round(relayClosed.reduce((total, entry) => total + (Number(entry.trade.net_profit) || 0), 0), 2),
+    floating: !relayOpen.length ? 0 : relay && Number.isFinite(Number(relay.floating)) ? Number(relay.floating) : null,
+    r: {
+      count: relayR.count,
+      before: relayR.sum_before,
+      after: relayR.sum_after,
+      mean: relayR.mean_after,
+      best: relayR.best,
+      worst: relayR.worst,
+      unavailable: relayR.unavailable
+    },
+    r_complete: relayClosed.length > 0 && relayR.count === relayClosed.length && Number.isFinite(relayR.sum_after),
+    win_rate: winRateOf(relayCases),
+    instruments: [...new Set(relayCases.map(entry => instrumentShort(entry.trade.symbol)))],
+    notes: [
+      ...(relayPeriods.cashOutKeys.length
+        ? [{
+            text: `its ${relayPeriods.cashOutLabel} ${relayPeriods.cashOutKeys.length === 1 ? "is" : "are"} not stated: ${relayPeriodNotes[relayPeriods.cashOutKeys[0]].text}`,
+            quiet: false
+          }]
+        : []),
+      ...(relayPeriods.rOutKeys.length
+        ? [{
+            text: `its ${relayPeriods.rOutLabel} ${relayPeriods.rOutKeys.length === 1 ? "states" : "state"} cash, closed count and win rate and no R: ${relayPeriodNotes[relayPeriods.rOutKeys[0]].text}`,
+            quiet: false
+          }]
+        : []),
+      ...(relayHistoryWhole && relayPeriods.cashStatedKeys.length
+        ? [{ text: `its ${relayPeriods.cashStatedLabel} ${relayPeriods.cashStatedKeys.length === 1 ? "is" : "are"} counted from the copier's own store, which reads ${relay.horizon_window_days ? `${relay.horizon_window_days} days` : "a stated horizon"} of the destination account back to ${relayHistory.from_ms ? new Date(Number(relayHistory.from_ms)).toISOString() : "its own horizon start"}: ${relayHistory.rows.length} copies the destination closed before this window opened`, quiet: true }]
+        : []),
+      ...(relay
+        ? (relay.notes || []).map(note => ({ text: note.text, quiet: note.quiet === true }))
+        : [{ text: "no copier document was supplied, so nothing here states whether any ticket reached the cTrader account", quiet: false }])
+    ],
+    copies: relayCases.length,
+    // The copies' rows for the period tables. The day's rows are the window's copies, counted exactly as the pages above
+    // count them; the longer periods add every copy the destination closed earlier, read from the copier's own store.
+    // A copy with no evidenced original stop carries its money and no R, which is a row those periods can count for cash
+    // and not for the multiple - the accounting keeps the two apart rather than dropping the copy from both.
+    period_rows: relayCases.map(entry => periodRowOf("relay", entry)).concat(relayHistoryWhole ? relayHistory.rows : []),
+    history_from_ms: relayHistoryWhole ? Number(relayHistory.from_ms) : null,
+    history_oldest_close_ms: relayHistory ? relayHistory.oldest_ms : null,
+    // The store's horizon is a window, not the account's first trade: a period opening before it is one the relay cannot
+    // state, and the sentence says which window it holds rather than calling that instant the account's first activity.
+    history_truncated: Boolean(relayHistory && relayHistory.horizon_from_ms !== null),
+    history_window_days: relay && relay.horizon_window_days ? relay.horizon_window_days : null,
+    history_trades: relayCases.length + (relayHistoryWhole ? relayHistory.rows.length : 0),
+    period_notes: relayPeriodNotes,
+    // What the longer periods rest on, for the appendix: the store's own horizon, how many copies the longer windows hold,
+    // which periods it does not reach back to, and any copy whose risk could not be evidenced. The relay page states the
+    // same thing in one sentence.
+    history: relayHistory
+      ? {
+          stated: relayHistoryWhole,
+          from_utc: Number.isFinite(Number(relayHistory.from_ms)) ? new Date(Number(relayHistory.from_ms)).toISOString() : null,
+          horizon_from_utc: Number.isFinite(Number(relayHistory.horizon_from_ms)) ? new Date(Number(relayHistory.horizon_from_ms)).toISOString() : null,
+          oldest_close_utc: Number.isFinite(Number(relayHistory.oldest_ms)) ? new Date(Number(relayHistory.oldest_ms)).toISOString() : null,
+          copies: relayHistory.rows.length,
+          complete: relayHistory.complete === true,
+          r_complete: relayHistory.r_complete === true,
+          cash_note: relayHistory.cash_note || null,
+          short_of: relayPeriods.cashOutKeys,
+          r_short_of: relayPeriods.rOutKeys,
+          gaps: relayHistory.gaps
+        }
+      : null,
+    // What the copier's own document counts for this window, beside what the pages hold: a difference is stated in the
+    // appendix rather than silently reconciled.
+    document_copies: relay && relay.available && relay.counts ? Number(relay.counts.closed) + Number(relay.counts.open) : null
+  };
+  const accountName = id => {
+    const match = /^ftmo-(\d+)$/i.exec(String(id || ""));
+    return match ? `FTMO ${match[1]}` : String(id || "account");
+  };
+  const accounts = laneRows
+    .map(row => ({ ...row, name: accountName(row.id), detail: row.account }))
+    .concat([relayAccount]);
+  // --- what evidences each denominator, per account ----------------------------------------------------------------
+  //
+  // Every R on these pages is a result divided by a position's own original risk, and that risk is a price distance to
+  // the stop the order was accepted with. This block counts, per account and per position status, which record that
+  // level was read from: the trader's placement row, the level held before the first amendment, or the account's own
+  // record alone. It is stated on the appendix's evidence page, with the files and their hashes, so a reader can see how
+  // much of a Net R rests on a record that establishes the opening level and how much rests on one that does not.
+  const emptyCounts = () => ({ placement: 0, amendment: 0, record: 0, none: 0, moved: 0, conflict: 0, snapshot_agrees: 0, snapshot_differs: 0 });
+  const relayEvidence = (() => {
+    const out = { closed: emptyCounts(), open: emptyCounts(), total: relayCases.length, accepted_evidenced: 0 };
+    for (const entry of relayCases) {
+      const evidence = entry.r && entry.r.stop_evidence ? entry.r.stop_evidence : null;
+      const kind = evidence && ["placement", "amendment", "record"].includes(evidence.kind) ? evidence.kind : "none";
+      const target = entry.status === "open" ? out.open : out.closed;
+      target[kind] += 1;
+      if (kind === "placement" || kind === "amendment") out.accepted_evidenced += 1;
+      if (evidence && Number(evidence.amendments) > 0) target.moved += 1;
+      if (evidence && evidence.conflict === true) target.conflict += 1;
+    }
+    return out;
+  })();
+  const evidenceAccounts = accounts.map(account => {
+    const counts = account.id === "relay" ? relayEvidence : (account.stop_evidence || null);
+    const source = account.id === "relay"
+      ? "the copier's mapping store, matched to the stop the source ticket was accepted with"
+      : account.state_file ? "the lane's trader state, and the account's own record where the state holds no row" : "the account's own record only";
+    return {
+      id: account.id,
+      name: account.name,
+      closed: account.counts.closed,
+      open: account.counts.open,
+      state_file: account.state_file || null,
+      source,
+      counts: counts || { closed: emptyCounts(), open: emptyCounts(), total: account.counts.closed + account.counts.open, accepted_evidenced: 0 }
+    };
+  });
+  const evidenceSum = key => evidenceAccounts.reduce((total, account) => total + Number(account[key] || 0), 0);
+  const evidenceBucket = (status, kind) => evidenceAccounts.reduce((total, account) => total + Number((account.counts[status] || {})[kind] || 0), 0);
+  const placed = evidenceBucket("closed", "placement") + evidenceBucket("open", "placement");
+  const amended = evidenceBucket("closed", "amendment") + evidenceBucket("open", "amendment");
+  const recorded = evidenceBucket("closed", "record") + evidenceBucket("open", "record");
+  const noneEvidenced = evidenceBucket("closed", "none") + evidenceBucket("open", "none");
+  const evidenceTotal = placed + amended + recorded + noneEvidenced;
+  const evidence = {
+    accounts: evidenceAccounts,
+    sources: Array.isArray(meta.sources) ? meta.sources : [],
+    totals: { positions: evidenceTotal, placement: placed, amendment: amended, record: recorded, none: noneEvidenced, closed: evidenceSum("closed"), open: evidenceSum("open") },
+    // The rule, in the words the page prints: what each kind of record proves, and what agreement between two later
+    // records does not.
+    rule: "A position's R is its net result over the distance from the price it actually filled at to the stop its order was accepted with, times the instrument's monetary value and the lot size. That stop is established, in order of strength, by the trader's own placement row for the order; where no placement row survives, by the stop held before the ticket's first accepted amendment, which is the level it was accepted with; and failing both, by the stop the account's own record carries. The last is what the position ended holding: where the stop never moved it is the accepted level, and where it moved it is the level it was moved to - so on its own it cannot prove the stop was never moved. Agreement between two later records does not prove that either: a snapshot's stop and a later amendment agree by construction where the trader trailed the stop to the level the position ended on.",
+    limit: placed + amended === 0 && evidenceTotal > 0
+      ? `No placement row and no amendment row is among the files this review was built from, so none of the ${evidenceTotal} position${evidenceTotal === 1 ? "" : "s"} here has its opening stop established by the order's own record: every denominator is the stop the account's record carries. For a position whose stop never moved that is the accepted level; for one whose stop was trailed it is not, and the R beside it says so rather than presenting the level as accepted. This is stated as a limit of the evidence, not as a zero cost to it.`
+      : recorded > 0
+        ? `${recorded} of the ${evidenceTotal} position${evidenceTotal === 1 ? "" : "s"} here rest${recorded === 1 ? "s" : ""} on the account's own record alone rather than on a placement row or the level held before a first amendment, because no such row is in this build for ${recorded === 1 ? "it" : "them"}.`
+        : null
+  };
+  // --- the day, the week, the month and the rolling 30 days, added up once ---------------------------------------------
+  //
+  // The cover compares the four periods; every model's summary page makes the same four rows over that model's own
+  // account; and the mail states them again. All of them are set from `periods` below, which is the only place any of
+  // these figures is added - and the per-instrument tables are grouped with this report's own instrument vocabulary, so
+  // an instrument row and the trade pages beneath it can never name different instruments.
+  //
+  // A preview states the night only. It holds a chosen few of the night's trades, so a week, a month or thirty days summed
+  // over them would be a figure about a shorter period wearing the period's name: every account is put outside all three
+  // longer periods, and each one's note says why in the same words the record itself uses.
+  const previewNote = meta.preview
+    ? { text: "this preview holds a chosen few of the night's trades, so it states no week to date, month to date or rolling 30 days", exclude: true }
+    : null;
+  if (previewNote) {
+    for (const account of accounts) account.period_notes = { ...(account.period_notes || {}), wtd: previewNote, mtd: previewNote, roll30: previewNote };
+  }
+  const periods = Array.isArray(meta.periods) && meta.periods.length
+    ? periodBundle({
+        periods: meta.periods,
+        // The rows, the arithmetic's own inputs and nothing else: what an account states of a period is decided by its
+        // rows and by how far back its record reaches, never by what a page happens to print.
+        accounts: accounts.map(account => ({
+          id: account.id,
+          name: account.name,
+          currency: account.currency,
+          available: account.available,
+          rows: account.period_rows || [],
+          history_from_ms: account.history_from_ms,
+          history_oldest_close_ms: account.history_oldest_close_ms,
+          history_truncated: account.history_truncated === true,
+          history_window_days: account.history_window_days,
+          period_notes: account.period_notes
+        })),
+        keys: PERIOD_KEYS
+      })
+    : null;
+  if (periods) {
+    // Each period's instrument rows are checked against its own figures, and the check travels with the period: a table
+    // that does not add up is a fault this build states, not one a reader has to go looking for.
+    for (const period of periods.periods) period.reconciles = reconciles(period);
+    for (const entry of periods.accounts) {
+      for (const period of entry.periods) period.reconciles = reconciles(period);
+    }
+    for (const account of accounts) {
+      const own = periods.accounts.find(entry => entry.id === account.id);
+      account.periods = own ? own.periods : [];
+    }
+  }
+  // The rows have done their work. The summary keeps one copy of each ticket - its page - and not a second in its totals.
+  for (const account of accounts) delete account.period_rows;
+  // Every figure below is a sum over the accounts' own figures, so the headline and the cards can never disagree: a
+  // reader who adds the four cards up finds the figures at the top of the page.
+  const counted = accounts.filter(account => account.available);
+  const currencies = [...new Set(counted.map(account => account.currency).filter(Boolean))];
+  const unnamedCurrency = counted.some(account => !account.currency);
+  const currency = currencies.length === 1 && !unnamedCurrency ? currencies[0] : null;
+  const summed = key => round(counted.reduce((total, account) => total + Number(account[key] || 0), 0), 2);
+  const overallCounts = {
+    accounts: counted.length,
+    declared: accounts.length,
+    entered: counted.reduce((total, account) => total + account.counts.entered, 0),
+    closed: counted.reduce((total, account) => total + account.counts.closed, 0),
+    open: counted.reduce((total, account) => total + account.counts.open, 0)
+  };
+  const winCount = key => counted.reduce((total, account) => total + account.win_rate[key], 0);
+  const overallWins = winCount("wins");
+  const overallLosses = winCount("losses");
+  const overallBreakevens = winCount("breakevens");
+  const overallWinRate = {
+    wins: overallWins,
+    losses: overallLosses,
+    breakevens: overallBreakevens,
+    closed: overallWins + overallLosses + overallBreakevens,
+    decisions: overallWins + overallLosses,
+    scratch: overallBreakevens,
+    value: overallWins + overallLosses + overallBreakevens ? round(overallWins / (overallWins + overallLosses + overallBreakevens), 4) : null,
+    stated: overallWins + overallLosses + overallBreakevens > 0,
+    text: overallWins + overallLosses + overallBreakevens
+      ? `${Math.round((overallWins / (overallWins + overallLosses + overallBreakevens)) * 100)}% (${overallWins}/${overallWins + overallLosses + overallBreakevens})`
+      : "Unavailable",
+    basis: "wins over every closed trade across the accounts on this review, with break-evens counted in the denominator"
+  };
+  const closedAccounts = counted.filter(account => account.counts.closed > 0);
+  const missingR = closedAccounts.filter(account => !account.r_complete);
+  const lanesWithClosed = counted.filter(account => account.id !== "relay" && account.counts.closed > 0);
+  const lanesComplete = lanesWithClosed.length > 0 && lanesWithClosed.every(account => account.r_complete);
+  // The lanes alone, stated only as the secondary note the rule allows: partial coverage is never printed as the night's
+  // R. Null where even that is not whole.
+  const ftmoOnlyR = lanesComplete ? round(lanesWithClosed.reduce((total, account) => total + Number(account.r.after || 0), 0), 2) : null;
+  const rComplete = closedAccounts.length > 0 && missingR.length === 0;
+  const overallR = {
+    after: rComplete ? round(counted.reduce((total, account) => total + Number(account.r.after || 0), 0), 2) : null,
+    before: rComplete ? round(counted.reduce((total, account) => total + Number(account.r.before || 0), 0), 2) : null,
+    count: counted.reduce((total, account) => total + account.r.count, 0),
+    closed: overallCounts.closed,
+    complete: rComplete,
+    covered_accounts: closedAccounts.filter(account => account.r_complete).map(account => account.id),
+    missing_accounts: missingR.map(account => account.id),
+    ftmo_only: ftmoOnlyR
+  };
+  const overallFloating = overallCounts.open === 0
+    ? 0
+    : counted.every(account => account.floating !== null)
+      ? round(counted.reduce((total, account) => total + Number(account.floating || 0), 0), 2)
+      : null;
+  const overallRealised = currencies.length > 1 ? null : summed("realised");
+  // The subtotal a reader can have, labelled as a subtotal: the accounts that do state a multiple, named, and never the
+  // review's own R. A sum over three of four accounts printed as the headline would be the one figure a reader takes away.
+  const coveredNames = closedAccounts.filter(account => account.r_complete).map(account => account.name);
+  const overallRNote = rComplete
+    ? `after costs, over all ${overallCounts.closed} closed trades${overallR.before === null ? "" : ` · before costs ${rText(overallR.before)}`}`
+    : !closedAccounts.length
+      ? "Unavailable: no closed trade on this review carries a result to divide by a risk"
+      : `Unavailable: ${missingR.map(account => account.name).join(", ")} ${missingR.length === 1 ? "has" : "have"} closed trades with no R${ftmoOnlyR === null || !coveredNames.length ? "" : ` · ${sentenceList(coveredNames)} only: ${rText(ftmoOnlyR)}, a subtotal and not the review's R`}`;
+  const overall = {
+    currency,
+    mixed_currencies: currencies.length > 1 ? currencies : null,
+    counts: overallCounts,
+    realised: overallRealised,
+    floating: overallFloating,
+    win_rate: overallWinRate,
+    r: overallR,
+    r_note: overallRNote,
+    duplicates: accounts.reduce((total, account) => total + (account.duplicates ? account.duplicates.length : 0), 0)
+  };
+  // The four figures the cover and the mail both lead with, set once here. The unit is in the value for the money, so a
+  // reader never has to guess whether -18.99 is dollars, and every figure keeps its sign.
+  const figures = [
+    {
+      key: "realised",
+      label: "Net realised P/L",
+      value: overallRealised === null ? "Unavailable" : `${money(overallRealised)}${currency ? ` ${currency}` : ""}`,
+      note: `${overallCounts.closed} closed across ${overallCounts.accounts} account${overallCounts.accounts === 1 ? "" : "s"}`,
+      tone: overallRealised === null ? "flat" : overallRealised < 0 ? "negative" : overallRealised > 0 ? "positive" : "flat"
+    },
+    {
+      key: "r",
+      label: "Net R",
+      value: overallR.after === null ? "Unavailable" : rText(overallR.after),
+      note: overallRNote,
+      tone: overallR.after === null ? "flat" : overallR.after < 0 ? "negative" : overallR.after > 0 ? "positive" : "flat"
+    },
+    {
+      key: "win_rate",
+      label: "Win rate",
+      value: overallWinRate.stated ? overallWinRate.text : "Unavailable",
+      note: `${overallWins} win${overallWins === 1 ? "" : "s"} · ${overallLosses} loss${overallLosses === 1 ? "" : "es"}${overallBreakevens ? ` · ${overallBreakevens} break-even${overallBreakevens === 1 ? "" : "s"}` : ""}`,
+      tone: "flat"
+    },
+    {
+      key: "open",
+      label: "Positions open",
+      value: String(overallCounts.open),
+      note: overallCounts.open === 0 ? "none at the cutoff" : overallFloating === null ? "open P/L Unavailable" : `${money(overallFloating)} open`,
+      tone: "flat"
+    }
+  ];
+  // One short evidence line, and no more: what a reader cannot see in the four figures, in the words the appendix repeats
+  // in full. Three sentences at most - a cover that argues with itself about its own gaps is the fault this replaces.
+  const warningParts = [];
+  // Only the accounts whose records were expected on this review: a relay with no copier document states that on its own
+  // card, and naming it again here would be the same absence in two wordings on one page.
+  const unpublished = accounts.filter(account => !account.available && account.id !== "relay");
+  for (const account of unpublished) {
+    const why = account.notes && account.notes.length ? account.notes[0].text : "no data was published for it";
+    warningParts.push(`${account.name} is not on this review: ${why}.`);
+  }
+  if (!rComplete) {
+    warningParts.push(`Net R is Unavailable because ${missingR.map(account => account.name).join(", ")} ${missingR.length === 1 ? "has" : "have"} closed trades with no evidenced risk; ${ftmoOnlyR === null ? "no part of the night is stated as a total" : `the three FTMO accounts alone are ${rText(ftmoOnlyR)}`}.`);
+  }
+  if (overallCounts.open > 0 && overallFloating === null) {
+    warningParts.push(`Open P/L is Unavailable: no snapshot among this build's files valued the ${overallCounts.open} position${overallCounts.open === 1 ? "" : "s"} still open at 21:00 (${counted.filter(account => account.counts.open > 0).map(account => account.name).join(", ")}).`);
+  }
+  if (relay && relay.available && relay.complete === false) {
+    warningParts.push(`The relay's record: ${relay.gaps.length ? `${relay.gaps[0]}.` : "it does not close every copy this window carries."}`);
+  }
+  const warning = warningParts.slice(0, 3).join(" ");
+  const dayLabel = win ? longDate(win.day) : "";
+  const periodLine = win
+    ? `Reporting period: ${shortDate(addDays(win.day, -1))} 21:00 → ${shortDate(win.day)} 21:00 Europe/London · ${win.hours} hours`
+    : "Reporting period: the 24 hours to 21:00 London.";
+  // The instants behind the open sentence: the snapshot this build actually read, and how far it sits from the cutoff.
+  const latestSnapshot = (() => {
+    const ms = rows.map(lane => Date.parse(lane.snapshot_utc || "")).filter(Number.isFinite);
+    return ms.length ? new Date(Math.max(...ms)).toISOString() : null;
+  })();
+  const latestMinutes = latestSnapshot && win ? Math.round((Date.parse(latestSnapshot) - Number(win.to_ms)) / 60000) : null;
+  const positions = count => `${count} position${count === 1 ? "" : "s"}`;
+  const moneySentence = `Realised ${money(realised)} on ${totals.closed} closed ticket${totals.closed === 1 ? "" : "s"}: closes that happened inside the window.`;
+  // A snapshot's floating value is not a 21:00 mark: a catch-up build reads snapshots written hours after the cutoff (the
+  // 2026-12-02 build read the 06:10Z one, 550 minutes after it). Where no snapshot was written at the cutoff the figure
+  // is unavailable, and the reading the build does hold is named as the later observation it is - printing it as "open"
+  // is exactly how a later read was once reported as the night's open P/L. One sentence says all of this: it names the
+  // lanes whose positions are unvalued, and no lane note and no gap line repeats it. The read is named only where this
+  // build holds one: a preview keeps no lane's later_observation, and a sentence pointing at "that later read" when none
+  // was stated says nothing a reader can check.
+  const openLanes = available.filter(lane => (lane.cases || []).some(entry => entry.status === "open")).map(lane => lane.id);
+  const openSentence = !totals.open
+    ? "No position was open at the cutoff."
+    : floating === null
+      ? `Open P/L is Unavailable: ${latestSnapshot ? `the snapshots this review was built from were written ${sideText(latestMinutes)} the cutoff, so none of them` : "no snapshot among this review's files"} valued the ${positions(totals.open)} still open at 21:00${openLanes.length ? ` (${openLanes.join(", ")})` : ""}. ${later ? `The only reading is ${stamp(later.read_utc)}, ${sideText(later.minutes_after_cutoff)} the cutoff, where ${later.positions === 1 ? "it showed" : "they showed"} ${money(later.value)}; that ${Number(later.minutes_after_cutoff) > 0 ? "later" : "earlier"} read is not the cutoff's value.` : `This build holds no later read of ${totals.open === 1 ? "it" : "them"} either, so nothing on this page is a value for ${totals.open === 1 ? "that position" : "those positions"}.`}`
+      : `Open ${money(floating)} on the ${positions(totals.open)} still open at the cutoff${latestSnapshot ? `, valued by the snapshot written ${sideText(latestMinutes)} it` : ""}.`;
+  const windowSentence = win
+    ? `Window: ${win.from_london} → ${win.to_london} Europe/London (${stamp(win.from_utc)} → ${stamp(win.to_utc)}), ${win.hours} hours. A trade is on this review when it was opened or closed inside that window, or was still open at its 21:00 cutoff; each trade appears once, inside its own account, and the pages follow account, then instrument, then entry time.`
+    : "Window: the 24 hours to 21:00 London.";
+  // The method, once, in the place a reader goes to check it: what each figure counts, what it is not, and where it is
+  // unavailable. The cover states the numbers and one short warning; this is the long form the rule asks to keep off it.
+  const definitionsList = [
+    windowSentence,
+    // The four periods, in the words the cover's table and each model's page are read in: what each window is, that a
+    // trade is in one by the instant it closed, when a period is not stated at all, and which account stands outside one.
+    `The four periods. Daily is this review's own window; week to date opens at the 21:00 close of the Sunday before, month to date at the 21:00 close of the last day of the previous month and the rolling 30 days at the 21:00 close thirty days before this review's, all three running to the same cutoff, and each prints the hours it held. The month to date and the rolling window are different windows and normally open on different days: on 5 December the month opens on 30 November and the rolling 30 days on 5 November. A closed trade is in a period by the instant it closed. A day is always stated, a week, a month or a rolling 30 days only where every account's record reaches back to its first instant, and where one falls short the period is not stated - its reason printed in place of a smaller figure wearing the period's name. The cTrader relay's longer periods are counted from the copier's own store, which holds the destination's closes over the thirty days it reads: each copy is matched by its source ticket to the stop that ticket was accepted with, and where the store does not reach back to a period's first instant the relay is named as not stated beside that period rather than counted for the part it holds.`,
+    `The four accounts. The overall figures add the three FTMO lanes and the cTrader account the first lane is copied into - four accounts, each with its own money, its own executions and its own costs. A lane's trade and the copy it became are two accounts' results and both count; a copy recorded twice, a retried copy or a snapshot that lists one position twice counts once, and a position closed in parts is one trade.`,
+    `Net realised P/L is the sum of every closed trade's net result on the account that held it, after commission, swap and the account's other recorded charges. Each account's money is kept in the currency its own record states${currency ? ` - all four declare ${currency}` : " - and unlike currencies are never added together"}; a conversion would be a new claim about the rate, and none is made here.`,
+    `Net R is the sum of every closed trade's signed R, winners added and losers subtracted, after costs. It is summed position R: each position's own original risk is its denominator, whatever the position's size, so a five-R win on a small risk and a five-R win on a large one each add five - never a total profit over a total risk, an average risk, an account's balance or an account percentage return. One trade's R is its net result over the money it was placed at risk with: the distance from the stop it was accepted with to the price it actually filled at, times the instrument's contract size and the lot size, in the account's own money. Never a moved stop, never the current stop and never a target; each re-entry carries its own risk; a partial close counts once, its whole net over the risk it opened with. A copy's R is the copy's own - its own fill, its own size, its own commission and swap - over the risk it was placed at, which is the stop its source ticket was accepted with, evidenced by the copier's own store. Where any input is missing the trade's R is Unavailable and the overall Net R is Unavailable with it: a total over part of the night is not the night's result. Missing costs are not zero. Each model's page splits its Net R into the winners' R, the losers' R and what the charges took, and the appendix's ledger prints every position's fill, accepted stop, risk, money and R.`,
+    `Win rate is wins over every closed trade across those accounts, after costs: a positive net result is a win, a negative one a loss, and zero at the account's money precision a break-even, which counts in the denominator. A position still open at the cutoff has decided nothing and is in neither figure.`,
+    `Open P/L is a floating value at 21:00, stated only where a snapshot was written at the cutoff. Where none was, it is Unavailable - never zero, and never another instant's reading presented as the cutoff's. Realised and open money are never added together: one is money an account has taken, the other can still go either way.`,
+    `The rule, and the two checks. The full M5 leave-and-reclaim sequence must be complete before entry: the level held by a close on the trade's side, left by a close at least one grid point beyond it, and reclaimed by a later close back across it, all three inside one trading session, and the dip need not begin after the previous exit. Each page states that sequence twice - at the fill, and at the instant the limit was placed - because those are different checks: a trade whose order rested before the reclaim closed can pass the first and fail the second, and its page is headed BEFORE PLACING NOT COMPLETE rather than valid.`,
+    `What this is not. The pages are built from what each account published: its closed trades, the positions still open, the M5 candles beside them and the marked ladder. Nothing here proves a trade was live, causal or an edge, and nothing here reads the terminal, places an order or asks the broker anything.`
+  ];
+  const definitions = definitionsList.join(" ");
+  const relaySentence = !relay
+    ? "No copier document was supplied, so nothing here states whether any ticket reached the cTrader account."
+    : !relay.available
+      ? "The copier's document could not be read, so nothing here states whether any ticket reached the cTrader account."
+      : `Lane ${relay.source_lane || "\u2014"} is mirrored into a cTrader account${relay.destination && relay.destination.login ? ` (#${relay.destination.login})` : ""}. Its copies are the fourth account on this review: their money and their R are in the overall figures, and each copy is stated on the lane ticket it came from. Its day is the copies that closed inside this window; its week to date, month to date and rolling 30 days are counted from the copier's own store, which reads thirty days of the destination account, and each of those copies is matched by its source ticket to the stop that ticket was accepted with.`;
+  // The two coverage states, once, for the case JSON and anything set from this summary: which accounts' records reach the
+  // cutoff and which reach only as far as their newest read. Kept out of the figures - no number is computed from it here -
+  // because it is a statement about what the numbers cover, and the appendix and each account's notes say it in words.
+  const coveredLanes = (Array.isArray(lanes) ? lanes : []).filter(lane => lane && lane.history_recovered && lane.history_recovered.coverage);
+  const historyThrough = coveredLanes
+    .map(lane => Date.parse(lane.history_recovered.coverage.history_through_utc || ""))
+    .filter(Number.isFinite);
+  const coverage = coveredLanes.length
+    ? {
+        cutoff_utc: win ? win.to_utc : null,
+        history: {
+          complete: coveredLanes.every(lane => lane.history_recovered.coverage.history_complete === true),
+          through_utc: historyThrough.length ? new Date(Math.max(...historyThrough)).toISOString() : null,
+          accounts: coveredLanes.map(lane => ({
+            id: lane.id,
+            complete: lane.history_recovered.coverage.history_complete === true,
+            reason: lane.history_recovered.coverage.history_complete === true ? null : lane.history_recovered.coverage.reason || null
+          }))
+        },
+        report: {
+          complete: coveredLanes.every(lane => lane.history_recovered.coverage.report_complete === true),
+          through_utc: win ? win.to_utc : null,
+          accounts: coveredLanes.map(lane => ({
+            id: lane.id,
+            complete: lane.history_recovered.coverage.report_complete === true,
+            last_read_utc: lane.history_recovered.coverage.history_through_utc || null,
+            reads_covering_cutoff: lane.history_recovered.coverage.reads_covering_cutoff,
+            reason: lane.history_recovered.coverage.report_complete === true ? null : lane.history_recovered.coverage.reason || null
+          })),
+          relay: relay && relay.coverage && relay.coverage.available === true
+            ? { verified: relay.coverage.verified === true, read_utc: relay.coverage.read_utc, reason: relay.coverage.verified === true ? null : relay.coverage.reason }
+            : null
+        }
+      }
+    : null;
+  return {
+    window: win,
+    generated_utc: meta.generatedAt || null,
+    revised: meta.revised === true,
+    preview: meta.preview || null,
+    day_label: dayLabel,
+    period_line: periodLine,
+    lanes: laneRows,
+    relay: relayRow,
+    accounts,
+    // The four periods, once: the cover's comparison, each model's own rows and the mail's lines are all set from this
+    // and from nothing else. `currency` is the one money the table is kept in, or null where the accounts do not share it.
+    periods,
+    period_currency: periods ? periods.currency : null,
+    period_currencies: periods ? periods.currencies : [],
+    overall,
+    figures,
+    warning,
+    totals,
+    r,
+    r_headline: rHeadline,
+    r_note: rNote,
+    win_rate: winRate,
+    gaps: evidenceGaps(rows, totals, relay),
+    evidence,
+    // A build taken before its own cutoff states how far its records actually reach, and says that the missing hours are
+    // missing rather than zero. Null on a build taken after the cutoff, which is every complete daily review.
+    provisional: meta.provisional || null,
+    // The two coverage states behind the periods: the history's reach through its newest read, and the report's own window
+    // through the cutoff, per account. Null where the recovered files state neither.
+    coverage,
+    badge,
+    definitions,
+    definitions_list: definitionsList,
+    money_sentence: moneySentence,
+    open_sentence: openSentence,
+    relay_sentence: relaySentence
+  };
+}
+
+
+
+// The preview filter: only the tickets named as `lane:ticket`, with each lane's counts and money recomputed from what is
+// left. Nothing about a kept page changes; what changes is how many pages there are.
+function onlyTickets(lanes, keys) {
+  const wanted = new Set(keys);
+  const seen = new Set();
+  const kept = lanes.map(lane => {
+    const cases = lane.cases.filter(entry => {
+      const key = `${lane.id}:${entry.trade.ticket}`;
+      if (!wanted.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    return {
+      ...lane,
+      cases,
+      ...caseTotals(cases),
+      later_observation: null,
+      // A preview keeps no lane's later_observation, so the open sentence on its cover names no reading either. A note
+      // that named one would then point at a figure the build no longer states, so it is replaced by the note a lane with
+      // no reading gets: the two sentences on one page have to agree about what this build holds.
+      notes: (lane.notes || []).slice(),
+      preview_total: lane.available ? lane.cases.length : 0
+    };
+  });
+  return {
+    lanes: kept,
+    missing: keys.filter(key => !seen.has(key)),
+    kept: kept.reduce((sum, lane) => sum + lane.cases.length, 0),
+    total: kept.reduce((sum, lane) => sum + lane.preview_total, 0)
+  };
+}
+
+
 // The gaps a reader has to be told about, collected into one paragraph on the cover rather than left in the per-lane
-// notes. A document whose open P/L is missing, whose placement instants are unstated or whose relay record stops before
-// the cutoff is still worth reading, and it is only honest if it says so where its sums are stated. Each sentence names
-// the ticket and the artifact, so the next build knows what to look for.
+// notes. A document whose placement instants are unstated or whose relay record stops before the cutoff is still worth
+// reading, and it is only honest if it says so where its sums are stated. Each sentence names the ticket and the
+// artifact, so the next build knows what to look for. An open position with no 21:00 value is not listed here: the one
+// sentence beneath the table already says it, and a second account of the same absence only invited a reader to compare
+// two wordings of it.
 function evidenceGaps(lanes, totals, relay) {
   const gaps = [];
-  if (totals.open > 0 && totals.floating === null) {
-    const later = totals.later_observation;
-    // One line where the cover's Money paragraph already carries the arithmetic: this paragraph exists to say which
-    // positions have no cutoff value at all, not to state the later read a second time.
-    gaps.push(`No position was valued at 21:00, so the night's open P/L is NOT STATED: the ${totals.open} position${totals.open === 1 ? "" : "s"} open at the cutoff carry${totals.open === 1 ? "s" : ""} only the ${later ? `${stamp(later.read_utc)} reading, ${sideText(later.minutes_after_cutoff)} the cutoff (${later.lanes.join(", ")})` : "later reading this build holds"}, and that is not the cutoff's value.`);
-  }
   const unstated = lanes
     .filter(lane => lane.available)
     .flatMap(lane => lane.cases.filter(entry => entry.sequence.at_placement.assessed !== true).map(entry => ({ lane: lane.id, ticket: entry.trade.ticket })));
@@ -3357,7 +5356,15 @@ function evidenceGaps(lanes, totals, relay) {
       const count = unstated.filter(entry => entry.lane === id).length;
       return `${id} (${count})`;
     });
-    gaps.push(`Whether the order rested before the sequence completed is NOT STATED for ${unstated.length} ticket${unstated.length === 1 ? "" : "s"} - ${byLane.join(", ")}: no trader state from ${unstated.map(entry => entry.lane).filter((id, index, all) => all.indexOf(id) === index).join(", ")} was among the files this review was built from.`);
+    // The lanes that left no state are named after the count, and the verb stays singular: it is the lane's *state*
+    // that is missing, not the lanes - "no trader state from ftmo-2, ftmo-3 was among the files this review was built
+    // from", never "were".
+    const stateLanes = [...new Set(unstated.map(entry => entry.lane))];
+    gaps.push(`Whether the order rested before the sequence completed is NOT STATED for ${unstated.length} ticket${unstated.length === 1 ? "" : "s"} - ${byLane.join(", ")}: no trader state from ${stateLanes.join(", ")} was among the files this review was built from.`);
+    // The same missing file costs the reader the re-entry mark, and a chart that simply carries no R leaves them asking
+    // whether there was no re-entry or no evidence of one. The sentence says which, in the one place the review collects
+    // what it cannot state - not under every chart, where the same absence would be printed once per page.
+    gaps.push(`The charts for ${stateLanes.join(", ")} can mark no later re-entry: an R is drawn only from that lane's own placement row, and no such row is among the files this review was built from.`);
   }
   const noLevel = lanes
     .filter(lane => lane.available)
@@ -3377,290 +5384,1343 @@ function evidenceGaps(lanes, totals, relay) {
   return gaps;
 }
 
-// The cover: exactly which window was covered and what each lane published or failed to publish. A lane with no
-// snapshot is a row on this table with the reason beside it, never a silence, and realised money is never mixed with
-// the floating profit of positions that had not closed.
-function coverHtml(lanes, { window: win, generatedAt, levelsPath, lanesPath, missedDays = [], totals, relay = null, revised = false }) {
-  const laneRows = lanes.map(lane => `<tr>
-    <td>${esc(lane.id)}${lane.enabled === false ? " · disabled" : ""}</td>
-    <td>${esc(lane.account || "—")}</td>
-    <td>${lane.available ? esc(`${dayMonth(lane.snapshot_utc)} ${hhmm(lane.snapshot_utc)}Z`) : "not published"}</td>
-    <td class="num">${lane.available ? lane.counts.closed : "—"}</td>
-    <td class="num">${lane.available ? lane.counts.open : "—"}</td>
-    <td class="num">${lane.available ? esc(money(lane.realised)) : "—"}</td>
-    <td class="num">${lane.available ? (lane.floating === null ? "not stated" : esc(money(lane.floating))) : "—"}</td>
-  </tr>`).join("");
-  // The relay is a row on this table because it is a fourth account with money of its own, and a cover that named
-  // only the three lanes would leave the owner unable to tell whether anything reached the cTrader account at all.
-  // It is never one of the lanes: its realised figure is not in the totals above it. Its open copies have a figure only
-  // where the destination published balance and equity at a read taken while exactly those copies were open, and that
-  // figure is the whole open book's - so it is stated as such, never as one copy's P/L and never added to the lanes'.
-  const relayDestination = relay && relay.available
-    ? [relay.source_lane ? `${relay.source_lane} →` : null, relay.destination?.login ? `#${relay.destination.login}` : null, relay.destination?.environment || null].filter(Boolean).join(" ")
+// --- the four periods as a page prints them ---------------------------------------------------------------------------
+//
+// Every figure here is read from `summary.periods`, which is added up once in `summaryOf`. Nothing on a page counts a row,
+// so the cover, each model's summary page and the mail cannot state different arithmetics of one night.
+//
+// A period that is not stated is printed as not stated, in words, with the reason - never as the smaller figure the rows
+// happen to make. That is the same rule `trade_review_periods` applies to the arithmetic, kept at the printing end: a
+// table is where a reader takes a number from, so a table is where the number's limits have to be.
+
+// The window in the two instants it is made of, and the hours it actually held: a week that crosses the clock change is
+// 169 hours, and the page says 169 rather than asserting seven times twenty-four.
+function periodWindowText(period) {
+  return `${period.from_day} ${hhmm(period.from_utc)}Z → ${period.to_day} ${hhmm(period.to_utc)}Z · ${period.hours} h`;
+}
+
+function periodWlb(tally) {
+  return `${tally.wins}W · ${tally.losses}L${tally.breakevens ? ` · ${tally.breakevens}BE` : ""}`;
+}
+
+function periodRateText(tally) {
+  return tally.win_rate.stated && Number.isFinite(Number(tally.win_rate.value))
+    ? `${Math.round(Number(tally.win_rate.value) * 100)}%`
     : "—";
-  const relayOpenCell = !relay || !relay.available
-    ? "—"
-    : relay.counts.open === 0
-      ? "—"
-      : relay.floating === null
-        ? "not stated"
-        : `${money(relay.floating)}${relay.floating_basis?.estimated ? " est" : ""}`;
-  const relayRow = relay ? `<tr>
-    <td>relay</td>
-    <td>${esc(relayDestination)}</td>
-    <td>${relay.available ? esc(stamp(relay.generated_utc)) : "not supplied"}</td>
-    <td class="num">${relay.available ? relay.counts.closed : "—"}</td>
-    <td class="num">${relay.available ? relay.counts.open : "—"}</td>
-    <td class="num">${relay.available ? esc(money(relay.realised)) : "—"}</td>
-    <td class="num">${esc(relayOpenCell)}</td>
-  </tr>` : "";
-  const notes = lanes
-    .flatMap(lane => {
-      const rows = [];
-      if (lane.available && !lane.cases.length) {
-        rows.push({ text: `${lane.id}: no trade was opened or closed in the window, and none was open at the cutoff`, quiet: true });
-      }
-      lane.notes.forEach(note => rows.push({ text: `${lane.id}: ${note}`, quiet: false }));
-      return rows;
-    })
-    .map(row => `<p class="lane-note${row.quiet ? " quiet" : ""}">${esc(row.text)}</p>`)
+}
+
+// The money and the R a period states, in the page's own vocabulary: a figure, or Unavailable where the period's rows are
+// not whole. The reader of a table does not have to know which of the two rules produced Unavailable; the note under the
+// table names the ticket or the account, and the case JSON names the reason.
+function periodNetText(tally) {
+  return tally.net === null ? "Unavailable" : money(tally.net);
+}
+
+function periodRText(tally) {
+  return tally.r === null ? "Unavailable" : rText(tally.r);
+}
+
+// The same closed tickets counted before the venue's charges, as one figure: the secondary number the appendix and the
+// mail quote beside the net one. Null where the period's rows do not all state one - a dash in a table of figures reads as
+// a zero, and this is a figure the build either knows or does not know.
+function periodBeforeText(tally) {
+  const value = tally ? tally.r_before : null;
+  return value === null || value === undefined || !Number.isFinite(Number(value)) ? null : rText(Number(value));
+}
+
+// Why a period is not stated, in one sentence: the accounts that cannot state it, each with its own reason, and the
+// accounts that stand outside it - an account absent from the review is named too, because a table that silently holds
+// three of four accounts is the omission the cover exists to stop.
+function periodLimitText(period, { overall = true } = {}) {
+  const coverage = period.coverage || {};
+  const parts = [];
+  const short = Array.isArray(coverage.short) ? coverage.short : [];
+  if (short.length) {
+    if (!overall) {
+      // An account's own page is about that account, so its reason is stated without naming it again.
+      parts.push(short.map(entry => entry.reason).join("; "));
+    } else if (coverage.stated === false && short.length > 1 && short.every(entry => entry.reason === short[0].reason)) {
+      // Every account is outside the period for one cause, which is one fact about the period rather than the same sentence
+      // once per account: naming them all here would print the reason as many times as there are accounts in the review.
+      //
+      // The two causes are not the same fact. An account the caller put outside the period is not in it - a preview's rows
+      // are a chosen few of the night's trades, and the period is over a set they are not. An account whose record is
+      // shorter than the period is in it and cannot state it: the rolling thirty days is the period this happens on, where
+      // every snapshot opens inside the window, and saying no account is in the period would name the wrong absence.
+      const outOfPeriod = short.every(entry => entry.excluded === true);
+      // The per-account reason is written about one account ("this account's snapshot"), and a sentence about the period as a
+      // whole cannot say "this account" to a reader holding the review: where the shared cause is a record that falls short,
+      // the same words are said about any account's snapshot. An excluded account's reason is a note about a set of rows, so
+      // it is quoted as written.
+      const shared = short.every(entry => entry.kind === "short") ? short[0].reason.replace(/\bthis account's\b/g, "any account's") : short[0].reason;
+      parts.push(`${outOfPeriod ? "no account is in this period" : "no account can state this period"}: ${shared}`);
+    } else {
+      parts.push(short.map(entry => `${entry.name}: ${entry.reason}`).join("; "));
+    }
+  }
+  if (overall) {
+    const absent = Array.isArray(coverage.absent) ? coverage.absent : [];
+    if (absent.length) parts.push(`${absent.map(entry => entry.name).join(", ")} published nothing, so ${absent.length === 1 ? "it is" : "they are"} not in this period`);
+  }
+  return parts.join(". ");
+}
+
+// The list a sentence names, in a reader's own words: "FTMO 1", "FTMO 1 and FTMO 2", "FTMO 1, FTMO 2 and FTMO 3".
+function sentenceList(names) {
+  const list = (Array.isArray(names) ? names : []).filter(Boolean).map(String);
+  if (!list.length) return "";
+  if (list.length === 1) return list[0];
+  return `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
+}
+
+// The one figure a period states over part of its accounts, and never as the period's own: R.
+//
+// A period's cash, its closed count and its win rate are stated wherever the accounts can state them, and a missing
+// multiple is not a reason to blank any of the three. R is different: a copy with no evidenced original stop has no
+// multiple, and a sum over the accounts that do have one is a subtotal. Printing it under the period's name would be the
+// one figure a reader could take from the table and be wrong about, so the cell says Unavailable and this note says
+// exactly what the subtotal is, over how many closed tickets and over which accounts.
+function periodProseName(period) {
+  if (!period) return "period";
+  return period.key === "daily"
+    ? "day"
+    : period.key === "wtd"
+      ? "week to date"
+      : period.key === "mtd"
+        ? "month to date"
+        : period.key === "roll30"
+          ? "rolling 30 days"
+          : String(period.label || period.key).toLowerCase();
+}
+
+// One sentence per cause, naming every period it applies to: three periods that are short of the same account's R are one
+// fact about the review, not the same paragraph three times under one table.
+function periodRCoverageNotes(periods) {
+  const groups = new Map();
+  for (const period of Array.isArray(periods) ? periods : []) {
+    const coverage = period && period.coverage;
+    if (!coverage || coverage.stated === false || !coverage.r || coverage.r.stated !== false) continue;
+    const signature = String(coverage.r.reason || "");
+    const group = groups.get(signature) || { reason: coverage.r.reason, periods: [] };
+    group.periods.push(period);
+    groups.set(signature, group);
+  }
+  return [...groups.values()].map(group => {
+    const labels = sentenceList(group.periods.map(periodProseName));
+    const scopes = [];
+    let anySubtotal = false;
+    for (const period of group.periods) {
+      const covered = period.coverage.r.covered || null;
+      if (!covered || covered.whole !== true || covered.r === null || covered.r === undefined) continue;
+      const accounts = Array.isArray(covered.accounts) ? covered.accounts : [];
+      scopes.push(`${rText(Number(covered.r))} for the ${periodProseName(period)} over ${covered.rated} of ${covered.closed} closed ticket${covered.closed === 1 ? "" : "s"} on ${sentenceList(accounts)}`);
+      anySubtotal = true;
+    }
+    const scope = anySubtotal
+      ? `The subtotals this build can state are ${sentenceList(scopes)} - subtotals, never the periods' R.`
+      : `No subtotal is stated for the ${labels} either: the ticket${group.periods.some(period => (period.coverage.r.missing_tickets || 0) > 1) ? "s" : ""} without an original risk ${group.periods.some(period => (period.coverage.r.missing_tickets || 0) > 1) ? "are" : "is"} inside the periods themselves.`;
+    return `Net R is not stated for the ${labels}: ${group.reason}. ${scope} The cash, the closed counts and the win rates above count every account and are unaffected by it.`;
+  });
+}
+
+
+// week and a month that leave the same account out are one sentence rather than two - and stated under the table rather
+// than in the appendix, because a reader adding the day's cards together has to know the week's total is not that sum.
+function periodOutsText(periods) {
+  const groups = new Map();
+  for (const period of Array.isArray(periods) ? periods : []) {
+    // A period that states no figure needs no note about which accounts its total leaves out: the row itself says why it
+    // holds none, and naming the same account twice on one page is the repetition this block exists to avoid.
+    if (period && period.coverage && period.coverage.stated === false) continue;
+    const out = period && period.coverage && Array.isArray(period.coverage.out) ? period.coverage.out : [];
+    if (!out.length) continue;
+    const signature = JSON.stringify(out.map(entry => [entry.id || entry.name, entry.reason]));
+    const group = groups.get(signature) || { labels: [], out };
+    group.labels.push(period.label);
+    groups.set(signature, group);
+  }
+  return [...groups.values()].map(group => {
+    const one = group.labels.length === 1;
+    // Three or more labels read "WTD, MTD and Rolling 30 days"; two keep the plain "WTD and MTD" they have always had.
+    const named = one ? group.labels[0] : `${group.labels.slice(0, -1).join(", ")} and ${group.labels[group.labels.length - 1]}`;
+    return `${named} count${one ? "s" : ""} only the accounts that state ${one ? "it" : "them"}: ${group.out.map(entry => `${entry.name} (${entry.reason})`).join("; ")}.`;
+  }).join(" ");
+}
+
+// The four periods as one table. `rows` are the period objects themselves - the overall four from
+// `summary.periods.periods`, or one account's own four from `account.periods` - so one function prints the cover and
+// every model's page, and both are read off the same numbers.
+function periodTableHtml(periods, { caption = null, overall = true } = {}) {
+  const list = Array.isArray(periods) ? periods.filter(Boolean) : [];
+  if (!list.length) return "";
+  // The label column holds "Rolling 30 days", so it is wide enough for the longest name rather than for the shortest.
+  const head = `<tr><th style="width:96px">Period</th><th>Window</th><th style="width:62px" class="n">Closed</th><th style="width:118px">W / L / BE</th><th style="width:96px" class="n">Net P/L</th><th style="width:84px" class="n">Net R</th><th style="width:64px" class="n">Win rate</th></tr>`;
+  const body = list.map(period => {
+    const tally = period.tally;
+    const stated = !period.coverage || period.coverage.stated !== false;
+    const label = `<td class="pl">${esc(period.label)}</td>`;
+    const window = `<td class="win">${esc(periodWindowText(period))}</td>`;
+    if (!stated) {
+      const reason = periodLimitText(period, { overall }) || (period.coverage && period.coverage.reason) || "not stated";
+      return `<tr class="partial">${label}${window}<td colspan="5" class="na">Not stated — ${esc(reason)}</td></tr>`;
+    }
+    const net = periodNetText(tally);
+    const r = periodRText(tally);
+    const tone = value => (value === null ? "flat" : value < 0 ? "negative" : value > 0 ? "positive" : "flat");
+    return `<tr>${label}${window}<td class="n">${tally.closed}</td><td>${esc(periodWlb(tally))}</td><td class="n ${tone(tally.net)}">${esc(net)}</td><td class="n ${tone(tally.r)}">${esc(r)}</td><td class="n">${esc(periodRateText(tally))}</td></tr>`;
+  }).join("");
+  return `<table class="periods">${caption ? `<caption>${esc(caption)}</caption>` : ""}<thead>${head}</thead><tbody>${body}</tbody></table>`;
+}
+
+// The three contributions a period's Net R is made of, as one small table: what the winners added, what the losers took,
+// and what the venue's charges cost over the same tickets.
+//
+// The two gross columns are the positions' own R before the charges - the winners' contributions in one, the losers' in
+// the other with their minus sign, because a reader has to be able to add the columns rather than work out which way each
+// one runs. The cost column is not a remainder: it is each position's own signed charges divided by that position's own
+// original risk, summed at full precision and rounded once, exactly as the two gross columns are. So the column states
+// what the venue actually charged, can be checked against its statement, and takes the same from a small-risk position as
+// from a large one. Each figure is rounded once from the full-precision sum, so a printed row can land a hundredth away
+// from its printed Net R; the page says that in one line, and the ledger carries the unrounded figures the columns came
+// from, where the three parts add exactly.
+//
+// The table states the day, the week, the month and the rolling 30 days for one account - it is the same four periods as
+// the table above it, over the same rows - so a model's page answers "why is that the Net R?" in one line per period and no
+// prose.
+function rSplitTableHtml(periods, { caption = "How Net R adds up" } = {}) {
+  const list = Array.isArray(periods) ? periods.filter(period => period && period.tally) : [];
+  if (!list.length) return "";
+  const tone = value => (value === null || value === undefined ? "flat" : value < 0 ? "negative" : value > 0 ? "positive" : "flat");
+  const cell = value => (value === null || value === undefined ? "Unavailable" : rText(Number(value)));
+  const residues = [];
+  const body = list.map(period => {
+    const tally = period.tally;
+    const label = `<td class="pl">${esc(period.label)}</td>`;
+    if (period.coverage && period.coverage.stated === false) {
+      return `<tr class="partial">${label}<td colspan="4" class="na">Not stated — ${esc(period.coverage.reason || "this period is not stated")}</td></tr>`;
+    }
+    const stated = [tally.r_positive, tally.r_negative, tally.r_cost, tally.r].every(value => value !== null && value !== undefined);
+    if (stated) {
+      const printed = round(Number(tally.r_positive) + Number(tally.r_negative) + Number(tally.r_cost), 2);
+      if (Math.abs(printed - Number(tally.r)) >= 0.005) residues.push(period.label);
+    }
+    return `<tr>${label}<td class="n ${tone(tally.r_positive)}">${esc(cell(tally.r_positive))}</td><td class="n ${tone(tally.r_negative)}">${esc(cell(tally.r_negative))}</td><td class="n ${tone(tally.r_cost)}">${esc(cell(tally.r_cost))}</td><td class="n ${tone(tally.r)}"><b>${esc(cell(tally.r))}</b></td></tr>`;
+  }).join("");
+  const reasons = [...new Set(list.filter(period => period.tally.r_split).map(period => period.tally.r_split))];
+  const head = `<tr><th>Period</th><th class="n" style="width:118px">Positive gross R</th><th class="n" style="width:118px">Negative gross R</th><th class="n" style="width:112px">Cost adjustment R</th><th class="n" style="width:92px">Net R</th></tr>`;
+  const rounding = residues.length
+    ? ` Each figure is rounded once from the full-precision sum, so the printed columns can differ from the printed Net R by 0.01R (${esc(residues.join(", "))}); the ledger carries the unrounded figures, and at full precision the three parts add exactly to Net R.`
+    : " Each figure is rounded once from the full-precision sum, and at full precision the three parts add exactly to Net R.";
+  return `<h2 class="split-head">${esc(caption)}</h2>
+    <table class="r-split"><thead>${head}</thead><tbody>${body}</tbody></table>
+    <p class="period-note">Each position's R is its own net result over its own original risk. The cost adjustment is each position's own signed charges over that same risk, summed: a 0.07R cost takes the same from this column whether it fell on a 5.00R win or a 9.00R win, whatever the cash behind each. Positive and negative R are added together after costs, never weighted by cash value.${rounding}${reasons.length ? ` The split cannot be stated: ${esc(reasons.join("; "))}.` : ""}</p>`;
+}
+
+// One period's instruments: the rows that have to add up to the period's own figures, and - where they do not - the fault
+// stated on the page rather than left for a reader to find by addition. `wide` adds the two columns a model's page has room
+// for: the rate each instrument's closed trades came to, and the positions still open at the cutoff (which only the day can
+// state, because only the day has a cutoff of its own).
+//
+// `overall` says whose period this table is. Over the review's accounts together, an unstated period has to name each
+// account that cannot state it - a reader has no other page to turn to for which one it is. A model's own page is about
+// that model, so its reason is stated without repeating the account's name as if it were news.
+function instrumentTableHtml(period, { wide = false, overall = true } = {}) {
+  if (!period) return "";
+  const rows = Array.isArray(period.instruments) ? period.instruments : [];
+  const stated = !period.coverage || period.coverage.stated !== false;
+  // Only the day has a cutoff of its own, so only the day can state a position as open: the week, the month and the
+  // rolling 30 days are read afterwards, in one pass over the record, and a column of dashes there would be read as
+  // "nothing was open".
+  const openColumn = wide && period.key === "daily";
+  const span = 5 + (wide ? 1 : 0) + (openColumn ? 1 : 0);
+  const head = `<tr><th>Instrument</th><th class="n" style="width:${wide ? 56 : 44}px">Closed</th><th style="width:${wide ? 108 : 96}px">W / L / BE</th><th class="n" style="width:${wide ? 88 : 78}px">Net P/L</th><th class="n" style="width:${wide ? 76 : 66}px">Net R</th>${wide ? `<th class="n" style="width:64px">Win rate</th>` : ""}${openColumn ? `<th class="n" style="width:44px">Open</th>` : ""}</tr>`;
+  const tone = value => (value === null ? "flat" : value < 0 ? "negative" : value > 0 ? "positive" : "flat");
+  const cells = tally => `<td class="n">${tally.closed}</td><td>${esc(periodWlb(tally))}</td><td class="n ${tone(tally.net)}">${esc(periodNetText(tally))}</td><td class="n ${tone(tally.r)}">${esc(periodRText(tally))}</td>${wide ? `<td class="n">${esc(periodRateText(tally))}</td>` : ""}${openColumn ? `<td class="n">${tally.open === null ? "—" : tally.open}</td>` : ""}`;
+  const bodyText = !stated
+    ? `<tr><td colspan="${span}" class="na">Not stated — ${esc(periodLimitText(period, { overall }) || (period.coverage && period.coverage.reason) || "not stated")}</td></tr>`
+    : rows.length === 0
+      ? `<tr><td colspan="${span}" class="na">No trade closed in this period.</td></tr>`
+      : rows.map(row => `<tr><td>${esc(row.label)}</td>${cells(row.tally)}</tr>`).join("");
+  // The total row is the period's own figure, printed beside the rows that make it: a reader can add the column and find it,
+  // which is what `reconciles` asserts in the arithmetic and this row states on the page.
+  const total = stated && rows.length
+    ? `<tr class="total"><td>${esc(period.label)} total</td>${cells(period.tally)}</tr>`
+    : "";
+  return `<table class="instruments${wide ? " wide" : ""}"><thead>${head}</thead><tbody>${bodyText}${total}</tbody></table>`;
+}
+
+// The same table for each period, side by side on the cover and stacked on a model's page: one function, so the four
+// accounts' instruments and one account's instruments are the same arithmetic in the same columns.
+//
+// `wide` is for a panel that has the page to itself - the cover's day, a model's page, the relay's page, the appendix's
+// longer periods - and adds the rate each instrument's closed trades came to, plus the cutoff's open count for the day.
+// A single panel takes the whole width (`single`), because a seven-column table in a third of the page is a column of
+// truncated instrument names; a narrow panel keeps the five columns it can print at a legible size.
+function instrumentGridHtml(periods, { stacked = false, wide = false, overall = true } = {}) {
+  const list = Array.isArray(periods) ? periods.filter(Boolean) : [];
+  if (!list.length) return "";
+  const panels = list.map(period => `<div class="pi">
+      <h3>${esc(period.label)} · ${esc(period.from_day)} → ${esc(period.to_day)}</h3>
+      ${instrumentTableHtml(period, { wide: stacked || wide, overall })}
+    </div>`).join("");
+  return `<div class="period-instruments${stacked ? " stack" : ""}${list.length === 1 ? " single" : ""}">${panels}</div>`;
+}
+
+// One model's own page: the same four periods as the cover, over this account alone, and its instruments period by
+// period. It sits immediately before the account's trade pages, so a reader who wants to know what the model did this
+// week reads it here and then turns through the trades it is made of - and every figure on it is the figure the cover's
+// period rows already carry for that account.
+function modelSummaryHtml(account, { summary, meta, index, total }) {
+  const win = summary.window;
+  const periods = Array.isArray(account.periods) ? account.periods : [];
+  const daily = periods.find(period => period.key === "daily") || null;
+  const generatedAt = meta.generatedAt || summary.generated_utc;
+  const notes = (account.notes || []).filter(note => !note.quiet).map(note => note.text);
+  const quiet = (account.notes || []).filter(note => note.quiet).map(note => note.text);
+  // The account's own limits: which of its periods it cannot state. The words are the coverage block's own, because the
+  // cover is set from the same block for the four accounts together.
+  const limits = periods
+    .filter(period => period.coverage && period.coverage.stated === false)
+    .map(period => `${period.label} is not stated for this account: ${period.coverage.reason}`);
+  if (!account.available) limits.unshift("This account published no record for the review, so it states no period at all.");
+  const instruments = periods.length ? instrumentGridHtml(periods, { stacked: true, overall: false }) : "";
+  // The two figures the table cannot hold: this account's day in tickets (what was entered, what closed, what the cutoff
+  // caught), and the same closed tickets counted before the venue's charges. Both are the account's own - `account.counts`
+  // and the tallies the four rows were printed from - so neither is counted a second time here.
+  const counts = account.counts || { entered: 0, closed: 0, open: 0 };
+  const openClause = counts.open
+    ? ` The ${counts.open === 1 ? "position" : "positions"} still open at the cutoff ${counts.open === 1 ? "is" : "are"} valued at ${account.floating === null || account.floating === undefined ? "Unavailable" : money(account.floating)}: floating, not realised, and out of every figure on this page.`
+    : "";
+  const dayLine = `This account's day: ${counts.entered} entered · ${counts.closed} closed · ${counts.open} open at the cutoff.${openClause}`;
+  const split = rSplitTableHtml(periods);
+  const detail = [
+    account.label ? esc(account.label) : null,
+    account.detail ? esc(account.detail) : null,
+    account.currency ? esc(account.currency) : null,
+    account.r_complete === false ? "one or more of its closed tickets states no R" : null
+  ].filter(Boolean).join(" · ");
+  return `<section class="page model">
+    <header class="top">
+      <div>
+        <div class="kicker">${esc([account.id, win ? win.day : null, "model summary"].filter(Boolean).join(" · "))}</div>
+        <h1>${esc(account.name)}${account.label ? ` <span class="dir">${esc(account.label)}</span>` : ""}</h1>
+        <div class="sub">${esc(`${summary.day_label} · ${daily ? periodWindowText(daily) : "no period stated"}`)}</div>
+      </div>
+      <div class="headright">
+        <div class="built">Built ${esc(stamp(generatedAt))}<br/>${esc(detail || "the account's own record")}</div>
+      </div>
+    </header>
+    <div class="cover-body" style="display:block">
+      ${periodTableHtml(periods, { caption: `${account.name}, over the day, the week, the month to date and the rolling 30 days`, overall: false })}
+      <p class="period-note">${esc(dayLine)}</p>
+      ${split}
+      ${limits.length ? `<p class="evidence">${esc(sentencesOf(limits))}</p>` : ""}
+      ${instruments}
+      ${quiet.length ? `<p class="note">${esc(sentencesOf(quiet))}</p>` : ""}
+      ${notes.length ? `<p class="note">${esc(sentencesOf(notes))}</p>` : ""}
+      <p class="note">The trades behind these periods follow on the next pages; the cover's own three rows are these four accounts added together.</p>
+    </div>
+    <footer>
+      <span>${esc(`read-only · built ${stamp(generatedAt)}`)}</span>
+      <span>${esc(index && total ? `page ${index} of ${total}` : "")}</span>
+    </footer>
+  </section>`;
+}
+
+// The cover: the day, the four figures and the four accounts. One clean page - a title, the date, one reporting-period
+// line, the night's four figures and a card per account, with one short evidence line under them. The method, the gaps
+// and the per-ticket detail are in the appendix and the case JSON, and the mail is set from this same summary, so the two
+// documents can never state different numbers for one night.
+// An account's Net R as its card prints it: the account's own figure where every closed ticket on it states one, and the
+// scope it actually covers where one does not. A sum over two of three closed trades is not the account's Net R, and a
+// figure printed under the account's name without its scope is the partial total this rule exists to keep off the page.
+function accountRText(account) {
+  const r = account && account.r ? account.r : { after: null, count: 0, before: null };
+  if (r.after === null) return "Unavailable";
+  const closed = Number(account.counts ? account.counts.closed : 0) || 0;
+  return account.r_complete === true || r.count >= closed ? rText(r.after) : `${rText(r.after)} over ${r.count} of ${closed} closed`;
+}
+
+function coverHtml(lanes, meta) {
+  const summary = meta.summary || summaryOf(lanes, meta);
+  const { window: win, overall, accounts } = summary;
+  const { missedDays = [], preview = null, revised = false } = meta;
+  const generatedAt = meta.generatedAt || summary.generated_utc;
+  const figures = summary.figures
+    .map(figure => `<div class="figure"><div class="figure-label">${esc(figure.label)}</div><div class="figure-value ${figure.tone}">${esc(figure.value)}</div><div class="figure-note">${esc(figure.note)}</div></div>`)
     .join("");
-  const relayNotes = relay
-    ? relay.notes.map(note => `<p class="lane-note${note.quiet ? " quiet" : ""}">${esc(`relay: ${note.text}`)}</p>`).join("")
+  // The results line in the smallest space that still says all five things: wins, losses, break-evens (only where there
+  // are any, so a reader is not made to read a zero) and the rate over every closed trade.
+  const resultsOf = account => {
+    const rate = account.win_rate;
+    const parts = [`${rate.wins}W`, `${rate.losses}L`];
+    if (rate.breakevens) parts.push(`${rate.breakevens}BE`);
+    parts.push(rate.stated ? `${Math.round((rate.wins / rate.closed) * 100)}%` : "—");
+    return parts.join(" · ");
+  };
+  const cards = accounts.map(account => {
+    if (!account.available) {
+      const why = account.notes && account.notes.length ? account.notes[0].text : "no data was published for it";
+      return `<div class="card missing">
+        <div class="card-name">${esc(account.name)}</div>
+        <div class="card-label">${esc(account.label || "")}</div>
+        <div class="card-detail">${esc(account.detail || "")}</div>
+        <div class="card-missing">Not published. ${esc(why)}</div>
+      </div>`;
+    }
+    const realisedText = account.realised === null ? "Unavailable" : money(account.realised);
+    const tone = account.realised === null ? "flat" : account.realised < 0 ? "negative" : account.realised > 0 ? "positive" : "flat";
+    const rTone = account.r.after === null ? "flat" : account.r.after < 0 ? "negative" : account.r.after > 0 ? "positive" : "flat";
+    const openRow = account.counts.open === 0
+      ? ""
+      : `<div class="card-row"><span>Open P/L</span><span>${account.floating === null ? "Unavailable" : esc(money(account.floating))}</span></div>`;
+    return `<div class="card">
+      <div class="card-name">${esc(account.name)}</div>
+      <div class="card-label">${esc(account.label || "")}</div>
+      <div class="card-detail">${esc(account.detail || account.currency || "")}</div>
+      <div class="card-pl ${tone}">${esc(realisedText)}${account.currency ? ` <span class="unit">${esc(account.currency)}</span>` : ""}</div>
+      <div class="card-r">Net R <b class="${rTone}">${esc(accountRText(account))}</b>${account.r_complete !== false && account.r.after !== null && account.r.before !== null ? ` <span class="before">· before costs ${esc(rText(account.r.before))}</span>` : ""}</div>
+      <div class="card-rows">
+        <div class="card-row"><span>Trades</span><span>${account.counts.entered} entered · ${account.counts.closed} closed · ${account.counts.open} open</span></div>
+        <div class="card-row"><span>Results</span><span>${esc(resultsOf(account))}</span></div>
+        <div class="card-row"><span>Instruments</span><span>${esc(account.instruments.length ? account.instruments.join(" · ") : "—")}</span></div>
+        ${openRow}
+      </div>
+    </div>`;
+  }).join("");
+  // A preview and a revision are the two states of the build itself, so each gets one line and no more; a day whose
+  // review never left the host is stated here because the figures on this page are that day's, not a later one's.
+  const previewLine = preview
+    ? `<p class="banner"><b>Preview.</b> This build holds ${preview.kept} of the window's ${preview.total} trade${preview.total === 1 ? "" : "s"}${preview.requested ? `, the ${preview.requested} chosen for this preview` : ""}, so every count and every sum on these pages is of those trades and not of the night. It exists to look at the layout on real trades before the day is rebuilt; it was not delivered, and it replaces nothing.</p>`
     : "";
-  // One sentence of plain arithmetic the table's relay row cannot carry: the copies' money is on that account, and the
-  // two figures are not the same night counted twice. This paragraph is set above the table, so it points down at it.
-  const relayText = !relay || !relay.available
-    ? "The cTrader account a lane is mirrored into is not on this review: no copier document was among the files it was built from, so no page states whether any ticket reached that account. Absent evidence is stated here rather than assumed either way."
-    : `Lane ${relay.source_lane || "—"} is also mirrored into a cTrader account${relay.destination?.login ? ` (#${relay.destination.login}${relay.destination.environment ? `, ${relay.destination.environment}` : ""})` : ""} by a copier that keeps its own document. The relay row below the lanes is that account's own result on the copies, paired to the lane's tickets by the source ticket the copier recorded: each page on that lane states the destination position its ticket became, and the copies' money is never added to the lanes' totals, because it is a different account's.${lanes.filter(lane => lane.id !== relay.source_lane).length ? ` ${lanes.filter(lane => lane.id !== relay.source_lane).map(lane => lane.id).join(", ")} ${lanes.filter(lane => lane.id !== relay.source_lane).length === 1 ? "is" : "are"} not copied: the document names ${relay.source_lane || "one lane"} as its only source.` : ""}`;
-  const badge = totals.unavailable
-    ? { label: `${totals.unavailable} LANE${totals.unavailable === 1 ? "" : "S"} UNPUBLISHED`, tone: "gold" }
-    : totals.open > 0 && totals.floating === null
-      ? { label: "OPEN P/L NOT STATED", tone: "gold" }
-      : { label: `${lanes.length} LANES IN`, tone: "green" };
-  // The open figure is a snapshot's floating value, not a 21:00 mark: a catch-up build reads snapshots written hours
-  // after the cutoff (the 2026-12-02 build read the 06:10Z one, 550 minutes after it). Where no snapshot was written at
-  // the cutoff the figure is not stated at all, and the reading the build does hold is named as the later observation it
-  // is - printing it as "open" is exactly how +6.72 was reported as the night's open P/L.
-  const latestSnapshot = (() => {
-    const ms = lanes.map(lane => Date.parse(lane.snapshot_utc || "")).filter(Number.isFinite);
-    return ms.length ? new Date(Math.max(...ms)).toISOString() : null;
-  })();
-  const latestMinutes = latestSnapshot ? Math.round((Date.parse(latestSnapshot) - win.to_ms) / 60000) : null;
-  const later = totals.later_observation;
-  const openSentence = !totals.open
-    ? "No position was open at the cutoff."
-    : totals.floating === null
-      ? `Open P/L is <b>NOT STATED</b> on ${totals.open} position${totals.open === 1 ? "" : "s"} that ${totals.open === 1 ? "was" : "were"} open at the cutoff: ${latestSnapshot ? `the snapshots this review was built from were written ${sideText(latestMinutes)} it` : "no snapshot was among its files"}, and none of them valued a position at 21:00${later ? `, so the only reading is ${esc(stamp(later.read_utc))}, ${esc(sideText(later.minutes_after_cutoff))} the cutoff, where ${later.positions === 1 ? "it showed" : "they showed"} ${esc(money(later.value))}` : ""}. That other reading is stated on the pages that carry it, as another instant's observation and never as the night's open P/L.`
-      : `Open ${esc(money(totals.floating))} on ${totals.open} position${totals.open === 1 ? "" : "s"} that ${totals.open === 1 ? "was" : "were"} still open at the cutoff${latestSnapshot ? `, valued by the snapshot written ${esc(sideText(latestMinutes))} it` : ""}.`;
-  const missed = missedDays.length
-    ? `<p><b>Not delivered.</b> No review left the host for ${esc(missedDays.join(", "))}: the run at 21:00 London did not happen and the same evening's catch-up did not reach the mailbox either. ${missedDays.length === 1 ? "That day has" : "Those days have"} no emailed review, and this line is the record of it rather than a claim that nothing happened on ${missedDays.length === 1 ? "it" : "them"}.</p>`
+  const revisedLine = revised
+    ? `<p class="banner"><b>Revised presentation.</b> This is the ${esc(win.day)} window again - the same tickets and the same realised money - with four changes: Net R is summed at full precision and split into winners, losers and costs; each position's risk is stated with the record it was read from; the week and month to date now include the relay's copies; and a rolling 30 days is printed beside the day, the week and the month. No trade was re-assessed and no ticket's result was recomputed from anything but its own record.</p>`
     : "";
-  // The gaps sit above the table rather than at the foot of the page: a reader who takes one figure from this document
-  // should meet the sentences that say which figures it does not have before the table of the ones it does.
-  const gaps = evidenceGaps(lanes, totals, relay);
-  const gapText = gaps.length
-    ? `<p><b>Evidence gaps.</b> ${gaps.map(gap => esc(gap)).join(" ")}</p>`
+  const missedLine = missedDays.length
+    ? `<p class="banner"><b>Not delivered.</b> No review left the host for ${esc(missedDays.join(", "))}: the run at 21:00 London did not happen and the same evening's catch-up did not reach the mailbox either.</p>`
     : "";
+  // A build taken before its own cutoff is a preview of a day still in progress, and says so in the first line a reader
+  // sees: how far its records reach, that the missing hours are not zero, and that the completed report is still pending.
+  const provisional = meta.provisional || summary.provisional || null;
+  const provisionalLine = provisional && provisional.active
+    ? `<p class="banner"><b>Provisional preview - not the completed daily report.</b> Built ${esc(stamp(provisional.build_utc || generatedAt))}, ${provisional.minutes_before_cutoff === null ? "before" : `${Math.abs(Number(provisional.minutes_before_cutoff))} minutes before`} the ${esc(stamp(provisional.cutoff_utc))} cutoff, from records whose own latest instant is ${esc(provisional.data_through_utc ? stamp(provisional.data_through_utc) : "not stated")}. Trades and closes after that instant are not in these figures, and nothing missing has been counted as zero: a quiet stretch and an unread one look the same here only because the record has not spoken yet. The completed report is pending until the cutoff has passed and the records published at it are in hand.</p>`
+    : "";
+  // Where the long form is. The page number is the appendix's own, so a reader can turn to it rather than be told that
+  // definitions exist somewhere.
+  // The four periods, stated on the page a reader opens first: the day is the night's own window, and the week, the month
+  // and the rolling 30 days are the same four accounts over longer windows. Every figure in the table is read from
+  // `summary.periods`, and a period that cannot be stated is printed in words with its reason rather than as whatever the
+  // rows happen to make, so the table never says less than it knows.
+  const periodRows = summary.periods && Array.isArray(summary.periods.periods) ? summary.periods.periods : [];
+  const periodNotes = periodRows
+    .filter(period => period.coverage && period.coverage.stated === false)
+    .map(period => `${period.label} is not stated: ${periodLimitText(period)}. A partial period printed as a figure would be read as the period.`);
+  const outs = periodOutsText(periodRows);
+  if (outs) periodNotes.push(outs);
+  // A period's cash can be whole while its R is a subtotal - a copy with no evidenced original stop states money and no
+  // multiple - and the note says which, so the subtotal is never read as the period's own figure.
+  periodNotes.push(...periodRCoverageNotes(periodRows));
+  // The day's own instruments, at the width a seven-column table needs: which pair, what it closed, how it went, what it
+  // made, the rate and what the cutoff caught. The week, the month and the rolling 30 days, instrument by instrument, are on
+  // the appendix's own page - one table each, over the same four accounts - because four tables this wide are not what a
+  // page whose job is the day is for.
+  const dailyRow = periodRows.find(period => period.key === "daily") || null;
+  const longerRows = periodRows.filter(period => period.key !== "daily");
+  const periodAppendix = meta.periodAppendixPage || null;
+  const dayInstruments = dailyRow ? instrumentGridHtml([dailyRow], { wide: true }) : "";
+  const longerNote = longerRows.length && periodAppendix
+    ? ` The week to date, the month to date and the rolling 30 days, instrument by instrument, are on the appendix's own page ${periodAppendix}.`
+    : "";
+  const periodBlock = periodRows.length
+    ? `<div class="period-block">
+        ${periodTableHtml(periodRows, { caption: "The day, the week to date, the month to date and the rolling 30 days — the review's accounts together" })}
+        ${periodNotes.length ? `<p class="period-note">${periodNotes.map(text => esc(text)).join(" ")}</p>` : ""}
+        ${dayInstruments}
+        <p class="period-note">These are the same rows each model's summary page prints for itself: the four accounts added together, period by period, so the day's column adds to the figures above.${esc(longerNote)}</p>
+      </div>`
+    : "";
+  const more = `Full method, definitions and limits: appendix, page ${meta.appendixPage || 2}.${meta.evidencePage ? ` What evidences each position's original stop, with counts by account and the hash of every file the denominators were read from: page ${meta.evidencePage}.` : ""}${meta.ledgerPage ? ` Every position's ledger, with the risk its R was divided by: page ${meta.ledgerPage}.` : ""} The case JSON beside this PDF carries every figure and every caveat in full.`;
   return `<section class="page">
     <header class="top">
       <div>
-        <div class="kicker">${esc(`Daily trade review · ${lanes.map(lane => lane.id).join(" ")} · window ending ${win.to_london} Europe/London`)}</div>
-        <h1>${esc(`The ${win.hours} hours to 21:00 London, ${win.day}`)}</h1>
-        <div class="sub">${esc(`${totals.closed} closed · ${totals.open} open at the cutoff · realised ${money(totals.realised)} · open ${totals.floating === null ? "P/L not stated" : money(totals.floating)}`)}</div>
+        <h1>Daily Trade Review</h1>
+        <div class="cover-date">${esc(summary.day_label)}</div>
+        <div class="cover-period">${esc(summary.period_line)}</div>
       </div>
-      <div class="badge ${badge.tone}">${esc(badge.label)}</div>
+      <div class="built">Built ${esc(stamp(generatedAt))}${revised ? "<br/>a revised presentation of a window already delivered" : ""}</div>
     </header>
-    <div class="body cover-body" style="display:block">
-      <div class="cover-note">
-        ${revised ? `<p><b>Revised presentation.</b> This is the ${esc(win.day)} window again - the same tickets, the same money, the same evidence and the same missing evidence as the report delivered for it - laid out to be read: direction first, then the entry, the exit and the stop's own path, with a verified later re-entry as one small mark. No trade was re-assessed and no figure changed.</p>` : ""}
-        <p><b>Window.</b> ${esc(`${win.from_london} → ${win.to_london} Europe/London`)}; as instants,
-        ${esc(`${stamp(win.from_utc)} → ${stamp(win.to_utc)}`)}, ${win.hours} hours. The cutoff is fixed at 21:00 London,
-        not a calendar day: a trade is on this review when it was <b>opened or closed inside the window</b>, or was
-        <b>still open at the cutoff</b>. Each trade appears once, inside its own lane.</p>
-        <p><b>Money.</b> Realised ${esc(money(totals.realised))} on ${totals.closed} closed ticket${totals.closed === 1 ? "" : "s"} -
-        closes that happened inside the window. ${openSentence} The two are never added together here: one is money an
-        account has taken, the other is a floating value that can still go either way, and a position that was open at the
-        cutoff goes on changing after it.</p>
-        ${gapText}
-        <p><b>The relay.</b> ${esc(relayText)}</p>
-      </div>
-      <table class="coverage">
-        <thead><tr><th>lane</th><th>account</th><th>snapshot</th><th>closed</th><th>open</th><th>realised</th><th>open P/L</th></tr></thead>
-        <tbody>${laneRows}${relayRow}</tbody>
-      </table>
-      ${notes || relayNotes ? `<div class="cover-notes">${notes}${relayNotes}</div>` : ""}
-      <div class="cover-note" style="margin-top:10px">
-        <p><b>The rule, and the two checks.</b> The full M5 leave-and-reclaim sequence must be complete before entry: the
-        level held by a close on the trade's side, left by a close at least one grid point beyond it, and reclaimed by a
-        later close back across it - all three inside one trading session, and the dip need not begin after the previous
-        exit. Each page states that sequence <b>twice</b>: at the fill, and at the instant the limit was placed. Those are
-        different checks. A trade whose order rested before the reclaim closed can pass the first and fail the second,
-        and such a page is headed <b>BEFORE PLACING NOT COMPLETE</b> rather than valid.</p>
-        <p><b>What this is not.</b> The pages are built from what each lane published: its closed trades, the positions
-        still open, the M5 candles beside them and the marked ladder. Nothing here proves a trade was live, causal or an
-        edge, and nothing here reads the terminal, places an order or asks the broker anything.</p>
-        ${missed}
-        <div class="cover-facts">
-          <div>Built ${esc(stamp(generatedAt))}${revised ? " · a revised presentation of a window already delivered" : ""}</div>
-          <div>Filenames, hashes and the long form of every caveat: the case JSON beside this PDF.</div>
-        </div>
-      </div>
+    <div class="cover-body" style="display:block">
+      ${previewLine}${revisedLine}${provisionalLine}${missedLine}
+      <div class="figures">${figures}</div>
+      ${periodBlock}
+      <div class="cards">${cards}</div>
+      ${summary.warning ? `<p class="evidence"><b>Evidence.</b> ${esc(summary.warning)} <span class="more">${esc(more)}</span></p>` : `<p class="evidence"><span class="more">${esc(more)}</span></p>`}
     </div>
     <footer>
-      <span>${esc("scripts/build-trade-review-pdf.js · read-only")}</span>
+      <span>${esc(`${overall.counts.accounts} accounts · ${overall.counts.closed} closed · ${overall.counts.open} open at the cutoff · read-only`)}</span>
       <span>${esc("page 1")}</span>
     </footer>
   </section>`;
 }
 
-// The index: every trade once, lane by lane, with its result and its two checks on the same line. Sixty rows do not fit
-// one page at a readable size, so the rows are packed into as many index pages as they need and each says which part of
-// the list it carries. The per-trade pages follow in this order, so the index is also the document's route through
-// itself.
-const MAX_INDEX_ROWS = 30;
-
-function indexRow(entry, pageOf = null) {
-  const stated = entry.status !== "open" || entry.valuation?.available_at_cutoff === true;
-  const value = entry.status === "open" ? Number(entry.trade.floating) : Number(entry.trade.net_profit);
-  const colour = !stated ? INK.muted : value < 0 ? INK.red : value > 0 ? INK.green : INK.muted;
-  // An open position is "open" on this line only where the build holds its value at the cutoff. A later read is labelled
-  // with its own instant, and a position the account has since closed says so on the same line.
-  const moneyText = !stated ? "cutoff P/L not stated" : `${money(value)}${entry.status === "open" ? " open" : ""}`;
-  const later = entry.trade.later_close
-    ? ` · closed ${hhmm(entry.trade.later_close.time_utc)}Z for ${money(entry.trade.later_close.net_profit)} (after the cutoff)`
-    : "";
-  const fill = entry.sequence.at_fill.verdict === "complete" ? "complete" : entry.sequence.at_fill.verdict;
-  const placed = entry.sequence.at_placement.assessed ? (entry.sequence.at_placement.complete ? "complete" : "not complete") : "not stated";
-  const long = entry.trade.side === "long";
-  const page = pageOf ? pageOf.get(`${entry.lane.id}:${entry.trade.ticket}`) : null;
-  return `<div class="summary-row">
-    <span>${esc(`${long ? "\u25b2" : "\u25bc"} ${entry.trade.symbol} ${entry.trade.side}`)} · ticket ${entry.trade.ticket} · ${esc(`${hhmm(entry.trade.opened_utc)} → ${entry.trade.closed_utc && entry.status !== "open" ? `${hhmm(entry.trade.closed_utc)}Z` : "open at the cutoff"}`)} · ${esc(entry.exit.label)}${esc(later)}</span>
-    <span><b style="color:${colour}">${esc(moneyText)}</b> · fill ${esc(fill)} · placing ${esc(placed)}${entry.level.provisional ? " · line inferred" : ""}${page ? ` · <b>page ${page}</b>` : ""}</span>
-  </div>`;
-}
-
-function indexPagesOf(lanes, pageOf = null) {
-  const items = [];
-  for (const lane of lanes) {
-    const laneHead = (continued = false) => `<div class="lane-head"><span>${esc(`${lane.id} · ${lane.label || ""}${continued ? " (continued)" : ""}`)}</span><span>${esc(lane.available ? `${lane.counts.closed} closed · ${lane.counts.open} open` : "not published")}</span></div>`;
-    if (!lane.available) {
-      items.push({ kind: "only", html: `${laneHead()}<p class="lane-note">${esc(lane.notes[0] || "no data was published for this lane")}</p>` });
-      continue;
-    }
-    if (!lane.cases.length) {
-      items.push({ kind: "only", html: `${laneHead()}<p class="muted">No trade of this lane was opened or closed in the window, and none was open at the cutoff.</p>` });
-      continue;
-    }
-    items.push({ kind: "head", html: laneHead(), lane });
-    let group = null;
-    for (const entry of lane.cases) {
-      const key = instrumentKey(entry.trade.symbol);
-      if (group !== key) {
-        group = key;
-        const count = lane.cases.filter(item => instrumentKey(item.trade.symbol) === key).length;
-        // The broker's own symbol stays on the left; the name this report sorts by is beside it, so a reader can see why
-        // US100.cash and NASDAQ are the same group.
-        items.push({
-          kind: "head",
-          group,
-          lane,
-          weight: 0.5,
-          html: `<div class="instrument-head"><span>${esc(entry.trade.symbol)}</span><span>${esc(`${instrumentLabel(entry.trade.symbol)} · ${count} ticket${count === 1 ? "" : "s"}`)}</span></div>`
-        });
-      }
-      items.push({ kind: "row", html: indexRow(entry, pageOf), lane, group, weight: 1 });
-    }
-  }
-  // Packed by weight: a lane heading travels with the first row it introduces, an instrument heading with the first of
-  // its own rows, and a page that opens in the middle of either says so.
-  const pages = [];
-  let page = [];
-  let rows = 0;
-  for (const item of items) {
-    const weight = item.weight === undefined ? 0 : item.weight;
-    if (rows + weight > MAX_INDEX_ROWS && page.length) {
-      pages.push(page);
-      page = [];
-      rows = 0;
-    }
-    page.push(item);
-    rows += weight;
-  }
-  if (page.length) pages.push(page);
-  return pages.map(pageItems => {
-    const parts = [];
-    const first = pageItems[0];
-    if (first && first.kind === "row") {
-      const lane = first.lane;
-      parts.push(`<div class="lane-head"><span>${esc(`${lane.id} · ${lane.label || ""} (continued)`)}</span><span>${esc(`${lane.counts.closed} closed · ${lane.counts.open} open`)}</span></div>`);
-      if (first.group) {
-        const symbol = (lane.cases.find(entry => instrumentKey(entry.trade.symbol) === first.group) || { trade: {} }).trade.symbol;
-        parts.push(`<div class="instrument-head"><span>${esc(String(symbol || first.group))}</span><span>${esc(`${instrumentLabel(symbol)} (continued)`)}</span></div>`);
-      }
-    }
-    pageItems.forEach(item => parts.push(item.html));
-    return parts.join("");
+// The appendix: the method, the gaps and each account's own notes, in the long form the cover deliberately leaves out.
+// It is the last page of the document, so every trade keeps the page number it had before the summary was redesigned.
+// What the longer periods draw on beyond the night's own snapshot. A lane snapshot is a bounded export - fourteen days - so
+// its oldest close is that window's edge, not the account's first trade; a close this night's no longer holds is read back
+// out of an earlier published commit, and the appendix names the file and the span those reads cover rather than leaving a
+// reader to assume the snapshot was the whole record. Nothing here restates a figure: the periods table is the accounting,
+// and this is where its earlier closes came from.
+function recoveredHistoryHtml(recovered) {
+  if (!recovered || !recovered.lanes.length) return "";
+  const laneSentence = recovered.lanes
+    .map(lane => {
+      const span = lane.from && lane.to ? `${stamp(lane.from)} to ${stamp(lane.to)}` : "an unstated span";
+      const coverage = lane.complete
+        ? lane.holes
+          ? `${lane.holes} stretch${lane.holes === 1 ? "" : "es"} of a period behind no read`
+          : "no hole between the reads"
+        : `a stretch of a period behind no read${lane.reason ? ` (${lane.reason})` : ""}`;
+      return `${lane.label}${lane.file ? ` (${lane.file})` : ""}: ${lane.trades} close${lane.trades === 1 ? "" : "s"}, covering ${span}, ${coverage}`;
+    })
+    .join("; ");
+  const reads = recovered.lanes.map(lane => lane.reads).filter(Number.isFinite);
+  const readsSaid = reads.length ? `${Math.min(...reads)} reads a lane` : "a run of reads a lane";
+  // The report's own window, stated apart from the history's, because the two end in different places: a record can reach
+  // the period's first instant and still stop short of 21:00, and it is that second claim the day's figures rest on.
+  const covered = recovered.lanes.filter(lane => lane.report_complete === true);
+  const short = recovered.lanes.filter(lane => lane.report_complete !== true && lane.report_complete !== undefined);
+  const windowSentence = !recovered.lanes.some(lane => lane.report_complete !== undefined)
+    ? ""
+    : covered.length === recovered.lanes.length
+      ? `Read apart from the history, the report's own window is covered to its cutoff in every lane: the reads written after each snapshot state windows that include 21:00 - ${recovered.lanes.map(lane => `${lane.label} (${stamp(lane.history_through_utc)})`).join(", ")} - so the minutes between each snapshot and the cutoff were read and hold no close. That is a separate claim from the history's reach and it is why the day, the week, the month and the rolling 30 days are stated to 21:00 rather than only to the newest snapshot.`
+      : `${covered.length ? `The report's own window is covered to its cutoff for ${covered.map(lane => lane.label).join(", ")}. ` : ""}For ${short.map(lane => lane.label).join(", ")} it is not: ${short.map(lane => lane.report_reason || "the reads state no window that includes the cutoff").join("; ")}. Those accounts' day, week, month and rolling figures are therefore stated through the last read and are partial, while the metrics that do not depend on the missing minutes stand as stated.`;
+  // The book the cutoff caught, rebuilt from the instants rather than from a valuation, and compared with what each snapshot
+  // itself carried: the one check that a position opened between a snapshot and the cutoff was not lost.
+  const books = recovered.lanes.filter(lane => lane.open_at_cutoff).map(lane => {
+    const positions = lane.open_at_cutoff.positions || [];
+    const list = positions.length
+      ? positions.map(row => `${row.position_id}${row.symbol ? ` ${row.symbol}` : ""} (opened ${stamp(row.opened_utc)})`).join(", ")
+      : "none";
+    const same = lane.open_at_cutoff.agrees === true
+      ? "which is the same book its snapshot carried"
+      : lane.open_at_cutoff.agrees === false
+        ? `which differs from the ${lane.open_at_cutoff.snapshot_count} position${lane.open_at_cutoff.snapshot_count === 1 ? "" : "s"} its snapshot carried`
+        : "with no snapshot book to compare it against";
+    return `${lane.label}: ${list}, ${same}`;
   });
+  const bookSentence = books.length
+    ? ` The book open at the cutoff, rebuilt from the entry and exit instants those reads evidence rather than from a floating value: ${books.join("; ")}.`
+    : "";
+  const windowText = windowSentence ? ` ${windowSentence}` : "";
+  return `<h2>The recovered history</h2>
+      <p>${esc(`The snapshots this review was built from are a bounded export - fourteen days - so the oldest close in one is that window's edge, not the account's first trade. The week, the month and the rolling 30 days also read closes recovered from the publisher's own commits: ${readsSaid}, stepping back from the cutoff, their rows unioned and the windows those reads state merged into the span they cover. Lane by lane: ${laneSentence}. A close recovered this way is the account's own row - its fill, its stop, its money and its instants - and it extends the week, the month and the rolling 30 days without adding a page to the night, because a close from an earlier review's window is not a trade this one holds. Where the reads left a stretch of a period behind no read, the period is stated in words instead of as a smaller figure wearing its name; the case JSON beside this PDF carries each lane's spans, its holes and the reason.${windowText}${bookSentence}`)}</p>`;
 }
-
-function indexHtml(lanes, { window: win, generatedAt, pageNumber = 2, pageTotal = null, part = 1, parts = 1, body = null } = {}) {
-  const totals = lanes.reduce((sum, lane) => ({
-    closed: sum.closed + (lane.available ? lane.counts.closed : 0),
-    open: sum.open + (lane.available ? lane.counts.open : 0)
-  }), { closed: 0, open: 0 });
-  const pages = body === null ? indexPagesOf(lanes) : null;
-  const rows = body === null ? pages[Math.min(part, pages.length) - 1] || "" : body;
-  const title = parts > 1 ? `Every trade in the window, lane by lane (${part} of ${parts})` : "Every trade in the window, lane by lane";
-  return `<section class="page">
+function appendixHtml(summary, meta) {
+  const { overall, accounts } = summary;
+  const { missedDays = [], revised = false } = meta;
+  const generatedAt = meta.generatedAt || summary.generated_utc;
+  const relay = meta.relay || null;
+  const definitions = summary.definitions_list.map(text => `<p>${esc(text)}</p>`).join("");
+  const gaps = summary.gaps.length
+    ? summary.gaps.map(gap => `<p>${esc(gap)}</p>`).join("")
+    : `<p>Nothing material: every account named here published its own record, every closed trade that can carry an R has one, and no position at the cutoff is left unvalued.</p>`;
+  // Each account's own notes, in its own words: the snapshot's age, the stop history it could not state, the copy the
+  // destination refused. The cover says one thing about each account; this is everything the record said.
+  const notes = accounts
+    .filter(account => (account.notes || []).length)
+    .map(account => `<p><b>${esc(account.name)}.</b> ${esc(sentencesOf(account.notes.map(note => note.text)))}</p>`)
+    .join("");
+  // Anything the accounts' own arithmetic cannot reconcile: a copier store that holds a different number of copies than
+  // the pages do, or a record this summary had to drop as a duplicate. Stated here rather than smoothed over.
+  const audit = [];
+  const relayAccount = accounts.find(account => account.id === "relay") || null;
+  if (relayAccount && relayAccount.available && relayAccount.document_copies !== null && relayAccount.document_copies !== relayAccount.copies) {
+    audit.push(`The copier's own document counts ${relayAccount.document_copies} copies of the lane's tickets in this window; the pages hold ${relayAccount.copies}. A copy whose source ticket is not on this review is not counted in the relay's card, and the difference is stated rather than reconciled by guesswork.`);
+  }
+  if (overall.duplicates) {
+    audit.push(`${overall.duplicates} duplicate record${overall.duplicates === 1 ? " was" : "s were"} dropped: one row per account and trade identity counts a trade once, however many times a store or a snapshot lists it.`);
+  }
+  if (overall.mixed_currencies) {
+    audit.push(`The accounts state ${overall.mixed_currencies.join(", ")}: the money figures are not added across currencies, and no conversion is applied.`);
+  }
+  if (overall.counts.declared > overall.counts.accounts) {
+    audit.push(`${overall.counts.declared - overall.counts.accounts} account${overall.counts.declared - overall.counts.accounts === 1 ? " is" : "s are"} not published on this review, so the overall figures cover the ${overall.counts.accounts} that are.`);
+  }
+  const missed = missedDays.length
+    ? `<h2>Not delivered</h2><p>No review left the host for ${esc(missedDays.join(", "))}: the run at 21:00 London did not happen and the same evening's catch-up did not reach the mailbox either. ${missedDays.length === 1 ? "That day has" : "Those days have"} no emailed review, and this line is the record of it rather than a claim that nothing happened on ${missedDays.length === 1 ? "it" : "them"}.</p>`
+    : "";
+  const sources = [
+    meta.lanesPath ? `lanes ${path.basename(meta.lanesPath)}` : null,
+    meta.levelsPath ? `ladder ${path.basename(meta.levelsPath)}` : null,
+    relay && relay.document ? `relay ${relay.document}` : null,
+    meta.recovered && meta.recovered.lanes.length
+      ? `history ${meta.recovered.lanes.map(lane => lane.file).filter(Boolean).join(" · ")}`
+      : null
+  ].filter(Boolean).join(" · ");
+  const index = meta.index || null;
+  const total = meta.total || null;
+  return `<section class="page appendix">
     <header class="top">
       <div>
-        <div class="kicker">${esc(`Index · ${win.from_london} → ${win.to_london} Europe/London`)}</div>
-        <h1>${esc(title)}</h1>
-        <div class="sub">${esc(`${totals.closed} closed · ${totals.open} open at the cutoff · one page each, in this order`)}</div>
+        <h1>Appendix · definitions, calculations and limits</h1>
+        <div class="cover-period">${esc(`${summary.day_label} · ${summary.period_line}`)}</div>
+      </div>
+      <div class="built">Built ${esc(stamp(generatedAt))}${revised ? "<br/>a revised presentation of a window already delivered" : ""}</div>
+    </header>
+    <div class="cover-body" style="display:block">
+      <h2>Definitions</h2>
+      ${definitions}
+      <h2>The relay</h2>
+      <p>${esc(summary.relay_sentence)}</p>
+      <h2>What this build does not hold</h2>
+      <p>${esc(summary.open_sentence)}</p>
+      ${summary.provisional && summary.provisional.active ? `<p><b>This build is provisional.</b> It was taken ${summary.provisional.minutes_before_cutoff === null ? "before" : `${Math.abs(Number(summary.provisional.minutes_before_cutoff))} minutes before`} its own ${esc(stamp(summary.provisional.cutoff_utc))} cutoff, from records whose latest instant is ${esc(summary.provisional.data_through_utc ? stamp(summary.provisional.data_through_utc) : "not stated")}. The hours between that instant and the cutoff are missing, not quiet: nothing in them is counted as zero, and the completed report is pending.</p>` : ""}
+      ${gaps}
+      ${recoveredHistoryHtml(meta.recovered)}
+      ${audit.length ? `<h2>Reconciliation</h2>${audit.map(line => `<p>${esc(line)}</p>`).join("")}` : ""}
+      ${notes ? `<h2>The accounts, in the record's own words</h2><div>${notes}</div>` : ""}
+      ${missed}
+      <div class="source">
+        <div>Sources: ${esc(sources || "the build's own artifacts")}. Filenames, hashes, every deal and the long form of every caveat: the case JSON beside this PDF.</div>
+        <div>Built by scripts/build-trade-review-pdf.js from what the accounts published. It is a reading of the record: read-only, and it places no order.</div>
+      </div>
+    </div>
+    <footer>
+      <span>${esc(`${overall.counts.accounts} accounts · ${overall.counts.closed} closed · ${overall.counts.open} open at the cutoff · read-only`)}</span>
+      <span>${esc(index && total ? `page ${index} of ${total}` : "")}</span>
+    </footer>
+  </section>`;
+}
+
+
+// The evidence page: which record establishes each position's original stop, counted by account and status, and the
+// files the denominators were read from with their hashes.
+//
+// It exists because the sentence it replaces did not say enough: an approximate count ("41 tickets, 16 on ftmo-2 and at
+// most 27 on ftmo-3, evidenced by the account's own record") left a reader unable to tell how many positions, of which
+// kind, rested on which record, or whether a ticket still open at the cutoff was counted with the closed ones. This page
+// states the counts per account, splits closed from open, separates the three kinds of record, and prints the files and
+// hashes so the claim can be checked rather than believed.
+function evidenceHtml(summary, meta) {
+  const evidence = summary && summary.evidence ? summary.evidence : null;
+  if (!evidence) return "";
+  const generatedAt = meta.generatedAt || summary.generated_utc;
+  const accounts = Array.isArray(evidence.accounts) ? evidence.accounts : [];
+  const cell = value => (value === null || value === undefined ? "—" : String(value));
+  const row = account => {
+    const closed = account.counts && account.counts.closed ? account.counts.closed : {};
+    const open = account.counts && account.counts.open ? account.counts.open : {};
+    const pair = key => `${cell(closed[key] || 0)} / ${cell(open[key] || 0)}`;
+    return `<tr><td>${esc(account.name)}</td><td class="n">${cell(account.closed)} / ${cell(account.open)}</td><td class="n">${pair("placement")}</td><td class="n">${pair("amendment")}</td><td class="n">${pair("record")}</td><td class="n">${pair("none")}</td></tr>`;
+  };
+  const totals = evidence.totals || {};
+  const totalRow = `<tr class="total"><td>All accounts</td><td class="n">${cell(totals.closed)} / ${cell(totals.open)}</td><td class="n">${cell(totals.placement)}</td><td class="n">${cell(totals.amendment)}</td><td class="n">${cell(totals.record)}</td><td class="n">${cell(totals.none)}</td></tr>`;
+  const table = `<table class="instruments">
+      <thead><tr><th>Account</th><th class="n" style="width:86px">Closed / open</th><th class="n" style="width:104px">Placement row</th><th class="n" style="width:112px">Before 1st amendment</th><th class="n" style="width:96px">Account record</th><th class="n" style="width:96px">Not evidenced</th></tr></thead>
+      <tbody>${accounts.map(row).join("")}${totalRow}</tbody>
+    </table>`;
+  const sumOf = (status, key) => accounts.reduce((total, account) => total + Number((account.counts && account.counts[status] ? account.counts[status][key] : 0) || 0), 0);
+  const moved = sumOf("closed", "moved") + sumOf("open", "moved");
+  const agrees = sumOf("closed", "snapshot_agrees") + sumOf("open", "snapshot_agrees");
+  const differs = sumOf("closed", "snapshot_differs") + sumOf("open", "snapshot_differs");
+  const stateNotes = accounts
+    .filter(account => account.state_file)
+    .map(account => `${account.name}'s trader state (${path.basename(account.state_file)}) is the trader's own record of what it placed and moved; where it holds no row for a ticket, that ticket's stop is the account's own record and the count above says so.`);
+  const sources = Array.isArray(evidence.sources) ? evidence.sources : [];
+  const sourceRows = sources.map(source => `<tr><td>${esc(source.kind)}${source.lane ? ` · ${esc(source.lane)}` : ""}</td><td>${esc(path.basename(String(source.path || "")))}</td><td class="n">${source.bytes === null || source.bytes === undefined ? "—" : Number(source.bytes).toLocaleString("en-US")}</td><td class="hash">${esc(source.sha256 ? `${String(source.sha256).slice(0, 16)}…` : "—")}</td><td>${esc(stamp(source.publish_utc || source.latest_action_utc))}</td></tr>`).join("");
+  const sourceTable = sources.length
+    ? `<table class="instruments">
+        <thead><tr><th>File</th><th>Name</th><th class="n" style="width:74px">Bytes</th><th style="width:132px">sha256</th><th style="width:152px">Its own instant</th></tr></thead>
+        <tbody>${sourceRows}</tbody>
+      </table>
+      <p class="period-note">Each hash is of the exact bytes this build read, so a reader holding the same file can check that the fill, the stop and the size a page prints came from it. The full hashes, and every row they evidence, are in the case JSON and the ledger beside this PDF.</p>`
+    : `<p class="period-note">No file is recorded for this build, so nothing here can be checked against the bytes it was read from.</p>`;
+  return `<section class="page appendix">
+    <header class="top">
+      <div>
+        <h1>Appendix &middot; what evidences each position's original stop</h1>
+        <div class="cover-period">${esc(`${summary.day_label} · ${summary.period_line}`)}</div>
+      </div>
+      <div class="built">Built ${esc(stamp(generatedAt))}</div>
+    </header>
+    <div class="cover-body" style="display:block">
+      <p>${esc(evidence.rule)}</p>
+      <h2>The counts, by account, and by the record the level came from</h2>
+      ${table}
+      <p class="period-note">Each pair is <b>closed / open</b>: a position still open at the cutoff carries no realised R, and it is counted here so the denominators the pages do print can be read against the whole account. ${moved ? `${moved} position${moved === 1 ? " has" : "s have"} a recorded stop amendment; where the amendment record establishes the opening level it is counted in the before-1st-amendment column, and the level the stop was moved to is printed on the position's own page rather than used as its denominator. ` : ""}${agrees + differs ? `The stop the account's own record carries is the level this denominator rests on, or the level it was moved to, for ${agrees} position${agrees === 1 ? "" : "s"}${differs ? `; for ${differs} it is a third level, which is what a trail looks like where this build holds no row for it - the R is still divided by the opening level, and the difference is stated rather than resolved` : ""}. Agreement between the two here is not evidence that the stop never moved: it is the expected shape when a stop has been trailed to the level the position ended on. ` : ""}${evidence.limit ? esc(evidence.limit) : ""}</p>
+      ${stateNotes.length ? `<p class="period-note">${stateNotes.map(text => esc(text)).join(" ")}</p>` : ""}
+      <h2>The files these denominators were read from</h2>
+      ${sourceTable}
+    </div>
+    <footer>
+      <span>${esc(`${totals.positions || 0} positions · ${totals.closed || 0} closed · ${totals.open || 0} open at the cutoff · read-only`)}</span>
+      <span>${esc(meta.index && meta.total ? `page ${meta.index} of ${meta.total}` : "")}</span>
+    </footer>
+  </section>`;
+}
+
+// --- the relay's own page, and the longer periods in the appendix ------------------------------------------------------
+//
+// The relay is the fourth account, and a reader who wants to know what the copier did should not have to reconstruct it
+// from fifteen copies scattered through the three lanes' pages. So it gets a page of its own, after the lanes' trades and
+// before the appendix: the same three rows as every other account's page (its week and its month are not stated, and the
+// page says so rather than printing the day under a longer period's name), its instruments for the day, and one row per
+// copy, each pointing at the page that draws the ticket it copied.
+//
+// The rows are read from the same entries `summaryOf` counted - the same states, the same one-attempt-per-source-ticket
+// rule - and the page refuses to print the table unless its row count is the account's own `copies`: a table that
+// disagreed with the card above it would be two figures for one account.
+function relayCopyRows(lanes) {
+  const rows = [];
+  const seen = new Set();
+  for (const lane of Array.isArray(lanes) ? lanes : []) {
+    for (const entry of lane.cases || []) {
+      const copy = entry && entry.relay;
+      if (!copy) continue;
+      if (copy.state !== "copied_closed" && copy.state !== "copied_open" && copy.state !== "copied_closed_later") continue;
+      const source = copy.source_ticket === null || copy.source_ticket === undefined ? `position-${copy.position_id}` : String(copy.source_ticket);
+      // One row per copy, keyed on the copy's own identity on the destination account: a copy is one execution, and two
+      // cases that name it - the same ticket drawn by two lanes, a retried copy the store kept twice - are two places to
+      // look for it, not two copies. The page link is keyed with the lane, because the ticket is drawn on that lane's page
+      // and a ticket number is the venue's, so two venues can print the same one.
+      const identity = copy.position_id === null || copy.position_id === undefined ? `${lane.id}:${source}` : String(copy.position_id);
+      if (seen.has(identity)) continue;
+      seen.add(identity);
+      rows.push({ ...copy, source, lane: lane.id, key: `${lane.id}:${source}` });
+    }
+  }
+  // The report's own reading order, applied to copies: the instant the copy opened, then the ticket it copied.
+  return rows.sort((a, b) => Date.parse(a.opened_utc || 0) - Date.parse(b.opened_utc || 0) || a.key.localeCompare(b.key));
+}
+
+function relaySummaryHtml(account, { summary, meta, index, total, copies = [], ticketPages = null }) {
+  const win = summary.window;
+  const periods = Array.isArray(account.periods) ? account.periods : [];
+  const daily = periods.find(period => period.key === "daily") || null;
+  const generatedAt = meta.generatedAt || summary.generated_utc;
+  const counts = account.counts || { entered: 0, closed: 0, open: 0 };
+  const notes = (account.notes || []).filter(note => !note.quiet).map(note => note.text);
+  const limits = periods
+    .filter(period => period.coverage && period.coverage.stated === false)
+    .map(period => `${period.label} is not stated for this account: ${period.coverage.reason}`);
+  // A period whose cash, count and rate are stated while its R is not is a different limit from a period that is not
+  // stated at all, and the page says which: the copies happened and what they made is on the destination's statement,
+  // whatever their source stops were.
+  for (const period of periods) {
+    if (period.coverage && period.coverage.stated !== false && period.coverage.stated_by && period.coverage.stated_by.r === false) {
+      limits.push(`${period.label}: the cash, the closed count and the win rate are stated and the R is not - ${period.coverage.reason_by.r || "no original risk is evidenced for one or more copies"}`);
+    }
+  }
+  const split = rSplitTableHtml(periods);
+  const openClause = counts.open
+    ? ` The ${counts.open === 1 ? "copy" : "copies"} still open at the cutoff ${counts.open === 1 ? "is" : "are"} valued at ${account.floating === null || account.floating === undefined ? "Unavailable" : money(account.floating)}: floating, not realised, and out of every figure on this page.`
+    : "";
+  const dayLine = `This account's day: ${counts.entered} entered · ${counts.closed} closed · ${counts.open} open at the cutoff.${openClause}`;
+  const sideOf = copy => (copy.side === "sell" || String(copy.side || "").toLowerCase() === "short" ? "short" : copy.side ? "long" : "—");
+  const pageOf = copy => (ticketPages ? ticketPages.get(copy.key) : null) || null;
+  const copyRows = copies.map(copy => {
+    const closed = copy.closed_utc ? stamp(copy.closed_utc) : "open at the cutoff";
+    const net = copy.state === "copied_closed"
+      ? money(copy.net_profit)
+      : copy.state === "copied_closed_later"
+        ? `${money(copy.net_profit)} after the cutoff`
+        : "—";
+    const r = copy.r && copy.r.available === true ? rText(copy.r.after_costs) : "Unavailable";
+    const page = pageOf(copy);
+    return `<tr>
+      <td>${esc(copy.source)}</td>
+      <td class="n">${esc(page ? String(page) : "—")}</td>
+      <td class="n">${esc(copy.position_id === null || copy.position_id === undefined ? "—" : `#${copy.position_id}`)}</td>
+      <td>${esc(instrumentLabel(copy.symbol) || "—")}</td>
+      <td>${esc(sideOf(copy))}</td>
+      <td>${esc(copy.opened_utc ? stamp(copy.opened_utc) : "—")}</td>
+      <td>${esc(closed)}</td>
+      <td class="n">${esc(net)}</td>
+      <td class="n">${esc(r)}</td>
+    </tr>`;
+  }).join("");
+  const copiesTable = copies.length && copies.length === account.copies
+    ? `<table class="instruments copies">
+        <thead><tr><th>Source ticket</th><th class="n" style="width:46px">Page</th><th class="n" style="width:62px">Copy</th><th>Instrument</th><th style="width:62px">Side</th><th style="width:126px">Opened</th><th style="width:126px">Closed</th><th class="n" style="width:104px">Net P/L</th><th class="n" style="width:86px">Net R</th></tr></thead>
+        <tbody>${copyRows}
+          <tr class="total"><td>The relay's day</td><td class="n">—</td><td class="n">${copies.length}</td><td colspan="4">${esc(`${counts.closed} closed · ${counts.open} open at the cutoff`)}</td><td class="n">${esc(account.realised === null || account.realised === undefined ? "Unavailable" : money(account.realised))}</td><td class="n">${esc(account.r_complete === true && account.r.after !== null && account.r.after !== undefined ? rText(account.r.after) : "Unavailable")}</td></tr>
+        </tbody>
+      </table>`
+    : `<p class="period-note">This page holds ${copies.length} cop${copies.length === 1 ? "y" : "ies"} where the day's figures count ${account.copies}: the row-by-row table is withheld rather than printed short of the total beneath it, and the difference is stated in the appendix.</p>`;
+  return `<section class="page model relay">
+    <header class="top">
+      <div>
+        <div class="kicker">${esc(["relay", win ? win.day : null, "copy account"].filter(Boolean).join(" · "))}</div>
+        <h1>${esc(account.name)}</h1>
+        <div class="sub">${esc([account.label, daily ? periodWindowText(daily) : null].filter(Boolean).join(" · "))}</div>
+      </div>
+      <div class="headright">
+        <div class="built">Built ${esc(stamp(generatedAt))}<br/>${esc([account.detail, account.currency].filter(Boolean).join(" · ") || "the copier's own document")}</div>
       </div>
     </header>
-    <div class="body index-body" style="display:block">${rows}</div>
+    <div class="cover-body" style="display:block">
+      ${periodTableHtml(periods, { caption: `${account.name}, over the day, the week, the month to date and the rolling 30 days`, overall: false })}
+      <p class="period-note">${esc(dayLine)}</p>
+      ${split}
+      ${limits.length ? `<p class="evidence">${esc(sentencesOf(limits))}</p>` : ""}
+      ${daily ? instrumentGridHtml([daily], { wide: true, overall: false }) : ""}
+      <h2 class="copies-head">The day's copies, one row each</h2>
+      ${copiesTable}
+      <p class="note">A copy is a trade on the destination account, not a second record of the lane's ticket: its own fill, its own size and its own commission and swap, so its money is not in the lane's total and the lane's money is not in this one. Each row names the page that draws the ticket it copied.${account.r_complete === false && account.counts.closed ? ` The day's Net R is Unavailable rather than the sum over ${account.r.count} of its ${account.counts.closed} copies: the copy whose original risk is not evidenced states its money and no R, and the reason is on its own page and below.` : ""}</p>
+      ${notes.length ? `<p class="note">${esc(sentencesOf(notes))}</p>` : ""}
+    </div>
     <footer>
-      <span>${esc(`generated ${stamp(generatedAt)}`)}</span>
-      <span>${esc(pageTotal ? `page ${pageNumber} of ${pageTotal}` : `page ${pageNumber}`)}</span>
+      <span>${esc(`read-only · built ${stamp(generatedAt)}`)}</span>
+      <span>${esc(index && total ? `page ${index} of ${total}` : "")}</span>
+    </footer>
+  </section>`;
+}
+
+// The appendix's second page: the week, the month and the rolling 30 days, instrument by instrument, over the four
+// accounts together. The day's own table is on the cover, where a reader opens the review; what a model's page states only
+// for its own account is stated here for all of them. Each period's rows are checked against the period's own figures and
+// the check is printed, because a table a reader adds up by hand must either add up or say that it does not.
+function appendixPeriodsHtml(summary, meta) {
+  const periods = summary.periods && Array.isArray(summary.periods.periods) ? summary.periods.periods.filter(Boolean) : [];
+  const longer = periods.filter(period => period.key !== "daily");
+  if (!longer.length) return "";
+  const generatedAt = meta.generatedAt || summary.generated_utc;
+  const index = meta.index || null;
+  const total = meta.total || null;
+  const { overall } = summary;
+  const statements = periods.map(period => {
+    if (period.coverage && period.coverage.stated === false) {
+      return `${period.label}: not stated, so no instrument is printed for it - ${periodLimitText(period) || (period.coverage && period.coverage.reason) || "no account is in this period"}.`;
+    }
+    const check = period.reconciles || {};
+    const rows = Number(check.rows || 0);
+    const instruments = `${rows} instrument${rows === 1 ? "" : "s"}`;
+    if (check.ok) {
+      return `${period.label}: ${instruments}, ${period.tally.closed} closed, and the rows add to the period's own figures exactly - closed, net realised P/L, Net R and the rate.`;
+    }
+    const diffs = Array.isArray(check.diffs) && check.diffs.length
+      ? check.diffs.map(diff => `${diff.what} ${diff.rows} in the rows against ${diff.period} in the period`).join("; ")
+      : "one or more of the rows is not whole, so they are not added to a total";
+    return `${period.label}: ${instruments}, ${period.tally.closed} closed, and the rows do not add up - ${diffs}. The difference is stated rather than smoothed over, and the case JSON beside this PDF carries every row.`;
+  });
+  return `<section class="page appendix">
+    <header class="top">
+      <div>
+        <h1>Appendix · the week, the month and the rolling 30 days, instrument by instrument</h1>
+        <div class="cover-period">${esc(`${summary.day_label} · ${summary.period_line}`)}</div>
+      </div>
+      <div class="built">Built ${esc(stamp(generatedAt))}</div>
+    </header>
+    <div class="cover-body" style="display:block">
+      <p>The day's own instrument table is on the cover, page 1. What follows is the same four accounts over the three longer windows, one table each: every instrument's closed trades, how they went, what they realised, the rate they came to and the Net R they were worth. An instrument is named in the report's own vocabulary - one row per instrument, whatever the venue called it - so a row here and the trade pages this page sums can never name different instruments.</p>
+      ${instrumentGridHtml(longer, { stacked: true })}
+      <h2>Do the rows add up?</h2>
+      ${statements.map(text => `<p>${esc(text)}</p>`).join("")}
+      <div class="source">
+        <div>A period's instrument rows are grouped and tallied once, in lib/trade_review_periods.js, from the same rows its own figures are counted from: the two cannot be computed differently, and the check above is that arithmetic reading itself back.</div>
+        <div>The week opens at the 21:00 close of the sixth day before the review's day, the month at the 21:00 close of the day before the first of its month, and the rolling 30 days at the 21:00 close thirty days before the review's; an account whose record does not reach that far back makes the period unstated rather than contributing the part it holds, and the period says which account and why.</div>
+      </div>
+    </div>
+    <footer>
+      <span>${esc(`${overall.counts.accounts} accounts · ${overall.counts.closed} closed · ${overall.counts.open} open at the cutoff · read-only`)}</span>
+      <span>${esc(index && total ? `page ${index} of ${total}` : "")}</span>
+    </footer>
+  </section>`;
+}
+
+// --- the audit ledger: every position, and the calculation behind its R ------------------------------------------------
+//
+// A table of R values that was set from the same field the page was set from proves nothing: it is one reading printed
+// twice. So each line here is recomputed from what the account published - the price the entry filled at, the stop the
+// order was accepted with, the lot size, and the instrument's monetary value per lot - and then compared with the figure
+// the page states. `agrees` is that comparison: a row whose own arithmetic and the report's figure differ says so, and a
+// row with no evidenced risk states that rather than being left out.
+//
+// The four periods are attributed by the instant a position closed, and a position still open at the cutoff is in the
+// day's pages and in no period at all - it has not closed, so no period has it. A position closed in parts is one row:
+// its realised result is the whole position's, counted once over the risk it opened with, and `partial.deals` says how
+// many deals made it.
+function ledgerEntryFor(facts) {
+  const {
+    page, account, name, currency, positionId, ticket, symbol, side, openedUtc, closedUtc, status,
+    fill, stop, stopEvidence, size, unit, unitLabel, gross, costs, net, reportR, deals, source, periods
+  } = facts;
+  const closed = status !== "open";
+  const riskPrice = Number.isFinite(fill) && Number.isFinite(stop) ? Math.abs(fill - stop) : null;
+  const riskMoney = riskPrice !== null && Number.isFinite(unit) && unit > 0 && Number.isFinite(size) && size > 0 ? riskPrice * unit * size : null;
+  const grossR = closed && riskMoney > 0 && Number.isFinite(gross) ? gross / riskMoney : null;
+  const netR = closed && riskMoney > 0 && Number.isFinite(net) ? net / riskMoney : null;
+  // The charges in this row's own R: its signed costs over its own original risk. The printed cost column of every
+  // "How Net R adds up" table is the sum of these, so the ledger can state the same figure the page does - and the
+  // unrounded one, which is what a reader checking a hundredth of rounding needs.
+  const costsR = closed && riskMoney > 0 && Number.isFinite(gross) && Number.isFinite(net) ? (net - gross) / riskMoney : null;
+  const closedMs = Date.parse(closedUtc || "");
+  const inPeriod = key => Boolean(closed && periods && periods[key] && Number.isFinite(closedMs)
+    && closedMs >= Number(periods[key].from_ms) && closedMs < Number(periods[key].to_ms));
+  const stated = reportR && reportR.available === true ? Number(reportR.after_costs) : null;
+  const agrees = netR === null ? stated === null : stated !== null && Math.abs(round(netR, 2) - stated) <= 0.005;
+  return {
+    page: Boolean(page),
+    account,
+    account_name: name || account,
+    currency: currency || null,
+    position_id: positionId === undefined ? null : positionId,
+    ticket: ticket === undefined ? null : ticket,
+    symbol: symbol || null,
+    side: side || null,
+    status: closed ? "closed" : "open",
+    opened_utc: openedUtc || null,
+    closed_utc: closedUtc || null,
+    // Where every input came from: the fill, the accepted stop and the record it was read from, the size, the monetary
+    // value per lot and the money all three are counted in.
+    evidence: {
+      fill: Number.isFinite(fill) ? fill : null,
+      fill_source: "the price the entry filled at, in the account's own record",
+      stop: Number.isFinite(stop) ? stop : null,
+      stop_kind: stopEvidence && stopEvidence.kind ? stopEvidence.kind : null,
+      stop_source: stopEvidence && stopEvidence.text ? stopEvidence.text : null,
+      stop_snapshot: stopEvidence ? statedNumber(stopEvidence.snapshot) : null,
+      stop_moved_to: stopEvidence ? statedNumber(stopEvidence.moved_to) : null,
+      stop_conflict: Boolean(stopEvidence && stopEvidence.conflict),
+      size: Number.isFinite(size) ? size : null,
+      size_source: unitLabel === "lot_units" ? "the copy's own lot size on the destination account" : "the filled entry deal's volume, in lots",
+      monetary_value: Number.isFinite(unit) ? unit : null,
+      monetary_value_source: unitLabel === "lot_units" ? "the destination's stated lot units for the symbol" : "the instrument's contract size as the account published it",
+      currency: currency || null
+    },
+    risk_price: riskPrice === null ? null : round(riskPrice, 6),
+    risk_money: riskMoney === null ? null : round(riskMoney, 2),
+    gross_profit: Number.isFinite(gross) ? round(gross, 2) : null,
+    costs: Number.isFinite(costs) ? round(costs, 2) : null,
+    net_profit: Number.isFinite(net) ? round(net, 2) : null,
+    gross_r: grossR === null ? null : round(grossR, 2),
+    net_r: netR === null ? null : round(netR, 2),
+    costs_r: costsR === null ? null : round(costsR, 2),
+    gross_r_exact: grossR,
+    net_r_exact: netR,
+    costs_r_exact: costsR,
+    // Gross R plus cost R less net R, at full precision: zero on a whole row, and the figure that proves the printed
+    // hundredth is rounding rather than a missing pound.
+    r_identity: costsR === null || grossR === null || netR === null ? null : grossR + costsR - netR,
+    report_gross_r: reportR && reportR.available === true && reportR.before_costs !== null ? Number(reportR.before_costs) : null,
+    report_net_r: stated,
+    agrees,
+    periods: {
+      daily: inPeriod("daily"),
+      wtd: inPeriod("wtd"),
+      mtd: inPeriod("mtd"),
+      roll30: inPeriod("roll30"),
+      rule: "a position is in a period by the instant it closed; a position still open at the cutoff is in no period"
+    },
+    partial: {
+      deals: Number.isFinite(Number(deals)) ? Number(deals) : null,
+      counted_once: true,
+      note: Number(deals) > 2
+        ? "closed in parts: the realised result is the whole position's, counted once over the risk it opened with"
+        : "one entry and one exit"
+    },
+    source: source || null,
+    unavailable: !closed
+      ? "still open at the cutoff, so there is no realised result and no R"
+      : riskMoney === null ? "no evidenced risk, so no R is stated" : null
+  };
+}
+
+// Every position the review holds, as ledger entries: the day's pages first - each account's closed and open positions -
+// and then the closes an account's record holds earlier in the week or the month, which are in the period tables and are
+// not pages of this night.
+//
+// The facts come from the account's own row, never from the page: the case's trade block for the positions the review
+// printed, and the lane's record for the closes before the window. `page` says which of the two a row is, so the printed
+// appendix can show the day and the JSON can carry every period without either having to guess.
+function ledgerRows({ lanes, relay, periods }) {
+  const keys = Object.fromEntries((Array.isArray(periods) ? periods : []).map(period => [period.key, period]));
+  const entries = [];
+  const relayPart = ledgerRelayEntries({ lanes, relay, periods: keys });
+  for (const lane of Array.isArray(lanes) ? lanes : []) {
+    const history = lane.history instanceof Map ? lane.history : new Map();
+    const periodRows = new Map((lane.period_rows || []).map(row => [String(row.ticket), row]));
+    const printed = new Set();
+    for (const entry of lane.cases || []) {
+      const trade = entry.trade || {};
+      const ticket = trade.ticket;
+      printed.add(String(ticket));
+      const record = history.get(String(ticket)) || null;
+      const stopEvidence = entry.r && entry.r.stop_evidence ? entry.r.stop_evidence : record ? record.stopEvidence : null;
+      const accepted = stopEvidence ? statedNumber(stopEvidence.price) : null;
+      entries.push(ledgerEntryFor({
+        page: true,
+        account: lane.id,
+        name: lane.name,
+        currency: lane.currency,
+        positionId: ticket,
+        ticket,
+        symbol: trade.symbol,
+        side: trade.side,
+        openedUtc: trade.opened_utc,
+        closedUtc: trade.closed_utc,
+        status: entry.status,
+        fill: Number(trade.entry_price),
+        stop: accepted !== null ? accepted : Number(trade.initial_stop),
+        stopEvidence,
+        size: Number(trade.volume),
+        unit: Number(trade.contract_size),
+        unitLabel: "contract_size",
+        gross: statedNumber(trade.profit),
+        costs: Number.isFinite(Number(trade.net_profit)) && Number.isFinite(Number(trade.profit)) ? Number(trade.net_profit) - Number(trade.profit) : null,
+        net: statedNumber(trade.net_profit),
+        reportR: entry.r || null,
+        deals: record ? record.row.deal_count : null,
+        source: record ? "the lane's own record for this ticket" : "the review's page for this ticket",
+        periods: keys
+      }));
+    }
+    for (const [ticket, record] of history) {
+      if (printed.has(String(ticket))) continue;
+      const row = record.row || {};
+      const periodRow = periodRows.get(String(ticket)) || null;
+      entries.push(ledgerEntryFor({
+        page: false,
+        account: lane.id,
+        name: lane.name,
+        currency: lane.currency,
+        positionId: row.position_id === undefined ? ticket : row.position_id,
+        ticket,
+        symbol: row.symbol,
+        side: row.side,
+        openedUtc: row?.opened?.time_utc || null,
+        closedUtc: row?.closed?.time_utc || null,
+        status: "closed",
+        fill: Number(row.price_open),
+        stop: (record.stopEvidence ? statedNumber(record.stopEvidence.price) : null) !== null
+          ? statedNumber(record.stopEvidence.price)
+          : Number(row.stop_loss),
+        stopEvidence: record.stopEvidence,
+        size: Number(row.volume),
+        unit: Number(record.contract_size),
+        unitLabel: "contract_size",
+        gross: statedNumber(row.profit),
+        costs: Number.isFinite(Number(row.net_profit)) && Number.isFinite(Number(row.profit)) ? Number(row.net_profit) - Number(row.profit) : null,
+        net: statedNumber(row.net_profit),
+        reportR: periodRow ? { available: periodRow.r !== null, after_costs: periodRow.r, before_costs: periodRow.r_before } : null,
+        deals: row.deal_count,
+        source: "the lane's own record: a close before this window, in the week, the month and the rolling 30 days",
+        periods: keys
+      }));
+    }
+  }
+  return { entries: entries.concat(relayPart.entries), excluded: relayPart.excluded };
+}
+
+// The relay's positions in the same form: its copies in this window, and the copies its store holds from earlier in the
+// week or the month. A copy's risk is its own - the destination's fill and lot size - over the level its source ticket
+// was accepted with, so the denominator is never the lane's own money risk.
+function ledgerRelayEntries({ lanes, relay, periods }) {
+  const copies = [];
+  for (const lane of Array.isArray(lanes) ? lanes : []) {
+    for (const entry of lane.cases || []) {
+      const copy = entry.relay;
+      if (!copy || (copy.state !== "copied_closed" && copy.state !== "copied_open")) continue;
+      copies.push({ copy, page: true, reportR: copy.r || null, stopEvidence: copy.r ? copy.r.stop_evidence : null });
+    }
+  }
+  // The copies before this window are in the ledger only where the periods counted them. Where the copier's store cannot
+  // tie an earlier copy to the stop its source ticket was accepted with, the relay states no longer period at all, so
+  // those copies are not positions any period was counted from and the ledger does not print them as if they were. A
+  // whole store that does not reach as far back as one period's first instant is a different matter: its copies are in the
+  // periods it does state, so they are printed here, and the ledger's own note names the period the relay stands outside.
+  // The count and the reason are returned with the entries, and the ledger page states them.
+  const historyWhole = relay && relay.history && relay.history.complete === true;
+  const historyRows = relay && relay.history && Array.isArray(relay.history.rows) ? relay.history.rows : [];
+  for (const row of historyWhole ? historyRows : []) {
+    if (copies.some(entry => String(entry.copy.position_id) === String(row.position_id))) continue;
+    copies.push({ copy: row.copy, page: false, reportR: { available: row.r !== null, after_costs: row.r, before_costs: row.r_before }, stopEvidence: row.stop_evidence });
+  }
+  const excluded = historyWhole ? null : historyRows.length
+    ? {
+        copies: historyRows.length,
+        reason: relay.history && relay.history.cash_note
+          ? relay.history.cash_note
+          : "the copier's store does not state a whole period's money"
+      }
+    : null;
+  const entries = copies.map(({ copy, page, reportR, stopEvidence }) => {
+    const stated = Boolean(reportR && reportR.available === true);
+    const direct = stopEvidence ? statedNumber(stopEvidence.price) : null;
+    const fromCopy = copy.r && copy.r.stop_evidence ? statedNumber(copy.r.stop_evidence.price) : null;
+    const resolved = direct !== null ? direct : fromCopy !== null ? fromCopy : copy.r && Number.isFinite(Number(copy.r.stop)) ? Number(copy.r.stop) : Number.NaN;
+    // A copy whose page states no R has no evidenced original risk, and the ledger does not invent one from a level the
+    // page refused: its risk and its R are null, which is what "no R is stated" means on both sides of the check.
+    const stop = stated ? resolved : null;
+    return ledgerEntryFor({
+      page,
+      account: "relay",
+      name: "cTrader relay",
+      currency: copy.account_currency,
+      positionId: copy.position_id,
+      ticket: copy.source_ticket,
+      symbol: copy.symbol,
+      side: copy.side,
+      openedUtc: copy.opened_utc,
+      closedUtc: copy.closed_utc,
+      status: copy.state === "copied_open" ? "open" : "closed",
+      fill: Number(copy.price_open),
+      stop,
+      stopEvidence: stopEvidence || (copy.r && copy.r.stop_evidence) || null,
+      size: Number(copy.volume),
+      unit: Number(copy.spec && copy.spec.lot_units),
+      unitLabel: "lot_units",
+      gross: statedNumber(copy.profit),
+      costs: Number.isFinite(Number(copy.net_profit)) && Number.isFinite(Number(copy.profit)) ? Number(copy.net_profit) - Number(copy.profit) : null,
+      net: statedNumber(copy.net_profit),
+      reportR,
+      deals: copy.deal_count,
+      source: "the destination account's own record, matched to its source ticket by the copier's mapping store",
+      periods
+    });
+  });
+  return { entries, excluded };
+}
+
+// What a set of ledger rows comes to, for the printed subtotals: money summed as money, R summed as the positions' own R
+// and never as a result over a summed risk. A total is null where any row in the set does not state it, so a subtotal can
+// never cover part of the rows beneath it.
+function ledgerTotals(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  const closed = list.filter(row => row.status !== "open");
+  // A row that states no figure states nothing: `null` read as a zero is how a subtotal comes to cover part of its rows.
+  const number = (row, key) => (row[key] === null || row[key] === undefined || row[key] === "" ? null : Number(row[key]));
+  const moneyOf = key => {
+    // Money is realised money: a position still open at the cutoff has none, and is not a zero in the day's total.
+    if (!closed.length) return null;
+    const values = closed.map(row => number(row, key));
+    return values.some(value => !Number.isFinite(value)) ? null : round(values.reduce((total, value) => total + value, 0), 2);
+  };
+  const rOf = exactKey => {
+    if (!closed.length) return null;
+    const values = closed.map(row => number(row, exactKey));
+    return values.some(value => !Number.isFinite(value)) ? null : round(values.reduce((total, value) => total + value, 0), 2);
+  };
+  return {
+    positions: list.length,
+    closed: closed.length,
+    open: list.length - closed.length,
+    risk: moneyOf("risk_money"),
+    gross: moneyOf("gross_profit"),
+    costs: moneyOf("costs"),
+    net: moneyOf("net_profit"),
+    gross_r: rOf("gross_r_exact"),
+    net_r: rOf("net_r_exact"),
+    // Each row's own charges over its own risk, summed: the same figure the "How Net R adds up" cost column prints, and
+    // the ledger's own proof that the column is the record's charges rather than whatever made rounded columns add.
+    costs_r: rOf("costs_r_exact"),
+    // The largest |gross R + cost R - net R| over the rows, at full precision. Zero over a whole set: a hundredth on a
+    // page is rounding, not a missing pound.
+    identity_max: (() => {
+      const values = closed.map(row => number(row, "r_identity")).filter(value => Number.isFinite(value)).map(Math.abs);
+      return values.length === closed.length ? (values.length ? Math.max(...values) : 0) : null;
+    })(),
+    missing_r: closed.filter(row => row.net_r === null).length,
+    agrees: list.every(row => row.agrees === true),
+    disagreeing: list.filter(row => row.agrees !== true).map(row => `${row.account}:${row.position_id}`)
+  };
+}
+
+// The appendix's ledger page: every position of the day, one row each, grouped by account, with the risk its R was
+// divided by and the money and R both readings agree on.
+//
+// It prints the day - the positions the pages above it are about - and nothing more, because the week's and the month's
+// rows are the same arithmetic over more positions and would double the page count for figures the period tables already
+// state. The whole ledger, all three periods, is in the case JSON and the CSV beside the PDF.
+function ledgerHtml(ledger, { summary, meta, index = null, total = null }) {
+  const entries = (ledger && Array.isArray(ledger.entries) ? ledger.entries : []).filter(entry => entry.page === true);
+  if (!entries.length) return "";
+  const generatedAt = meta.generatedAt || summary.generated_utc;
+  const { overall } = summary;
+  const moneyOr = value => (value === null || value === undefined ? "—" : money(Number(value)));
+  // A risk is a sum of money a reader checks, not a result: it carries no plus sign, and it is the same size whether the
+  // position won or lost.
+  const riskOr = value => (value === null || value === undefined ? "—" : Number(value).toFixed(2));
+  const rOr = value => (value === null || value === undefined ? "—" : rText(Number(value)));
+  const tone = value => (value === null || value === undefined ? "flat" : value < 0 ? "negative" : value > 0 ? "positive" : "flat");
+  const row = entry => {
+    const open = entry.status === "open";
+    const ticket = entry.ticket === null || entry.ticket === undefined ? entry.position_id || "—" : entry.ticket;
+    return `<tr><td>${esc(String(ticket))}${open ? " <span class=\"open-tag\">open</span>" : ""}</td><td class="n">${riskOr(entry.risk_money)}</td><td class="n ${tone(entry.gross_profit)}">${open ? "—" : moneyOr(entry.gross_profit)}</td><td class="n ${tone(entry.costs)}">${open ? "—" : moneyOr(entry.costs)}</td><td class="n ${tone(entry.net_profit)}">${open ? "—" : moneyOr(entry.net_profit)}</td><td class="n ${tone(entry.gross_r)}">${open ? "—" : rOr(entry.gross_r)}</td><td class="n ${tone(entry.net_r)}">${open ? "—" : rOr(entry.net_r)}</td></tr>`;
+  };
+  const groups = (summary.accounts || [])
+    .map(account => ({ id: account.id, name: account.name, rows: entries.filter(entry => entry.account === account.id) }))
+    .filter(group => group.rows.length);
+  const panel = groupList => `<table class="ledger">
+      <thead><tr><th style="width:74px">Ticket</th><th class="n" style="width:66px">Original risk</th><th class="n" style="width:62px">Gross P/L</th><th class="n" style="width:52px">Costs</th><th class="n" style="width:62px">Net P/L</th><th class="n" style="width:56px">Gross R</th><th class="n" style="width:56px">Net R</th></tr></thead>
+      <tbody>${groupList.map(group => {
+        const totals = ledgerTotals(group.rows);
+        const name = group.name || group.id;
+        return `<tr class="account"><td colspan="7">${esc(`${name} · ${totals.closed} closed${totals.open ? ` · ${totals.open} open` : ""}`)}</td></tr>
+          ${group.rows.map(row).join("")}
+          <tr class="total"><td>${esc(`${name} total`)}</td><td class="n">${esc(riskOr(totals.risk))}</td><td class="n ${tone(totals.gross)}">${esc(moneyOr(totals.gross))}</td><td class="n ${tone(totals.costs)}">${esc(moneyOr(totals.costs))}</td><td class="n ${tone(totals.net)}">${esc(moneyOr(totals.net))}</td><td class="n ${tone(totals.gross_r)}">${esc(rOr(totals.gross_r))}</td><td class="n ${tone(totals.net_r)}">${esc(rOr(totals.net_r))}</td></tr>`;
+      }).join("")}</tbody>
+    </table>`;
+  const halves = [groups.slice(0, 2), groups.slice(2)];
+  const all = ledgerTotals(entries);
+  const every = ledger && Array.isArray(ledger.entries) ? ledger.entries : [];
+  const allPeriods = ledgerTotals(every);
+  const disagreements = every.filter(entry => entry.agrees !== true);
+  const missing = every.filter(entry => entry.status !== "open" && entry.net_r === null).length;
+  const currency = summary.overall.currency || summary.period_currency || "USD";
+  const agreement = disagreements.length
+    ? `<b>${disagreements.length} line${disagreements.length === 1 ? "" : "s"} do not reconcile</b> (${esc(disagreements.slice(0, 6).map(entry => `${entry.account}:${entry.position_id}`).join(", "))}${disagreements.length > 6 ? ", \u2026" : ""}): the ledger's own arithmetic and the figure the page states differ, and the difference is stated here rather than smoothed over.`
+    : `Every line reconciles: the ledger's own arithmetic and the figure each page states agree to two places, over all ${every.length} positions this build holds.`;
+  const panelTitles = [
+    `${groups[0] ? groups[0].name : "The first account"} and ${groups[1] ? groups[1].name : "the second"}`,
+    `${groups[2] ? groups[2].name : "The third account"} and ${groups[3] ? groups[3].name : "the relay"}`
+  ];
+  const opening = `<p>One row per position over the day, grouped by account. <b>Original risk</b> is the money a position was placed at risk with: the distance from the price it actually filled at to the stop its order was accepted with, times the instrument's monetary value and the lot size, in ${esc(currency)}. <b>Gross P/L</b> is the result before the venue's charges and <b>Costs</b> is what it charged, so <b>Net P/L</b> is gross plus costs; <b>Gross R</b> and <b>Net R</b> divide those two by that same risk. A position closed in parts is one row, its whole result counted once; one still open at the cutoff has no realised result and no R, and shows none.</p>`;
+  const closing = `<b>The day, both halves added together:</b> ${all.positions} positions, ${all.closed} closed and ${all.open} open; original risk ${esc(riskOr(all.risk))} ${esc(currency)}; gross ${esc(moneyOr(all.gross))} and costs ${esc(moneyOr(all.costs))}, net ${esc(moneyOr(all.net))} ${esc(currency)}; Gross R ${esc(rOr(all.gross_r))} and Net R ${esc(rOr(all.net_r))} - the cover's own figures, arrived at row by row. <b>Cost R</b> over the same rows is ${esc(rOr(all.costs_r))}: each row's own charges divided by its own original risk, summed - the figure each model's "How Net R adds up" table prints as its cost adjustment - and Gross R plus Cost R is Net R at full precision (largest row difference ${all.identity_max === null ? "—" : Number(all.identity_max).toExponential(1)}, which is floating-point arithmetic and not a missing pound). ${agreement}${missing ? ` ${missing} closed position${missing === 1 ? " states" : "s state"} no R, and each is named in the case JSON with its reason.` : ""} The week's, the month's and the rolling 30 days' rows are the same arithmetic over more positions: the calculation ledger beside this PDF carries every position those periods are counted from - ${allPeriods.positions} rows in all, each with the fill, the accepted stop and the record it was read from - and the CSV beside it holds the same rows in a spreadsheet's form, with every R unrounded.${ledger.excluded && ledger.excluded.copies ? ` ${ledger.excluded.copies} earlier cop${ledger.excluded.copies === 1 ? "y is" : "ies are"} not in this ledger and in no period: ${esc(ledger.excluded.reason)} - the relay states no longer period rather than a figure over the copies whose risk it can evidence.` : ""}`;
+  return `<section class="page appendix">
+    <header class="top">
+      <div>
+        <h1>Appendix &middot; every position, and the risk its R was divided by</h1>
+        <div class="cover-period">${esc(`${summary.day_label} · ${summary.period_line}`)}</div>
+      </div>
+      <div class="built">Built ${esc(stamp(generatedAt))}</div>
+    </header>
+    <div class="cover-body" style="display:block">
+      ${opening}
+      <div class="ledger-panels">
+        <div class="lp"><h3>${esc(panelTitles[0])}</h3>${halves[0].length ? panel(halves[0]) : ""}</div>
+        <div class="lp"><h3>${esc(panelTitles[1])}</h3>${halves[1].length ? panel(halves[1]) : ""}</div>
+      </div>
+      <p class="period-note">${closing}</p>
+    </div>
+    <footer>
+      <span>${esc(`${overall.counts.accounts} accounts · ${overall.counts.closed} closed · ${overall.counts.open} open at the cutoff · read-only`)}</span>
+      <span>${esc(index && total ? `page ${index} of ${total}` : "")}</span>
     </footer>
   </section>`;
 }
 
 function documentHtml(lanes, meta) {
-  const cases = lanes.flatMap(lane => lane.cases);
-  // The index states each trade's own page, so how many index pages there are has to be known before the rows are
-  // written. Pack once without numbers, take the count, then fill the numbers in - and repeat only if writing them
-  // changed the packing, which settles after one pass in practice and is bounded here in case it does not.
-  let indexBodies = cases.length ? indexPagesOf(lanes) : [];
-  for (let pass = 0; pass < 3 && cases.length; pass += 1) {
-    const pageOf = new Map();
-    cases.forEach((entry, offset) => pageOf.set(`${entry.lane.id}:${entry.trade.ticket}`, 2 + indexBodies.length + offset));
-    const next = indexPagesOf(lanes, pageOf);
-    if (next.length === indexBodies.length) {
-      indexBodies = next;
-      break;
+  // One summary for the whole artefact. The cover is set from it here and the mail is set from it in `deliver`, so the two
+  // cannot state different counts, money, R or win rates for one night.
+  const summary = meta.summary || summaryOf(lanes, meta);
+  const accountsById = new Map((summary.accounts || []).map(account => [account.id, account]));
+  // One cover, then each model's own summary page and the trades it summarises, then the copier's account page, then the
+  // appendix - definitions first, the longer periods' instruments last. A model's page travels immediately before its
+  // trade pages, so the week's figure for one account is where that account's trades begin rather than a column a reader
+  // has to hold in their head while turning pages; the relay comes after all three because its copies point into all
+  // three, and its rows name the page each one is drawn on.
+  const modelPages = lanes.filter(lane => (lane.cases || []).length && accountsById.has(lane.id)).length;
+  const caseCount = lanes.reduce((sum, lane) => sum + (lane.cases || []).length, 0);
+  const relayAccount = (summary.accounts || []).find(account => account.id === "relay" && account.available !== false) || null;
+  const relayCopies = relayAccount ? relayCopyRows(lanes) : [];
+  const relayPages = relayAccount && relayCopies.length ? 1 : 0;
+  // A second appendix page only when the week or the month is a period of its own: a table per period, over the four
+  // accounts, which is what the cover's day-only instrument table points to.
+  const periodRows = summary.periods && Array.isArray(summary.periods.periods) ? summary.periods.periods.filter(Boolean) : [];
+  const periodPages = periodRows.some(period => period.key !== "daily") ? 1 : 0;
+  // The position ledger is a page of its own, after the definitions and before the longer periods: a reader checking a
+  // figure on a model's page turns to the row it came from rather than to a file beside the PDF.
+  const ledgerPages = meta.ledger && Array.isArray(meta.ledger.entries) && meta.ledger.entries.some(entry => entry.page === true) ? 1 : 0;
+  // The evidence page sits between the definitions and the ledger: one table of what establishes each denominator and one
+  // of the files those denominators were read from, so the paper trail is inside the document a reader is holding.
+  const evidencePages = summary.evidence && Array.isArray(summary.evidence.accounts) && summary.evidence.accounts.length ? 1 : 0;
+  const appendixPages = 1 + evidencePages + ledgerPages + periodPages;
+  const total = 1 + modelPages + caseCount + relayPages + appendixPages;
+  const appendixPage = total - periodPages - ledgerPages - evidencePages;
+  const evidencePage = evidencePages ? appendixPage + 1 : null;
+  const ledgerPage = ledgerPages ? appendixPage + evidencePages + 1 : null;
+  const periodAppendixPage = periodPages ? total : null;
+  // The recovered history, as the appendix states it: which file supplied the closes the night's own snapshot no longer
+  // held, how many of them it added, the span the reads cover and whether that span is continuous. Read off the lanes, so
+  // a build with no recovered history names none and a build whose reads left a hole says so in the same sentence.
+  const recoveredLanes = lanes.filter(lane => lane.history_recovered);
+  const recovered = recoveredLanes.length
+    ? {
+        lanes: recoveredLanes.map(lane => {
+          const history = lane.history_recovered;
+          const coverage = history.coverage || null;
+          const openAt = history.open_at_cutoff || null;
+          // The snapshot's own book, so the rebuilt one can be compared with it: two sets of ticket numbers, one from the
+          // instants and one from the file the night was read from. A position opened in the gap between them appears in the
+          // first alone - which is the whole reason the reconstruction exists.
+          const snapshotOpen = (lane.cases || []).filter(entry => entry.status === "open").map(entry => String(entry.trade.ticket));
+          const rebuilt = openAt ? openAt.positions.map(row => String(row.position_id)) : null;
+          return {
+            id: lane.id,
+            label: lane.label || lane.id,
+            file: history.source ? path.basename(String(history.source)) : null,
+            reads: Number.isFinite(Number(history.reads)) ? Number(history.reads) : null,
+            trades: Number(history.trades) || 0,
+            from: history.from_utc || null,
+            to: history.to_utc || null,
+            complete: history.complete === true,
+            holes: Array.isArray(history.window_holes) ? history.window_holes.length : 0,
+            reason: history.coverage_reason || null,
+            // The report's own window, which is a different claim from the history's: undefined when the recovered file
+            // predates the two-state record, so a build reading an older file says nothing new rather than the wrong thing.
+            report_complete: coverage ? coverage.report_complete === true : undefined,
+            report_reason: coverage ? coverage.reason || null : null,
+            history_through_utc: coverage ? coverage.history_through_utc || null : null,
+            open_at_cutoff: openAt
+              ? {
+                  count: openAt.count,
+                  positions: openAt.positions,
+                  agrees: rebuilt !== null && rebuilt.length === snapshotOpen.length && rebuilt.every(id => snapshotOpen.includes(id)),
+                  snapshot_count: snapshotOpen.length
+                }
+              : null
+          };
+        }),
+        complete: recoveredLanes.every(lane => lane.history_recovered.complete === true)
+      }
+    : null;
+  let page = 1;
+  const pages = [coverHtml(lanes, { ...meta, summary, appendixPage, evidencePage, ledgerPage, periodAppendixPage, total })];
+  // The ticket a copy names is drawn on exactly one page; the map is built while the pages are, so the relay's rows state
+  // where to look rather than asking a reader to find the ticket in a hundred pages.
+  const ticketPages = new Map();
+  lanes.forEach(lane => {
+    const entries = lane.cases || [];
+    if (!entries.length) return;
+    const account = accountsById.get(lane.id);
+    if (account) {
+      page += 1;
+      pages.push(modelSummaryHtml(account, { summary, meta, index: page, total }));
     }
-    indexBodies = next;
+    entries.forEach(entry => {
+      page += 1;
+      const ticket = entry && entry.trade ? entry.trade.ticket : null;
+      if (ticket !== null && ticket !== undefined) {
+        const key = `${lane.id}:${ticket}`;
+        if (!ticketPages.has(key)) ticketPages.set(key, page);
+      }
+      pages.push(pageHtml(entry, {
+        index: page,
+        total,
+        generatedAt: meta.generatedAt,
+        window: meta.window
+      }));
+    });
+  });
+  if (relayPages) {
+    page += 1;
+    pages.push(relaySummaryHtml(relayAccount, { summary, meta, index: page, total, copies: relayCopies, ticketPages }));
   }
-  const total = 1 + indexBodies.length + cases.length;
-  const pages = [coverHtml(lanes, meta)];
-  indexBodies.forEach((body, offset) => pages.push(indexHtml(lanes, {
-    ...meta,
-    generatedAt: meta.generatedAt,
-    pageNumber: 2 + offset,
-    pageTotal: total,
-    part: offset + 1,
-    parts: indexBodies.length,
-    body
-  })));
-  cases.forEach((entry, offset) => pages.push(pageHtml(entry, {
-    index: 2 + indexBodies.length + offset,
-    total,
-    generatedAt: meta.generatedAt,
-    window: meta.window
-  })));
+  page += 1;
+  pages.push(appendixHtml(summary, { ...meta, summary, recovered, index: page, total }));
+  if (evidencePages) {
+    page += 1;
+    pages.push(evidenceHtml(summary, { ...meta, summary, index: page, total }));
+  }
+  if (ledgerPages) {
+    page += 1;
+    pages.push(ledgerHtml(meta.ledger, { summary, meta, index: page, total }));
+  }
+  if (periodPages) {
+    page += 1;
+    pages.push(appendixPeriodsHtml(summary, { ...meta, summary, index: page, total }));
+  }
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"/><title>${esc(`Trade review ${meta.window.day}`)}</title><style>${PAGE_CSS}</style></head><body>${pages.join("")}</body></html>`;
 }
 
@@ -3670,9 +6730,10 @@ function documentHtml(lanes, meta) {
 // review put its Result block 117 px below the page edge. So the column is shrunk until it fits, by `zoom` (Chromium
 // scales layout with it), down to 0.74 and no further: below that the type stops being readable.
 //
-// The cover's body is measured the same way and for the same reason: it holds prose, a table and a note per lane, and
-// the 2026-12-02 build's cover ran 380 px past the footer once its notes said what a later read is. `overflow: hidden`
-// on the sheet turned that into prose printed off the page, which no reader sees and no sum admits.
+// The cover's summary block and the appendix are measured the same way: they hold prose and cards whose height depends on
+// how long the night's sentences turn out to be, and `overflow: hidden` on the sheet would turn a too-tall block into text
+// printed off the page, which no reader sees and no sum admits. Both are `-- -body` blocks, so both are measured here: the
+// 2026-12-02 cover ran 380 px past the footer once its notes said what a later read is.
 //
 // The statement below is inserted at the TOP of the block, because a paragraph appended under a block that is already
 // too tall is a statement printed off the page.
@@ -3680,7 +6741,7 @@ async function fitFactsColumns(page) {
   return page.evaluate(() => {
     const problems = [];
     const sheets = [...document.querySelectorAll(".page")];
-    const blocks = [...document.querySelectorAll(".facts, .cover-body, .index-body")];
+    const blocks = [...document.querySelectorAll(".facts, .cover-body")];
     for (const block of blocks) {
       const sheet = block.closest(".page");
       if (!sheet) continue;
@@ -3693,7 +6754,7 @@ async function fitFactsColumns(page) {
       if (block.getBoundingClientRect().bottom > limit) {
         const over = Math.round(block.getBoundingClientRect().bottom - limit);
         problems.push({ page: sheets.indexOf(sheet) + 1, scale, over });
-        block.insertAdjacentHTML("afterbegin", `<p class="muted"><b>Cut.</b> This block is ${over} px taller than the page even at ${Math.round(scale * 100)}%, so the last of it is cut. The case JSON beside this PDF carries every line of it.</p>`);
+        block.insertAdjacentHTML("afterbegin", `<p class="note"><b>Cut.</b> This block is ${over} px taller than the page even at ${Math.round(scale * 100)}%, so the last of it is cut. The case JSON beside this PDF carries every line of it.</p>`);
       }
     }
     return problems;
@@ -3724,71 +6785,252 @@ async function renderPdf(html, outPath, { log = message => console.log(message),
 
 
 // --- the email --------------------------------------------------------------------------------------------------
+//
+// The mail is the same summary as the cover, in the form a phone can read: a title, the date, one reporting-period
+// line, four figures, four account blocks and one pointer to the PDF. It is not a second report. No ticket is listed, no
+// definition is re-set and no diagnostic is printed: a line in a mail has no page behind it, and a reader who wants the
+// evidence opens the attachment.
 
-function emailText(lanes, { window: win, pdfName, revised = false }) {
-  const cases = lanes.flatMap(lane => lane.cases);
-  const closed = cases.filter(entry => entry.status === "closed");
-  const open = cases.filter(entry => entry.status === "open");
-  const valued = open.filter(entry => entry.valuation?.available_at_cutoff === true);
-  const realised = closed.reduce((total, entry) => total + (Number(entry.trade.net_profit) || 0), 0);
-  const floating = valued.reduce((total, entry) => total + (Number(entry.trade.floating) || 0), 0);
-  // The mail states an open figure only where every open position was valued at the cutoff. A catch-up build's later
-  // read is named with its own instant instead: the one sentence a reader skims must not report it as the night's.
-  const openStated = !open.length || valued.length === open.length;
-  const laterReads = open
-    .filter(entry => entry.valuation?.available_at_cutoff !== true && entry.valuation?.read_utc && Number.isFinite(Number(entry.trade.floating)))
-    .map(entry => ({ read_utc: entry.valuation.read_utc, minutes_after_cutoff: entry.valuation.minutes_after_cutoff }));
-  const latestLater = laterReads.slice().sort((a, b) => Date.parse(b.read_utc) - Date.parse(a.read_utc))[0] || null;
-  const laterValue = open
-    .filter(entry => entry.valuation?.available_at_cutoff !== true && Number.isFinite(Number(entry.trade.floating)))
-    .reduce((total, entry) => total + Number(entry.trade.floating), 0);
-  const lateCloses = open.filter(entry => entry.trade.later_close);
-  const early = cases.filter(entry => entry.sequence.verdict === "placed_early");
-  const invalid = cases.filter(entry => entry.sequence.verdict === "invalid");
-  const laneLines = lanes.map(lane => lane.available
-    ? `  ${lane.id}${lane.account ? ` (${lane.account})` : ""}: ${lane.counts.closed} closed, ${lane.counts.open} open at the cutoff, realised ${money(lane.realised)}, open ${lane.floating === null ? "P/L not stated" : money(lane.floating)}; snapshot ${stamp(lane.snapshot_utc)}`
-    : `  ${lane.id}: NOT PUBLISHED - ${lane.notes[0] || "no data"}`);
-  const tradeLines = cases.map(entry => {
-    const value = entry.status === "open"
-      ? entry.trade.later_close
-        ? `open at the cutoff, closed ${stamp(entry.trade.later_close.time_utc)} for ${money(entry.trade.later_close.net_profit)} outside this window`
-        : entry.valuation?.available_at_cutoff === true
-          ? `${money(entry.trade.floating)} open at the cutoff`
-          : `open at the cutoff with no cutoff valuation stated (${entry.valuation?.read_utc ? `the only read is ${stamp(entry.valuation.read_utc)}, ${sideText(entry.valuation.minutes_after_cutoff)} the cutoff` : "no read in this build"})`
-      : `${money(entry.trade.net_profit)} net`;
-    const fill = entry.sequence.at_fill.verdict === "complete" ? "complete" : entry.sequence.at_fill.verdict;
-    const placed = entry.sequence.at_placement.assessed ? (entry.sequence.at_placement.complete ? "complete" : "not complete") : "not stated";
-    return `  - ${entry.lane.id} ${entry.trade.symbol} ${entry.trade.side} ticket ${entry.trade.ticket}: ${value}, ${entry.exit.label}; before the fill ${fill}, before the order was placed ${placed}.`;
-  });
-  const lines = [
-    revised ? `A revised presentation of the ${win.day} review, for the same window (${win.from_london} → ${win.to_london} Europe/London). The tickets, the money, the evidence and the missing evidence are the report already delivered for that night: what changed is how each page reads - direction first, then the entry, the exit and the stop's own path, with a verified later re-entry as one mark. Nothing was re-assessed and no figure changed.` : null,
-    revised ? "" : null,
-    `Daily trade review for ${win.from_london} → ${win.to_london} Europe/London (${win.from_utc} → ${win.to_utc}, ${win.hours} hours).`,
-    "",
-    `${cases.length} trade${cases.length === 1 ? "" : "s"} on the review: ${closed.length} closed, ${open.length} open at the cutoff.`,
-    openStated
-      ? `Realised ${money(realised)}; open ${money(floating)}. The two are not added together: only the first is money the accounts have taken.`
-      : `Realised ${money(realised)}; open P/L is NOT STATED, because no file this review was built from valued a position at the cutoff.${latestLater ? ` The only reading of those positions is ${stamp(latestLater.read_utc)}, ${sideText(latestLater.minutes_after_cutoff)} the cutoff, where they showed ${money(laterValue)}: that is a later observation, not the night's open P/L.` : ""} The realised figure is money the accounts have taken; no open figure is added to it.`,
-    "",
-    "Lanes:",
-    ...laneLines,
-    "",
-    ...(tradeLines.length ? ["Trades:", ...tradeLines] : ["No lane opened or closed a trade in this window, and none was open at the cutoff."]),
-    "",
-    lateCloses.length
-      ? `${lateCloses.length} position${lateCloses.length === 1 ? " was" : "s were"} open at the cutoff and ${lateCloses.length === 1 ? "has" : "have"} since closed (${lateCloses.map(entry => `${entry.lane.id} ticket ${entry.trade.ticket} at ${stamp(entry.trade.later_close.time_utc)} for ${money(entry.trade.later_close.net_profit)}`).join(", ")}); those closes and their money are outside this window and are not in the realised figure.`
-      : "",
-    early.length
-      ? `Sequence complete at the fill but not when the order was placed: ${early.map(entry => `${entry.lane.id} ticket ${entry.trade.ticket}`).join(", ")}. Those are two different checks and each page states both.`
-      : "No trade was placed before the sequence completed (the placement instant is stated wherever a trader state was available).",
-    invalid.length ? `Sequence incomplete at the fill: ${invalid.map(entry => `${entry.lane.id} ticket ${entry.trade.ticket}`).join(", ")}. The page states which leg is missing.` : "",
-    "",
-    `The attached PDF is built from what each lane published: the account's own closed trades, the positions still open at the cutoff, the M5 candles beside them and the marked ladder. Its cover states the gaps in that record. It is a reading of the record, not proof of a live trade, a causal fill or an edge.`,
-    "",
-    `Attachment: ${pdfName}`
-  ].filter(line => line !== "" && line !== null);
-  return lines.join("\n");
+// The four figures in the order the cover sets them, as plain-text columns: two spaces, the label, the figure, and what
+// it counts. Padding rather than separators so the eye can run down the values.
+function emailFigureLines(summary) {
+  const pad = (text, width) => `${text}${" ".repeat(Math.max(0, width - text.length))}`;
+  return summary.figures.map(figure => `  ${pad(figure.label, 18)}${pad(figure.value, 14)}${figure.note}`);
 }
+
+// One period in the mail's one-line form: the figures the cover's table sets, in the order the table sets them. A period
+// that is not stated says so in words, exactly as the table's row does, because a mail that printed the rows it happens to
+// hold would be a figure about a shorter period wearing the period's name.
+function emailPeriodText(period) {
+  const tally = period.tally;
+  const stated = !period.coverage || period.coverage.stated !== false;
+  if (!stated) {
+    const reason = periodLimitText(period, { overall: true }) || (period.coverage && period.coverage.reason) || "not stated";
+    return `not stated — ${reason}`;
+  }
+  return `${tally.closed} closed · ${periodWlb(tally)} · ${periodNetText(tally)} · ${periodRText(tally)} · ${periodRateText(tally)}`;
+}
+
+// The four period lines and the sentence naming the accounts that stand outside one: the same block the cover prints, in
+// the plain text part, so a reader without a browser gets the day, the week, the month and the rolling 30 days and nothing
+// smaller.
+function emailPeriodLines(summary) {
+  const periods = summary.periods && Array.isArray(summary.periods.periods) ? summary.periods.periods : [];
+  if (!periods.length) return [];
+  // The label column is as wide as the longest name in it - "Rolling 30 days" where that period is on the review.
+  const labelWidth = periods.reduce((widest, period) => Math.max(widest, String(period.label || "").length), 0) + 2;
+  const pad = (text, width) => `${text}${" ".repeat(Math.max(0, width - text.length))}`;
+  const outs = periodOutsText(periods);
+  // A period whose cash is whole and whose R is a subtotal says so here too, in the cover's own sentence.
+  const rNotes = periodRCoverageNotes(periods);
+  return [
+    "The day, the week to date, the month to date and the rolling 30 days",
+    ...periods.map(period => `  ${pad(period.label, labelWidth)}${emailPeriodText(period)}`),
+    ...(outs ? [`  ${outs}`] : []),
+    ...rNotes.map(text => `  ${text}`)
+  ];
+}
+
+// One account block: three short lines and a heading, the same six facts the card carries.
+function emailAccountLines(account) {
+  if (!account.available) {
+    const why = account.notes && account.notes.length ? account.notes[0].text : "no data was published for it";
+    return [`${account.name}${account.label ? ` · ${account.label}` : ""}`, `  NOT PUBLISHED - ${why}`];
+  }
+  const realised = account.realised === null ? "Unavailable" : `${money(account.realised)}${account.currency ? ` ${account.currency}` : ""}`;
+  const r = accountRText(account);
+  const results = [
+    `${account.win_rate.wins}W`,
+    `${account.win_rate.losses}L`,
+    ...(account.win_rate.breakevens ? [`${account.win_rate.breakevens}BE`] : []),
+    account.win_rate.stated ? `${Math.round((account.win_rate.wins / account.win_rate.closed) * 100)}%` : "—"
+  ].join(" ");
+  return [
+    `${account.name} · ${account.label}${account.detail ? ` · ${account.detail}` : ""}`,
+    `  Net realised P/L ${realised} · Net R ${r}`,
+    `  ${account.counts.entered} entered · ${account.counts.closed} closed · ${account.counts.open} open · ${results}${account.counts.open ? ` · open P/L ${account.floating === null ? "Unavailable" : money(account.floating)}` : ""}`,
+    `  ${account.instruments.length ? account.instruments.join(", ") : "—"}`,
+    // Its own four periods, in the same words and the same order the cover's table uses: the account's week is the figure
+    // a reader on a phone is most likely to be looking for, and it must be the one the PDF states for the same account.
+    ...(account.periods || []).map(period => `  ${period.label} ${emailPeriodText(period)}`)
+  ];
+}
+
+function emailText(lanes, { window: win, pdfName, revised = false, summary: given = null }) {
+  const summary = given || summaryOf(lanes, { window: win, revised, periods: win && win.day ? periodsForDay(win.day) : null });
+  const provisional = summary.provisional && summary.provisional.active ? summary.provisional : null;
+  const lines = [
+    provisional
+      ? `PROVISIONAL PREVIEW - not the completed ${win.day} review. Built ${provisional.minutes_before_cutoff === null ? "before" : `${Math.abs(Number(provisional.minutes_before_cutoff))} minutes before`} the 21:00 London cutoff, from records whose latest instant is ${provisional.data_through_utc || "not stated"}. Trades after that instant are not in these figures and nothing missing is counted as zero; the completed report is pending.`
+      : null,
+    revised ? `A revised presentation of the ${win.day} review: the same tickets and the same realised money, with Net R summed at full precision and split into winners, losers and costs, each position's risk stated with the record it was read from, the relay's copies in the week and month, and a rolling 30 days printed beside them. Nothing was re-assessed.` : null,
+    `Daily Trade Review · ${summary.day_label}`,
+    summary.period_line,
+    "",
+    ...emailFigureLines(summary),
+    "",
+    ...emailPeriodLines(summary),
+    "",
+    ...summary.accounts.flatMap(account => emailAccountLines(account)),
+    "",
+    summary.warning ? `Evidence. ${summary.warning}` : null,
+    `Full trade charts and explanations are in the attached PDF.`,
+    `Attachment: ${pdfName}`
+  ].filter(line => line !== null && line !== undefined);
+  return lines.join("\n").replace(/\n{3,}/g, "\n\n");
+}
+
+// The body as the document a browser - or the preview file beside the PDF - opens: the same wrapper an email client
+// supplies, so the file and the part are the same bytes.
+function emailDocument(body, title = "Daily Trade Review") {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="color-scheme" content="light"/>
+<title>${esc(title)}</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f1ea;">
+${body}
+</body>
+</html>`;
+}
+
+// The same summary as the mail's HTML part: one 640px table that collapses to the width of a phone, inline styles only
+// (several clients drop a <style> block), no image, no web font, and every fact in text so nothing depends on colour.
+// The four figures sit two by two and the account blocks are one row each, which is what makes the same body readable on
+// a desktop and on a narrow screen without a second layout.
+function emailHtml(summary, { pdfName, revised = false } = {}) {
+  const serif = "Georgia,'Times New Roman',serif";
+  const sans = "Helvetica,Arial,sans-serif";
+  const ink = "#171612";
+  const mid = "#3b372f";
+  const muted = "#6d675d";
+  const faint = "#9a9388";
+  const border = "#ded7ca";
+  const red = "#a53030";
+  const green = "#246b48";
+  const gold = "#b8841a";
+  const colourOf = figure => (figure.tone === "negative" ? red : figure.tone === "positive" ? green : ink);
+  const figureCell = figure => `<td width="50%" style="width:50%;padding:0 8px 14px 0;vertical-align:top;">
+            <div style="font:400 10px/1.4 ${sans};letter-spacing:.12em;text-transform:uppercase;color:${mid};">${esc(figure.label)}</div>
+            <div style="font:700 23px/1.2 ${serif};color:${colourOf(figure)};padding-top:3px;">${esc(figure.value)}</div>
+            <div style="font:400 12px/1.45 ${sans};color:${muted};padding-top:3px;">${esc(figure.note)}</div>
+          </td>`;
+  const figureRows = [];
+  for (let index = 0; index < summary.figures.length; index += 2) {
+    const pair = summary.figures.slice(index, index + 2);
+    figureRows.push(`<tr>${pair.map(figureCell).join("")}${pair.length === 1 ? `<td width="50%" style="width:50%;"></td>` : ""}</tr>`);
+  }
+  // The four periods as four short blocks rather than a table: the mail is read at 375 px as often as at 640, and a
+  // six-column table at that width is a line of unreadable fragments. Each period is its window, its money and R, and the
+  // rate behind them - the same figures and the same words the cover's row uses, so the two documents cannot disagree.
+  const mailPeriods = summary.periods && Array.isArray(summary.periods.periods) ? summary.periods.periods : [];
+  const mailPeriodBlock = period => {
+    const tally = period.tally;
+    const stated = !period.coverage || period.coverage.stated !== false;
+    const windowText = `${period.from_day} ${hhmm(period.from_utc)}Z → ${period.to_day} ${hhmm(period.to_utc)}Z · ${period.hours} h`;
+    const head = `<div style="font:400 10px/1.4 ${sans};letter-spacing:.08em;color:${faint};padding-top:7px;">${esc(`${period.label} · ${windowText}`)}</div>`;
+    if (!stated) {
+      const reason = periodLimitText(period) || (period.coverage && period.coverage.reason) || "not stated";
+      return `${head}<div style="font:700 14px/1.4 ${sans};color:${gold};">Not stated</div><div style="font:400 12px/1.45 ${sans};color:${muted};">${esc(reason)}</div>`;
+    }
+    const tone = value => (value === null ? ink : value < 0 ? red : value > 0 ? green : ink);
+    return `${head}<div style="font:700 15px/1.4 ${sans};color:${ink};">${tally.closed} closed · <span style="color:${tone(tally.net)};">${esc(periodNetText(tally))}</span> · <span style="color:${tone(tally.r)};">${esc(periodRText(tally))}</span></div>
+              <div style="font:400 12px/1.45 ${sans};color:${muted};">${esc(`${periodWlb(tally)} · ${periodRateText(tally)} win rate`)}</div>`;
+  };
+  const mailOuts = periodOutsText(mailPeriods);
+  // The cover's own R limit, in the table's words: a period whose cash is whole and whose multiple is a subtotal says so
+  // here too, so a reader of the message cannot take the subtotal for the period's R.
+  const mailRNotes = periodRCoverageNotes(mailPeriods).join(" ");
+  const mailPeriodNotes = [mailOuts, mailRNotes].filter(Boolean).join(" ");
+  const mailPeriodsHtml = mailPeriods.length
+    ? `<tr><td style="padding:2px 20px 0;">
+          <div style="font:400 10px/1.4 ${sans};letter-spacing:.12em;text-transform:uppercase;color:${mid};">The day, the week to date, the month to date and the rolling 30 days</div>
+          ${mailPeriods.map(mailPeriodBlock).join("")}
+          ${mailPeriodNotes ? `<div style="font:400 11px/1.5 ${sans};color:${muted};padding:6px 0 2px;">${esc(mailPeriodNotes)}</div>` : ""}
+        </td></tr>`
+    : "";
+  const accountBlock = account => {
+    if (!account.available) {
+      const why = account.notes && account.notes.length ? account.notes[0].text : "no data was published for it";
+      return `<tr><td style="padding:0 0 10px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:1px solid ${border};border-left:3px solid ${gold};">
+            <tr><td style="padding:12px 14px;">
+              <div style="font:700 15px/1.3 ${sans};color:${ink};">${esc(account.name)}</div>
+              <div style="font:400 12px/1.45 ${sans};color:${muted};padding-top:2px;">${esc(account.label || "")}</div>
+              <div style="font:400 13px/1.5 ${sans};color:${gold};padding-top:6px;">Not published. ${esc(why)}</div>
+            </td></tr>
+          </table>
+        </td></tr>`;
+    }
+    const realised = account.realised === null ? "Unavailable" : `${money(account.realised)}${account.currency ? ` ${account.currency}` : ""}`;
+    const realisedColour = account.realised === null ? ink : account.realised < 0 ? red : account.realised > 0 ? green : ink;
+    const rValue = accountRText(account);
+    const rColour = account.r.after === null ? ink : account.r.after < 0 ? red : account.r.after > 0 ? green : ink;
+    const rate = account.win_rate;
+    const results = [`${rate.wins}W`, `${rate.losses}L`, ...(rate.breakevens ? [`${rate.breakevens}BE`] : []), rate.stated ? `${Math.round((rate.wins / rate.closed) * 100)}%` : "—"].join(" · ");
+    const line = (label, value) => `<tr>
+                <td style="font:400 10px/1.6 ${sans};letter-spacing:.1em;text-transform:uppercase;color:${faint};padding:0 10px 0 0;white-space:nowrap;vertical-align:top;">${esc(label)}</td>
+                <td style="font:400 13px/1.6 ${sans};color:${mid};vertical-align:top;">${esc(value)}</td>
+              </tr>`;
+    return `<tr><td style="padding:0 0 10px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:1px solid ${border};border-left:3px solid ${ink};">
+            <tr><td style="padding:12px 14px;">
+              <div style="font:700 15px/1.3 ${sans};color:${ink};">${esc(account.name)}</div>
+              <div style="font:400 12px/1.45 ${sans};color:${muted};padding-top:2px;">${esc([account.label, account.detail].filter(Boolean).join(" · "))}</div>
+              <div style="font:700 24px/1.2 ${serif};color:${realisedColour};padding:7px 0 1px;">${esc(realised)}</div>
+              <div style="font:400 13px/1.5 ${sans};color:${mid};padding-bottom:8px;">Net R <span style="font-weight:700;color:${rColour};">${esc(rValue)}</span>${account.r.before !== null ? ` <span style="color:${faint};">· before costs ${esc(rText(account.r.before))}</span>` : ""}</div>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-top:1px solid #efeae0;">
+                <tr><td colspan="2" style="padding:0;height:7px;line-height:7px;">&nbsp;</td></tr>
+                ${line("Trades", `${account.counts.entered} entered · ${account.counts.closed} closed · ${account.counts.open} open`)}
+                ${line("Results", results)}
+                ${line("Instruments", account.instruments.length ? account.instruments.join(" · ") : "—")}
+                ${account.counts.open ? line("Open P/L", account.floating === null ? "Unavailable" : money(account.floating)) : ""}
+                ${(account.periods || []).map(period => line(period.label, emailPeriodText(period))).join("")}
+              </table>
+            </td></tr>
+          </table>
+        </td></tr>`;
+  };
+  const body = `<div style="margin:0;padding:0;background:#f4f1ea;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;background:#f4f1ea;">
+    <tr><td align="center" style="padding:14px 8px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px;border-collapse:collapse;background:#ffffff;">
+        <tr><td style="padding:22px 20px 0;">
+          <div style="font:400 10px/1.4 ${sans};letter-spacing:.14em;text-transform:uppercase;color:${mid};">Daily Trade Review</div>
+          <div style="font:700 25px/1.25 ${serif};color:${ink};padding-top:5px;">${esc(summary.day_label)}</div>
+          <div style="font:400 13px/1.5 ${sans};color:${muted};padding-top:3px;">${esc(summary.period_line)}</div>
+          ${revised ? `<div style="font:400 12px/1.5 ${sans};color:${gold};padding-top:6px;">Revised presentation: the same tickets and the same realised money, with Net R summed at full precision and split into winners, losers and costs, each position's risk stated with the record it was read from, the relay's copies in the week and month, and a rolling 30 days printed beside them. Nothing was re-assessed.</div>` : ""}
+          ${summary.provisional && summary.provisional.active ? `<div style="font:400 12px/1.5 ${sans};color:${gold};padding-top:6px;"><b>Provisional preview - not the completed daily report.</b> Built ${esc(summary.provisional.minutes_before_cutoff === null ? "before" : `${Math.abs(Number(summary.provisional.minutes_before_cutoff))} minutes before`)} the 21:00 London cutoff, from records whose latest instant is ${esc(summary.provisional.data_through_utc || "not stated")}. Trades after that instant are not in these figures and nothing missing is counted as zero; the completed report is pending.</div>` : ""}
+        </td></tr>
+        <tr><td style="padding:16px 20px 0;"><div style="border-top:2px solid ${ink};height:1px;line-height:1px;">&nbsp;</div></td></tr>
+        <tr><td style="padding:10px 20px 0;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${figureRows.join("")}</table>
+        </td></tr>
+        ${mailPeriodsHtml}
+        <tr><td style="padding:2px 20px 0;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${summary.accounts.map(accountBlock).join("")}</table>
+        </td></tr>
+        ${summary.warning ? `<tr><td style="padding:4px 20px 0;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;"><tr>
+            <td style="border-left:3px solid ${gold};padding:2px 0 2px 10px;font:400 12px/1.5 ${sans};color:${mid};"><b style="color:${ink};">Evidence.</b> ${esc(summary.warning)}</td>
+          </tr></table>
+        </td></tr>` : ""}
+        <tr><td style="padding:16px 20px 6px;">
+          <div style="font:400 14px/1.5 ${sans};color:${mid};">Full trade charts and explanations are in the attached PDF.</div>
+        </td></tr>
+        <tr><td style="padding:0 20px 20px;">
+          <div style="border-top:1px solid ${border};padding-top:8px;font:400 11px/1.5 ${sans};color:${faint};">${esc(pdfName)} · read-only: a reading of the accounts' own record, not proof of a live trade or an edge.</div>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</div>`;
+  return emailDocument(body, `Daily Trade Review · ${summary.day_label}`);
+}
+
 
 function emailConfigReport(config) {
   const described = mail.describeConfig(config);
@@ -3829,21 +7071,35 @@ function appendDeliveryRecord(pdfPath, { day, sendKey, result }) {
   return target;
 }
 
-async function deliver({ options, lanes, pdfPath, day, window: win, log }) {
+async function deliver({ options, lanes, pdfPath, day, window: win, log, summary = null }) {
   const pdfName = path.basename(pdfPath);
   const cases = lanes.flatMap(lane => lane.cases);
-  const open = cases.filter(entry => entry.status === "open").length;
   const early = cases.filter(entry => entry.sequence.verdict === "placed_early").length;
   const invalid = cases.filter(entry => entry.sequence.verdict === "invalid").length;
-  const subject = options.subject || `Trade review ${day}: ${cases.length - open} closed, ${open} open at cutoff, ${early} placed early${invalid ? `, ${invalid} incomplete` : ""}`;
-  const text = emailText(lanes, { window: win, pdfName, revised: options.revised === true });
+  // The mail is set from the same summary as the cover: `main` hands its own in, and a caller that does not gets one
+  // computed from the lanes it passed, so the two documents can never disagree about the night.
+  const shared = summary || summaryOf(lanes, { window: win, revised: options.revised === true, periods: win && win.day ? periodsForDay(win.day) : null });
+  // The subject counts what the body counts: the four accounts' closed and open trades, so a reader who sees "73 closed"
+  // in the mail does not meet "58 closed" in the subject on the way back.
+  const subject = options.subject || `${shared.provisional && shared.provisional.active ? "PROVISIONAL PREVIEW - " : ""}Trade review ${day}: ${shared.overall.counts.closed} closed, ${shared.overall.counts.open} open at cutoff, ${early} placed early${invalid ? `, ${invalid} incomplete` : ""}`;
+  const text = emailText(lanes, { window: win, pdfName, revised: options.revised === true, summary: shared });
+  // The HTML body, built here from the same summary so the message's alternative part is the file beside the PDF. It is
+  // written whether the message is posted, relayed or merely assembled, so the exact bytes can be opened before sending.
+  const html = emailHtml(shared, { pdfName, revised: options.revised === true });
+  const htmlPath = pdfPath.replace(/\.pdf$/i, "-email.html");
+  try {
+    fs.writeFileSync(htmlPath, html, "utf8");
+    log(`the HTML body is ${relative(htmlPath)}, ${Buffer.byteLength(html, "utf8")} bytes: the exact part the message carries`);
+  } catch (error) {
+    log(`the HTML body could not be written beside the PDF: ${error.message}`);
+  }
   // The n8n route first: it is the only mailbox the repository is already authorised to send from, and it is the route
   // the host is configured with. The SMTP relay stays as the fallback a differently-configured host can still use.
   const n8nConfig = n8nMail.readConfig(process.env);
   const n8nReport = n8nMail.describeConfig(n8nConfig);
   if (n8nReport.ok) {
     const sendKey = options.mailKey || day;
-    const payload = n8nMail.buildPayload({ day, sendKey, subject: options.subject ? subject : `[trade-review-${sendKey}] ${subject}`, text, pdfPath, to: n8nConfig.to });
+    const payload = n8nMail.buildPayload({ day, sendKey, subject: options.subject ? subject : `[trade-review-${sendKey}] ${subject}`, text, html, pdfPath, to: n8nConfig.to });
     if (options.dryRun) {
       log(`dry run: the review would be posted to ${n8nReport.webhook} as ${payload.pdf_name}, ${payload.pdf_bytes} bytes, sha256 ${payload.pdf_sha256.slice(0, 12)}…, under the slot ${sendKey}; nothing was sent`);
       return { sent: false, dry_run: true, configured: true, transport: "n8n", report: n8nReport, payload_summary: { day, send_key: sendKey, pdf_bytes: payload.pdf_bytes, pdf_sha256: payload.pdf_sha256 } };
@@ -3875,6 +7131,7 @@ async function deliver({ options, lanes, pdfPath, day, window: win, log }) {
       to: config.to || "nobody@localhost",
       subject,
       text,
+      html,
       attachment: { filename: pdfName, content: fs.readFileSync(pdfPath), contentType: "application/pdf" }
     })
   };
@@ -3897,6 +7154,34 @@ async function deliver({ options, lanes, pdfPath, day, window: win, log }) {
     log(`sent to ${result.recipients.join(", ")} as ${result.message_id}`);
   }
   return { ...result, configured: true, report };
+}
+
+// The ledger as a file a spreadsheet opens: one row per position, every column named, the evidence beside the arithmetic.
+// It is the same entries the appendix prints and the case JSON carries, in the form a reader can sort and check.
+function ledgerCsv(ledger) {
+  const columns = [
+    "account", "account_name", "currency", "position_id", "ticket", "symbol", "side", "status", "opened_utc", "closed_utc",
+    "fill", "original_stop", "stop_kind", "stop_source", "stop_snapshot", "stop_moved_to", "size", "monetary_value",
+    "risk_price", "risk_money", "gross_profit", "costs", "net_profit", "gross_r", "net_r", "costs_r",
+    "gross_r_exact", "net_r_exact", "costs_r_exact", "r_identity",
+    "report_gross_r", "report_net_r", "agrees", "daily", "wtd", "mtd", "roll30", "deals", "partial_close", "unavailable"
+  ];
+  const cell = value => {
+    const text = value === null || value === undefined ? "" : String(value);
+    return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  };
+  const rows = (ledger && Array.isArray(ledger.entries) ? ledger.entries : []).map(entry => [
+    entry.account, entry.account_name, entry.currency, entry.position_id, entry.ticket, entry.symbol, entry.side, entry.status,
+    entry.opened_utc, entry.closed_utc,
+    entry.evidence.fill, entry.evidence.stop, entry.evidence.stop_kind, entry.evidence.stop_source,
+    entry.evidence.stop_snapshot, entry.evidence.stop_moved_to, entry.evidence.size, entry.evidence.monetary_value,
+    entry.risk_price, entry.risk_money, entry.gross_profit, entry.costs, entry.net_profit, entry.gross_r, entry.net_r,
+    entry.costs_r, entry.gross_r_exact, entry.net_r_exact, entry.costs_r_exact, entry.r_identity,
+    entry.report_gross_r, entry.report_net_r, entry.agrees === true ? "yes" : "no",
+    entry.periods.daily ? "yes" : "no", entry.periods.wtd ? "yes" : "no", entry.periods.mtd ? "yes" : "no", entry.periods.roll30 ? "yes" : "no",
+    entry.partial.deals, entry.partial.note, entry.unavailable
+  ].map(cell).join(","));
+  return `${columns.join(",")}\n${rows.join("\n")}\n`;
 }
 
 function relative(target) {
@@ -3924,13 +7209,14 @@ function stateArgs(raw = []) {
 // One lane as the document reads it: its own snapshot, its own magic, its own trader state when the host has one. A lane
 // whose snapshot cannot be read is still returned, with the reason in `notes` and `available: false`, because a cover
 // that lists only the lanes that answered is exactly the omission the owner asked to stop.
-function buildLane({ def, laneRoot, levelsDoc, levelsPath, win, statePath, stateNote, relay = null }) {
+function buildLane({ def, laneRoot, levelsDoc, levelsPath, win, statePath, stateNote, relay = null, historyDoc = null }) {
   const lane = {
     id: def.id,
     label: def.label || null,
     enabled: def.enabled !== false,
     magic: Number(def.magic),
     account: [def.account_login_masked, def.account_server].filter(Boolean).join(" / ") || null,
+    currency: null,
     available: false,
     notes: [],
     cases: [],
@@ -3938,6 +7224,14 @@ function buildLane({ def, laneRoot, levelsDoc, levelsPath, win, statePath, state
     realised: 0,
     floating: 0,
     snapshot_utc: null,
+    // The oldest close this account's record holds for this lane, and how many closes it holds: what the week and the
+    // month to date are measured against.
+    history_from_ms: null,
+    history_oldest_close_ms: null,
+    history_truncated: false,
+    history_window_days: null,
+    history_recovered: null,
+    history_trades: 0,
     state_file: statePath || null
   };
   const published = def.published || def.feed || "data/live-trading.json";
@@ -3952,6 +7246,112 @@ function buildLane({ def, laneRoot, levelsDoc, levelsPath, win, statePath, state
   }
   lane.available = true;
   lane.snapshot_utc = feed.generated_at_utc || null;
+  // How far back this account's own record reaches for this lane: the oldest close its snapshot holds over the same magic
+  // and comment prefix the window is read with. A week or a month to date is only stated where this reaches past the day
+  // the period opened - a record that begins on 1 December cannot say what December opened with, and a table that printed
+  // three days of a month as the month would be the fault this field exists to prevent.
+  // The closes this account's record holds for this lane, over the same magic and comment prefix the window is read with.
+  // A ticket is counted once: the copier writes one mapping per attempt and a snapshot can list a position twice, so the
+  // first row for a ticket is the one kept, exactly as the day's own count keeps it.
+  const recordRows = [];
+  const recordSeen = new Set();
+  for (const row of Array.isArray(feed.closed_trades) ? feed.closed_trades : []) {
+    if (!row || Number(row.magic) !== Number(lane.magic) || !String(row.comment || "").startsWith("l2l-rule")) continue;
+    // The account's own identity of the position, which is what the recovered record is keyed by too: a ticket number is
+    // not on every row a snapshot publishes, and a set keyed by an absent field would let one close in twice.
+    const identity = row.position_id ?? row.ticket;
+    const key = identity === undefined || identity === null ? null : String(identity);
+    if (key !== null && recordSeen.has(key)) continue;
+    if (key !== null) recordSeen.add(key);
+    recordRows.push(row);
+  }
+  // Closes this snapshot no longer holds, recovered from an earlier published snapshot of the same account (see
+  // `scripts/recover-trade-history.js`). The bridge reads a bounded window of the account's history - fourteen days - so
+  // the oldest close in a snapshot is that window's edge and not the account's first trade. A recovered row is the
+  // record's own row, read at the last commit of a snapshot that still held it, with its own fill, stop, money and
+  // instants; it extends the reach of the week, the month and the rolling 30 days and adds no page to the night, because a
+  // close from 12 November is not a trade this window holds.
+  const recovered = historyDoc && Array.isArray(historyDoc.trades) ? historyDoc : null;
+  const recoveredRows = [];
+  if (recovered) {
+    for (const row of recovered.trades) {
+      if (!row || Number(row.magic) !== Number(lane.magic) || !String(row.comment || "").startsWith("l2l-rule")) continue;
+      const key = row.position_id === undefined || row.position_id === null ? null : String(row.position_id);
+      if (key === null || recordSeen.has(key)) continue;
+      recordSeen.add(key);
+      recoveredRows.push({ ...row, recovered_from: row.recovered_from || null });
+    }
+    recordRows.push(...recoveredRows);
+  }
+  const historyMs = recordRows.map(row => Date.parse(row?.closed?.time_utc || "")).filter(Number.isFinite);
+  // How far back this account's record speaks for, which is not the same as its oldest close: a bounded export begins at
+  // the window's edge, and a recovered row can push that edge back past the snapshot's own. The reach is the earliest of
+  // the snapshot's stated window start, the recovered record's own start and the oldest close held; the oldest close is
+  // kept beside it, because the page's sentence about a short period is about the window, not about the trader.
+  const snapshotWindowFrom = feed && feed.history && Number.isFinite(Number(feed.history.window_days)) ? Date.parse(feed.history.from_utc || "") : Number.NaN;
+  const recoveredFrom = recovered && Number.isFinite(Number(recovered.covered_from_ms)) ? Number(recovered.covered_from_ms) : Number.NaN;
+  const oldestCloseMs = historyMs.length ? Math.min(...historyMs) : null;
+  const reachMs = [snapshotWindowFrom, recoveredFrom, oldestCloseMs].filter(Number.isFinite);
+  lane.history_from_ms = reachMs.length ? Math.min(...reachMs) : null;
+  lane.history_oldest_close_ms = oldestCloseMs;
+  lane.history_window_days = feed && feed.history && Number.isFinite(Number(feed.history.window_days)) ? Number(feed.history.window_days) : null;
+  lane.history_truncated = Number.isFinite(snapshotWindowFrom) || Number.isFinite(recoveredFrom);
+  // Whether that reach is proven continuous, not merely early: the recovery merges the windows its reads state into the
+  // spans they cover and reports the holes left between them, so "the reach precedes the period" can be read beside "no
+  // stretch of the period is behind no read at all". A record whose rows stop short of its own stated window still covers
+  // the period by this test, and a record that steps over a stretch does not.
+  const recoveredCoverage = recovered && recovered.coverage && typeof recovered.coverage === "object" ? recovered.coverage : null;
+  // Two states, kept apart because they are different claims: the history (the sampled reads reach the period and leave no
+  // hole between them, through their newest read) and the report's own window (the same, and a read whose stated window
+  // includes the cutoff). The first is what lets a week, a month or a rolling 30 days be stated at all; the second is what
+  // the day's and the longer periods' *coverage* rests on. A record can be whole as history and stop short of 21:00 - every
+  // review built from a snapshot written before its cutoff is - and a note that stated only the first is how a window ending
+  // ten minutes early read as a complete night.
+  const recoveredReport = recovered && recovered.report_coverage && typeof recovered.report_coverage === "object" ? recovered.report_coverage : null;
+  lane.history_recovered = recovered
+    ? {
+        from_utc: Number.isFinite(recoveredFrom) ? new Date(recoveredFrom).toISOString() : null,
+        to_utc: Number.isFinite(Number(recovered.covered_to_ms)) ? new Date(Number(recovered.covered_to_ms)).toISOString() : null,
+        trades: recoveredRows.length,
+        snapshots: Array.isArray(recovered.snapshots) ? recovered.snapshots.length : null,
+        reads: recoveredCoverage && Number.isFinite(Number(recoveredCoverage.reads)) ? Number(recoveredCoverage.reads) : (Array.isArray(recovered.samples) ? recovered.samples.length : null),
+        complete: recovered.complete === true,
+        coverage_reason: recovered.coverage_reason || null,
+        spans: recoveredCoverage && Array.isArray(recoveredCoverage.spans) ? recoveredCoverage.spans.length : null,
+        holes: recoveredCoverage && Array.isArray(recoveredCoverage.holes) ? recoveredCoverage.holes : [],
+        window_holes: recoveredCoverage && Array.isArray(recoveredCoverage.window_holes) ? recoveredCoverage.window_holes : [],
+        source: recovered.source ? recovered.source.file || null : null,
+        publisher: recovered.source ? recovered.source.publisher || null : null,
+        conflicts: Array.isArray(recovered.conflicts) ? recovered.conflicts.length : 0,
+        // The two coverage states, and the reconstruction of the book the cutoff caught, all from the recovery's own file so
+        // the page states what that file proves rather than what this build hopes.
+        coverage: {
+          history_complete: recovered.complete === true,
+          history_through_utc: Number.isFinite(Number(recovered.covered_to_ms)) ? new Date(Number(recovered.covered_to_ms)).toISOString() : null,
+          report_complete: recoveredReport ? recoveredReport.complete === true : null,
+          report_through_utc: recoveredReport ? recoveredReport.cutoff_utc || null : null,
+          reads_covering_cutoff: recoveredReport && Number.isFinite(Number(recoveredReport.reads)) ? Number(recoveredReport.reads) : null,
+          reason: recoveredReport ? recoveredReport.reason || null : recovered.coverage_reason || null
+        },
+        open_at_cutoff: recovered.open_at_cutoff && Array.isArray(recovered.open_at_cutoff.positions)
+          ? {
+              count: Number(recovered.open_at_cutoff.count) || recovered.open_at_cutoff.positions.length,
+              reads: Number.isFinite(Number(recovered.open_at_cutoff.reads)) ? Number(recovered.open_at_cutoff.reads) : null,
+              positions: recovered.open_at_cutoff.positions.map(row => ({
+                position_id: row.position_id === undefined ? null : row.position_id,
+                symbol: row.symbol || null,
+                opened_utc: row.opened_utc || null,
+                closed_after_cutoff: row.closed_after_cutoff === true,
+                closed_utc: row.closed_utc || null
+              }))
+            }
+          : null
+      }
+    : null;
+  lane.history_trades = historyMs.length;
+  // The money this account is kept in, as its own snapshot states it: an R and a P/L from two accounts can only be added
+  // together when both name the same currency, and a lane that states none is never quietly taken to be dollars.
+  lane.currency = feed.account && feed.account.currency ? String(feed.account.currency).toUpperCase() : null;
   let state = null;
   if (statePath) {
     try {
@@ -3993,6 +7393,30 @@ function buildLane({ def, laneRoot, levelsDoc, levelsPath, win, statePath, state
   const closedCases = lane.cases.filter(entry => entry.status === "closed");
   const openCases = lane.cases.filter(entry => entry.status === "open");
   lane.counts = { closed: closedCases.length, open: openCases.length };
+  // What each closed position's denominator rests on, kept per ticket: the stop the order was accepted with, where that
+  // level was read from, and any level the trader moved it to. The week, the month and the rolling 30 days are counted
+  // from these rows, the relay's copies are matched to them by source ticket, and the appendix's ledger prints them - so
+  // one record evidences the day's page, the week's row and the ledger line rather than three readings that could
+  // disagree.
+  lane.history = new Map();
+  for (const row of recordRows) {
+    const ticket = row.position_id ?? row.ticket;
+    if (ticket === undefined || ticket === null) continue;
+    lane.history.set(String(ticket), {
+      row,
+      // The monetary value of one unit of price on one lot, as the account published it: what turns a price distance into
+      // money for this ticket, and what the ledger recomputes the risk with.
+      contract_size: Number(instrumentFor(feed, row.symbol)?.contract_size),
+      stopEvidence: originalStopEvidence({ trade: row, state }),
+      move_tos: stopMovesFor(state, row)
+        .filter(move => move.accepted === true && Number.isFinite(move.to))
+        .map(move => move.to)
+    });
+  }
+  // What the period tables count: every close this account's record holds, plus the positions the cutoff caught open. The
+  // record's closes are the week's and the month's own rows, not the night's - a period read off the night's pages would
+  // repeat the night three times - and the open rows are the cutoff's, which is why only the day counts them.
+  lane.period_rows = recordRows.map(row => closedPeriodRow(lane, feed, row, state)).concat(openCases.map(entry => periodRowOf(lane.id, entry)));
   lane.realised = round(closedCases.reduce((total, entry) => total + (Number(entry.trade.net_profit) || 0), 0), 2);
   // An open figure is the cutoff's only where the build holds a valuation made at the cutoff. A catch-up build reads a
   // snapshot written hours after 21:00, and printing that read as the night's open P/L is the fault this field fixes: the
@@ -4015,11 +7439,10 @@ function buildLane({ def, laneRoot, levelsDoc, levelsPath, win, statePath, state
         positions: observed.length
       }
     : null;
-  if (openCases.length && lane.floating === null) {
-    lane.notes.push(lane.later_observation
-      ? `open P/L is NOT STATED for this lane: no file in this build valued a position at the cutoff, and the only reading is ${stamp(lane.later_observation.read_utc)}, ${sideText(lane.later_observation.minutes_after_cutoff)} the cutoff (${money(lane.later_observation.value)} on ${lane.later_observation.positions} position${lane.later_observation.positions === 1 ? "" : "s"})`
-      : "open P/L is NOT STATED for this lane: no file in this build carries a valuation for a position it held at the cutoff");
-  }
+  // An open position the snapshots did not value at the cutoff adds no note here. The cover states the whole of it once,
+  // in the one sentence beneath its table, naming this lane and the one reading the build holds; a lane note saying the
+  // same thing again put two accounts of one absence on one page, in two wordings. What the lane knows is kept in
+  // `floating: null` and `later_observation`, which is what that sentence is set from.
   const early = lane.cases.filter(entry => entry.sequence.verdict === "placed_early").length;
   if (early) lane.notes.push(`${early} trade${early === 1 ? " was" : "s were"} placed before the sequence completed: complete at the fill, not before the order rested`);
   // A position the cutoff caught that has closed since: the close is stated on its page and its money is not in the
@@ -4030,11 +7453,44 @@ function buildLane({ def, laneRoot, levelsDoc, levelsPath, win, statePath, state
     lane.notes.push(`${late.length} position${late.length === 1 ? " was" : "s were"} open at the cutoff and ${late.length === 1 ? "has" : "have"} closed since (${listed}): that close and its money are outside this window, so the realised figure above does not count ${late.length === 1 ? "it" : "them"}`);
   }
   const snapshotMs = Date.parse(lane.snapshot_utc || "");
+  const laneCoverage = lane.history_recovered ? lane.history_recovered.coverage : null;
   if (Number.isFinite(snapshotMs)) {
     const minutes = Math.round((win.to_ms - snapshotMs) / 60000);
-    lane.notes.push(minutes >= 0
-      ? `the snapshot was written ${minutes} minutes before the cutoff, so a trade opened or closed in those minutes is not in this review`
-      : `the snapshot was written ${Math.abs(minutes)} minutes after the cutoff, so trades after 21:00 are excluded rather than counted as late`);
+    if (minutes >= 0 && laneCoverage && laneCoverage.report_complete === true) {
+      // The interval the snapshot stopped short of is evidenced, so the sentence is the coverage rather than a warning: the
+      // reads written after the snapshot state windows that include those minutes and list no close inside them, and the
+      // book they carry is the book the cutoff caught.
+      const through = laneCoverage.history_through_utc;
+      const reads = Number(laneCoverage.reads_covering_cutoff);
+      lane.notes.push(`the snapshot was written ${minutes} minutes before the cutoff, and the same account's record was read again after it (${Number.isFinite(reads) ? `${reads} read${reads === 1 ? " states" : "s state"}` : "its reads state"} a window that includes 21:00, the last to ${stamp(through)}): those reads list no close between the snapshot and the cutoff, so the window is covered to it`);
+    } else if (minutes >= 0) {
+      // Unproven coverage is said plainly, and the figures it affects are named: a day, a week, a month and a rolling window
+      // stated through the last read rather than to 21:00 are partial, and a reader is told which.
+      const through = laneCoverage && laneCoverage.history_through_utc ? stamp(laneCoverage.history_through_utc) : "the newest read";
+      const reason = laneCoverage && laneCoverage.reason ? ` (${laneCoverage.reason})` : "";
+      lane.notes.push(laneCoverage
+        ? `the snapshot was written ${minutes} minutes before the cutoff and this account's record is not proven to cover the minutes to 21:00${reason}: its day, week, month and rolling 30 days are stated through ${through} and are partial`
+        : `the snapshot was written ${minutes} minutes before the cutoff, so a trade opened or closed in those minutes is not in this review`);
+    } else {
+      lane.notes.push(`the snapshot was written ${Math.abs(minutes)} minutes after the cutoff, so trades after 21:00 are excluded rather than counted as late`);
+    }
+  }
+  // What evidences each position's original stop, and how far the lane's trader state reaches - the two things the
+  // appendix's evidence page states per account. `state_latest_utc` is the newest instant any row in the state file is
+  // stamped with: the file is at least that new, which is what a reader needs to know before trusting a placement row
+  // for a ticket that opened late in the window.
+  lane.stop_evidence = evidenceCounts({
+    rows: closedCases.map(entry => ({ trade: entry.trade, status: "closed", evidence: entry.r && entry.r.stop_evidence ? entry.r.stop_evidence : null }))
+      .concat(openCases.map(entry => ({ trade: entry.trade, status: "open", evidence: entry.r && entry.r.stop_evidence ? entry.r.stop_evidence : null }))),
+    state
+  });
+  if (state) {
+    const stamps = ["placements", "cancellations", "closes", "moves"].flatMap(key => {
+      const field = { placements: "placed_at_utc", cancellations: "cancelled_at_utc", closes: "closed_at_utc", moves: "moved_at_utc" }[key];
+      return (Array.isArray(state[key]) ? state[key] : []).map(row => Date.parse(row?.[field] || ""));
+    }).filter(Number.isFinite);
+    lane.state_latest_utc = stamps.length ? new Date(Math.max(...stamps)).toISOString() : null;
+    lane.state_rows = ["placements", "cancellations", "closes", "moves"].reduce((total, key) => total + (Array.isArray(state[key]) ? state[key].length : 0), 0);
   }
   return lane;
 }
@@ -4061,6 +7517,15 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
     return 2;
   }
   const win = reviewWindow(day);
+  // The four periods are placed from the same cutoff as the night. The night's own period is checked against the window
+  // rather than assumed to agree with it: two statements of where the review begins would be two answers to one question,
+  // and the cover would show both.
+  const periods = periodsForDay(day);
+  const dailyPeriod = periods.find(period => period.key === "daily");
+  if (!dailyPeriod || Number(dailyPeriod.from_ms) !== Number(win.from_ms) || Number(dailyPeriod.to_ms) !== Number(win.to_ms)) {
+    console.error("nothing was built: the day's period and the review window disagree about where the night begins or ends.");
+    return 1;
+  }
   const generatedAt = new Date(nowMs).toISOString();
   let levelsDoc;
   try {
@@ -4093,11 +7558,45 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
   const defaultCopier = options.feed ? null : path.resolve(laneRoot, "data", "live-ctrader-copier.json");
   let copierPath = options.copier || null;
   if (!copierPath && defaultCopier && fs.existsSync(defaultCopier)) copierPath = defaultCopier;
-  const relay = relayDocument({ copierPath, win, nowMs });
+  // The relay's document as it was read at the cutoff, when it was supplied: read here and handed to the relay builder as a
+  // document, so a file that will not parse stops the build rather than quietly demoting a covered window to a gap.
+  let copierLaterDoc = null;
+  if (options.copierLater) copierLaterDoc = readJson(options.copierLater, "the relay document read at the cutoff");
+  const relay = relayDocument({ copierPath, win, nowMs, laterDoc: copierLaterDoc });
   if (!copierPath && defaultCopier) {
     relay.notes.push({ text: `no copier document was named and none sits at ${relative(defaultCopier)}, so this review states no copy`, quiet: false });
   }
   const states = stateArgs(options.state);
+  // The recovered record, per lane: closes an earlier published snapshot still held and this night's no longer does. It
+  // is read here rather than inside `buildLane` so a file that will not parse stops the build instead of quietly shrinking
+  // the week back to the snapshot's own fourteen days.
+  const historyByLane = new Map();
+  const historyFiles = new Map();
+  for (const entry of options.history) {
+    const split = entry.indexOf("=");
+    historyFiles.set(entry.slice(0, split), path.resolve(REPO_ROOT, entry.slice(split + 1)));
+  }
+  if (options.historyDir) {
+    for (const def of defs) {
+      const candidate = path.join(options.historyDir, `${def.id}.json`);
+      if (fs.existsSync(candidate)) historyFiles.set(def.id, candidate);
+    }
+  }
+  for (const [id, file] of historyFiles) {
+    let doc;
+    try {
+      doc = readJson(file, `the recovered history for ${id}`);
+    } catch (error) {
+      console.error(`nothing was built: ${error.message}`);
+      return 1;
+    }
+    historyByLane.set(id, doc);
+    // The reads, the reach and whether the reach is continuous, so a run's log states the same claim the file proves.
+    const coverageSaid = doc && doc.coverage && doc.coverage.reads
+      ? `${doc.coverage.reads} reads covering ${doc.covered_from_utc || "an unstated start"} to ${doc.covered_to_utc || "an unstated end"}, ${doc.complete === true ? "with no hole between them" : `in ${Array.isArray(doc.coverage.holes) ? doc.coverage.holes.length : 0} span${Array.isArray(doc.coverage.holes) && doc.coverage.holes.length === 1 ? "" : "s"} that leave ${Array.isArray(doc.coverage.window_holes) ? doc.coverage.window_holes.length : 0} stretch${Array.isArray(doc.coverage.window_holes) && doc.coverage.window_holes.length === 1 ? "" : "es"} of the period behind no read`}`
+      : `an unproven reach from ${doc.covered_from_utc || "an unstated start"}`;
+    log(`recovered history for ${id}: ${Array.isArray(doc.trades) ? doc.trades.length : 0} closes from ${doc.covered_from_utc || "an unstated start"}, read from ${Array.isArray(doc.snapshots) ? doc.snapshots.length : 0} published snapshot${Array.isArray(doc.snapshots) && doc.snapshots.length === 1 ? "" : "s"} - ${coverageSaid}${doc.reaches_target === false ? "; which does NOT reach the period's first instant" : ""}`);
+  }
   const built = defs.map(def => {
     const explicit = states.byLane.get(def.id);
     // A bare path belongs to the lane that runs in this checkout ('.'); another lane's trader state is a different file
@@ -4107,11 +7606,32 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
     const stateNote = statePath
       ? null
       : `no trader state for ${def.id} was among the files this review was built from, so whether its orders rested before the sequence completed is not stated`;
-    return buildLane({ def, laneRoot, levelsDoc, levelsPath: options.levels, win, statePath, stateNote, relay });
+    return buildLane({ def, laneRoot, levelsDoc, levelsPath: options.levels, win, statePath, stateNote, relay, historyDoc: historyByLane.get(def.id) || null });
   });
   // The lanes in the order the report reads: model first, then each lane's own instrument and entry order, which
   // `buildLane` has already applied to its cases.
-  const lanes = lanesByModel(built);
+  let lanes = lanesByModel(built);
+  // The relay's longer periods, from the copier's own thirty-day store and the lane record each copy came from. The
+  // earliest period's first instant is the furthest back any table needs; the rows before this window's own start are the
+  // ones the day's pages do not already hold. `complete` stays the document's own claim about its store: whether every
+  // earlier copy could be tied to the stop its source ticket was accepted with. How far back the store reaches is a
+  // different limit and is not a fault in the document - a store that begins after a period opened states the periods it
+  // reaches and puts the relay outside the ones it does not, period by period, in `summaryOf`.
+  const earliestFrom = periods.reduce((min, period) => Math.min(min, Number(period.from_ms)), Number.POSITIVE_INFINITY);
+  relay.history = relayHistoryRows({ relay, lanes, fromMs: earliestFrom, toMs: win.from_ms });
+  // A preview keeps the tickets it was asked for and recomputes every lane's own counts and money from what is left, so
+  // the pages it does show say the same thing they will say in the full build.
+  let preview = null;
+  if (options.only.length) {
+    const filtered = onlyTickets(lanes, options.only);
+    if (!filtered.kept) {
+      console.error(`nothing was built: none of ${options.only.join(", ")} is a ticket in this window.`);
+      return 1;
+    }
+    if (filtered.missing.length) log(`not in this window, so not in the preview: ${filtered.missing.join(", ")}`);
+    preview = { requested: options.only.length, kept: filtered.kept, total: filtered.total };
+    lanes = filtered.lanes;
+  }
   // What the relay's own document says about this lane's tickets, counted over the lane's cases rather than over its
   // whole mapping store: a row about a November ticket would tell the owner nothing about this night.
   if (relay.available && relay.source_lane) {
@@ -4151,20 +7671,86 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
   const holding = lanes.filter(lane => lane.available && lane.counts.open > 0);
   const unvalued = holding.filter(lane => lane.floating === null);
   totals.floating = !holding.length ? 0 : unvalued.length ? null : round(holding.reduce((sum, lane) => sum + lane.floating, 0), 2);
-  totals.later_observation = (() => {
-    const rows = lanes.filter(lane => lane.later_observation).map(lane => ({ lane: lane.id, ...lane.later_observation }));
-    if (!rows.length) return null;
-    const latest = rows.slice().sort((a, b) => Date.parse(b.read_utc) - Date.parse(a.read_utc))[0];
-    return {
-      read_utc: latest.read_utc,
-      minutes_after_cutoff: latest.minutes_after_cutoff,
-      value: round(rows.reduce((sum, row) => sum + row.value, 0), 2),
-      positions: rows.reduce((sum, row) => sum + row.positions, 0),
-      lanes: rows.map(row => row.lane)
-    };
-  })();
+  // One implementation of the later read, shared with the summary the cover and the mail are set from.
+  totals.later_observation = laterObservationOf(lanes);
   totals.unvalued_lanes = unvalued.map(lane => lane.id);
   totals.closed_after_cutoff = lanes.reduce((sum, lane) => sum + (lane.available ? lane.cases.filter(entry => entry.trade.later_close).length : 0), 0);
+  // --- how far the records actually reach, and which files they are --------------------------------------------------
+  //
+  // A build taken before its own cutoff must not present the hours it cannot see as quiet ones. The latest instant any
+  // input states is the build's data-through; it is compared with the cutoff, and where it falls short the report is
+  // marked provisional and says so on its cover, in its appendix, in its mail and in its case JSON.
+  const dataThroughMs = built
+    .map(lane => Date.parse(lane.snapshot_utc || ""))
+    .concat([relay && relay.available ? Date.parse(relay.generated_utc || "") : Number.NaN])
+    .filter(Number.isFinite);
+  const dataThrough = dataThroughMs.length ? new Date(Math.max(...dataThroughMs)).toISOString() : null;
+  const provisional = {
+    active: nowMs < Number(win.to_ms),
+    cutoff_utc: win.to_utc,
+    build_utc: generatedAt,
+    data_through_utc: dataThrough,
+    minutes_before_cutoff: dataThrough ? Math.round((Number(win.to_ms) - Date.parse(dataThrough)) / 60000) : null,
+    // Positive when the build was taken after the cutoff it reports on, which is every complete daily review.
+    minutes_after_cutoff_at_build: Math.round((nowMs - Number(win.to_ms)) / 60000),
+    note: "Provisional preview: built before the window's own 21:00 cutoff, so hours between the records' latest instant and the cutoff are not in it and are not counted as zero. The completed report is pending."
+  };
+  // The files this build read, for the evidence page: what a reader needs to check that a page's fill, stop and size came
+  // from the bytes named, rather than from a copy that happened to be on disk an hour later.
+  const sources = [];
+  const addSource = (kind, target, extra = {}) => {
+    if (!target) return;
+    const facts = fileFacts(target);
+    sources.push({ kind, path: target, bytes: facts.bytes, sha256: facts.sha256, ...extra });
+  };
+  addSource("lanes", options.lanes);
+  addSource("levels", options.levels, { publish_utc: levelsDoc && (levelsDoc.generated_at_utc || levelsDoc.generated_at) ? levelsDoc.generated_at_utc || levelsDoc.generated_at : null });
+  if (copierPath) addSource("relay", copierPath, { publish_utc: relay && relay.generated_utc ? relay.generated_utc : null });
+  // The later read of the same document, named beside it: it states nothing a figure is set from, and it is the evidence the
+  // relay's window is covered to the cutoff, so the paper trail has to carry it with its own bytes and hash.
+  if (options.copierLater) addSource("relay at the cutoff", options.copierLater, { publish_utc: relay && relay.coverage ? relay.coverage.read_utc : null });
+  for (const lane of built) {
+    addSource("feed", lane.feed_file, { lane: lane.id, publish_utc: lane.snapshot_utc || null });
+    if (lane.state_file) addSource("state", lane.state_file, { lane: lane.id, latest_action_utc: lane.state_latest_utc || null });
+  }
+  // The recovered history, when there is one: a close this night's snapshot no longer holds still comes from a file, and
+  // the evidence page names it with its bytes and its hash like every other input rather than leaving a stated period
+  // resting on a record the paper trail does not carry.
+  for (const [id, file] of historyFiles) {
+    const doc = historyByLane.get(id);
+    if (!doc) continue;
+    addSource("history", file, { lane: id, publish_utc: doc.covered_to_utc || null });
+  }
+  // The one summary both readers are set from: computed here, carried into the document and into the mail.
+  const summary = summaryOf(lanes, {
+    window: win,
+    periods,
+    generatedAt,
+    relay,
+    revised: options.revised === true,
+    preview,
+    missedDays: options.missedDays,
+    provisional,
+    sources,
+    totals
+  });
+  // The audit ledger: every position this build holds, with its inputs recomputed from the account's own row and compared
+  // with the figure the pages state. Built from the same lanes the document is built from, so a preview's ledger is a
+  // preview's ledger and a full build's is the night's.
+  const ledgerRowsResult = ledgerRows({ lanes, relay, periods });
+  const ledger = {
+    schema_version: "trade-review-ledger-v1",
+    generated_at_utc: generatedAt,
+    day,
+    currency: summary.overall.currency || summary.period_currency || null,
+    note: "One row per position. Its risk is the price distance from the fill to the accepted stop, times the monetary value and the size; its R is the result over that risk. Recomputed here from the account's own fields and compared with the figure the review states (`agrees`).",
+    entries: ledgerRowsResult.entries,
+    // Copies the periods did not count, with the reason: a ledger that printed them as rows of a period the relay stands
+    // outside would be the partial total this build refuses to state.
+    excluded: ledgerRowsResult.excluded
+  };
+  const accountNames = new Map(summary.accounts.map(account => [account.id, account.name]));
+  for (const entry of ledger.entries) entry.account_name = accountNames.get(entry.account) || entry.account_name;
   const html = documentHtml(lanes, {
     window: win,
     day,
@@ -4174,7 +7760,12 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
     missedDays: options.missedDays,
     totals,
     relay,
-    revised: options.revised === true
+    revised: options.revised === true,
+    preview,
+    provisional,
+    sources,
+    summary,
+    ledger
   });
   fs.mkdirSync(options.out, { recursive: true });
   const base = path.join(options.out, options.name || `trade-review-${day}`);
@@ -4200,9 +7791,48 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
       counts: lane.counts,
       realised: lane.realised,
       floating: lane.floating,
+      // How far back this account's record speaks for, and what recovered it: the reach (the window's own start where the
+      // export is bounded, or the earlier of that and a recovered record), the oldest close actually held, and the
+      // provenance of any recovered closes - so a reader can tell a truncated export from an account with no earlier trade.
+      history_from_ms: lane.history_from_ms,
+      history_from_utc: Number.isFinite(Number(lane.history_from_ms)) ? new Date(Number(lane.history_from_ms)).toISOString() : null,
+      history_oldest_close_ms: lane.history_oldest_close_ms,
+      history_truncated: lane.history_truncated === true,
+      history_window_days: lane.history_window_days,
+      history_trades: lane.history_trades,
+      history_recovered: lane.history_recovered || null,
       cases: lane.cases
     })),
-    totals,
+    totals: { ...totals, scope: "the three FTMO lanes, excluding the relay" },
+    // The summary the cover, the appendix and the mail are all set from: the four accounts, the headline, the four
+    // figures and the definitions, so a reader of this file can check every number on the page without re-deriving it.
+    // `overall` is the night across all four accounts; `totals` above is the three lanes alone, and says so.
+    summary: {
+      overall: summary.overall,
+      accounts: summary.accounts,
+      figures: summary.figures,
+      warning: summary.warning,
+      definitions: summary.definitions_list,
+      gaps: summary.gaps,
+      win_rate: summary.win_rate,
+      r: summary.r,
+      // The day, the week to date, the month to date and the rolling 30 days, exactly as the cover, the model summary pages
+      // and the mail state them: each period's windows, its tally, its per-instrument table and what the accounts could
+      // state of it.
+      periods: summary.periods,
+      period_currency: summary.period_currency,
+      period_currencies: summary.period_currencies,
+      // Whether this build is a preview of a day still in progress, how far its records reach, and the files (with hashes)
+      // every denominator in it was read from. The evidence page prints them; this keeps the machine-readable copy.
+      provisional: summary.provisional || null,
+      coverage: summary.coverage || null,
+      evidence: summary.evidence || null
+    },
+    // The calculation ledger: one entry per position over all four periods, with the fill, the accepted stop, the record
+    // that stop was read from, the size, the monetary value, the currency, the risk, the money, the R and the period
+    // attribution. The appendix prints the day's rows; this is every row, so a historical figure can be checked against
+    // the fields it was calculated from rather than against another table.
+    ledger,
     // The relay's own summary, kept out of `totals` above so that nothing downstream can add the two accounts'
     // money together by reading one object: the copies' realised figure is the destination's, not the lanes'.
     relay: {
@@ -4224,6 +7854,9 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
       floating_basis: relay.floating_basis,
       after_cutoff: relay.after_cutoff,
       complete: relay.complete,
+      // Whether a later read of the same document proves the relay's record covers the minutes between the read this
+      // review names and the cutoff: the same two-state answer the lanes get, with every field the verdict was set from.
+      coverage: relay.coverage || null,
       gaps: relay.gaps,
       notes: relay.notes.map(note => note.text),
       copies: relay.copies
@@ -4243,7 +7876,7 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
       of: `trade-review-${day}.pdf`,
       subject: options.subject || null,
       send_key: options.mailKey || null,
-      note: "A revised presentation of a window already delivered: the same tickets, counts, money and evidence limits, with the pages laid out to be read. No trade was re-assessed and no figure changed.",
+      note: "A revised presentation of a window already delivered: the same tickets and the same realised money. Net R is summed at full precision and split into the winners', the losers' and the cost contribution; each position's risk is stated with the record it was read from; and the relay's week to date, month to date and rolling 30 days are counted from the copier's own store over the periods that store reaches. No trade was re-assessed, and the calculation ledger beside this file carries every position over all four periods.",
       evidence: {
         stop_history: {
           pages_with_amendments: stopPages.length,
@@ -4265,6 +7898,14 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
     };
   }
   fs.writeFileSync(`${base}.json`, `${JSON.stringify(casesDoc, null, 2)}\n`, "utf8");
+  // The ledger as its own file beside the JSON: the same entries, in the form a spreadsheet opens, so a reader can check
+  // any figure in the PDF against the fields it was calculated from without parsing a 4 MB document.
+  const csvPath = `${base}-ledger.csv`;
+  try {
+    fs.writeFileSync(csvPath, ledgerCsv(ledger), "utf8");
+  } catch (error) {
+    log(`the ledger's CSV could not be written beside the JSON: ${error.message}`);
+  }
   let pdfPath;
   try {
     pdfPath = await render(html, `${base}.pdf`, { htmlPath: `${base}.html`, log });
@@ -4272,16 +7913,28 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
     console.error(`the review was written as HTML and JSON but the PDF could not be printed: ${error.message}`);
     return 1;
   }
-  log(`${relative(pdfPath)} · ${win.from_london} → ${win.to_london} Europe/London · ${totals.closed} closed, ${totals.open} open at the cutoff, realised ${money(totals.realised)}, open ${totals.floating === null ? "P/L not stated" : money(totals.floating)}${totals.later_observation ? ` (later read ${stamp(totals.later_observation.read_utc)}: ${money(totals.later_observation.value)})` : ""}`);
+  log(`${relative(pdfPath)} · ${win.from_london} → ${win.to_london} Europe/London · ${totals.closed} closed, ${totals.open} open at the cutoff, realised ${money(totals.realised)}, open ${totals.floating === null ? "P/L unavailable" : money(totals.floating)}${totals.later_observation ? ` (later read ${stamp(totals.later_observation.read_utc)}: ${money(totals.later_observation.value)})` : ""}`);
+  // The headline, as the cover and the mail state it: every account on the review, the relay included.
+  log(`  overall: ${summary.overall.counts.accounts} of ${summary.overall.counts.declared} accounts · ${summary.overall.counts.closed} closed, ${summary.overall.counts.open} open at the cutoff · realised ${summary.overall.realised === null ? "Unavailable" : `${money(summary.overall.realised)}${summary.overall.currency ? ` ${summary.overall.currency}` : ""}`} · ${summary.overall.r.after === null ? `Net R Unavailable${summary.overall.r.ftmo_only === null ? "" : ` (a subtotal over the accounts that state one: ${rText(summary.overall.r.ftmo_only)})`}` : `Net R ${rText(summary.overall.r.after)}`} · win rate ${summary.overall.win_rate.stated ? summary.overall.win_rate.text : "Unavailable"}`);
   if (options.revised) {
     log(`  revised presentation: the same window, tickets and money; layout only · subject "${options.subject || "(the day's own summary)"}" · slot ${options.mailKey || day}`);
+  }
+  // The four period rows, as the cover's table states them: each one's window and the figure, or the reason it is not
+  // stated. Printed here so a run's own log can be read against the page without opening the PDF, and so a period that has
+  // gone unstated for want of history is visible in the run that produced it.
+  for (const period of summary.periods && Array.isArray(summary.periods.periods) ? summary.periods.periods : []) {
+    const figure = period.coverage && period.coverage.stated === false
+      ? `not stated - ${periodLimitText(period) || period.coverage.reason || "no account is in this period"}`
+      : `${period.tally.closed} closed · ${period.tally.net === null ? "net Unavailable" : `${money(period.tally.net)}${summary.period_currency ? ` ${summary.period_currency}` : ""}`} · ${period.tally.r === null ? "Net R Unavailable" : `Net R ${rText(period.tally.r)}`}`
+        + `${period.tally.open === null ? "" : ` · ${period.tally.open} open`}`;
+    log(`  ${period.label} ${period.from_day} → ${period.to_day} (${period.hours} h): ${figure}`);
   }
   lanes.forEach(lane => {
     if (!lane.available) {
       log(`  ${lane.id}: NOT PUBLISHED - ${lane.notes[0] || "no data"}`);
       return;
     }
-    log(`  ${lane.id}: ${lane.counts.closed} closed, ${lane.counts.open} open, realised ${money(lane.realised)}, open ${lane.floating === null ? "P/L not stated" : money(lane.floating)}, snapshot ${stamp(lane.snapshot_utc)}`);
+    log(`  ${lane.id}: ${lane.counts.closed} closed, ${lane.counts.open} open, realised ${money(lane.realised)}, open ${lane.floating === null ? "P/L unavailable" : money(lane.floating)}, snapshot ${stamp(lane.snapshot_utc)}`);
     lane.cases.forEach(entry => {
       // The same vocabulary the page uses: an open position's figure is stated only where the build holds a valuation at
       // the cutoff, and a close after it is named as such rather than printed as the night's open money.
@@ -4291,7 +7944,7 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
           ? `closed ${stamp(entry.trade.later_close.time_utc)} for ${money(entry.trade.later_close.net_profit)}, after the cutoff`
           : entry.valuation?.available_at_cutoff === true
             ? `${money(entry.trade.floating)} open at the cutoff`
-            : `open at the cutoff, P/L not stated${entry.valuation?.read_utc ? ` (later read ${stamp(entry.valuation.read_utc)}: ${money(entry.trade.floating)})` : ""}`;
+            : `open at the cutoff, P/L unavailable${entry.valuation?.read_utc ? ` (later read ${stamp(entry.valuation.read_utc)}: ${money(entry.trade.floating)})` : ""}`;
       log(`    ${entry.trade.symbol} ${entry.trade.side} ${entry.trade.ticket}: ${value}, ${entry.exit.label}, before fill ${entry.sequence.at_fill.verdict}, before placing ${entry.sequence.at_placement.assessed ? entry.sequence.at_placement.verdict : "not stated"}`);
     });
     lane.notes.forEach(note => log(`    note: ${note}`));
@@ -4305,7 +7958,7 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
   if (!options.send) return 0;
   let delivered;
   try {
-    delivered = await deliver({ options, lanes, pdfPath, day, window: win, log });
+    delivered = await deliver({ options, lanes, pdfPath, day, window: win, log, summary });
   } catch (error) {
     console.error(`the review was built but not sent: ${error.message}`);
     return 1;
@@ -4320,6 +7973,7 @@ module.exports = {
   parseArgs,
   reviewDay,
   reviewWindow,
+  periodsForDay,
   londonInstant,
   addDays,
   selectWindowTrades,
@@ -4377,9 +8031,36 @@ module.exports = {
   exitReading,
   pageHtml,
   coverHtml,
-  indexHtml,
+  appendixHtml,
+  summaryOf,
+  periodRCoverageNotes,
+  periodProseName,
+  laterObservationOf,
+  onlyTickets,
+  rMultiple,
+  copyRisk,
+  rTotals,
+  winRateOf,
+  rText,
+  profitCurrency,
+  instrumentShort,
+  originalStopEvidence,
+  relayHistoryRows,
+  rSplitTableHtml,
+  // The two corrections this build carries, exposed so a test can state them without a document: the charges as a
+  // multiple of each position's own risk, and the counts of which record each original stop came from.
+  costsInR,
+  evidenceCounts,
+  evidenceHtml,
+  ledgerEntryFor,
+  ledgerRows,
+  ledgerTotals,
+  ledgerHtml,
+  ledgerCsv,
   documentHtml,
   emailText,
+  emailHtml,
+  emailDocument,
   emailConfigReport,
   appendDeliveryRecord,
   deliver,

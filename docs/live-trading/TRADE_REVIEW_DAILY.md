@@ -30,31 +30,174 @@ reads the terminal, places an order, moves a stop or asks the broker anything.
   and exit instants and the holding time. A position still open at the cutoff has no exit: the page states the snapshot
   it was last seen in, its current price and its floating profit, and says that no exit reason can be given.
 - **Result** - net, profit, commission and swap for a closed ticket; floating profit for one still open, marked *not
-  realised* and kept out of the night's realised total. No R multiple is stated: an R needs the money risk and the
-  account's record carries the risk as a price distance only.
+  realised* and kept out of the night's realised total. Each closed ticket also carries its R before and after costs: the
+  net result over the money the ticket risked - the distance from the stop it was **accepted** with to the price it
+  actually filled at, times the contract size and the lot size, in the account's own money (`rMultiple`). The chart's
+  small `R` re-entry marker is a different thing: it marks a later re-entry, not a multiple.
 - **Two badges, not one flag** - `BEFORE FILL …` and `BEFORE PLACING …`, each `COMPLETE`, `NOT COMPLETE` or `NOT
   STATED`, with `· LINE INFERRED` when the ladder's marks are closer together than twenty grid points and a fill cannot
   be tied to one line.
 
-## The window, and what the cover has to say about it
+## The summary page, and what a reader takes from it
+
+The first page states the night in four figures and four cards, the four periods beneath them, and nothing else:
+
+- **Net realised P/L** - every closed trade's net result, on all four accounts, in the accounts' own currency (they
+  declare USD; nothing is converted).
+- **Net R** - the signed sum of every closed trade's R after costs, winners added and losers subtracted, with the
+  before-costs figure beside it. It is **Unavailable** the moment any closed trade on any of the four accounts has no
+  evidenced risk: a total over part of the night is not the night's result. When only some accounts are whole, their sum
+  is stated as a labelled **subtotal** - `FTMO 1, FTMO 2 and FTMO 3 only: −4.23R, a subtotal and not the review's R` -
+  never as the headline, and never in place of a period's figure.
+- **Win rate** - wins over every closed trade across the four accounts, with a break-even counted in the denominator.
+- **Positions open** - how many positions the cutoff caught, with their P/L only where a snapshot written at 21:00 valued
+  them; otherwise `open P/L Unavailable`, never zero and never another instant's reading.
+
+Beneath them the summary prints the day, the week to date, the month to date and the rolling 30 days from **one shared
+block** (`summary.periods` in the case JSON): a row each, with the window it covers and the hours it held, closed trades,
+wins / losses / break-evens, net realised P/L, Net R and the win rate, then each period's instruments. The day is this
+review's own window; the week opens at the 21:00 close of the Sunday before, the month at the 21:00 close of the last day
+of the previous month, and the rolling 30 days at the 21:00 close thirty days before the review's - thirty consecutive
+reporting days to the same cutoff, 720 hours, or 721 where the clocks went back inside it - all running to the same
+cutoff, and a closed trade is in a period by the instant it closed.
+
+**The four figures of a period do not share one coverage.** Each is stated from the evidence it needs, and a gap in one
+never blanks the others:
+
+| Figure | Stated when | Not stated when |
+| --- | --- | --- |
+| Realised P/L | every closed ticket in the period states an amount, and the account's record reaches the period's first instant | the record falls short, or a ticket states no money |
+| Closed count, wins / losses / break-evens, win rate | the same rows; the rate divides by every closed ticket, break-evens included | the period is not stated at all, or a ticket states no money |
+| Net R (and its split) | every closed ticket in the period states an evidenced original risk | one ticket has no evidenced stop - the cell reads **Unavailable**, and the note names the subtotal the accounts that are whole do state |
+| Open P/L | a snapshot written at the cutoff valued every position the cutoff caught | no reading at the cutoff |
+
+So the cTrader relay's copies are **in** the week, the month and the rolling 30 days for their money, their closed counts
+and their win rate wherever its store reaches the period's first instant, even though a copy placed on the destination
+before the copier started has no source ticket to read an original stop from and therefore no R. Its R is withheld and
+labelled; its cash is not. The relay's reach is the horizon the copier states it read - `horizon.from_utc`, thirty days
+back - and not the oldest copy in that horizon: a destination that made no trade for four days has four verified quiet
+days, not a four-day hole.
+
+A week, a month or a rolling 30 days is stated only where every account's record reaches back to its first instant; where
+one falls short the period is printed in words with the reason, never as a smaller figure wearing the period's name. A
+snapshot's oldest close is **not** proof of where an account's history begins: the bridge reads a bounded window
+(`history.window_days`, fourteen days) and publishes it every five minutes, so the reason says *this account's snapshot
+holds a 14-day window that begins 21 November, after that period opened (its oldest closed trade is 22 November)* where a
+bounded export is what fell short, and keeps the plain *the oldest closed trade this account's snapshot holds is …* where
+no window was stated. Where an account genuinely had no earlier trade the second sentence is the true one, and the two
+are never interchanged. The reach is proven rather than merely early: the recovered record merges the windows its sampled
+reads state and says so (`complete`, with any stretch of the period that sits behind no read named), so *reaches back to*
+means the window was read throughout, not that one old close happens to precede it.
+
+Where more than one account falls short, the reason is one sentence when they fall short for one cause - *no account can
+state this period: the oldest closed trade any account's snapshot holds is 22 November, after that period opened* - and
+names each account with its own reason when the causes differ, because a reader holding the review has to be able to tell
+which record is short; an account's own page, which is about that account, states the reason without naming it again.
+Each model's own page prints its own four rows from the same block, and so do both mail bodies: the HTML mail stacks them
+under their windows, the plain text puts one padded line beside each label.
+
+The four cards are FTMO 1, FTMO 2, FTMO 3 and the cTrader relay: each states its net realised P/L, its Net R (after costs,
+with before costs beside it), trades entered / closed / open, wins / losses / break-evens and the win rate, its
+instruments on one line, and its open P/L where it holds one. The relay is the fourth account and is **in** the headline:
+a lane's ticket and the copy it became are two accounts' results and both count, while a retried copy, a duplicate record
+or a position closed in parts counts once. One short evidence line under the cards names anything the four figures cannot
+say for themselves, and points at the appendix.
+
+Everything a reader might want to check - the definitions, the gaps, each account's own notes, the recovered history
+behind the longer periods, the two checks and the sources - is the **appendix**, which is the last page and leaves every
+trade page where it was. The case JSON beside the PDF carries the same summary, every deal and every caveat.
+
+## Recovering a period's history
+
+A snapshot is a fourteen-day window, so a rolling 30 days cannot be stated from the night's own file alone - and the
+oldest close in it is the window's edge, not the account's first trade. Two sources are read, in this order, before any
+period is called unstateable:
+
+1. **The publisher's archive.** The host commits every snapshot, so an earlier commit still holds the closes this one has
+   dropped. `scripts/recover-trade-history.js --lane <id> --file <snapshot> --until <newest read> --cutoff <report cutoff>
+   --from <period start> --out <file>` reads one snapshot every `--stride-hours` (default 12) back from the newest read, keeps
+   going for `--overshoot-hours` (default 12) past the period's first instant, and writes the union of the account's own
+   rows, each carrying the commit it was read from, into `inputs/data/recovered/<lane>.json`. Beside the rows it writes the
+   proof that the period was covered: the spans its reads' stated windows merge into (`coverage.spans`), the holes between
+   them, the holes that fall inside the period (`coverage.window_holes`), `reaches_target` and `complete`, with
+   `coverage_reason` where completeness fails. A field two reads disagree about is written into `conflicts` rather than
+   resolved silently, a read listing fewer closes than its own states is counted in `coverage.declared_mismatches`, and a
+   commit carrying a copy of the file older than itself is refused rather than merged into `stale_reads`. The builder reads
+   the file with `--history-dir <dir>` (or `--history <lane=path>`) and carries the verdict into the case JSON as
+   `history_recovered.complete`, so a stated period can be read beside the proof that its window was read throughout.
+2. **The copier's own store** for the relay's copies, over the horizon it states it read (`horizon.from_utc`), and a second
+   read of the same document at the cutoff (`--copier-later`) which is compared with the frozen one and never substituted
+   for it.
+
+**Two coverage states, and they are not the same claim.** `complete` is the *history*: the sampled reads begin at or before
+the period's first instant and no stretch to their newest read sits behind no read at all. `report_coverage.complete` (and
+`covers_cutoff`) is the *report's own window*: the same reach, and a read whose stated window includes 21:00 - so the minutes
+between the night's snapshot and the cutoff were read rather than assumed quiet. A record can be whole as history and stop
+short of the cutoff, and every night frozen before 21:00 is. The two are written side by side in the recovered file and in
+the case JSON (`history_recovered.coverage.report_complete` beside `history_complete`, and `summary.coverage` for the whole
+report), and the appendix states both. Where the second is false the account's day, week, month and rolling figures are
+labelled partial through its last read, and the metrics that do not depend on the missing minutes stand as stated.
+
+The sample is deliberate rather than a walk back by each read's stated window: a walk steps over a read whose rows stop
+short of the window it states, and never consults a read written *after* that stated start - which is how four closes
+went missing from records that read 5 November and 22 November and still called the rolling 30 days stated. Sampled every
+half day, the reads overlap: each speaks for a fortnight, so an instant in the middle of a period a fortnight or longer
+sits inside twenty-eight of their windows, and a close the read nearest that instant had already dropped is still held by
+the reads either side of it. The period's first hours have no such neighbour, so the walk overshoots the period's first
+instant by one stride (`--overshoot-hours`, 12 by default) and those hours sit inside two reads rather than one: rebuilt on
+2026-12-05 without the overshoot, the only read covering the window's first minutes was one whose rows trailed its own
+window, and a close at 21:25Z on 5 November went missing with it. The union of every read, not the nearest one, is what the
+periods are counted from.
+
+`--until` and `--cutoff` are two instants on purpose. `--until` bounds the *reads* - the newest commit sampled - and
+`--cutoff` bounds the *executions*: a close at or after 21:00 belongs to the next night and is written into `after_cutoff`
+rather than among the rows, while the read that carries it is still the proof those minutes were read. That is how the
+recovery answers the question a snapshot taken at 20:50 cannot: nothing closed in the ten minutes to the cutoff (the 21:10
+read states a window including them and lists no close in it), the book open at the cutoff is rebuilt from the entry
+instants (`open_at_cutoff`: a position whose entry precedes the cutoff and whose close does not was open at it), and no
+floating value from a later read is ever used as the cutoff's. A position still open at the cutoff therefore stays without
+a valuation unless a snapshot was written at 21:00 - proven open, unvalued, and stated that way.
+
+The relay's interval is proven the same way and with the same restriction: the frozen document and a later read of it are
+compared close by close, mapping by mapping, and on balance and open count. With no difference, the interval was read and
+the relay's window is covered to the cutoff. With a difference - a copy closed inside the window the frozen read does not
+hold, a ticket sent in the gap, a balance that moved - the difference is named as a gap and no figure is taken from the
+later read.
+
+What neither source can reach is stated as a gap with the instant the archive's first commit was published, never as zero
+activity. A close that recovered history supplies extends the week, the month and the rolling 30 days and adds no page to
+the night: it is a close from an earlier review's window, not a trade this one holds.
+
+## Reconciling two nights
+
+`scripts/reconcile-trade-review-periods.js --previous <json> --current <json>` reads the two case JSONs' ledgers and
+checks, first, that a longer period is its own closes before the day plus the day; then that this night's week and month
+differ from the previous night's by the day's cash plus, ticket by ticket, whatever else moved - closes that entered the
+window, closes that left it as it advanced, amounts the record revised between reads, and copies the relay's account
+brought into the period. Its report (`RECONCILIATION.md` beside the PDF) states each of those with the tickets named and
+the amount unexplained, which is zero when the two nights are one arithmetic.
+
+
 
 The window is instants, not a calendar day: `[21:00 London on the day before, 21:00 London on the review day]`. It is
 23 or 25 hours on the two days the clocks change and the cover prints the measured length rather than "24". A trade is
-included once, inside its own lane, when it was opened or closed inside the window or was still open at the cutoff; a
+included once, inside its own account, when it was opened or closed inside the window or was still open at the cutoff; a
 ticket that was open at the cutoff and has closed since (a catch-up run reads a snapshot written after 21:00) is on the
 review as a position the cutoff caught, with its money marked realised.
 
-The cover states, per lane: the account, the snapshot it was read from, the counts of closed and open trades, the
-realised total and the open profit/loss - never added together - and a note line for everything that could not be
-stated: a lane with no published snapshot, a lane whose trader state is not on the host, M5 candles missing for a pair,
-or a snapshot written before/after the cutoff with the minutes named. A lane is never omitted for being unavailable.
+The summary page names the day, the reporting period and the four figures above, with one short evidence line for
+whatever it cannot state. Each account's own notes - a lane with no published snapshot, a snapshot written before or
+after the cutoff with the minutes named, M5 candles missing for a pair, a copy the destination refused - are in the
+appendix, and no account is ever omitted for being unavailable: an account with no data gets a card that says so.
 
 
 ## Two things the page states as limits rather than guesses
 
 The published record does not carry the level a trade was triggered on, so the page uses the marked line the fill sits
 nearest - and only when the fill is nearer that line than half the ladder's step. Where the marks are dense the line is
-reported as provisional. The record also carries no money risk, so no R is computed.
+reported as provisional. The record states the stop a ticket was accepted with and the price it filled at, so an R is
+computed from those two and the contract size; where any of them is missing the ticket's R is Unavailable with the reason,
+and the overall Net R with it.
 
 ## Running it
 
@@ -157,7 +300,11 @@ a workflow that owns the send, and `--send` takes that route first:
 the child as environment variables, so neither secret appears in the task's arguments, the log or the tree.
 
 One process builds and sends: the PDF is written, then its bytes are read and posted in the same run, and the body
-carries `pdf_sha256` and `pdf_bytes`. The workflow `Live Trading - Daily Review Mail` (`USJNmocdO5OSF5lp`) is:
+carries `pdf_sha256` and `pdf_bytes`. The body carries two versions of the mail itself: `text` (the plain fallback every
+client can read) and `html` (the designed summary). The workflow hands `html` to its Gmail node's HTML field and keeps
+`text` as the plain alternative; until that node is pointed at `html`, it reads `text` and behaves exactly as before, so
+the host may post the field before the workflow is switched over. The workflow `Live Trading - Daily Review Mail`
+(`USJNmocdO5OSF5lp`) is:
 
 ```
 webhook → check the token and the body → Already sent? ──yes──→ answer {ok, duplicate:true, message_id}
@@ -750,5 +897,411 @@ it (`git merge-base --is-ancestor main agent/daily-trade-reports` exits 1) and h
 another agent's live-trading commit, `32930a43` when this was written - so nothing of `main` was merged here and nothing
 of this was merged there. No mail was sent in this pass, and the 4 December report a reader was already emailed keeps the
 presentation it was sent with.
+
+
+
+## 2026-12-06: the summary becomes four figures and four cards, and the relay joins the headline
+
+The owner's brief: the summary still carried far too much text. This pass replaces the cover's table, its per-lane note
+lines and its definitions paragraph with a header (**Daily Trade Review**, the date, one reporting-period line), four
+headline figures (**Net realised P/L**, **Net R**, **Win rate**, **Positions open**), four account cards (FTMO 1, FTMO 2,
+FTMO 3, the cTrader relay) and **one** short evidence line. Everything the cover used to argue with itself about - the
+definitions, the gaps, the two checks, each account's own notes, the sources - is now the **appendix**, which is the last
+page. The trade pages are untouched: 60 of 60 are byte-identical to the build before this pass apart from the page total
+in their footer (61 pages became 62) and the build clock, checked by comparing the two HTML files page by page.
+
+**The relay is in the headline.** Before this pass the relay was a fourth row and its money was deliberately kept out of
+the totals. The owner ruled the other way: the copies are trades he took on an account he funds, so the four accounts are
+added. One summary is computed once (`summaryOf`) and the cover, the appendix and the mail are all set from it, so the
+four documents cannot disagree. The frozen 2026-12-04 window reconciles like this:
+
+| account | closed | open | net realised P/L | Net R after costs | before costs | win rate |
+| --- | --- | --- | --- | --- | --- | --- |
+| FTMO 1 (`ftmo-1`) | 15 | 0 | −27.41 | +2.94R | +4.10R | 6/15 |
+| FTMO 2 (`ftmo-2`) | 16 | 0 | −22.07 | +6.05R | +7.56R | 8/16 |
+| FTMO 3 (`ftmo-3`) | 27 | 2 | +58.46 | −2.40R | −0.68R | 9/27 |
+| cTrader relay (`#7348195`) | 15 | 0 | −27.97 | +5.44R | +7.19R | 6/15 |
+| **overall** | **73** | **2** | **−18.99** | **+12.03R** | **+18.17R** | **29/73 = 40%** |
+
+## 2026-12-06, evening: each position's own risk, the split of Net R, a calculation ledger, and the relay's week back
+
+The owner asked for four things beyond the layout: proof that every Net R is a sum of *position* R and not a return on an
+account; the three contributions that make a period's Net R (winners, losers, charges) printed on each account's page; a
+traceable daily audit with the calculation ledger beside it; and the relay's week and month to date, which the last build
+put outside both. All four are in, built dry from the same seven frozen 4 December inputs into
+`reports/trade-review/2026-12-04/revised-1214/`, and **nothing was sent**: with no `TRADE_REVIEW_*` variable on this
+machine the run assembled the message, wrote it beside the PDF and stopped (`mail is not configured: ... The message was
+written to ...eml and nothing was sent.`). No delivery marker, no `deliveries.jsonl` line, and the delivered 4 December
+report and the earlier `revised-1206` build are untouched.
+
+| file | bytes | sha256 (first 12) |
+| --- | --- | --- |
+| `trade-review-2026-12-04-revised.pdf` | 1,748,577 | `86AFD094AB2A` |
+| `trade-review-2026-12-04-revised.html` | 2,968,442 | `492D111E6D32` |
+| `trade-review-2026-12-04-revised.json` | 4,823,996 | `2E33428966FA` |
+| `trade-review-2026-12-04-revised-ledger.csv` | 113,784 | `145C27A5135B` |
+| `trade-review-2026-12-04-revised-email.html` | 21,680 | `9D2DF4EDBEAC` |
+| `trade-review-2026-12-04-revised.eml` | 2,426,322 | `E770D9ADC60D` |
+
+The PDF is **68 pages**: cover, three model pages (2, 18 and 35), the 60 trade pages, the relay's page (65), and three
+appendix pages - 66 the definitions and limits, 67 the day's position ledger, 68 the week and month instrument by
+instrument. No page was cut and the only blocks shrunk are the same five BTCUSD trade pages at 97%; the cover, the model
+pages, the relay page and all three appendix pages printed at 100%. The ledger page was measured at 679 px of body in a
+694 px page, and its table's row height was taken from 13 to 12 px to keep that clearance rather than shrinking the page.
+
+
+**1. Every R is a position's own.** `rMultiple` divides each position's result by its own denominator, and `rTotals` now
+adds the unrounded quotients and rounds once: the headline is not a total profit over a total risk, an average risk, a
+balance or a percentage return. The worked example is a test: 100.00 on 20.00 of gold risk is +5R, 25.00 on 5.00 of
+EURUSD risk is +5R, together +10R, and a further -1R position - on its own 50.00 of risk - takes them to +9R. The
+definition on the appendix page says so in words ("summed position R ... never a total profit over a total risk, an
+average risk, an account's balance or an account percentage return").
+
+**2. The denominator is the stop the order was accepted with, and it is evidenced.** A new `originalStopEvidence` reads
+the original stop from the lane's own trader state - the placement row that carries the stop the order was sent with, or
+the `held_stop` of the first accepted amendment - and `rMultiple` takes that level, stating the record it came from, the
+level the stop was later moved to, and whether the account's own record still agrees. Where a lane's trader state is not
+read (ftmo-2, ftmo-3 on this build) the account's own stop is used and named as that. Against the frozen inputs the audit
+found **19 of the 58 lane tickets had a stop amendment, and for every one of them the snapshot's stop is still the
+accepted level**, so no denominator changed; 0 tickets were left without accepted-stop evidence, and 0 of the 58 tickets'
+review risk differs from the risk recomputed from the raw fill, accepted stop, contract size and lot size. A trailed stop
+can no longer become a denominator: the test that fills at 3640, accepts a stop at 3630 and trails it to the fill gets
++2.45R from the accepted level, and the same ticket with no trader state gets *Unavailable* ("the fill sits on the stop")
+rather than a division by nothing.
+
+**3. "How Net R adds up" is on every model page and the relay's.** Three rows - Daily, WTD, MTD - with the winners' gross
+R, the losers' gross R (minus sign kept), the cost adjustment and the Net R, under the one-line explanation the owner
+asked for. The three are computed from the same exact values as the total and rounded once, so at full precision they add
+to it; the cost column is printed as the remainder of the two gross columns so every row adds exactly, and where that
+differs from the charges' own total by a hundredth the page says so in the same sentence (it does on FTMO 1's Daily and
+FTMO 3's Daily and MTD). This replaced the one-line "Net R before costs" note, which the split now contains.
+
+**4. The day's position ledger, its JSON and its CSV.** Appendix page 67 prints one row per position over the day,
+grouped by account, with Ticket, Original risk, Gross P/L, Costs, Net P/L, Gross R and Net R, a subtotal per account and
+the day's own line. Every figure on it is recomputed from the account's own fields (the fill, the accepted stop, the lot
+size, the monetary value) and *compared* with the figure the page states: 332 ledger rows over the day, the week and the
+month, **332 agree to two places and 0 disagree**. The same rows are in `summary.ledger` of the case JSON and in the
+`.csv` beside it, each with the fill, the stop and the record it was read from, the size, the monetary value, the
+currency, the risk, the money, both R values, the period attribution (`daily`/`wtd`/`mtd`) and the partial-close note. A
+position closed in parts is one row (its `deal_count` stated); a position with no evidenced risk states that and makes
+its set's R total unavailable rather than disappearing from it.
+
+**5. The relay's week and month are back, and they are stated.** The copier's document reads thirty days of the
+destination account (`horizon.from_utc 2026-11-04`), and every one of the 37 copies it closed inside the week names its
+source ticket, has a mapping row, and can be matched to the stop that ticket was accepted with - 37 of 37, with the
+document's own `differences.count` at 0 and no missing copies, orphaned mappings or unattributed closes. So the relay now
+states WTD and MTD like the lanes do: **WTD 37 copies / -110.69 / -8.29R, MTD 31 / -86.31 / -4.34R**, against the day's
+15 / -27.97 / +5.44R. The overall week and month grew with it - WTD 188 closed / -275.29 / -33.38R (was 151 / -164.60 /
+-25.13R over the three lanes), MTD 157 / -182.05 / -10.98R (was 126 / -95.74 / -6.66R) - and every instrument table
+reconciles against its own period (`reconciles.ok` true for all three, on the overall rows and on each account's).
+
+**6. What the rebuild changed in the figures, and why.** The day's money is the same -18.99 USD over the same 73 closes -
+but its Net R moved from +12.03R to **+12.05R**, and the lanes' week and month moved by a hundredth or two, because the
+totals are now the exact quotients added and rounded once instead of the sum of 73 already-rounded figures, and because
+ftmo-1's denominators are read from its own placement rows rather than from the snapshot's stop. The revised banner, the
+mail's first line and the case JSON's revision note say exactly that - "Net R is summed at full precision and split into
+winners, losers and costs; each position's risk is stated with the record it was read from; and the week and month to
+date now include the relay's copies" - rather than the old "no figure changed".
+
+
+**What the build still does not state.** Unchanged and still named on every page that needs it: ftmo-2 and ftmo-3 trader
+state is in the frozen inputs and is not read, so *before placing* remains not stated for their 45 tickets; the snapshots
+were written 10 minutes before the 21:00 cutoff, so open P/L is Unavailable and the -6.38 read at 20:50Z is labelled as
+that earlier reading; the relay's document was written 10 minutes before the cutoff, so its own `complete` is false for
+the window. The ledger states the evidence kind per position, so a reader can see that ftmo-2's and ftmo-3's stops come
+from the account's own record and ftmo-1's from its placement rows.
+
+Tests: `node --test tests/trade_review_pdf.test.js tests/trade_review_periods.test.js` - **83/83** (71 + 12), thirteen
+new or rewritten: the owner's +5R/+5R/+10R/+9R example; the same 2.00 of costs costing 0.10R on one risk and 0.40R on
+another; a trailed stop not becoming the denominator and the same ticket without state being Unavailable; a missing risk
+never leaving a total silently; the split adding to Net R with its rounding residue carried; the ledger's independent
+recomputation, disagreement flag and partial-close counting; the ledger page's place between the definitions and the
+longer periods; and, in the periods suite, exact summation with a single rounding, the three contributions adding to the
+period's own Net R, and a split that is not stated where a ticket states no gross result.
+
+Measured and read back with four scratch scripts under `.local/tmp` (untracked, not part of the review): `verify-1214`
+reads what each page carries, `r-audit-1214` recomputes every position's risk from the frozen inputs and states the
+per-account largest winner and loser (ftmo-1 +15.29 / -22.78, ftmo-2 +8.13 / -22.72, ftmo-3 +71.89 / -3.52, relay
++7.89 / -21.80), `ledger-check-1214` sums the ledger's own rows against the period tables - equal in closed count, money
+and R for every account and every period - and `fit-1214`/`measure-1214` report the layout. Preview screenshots of the
+cover, a model page, the relay page, the ledger page and the mail (desktop and phone widths) are in
+`.local/tmp/shots-1214/`.
+
+
+
+- **The R headline is a net sum.** The FTMO lanes alone are **+6.59R** - and that figure does include their losses,
+  because `ftmo-3` is −2.40R in it. Adding the relay's copies, which are their own executions, gives **+12.03R** after
+  costs and **+18.17R** before them. A positive Net R beside negative cash is expected here: the accounts risk different
+  cash per trade, and the signs are not forced to agree.
+- **A copy's R is the copy's own.** Its own fill, its own lot size, its own commission and swap, over the money it was
+  placed at risk with: the stop its source ticket was accepted with, evidenced by the copier's own store - where the stop
+  was never moved the mapping still holds that price, and where the copier trailed it the mapping holds exactly the level
+  the trader moved its own stop to. Where neither is true the copy's R is Unavailable with the reason, and the overall
+  Net R with it. The copier's own `account` block states the currency and its `symbols` table the lot size; nothing is
+  borrowed from the FTMO lane's spec file.
+- **Win rate now divides by every closed trade.** The owner's rule: a break-even counts in the denominator. A negative
+  result is a loss, a positive one a win, and an open position is in neither figure.
+- **Deduplication** is by account and trade identity: a retried copy, a duplicate record or a snapshot listing a position
+  twice counts once, and a position closed in parts is one trade. The appendix states any difference between the copier's
+  own count and the copies on the pages rather than reconciling it by guesswork.
+
+**The mail is a real HTML body**, not plain text in a browser: a 640px table with inline styles, one column that collapses
+on a phone, the four figures two by two and the four accounts one block each, closing with *"Full trade charts and
+explanations are in the attached PDF."* The plain-text fallback is the same facts in 25 lines - 43 once each account's
+three periods are stated (the 2026-12-06 periods pass below). `lib/smtp_client.js` now
+builds `multipart/alternative` inside `multipart/mixed` (text first, HTML base64 because its lines exceed SMTP's limit,
+and an alternative boundary that does not begin with the outer one), and `lib/n8n_mail_client.js` posts `html` beside
+`text`. The exact HTML part is written beside the PDF as `<stem>-email.html`, so the file a reader opens is byte for byte
+the part the message carries - checked against the decoded `.eml` on the 2026-12-04 build. **Nothing was sent and no
+workflow was changed**: with no `TRADE_REVIEW_*` variable on this host the run wrote the `.eml` and stopped, naming the
+five keys it would need.
+
+**Two decisions a reader of the delivered report should know about.**
+
+- **The frozen inputs include `ftmo-2` and `ftmo-3` trader state, and this build does not read them.** The delivered
+  2026-12-04 report was built from `ftmo-1`'s state only, so its `ftmo-2` and `ftmo-3` pages state "before placing: not
+  stated". Reading the other two would assess 45 of the 60 pages' placement check for the first time - more evidence, no
+  price or money changed - but that is a separate change and is left for the owner to approve rather than slipped in
+  under a redesign.
+- **Open P/L stays Unavailable.** The only snapshot the build holds was written ten minutes before 21:00, so the two
+  positions still open in `ftmo-3` are counted and not valued. The appendix states the reading it does hold as the
+  observation it is.
+
+Tests: `node --test tests/trade_review_pdf.test.js` - **55/55**. Five are new: the headline adds the relay and the cards
+add up to it; losses reduce Net R and a trade with no risk cannot slip out of it; a copy's R is the copy's own and an
+unevidenced stop is Unavailable; the win rate's denominator includes break-evens; and the mail is a real
+`multipart/alternative` with the workflow handed both bodies.
+
+
+## 2026-12-06: the day, the week and the month to date, from one summary
+
+The report stated the night. He trades a week and a month, and asked for all three from one arithmetic, in every document
+he is sent. This pass adds them without touching a single trade page.
+
+**One block, `summary.periods`.** `lib/trade_review_periods.js` adds up each period once - the three periods, over every
+account, and each account's own three - from the same rows the cards are built from. The cover's table, each model's own
+page and both mail bodies are set from that block and from nothing else; `reconciles()` checks every period's instrument
+rows against its own total, so a table that does not add up fails rather than prints.
+
+- **The windows are London instants, not calendar days.** Week to date opens at the 21:00 close of the Sunday before,
+  month to date at the 21:00 close of the last day of the previous month, and both run to the same 21:00 cutoff as the
+  day. Each prints the hours it held (24 / 120 / 96 on 2026-12-04), so a 23- or 25-hour day is visible rather than
+  assumed. A closed trade is in a period by the instant it closed.
+- **A period is stated only over the whole set.** `coverageOf` distinguishes an account whose record is `short` of the
+  period (the month is longer than its snapshot reaches back), one that is `absent` (published nothing - a named card,
+  the other totals stay whole), and one whose caller states the period does not apply (`noted`, and `excluded` where the
+  account is out of the period altogether). Where any account is short, the period prints in words with its reason: never
+  a smaller figure wearing the period's name.
+- **The relay stands outside the week and the month.** The copier's document is read for this window's copies only, so it
+  is not a shorter record of the week - it is not a record of the week. Its 15 rows are out of the WTD and MTD totals, one
+  sentence beside the table names it, and its own line states both periods as *not stated*. Counting them would put a
+  day's copies inside a week's total.
+- **The all-excluded edge is handled rather than guessed**: where every account stands outside a period, the period is
+  not stated at all and names them, rather than printing a zero over an empty set.
+
+On the frozen 2026-12-04 window the three rows read:
+
+| period | window (UTC) | closed | net realised P/L | Net R | win rate |
+| --- | --- | --- | --- | --- | --- |
+| Daily | 2026-12-03 21:00 → 2026-12-04 21:00 | 73 | −18.99 | +12.03R | 29/73 = 40% |
+| WTD | 2026-11-29 21:00 → 2026-12-04 21:00 | 151 | −164.60 | −25.13R | 42/151 = 28% |
+| MTD | 2026-11-30 21:00 → 2026-12-04 21:00 | 126 | −95.74 | −6.66R | 39/126 = 31% |
+
+**Each model gets its own page.** The cover's table was one thing; a reader who wants to know what FTMO 2 did this week
+should not have to subtract. Each lane's model page now sits immediately before its trades (pages 2, 18 and 35 on this
+build) and prints its own three rows, its instruments period by period, and the note that its snapshot was written
+minutes before the cutoff. The document is **65 pages**: cover, three model pages, 60 trade pages, appendix.
+
+**What did not change.** The 60 trade pages are byte-identical to the delivered `summary-cards` build apart from the page
+total and the build clock (0 of 15, 0 of 16, 0 of 29 differ), and the case documents say the same thing: against
+`summary-cards` the only differences are the new period fields and the clock, and against `redesign-final` every one of
+the 152 is an **addition** - the relay's own money on its copies, `totals.scope` and the summary block - with not one
+existing key changed. The reading is the same - `ftmo-1`'s trader state only, so `ftmo-2` and `ftmo-3` still state
+*before placing: not stated*. The route, the recipient, the schedule and the delivery record are untouched, and nothing
+was sent: with no `TRADE_REVIEW_*` variable on this host the run writes the `.eml` and stops.
+
+Tests: `node --test tests/trade_review_pdf.test.js` - **57/57**, two new: the cover, the three model pages and both mail
+bodies state the same three periods; and a preview states the week and month as *not stated* in every document rather
+than printing the night's figure under a longer period's name. `node --test tests/trade_review_periods.test.js` -
+**9/9**, the new file: the windows and their DST lengths, a tally that states a total only over the whole set, coverage,
+the reconciliation and the all-excluded edge. Measured on the built HTML: no block over its page limit (0 of 65) and no
+fit shrink needed; the cover is 8 px clear of the footer rule, the model page 173 px, the appendix 52 px. The previews
+are in `reports/trade-review/2026-12-04/periods/`.
+
+
+## 2026-12-06, later: the relay's own page, the appendix's week and month, and a rebuild that adds up
+
+The revision the owner asked for is now one document rather than three ideas: the cover states the night and the three
+periods, each model states its own day, week and month and then its trades, the cTrader relay has a page of its own
+between the last trade and the appendix, and the appendix prints the week and the month instrument by instrument. Built
+dry from the same seven frozen 4 December inputs, written to `reports/trade-review/2026-12-04/revised-1206/`, **nothing
+sent**: with no `TRADE_REVIEW_*` variable on this machine the run assembled the message, wrote it beside the PDF and
+stopped (`mail is not configured: TRADE_REVIEW_SMTP_HOST, TRADE_REVIEW_SMTP_FROM, TRADE_REVIEW_MAIL_TO,
+TRADE_REVIEW_N8N_WEBHOOK, TRADE_REVIEW_N8N_TOKEN. The message was written to …eml and nothing was sent.`). No delivery
+marker, no `deliveries.jsonl` line, and the delivered 4 December report and its emailed revision are untouched.
+
+**What was built.**
+
+| file | bytes | sha256 (first 12) |
+| --- | --- | --- |
+| `trade-review-2026-12-04-revised.pdf` | 1,719,051 | `963510EE44C4` |
+| `trade-review-2026-12-04-revised.html` | 2,940,508 | `8256F72276B6` |
+| `trade-review-2026-12-04-revised.json` | 4,071,392 | `8580B2396DD6` |
+| `trade-review-2026-12-04-revised-email.html` | 21,571 | `72BED1AC11AE` |
+| `trade-review-2026-12-04-revised.eml` | 2,385,634 | `895D31FA0F5B` |
+
+The PDF is **67 pages**: cover, three model pages (2, 18 and 35), the 60 trade pages, the relay's page (65) and the
+appendix's two pages (66 the definitions and limits, 67 the week and the month instrument by instrument). The cover's
+day table is one grid with the Open column, and its last line points at page 67 by number, so the reader is told where
+the longer windows are rather than left to find them.
+
+**It adds up, and the arithmetic was read back out of the case JSON rather than off the page.** The four accounts'
+realised money is −18.99 whether taken from the cards or the overall figure; their Net R is +12.03R the same way, of
+which the three lanes are +6.59R and the relay's copies +5.44R; their closed counts are 73 = 58 lane trades + 15 copies.
+Each of the three periods' instrument rows were summed against the period's own tally: Daily 73 closed / −18.99 /
++12.03R, WTD 151 / −164.60 / −25.13R, MTD 126 / −95.74 / −6.66R - equal in closed, money and R, `reconciles.ok` true for
+all three, and the page states that the rows add exactly rather than leaving it to the reader. Nothing was dropped as a
+duplicate (0), no two currencies were added (none), all four declared accounts were published, and the copier's own
+document counts 15 copies of the lane's tickets where the pages hold 15, so the appendix prints no reconciliation note:
+that section exists for the day a difference does.
+
+**Signed R was checked ticket by ticket**: over the lanes' 58 closed tickets, 23 carry a positive R and 35 a negative
+one, none is missing, every ticket whose money is negative carries a negative R, and the win rate's denominator (23W ·
+35L · 0BE · 58) is every closed ticket - with the relay's 6W · 9L it is the cover's 29W · 44L over 73, 40%.
+
+**The relay's page** states its own day (14 entered · 15 closed · 0 open), its result after and before costs
+(−27.97 · +5.44R · +7.19R), and then 15 rows - source ticket, the page that draws that ticket, the destination position,
+the instrument, the side, both instants, the copy's net P/L and its Net R - closed by a total row that repeats the
+account's own figures. The 15 rows sum to −27.97 exactly, each on a distinct destination position, and the table is
+withheld in words rather than printed short if a page ever holds fewer copies than the day's figures count (that branch
+has its own test; it does not trigger on this build). The page also states, in words, that this account's week and month
+are not stated and why, so a reader cannot read the day's copies as a week's.
+
+**Two defects the rebuild exposed, both fixed here.**
+
+- **Caveats ran together.** An account's notes and its unstated periods were joined with a space, so the page read
+  *"…after that period opened MTD is not stated…"* and *"…is not stated the snapshot was written 13 minutes before the
+  cutoff…"*. They are now printed as sentences - each capitalised, each closed with a full stop - by one helper
+  (`sentencesOf`) used by the model page, the relay page and the appendix's per-account notes. A test pins it: two
+  unstated periods and two notes must come out as four sentences.
+- **The appendix promised an absence it did not print.** A period the account cannot state printed *"no instrument table
+  is printed for it"* and then printed a table whose only row was the reason. The sentence now says *"no instrument is
+  printed for it"*, which is what the page does. The test that reads the appendix now asserts the limit-only row (one
+  cell, no instrument, no total) instead of the absence of a table, and the appendix's own introduction was corrected
+  from *"the trade pages beneath it"* to *"the trade pages this page sums"*: page 67 is the last page, so nothing sits
+  beneath it.
+
+**The week and the month are stated, not deferred, on this window.** All three lanes state WTD and MTD (FTMO 1 37 and 31
+closed, FTMO 2 49 and 46, FTMO 3 65 and 49), the cover and both mail bodies print them, and the copier's account is the
+only one named *not stated* - beside the cover's totals, on its own page and in the mail - because its document is read
+for this window's copies only. So the coverage question is answered for this build: nothing is `short`, nothing is
+`absent`, and the one account outside the longer windows is excluded by name rather than silently.
+
+**What this build still does not state.** `ftmo-2` and `ftmo-3` trader state was in the frozen inputs and is not read,
+so *before placing* is not stated for 45 tickets (16 + 29); the appendix names the count and the lanes, and each page
+carries its own badge. Open P/L is Unavailable: the snapshots were written 10 minutes before the 21:00 cutoff, the two
+positions ftmo-3 still held are counted and not valued, and the only reading, −6.38 at 20:50Z, is stated as an earlier
+reading and not as the cutoff's. The mail states both limits in its shorter form and names no 20:50Z reading, so the PDF
+is the fuller document; every figure the two share is set from the same summary block and is the same figure.
+
+Measured on the laid-out HTML: no page was cut (0 of 67) and five BTCUSD trade pages were shrunk to 97% so their facts
+column stays clear of the footer rule; the cover, the three model pages, the relay's page and both appendix pages
+printed at 100%.
+
+Tests: `node --test tests/trade_review_pdf.test.js` - **64/64**, one new (the sentences above). `node --test
+tests/trade_review_periods.test.js` - **9/9**. The rebuild was made with the task's own arguments against the frozen
+inputs, and the artefacts it wrote were read back by two scratch scripts under `.local/tmp` (untracked, not part of the
+review): one states what each page carries, the other audits the case JSON's cash, R, period and coverage arithmetic.
+
+
+
+## 2026-12-06, night: costs stated as themselves, an evidence page, and the 5th and 6th built
+
+Two corrections to the builder, then two nights built with it. Nothing was sent, deployed or activated, and the 4 December
+report and its delivery markers were not touched.
+
+**The cost column is the charges, not a remainder.** *How Net R adds up* prints what each position actually paid: its own
+signed costs (net result less gross result, which on these accounts is the venue's commission and swap) divided by that
+position's own original risk, summed at full precision and rounded once - `costsInR` in the builder, `costs_r`/`costs_r_exact`
+on every R and on every period row, `r_cost` in `lib/trade_review_periods.js`. The old column was the remainder left after
+the two rounded gross columns, chosen so a printed row always added; it could not be checked against a venue statement and
+it was not the charges. Where the printed columns now land a hundredth away from the printed Net R, the table says so once
+(`the printed columns can differ from the printed Net R by 0.01R (WTD)`), and the ledger carries the unrounded figures plus
+the identity `gross_r_exact + costs_r_exact - net_r_exact = 0` per row (largest observed difference 8.9e-16, floating point).
+The per-position rule is unchanged and still pinned by a test: gold +5R on 20.00 risk, EURUSD +5R on 5.00, together +10R,
+and a -1R position takes it to +9R - never summed R weighted by cash.
+
+**Which record establishes each original stop, counted exactly.** A new appendix page - *what evidences each position's
+original stop* - replaces the approximate sentence ("41 tickets, 16 on ftmo-2 and at most 27 on ftmo-3") with a table per
+account, **closed apart from open**, in three kinds: the trader's placement row; the level held before the first accepted
+amendment; the account's own record. It states in words what each kind proves and that agreement between two later records
+does not prove the stop was never moved (a snapshot stop and a later amendment agree by construction after a trail), prints
+the count that rest on each, and lists the files with bytes, sha256 prefix and each file's own instant. `originalStopEvidence`
+now reads a case's `initial_stop` as well as a record's `stop_loss`, and a placement row with no ticket match is only tied
+to a ticket whose own open instant is known - a same-symbol order with no ticket and no open time is no longer read as that
+ticket's accepted stop. No separately-inspected trader-state file was available for these two nights (see below), so that
+clause of the handout has nothing to record here; the page says so in its own words instead of implying a placement row
+established anything.
+
+**A build taken before its own cutoff is provisional.** `provisional` is computed on every build: the latest instant any
+input states (data-through), the minutes to the cutoff, and whether the build itself precedes it. Where it does, the cover's
+first line, the appendix, the plain-text mail, the HTML mail and the case JSON all say *Provisional preview - not the
+completed daily report*, with the data-through instant and the statement that the missing hours are missing rather than
+zero. A completed build carries none of it.
+
+
+**The 5th and the 6th, from the publisher's own history.** The host's SSH door refused every connection (`kex_exchange_identification`
+resets, then a banner-exchange failure), so both nights were frozen from the publisher's git history instead - the same
+read-only procedure as 4 December, and it reproduces that freeze's own snapshot hash (`d35a8740…`) as a control on every run:
+
+| night | snapshots | copier read | marked ladder | lanes file |
+| --- | --- | --- | --- | --- |
+| 2026-12-05 | `491d0065`, publish 20:50:20Z | `5dc10f8e`, 20:50:20Z | `45fcfbab`, 01:50:55Z | `376fd834` (unchanged since 21 Nov) |
+| 2026-12-06 | `7e1535e6`, publish 19:20:20Z | `ac20223c`, 19:20:21Z | `45fcfbab` (same) | `4b2200b9` (13:36Z; only `reentry`/`rungs` added) |
+
+5 December is a **completed** report: the cutoff has passed, the snapshot was written 10 minutes before it, and the window
+is 4 December 21:00 → 5 December 21:00 London. 6 December is an explicitly **provisional preview**: built at 20:2xZ, 100
+minutes before its 21:00 cutoff, from records whose latest instant is 19:20Z. The final 6 December build is still pending.
+
+| | 5 December (completed) | 6 December (provisional) |
+| --- | --- | --- |
+| closed / open | 13 / 1 | 8 / 2 |
+| net realised | +45.13 USD | −36.94 USD |
+| Net R after costs | **+12.82R** (before +13.97R; cost −1.16R) | **Unavailable** - FTMO lanes alone −4.23R |
+| win rate | 31% (4/13) | 25% (2/8) |
+| WTD | 165 closed · −122.85 · −13.45R (cost −11.85R) | 170 closed · −147.33 · −17.69R (cost −12.09R) |
+| MTD | 140 closed · −53.99 · +5.01R (cost −10.73R) | 145 closed · −78.47 · +0.77R (cost −10.97R) |
+| pages | 22 (cover, 3 model, 14 trade, 4 appendix) | 15 (cover, 2 model, 7 trade, relay, 4 appendix) |
+| ledger | 307 rows, 0 disagreeing, 37 relay copies excluded | 309 rows, 0 disagreeing, 37 excluded |
+
+**What these two nights genuinely cannot state, and where the page says it.** No trader-state file is in either build: the
+lanes' state lives in each lane's runtime on the host, not in the publisher. So (a) *before placing* is not stated for any
+ticket, (b) every one of the 14 (5th) and 9 (6th) denominators is the stop the account's own record carries - 0 placement,
+0 amendment - which the evidence page states as a limit of the evidence, not as a zero cost to it, and (c) the relay's
+**week and month to date are not stated**: its 30-day store holds 37 copies before the window that can be tied to the stop
+their source ticket was accepted with and 12 that cannot, because the copier trails its own stop and the trader's amendment
+rows that would tie them back are exactly what is missing. The relay is therefore named as standing outside WTD and MTD on
+the cover, in the mail and on its own page, and those totals are the three FTMO lanes' - labelled as such, never as four
+accounts. `Net R` for 6 December is Unavailable for the same reason on the day: one of the three relay copies (destination
+stop 43,779.06 against a fill of 43,838.06, neither the accepted stop nor a recorded trail) has no evidenced original risk,
+and a total over part of the night is not the night's result; the FTMO-only figure is printed beside it, and each account's
+card now states the scope it covers (*"−2.19R over 2 of 3 closed"*) rather than a partial sum under the account's name.
+
+Open P/L is Unavailable on both nights (the snapshots were written before the cutoff, the positions still open are counted
+and not valued); the 5 December cover names the only reading, −7.88 at 20:50Z, as an earlier reading and not as the cutoff's.
+
+
+**Verification.** Tests: `tests/trade_review_pdf.test.js` **75/75** (four new: the evidence counts by kind with closed apart
+from open, the evidence page's counts/limit/file hashes, the provisional labelling in the PDF and both mail bodies, and the
+ledger's cost R with its identity), `tests/trade_review_periods.test.js` **12/12**. On the built artefacts: 0 of 22 and 0
+of 15 pages cut, every page measured in the browser the PDF is printed from; each day's ledger rows reconcile to the page
+(0 disagreeing), the day's money ties to the ledger's own sum over the day's rows, and the mail's HTML part is byte-identical
+to the `-email.html` beside it. Nothing was sent: `deliveries.jsonl` does not exist beside either build, and the mail route
+is unconfigured - it printed the five missing variables and wrote the assembled `.eml`.
+
+Artefacts (all under `reports/`, which Git ignores): `reports/trade-review/2026-12-05/inputs/` and `2026-12-06/inputs/`
+(the frozen files and a MANIFEST each), `2026-12-05/final/trade-review-2026-12-05.{pdf,html,json,eml}` with `-ledger.csv`
+and `-email.html`, and `2026-12-06/provisional/trade-review-2026-12-06-provisional.*` likewise. The 4 December report,
+`revised-1206/`, `revised-1214/` and every delivery marker are untouched.
 
 

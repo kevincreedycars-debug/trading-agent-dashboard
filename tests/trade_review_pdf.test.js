@@ -93,6 +93,9 @@ function laneOf(cases, over = {}) {
     enabled: true,
     magic: MAGIC,
     account: "***614 / FTMO-Server",
+    // The money the account is kept in, as its own snapshot states it: the summary refuses to add two accounts' money
+    // without knowing that both are the same currency.
+    currency: "USD",
     available: true,
     notes: [],
     cases,
@@ -126,6 +129,16 @@ function metaFor(day, lanes) {
       unavailable: lanes.filter(lane => !lane.available).length
     }
   };
+}
+
+// The cover's four figures, read back the way a reader takes them: the label, and the value printed under it. The mail
+// sets the same four from the same summary, so a test can hold the two documents to one set of numbers.
+function figuresOf(html) {
+  const figures = {};
+  for (const match of html.matchAll(/<div class="figure-label">([^<]*)<\/div><div class="figure-value [a-z]+">([^<]*)<\/div>/g)) {
+    figures[match[1]] = match[2];
+  }
+  return figures;
 }
 
 // The 30 November shape, in three closes: held above the line, left below it, and back above it - or not, in the
@@ -221,6 +234,85 @@ test("a chart draws fifty candles before the fill, the whole trade, fifty after 
   const thinTail = review.windowBars(series.slice(0, 111), { fillMs, exitMs, capMs: cutoffMs });
   assert.equal(thinTail.after_exit, 26);
   assert.equal(thinTail.missing_after, 24);
+});
+
+test("a trade too long for the wide framing is drawn whole in a narrower one, and the page says which", () => {
+  const iso = ms => new Date(ms).toISOString();
+  const step = 5 * 60 * 1000;
+  const series = [];
+  for (let at = Date.parse("2026-12-02T06:00:00Z"); at <= Date.parse("2026-12-02T22:00:00Z"); at += step) {
+    series.push(bar(iso(at), 3600, 3599));
+  }
+  const fillMs = Date.parse("2026-12-02T12:00:00Z");
+  const exitMs = Date.parse("2026-12-02T15:00:00Z");
+  const cutoffMs = Date.parse("2026-12-02T21:00:00Z");
+  // Fifty candles either side of a three-hour trade is 137 candles, more than fits a panel legibly: the frame gives up
+  // lead-in and lead-out rather than dropping the trade's own candles or changing the timeframe.
+  const wide = 50 + 37 + 50;
+  assert.ok(wide > review.MAX_BARS_PER_PANEL);
+  const drawn = review.windowBars(series, { fillMs, exitMs, capMs: cutoffMs });
+  assert.equal(drawn.adaptive, true);
+  assert.equal(drawn.default_before, 50);
+  assert.equal(drawn.default_after, 50);
+  assert.equal(drawn.requested_before, 30);
+  assert.equal(drawn.requested_after, 25);
+  assert.equal(drawn.rows.filter(row => Date.parse(row.time_utc) + step <= fillMs).length, 30);
+  assert.equal(drawn.rows.filter(row => Date.parse(row.time_utc) > exitMs).length, 25);
+  assert.equal(drawn.rows.length, 30 + 37 + 25, "the trade itself is drawn whole in both framings");
+  assert.equal(drawn.missing_before, 0, "the series holds the narrower request on both sides");
+  assert.equal(drawn.missing_after, 0);
+  // A short trade stays in the wide framing, and says nothing about narrowing.
+  const short = review.windowBars(series, { fillMs, exitMs: Date.parse("2026-12-02T12:30:00Z"), capMs: cutoffMs });
+  assert.equal(short.adaptive, false);
+  assert.equal(short.requested_before, 50);
+  assert.equal(short.requested_after, 50);
+
+  // And the page states it beside the counts, once, rather than implying fifty candles on a chart that holds thirty.
+  const trade = closedTrade({
+    opened: { time_server: "2026-12-02T12:00:00+00:00", time_utc: "2026-12-02T12:00:00+00:00" },
+    closed: { time_server: "2026-12-02T15:00:00+00:00", time_utc: "2026-12-02T15:00:00+00:00" }
+  });
+  const long = caseWith({ trade, day: "2026-12-02", bars: series });
+  assert.equal(long.window.adaptive, true);
+  assert.match(review.chartCoverage(long), /the 50\/50 framing narrowed to 30\/25 so the trade is drawn whole/);
+  const flat = caseWith({ trade: closedTrade({ position_id: 312, opened: { time_utc: "2026-12-02T12:00:00+00:00" }, closed: { time_utc: "2026-12-02T12:30:00+00:00" } }), day: "2026-12-02", bars: series });
+  assert.equal(flat.window.adaptive, false);
+  assert.doesNotMatch(review.chartCoverage(flat), /narrowed to/);
+});
+
+test("a chart caption with one candle to publish keeps the verb singular", () => {
+  const iso = ms => new Date(ms).toISOString();
+  const step = 5 * 60 * 1000;
+  const series = [];
+  for (let at = Date.parse("2026-12-02T06:00:00Z"); at <= Date.parse("2026-12-02T22:00:00Z"); at += step) {
+    series.push(bar(iso(at), 3600, 3599));
+  }
+  const upTo = limit => series.filter(row => Date.parse(row.time_utc) <= Date.parse(limit));
+  const trade = closedTrade({
+    opened: { time_server: "2026-12-02T12:00:00+00:00", time_utc: "2026-12-02T12:00:00+00:00" },
+    closed: { time_server: "2026-12-02T13:00:00+00:00", time_utc: "2026-12-02T13:00:00+00:00" }
+  });
+  // The series stops one candle after the exit: one of the fifty the chart asked for, the other forty-nine absent. The
+  // count leads the clause, so a count of one takes "was published" - the same agreement the entry and exit detail
+  // captions keep, on a line that sits under every chart.
+  const oneTail = caseWith({ trade, day: "2026-12-02", bars: upTo("2026-12-02T13:05:00Z") });
+  assert.equal(oneTail.window.available_after, 1);
+  assert.equal(oneTail.window.missing_after, 49);
+  assert.match(review.chartCoverage(oneTail), /only 1 of the 50 candles after the exit was published/);
+  assert.doesNotMatch(review.chartCoverage(oneTail), /1 of the 50 candles after the exit were published/);
+  const twoTail = caseWith({ trade, day: "2026-12-02", bars: upTo("2026-12-02T13:10:00Z") });
+  assert.equal(twoTail.window.available_after, 2);
+  assert.match(review.chartCoverage(twoTail), /only 2 of the 50 candles after the exit were published/);
+  // The head of the series is short in the same way on the other side of the fill.
+  const oneHead = caseWith({
+    trade,
+    day: "2026-12-02",
+    bars: series.slice(series.findIndex(row => Date.parse(row.time_utc) === Date.parse("2026-12-02T11:55:00Z")))
+  });
+  assert.equal(oneHead.window.available_before, 1);
+  assert.equal(oneHead.window.missing_before, 49);
+  assert.match(review.chartCoverage(oneHead), /only 1 of the 50 candles before the fill was published/);
+  assert.doesNotMatch(review.chartCoverage(oneHead), /1 of the 50 candles before the fill were published/);
 });
 
 test("the level is the marked line the fill can be tied to, and a dense ladder says so instead of guessing", () => {
@@ -327,7 +419,6 @@ test("the same trade can pass the fill check and fail the placement check, and t
   assert.match(review.checksSentence(later), /both checks pass/);
 });
 
-
 test("an exit is named by the price it left at, and a stop a person did not set is not invented", () => {
   assert.equal(review.exitEnding(closedTrade(), 0.01).ending, "stop");
   assert.equal(review.exitEnding(closedTrade({ price_close: 3711.6 }), 0.01).ending, "target");
@@ -406,15 +497,26 @@ test("the document states the window, the coverage, the two checks and keeps rea
   });
   const lanes = [laneOf([doc])];
   const html = review.documentHtml(lanes, metaFor("2026-11-30", lanes));
-  ["Entry", "Sequence: two checks", "before the order was placed", "Stop history", "Exit reason", "Result", "What this is not", "leave-and-reclaim", "BEFORE FILL", "BEFORE PLACING", "21:00 London", "Realised", "open P/L"].forEach(phrase => {
+  // The trade page carries the checks and the facts; the appendix carries the rule and the limits, so the cover can be
+  // one clean page. Both are in this one document, and every phrase below is a reader's way into it.
+  ["Entry", "Sequence: two checks", "before the order was placed", "Stop history", "Exit reason", "Result", "What this is not", "leave-and-reclaim", "BEFORE FILL", "BEFORE PLACING", "Europe/London", "Net realised P/L", "Net R", "Positions open"].forEach(phrase => {
     assert.match(html, new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `the document states ${phrase}`);
   });
   // The window is on the cover as instants, not only as a date: 2026-11-29 21:00Z to 2026-11-30 21:00Z.
   assert.match(html, /2026-11-29 21:00Z/);
   assert.match(html, /2026-11-30 21:00Z/);
-  assert.equal((html.match(/class="page"/g) || []).length, 3, "a cover, an index and one page per trade");
+  assert.equal((html.match(/class="page[ "]/g) || []).length, 5, "a cover, a model summary page, one page per trade, an appendix and its evidence page");
+  // The lane's own summary page sits before its trade pages, and the cover names the appendix's page rather than pointing at
+  // the document: the two numbers a reader needs to turn to something are both computed from the page order itself.
+  assert.ok(html.indexOf('class="page model"') < html.indexOf("ticket 311628131"), "the model summary comes before the trade");
+
   assert.match(html, /311628131/);
-  // A lane that published nothing is a row with its reason, never a silence.
+  // The cover states the day and the four figures; the method is in the appendix, not on it.
+  const cover = review.coverHtml(lanes, metaFor("2026-11-30", lanes));
+  assert.match(cover, /Daily Trade Review/);
+  assert.doesNotMatch(cover, /Definitions\./, "no definitions paragraph on the summary page");
+  assert.doesNotMatch(cover, /leave-and-reclaim/, "and no methodology paragraph either");
+  // A lane that published nothing is a card with its reason, never a silence.
   const absent = laneOf([], {
     id: "ftmo-3",
     label: "Live L2L Blind",
@@ -428,16 +530,16 @@ test("the document states the window, the coverage, the two checks and keeps rea
   });
   const withAbsent = [lanes[0], absent];
   const second = review.documentHtml(withAbsent, metaFor("2026-11-30", withAbsent));
-  assert.match(second, /ftmo-3/);
+  assert.match(second, /FTMO 3/);
   assert.match(second, /no published snapshot/);
-  assert.match(second, /not published/);
-  assert.match(second, /1 LANE UNPUBLISHED/);
+  assert.match(second, /Not published/);
+  assert.match(second, /FTMO 3 is not on this review/, "the one evidence line names the account that is missing");
   // A window with nothing in it is still a document, and says so rather than inventing a page per trade.
   const emptyLane = laneOf([], { notes: ["no trader state for ftmo-1 was among the files this review was built from"] });
   const empty = review.documentHtml([emptyLane], metaFor("2026-12-01", [emptyLane]));
-  assert.match(empty, /no trade was opened or closed in the window/);
+  assert.match(empty, /No trade was opened or closed in the window/, "the empty window is stated as a sentence, capitalised");
   assert.match(empty, /sequence complete before the order rested|BEFORE PLACING/);
-  assert.equal((empty.match(/class="page"/g) || []).length, 1, "a cover with no trades and no index");
+  assert.equal((empty.match(/class="page[ "]/g) || []).length, 3, "a cover, the appendix and its evidence page, with no trade page");
 });
 
 // The position shape these cases start from: filled 15:20, still carried by the snapshot, never closed.
@@ -494,11 +596,13 @@ test("a position still open at the cutoff has its own page, with floating money 
   assert.match(page, /Not realised/);
   const lanes = [laneOf([openCase], { snapshot_utc: "2026-11-30T21:00:20Z" })];
   const cover = review.coverHtml(lanes, metaFor("2026-11-30", lanes));
-  assert.match(cover, /Realised 0\.00/, "the realised figure does not carry the open position");
-  assert.match(cover, /Open \+12\.36/, "and the floating figure is stated on its own");
-  assert.match(cover, /never added together/);
+  const figures = figuresOf(cover);
+  assert.equal(figures["Net realised P/L"], "0.00 USD", "the realised figure does not carry the open position");
+  assert.equal(figures["Positions open"], "1", "the open figure counts the position it cannot value here");
+  assert.match(figures["Positions open"] ? cover : "", /\+12\.36 open/, "and the floating figure is stated on its own");
+  assert.match(review.documentHtml(lanes, metaFor("2026-11-30", lanes)), /never added together/, "the appendix states the rule");
 });
-test("a snapshot read hours after the cutoff is stated as that read, and the night's open P/L is not stated", () => {
+test("a snapshot read hours after the cutoff is stated as that read, and the night's open P/L is Unavailable", () => {
   // The 2026-12-02 shape: the only snapshot was written 06:10 the next morning, 550 minutes after the cutoff. Its 12.36
   // is a reading of that instant, and a document that printed it as "open" reported it as the night's P/L.
   const catchUp = openCaseFor({ trade: openPosition(), snapshotUtc: "2026-12-01T06:10:00Z" });
@@ -508,28 +612,32 @@ test("a snapshot read hours after the cutoff is stated as that read, and the nig
   const page = review.pageHtml(catchUp, { index: 3, total: 3, generatedAt: "2026-12-02T22:00:00Z", window: review.reviewWindow("2026-11-30") });
   assert.match(page, /12\.36 after the cutoff/);
   assert.match(page, /550 minutes after the cutoff/);
-  assert.match(page, /Not the night's open P\/L/);
-  // A lane whose only read is that one states no open total, and both the cover and its gap paragraph say so in words.
+  assert.match(page, /Open P\/L Unavailable: no file in this build valued the position at 21:00/, "the page names the absence with the cover's own word");
   const lanes = [laneOf([catchUp], {
     snapshot_utc: "2026-12-01T06:10:00Z",
     floating: null,
     later_observation: { read_utc: "2026-12-01T06:10:00Z", minutes_after_cutoff: 550, value: 12.36, positions: 1, lanes: ["ftmo-1"] }
   })];
   const cover = review.coverHtml(lanes, metaFor("2026-11-30", lanes));
-  assert.match(cover, /OPEN P\/L NOT STATED/);
-  assert.match(cover, /NOT STATED<\/b> on 1 position/);
-  assert.match(cover, /Evidence gaps\./);
-  assert.match(cover, /written 550 minutes after it/);
-  assert.match(cover, /P\/L not stated/, "the cover's own summary line carries no open figure");
-  assert.match(cover, /never added together/);
-  // The mail skims the same facts, and says which instant the only reading belongs to.
+  const document = review.documentHtml(lanes, metaFor("2026-11-30", lanes));
+  // The summary states the absence once, in one short line - not a badge, a table cell, a sentence and a note in four
+  // wordings - and the figure carries no open number for it.
+  assert.match(cover, /Open P\/L is Unavailable/);
+  assert.match(cover, /valued the 1 position still open at 21:00/);
+  assert.equal(figuresOf(cover)["Positions open"], "1", "the figure counts the position, it does not value it");
+  assert.match(cover, /open P\/L Unavailable/, "and says the P/L is unavailable where the figure is set");
+  // Which instant the only reading belongs to is a limitation, so it is in the appendix with the rest of them.
+  assert.match(document, /The only reading is .*550 minutes after the cutoff/);
+  assert.match(document, /that later read is not the cutoff's value/);
+  assert.doesNotMatch(cover, /The only reading is/, "the summary itself carries no second account of it");
+  assert.doesNotMatch(cover, /OPEN P\/L UNAVAILABLE<\/div>/, "no badge repeats it");
+  // The mail skims the same fact, and stops there: which instant the only reading belongs to is a limitation, and the
+  // appendix states it in full rather than the summary repeating it.
   const mail = review.emailText(lanes, { window: review.reviewWindow("2026-11-30"), pdfName: "review.pdf" });
-  assert.match(mail, /open P\/L is NOT STATED/);
-  assert.match(mail, /550 minutes after the cutoff/);
-  assert.match(mail, /not the night's open P\/L/);
+  assert.match(mail, /Open P\/L is Unavailable/);
+  assert.doesNotMatch(mail, /12\.36/, "the mail never prints the later read as the night's open money");
+  assert.match(mail, /open P\/L Unavailable/, "the mail's account line uses the same word as the cover");
 });
-
-
 
 // The copier's document, in the shape the copier writes: one lane on the source side, one cTrader account on the
 test("a position the cutoff caught that closed since states its close outside the window and not in the realised total", () => {
@@ -551,9 +659,10 @@ test("a position the cutoff caught that closed since states its close outside th
   assert.match(page, /Not in this night's result/);
   const lanes = [laneOf([lateCase], { snapshot_utc: "2026-12-02T22:00:00Z", counts: { closed: 0, open: 1 }, floating: null })];
   const cover = review.coverHtml(lanes, metaFor("2026-12-01", lanes));
-  assert.match(cover, /Realised 0\.00/);
-  assert.match(cover, /has closed since/);
-  assert.match(cover, /not in the realised total/);
+  const document = review.documentHtml(lanes, metaFor("2026-12-01", lanes));
+  assert.equal(figuresOf(cover)["Net realised P/L"], "0.00 USD", "a close after the cutoff is not in this night's realised money");
+  assert.match(document, /has closed since/);
+  assert.match(document, /not in the realised total/);
 });
 
 // destination side, and the copies it made in a mapping store beside the closed positions it read back.
@@ -693,17 +802,22 @@ test("a ticket is paired to its copy on the copier's own source ticket, and the 
   assert.equal(other.relay, null);
   assert.doesNotMatch(review.pageHtml(other, { index: 3, total: 3, generatedAt: "2026-12-01T21:00:00Z" }), /Relay:/);
 
-  // The cover carries the relay as its own row and says in words that the money is a different account's.
+  // The cover carries the relay as its own account card: the fourth of four, named with the account it copies into, and
+  // the summary says in words that the copies are their own account's result.
   const lanes = [laneOf([copied])];
-  const html = review.documentHtml(lanes, { ...metaFor("2026-11-30", lanes), relay });
+  const summary = review.summaryOf(lanes, { ...metaFor("2026-11-30", lanes), relay });
+  const html = review.documentHtml(lanes, { ...metaFor("2026-11-30", lanes), relay, summary });
   assert.equal(lanes[0].realised, -13.94, "the lane's own realised figure is untouched by the copy");
-  assert.match(html, /relay<\/td>/);
-  assert.match(html, /#7348195/);
-  assert.match(html, /The relay\./);
-  assert.match(html, /never added to the lanes' totals/);
-  // The document the relay reads is named in the case JSON, not on the cover: the page states the account, the copy and
-  // where the pairing came from, and the provenance travels beside the PDF.
-  assert.ok(!html.includes("live-ctrader-copier.json"), "no filename is printed on the cover");
+  assert.match(html, /cTrader relay/, "the relay is the fourth account on the summary");
+  assert.match(html, /copy of ftmo-1 → #7348195/);
+  assert.equal(summary.accounts.length, 2, "one lane and the relay, and no card for an account that is not there");
+  assert.equal(summary.overall.counts.closed, 2, "the lane's ticket and its copy are two accounts' closed trades");
+  assert.equal(summary.overall.realised, -27.96, "and both accounts' money is in the headline");
+  assert.match(html, /Its copies are the fourth account on this review/, "the appendix states what the relay is");
+  // The document the relay reads is named in the appendix's sources, not on the summary: the card states the account and
+  // the copy, and the provenance travels beside the PDF.
+  const cover = review.coverHtml(lanes, { ...metaFor("2026-11-30", lanes), relay, summary });
+  assert.ok(!cover.includes("live-ctrader-copier.json"), "no filename is printed on the summary page");
 });
 
 // The copier's page never carried a floating value, and the review used to say so and stop. Its document does publish the
@@ -836,9 +950,11 @@ test("with no copier document the cover says so and no page claims a copy", () =
   assert.equal(entry.relay, null);
   const lanes = [laneOf([entry])];
   const html = review.documentHtml(lanes, { ...metaFor("2026-11-30", lanes), relay });
-  assert.match(html, /not supplied/);
-  assert.match(html, /is not on this review/);
-  assert.match(html, /relay: no relay document was among the files/);
+  // The fourth card exists whatever the relay published: an account with no document is a card that says so, never a
+  // silence that leaves a reader unable to tell whether the copies were read at all.
+  assert.match(html, /cTrader relay/);
+  assert.match(html, /no copier document was supplied/);
+  assert.match(html, /no relay document was among the files/);
   assert.equal((html.match(/Relay: the cTrader copy/g) || []).length, 0, "no page states a copy that was never read");
 });
 
@@ -931,7 +1047,6 @@ test("the message is a multipart document with the PDF attached, and its dots ar
   assert.match(stuffed, /^\.\.dot\r\nplain\r\n\.\r\n$/);
   assert.throws(() => mail.buildMessage({ from: "nobody", to: "owner@example.com" }), /not a mailbox address/);
 });
-
 
 // --- the n8n route: what it posts, what it retries, and what it refuses -------------------------------------------
 
@@ -1063,6 +1178,14 @@ test("the review posts itself to n8n, tags the subject with its slot, and states
     assert.equal(seen[0].body.send_key, "2026-12-01-test");
     assert.equal(seen[0].body.pdf_bytes, fs.statSync(pdfPath).size);
     assert.match(seen[0].body.subject, /^\[trade-review-2026-12-01-test\] Trade review 2026-12-01: 0 closed, 0 open at cutoff, 0 placed early$/);
+    // The workflow is handed both bodies: the text every client can read, and the HTML the mail shows, and the HTML file
+    // beside the PDF is the same bytes so it can be opened and read before anything is sent.
+    assert.match(seen[0].body.text, /Daily Trade Review/);
+    assert.match(seen[0].body.html, /^<!doctype html>/);
+    assert.match(seen[0].body.html, /Full trade charts and explanations are in the attached PDF\./);
+    const emailPath = path.join(dir, "trade-review-2026-12-01-email.html");
+    assert.ok(fs.existsSync(emailPath), "the HTML body is written beside the PDF");
+    assert.equal(fs.readFileSync(emailPath, "utf8"), seen[0].body.html, "and it is byte for byte the part that was posted");
     assert.match(lines.join("\n"), /posting trade-review-2026-12-01\.pdf to n8n: 19 bytes, sha256 [0-9a-f]{12}…, slot 2026-12-01-test/);
     assert.match(lines.join("\n"), /sent to owner@example\.com as m-1 after 1 attempt/);
 
@@ -1194,12 +1317,6 @@ test("the workflow's own statement of the attachment is checked against the byte
   assert.equal(silent.attachment_verified, false);
 });
 
-
-
-
-
-
-
 // --- the stop's own path, the later re-entry, and how a page reads -------------------------------------------------
 
 function caseWith({ trade = closedTrade(), state = null, feed = null, day = "2026-11-30", status = "closed", snapshotUtc = null, bars = [HELD, EXCURSION, RECLAIM], grid = "full" } = {}) {
@@ -1275,8 +1392,6 @@ test("with no trader state a page says the stop history is incomplete and draws 
   assert.equal(doc.stops.last, 3625.85);
 });
 
-
-
 // A later trade on the same lane, instrument and strategy, filled after the first one left and inside the candles the
 // first one's chart already draws.
 function laterEntry(over = {}) {
@@ -1331,23 +1446,23 @@ function chartMarks(svg) {
     .map(match => ({ x: Number(match[1]), y: Number(match[2]), r: Number(match[3]) }));
   // A label is a text the chart placed as a label: the axis ticks and the time axis are furniture, and they are not in
   // this list. Every label carries the box the chart itself worked out, so a test reads the same rectangle the page does.
-  const label = [...svg.matchAll(/<text x="(-?[\d.]+)" y="(-?[\d.]+)" text-anchor="(\w+)"[^>]*font-size="([\d.]+)"[^>]*data-band="(\w+)" data-box="(-?[\d.]+),(-?[\d.]+),([\d.]+),([\d.]+)"[^>]*>([^<]*)<\/text>/g)]
+  const label = [...svg.matchAll(/<text x="(-?[\d.]+)" y="(-?[\d.]+)" text-anchor="(\w+)"[^>]*font-size="([\d.]+)"[^>]*data-band="(\w+)" data-row="(\d+)" data-box="(-?[\d.]+),(-?[\d.]+),([\d.]+),([\d.]+)"[^>]*>([^<]*)<\/text>/g)]
     .map(match => {
       const size = Number(match[4]);
-      const width = 4 + match[10].length * size * 0.62;
+      const width = 3 + match[11].length * size * 0.62;
       const x = Number(match[1]);
       const anchor = match[3];
       const left = anchor === "end" ? x - width : anchor === "start" ? x : x - width / 2;
       return {
-        text: match[10],
+        text: match[11],
         x,
         y: Number(match[2]),
         band: match[5],
-        box: { x: Number(match[6]), y: Number(match[7]), width: Number(match[8]), height: Number(match[9]) },
+        box: { x: Number(match[7]), y: Number(match[8]), width: Number(match[9]), height: Number(match[10]) },
         estimate: { x: left, y: Number(match[2]) - size, width, height: size + 3 }
       };
     });
-  const lead = [...svg.matchAll(/<line x1="(-?[\d.]+)" y1="(-?[\d.]+)" x2="(-?[\d.]+)" y2="(-?[\d.]+)" stroke="[^"]*" stroke-width="0.9"/g)]
+  const lead = [...svg.matchAll(/<line x1="(-?[\d.]+)" y1="(-?[\d.]+)" x2="(-?[\d.]+)" y2="(-?[\d.]+)" stroke="[^"]*" stroke-width="0.8"/g)]
     .map(match => ({ from: { x: Number(match[1]), y: Number(match[2]) }, to: { x: Number(match[3]), y: Number(match[4]) } }));
   const triangle = [...svg.matchAll(/<path d="M (-?[\d.]+) (-?[\d.]+) l 6 (-?\d+) l -12 0 z"/g)]
     .map(match => {
@@ -1395,8 +1510,6 @@ function crowdedCase() {
   return caseWith({ trade, bars, feed: feedWith(bars, [trade]) });
 }
 
-
-
 test("a verified later re-entry is one small R, and none of its own annotations come with it", () => {
   const bars = [HELD, EXCURSION, RECLAIM, bar("2026-11-30T14:00:00+00:00", 3640, 3642), bar("2026-11-30T14:05:00+00:00", 3642, 3645)];
   const feed = feedWith(bars, [closedTrade(), laterEntry()]);
@@ -1421,11 +1534,9 @@ test("a verified later re-entry is one small R, and none of its own annotations 
   assert.equal((svg.match(/>fill 3639\.72<\/text>/g) || []).length, 1, "only this trade's fill is marked");
   assert.equal((svg.match(/>exit 3625\.84<\/text>/g) || []).length, 1, "only this trade's exit is marked");
   // The key names the mark once, and only where one was drawn.
-  assert.match(review.chartKey(doc), /R = later re-entry taken/);
-  assert.doesNotMatch(review.chartKey(caseWith()), /R = later re-entry taken/);
+  assert.match(review.chartLegend(doc), /R = later re-entry/);
+  assert.doesNotMatch(review.chartLegend(caseWith()), /R = later re-entry/);
 });
-
-
 
 test("a placement that never became a fill, an unrelated instrument, and a re-entry outside the chart are not marked", () => {
   const bars = [HELD, EXCURSION, RECLAIM, bar("2026-11-30T14:00:00+00:00", 3640, 3642), bar("2026-11-30T14:05:00+00:00", 3642, 3645)];
@@ -1444,13 +1555,113 @@ test("a placement that never became a fill, an unrelated instrument, and a re-en
   // An open position has no exit to be re-entered after, so its page marks nothing.
   assert.equal(caseWith({ trade: openPosition(), status: "open", feed, bars, state: reentryState(), snapshotUtc: "2026-11-30T21:00:00Z" }).reentries.length, 0);
 });
+// A re-entry the trader can state but the review may not mark: the rows at the edge of the window, which a reader would
+// never see wrongly drawn but a build would happily draw.
+test("a re-entry at or after the cutoff, one never sent, and one pointing at the trade's own ticket are not marked", () => {
+  const bars = [HELD, EXCURSION, RECLAIM, bar("2026-11-30T14:00:00+00:00", 3640, 3642), bar("2026-11-30T14:05:00+00:00", 3642, 3645)];
+  const trade = closedTrade({ closed: { time_utc: "2026-11-30T13:21:00+00:00" }, duration_seconds: 363 });
+  const base = {
+    trade,
+    feed: feedWith(bars, [trade, laterEntry()]),
+    magic: MAGIC,
+    rows: bars,
+    fillMs: Date.parse(trade.opened.time_utc),
+    exitMs: Date.parse(trade.closed.time_utc)
+  };
+  const marked = (over = {}) => review.reentriesFor({ ...base, state: reentryState(), ...over }).length;
+  assert.equal(marked(), 1, "the fixture marks one verified re-entry, so each refusal below is the rule and not the fixture");
+  // The fill is at 14:00Z. A cutoff before it puts that entry on the next review's side of the line, where the chart of
+  // the night cannot reach it.
+  assert.equal(marked({ cutoffMs: Date.parse("2026-11-30T13:59:00Z") }), 0);
+  assert.equal(marked({ cutoffMs: Date.parse("2026-11-30T14:00:01Z") }), 1, "a cutoff after the fill keeps it");
+  // A row the trader wrote and never sent, and one the record says was never placed: neither is an entry.
+  assert.equal(marked({ state: reentryState({ sent: false }) }), 0);
+  assert.equal(marked({ state: reentryState({ placed: false }) }), 0);
+  // A row naming the trade's own ticket is not a re-entry of that trade, whatever it says about itself.
+  assert.equal(marked({ state: reentryState({ order_ticket: 311628131 }) }), 0);
+});
+
+// A long trade is drawn in more than one pane, and the mark has to stand in the pane whose candles hold the fill: a
+// marker drawn in the first pane of a two-pane chart would sit at a price and an instant the reader cannot see it at.
+test("a trade drawn in two panes marks its later re-entry in the pane that holds the fill", () => {
+  // Five hours and fifty minutes of candles: a seventy-bar trade with thirty before the fill and twenty-five after the
+  // exit, which is more than one pane holds.
+  const start = Date.parse("2026-11-30T06:00:00Z");
+  const rows = [];
+  for (let index = 0; index < 220; index += 1) rows.push(bar(new Date(start + index * 300000).toISOString(), 3640, 3640));
+  const trade = closedTrade({
+    opened: { time_utc: new Date(start + 60 * 300000).toISOString() },
+    closed: { time_utc: new Date(start + 130 * 300000).toISOString() },
+    duration_seconds: 70 * 300
+  });
+  // Filled well after the exit and well inside the candles the chart draws, so it can only be in the second pane.
+  const later = laterEntry({
+    opened: { time_utc: new Date(start + 140 * 300000).toISOString() },
+    closed: { time_utc: new Date(start + 150 * 300000).toISOString() }
+  });
+  const doc = caseWith({ trade, feed: feedWith(rows, [trade, later]), bars: rows, state: reentryState() });
+  assert.equal(doc.reentries.length, 1);
+  const svg = review.chartSvg(doc);
+  const plots = plotBoxes(svg);
+  assert.equal(plots.length, 2, "the fixture is a two-pane chart");
+  const inside = (box, plot) => box.x >= plot.x - 0.5 && box.x + box.width <= plot.x + plot.width + 0.5 &&
+    box.y >= plot.y - 0.5 && box.y + box.height <= plot.y + plot.height + 0.5;
+  const marks = chartMarks(svg);
+  const r = marks.label.filter(label => label.text === "R");
+  assert.equal(r.length, 1, "one R, one re-entry");
+  assert.equal(r[0].band, "plot", "and it stays inside the candles, one small mark");
+  assert.ok(inside(r[0].box, plots[1]), "the R stands in the pane the fill happened in");
+  assert.ok(!inside(r[0].box, plots[0]), "and not in the first pane");
+  const dot = marks.circle.filter(circle => circle.r === 3.4);
+  assert.equal(dot.length, 1, "one dot for the one re-entry");
+  assert.ok(inside({ x: dot[0].x - 3.4, y: dot[0].y - 3.4, width: 6.8, height: 6.8 }, plots[1]), "the dot is in that pane too");
+  assert.deepEqual(review.chartAudit(svg), [], "and the two-pane chart still places every label");
+});
+
+// The R is reserved before any event label is placed, so a stop's own label is never drawn where the R would have to
+// stand, and the R is never pushed away from the dot it names to make room: it stays against its fill, above it or below.
+test("the re-entry's R stays against its dot and no event label covers it", () => {
+  const bars = [HELD, EXCURSION, RECLAIM, bar("2026-11-30T14:00:00+00:00", 3640, 3642), bar("2026-11-30T14:05:00+00:00", 3642, 3645)];
+  // A stop trailed twice before the exit, so the stop's own labels crowd the same corner of the pane as the R.
+  const state = {
+    ...reentryState(),
+    moves: [
+      { ticket: 311628131, held_stop: 3625.85, new_stop: 3641.5, moved_at_utc: "2026-11-30T13:26:00Z", decision: "move", sent: true, moved: true },
+      { ticket: 311628131, held_stop: 3641.5, new_stop: 3641, moved_at_utc: "2026-11-30T13:28:00Z", decision: "move", sent: true, moved: true }
+    ]
+  };
+  const doc = caseWith({
+    trade: closedTrade({ closed: { time_utc: "2026-11-30T13:21:00+00:00" }, duration_seconds: 363 }),
+    feed: feedWith(bars, [closedTrade(), laterEntry()]),
+    bars,
+    state
+  });
+  assert.equal(doc.reentries.length, 1);
+  const svg = review.chartSvg(doc);
+  const marks = chartMarks(svg);
+  const r = marks.label.find(label => label.text === "R");
+  assert.ok(r, "the R is drawn");
+  const dot = marks.circle.find(circle => circle.r === 3.4);
+  // One of the six places the chart tries: eight above the dot, fifteen below, or one beside it. A reader has to be able
+  // to tell which mark the letter belongs to, so it is never pushed into a far corner to escape a label.
+  const gap = Math.min(Math.abs(r.box.y + r.box.height - (dot.y - 3.4)), Math.abs(r.box.y - (dot.y + 3.4)));
+  assert.ok(gap <= 12, `the R stands ${gap.toFixed(1)} px from its own dot`);
+  for (const label of marks.label) {
+    if (label.text === "R") continue;
+    assert.ok(!clash(r.box, label.box), `"${label.text}" is not printed where the R stands`);
+  }
+  assert.deepEqual(review.chartAudit(svg), [], "and the chart places everything else around it");
+});
+
+
+
 // The plot rectangles a chart declares, so a test can ask what stands outside them rather than guessing the geometry.
 function plotBoxes(svg) {
   return [...svg.matchAll(/<rect x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="none" data-plot="(\d+)"/g)]
     .map(match => ({ x: Number(match[1]), y: Number(match[2]), width: Number(match[3]), height: Number(match[4]) }));
 }
 
-test("each of the three legs is a numbered badge in the margin, joined to its own close", () => {
+test("each of the three legs is a numbered badge above or below its own close, joined by a vertical hairline", () => {
   const doc = crowdedCase();
   // The fixture is what it says it is: held, left and reclaimed on three consecutive candles, each close stated.
   assert.equal(doc.sequence.complete, true);
@@ -1465,7 +1676,7 @@ test("each of the three legs is a numbered badge in the margin, joined to its ow
   const badges = marks.circle.filter(circle => circle.r === 7.5);
   assert.equal(badges.length, 3, "three legs, three badges");
   for (const badge of badges) {
-    // Outside the candles: a badge is a label, and every label stands in a margin band.
+    // Outside the candles: a badge is a label, and every label stands in the white space above or below the pane.
     assert.ok(!clash({ x: badge.x - badge.r, y: badge.y - badge.r, width: badge.r * 2, height: badge.r * 2 }, plots[0]),
       "a leg's badge stands outside the plot");
   }
@@ -1475,13 +1686,22 @@ test("each of the three legs is a numbered badge in the margin, joined to its ow
       assert.ok(apart >= 17, `two leg badges are ${apart.toFixed(1)} px apart`);
     }
   }
-  // Each badge is joined to a dot at its own close: the dot is the mark, the badge is the label, and the hairline runs
-  // from one to the other. The three closes are within a couple of points of each other and a candle apart.
-  const dots = marks.circle.filter(circle => circle.r === 2.4);
+  // Each badge is joined to a dot at its own close by a vertical hairline at that close's own x - the badge stands
+  // directly above or below the event it names, and no leader runs sideways or diagonally.
+  const dots = marks.circle.filter(circle => circle.r === 2.3);
   const insidePlot = dot => clash({ x: dot.x - 3, y: dot.y - 3, width: 6, height: 6 }, plots[0]);
-  const joined = dots.filter(dot => insidePlot(dot) && marks.lead.some(line => samePoint(line.to, dot)));
-  assert.equal(joined.length >= 3, true, "each leg leaves a dot at its own close, inside the candles, joined by a hairline");
+  const leaders = marks.lead.filter(line => line.from.x === line.to.x);
+  assert.equal(leaders.length >= 3, true, "each leg leaves a dot at its own close, joined by a vertical hairline");
+  for (const leg of leaders) {
+    assert.ok(insidePlot({ x: leg.to.x, y: leg.to.y }), "the leader ends inside the candles, on its own close");
+    assert.ok(Math.abs(leg.to.y - leg.from.y) > 0, "and leaves a label that stands above or below the pane");
+  }
+  const joined = dots.filter(dot => insidePlot(dot) && leaders.some(line => samePoint(line.to, dot)));
   assert.equal(new Set(joined.map(dot => dot.x.toFixed(1))).size >= 3, true, "and each dot is at its own candle");
+  // Chronological order holds left to right: the three badges are in the order their closes happened.
+  const ordered = [...badges].sort((a, b) => a.x - b.x);
+  assert.deepEqual(ordered.map(badge => badge.x).sort((a, b) => a - b), ordered.map(badge => badge.x),
+    "the badges read 1, 2, 3 from left to right");
 });
 
 test("no label is printed over a mark or a candle, in the chart or in either detail window", () => {
@@ -1511,7 +1731,7 @@ test("no label is printed over a mark or a candle, in the chart or in either det
         continue;
       }
       const labels = chartMarks(svg).label;
-      assert.equal(labels.length > 0, true, `${name}, ${where}: the chart carries labels to check`);
+      if (where === "the chart") assert.equal(labels.length > 0, true, `${name}: the chart carries labels to check`);
       for (const label of labels) {
         const over = plots.some(plot => clash(label.box, plot));
         const inside = plots.some(plot => label.box.x >= plot.x - 0.5 && label.box.x + label.box.width <= plot.x + plot.width + 0.5);
@@ -1520,8 +1740,6 @@ test("no label is printed over a mark or a candle, in the chart or in either det
     }
   }
 });
-
-
 
 test("the page leads with the direction in words and in a symbol, its lane and account, and the result", () => {
   const page = doc => review.pageHtml(doc, { index: 3, total: 3, generatedAt: "2026-12-01T21:00:00Z", window: review.reviewWindow("2026-11-30") });
@@ -1542,19 +1760,20 @@ test("the three legs are explained once, in the facts column, and the page carri
   const page = review.pageHtml(doc, { index: 3, total: 3, generatedAt: "2026-12-01T21:00:00Z", window: review.reviewWindow("2026-11-30") });
   assert.equal((page.match(/Reclaimed/g) || []).length, 1, "the reclaim is explained in one place only");
   // The key is in the right-hand column, with a ringed number for each leg - the same 1, 2, 3 the chart marks.
-  assert.match(page, /<div class="facts">[\s\S]*The numbers on the chart: the three events[\s\S]*<\/div>\s*<\/div>/);
+  assert.match(page, /<div class="facts">[\s\S]*Setup: the three events[\s\S]*<\/div>\s*<\/div>/);
   assert.match(page, /data-n="1">1<\/b><b>Held<\/b>/);
   assert.match(page, /data-n="2">2<\/b><b>Left<\/b>/);
   assert.match(page, /data-n="3">3<\/b><b>Reclaimed<\/b>/);
   assert.match(page, /the entry signal/);
-  // The marks are named there too, once.
+  // The marks are named once, in the key under the chart.
   assert.match(page, /▲ fill/);
   assert.match(page, /▼ exit/);
   assert.match(page, /red dashed step: the stop/);
-  // Setup, signal, order and fill are separate statements, and the order is only stated where a row carries it.
-  assert.match(page, /Setup, signal, order, fill/);
-  assert.match(page, /The setup is the level at/);
-  assert.match(page, /The signal is that sequence complete/);
+  // The signal, the order and the fill are separate statements, and the order is only stated where a row carries it.
+  assert.match(page, /<h2>Entry<\/h2>/);
+  assert.match(page, /<b>Signal<\/b> the sequence completed/);
+  assert.match(page, /<b>Order<\/b> no trader state from this lane carries/);
+  assert.match(page, /<b>Fill<\/b> bought 0\.01 lot at/);
   assert.match(page, /when it was placed is not stated/, "no state file here, so the placement is stated as unstated");
   // The missing evidence is stated in words, and nothing on the page repeats the explanation of the legs.
   assert.match(page, /not stated/);
@@ -1584,8 +1803,6 @@ test("a long trade is drawn across panels, each a contiguous run of the same can
   assert.match(svg, />1 \/ 2</);
   assert.match(svg, />2 \/ 2</);
 });
-
-
 
 test("a revised presentation names its own files and subject, and records what it read and did not draw", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "review-revised-"));
@@ -1655,7 +1872,8 @@ test("a revised send uses its subject exactly as given, under its own slot, and 
     assert.equal(seen[0].body.send_key, "2026-12-04-rev1");
     assert.equal(seen[0].body.pdf_name, "trade-review-2026-12-04-revised.pdf");
     assert.match(seen[0].body.text, /A revised presentation of the 2026-12-04 review/);
-    assert.match(seen[0].body.text, /Nothing was re-assessed and no figure changed/);
+    assert.match(seen[0].body.text, /Net R summed at full precision and split into winners, losers and costs/);
+    assert.match(seen[0].body.text, /Nothing was re-assessed\./);
     // The audit line keeps its own record of this revision beside the day's own delivery.
     const audit = fs.readFileSync(path.join(dir, "deliveries.jsonl"), "utf8").trim().split("\n").map(line => JSON.parse(line));
     assert.equal(audit.length, 1);
@@ -1668,8 +1886,6 @@ test("a revised send uses its subject exactly as given, under its own slot, and 
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
-
-
 
 // --- the design the owner asked for: the numbers on the right, two windows under the chart, labels in the margins -----
 
@@ -1685,8 +1901,8 @@ test("a half-grid lane is read on the ladder it trades, and both grids are drawn
   // The trade's own halfway line is named as one, in the chart and in the key.
   const svg = review.chartSvg(half);
   assert.ok(svg.includes(`>0.5 ${midpoint.toFixed(2)}<`), "the line this trade was read on is named as a halfway line");
-  assert.match(review.chartKey(half), /a halfway line of this lane's 0\.5L2L grid/);
-  assert.match(review.chartKey(half), /Read on <b>3675\.89<\/b>/);
+  assert.match(review.chartKey(half), /a halfway line of this lane's 0.5 L2L grid/);
+  assert.match(review.chartKey(half), /Read on 3675.89,/);
 
   // A window wide enough to hold a halfway line draws both grids: the marked lines solid, the halfway lines dashed.
   const rows = [];
@@ -1710,11 +1926,14 @@ test("a half-grid lane is read on the ladder it trades, and both grids are drawn
   // The key says which style is which, and which one is the trade's.
   assert.match(review.chartLegend(full), /solid thin = main L2L line/);
   assert.doesNotMatch(review.chartLegend(full), /halfway/);
+  // A closed ticket's key marks the exit it has, and names no last-observation circle: the two keys never disagree
+  // about whether a page has an exit to point at.
+  assert.match(review.chartLegend(full), /\u25bc exit/);
+  assert.doesNotMatch(review.chartLegend(full), /last observation/);
   assert.match(review.chartLegend(half), /dashed thin = halfway \(0\.5 L2L\) line/);
   assert.match(review.chartLegend(half), /heavier = the line this trade was triggered on/);
-  assert.match(review.chartLegend(half), /red dashed step = the stop it actually held/);
+  assert.match(review.chartLegend(half), /red dashed step: the stop it actually held/);
 });
-
 
 test("the two windows under the chart hold ten candles either side of the event, and say what they could not draw", () => {
   const rows = [];
@@ -1734,9 +1953,11 @@ test("the two windows under the chart hold ten candles either side of the event,
   assert.equal(exit.event_index, 10);
   assert.equal(exit.bars[10].time_utc, "2026-11-30T14:10:00+00:00", "and the exit window on the exit's own bar");
   assert.match(review.detailCaption(doc, "entry"), /^Entry detail: 21 M5 candles 12:35\u201314:20 UTC \u00b7 10 before the event candle, 10 after it\.$/);
-  // The windows are drawn from the published candles, and the trigger is named in the left margin.
+  // The windows are drawn from the published candles, with the trigger drawn but not named: the level's own price and
+  // its three numbers belong to the chart above, and the window carries the event it is about and nothing more.
   const svg = review.detailChartSvg(doc, "entry");
-  assert.ok(svg.includes(">L2L 3640.15<"));
+  assert.ok(svg.includes('stroke-width="2"'), "the trigger line is drawn in the window");
+  assert.ok(!svg.includes("L2L "), "and it is not named a second time");
   assert.deepEqual(review.chartAudit(svg), []);
 
   // A short series is stated, not padded: two candles before the event and two after it, and the caption says so.
@@ -1758,7 +1979,6 @@ test("the two windows under the chart hold ten candles either side of the event,
   assert.match(review.detailCaption(capped, "entry"), /cut at 21:00 London/);
 });
 
-
 test("a position the cutoff caught has the last ten candles under its stop, labelled still open at cutoff", () => {
   const rows = [];
   const at = minutes => new Date(Date.parse("2026-11-30T20:00:00Z") + minutes * 60000).toISOString().replace(".000Z", "+00:00");
@@ -1775,7 +1995,12 @@ test("a position the cutoff caught has the last ten candles under its stop, labe
   assert.match(review.detailCaption(doc, "exit"), /the last candles before the cutoff/);
   const svg = review.detailChartSvg(doc, "exit");
   assert.deepEqual(review.chartAudit(svg), []);
-  assert.ok(svg.includes(">open 3652.50<"));
+  // The callout names the last candle's price as a reading, not as an open exit: the position had no exit to mark.
+  assert.ok(svg.includes(">last read 3652.50<"));
+  // And the key under the chart names the circle the same way, so neither the mark nor its label can be read as an exit.
+  assert.match(review.chartLegend(doc), /\u25cf last observation \(no exit: still open at the cutoff\)/);
+  assert.doesNotMatch(review.chartLegend(doc), /\u25bc exit/, "no exit triangle is named where none is drawn");
+  assert.doesNotMatch(review.chartLegend(doc), /3652/);
 });
 
 test("the report reads model, then instrument, then entry time, with the ticket as the tie-break", () => {
@@ -1801,7 +2026,7 @@ test("the report reads model, then instrument, then entry time, with the ticket 
     ["ftmo-1", "ftmo-2", "ftmo-3", "relay"], "the lanes in the order the accounts are named");
 });
 
-test("the index states each trade's own page, and that page is the one it is printed on", () => {
+test("the document is a cover, one page per trade and an appendix, each stating its own place", () => {
   const cases = [
     caseWith({ trade: closedTrade({ position_id: 901, opened: { time_utc: "2026-11-30T09:00:00+00:00" }, closed: { time_utc: "2026-11-30T10:00:00+00:00" } }) }),
     caseWith({ trade: closedTrade({ position_id: 902, opened: { time_utc: "2026-11-30T11:00:00+00:00" }, closed: { time_utc: "2026-11-30T12:00:00+00:00" } }) }),
@@ -1810,14 +2035,1746 @@ test("the index states each trade's own page, and that page is the one it is pri
   const lanes = [laneOf(cases)];
   const html = review.documentHtml(lanes, metaFor("2026-11-30", lanes));
   const pages = html.split('<section class="page">').slice(1);
-  const rows = [...pages[1].matchAll(/ticket (\d+)[\s\S]*?\u00b7 <b>page (\d+)<\/b>/g)].map(match => ({ ticket: Number(match[1]), page: Number(match[2]) }));
-  assert.equal(rows.length, cases.length, "one index row per trade");
-  for (const row of rows) {
-    assert.ok(pages[row.page - 1], `page ${row.page} exists`);
-    assert.match(pages[row.page - 1], new RegExp(`ticket ${row.ticket}\\b`), `page ${row.page} is where ticket ${row.ticket} is printed`);
-    assert.match(pages[row.page - 1], new RegExp(`page ${row.page} of ${pages.length}`), "and that page states its own number");
+  // The appendix has two pages now: the definitions, then what evidences each position's original stop. The appendix's
+  // own sections count both, and the trades keep the numbers they had.
+  const appendix = (html.match(/<section class="page appendix">/g) || []).length;
+  assert.equal(appendix, 2, "the definitions and the evidence page");
+  assert.equal(pages.length + appendix, cases.length + 3, "the plain sections are the cover and the trades, and the two appendices close them");
+  assert.equal((html.match(/class="page[ "]/g) || []).length, cases.length + 4, "and one summary page for the lane, ahead of its trades");
+  // Nothing ahead of the trades: no index section, no rows claiming a page number, no instrument headings.
+  assert.doesNotMatch(html, /class="[^"]*index/, "no index block in the document");
+  assert.doesNotMatch(html, /instrument-head/, "and none of the index's own headings");
+  // Each trade page states its own number, counted from the cover, and its trade is the one printed on it. The appendix
+  // is last and says so.
+  const total = cases.length + 4;
+  pages.slice(1).forEach((page, offset) => {
+    assert.match(page, new RegExp(`page ${offset + 3} of ${total}`), `page ${offset + 3} states its own number`);
+    assert.match(page, new RegExp(`ticket ${cases[offset].trade.ticket}\\b`), `ticket ${cases[offset].trade.ticket} is on page ${offset + 3}`);
+  });
+  assert.match(pages[0], /page 1/);
+  // The lane's summary page is page 2 and says so: the trades that follow are numbered from it.
+  assert.match(html, new RegExp(`page 2 of ${total}`), "the model summary is page 2");
+  assert.match(html, new RegExp(`page ${total} of ${total}`), "the appendix closes the document");
+});
+
+// The week, the month and the rolling 30 days read closes this night's snapshot no longer holds, and the appendix says
+// which file they came from and what the reads cover: a stated period resting on a record the paper trail does not name
+// is the gap this sentence closes. A span a read never covered is said in words, with the recovery's own reason, rather
+// than counted as covered.
+test("the appendix names the recovered history and states a hole in it rather than a short period wearing the period's name", () => {
+  const cases = [caseWith({ trade: closedTrade({ position_id: 901, opened: { time_utc: "2026-11-30T09:00:00+00:00" }, closed: { time_utc: "2026-11-30T10:00:00+00:00" } }) })];
+  const covered = laneOf(cases, {
+    history_recovered: {
+      from_utc: "2026-11-01T00:00:00.000Z",
+      to_utc: "2026-11-30T20:50:21.000Z",
+      trades: 42,
+      reads: 33,
+      complete: true,
+      coverage_reason: null,
+      holes: [],
+      window_holes: [],
+      source: "recovered/ftmo-1.json"
+    }
+  });
+  const html = review.documentHtml([covered], metaFor("2026-11-30", [covered]));
+  assert.match(html, /The recovered history/, "the appendix says where the earlier closes came from");
+  assert.match(html, /Live L2L Directional \(ftmo-1\.json\): 42 closes/, "it names the lane, the file and the closes the recovery added");
+  assert.match(html, /2026-11-01 00:00Z to 2026-11-30 20:50Z/, "and the span the reads cover");
+  assert.match(html, /33 reads a lane/, "the reads behind that span, counted");
+  assert.match(html, /no hole between the reads/, "continuous coverage is stated as such");
+  assert.match(html, /history ftmo-1\.json/, "and the recovered file is a source of the page like any other input");
+  // A build with nothing recovered has no such paragraph: a heading over an empty sentence is a claim of its own.
+  const plain = laneOf(cases);
+  assert.doesNotMatch(review.documentHtml([plain], metaFor("2026-11-30", [plain])), /The recovered history/);
+  // A span a read never covered is not called continuous, and the hole names the reason the recovery gave for it.
+  const holed = laneOf(cases, {
+    history_recovered: {
+      from_utc: "2026-11-01T00:00:00.000Z",
+      to_utc: "2026-11-30T20:50:21.000Z",
+      trades: 41,
+      reads: 30,
+      complete: false,
+      coverage_reason: "a hole between 2026-11-06 and 2026-11-11",
+      holes: [],
+      window_holes: [{ from_utc: "2026-11-06T00:00:00.000Z", to_utc: "2026-11-11T00:00:00.000Z" }],
+      source: "recovered/ftmo-1.json"
+    }
+  });
+  const holedHtml = review.documentHtml([holed], metaFor("2026-11-30", [holed]));
+  assert.match(holedHtml, /a stretch of a period behind no read \(a hole between 2026-11-06 and 2026-11-11\)/, "the hole is stated in words");
+  assert.doesNotMatch(holedHtml, /no hole between the reads/, "a holed span is not called continuous");
+});
+
+
+// --- the shared summary: one R, one win rate, and one night stated twice ---------------------------------------------
+
+// A gold instrument that states its contract size beside an account that states its own currency: the two fields an R
+// needs, and the two the older fixtures leave out - so these cases can state a multiple rather than an Unavailable.
+function rCase({ trade = closedTrade(), day = "2026-11-30", status = "closed", snapshotUtc = null, currency = "USD", contractSize = 100, bars = [HELD, EXCURSION, RECLAIM] } = {}) {
+  const feed = feedWith(bars, []);
+  feed.account = { currency, balance: 10000, equity: 10000 };
+  return review.buildCase({
+    trade,
+    status,
+    instrument: { ...feed.instruments[0], contract_size: contractSize },
+    levelsDoc: levels("XAUUSD", GOLD_LADDER),
+    lanesDoc: null,
+    laneId: "ftmo-1",
+    state: null,
+    feedPath: "feed.json",
+    levelsPath: "levels.json",
+    reviewWindow: review.reviewWindow(day),
+    snapshotUtc,
+    feed
+  });
+}
+
+// Filled at 3640 with its stop at 3630 on 0.10 lots of gold: 10.00 of price x 100 contract x 0.10 lots = 100.00 of risk,
+// so every 100.00 of net result is one R. 250.00 gross less 5.00 of charges is +2.45R.
+const RISK_TRADE = { price_open: 3640, stop_loss: 3630, volume: 0.1, price_close: 3670, profit: 250, commission: -2.5, swap: -2.5, net_profit: 245 };
+
+test("a ticket's R is its net result over the money it risked, and a partial close counts once", () => {
+  const R = RISK_TRADE;
+  const winner = rCase({ trade: closedTrade({ position_id: 21, ...R, deal_count: 3 }) });
+  assert.equal(winner.r.available, true, winner.r.reason);
+  assert.equal(winner.r.risk_price, 10);
+  assert.equal(winner.r.risk_money, 100);
+  assert.equal(winner.r.risk_currency, "USD");
+  assert.equal(winner.r.gross, 250);
+  assert.equal(winner.r.net, 245);
+  assert.equal(winner.r.costs, -5);
+  assert.equal(winner.r.before_costs, 2.5);
+  assert.equal(winner.r.after_costs, 2.45);
+  assert.equal(winner.r.text, "+2.45R");
+  assert.match(winner.r.stop_source, /the stop the account's own record carries/);
+  assert.match(winner.r.stop_source, /3630 against the fill at 3640/);
+  // Where the account's own record has no contradicting row this build cannot see, that is what the R says rather than
+  // claiming a placement it never read.
+  assert.equal(winner.r.stop_snapshot, 3630);
+  assert.equal(winner.r.stop_moved_to, null);
+  // More deals than an entry and an exit is a position closed in parts: its R is the whole position's, counted once.
+  assert.equal(winner.r.partial, true);
+
+  // Every input the R needs is read from the record, and a missing one states itself rather than being guessed.
+  const noStop = rCase({ trade: closedTrade({ position_id: 22, ...R, stop_loss: 0 }) });
+  assert.equal(noStop.r.available, false);
+  assert.match(noStop.r.reason, /no stop is recorded/);
+  assert.equal(noStop.r.text, "Unavailable", "a missing input is never stated as a zero");
+  assert.equal(noStop.trade.risk_money, null);
+
+  const noContract = rCase({ trade: closedTrade({ position_id: 23, ...R }), contractSize: null });
+  assert.equal(noContract.r.available, false);
+  assert.match(noContract.r.reason, /no contract size/);
+
+  const wrongMoney = rCase({ trade: closedTrade({ position_id: 24, ...R }), currency: "EUR" });
+  assert.equal(wrongMoney.r.available, false);
+  assert.match(wrongMoney.r.reason, /paid in USD and the account is kept in EUR/);
+
+  const stillOpen = rCase({ trade: openPosition(), status: "open", snapshotUtc: "2026-11-30T21:00:20Z" });
+  assert.equal(stillOpen.r.available, false);
+  assert.match(stillOpen.r.reason, /still open at the cutoff/);
+});
+
+test("the win rate divides by every closed trade, break-evens included, and the R totals sum only the tickets that carry one", () => {
+  const closed = net => ({ status: "closed", trade: { net_profit: net } });
+  const winRate = review.winRateOf([closed(12), closed(-8), closed(0), { status: "open", trade: { net_profit: null } }]);
+  assert.equal(winRate.wins, 1);
+  assert.equal(winRate.losses, 1);
+  assert.equal(winRate.breakevens, 1);
+  assert.equal(winRate.closed, 3, "a break-even is a closed trade and counts in the denominator");
+  assert.equal(winRate.decisions, 2, "and it is not a decision, which the field still says");
+  assert.equal(winRate.text, "33% (1/3)");
+  assert.equal(review.winRateOf([closed(0)]).stated, true, "one break-even is a rate of 0/1, not an unavailable");
+  assert.equal(review.winRateOf([closed(0)]).text, "0% (0/1)");
+  assert.equal(review.winRateOf([]).text, "Unavailable");
+  // A relay copy carries its money at the top level; it is read the same way and is never taken for a break-even.
+  assert.equal(review.winRateOf([{ status: "closed", net_profit: 4 }]).text, "100% (1/1)");
+
+  const carries = (value, reason = null) => ({ r: reason ? { available: false, reason } : { available: true, after_costs: value, before_costs: value } });
+  const totals = review.rTotals([carries(2), carries(-1), carries(null, "no stop"), carries(0.5)]);
+  assert.equal(totals.count, 3);
+  assert.equal(totals.sum_after, 1.5, "winners and losers, added with their signs");
+  assert.equal(totals.sum_before, 1.5);
+  assert.equal(totals.mean_after, 0.5);
+  assert.equal(totals.best, 2);
+  assert.equal(totals.worst, -1);
+  assert.deepEqual(totals.unavailable.map(row => row.reason), ["no stop"], "each ticket without an R keeps its reason");
+  const nothing = review.rTotals([]);
+  assert.equal(nothing.count, 0);
+  assert.equal(nothing.sum_after, null, "no R anywhere is stated as unavailable, never as zero");
+});
+
+test("the cover and the mail are set from one summary and state the same four figures", () => {
+  // Two closed trades that carry an R and an open position that carries none: the summary's four figures are the night's,
+  // and the mail is set from the same object rather than from a second reading of the lanes.
+  const winner = rCase({ trade: closedTrade({ position_id: 21, ...RISK_TRADE }) });
+  const loser = rCase({
+    trade: closedTrade({ position_id: 22, price_open: 3640, stop_loss: 3630, volume: 0.1, price_close: 3630, profit: -100, commission: 0, swap: 0, net_profit: -100 })
+  });
+  assert.equal(winner.r.after_costs, 2.45);
+  assert.equal(loser.r.after_costs, -1);
+  const stillOpen = openCaseFor({ trade: openPosition(), snapshotUtc: "2026-11-30T21:00:20Z" });
+  const lanes = [laneOf([winner, loser, stillOpen], { snapshot_utc: "2026-11-30T21:00:20Z" })];
+  const meta = metaFor("2026-11-30", lanes);
+  // One summary, computed once, handed to both documents the way the build hands it to both.
+  const summary = review.summaryOf(lanes, { window: meta.window, generatedAt: meta.generatedAt, totals: meta.totals });
+  const cover = review.coverHtml(lanes, { ...meta, summary });
+  const document = review.documentHtml(lanes, { ...meta, summary });
+  const text = review.emailText(lanes, { window: meta.window, pdfName: "review.pdf", summary });
+  const html = review.emailHtml(summary, { pdfName: "review.pdf" });
+  const figures = figuresOf(cover);
+  assert.equal(figures["Net realised P/L"], "+145.00 USD", "245.00 won less the 100.00 lost");
+  assert.equal(figures["Net R"], "+1.45R", "the winners add and the losers subtract: 2.45 plus -1.00");
+  assert.equal(figures["Win rate"], "50% (1/2)", "a winner and a loser: the open position has decided nothing");
+  assert.equal(figures["Positions open"], "1");
+  assert.equal(summary.overall.counts.closed, 2);
+  assert.equal(summary.overall.counts.open, 1);
+  assert.equal(summary.overall.realised, 145);
+  assert.equal(summary.overall.r.after, 1.45);
+  assert.equal(summary.overall.r.complete, true, "both closed trades carry an R, so the total is the night's");
+  assert.equal(summary.overall.floating, 12.36);
+  // The same four figures, in the same order, in the plain-text mail.
+  [
+    "Net realised P/L\\s+\\+145\\.00 USD",
+    "Net R\\s+\\+1\\.45R",
+    "Win rate\\s+50% \\(1/2\\)",
+    "Positions open\\s+1"
+  ].forEach(pattern => {
+    assert.match(text, new RegExp(pattern), `the mail states ${pattern}`);
+  });
+  // And in the HTML mail, with the same numbers.
+  ["+145.00 USD", "+1.45R", "50% (1/2)", "FTMO 1", "Live L2L Directional"].forEach(value => {
+    assert.ok(html.includes(value), `the HTML mail carries ${value}`);
+  });
+  // Each account is one compact block, with the facts the card states.
+  assert.match(text, /FTMO 1 · Live L2L Directional/);
+  assert.match(text, /3 entered · 2 closed · 1 open · 1W 1L 50%/, "two closed trades and the position still open were all entered inside the window");
+  assert.match(text, /Gold \/ XAUUSD|XAUUSD|XAU/, "the instruments are one short line");
+  // It stops there: the definitions, the appendix and the ticket pages are the PDF's, and no ticket is listed one line at
+  // a time - a mail that re-set sixty ticket lines was a second report nobody could check.
+  assert.ok(!text.includes(summary.definitions), "the mail does not re-set the definitions");
+  assert.match(text, /Full trade charts and explanations are in the attached PDF\./, "and says where they are");
+  assert.match(html, /Full trade charts and explanations are in the attached PDF\./);
+  assert.doesNotMatch(text, /ticket \d+:/, "no per-ticket line survives in the mail");
+  assert.ok(text.split("\n").length < 30, `the mail is short enough to read on a phone (${text.split("\n").length} lines)`);
+  assert.doesNotMatch(html, /Definitions/, "no definitions in the mail either");
+  // The method the summary no longer carries is in the appendix, once, in the same document.
+  assert.match(document, /a break-even, which counts in the denominator/, "the win rate's rule is in the appendix");
+  assert.match(document, /winners added and losers subtracted/, "and so is the R's");
+});
+
+// A lane that published nothing is a row with its reason, never a silence: the summary carries the lane's own note (a
+// string, where the relay's notes are objects), and both documents are set from it - a note whose text was dropped left
+// the mail reading "NOT PUBLISHED" with nothing after it.
+test("an unpublished lane's reason reaches the cover and the mail from the same summary", () => {
+  const absent = laneOf([], {
+    id: "ftmo-3",
+    label: "Live L2L Blind",
+    available: false,
+    notes: ["no published snapshot: ENOENT data/live-trading.blind.json"],
+    cases: [],
+    counts: { closed: 0, open: 0 },
+    realised: 0,
+    floating: 0,
+    snapshot_utc: null
+  });
+  const lanes = [laneOf([]), absent];
+  const meta = metaFor("2026-11-30", lanes);
+  const summary = review.summaryOf(lanes, { window: meta.window, generatedAt: meta.generatedAt, totals: meta.totals });
+  assert.deepEqual(
+    summary.lanes.map(lane => lane.notes.map(note => note.text)),
+    [["no trade was opened or closed in the window, and none was open at the cutoff"], ["no published snapshot: ENOENT data/live-trading.blind.json"]],
+    "the lane's own words survive the summary, and a lane with no trade says so"
+  );
+  assert.equal(summary.totals.unavailable, 1);
+  const cover = review.coverHtml(lanes, { ...meta, summary });
+  const text = review.emailText(lanes, { window: meta.window, pdfName: "review.pdf", summary });
+  assert.match(cover, /no published snapshot/, "the summary states why the account is missing");
+  assert.match(cover, /Not published/, "and its card says so rather than showing zeroes");
+  assert.match(cover, /FTMO 3 is not on this review/, "the one evidence line names it too");
+  assert.match(text, /NOT PUBLISHED - no published snapshot/, "the mail names the account and why it is missing");
+  assert.ok(!/\bundefined\b/.test(text), "no note loses its text on the way to the mail");
+});
+
+// A preview keeps no lane's later_observation, so nothing on its cover may point at a reading it kept: the sentence has to
+// say what this build holds, and no lane note may name a reading the cover no longer states.
+test("a preview drops the later read from the sentence, and no lane note names one", () => {
+  const stillOpen = openCaseFor({ trade: openPosition(), valuation: { available_at_cutoff: false } });
+  assert.equal(stillOpen.valuation.available_at_cutoff, false, "the fixture is a position read before the cutoff");
+  const lane = laneOf([stillOpen], {
+    snapshot_utc: "2026-11-30T20:50:00Z",
+    floating: null,
+    // What buildLane writes beside the null open total: the one reading the snapshot does hold, and what it is worth.
+    // The lane carries no note about it - the cover's one sentence is the only place the absence is stated.
+    later_observation: { read_utc: "2026-11-30T20:50:00Z", minutes_after_cutoff: -10, value: 12.36, positions: 1 }
+  });
+  const whole = review.summaryOf([lane], { window: metaFor("2026-11-30", [lane]).window });
+  assert.ok(whole.totals.later_observation, "the whole build holds the reading");
+  assert.match(whole.open_sentence, /The only reading is/);
+  const preview = review.onlyTickets([lane], [`ftmo-1:${openPosition().ticket}`]);
+  assert.equal(preview.kept, 1);
+  const picked = review.summaryOf(preview.lanes, { window: metaFor("2026-11-30", [lane]).window });
+  assert.equal(picked.totals.later_observation, null, "a preview states no later read");
+  assert.match(picked.open_sentence, /This build holds no later read of it either, so nothing on this page is a value for that position\./, "one position and the sentence stays in the singular");
+  assert.deepEqual(picked.lanes[0].notes.map(note => note.text), [], "no lane note restates what the sentence already says");
+
+  // Two positions, and the same sentence has to agree with the count it opens on: the 2 positions carry no later read of
+  // *them*, and nothing is a value for *those* positions.
+  const pair = [stillOpen, openCaseFor({ trade: openPosition({ ticket: 8 }) })];
+  const pairLane = laneOf(pair, {
+    snapshot_utc: "2026-11-30T20:50:00Z",
+    floating: null,
+    later_observation: { read_utc: "2026-11-30T20:50:00Z", minutes_after_cutoff: -10, value: 24.72, positions: 2 }
+  });
+  const pairPreview = review.onlyTickets([pairLane], ["ftmo-1:7", "ftmo-1:8"]);
+  assert.equal(pairPreview.kept, 2);
+  const pairSummary = review.summaryOf(pairPreview.lanes, { window: metaFor("2026-11-30", [pairLane]).window });
+  assert.match(pairSummary.open_sentence, /^Open P\/L is Unavailable: /);
+  assert.match(pairSummary.open_sentence, /valued the 2 positions still open at 21:00/);
+  assert.match(pairSummary.open_sentence, /This build holds no later read of them either, so nothing on this page is a value for those positions\./, "two positions and the sentence stays in the plural");
+});
+// A lane that supplied no trader state is named once, after the count, and the verb stays singular: what is missing is
+// each lane's *state*, not the lanes. Two lanes read "no trader state from ftmo-2, ftmo-3 was among the files this review
+// was built from" - the wording the delivered 2026-12-04 report carries - never "were", which no subject in the sentence
+// agrees with.
+test("a gap that names two lanes without trader state keeps the verb singular", () => {
+  const noState = (id, ticket) => ({
+    id,
+    available: true,
+    notes: [],
+    cases: [
+      {
+        trade: { ticket, later_close: null },
+        level: { price: 27000 },
+        sequence: { at_placement: { assessed: false } }
+      }
+    ]
+  });
+  const totals = { closed: 2, open: 0, realised: 0, floating: 0, later_observation: null };
+  const two = review.evidenceGaps([noState("ftmo-2", 206650101), noState("ftmo-3", 206898117)], totals, null);
+  const sentence = two.find(gap => gap.includes("Whether the order rested"));
+  assert.ok(sentence, "the unstated placements are one sentence");
+  assert.match(
+    sentence,
+    /^Whether the order rested before the sequence completed is NOT STATED for 2 tickets - ftmo-2 \(1\), ftmo-3 \(1\): no trader state from ftmo-2, ftmo-3 was among the files this review was built from\.$/
+  );
+  assert.ok(!/were among the files/.test(two.join(" ")), "the verb never follows the lanes");
+  const one = review.evidenceGaps([noState("ftmo-2", 206650101)], { ...totals, closed: 1 }, null);
+  assert.match(
+    one.find(gap => gap.includes("Whether the order rested")),
+    /for 1 ticket - ftmo-2 \(1\): no trader state from ftmo-2 was among the files this review was built from\.$/
+  );
+  // A chart with no R on it leaves the reader asking whether there was no re-entry or no evidence of one, so the same
+  // missing file is named once as the reason no later re-entry can be marked - in the gap list, not under every chart.
+  assert.equal(
+    two.find(gap => gap.includes("no later re-entry")),
+    "The charts for ftmo-2, ftmo-3 can mark no later re-entry: an R is drawn only from that lane's own placement row, and no such row is among the files this review was built from."
+  );
+  assert.match(one.find(gap => gap.includes("no later re-entry")), /^The charts for ftmo-2 can mark no later re-entry: /);
+  // A lane that did supply its state states no such limit: its charts are marked wherever the evidence exists.
+  const stated = noState("ftmo-1", 206650101);
+  stated.cases[0].sequence.at_placement = { assessed: true };
+  assert.ok(!review.evidenceGaps([stated], { ...totals, closed: 1 }, null).some(gap => gap.includes("no later re-entry")));
+});
+
+// --- the four accounts: the relay in the headline, the signs kept, and one total for one night ------------------------
+
+// A copier document whose symbol table states 100 units a lot and whose destination is kept in dollars: the two facts a
+// copy's R needs beyond its own fill, volume and result.
+function relayDocWith({ stopPrice = 3625.85, netProfit = -14.02, profit = -14, commission = -0.02, volume = 0.01, priceOpen = 3639.5 } = {}) {
+  return copierDoc({
+    account: { currency: "USD", money_digits: 2, balance: 23558.44, equity: 23558.44, open_positions: 0 },
+    symbols: [{ source_symbol: "XAUUSD", target_symbol: "XAUUSD", mapped: true, digits: 2, lot_units: 100 }],
+    mappings: [
+      {
+        source_ticket: 311628131,
+        target_position_id: 900001,
+        target_order_id: 5551,
+        copied_utc: "2026-11-30T13:24:58Z",
+        closed_utc: "2026-11-30T13:34:25Z",
+        status: "closed",
+        status_detail: "closed on the destination: destination_closed",
+        stop_price: stopPrice,
+        volume_lots: volume,
+        symbol: "XAUUSD",
+        side: "buy"
+      }
+    ],
+    closed_trades: [
+      {
+        position_id: 900001,
+        symbol: "XAUUSD",
+        side: "buy",
+        volume_lots: volume,
+        profit,
+        commission,
+        swap: 0,
+        net_profit: netProfit,
+        price_open: priceOpen,
+        price_close: 3625.6,
+        digits: 2,
+        copy_kind: "mirror",
+        opened: { time_utc: "2026-11-30T13:24:58Z" },
+        closed: { time_utc: "2026-11-30T13:34:25Z" }
+      }
+    ]
+  });
+}
+
+// A case that carries both an R and a copy: the destination's own fill, size and charges, against the source ticket's
+// accepted stop. The copier document states its lot sizes, which is what makes a copy's risk countable at all.
+function copyCase({ trade, relay, contractSize = 100 }) {
+  const feed = feedWith([HELD, EXCURSION, RECLAIM], []);
+  feed.account = { currency: "USD", balance: 10000, equity: 10000 };
+  return review.buildCase({
+    trade,
+    instrument: { ...feed.instruments[0], contract_size: contractSize },
+    levelsDoc: levels("XAUUSD", GOLD_LADDER),
+    lanesDoc: null,
+    laneId: "ftmo-1",
+    state: null,
+    feedPath: "feed.json",
+    levelsPath: "levels.json",
+    reviewWindow: review.reviewWindow("2026-11-30"),
+    relay,
+    feed
+  });
+}
+
+// The 100.00 of risk both fixtures below use: filled at 3640 with the stop it was accepted with at 3630, on 0.10 lots of
+// gold. Every 100.00 of result is one R.
+const PLUS_2_45 = { price_open: 3640, stop_loss: 3630, volume: 0.1, price_close: 3670, profit: 250, commission: -2.5, swap: -2.5, net_profit: 245 };
+const MINUS_1_00 = { price_open: 3640, stop_loss: 3630, volume: 0.1, price_close: 3630, profit: -100, commission: 0, swap: 0, net_profit: -100 };
+
+test("a copy's R is the copy's own, and a stop that cannot be tied to the source's is Unavailable", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trade-review-copy-r-"));
+  try {
+    // The destination filled at 3639.50 on 0.01 lots with its stop still at the accepted 3625.85: 13.65 of price x 100
+    // units x 0.01 lots = 13.65 of risk, so the 14.02 it lost is -1.03R and its 14.00 before costs is -1.03R too.
+    const moved = review.relayDocument({ copierPath: writeCopier(dir, relayDocWith()), win: review.reviewWindow("2026-11-30"), nowMs: Date.parse("2026-12-01T21:00:00Z") });
+    assert.equal(moved.account_currency, "USD");
+    assert.equal(moved.specs.get("XAUUSD").lot_units, 100);
+    const copy = copyCase({ trade: closedTrade(), relay: moved });
+    assert.equal(copy.relay.state, "copied_closed");
+    assert.equal(copy.relay.r.available, true, copy.relay.r.reason);
+    assert.equal(copy.relay.r.stop, 3625.85, "the stop the copy was placed with, not the stop it holds now");
+    assert.equal(copy.relay.r.risk_money, 13.65);
+    assert.equal(copy.relay.r.before_costs, -1.03);
+    assert.equal(copy.relay.r.after_costs, -1.03);
+    assert.match(copy.relay.r.stop_basis, /which the copy still holds/);
+    // The lane's own ticket is untouched by the copy: its R is the FTMO ticket's, over the FTMO risk.
+    assert.notEqual(copy.r.risk_money, copy.relay.r.risk_money, "the two accounts' risks are counted apart");
+
+    // A destination stop that is neither the accepted stop nor a level the trader moved its own stop to is not evidence
+    // of what the copy risked: its R is Unavailable rather than counted from the stop it happens to hold.
+    const strayDir = fs.mkdtempSync(path.join(os.tmpdir(), "trade-review-copy-stray-"));
+    const stray = review.relayDocument({ copierPath: writeCopier(strayDir, relayDocWith({ stopPrice: 3600 })), win: review.reviewWindow("2026-11-30"), nowMs: Date.parse("2026-12-01T21:00:00Z") });
+    const strayCase = copyCase({ trade: closedTrade(), relay: stray });
+    assert.equal(strayCase.relay.r.available, false);
+    assert.match(strayCase.relay.r.reason, /neither the stop this ticket was accepted with .* nor a level the trader moved its own stop to/);
+    assert.equal(strayCase.relay.r.text, "Unavailable", "a copy's risk is never guessed from a moved stop");
+    fs.rmSync(strayDir, { recursive: true, force: true });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
-  // The index also names the instrument group each row belongs to, so the ordering is visible rather than implied.
-  assert.match(pages[1], /instrument-head[\s\S]*XAUUSD/);
+});
+
+test("the headline adds the relay to the lanes, and the cards add up to it", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trade-review-overall-"));
+  try {
+    // The lane's ticket and its copy are filled at the same price with the same stop, on 0.10 and 0.01 lots: 136.50 of
+    // risk against 13.65, so both are -1.00R and the two accounts can be added without either being double-counted.
+    const relay = review.relayDocument({
+      copierPath: writeCopier(dir, relayDocWith({ volume: 0.01, profit: -13.65, commission: 0, netProfit: -13.65 })),
+      win: review.reviewWindow("2026-11-30"),
+      nowMs: Date.parse("2026-12-01T21:00:00Z")
+    });
+    const laneCase = copyCase({
+      trade: closedTrade({ position_id: 311628131, price_open: 3639.5, stop_loss: 3625.85, volume: 0.1, price_close: 3625.85, profit: -136.5, commission: 0, swap: 0, net_profit: -136.5 }),
+      relay
+    });
+    const lanes = [laneOf([laneCase])];
+    const summary = review.summaryOf(lanes, { window: review.reviewWindow("2026-11-30"), relay });
+    assert.equal(summary.accounts.length, 2, "the lane and the relay, and no card invented for an account that is not there");
+    const [laneCard, relayCard] = summary.accounts;
+    assert.equal(laneCard.id, "ftmo-1");
+    assert.equal(relayCard.id, "relay");
+    assert.equal(relayCard.counts.closed, 1, "the copy is one closed trade on the relay's own account");
+    assert.equal(laneCard.realised, -136.5);
+    assert.equal(relayCard.realised, -13.65);
+    assert.equal(laneCard.r.after, -1);
+    assert.equal(relayCard.r.after, -1);
+    // The headline is the sum of the cards, in both money and R: a reader who adds them up finds the figures on top.
+    assert.equal(summary.overall.realised, -150.15);
+    assert.equal(summary.overall.realised, Math.round((laneCard.realised + relayCard.realised) * 100) / 100);
+    assert.equal(summary.overall.counts.closed, laneCard.counts.closed + relayCard.counts.closed);
+    assert.equal(summary.overall.r.after, -2);
+    assert.equal(summary.overall.r.after, Math.round((laneCard.r.after + relayCard.r.after) * 100) / 100);
+    assert.equal(summary.overall.r.complete, true);
+    assert.equal(summary.overall.currency, "USD");
+    assert.equal(summary.figures.find(figure => figure.key === "realised").value, "\u2212150.15 USD");
+    assert.equal(summary.figures.find(figure => figure.key === "r").value, "\u22122.00R");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("losses reduce Net R, and a trade without a risk cannot slip out of the headline", () => {
+  const winner = rCase({ trade: closedTrade({ position_id: 31, ...PLUS_2_45 }) });
+  const loser = rCase({ trade: closedTrade({ position_id: 32, ...MINUS_1_00 }) });
+  assert.equal(winner.r.after_costs, 2.45);
+  assert.equal(loser.r.after_costs, -1);
+  const both = review.summaryOf([laneOf([winner, loser])], { window: review.reviewWindow("2026-11-30") });
+  assert.equal(both.overall.r.after, 1.45, "2.45 won less 1.00 lost, with the loser's sign kept");
+  assert.equal(both.overall.r.before, 1.5);
+  // A second loser takes the total down again: the headline is a sum, not the best trade.
+  const worse = review.summaryOf([laneOf([winner, loser, rCase({ trade: closedTrade({ position_id: 33, ...MINUS_1_00 }) })])], { window: review.reviewWindow("2026-11-30") });
+  assert.equal(worse.overall.r.after, 0.45);
+  // A closed trade whose risk is not on file leaves the total Unavailable rather than quietly smaller: the figure is not
+  // "+2.45R over the trades that happened to carry an R", and the trade is still counted as closed.
+  const missing = review.summaryOf([laneOf([winner, caseWith({ trade: closedTrade({ position_id: 34, ...MINUS_1_00 }) })])], { window: review.reviewWindow("2026-11-30") });
+  assert.equal(missing.overall.counts.closed, 2, "the trade with no R is still on the review");
+  assert.equal(missing.overall.r.after, null, "no total is stated over part of the night");
+  assert.equal(missing.overall.r.complete, false);
+  assert.deepEqual(missing.overall.r.missing_accounts, ["ftmo-1"]);
+  assert.equal(missing.figures.find(figure => figure.key === "r").value, "Unavailable");
+  assert.match(missing.warning, /Net R is Unavailable because FTMO 1 has closed trades with no evidenced risk/);
+  // And the mail says the same thing rather than a figure of its own.
+  const text = review.emailText([laneOf([winner, caseWith({ trade: closedTrade({ position_id: 34 }) })])], { window: review.reviewWindow("2026-11-30"), pdfName: "review.pdf", summary: missing });
+  assert.match(text, /Net R\s+Unavailable/);
+
+  // The shape the rule is written for: the three lanes are whole and the relay's copy has no evidenced risk. The headline
+  // is Unavailable, and the lanes alone are stated as the secondary note - never as the night's R.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trade-review-ftmo-only-"));
+  try {
+    // A copier document that states no lot size: its copy has a fill, a stop and a result, and no way to turn them into
+    // money, so the copy's R is Unavailable and the overall total with it.
+    const specLess = copierDoc({ ...relayDocWith(), symbols: [] });
+    const relay = review.relayDocument({ copierPath: writeCopier(dir, specLess), win: review.reviewWindow("2026-11-30"), nowMs: Date.parse("2026-12-01T21:00:00Z") });
+    const laneCase = copyCase({ trade: closedTrade({ position_id: 311628131, ...PLUS_2_45 }), relay });
+    assert.equal(laneCase.relay.r.available, false, "no lot size on the destination, so no money risk for the copy");
+    const relaySummary = review.summaryOf([laneOf([laneCase])], { window: review.reviewWindow("2026-11-30"), relay });
+    assert.equal(relaySummary.overall.r.after, null);
+    assert.deepEqual(relaySummary.overall.r.missing_accounts, ["relay"]);
+    assert.equal(relaySummary.figures.find(figure => figure.key === "r").value, "Unavailable");
+    assert.match(relaySummary.figures.find(figure => figure.key === "r").note, /FTMO 1 only: \+2\.45R, a subtotal and not the review's R/, "the lanes alone are the secondary note, labelled as a subtotal");
+    assert.match(relaySummary.warning, /Net R is Unavailable because cTrader relay has closed trades with no evidenced risk/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("win rate counts every closed trade, and an open position is in neither figure", () => {
+  const winner = rCase({ trade: closedTrade({ position_id: 41, ...PLUS_2_45 }) });
+  const loser = rCase({ trade: closedTrade({ position_id: 42, ...MINUS_1_00 }) });
+  const scratch = rCase({ trade: closedTrade({ position_id: 43, price_open: 3640, stop_loss: 3630, volume: 0.1, price_close: 3640, profit: 0, commission: 0, swap: 0, net_profit: 0 }) });
+  const stillOpen = openCaseFor({ trade: openPosition(), snapshotUtc: "2026-11-30T21:00:20Z" });
+  const summary = review.summaryOf([laneOf([winner, loser, scratch, stillOpen], { snapshot_utc: "2026-11-30T21:00:20Z" })], { window: review.reviewWindow("2026-11-30") });
+  assert.equal(summary.overall.win_rate.wins, 1);
+  assert.equal(summary.overall.win_rate.losses, 1);
+  assert.equal(summary.overall.win_rate.breakevens, 1);
+  assert.equal(summary.overall.win_rate.closed, 3, "the break-even is in the denominator, the open position is not");
+  assert.equal(summary.overall.win_rate.text, "33% (1/3)");
+  assert.equal(summary.overall.counts.open, 1);
+  assert.equal(summary.overall.counts.closed, 3);
+  assert.equal(summary.overall.r.after, 1.45, "the break-even adds nothing and the open position is not realised");
+});
+// --- the day, the week and the month to date: one arithmetic, printed three times -------------------------------
+
+// A closed ticket as the account's own record keeps it: the rows the week and the month are counted from. Its R is stated
+// here rather than re-derived, because this file is about what three documents print of one summary, and the arithmetic of
+// a single row is lib/trade_review_periods.js's to test.
+// `over` carries the two fields a row can also state and a page prints differently: the broker's own spelling of the
+// instrument, and the result before the venue's charges (which is null - not zero - where this build cannot read one).
+function recordRow(ticket, closedUtc, net, r, over = {}) {
+  return { account: "ftmo-1", ticket: String(ticket), symbol: "XAUUSD", status: "closed", closed_ms: Date.parse(closedUtc), net, r, r_reason: null, ...over };
+}
+
+// The first period table a document prints, read as a reader reads it: the label down the left, the cells beside it.
+function periodRowsOf(html) {
+  const table = /<table class="periods">[\s\S]*?<\/table>/.exec(html);
+  if (!table) return null;
+  const rows = {};
+  for (const row of table[0].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)) {
+    const cells = [...row[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(cell => cell[1]);
+    if (cells.length > 1 && cells[0]) rows[cells[0]] = cells.slice(1);
+  }
+  return rows;
+}
+
+test("the cover, the model's page and the mail print the day, the week, the month and the rolling 30 days from one summary", () => {
+  const day = "2026-12-04";
+  const winner = rCase({ day, trade: closedTrade({ position_id: 501, ...PLUS_2_45, opened: { time_utc: "2026-12-04T08:00:00+00:00" }, closed: { time_utc: "2026-12-04T09:00:00+00:00" } }) });
+  const loser = rCase({ day, trade: closedTrade({ position_id: 502, ...MINUS_1_00, opened: { time_utc: "2026-12-04T10:00:00+00:00" }, closed: { time_utc: "2026-12-04T11:00:00+00:00" } }) });
+  // The account's record also holds the week's earlier close, which is no page of this night's review: the pages are the
+  // night's two tickets, and the week is the record's three.
+  const lane = laneOf([winner, loser], {
+    period_rows: [
+      recordRow(501, "2026-12-04T09:00:00Z", 245, 2.45),
+      recordRow(502, "2026-12-04T11:00:00Z", -100, -1),
+      recordRow(503, "2026-12-02T10:00:00Z", 60, 0.6)
+    ],
+    history_from_ms: Date.parse("2026-11-25T00:00:00Z")
+  });
+  const meta = { ...metaFor(day, [lane]), periods: review.periodsForDay(day) };
+  const summary = review.summaryOf([lane], meta);
+  const html = review.documentHtml([lane], meta);
+  const cover = periodRowsOf(html);
+  if (!cover) throw new Error("the cover printed no period table");
+  // The four windows in the review's own words, and one row of figures beside each: the night's two closes, the week's
+  // three, and the month's three, because the month opened at the 21:00 close of 30 November. The rolling 30 days opened
+  // on 4 November, which this record does not reach - its oldest close is 25 November - so that row states no figure and
+  // names the account outside it and why, rather than summing the three closes the record does hold and calling them 30 days.
+  assert.deepEqual(Object.keys(cover), ["Daily", "WTD", "MTD", "Rolling 30 days"]);
+  assert.deepEqual(cover.Daily, ["2026-12-03 21:00Z → 2026-12-04 21:00Z · 24 h", "2", "1W · 1L", "+145.00", "+1.45R", "50%"]);
+  assert.deepEqual(cover.WTD, ["2026-11-29 21:00Z → 2026-12-04 21:00Z · 120 h", "3", "2W · 1L", "+205.00", "+2.05R", "67%"]);
+  assert.deepEqual(cover.MTD, ["2026-11-30 21:00Z → 2026-12-04 21:00Z · 96 h", "3", "2W · 1L", "+205.00", "+2.05R", "67%"]);
+  assert.deepEqual(cover["Rolling 30 days"], [
+    "2026-11-04 21:00Z → 2026-12-04 21:00Z · 720 h",
+    "Not stated — FTMO 1: the oldest closed trade this account's snapshot holds is 2026-11-25, after that period opened. cTrader relay published nothing, so it is not in this period"
+  ], "the rolling 30 days keeps its window and states why it holds no figure");
+
+  // The model's own page repeats the cover's four rows: one account is the whole of this review, so the two tables are one
+  // arithmetic set twice, and a reader who turns from one to the other turns nothing. Its unstated row drops the account's
+  // own name - the page is that account's, so "FTMO 1:" would only repeat the heading - and keeps the limit.
+  const model = /<section class="page model">[\s\S]*?<\/section>/.exec(html);
+  if (!model) throw new Error("the lane printed no summary page");
+  const modelRows = periodRowsOf(model[0]);
+  assert.deepEqual(Object.keys(modelRows), Object.keys(cover), "the model's page states the cover's own four rows");
+  for (const label of ["Daily", "WTD", "MTD"]) {
+    assert.deepEqual(modelRows[label], cover[label], `the model's page states the cover's ${label} row`);
+  }
+  assert.equal(modelRows["Rolling 30 days"][0], cover["Rolling 30 days"][0], "the same window, counted from the same instant");
+  assert.match(modelRows["Rolling 30 days"][1], /^Not stated — the oldest closed trade this account's snapshot holds is 2026-11-25, after that period opened/);
+
+  // The plain text part: one line per period, in the table's order and with the table's figures, so a reader on a phone
+  // and a reader of the PDF are told the same week.
+  const text = review.emailText([lane], { window: review.reviewWindow(day), pdfName: "review.pdf", summary });
+  // The mail's columns are padded, so the lines are compared with their runs of spaces collapsed: it is the words and the
+  // figures that have to agree with the table, not the width of the gap before them.
+  const mailLines = text.split("\n").map(line => line.trim().replace(/\s+/g, " "));
+  for (const label of ["Daily", "WTD", "MTD"]) {
+    const cells = cover[label];
+    const line = `${label} ${cells[1]} closed · ${cells[2]} · ${cells[3]} · ${cells[4]} · ${cells[5]}`;
+    assert.ok(mailLines.includes(line), `the mail states the table's own line: ${line}`);
+  }
+  // And the fourth row, which is a limit rather than a figure: the mail prints the table's own words for it, opened with a
+  // lowercase letter because it sits at the end of the line's sentence rather than under a label.
+  const rolling = cover["Rolling 30 days"].slice(1).join(" · ");
+  assert.ok(
+    mailLines.includes(`Rolling 30 days ${rolling.charAt(0).toLowerCase()}${rolling.slice(1)}`),
+    "the mail states the rolling 30 days' limit in the table's own words"
+  );
+  assert.ok(text.includes("The day, the week to date, the month to date and the rolling 30 days"), "under a heading that names the four");
+  // And the HTML part, which sets the same four under their windows rather than in columns.
+  const mailHtml = review.emailHtml(summary, { pdfName: "review.pdf" });
+  assert.ok(mailHtml.includes("Daily · 2026-12-03 21:00Z → 2026-12-04 21:00Z · 24 h"));
+  assert.ok(mailHtml.includes("WTD · 2026-11-29 21:00Z → 2026-12-04 21:00Z · 120 h"));
+  assert.ok(mailHtml.includes("Rolling 30 days · 2026-11-04 21:00Z → 2026-12-04 21:00Z · 720 h"), "the mail sets the fourth window too");
+  assert.match(mailHtml, /2 closed · <span[^>]*>\+145\.00<\/span> · <span[^>]*>\+1\.45R<\/span>/);
+  assert.match(mailHtml, /1W · 1L · 50% win rate/);
+  assert.match(mailHtml, /3 closed · <span[^>]*>\+205\.00<\/span> · <span[^>]*>\+2\.05R<\/span>/);
+  assert.match(mailHtml, /2W · 1L · 67% win rate/);
+});
+
+test("a preview states the night and prints the week, the month and the rolling 30 days as not stated, in every document", () => {
+  const day = "2026-12-04";
+  const kept = rCase({ day, trade: closedTrade({ position_id: 601, ...PLUS_2_45, opened: { time_utc: "2026-12-04T08:00:00+00:00" }, closed: { time_utc: "2026-12-04T09:00:00+00:00" } }) });
+  const lane = laneOf([kept], {
+    period_rows: [recordRow(601, "2026-12-04T09:00:00Z", 245, 2.45)],
+    history_from_ms: Date.parse("2026-11-25T00:00:00Z")
+  });
+  const meta = { ...metaFor(day, [lane]), periods: review.periodsForDay(day), preview: { kept: 1, total: 1 } };
+  const summary = review.summaryOf([lane], meta);
+  const html = review.documentHtml([lane], meta);
+  const cover = periodRowsOf(html);
+  // The night is stated. The three longer periods hold one row of a set they are not, so they are printed in words with the
+  // reason - never as that one row's figures wearing the period's name.
+  const previewLimit = "Not stated — no account is in this period: this preview holds a chosen few of the night's trades, so it states no week to date, month to date or rolling 30 days";
+  // The mail sets the same words under the label rather than beside it, so the sentence opens in lowercase.
+  const previewMailLimit = `${previewLimit.charAt(0).toLowerCase()}${previewLimit.slice(1)}`;
+  assert.deepEqual(cover.Daily, ["2026-12-03 21:00Z → 2026-12-04 21:00Z · 24 h", "1", "1W · 0L", "+245.00", "+2.45R", "100%"]);
+  for (const label of ["WTD", "MTD", "Rolling 30 days"]) {
+    assert.equal(cover[label].length, 2, `${label} keeps its window and states the rest in one cell`);
+    assert.equal(cover[label][1], previewLimit, `${label} says why it holds no figures`);
+  }
+  // The same in the plain text mail, and no sentence about accounts left out: a period that states no figure has no total
+  // for an account to be missing from, and naming it twice on one page is the repetition this block exists to avoid.
+  const text = review.emailText([lane], { window: review.reviewWindow(day), pdfName: "review.pdf", summary });
+  const mailLines = text.split("\n").map(line => line.trim().replace(/\s+/g, " "));
+  for (const label of ["WTD", "MTD", "Rolling 30 days"]) {
+    const line = `${label} ${previewMailLimit}`;
+    assert.ok(mailLines.includes(line), `the mail states ${label} as unstated: ${line}`);
+  }
+  assert.ok(mailLines.includes("Daily 1 closed · 1W · 0L · +245.00 · +2.45R · 100%"), "and the night as the cover states it");
+  assert.ok(!text.includes("counts only the accounts that state"), "neither period's row names an account to be left out of");
+  // The HTML mail: the window, the words, and the night's own figures above them.
+  const mailHtml = review.emailHtml(summary, { pdfName: "review.pdf" });
+  assert.ok(mailHtml.includes("WTD · 2026-11-29 21:00Z → 2026-12-04 21:00Z · 120 h"));
+  assert.ok(mailHtml.includes("Rolling 30 days · 2026-11-04 21:00Z → 2026-12-04 21:00Z · 720 h"));
+  assert.match(mailHtml, />Not stated<\/div><div style="[^"]*">no account is in this period: this preview holds a chosen few/);
+  assert.match(mailHtml, /1 closed · <span[^>]*>\+245\.00<\/span> · <span[^>]*>\+2\.45R<\/span>/);
+  // And the page's own note, which exists because a preview's night is not the whole night either.
+  assert.match(html, /This build holds 1 of the window's 1 trade/);
+});
+
+// Two accounts whose records both open inside the rolling thirty days: the same absence twice is one sentence, and it is
+// not the sentence for an account the caller put outside the period. Neither account is outside anything - both hold rows
+// the period would count, from a record that begins after it opened - so the page says no account can state it, rather
+// than saying no account is in it.
+test("where every account's record falls short for the same reason, the rolling 30 days states it once and does not call the accounts absent", () => {
+  const day = "2026-12-04";
+  const first = laneOf([], {
+    id: "ftmo-1",
+    label: "FTMO 1",
+    period_rows: [recordRow(701, "2026-12-04T09:00:00Z", 120, 1.2, { account: "ftmo-1" })],
+    history_from_ms: Date.parse("2026-11-22T00:00:00Z")
+  });
+  const second = laneOf([], {
+    id: "ftmo-2",
+    label: "FTMO 2",
+    period_rows: [recordRow(702, "2026-12-04T10:00:00Z", -80, -0.8, { account: "ftmo-2" })],
+    history_from_ms: Date.parse("2026-11-22T00:00:00Z")
+  });
+  const meta = { ...metaFor(day, [first, second]), periods: review.periodsForDay(day) };
+  const summary = review.summaryOf([first, second], meta);
+  const html = review.documentHtml([first, second], meta);
+  const cover = periodRowsOf(html);
+  if (!cover) throw new Error("the cover printed no period table");
+
+  // The week and the month opened after 22 November, so both accounts state them; the rolling 30 days opened on 4 November
+  // and neither does. Its one cell carries the window and the shared reason, stated once, and then the account the review
+  // holds no document for at all - which is a different silence and is named.
+  assert.deepEqual(cover.WTD, ["2026-11-29 21:00Z → 2026-12-04 21:00Z · 120 h", "2", "1W · 1L", "+40.00", "+0.40R", "50%"]);
+  const shared = "no account can state this period: the oldest closed trade any account's snapshot holds is 2026-11-22, after that period opened";
+  const limit = `Not stated — ${shared}. cTrader relay published nothing, so it is not in this period`;
+  assert.deepEqual(cover["Rolling 30 days"], ["2026-11-04 21:00Z → 2026-12-04 21:00Z · 720 h", limit], "the shared reason is printed once, and it is about the record rather than about the account");
+  assert.ok(!cover["Rolling 30 days"][1].includes("no account is in this period"), "an account whose record is short holds rows for the period; it is in it and cannot state it");
+
+  // The mail says the same in its own place, opened in lowercase under the label.
+  const text = review.emailText([first, second], { window: review.reviewWindow(day), pdfName: "review.pdf", summary });
+  const mailLines = text.split("\n").map(line => line.trim().replace(/\s+/g, " "));
+  assert.ok(
+    mailLines.includes(`Rolling 30 days ${limit.charAt(0).toLowerCase()}${limit.slice(1)}`),
+    "the mail states the rolling 30 days in the table's own words"
+  );
+  // And the appendix, where the period prints no instrument at all: the same reason, once.
+  assert.ok(
+    html.includes(`Rolling 30 days: not stated, so no instrument is printed for it - ${shared}.`),
+    "the appendix states the same limit in the table's own words"
+  );
+  // The appendix's instrument panel for that period holds one cell of words rather than three copies of the same sentence:
+  // the panel is the review's, not one account's, so it states the shared cause once, and names the account the review
+  // holds no document for - the same words the cover's row carries.
+  const periodsPage = appendicesOf(html).find(page => page.includes("instrument by instrument"));
+  const panelCells = [...periodsPage.matchAll(/<td colspan="\d+" class="na">([\s\S]*?)<\/td>/g)].map(cell => cell[1]);
+  assert.deepEqual(panelCells, [limit], "one panel cell, one sentence, in the cover's own words");
+
+  // Where the reasons differ, the accounts are named instead - a reader of the review's own pages has to know which record
+  // is short, and "an account" twice over would say it about nobody. The third lane's record opens two days earlier.
+  const third = laneOf([], {
+    id: "ftmo-3",
+    label: "FTMO 3",
+    period_rows: [recordRow(703, "2026-12-04T11:00:00Z", 40, 0.4, { account: "ftmo-3" })],
+    history_from_ms: Date.parse("2026-11-20T00:00:00Z")
+  });
+  const mixedMeta = { ...metaFor(day, [first, second, third]), periods: review.periodsForDay(day) };
+  const mixed = periodRowsOf(review.documentHtml([first, second, third], mixedMeta));
+  const mixedRow = mixed["Rolling 30 days"][1];
+  assert.ok(!mixedRow.includes("no account can state this period"), "the causes are not one cause when the records differ");
+  for (const name of ["FTMO 1", "FTMO 2", "FTMO 3"]) {
+    assert.ok(mixedRow.includes(`${name}: the oldest closed trade this account's snapshot holds is`), `${name} is named with its own reason`);
+  }
+  assert.match(mixedRow, /FTMO 3: the oldest closed trade this account's snapshot holds is 2026-11-20, after that period opened/, "each account's date is its own");
+});
+
+// The body rows of the first table of a kind in a document, its cells in the order the page prints them: a test reads a
+// table the way a reader does - the label down the left and the figures beside it - rather than by its markup.
+function tableRowsOf(html, pattern = 'instruments[^"]*') {
+  const table = new RegExp(`<table class="${pattern}">[\\s\\S]*?<\\/table>`).exec(html);
+  if (!table) return null;
+  const body = /<tbody>([\s\S]*?)<\/tbody>/.exec(table[0]);
+  if (!body) return null;
+  const rows = [];
+  for (const row of body[1].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)) {
+    const cells = [...row[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map(cell => cell[1]);
+    if (cells.length > 1 && cells[0]) rows.push(cells);
+  }
+  return rows;
+}
+
+function coverOf(html) {
+  const cover = /<section class="page">[\s\S]*?<\/section>/.exec(html);
+  if (!cover) throw new Error("the document printed no cover");
+  return cover[0];
+}
+
+// The appendix's own sections, in the order they are bound: the method first, then the longer periods' instruments.
+function appendicesOf(html) {
+  return html.split('<section class="page appendix">').slice(1);
+}
+
+test("the cover prints the day's instruments over the whole page, and the appendix prints the longer periods'", () => {
+  const day = "2026-12-04";
+  // Five rows over four instruments, one of them two days old and one under a broker's own spelling of the Nasdaq: the
+  // day states four of the five, the week and the month state all five, and the rolling 30 days - which opened on 4 November
+  // against a record that begins on 25 November - states none of them.
+  const lane = laneOf([], {
+    period_rows: [
+      recordRow(801, "2026-12-04T09:00:00Z", 120, 1.2, { symbol: "BTCUSD" }),
+      recordRow(802, "2026-12-04T10:00:00Z", 90, 0.9, { symbol: "US100.cash" }),
+      recordRow(803, "2026-12-04T11:00:00Z", 140, 1.4, { symbol: "XAUUSD" }),
+      recordRow(804, "2026-12-04T12:00:00Z", 60, 0.6, { symbol: "EURUSD" }),
+      recordRow(805, "2026-12-02T10:00:00Z", 45, 0.45, { symbol: "XAUUSD" })
+    ],
+    history_from_ms: Date.parse("2026-11-25T00:00:00Z")
+  });
+  const meta = { ...metaFor(day, [lane]), periods: review.periodsForDay(day) };
+  const html = review.documentHtml([lane], meta);
+  const cover = coverOf(html);
+  // The cover is the day: one instrument table, with the page to itself, and the two columns a table that wide has room
+  // for - the rate each instrument came to, and what the cutoff caught still open.
+  assert.equal((cover.match(/<table class="instruments/g) || []).length, 1, "the cover prints the day's instruments only");
+  assert.match(cover, /<div class="period-instruments single"><div class="pi">/);
+  assert.match(cover, /<table class="instruments wide">/);
+  assert.match(cover, /<th class="n" style="width:64px">Win rate<\/th><th class="n" style="width:44px">Open<\/th>/);
+  // One row per instrument, in the report's own order and under the report's own name for it, whatever the venue called
+  // it: `US100.cash` is the Nasdaq and sits second, and gold is one row for its two closes.
+  const daily = tableRowsOf(cover);
+  assert.deepEqual(daily.map(row => row[0]), ["EURUSD", "NASDAQ / US100", "Gold / XAUUSD", "Bitcoin / BTCUSD", "Daily total"]);
+  assert.deepEqual(daily[0], ["EURUSD", "1", "1W · 0L", "+60.00", "+0.60R", "100%", "0"]);
+  assert.deepEqual(daily[2], ["Gold / XAUUSD", "1", "1W · 0L", "+140.00", "+1.40R", "100%", "0"], "the 2 December close is the week's, not the day's");
+  assert.deepEqual(daily[4], ["Daily total", "4", "4W · 0L", "+410.00", "+4.10R", "100%", "0"]);
+  // The cover says where the longer periods' instruments are, and names the page rather than a section: three tables this
+  // wide are not what a page whose job is the day is for.
+  assert.match(cover, /The week to date, the month to date and the rolling 30 days, instrument by instrument, are on the appendix's own page 4\./);
+  // The appendix's third page: the three longer periods, stacked, each in the same order as the day's table above.
+  const appendices = appendicesOf(html);
+  assert.equal(appendices.length, 3, "one appendix for the method, one for the evidence, one for the longer periods");
+  const periodsPage = appendices[2];
+  assert.match(periodsPage, /Appendix · the week, the month and the rolling 30 days, instrument by instrument/);
+  assert.match(periodsPage, /page 4 of 4/);
+  assert.equal((periodsPage.match(/<table class="instruments wide">/g) || []).length, 3, "one table per longer period");
+  assert.doesNotMatch(periodsPage, /<h3>Daily/, "the day's table stays on the cover");
+  const panels = periodsPage.split('<div class="pi">').slice(1);
+  assert.equal(panels.length, 3);
+  assert.match(panels[0], /<h3>WTD · 2026-11-29 → 2026-12-04<\/h3>/);
+  assert.match(panels[1], /<h3>MTD · 2026-11-30 → 2026-12-04<\/h3>/);
+  assert.match(panels[2], /<h3>Rolling 30 days · 2026-11-04 → 2026-12-04<\/h3>/);
+  panels.slice(0, 2).forEach((panel, at) => {
+    const rows = tableRowsOf(panel);
+    assert.deepEqual(rows.slice(0, 4).map(row => row[0]), ["EURUSD", "NASDAQ / US100", "Gold / XAUUSD", "Bitcoin / BTCUSD"]);
+    assert.deepEqual(rows[2], ["Gold / XAUUSD", "2", "2W · 0L", "+185.00", "+1.85R", "100%"], "gold's two closes, added once");
+    const label = at === 0 ? "WTD" : "MTD";
+    assert.deepEqual(rows[4], [`${label} total`, "5", "5W · 0L", "+455.00", "+4.55R", "100%"]);
+  });
+  // The rolling 30 days' panel stands in its own place and states the limit: a table with no instrument row is the only
+  // honest table for a period whose first day the record does not reach.
+  assert.deepEqual(tableRowsOf(panels[2]), [], "no instrument row for a period the record cannot state");
+  // The panel states the limit in the cover's own words - the account named, and the account that published nothing.
+  assert.ok(panels[2].includes(`<td colspan="6" class="na">${periodRowsOf(html)["Rolling 30 days"][1]}</td>`),
+    "the panel carries the cover's row for that period");
+  // And the check beside the tables: a reader who adds the column finds the period's own figure, and the page says so in
+  // as many words rather than leaving the addition to them.
+  assert.match(periodsPage, /WTD: 4 instruments, 5 closed, and the rows add to the period's own figures exactly/);
+  assert.match(periodsPage, /MTD: 4 instruments, 5 closed, and the rows add to the period's own figures exactly/);
+  assert.match(periodsPage, /Rolling 30 days: not stated, so no instrument is printed for it - .*2026-11-25, after that period opened/);
+});
+
+test("a week, a month and a rolling 30 days this account's record does not reach are stated as not stated, and no instrument is printed for them", () => {
+  const day = "2026-12-04";
+  // The record begins on 3 December: one close of the night is all it holds of a week that opened on 29 November.
+  const lane = laneOf([], {
+    period_rows: [recordRow(901, "2026-12-04T09:00:00Z", 60, 0.6)],
+    history_from_ms: Date.parse("2026-12-03T00:00:00Z")
+  });
+  const meta = { ...metaFor(day, [lane]), periods: review.periodsForDay(day) };
+  const html = review.documentHtml([lane], meta);
+  const cover = coverOf(html);
+  const rows = periodRowsOf(cover);
+  assert.deepEqual(rows.Daily, ["2026-12-03 21:00Z → 2026-12-04 21:00Z · 24 h", "1", "1W · 0L", "+60.00", "+0.60R", "100%"]);
+  for (const label of ["WTD", "MTD", "Rolling 30 days"]) {
+    assert.equal(rows[label].length, 2, `${label} keeps its window and states the rest in one cell`);
+    assert.match(rows[label][1], /^Not stated — .*oldest closed trade this account's snapshot holds is 2026-12-03, after that period opened\./,
+      `${label} names the account outside it and why`);
+  }
+  // The appendix states the same limit for the three periods it cannot print a table for. The table stands, because a
+  // period with no figures still has a place on the page, but it holds no instrument row and no total row: a reader
+  // cannot add an instrument the record does not have.
+  const appendices = appendicesOf(html);
+  assert.equal(appendices.length, 3);
+  const panels = appendices[2].split('<div class="pi">').slice(1);
+  assert.equal(panels.length, 3, "one panel per period the appendix prints");
+  for (const panel of panels) {
+    assert.deepEqual(tableRowsOf(panel), [], "no instrument row and no total for a period the account cannot state");
+    assert.ok(panel.includes(`<td colspan="6" class="na">${rows.WTD[1]}</td>`), "the panel carries the cover's row for the period");
+  }
+  for (const label of ["WTD", "MTD", "Rolling 30 days"]) {
+    assert.match(appendices[2], new RegExp(`${label}: not stated, so no instrument is printed for it - .*2026-12-03, after that period opened`));
+  }
+  // The day is untouched by the three periods that are not stated: its own table is still on the cover.
+  assert.match(cover, /<table class="instruments wide">/);
+  // And the mail says the same things in its own form.
+  const summary = review.summaryOf([lane], meta);
+  const text = review.emailText([lane], { window: review.reviewWindow(day), pdfName: "review.pdf", summary });
+  const mailLines = text.split("\n").map(line => line.trim().replace(/\s+/g, " "));
+  assert.ok(mailLines.some(line => /^WTD not stated — .*2026-12-03, after that period opened/.test(line)), "the mail states the week's limit");
+  assert.ok(mailLines.some(line => /^Rolling 30 days not stated — .*2026-12-03, after that period opened/.test(line)), "and the rolling 30 days'");
+  assert.ok(mailLines.includes("Daily 1 closed · 1W · 0L · +60.00 · +0.60R · 100%"), "and the night as the cover states it");
+});
+
+test("a close on a period's first instant is counted once, and a close on its cutoff belongs to no period of this review", () => {
+  const day = "2026-12-04";
+  // The day opens at the 21:00 close of 3 December: a close at 20:59 is the previous night's, one at 21:00 is this day's
+  // first, and one at the 4 December cutoff is the next night's - three instants a boundary can be got wrong at, and the
+  // periods are read for all three.
+  const lane = laneOf([], {
+    period_rows: [
+      recordRow(911, "2026-12-03T20:59:00Z", 10, 0.1),
+      recordRow(912, "2026-12-03T21:00:00Z", 20, 0.2),
+      recordRow(913, "2026-12-04T21:00:00Z", 30, 0.3)
+    ],
+    history_from_ms: Date.parse("2026-11-28T00:00:00Z")
+  });
+  const meta = { ...metaFor(day, [lane]), periods: review.periodsForDay(day) };
+  const html = review.documentHtml([lane], meta);
+  const cover = coverOf(html);
+  const rows = periodRowsOf(cover);
+  // The 20:59 close is in the week and the month and not the day; the 21:00 close is in all three and counted once in
+  // each; the cutoff close is in none of them, because it is the next review's first instant.
+  assert.deepEqual(rows.Daily, ["2026-12-03 21:00Z → 2026-12-04 21:00Z · 24 h", "1", "1W · 0L", "+20.00", "+0.20R", "100%"]);
+  assert.deepEqual(rows.WTD, ["2026-11-29 21:00Z → 2026-12-04 21:00Z · 120 h", "2", "2W · 0L", "+30.00", "+0.30R", "100%"]);
+  assert.deepEqual(rows.MTD, ["2026-11-30 21:00Z → 2026-12-04 21:00Z · 96 h", "2", "2W · 0L", "+30.00", "+0.30R", "100%"]);
+  // The table under each period is the same arithmetic as the row above it: one close for the day, two for the week.
+  assert.deepEqual(tableRowsOf(cover), [
+    ["Gold / XAUUSD", "1", "1W · 0L", "+20.00", "+0.20R", "100%", "0"],
+    ["Daily total", "1", "1W · 0L", "+20.00", "+0.20R", "100%", "0"]
+  ]);
+  const weekPanel = appendicesOf(html)[2].split('<div class="pi">')[1];
+  assert.deepEqual(tableRowsOf(weekPanel)[0], ["Gold / XAUUSD", "2", "2W · 0L", "+30.00", "+0.30R", "100%"]);
+});
+
+// The copier's own document with both of its rows taken in the other direction: a report must print the destination's
+// side under a copy, and a fixture that only ever bought what the lane bought could not tell the two apart.
+function relaySellDoc() {
+  const base = relayDocWith();
+  return {
+    ...base,
+    mappings: base.mappings.map(mapping => ({ ...mapping, side: "sell" })),
+    closed_trades: base.closed_trades.map(trade => ({ ...trade, side: "sell" }))
+  };
+}
+
+test("the relay's own page follows the lanes' trades, ahead of the appendix, and names the page each copy is drawn on", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trade-review-relay-page-"));
+  try {
+    const relay = review.relayDocument({ copierPath: writeCopier(dir, relaySellDoc()), win: review.reviewWindow("2026-11-30"), nowMs: Date.parse("2026-12-01T21:00:00Z") });
+    // The lane's two tickets: the one the copier copied, and one it did not.
+    const copied = copyCase({ trade: closedTrade(), relay });
+    const uncopied = rCase({ trade: closedTrade({ position_id: 902, ...PLUS_2_45, opened: { time_utc: "2026-11-30T15:00:00+00:00" }, closed: { time_utc: "2026-11-30T16:00:00+00:00" } }) });
+    assert.equal(copied.relay.state, "copied_closed");
+    assert.equal(copied.relay.side, "sell", "the copy carries the destination's own side");
+    const lanes = [laneOf([copied, uncopied])];
+    const html = review.documentHtml(lanes, { ...metaFor("2026-11-30", lanes), relay, periods: review.periodsForDay("2026-11-30") });
+    // The binding order: the cover, the model's summary and the trades it summarises, the relay's account page - whose
+    // rows point into all of them - and the appendix last, its definitions, the evidence page and the longer periods.
+    assert.deepEqual([...html.matchAll(/<section class="page([^"]*)">/g)].map(match => match[1].trim()), ["", "model", "", "", "model relay", "appendix", "appendix", "appendix"]);
+    const relayHtml = /<section class="page model relay">[\s\S]*?<\/section>/.exec(html)[0];
+    assert.match(relayHtml, /page 5 of 8/, "the relay states its own place");
+    assert.match(relayHtml, /<h2 class="copies-head">The day's copies, one row each<\/h2>/);
+    assert.doesNotMatch(relayHtml, /row-by-row table is withheld/, "the page holds every copy the day's figures count");
+    // Each row: the source ticket, the page that draws it, the copy's own position, instrument, side, hours and money.
+    const pages = {};
+    [...html.matchAll(/<section class="page[^"]*">[\s\S]*?<\/section>/g)].forEach((section, at) => {
+      const ticket = /ticket (\d+)/.exec(section[0]);
+      if (ticket) pages[ticket[1]] = at + 1;
+    });
+    const copies = tableRowsOf(relayHtml, "instruments copies");
+    assert.equal(copies.length, 2, "one row per copy, then the day's own total");
+    assert.deepEqual(copies[0], [
+      "311628131",
+      String(pages["311628131"]),
+      "#900001",
+      "Gold / XAUUSD",
+      "short",
+      "2026-11-30 13:24Z",
+      "2026-11-30 13:34Z",
+      "\u221214.02",
+      "\u22121.03R"
+    ]);
+    assert.equal(pages["311628131"], 3, "the ticket the copy names is drawn on the first trade page");
+    // The total row is the relay account's own card, printed under the rows that make it: one copy closed, the copy's
+    // money and the copy's R.
+    assert.deepEqual(copies[1].slice(0, 3), ["The relay's day", "—", "1"]);
+    assert.equal(copies[1][3], "1 closed · 0 open at the cutoff");
+    assert.equal(copies[1][4], "\u221214.02");
+    assert.equal(copies[1][5], "\u22121.03R");
+    // The copy's money is not the lane's: the lane's page states its own ticket's -13.94 and the relay's page the copy's
+    // -14.02, and neither total holds the other's.
+assert.match(html, /\u221213\.94/, "the lane's own result is on its own page");
+    // The relay's day, instrument by instrument, is on its page too, and its total is the copy's own.
+    assert.match(relayHtml, /<table class="instruments wide">/);
+    assert.deepEqual(tableRowsOf(relayHtml).slice(0, 2), [
+      ["Gold / XAUUSD", "1", "0W · 1L", "\u221214.02", "\u22121.03R", "0%", "0"],
+      ["Daily total", "1", "0W · 1L", "\u221214.02", "\u22121.03R", "0%", "0"]
+    ]);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the relay withholds its row table where the page holds more copies than the day's figures count", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trade-review-relay-short-"));
+  const otherDir = fs.mkdtempSync(path.join(os.tmpdir(), "trade-review-relay-short-b-"));
+  try {
+    // The same document with a second copy in it: a copy is one execution on the destination, and this one is a different
+    // execution, not a second view of the first.
+    const base = relayDocWith();
+    const twoCopies = {
+      ...base,
+      mappings: base.mappings.map(mapping => ({ ...mapping, target_position_id: 900002, target_order_id: 5552, source_ticket: 311628132 })),
+      closed_trades: base.closed_trades.map(trade => ({ ...trade, position_id: 900002 }))
+    };
+    const first = review.relayDocument({ copierPath: writeCopier(dir, base), win: review.reviewWindow("2026-11-30"), nowMs: Date.parse("2026-12-01T21:00:00Z") });
+    const second = review.relayDocument({ copierPath: writeCopier(otherDir, twoCopies), win: review.reviewWindow("2026-11-30"), nowMs: Date.parse("2026-12-01T21:00:00Z") });
+    // One copy on a lane this review counts, one on a lane that published no record for it: the pages can draw both, the
+    // day's figures count one. A total row under a table holding a copy the total does not is the one row a reader would
+    // take from the page and be wrong about, so no table is printed and the difference is stated in words.
+    const lanes = [
+      laneOf([copyCase({ trade: closedTrade(), relay: first })]),
+      laneOf([copyCase({ trade: closedTrade({ position_id: 311628132 }), relay: second })], { id: "ftmo-2", available: false })
+    ];
+    const html = review.documentHtml(lanes, { ...metaFor("2026-11-30", lanes), relay: first, periods: review.periodsForDay("2026-11-30") });
+    const relayHtml = /<section class="page model relay">[\s\S]*?<\/section>/.exec(html)[0];
+    assert.equal(tableRowsOf(relayHtml, "instruments copies"), null, "no row table under a count the figures do not have");
+    assert.match(relayHtml, /This page holds 2 copies where the day's figures count 1: the row-by-row table is withheld rather than printed short of the total beneath it, and the difference is stated in the appendix\./);
+    assert.match(relayHtml, /<table class="instruments wide">/, "the day's instruments are still stated: only the rows are withheld");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(otherDir, { recursive: true, force: true });
+  }
+});
+
+test("a model's page splits its Net R into winners, losers and costs, and states its day in tickets", () => {
+  const day = "2026-12-04";
+  const winner = rCase({ day, trade: closedTrade({ position_id: 701, ...PLUS_2_45, opened: { time_utc: "2026-12-04T09:00:00+00:00" }, closed: { time_utc: "2026-12-04T10:00:00+00:00" } }) });
+  const modelOf = rows => {
+    const lane = laneOf([winner], { period_rows: rows, history_from_ms: Date.parse("2026-11-25T00:00:00Z") });
+    const meta = { ...metaFor(day, [lane]), periods: review.periodsForDay(day) };
+    const model = /<section class="page model">[\s\S]*?<\/section>/.exec(review.documentHtml([lane], meta));
+    if (!model) throw new Error("the lane printed no summary page");
+    return model[0];
+  };
+  // The night in tickets, then the same closed ticket counted before the venue's charges: 100.00 risked on 0.10 lots of
+  // gold, so the 255.00 it made before commission and swap is 2.55R against the 2.45R the period table states, and the
+  // 10.00 of charges is 0.10R of that position's own risk.
+  const stated = modelOf([recordRow(701, "2026-12-04T10:00:00Z", 245, 2.45, { r_before: 2.55 })]);
+  assert.match(stated, /This account's day: 1 entered · 1 closed · 0 open at the cutoff\./);
+  assert.match(stated, /<h2 class="split-head">How Net R adds up<\/h2>/);
+  assert.match(stated, /The cost adjustment is each position's own signed charges over that same risk, summed/);
+  assert.match(stated, /<td class="pl">Daily<\/td><td class="n positive">\+2\.55R<\/td><td class="n flat">0\.00R<\/td><td class="n negative">−0\.10R<\/td><td class="n positive"><b>\+2\.45R<\/b><\/td>/, "the one winner's gross R, no losers, the charges, and the net");
+  // A row that states no before-costs R states nothing: the split says why rather than printing a zero, and the Net R
+  // the period table already states is still printed beside it.
+  const unstated = modelOf([recordRow(701, "2026-12-04T10:00:00Z", 245, 2.45)]);
+  assert.match(unstated, /<td class="pl">Daily<\/td><td class="n flat">Unavailable<\/td>/);
+  assert.match(unstated, /The split cannot be stated: one or more closed tickets states no gross result/);
+  assert.match(unstated, /<td class="n positive"><b>\+2\.45R<\/b><\/td>/, "the net figure is not withheld with the split");
+  assert.match(unstated, /This account's day: 1 entered · 1 closed · 0 open at the cutoff\./, "the day is stated either way");
+  // And a cost of nothing is a figure: 0.00R between the gross and the net, printed rather than left blank.
+  const nothing = modelOf([recordRow(701, "2026-12-04T10:00:00Z", 245, 2.45, { r_before: 2.45 })]);
+  assert.match(nothing, /<td class="n flat">0\.00R<\/td><td class="n positive"><b>\+2\.45R<\/b><\/td>/);
+});
+
+test("an account's limits and its notes are printed as sentences, each closed with a full stop", () => {
+  const day = "2026-12-04";
+  const winner = rCase({ day, trade: closedTrade({ position_id: 801, ...PLUS_2_45, opened: { time_utc: "2026-12-04T09:00:00+00:00" }, closed: { time_utc: "2026-12-04T10:00:00+00:00" } }) });
+  // A record that begins on the review day cannot state the week, the month or the rolling 30 days, and the record wrote
+  // two notes of its own: the page has to print five sentences, not one run-on line.
+  const lane = laneOf([winner], {
+    period_rows: [recordRow(801, "2026-12-04T10:00:00Z", 245, 2.45, { r_before: 2.55 })],
+    history_from_ms: Date.parse("2026-12-04T00:00:00Z"),
+    notes: [
+      "the snapshot was written 10 minutes before the cutoff, so a trade opened or closed in those minutes is not in this review",
+      "no trader state for this account was among the files this review was built from, so whether its orders rested before the sequence completed is not stated"
+    ]
+  });
+  const meta = { ...metaFor(day, [lane]), periods: review.periodsForDay(day) };
+  const model = /<section class="page model">[\s\S]*?<\/section>/.exec(review.documentHtml([lane], meta));
+  if (!model) throw new Error("the lane printed no summary page");
+  // Three periods the account cannot state: each ends with a full stop, and "." + " " is all that separates them - so
+  // "...opened. MTD is not stated..." cannot be read as one claim about the month.
+  const unstated = "is not stated for this account: the oldest closed trade this account's snapshot holds is 2026-12-04, after that period opened.";
+  const limits = `<p class="evidence">WTD ${unstated} MTD ${unstated} Rolling 30 days ${unstated}</p>`;
+  assert.ok(model[0].includes(limits), "each unstated period is its own closed sentence, the rolling 30 days included");
+  // The record's own notes, capitalised and closed the same way.
+  assert.match(
+    model[0],
+    /<p class="note">The snapshot was written 10 minutes before the cutoff, so a trade opened or closed in those minutes is not in this review\. No trader state for this account was among the files this review was built from, so whether its orders rested before the sequence completed is not stated\.<\/p>/
+  );
+});
+
+test("the mail is a real HTML body beside its text, and the workflow is handed both", () => {
+  const built = mail.buildMessage({
+    from: "review@example.com",
+    to: "owner@example.com",
+    subject: "Trade review 2026-11-30",
+    text: "plain body",
+    html: "<p>html body</p>",
+    attachment: { filename: "review.pdf", content: Buffer.from("%PDF-1.4 test"), contentType: "application/pdf" },
+    date: new Date("2026-12-01T21:00:00Z"),
+    messageId: "<fixed@example.com>"
+  });
+  assert.match(built.message, /Content-Type: multipart\/mixed; boundary=/);
+  assert.match(built.message, /Content-Type: multipart\/alternative; boundary=/);
+  assert.match(built.message, /Content-Type: text\/plain; charset=utf-8/);
+  assert.match(built.message, /Content-Type: text\/html; charset=utf-8/);
+  // The HTML part is base64, because its lines are longer than SMTP allows: decode it and read the body back.
+  const [, alternative] = /Content-Type: multipart\/alternative; boundary="([^"]+)"/.exec(built.message);
+  const htmlPart = built.message.split(`--${alternative}`).find(part => part.includes("text/html"));
+  const decoded = Buffer.from(htmlPart.split(/\r?\n\r?\n/).slice(1).join("").replace(/--$/, "").replace(/[\r\n]/g, ""), "base64").toString("utf8");
+  assert.equal(decoded, "<p>html body</p>");
+  // A message with no HTML body is still a message: one text part and the attachment, with no empty alternative.
+  const plainOnly = mail.buildMessage({ from: "review@example.com", to: "owner@example.com", subject: "s", text: "t" });
+  assert.doesNotMatch(plainOnly.message, /multipart\/alternative/);
+
+  const payload = n8nMail.buildPayload({ day: "2026-12-01", subject: "s", text: "t", html: "<p>h</p>", pdf: Buffer.from("%PDF-1.4") });
+  assert.equal(payload.html, "<p>h</p>");
+  assert.equal(payload.text, "t");
+  assert.equal(n8nMail.buildPayload({ day: "2026-12-01", pdf: Buffer.from("%PDF-1.4") }).html, null, "no HTML body is stated as null, not left out");
+});
+
+// --- the R the owner described: each position's own risk, added up, and a ledger that proves it -----------------------
+
+// One position's R as `rMultiple` states it: the account's own fields, its instrument's monetary value, and the money the
+// account is kept in.
+function tradeR({ symbol = "XAUUSD", contract = 100, fill, stop, volume, gross, net, digits = 2 }) {
+  return review.rMultiple({
+    trade: { symbol, price_open: fill, stop_loss: stop, volume, profit: gross, net_profit: net, deal_count: 2, digits },
+    instrument: { contract_size: contract },
+    accountCurrency: "USD"
+  });
+}
+
+test("a gold +5R and a EURUSD +5R add to +10R, and a -1R on any cash risk takes it to +9R", () => {
+  // Gold: 1.00 of price on 0.20 lots at 100 a lot is 20.00 risked, so 100.00 made is +5R.
+  const gold = tradeR({ fill: 2000, stop: 1999, volume: 0.2, gross: 100, net: 100 });
+  // EURUSD: 0.0005 on 0.10 lots at 100,000 a lot is 5.00 risked, so 25.00 made is +5R - the same R, a quarter of the cash.
+  const eur = tradeR({ symbol: "EURUSD", contract: 100000, fill: 1.1, stop: 1.0995, volume: 0.1, gross: 25, net: 25 });
+  assert.equal(gold.risk_money, 20);
+  assert.equal(gold.after_costs, 5);
+  assert.equal(eur.risk_money, 5);
+  assert.equal(eur.after_costs, 5);
+  const both = review.rTotals([{ r: gold }, { r: eur }]);
+  assert.equal(both.sum_after, 10, "two +5R positions are +10R whatever their cash risk");
+  assert.equal(both.mean_after, 5, "the mean is of R, not of the money behind it");
+  // A further -1R position, on its own risk of 50.00, takes the total to +9R.
+  const loser = tradeR({ fill: 2000, stop: 2001, volume: 0.5, gross: -50, net: -50 });
+  assert.equal(loser.risk_money, 50);
+  assert.equal(loser.after_costs, -1);
+  assert.equal(review.rTotals([{ r: gold }, { r: eur }, { r: loser }]).sum_after, 9);
+  // The cash-weighted reading the rule rules out would be a different figure: 75.00 over 75.00 of combined risk is +1R.
+  assert.notEqual(both.sum_after, 75 / 75);
+});
+
+test("costs are taken from each position's own risk, not from a pooled one", () => {
+  // The same 2.00 of charges on each: a tenth of an R on the 20.00 risk, four tenths on the 5.00 risk.
+  const gold = tradeR({ fill: 2000, stop: 1999, volume: 0.2, gross: 100, net: 98 });
+  const eur = tradeR({ symbol: "EURUSD", contract: 100000, fill: 1.1, stop: 1.0995, volume: 0.1, gross: 25, net: 23 });
+  assert.equal(gold.costs, -2);
+  assert.equal(gold.before_costs, 5);
+  assert.equal(gold.after_costs, 4.9);
+  // The charges as a multiple of each position's own risk: 2.00 over 20.00, and 2.00 over 5.00. Two positions charged the
+  // same money but not the same R, which is exactly what a column summed this way has to show.
+  assert.equal(gold.costs_r, -0.1);
+  assert.equal(eur.costs_r, -0.4);
+  assert.ok(Math.abs(gold.costs_r_exact + 0.1) < 1e-12, "the printed figure is the unrounded quotient rounded once");
+  assert.ok(Math.abs(eur.costs_r_exact + 0.4) < 1e-9, "0.0005 x 100,000 x 0.10 lots carries the record's own floating point");
+  assert.equal(eur.costs, -2);
+  assert.equal(eur.before_costs, 5);
+  assert.equal(eur.after_costs, 4.6);
+  const both = review.rTotals([{ r: gold }, { r: eur }]);
+  assert.equal(both.sum_before, 10);
+  assert.equal(both.sum_after, 9.5, "4.00 of charges over the two positions is 0.50R, not 0.20R or 0.40R");
+  // The same two tickets as a period's rows: the winners' contribution, no losers, and the charges' own 0.50R - summed from
+  // each row's own `costs_r`, which is the figure the split table prints.
+  const rows = [gold, eur].map(entry => ({
+    status: "closed",
+    net: entry.net,
+    r: entry.after_costs_exact,
+    r_before: entry.before_costs_exact,
+    costs_r: entry.costs_r,
+    costs_r_exact: entry.costs_r_exact
+  }));
+  const tally = require("../lib/trade_review_periods.js").tallyRows(rows);
+  assert.equal(tally.r_positive, 10);
+  assert.equal(tally.r_negative, 0);
+  assert.equal(tally.r_cost, -0.5);
+  assert.equal(tally.r, 9.5);
+  // A row that states no costs_r of its own is read from its two quotients, which is the same number by construction - so
+  // a caller's older fixture still tallies to the charges it implies.
+  const legacy = require("../lib/trade_review_periods.js").tallyRows([{ status: "closed", net: 98, r: 4.9, r_before: 5 }]);
+  assert.equal(legacy.r_cost, -0.1);
+});
+
+test("a stop the account trailed to is not the denominator: the stop the order was accepted with is", () => {
+  const state = {
+    placements: [{ symbol: "XAUUSD", side: "buy", entry: 3640, stop: 3630, placed: true, sent: true, order_ticket: 21, placed_at_utc: "2026-11-30T13:25:00Z", comment: "l2l-rule-gold" }],
+    moves: [{ ticket: 21, symbol: "XAUUSD", held_stop: 3630, new_stop: 3640, decision: "move", sent: true, moved: true, moved_at_utc: "2026-11-30T14:30:00Z" }]
+  };
+  // The account's own record now carries 3640 for the position - the level it was trailed to, which is the fill, and as a
+  // denominator would be no risk at all.
+  const trailed = closedTrade({ position_id: 21, ...PLUS_2_45, stop_loss: 3640 });
+  const caseOf = stateFor => review.buildCase({
+    trade: trailed,
+    status: "closed",
+    instrument: { ...feedWith([HELD, EXCURSION, RECLAIM], []).instruments[0], contract_size: 100 },
+    levelsDoc: levels("XAUUSD", GOLD_LADDER),
+    lanesDoc: null,
+    laneId: "ftmo-1",
+    state: stateFor,
+    feedPath: "feed.json",
+    levelsPath: "levels.json",
+    reviewWindow: review.reviewWindow("2026-11-30"),
+    snapshotUtc: null,
+    feed: { ...feedWith([HELD, EXCURSION, RECLAIM], []), account: { currency: "USD" } }
+  });
+  const withState = caseOf(state);
+  assert.equal(withState.r.available, true, withState.r.reason);
+  assert.equal(withState.r.risk_price, 10, "the distance from the fill to the accepted stop");
+  assert.equal(withState.r.risk_money, 100);
+  assert.equal(withState.r.before_costs, 2.5);
+  assert.equal(withState.r.after_costs, 2.45);
+  assert.equal(withState.r.stop_moved_to, 3640, "the level it was trailed to is stated, not divided by");
+  assert.equal(withState.r.stop_snapshot, 3640);
+  assert.equal(withState.r.stop_snapshot_agrees, true);
+  assert.equal(withState.r.stop_evidence.kind, "placement");
+  assert.match(withState.r.stop_source, /the stop the order was accepted with/);
+  // With no trader state the record's 3640 is all this build has, and it is the fill: no R is stated rather than a
+  // division by a risk the position never carried.
+  const withoutState = caseOf(null);
+  assert.equal(withoutState.r.available, false);
+  assert.match(withoutState.r.reason, /the fill sits on the stop/);
+});
+
+test("a position with no evidenced risk is Unavailable, and no total quietly covers the rest without it", () => {
+  const noStop = tradeR({ fill: 2000, stop: 0, volume: 0.2, gross: 100, net: 100 });
+  assert.equal(noStop.available, false);
+  assert.equal(noStop.after_costs_exact, null);
+  assert.equal(review.rTotals([{ r: noStop }]).sum_after, null, "a total of nothing is unavailable, never zero");
+  const rows = [
+    { status: "closed", ticket: "1", net: 100, r: 5, r_before: 5 },
+    { status: "closed", ticket: "2", net: 25, r: null, r_before: null, r_reason: "no stop is recorded on this ticket" }
+  ];
+  const tally = require("../lib/trade_review_periods.js").tallyRows(rows);
+  assert.equal(tally.closed, 2);
+  assert.equal(tally.net, 125, "the money is whole");
+  assert.equal(tally.r, null, "the R is not, and states nothing rather than +5R");
+  assert.equal(tally.r_positive, null);
+  assert.deepEqual(tally.r_missing, [{ ticket: "2", reason: "no stop is recorded on this ticket" }]);
+});
+
+test("the split table's cost column is the charges themselves, and a hundredth of rounding is stated once", () => {
+  // The week on the 4 December build: +105.36R of winners, -124.61R of losers and -14.14R of charges, whose printed
+  // columns land a hundredth away from the printed Net R. The cost column prints the charges' own figure - it is never
+  // adjusted to make the columns add - and the rounding is stated once, under the table.
+  const period = {
+    key: "wtd",
+    label: "WTD",
+    coverage: { stated: true },
+    tally: { r: -33.38, r_positive: 105.36, r_negative: -124.61, r_cost: -14.14, r_split: null }
+  };
+  const html = review.rSplitTableHtml([period]);
+  assert.match(html, /How Net R adds up/);
+  assert.match(html, /<td class="pl">WTD<\/td><td class="n positive">\+105\.36R<\/td><td class="n negative">−124\.61R<\/td><td class="n negative">−14\.14R<\/td><td class="n negative"><b>−33\.38R<\/b><\/td>/);
+  assert.match(html, /the printed columns can differ from the printed Net R by 0\.01R \(WTD\)/, "the rounding is named, with the period");
+  assert.match(html, /the ledger carries the unrounded figures, and at full precision the three parts add exactly to Net R/);
+  // Where the printed columns do add, the note says that instead and claims no residue.
+  const exact = review.rSplitTableHtml([{
+    key: "daily",
+    label: "Daily",
+    coverage: { stated: true },
+    tally: { r: 9.5, r_positive: 10, r_negative: 0, r_cost: -0.5, r_split: null }
+  }]);
+  assert.match(exact, /at full precision the three parts add exactly to Net R/);
+  assert.doesNotMatch(exact, /0\.01R/);
+  // A period whose split cannot be stated prints the reason rather than a zero, and keeps its Net R.
+  const unstated = review.rSplitTableHtml([{ key: "mtd", label: "MTD", coverage: { stated: true }, tally: { r: 2, r_positive: null, r_negative: null, r_cost: null, r_split: "one or more closed tickets states no gross result, so the split cannot be stated" } }]);
+  assert.match(unstated, /<td class="n flat">Unavailable<\/td>/);
+  assert.match(unstated, /The split cannot be stated: one or more closed tickets states no gross result/);
+});
+
+test("the ledger recomputes each position from its own fields, states a disagreement, and counts a partial close once", () => {
+  const periodsForRow = review.periodsForDay("2026-12-04");
+  const facts = {
+    page: true,
+    account: "ftmo-1",
+    name: "FTMO 1",
+    currency: "USD",
+    positionId: 21,
+    ticket: 21,
+    symbol: "XAUUSD",
+    side: "long",
+    openedUtc: "2026-12-04T08:00:00+00:00",
+    closedUtc: "2026-12-04T09:00:00+00:00",
+    status: "closed",
+    fill: 3640,
+    stop: 3630,
+    stopEvidence: { price: 3630, kind: "placement", text: "the stop the order was accepted with, from the lane's own placement row", snapshot: 3630, moved_to: null },
+    size: 0.1,
+    unit: 100,
+    unitLabel: "contract_size",
+    gross: 250,
+    costs: -5,
+    net: 245,
+    reportR: { available: true, after_costs: 2.45, before_costs: 2.5 },
+    deals: 4,
+    source: "the lane's own record for this ticket",
+    periods: Object.fromEntries(periodsForRow.map(period => [period.key, period]))
+  };
+  const entry = review.ledgerEntryFor(facts);
+  assert.equal(entry.risk_price, 10);
+  assert.equal(entry.risk_money, 100);
+  assert.equal(entry.gross_r, 2.5);
+  assert.equal(entry.net_r, 2.45);
+  assert.equal(entry.agrees, true);
+  assert.equal(entry.evidence.stop, 3630);
+  assert.equal(entry.evidence.stop_kind, "placement");
+  assert.equal(entry.partial.deals, 4);
+  assert.equal(entry.partial.counted_once, true);
+  assert.match(entry.partial.note, /closed in parts/);
+  assert.equal(entry.periods.daily, true);
+  assert.equal(entry.periods.wtd, true);
+  assert.equal(entry.unavailable, null);
+  // A figure that does not match the page's is stated, not smoothed over.
+  const wrong = review.ledgerEntryFor({ ...facts, reportR: { available: true, after_costs: 2.99, before_costs: 3 } });
+  assert.equal(wrong.agrees, false);
+  // No risk: the row says why, and the set's R total is unavailable while its money stands.
+  const noRisk = review.ledgerEntryFor({ ...facts, stop: null });
+  assert.equal(noRisk.risk_money, null);
+  assert.equal(noRisk.net_r, null);
+  assert.match(noRisk.unavailable, /no evidenced risk/);
+  const totals = review.ledgerTotals([entry, noRisk]);
+  assert.equal(totals.positions, 2);
+  assert.equal(totals.net, 490);
+  assert.equal(totals.net_r, null);
+  assert.equal(totals.agrees, false);
+});
+
+test("the appendix's ledger page follows the definitions and precedes the longer periods", () => {
+  const day = "2026-12-04";
+  const winner = rCase({ day, trade: closedTrade({ position_id: 801, ...PLUS_2_45, opened: { time_utc: "2026-12-04T08:00:00+00:00" }, closed: { time_utc: "2026-12-04T09:00:00+00:00" } }) });
+  const lane = laneOf([winner], {
+    period_rows: [recordRow(801, "2026-12-04T09:00:00Z", 245, 2.45, { r_before: 2.5 })],
+    history_from_ms: Date.parse("2026-11-25T00:00:00Z")
+  });
+  const ledgerEntry = review.ledgerEntryFor({
+    page: true, account: "ftmo-1", name: "FTMO 1", currency: "USD", positionId: 801, ticket: 801, symbol: "XAUUSD", side: "long",
+    openedUtc: "2026-12-04T08:00:00+00:00", closedUtc: "2026-12-04T09:00:00+00:00", status: "closed",
+    fill: 3640, stop: 3630, stopEvidence: { price: 3630, kind: "placement", text: "the stop the order was accepted with" },
+    size: 0.1, unit: 100, unitLabel: "contract_size", gross: 250, costs: -5, net: 245,
+    reportR: { available: true, after_costs: 2.45, before_costs: 2.5 }, deals: 2, source: "the lane's own record",
+    periods: Object.fromEntries(review.periodsForDay(day).map(period => [period.key, period]))
+  });
+  const meta = { ...metaFor(day, [lane]), periods: review.periodsForDay(day), ledger: { entries: [ledgerEntry] } };
+  const html = review.documentHtml([lane], meta);
+  const kinds = [...html.matchAll(/<section class="page([^"]*)">/g)].map(match => match[1].trim());
+  assert.deepEqual(kinds, ["", "model", "", "appendix", "appendix", "appendix", "appendix"], "cover, model, trade, definitions, evidence, ledger, longer periods");
+  const pages = html.split(/<section class="page/).slice(1);
+  assert.match(pages[3], /definitions, calculations and limits/);
+  assert.match(pages[4], /what evidences each position's original stop/);
+  assert.match(pages[5], /every position, and the risk its R was divided by/);
+  assert.match(pages[6], /the week, the month and the rolling 30 days, instrument by instrument/);
+  assert.match(pages[5], /page 6 of 7/, "the ledger states its own place in the document");
+  assert.match(pages[5], /Every line reconciles/);
+  assert.match(pages[5], /801/, "the position is a row of its own");
+  // The cover points at the page by number, so a reader can turn to it.
+  assert.match(pages[0], /Every position's ledger, with the risk its R was divided by: page 6/);
+});
+
+// --- what evidences each denominator, and a build taken before its own cutoff ----------------------------------------
+
+test("each original stop is counted by the record it came from, with the closed and the open counted apart", () => {
+  // One ticket whose order is in the trader's placement rows, one whose only row is an amendment (its `held_stop` is the
+  // level it was accepted with), one with neither (the account's own record), and one still open with no row at all.
+  const state = {
+    placements: [
+      { symbol: "XAUUSD", side: "buy", entry: 3640, stop: 3630, placed: true, sent: true, order_ticket: 21, placed_at_utc: "2026-11-30T13:25:00Z" },
+      // An order whose stop the trader trailed without a row this build holds: the record carries 3640 where the order
+      // was accepted at 3630, which is the one shape that makes the record's own level disagree with the denominator.
+      { symbol: "XAUUSD", side: "buy", entry: 3670, stop: 3630, placed: true, sent: true, order_ticket: 26, placed_at_utc: "2026-11-30T13:40:00Z" }
+    ],
+    moves: [
+      { ticket: 22, symbol: "XAUUSD", held_stop: 3635, new_stop: 3645, decision: "move", moved: true, sent: true, moved_at_utc: "2026-11-30T15:30:00Z" }
+    ]
+  };
+  const rows = [
+    { status: "closed", trade: { position_id: 21, ticket: 21, symbol: "XAUUSD", price_open: 3640, stop_loss: 3630, digits: 2 } },
+    // A fill at a different price from the placement row's own level, so the level-and-time fallback cannot claim it:
+    // these two are evidenced by their own rows (or by neither), not by ticket 21's order.
+    { status: "closed", trade: { position_id: 22, ticket: 22, symbol: "XAUUSD", price_open: 3650, stop_loss: 3645, digits: 2 } },
+    { status: "closed", trade: { position_id: 23, ticket: 23, symbol: "XAUUSD", price_open: 3660, stop_loss: 3658, digits: 2 } },
+    { status: "closed", trade: { position_id: 26, ticket: 26, symbol: "XAUUSD", price_open: 3670, stop_loss: 3640, digits: 2 } },
+    { status: "open", trade: { position_id: 24, ticket: 24, symbol: "XAUUSD", price_open: 3700, stop_loss: 3690, digits: 2 } }
+  ];
+  const counts = review.evidenceCounts({ rows, state });
+  assert.equal(counts.closed.placement, 2, "a placement row evidences its own ticket");
+  assert.equal(counts.closed.amendment, 1, "with no placement row, the level held before the first amendment is the accepted stop");
+  assert.equal(counts.closed.record, 1, "the third ticket has only the account's own record");
+  assert.equal(counts.open.record, 1, "the open position is counted, and apart from the closed ones");
+  assert.equal(counts.closed.none, 0);
+  assert.equal(counts.total, 5);
+  assert.equal(counts.accepted_evidenced, 3, "only a placement row or a first-held level establishes the opening stop");
+  assert.equal(counts.closed.moved, 1, "the amended ticket is counted as having a recorded amendment");
+  // The record agrees with the level the denominator rests on where the stop is still that level or the level it was
+  // moved to, and differs where the record carries a third level - the signature of a trail this build holds no row for.
+  assert.equal(counts.closed.snapshot_agrees, 3);
+  assert.equal(counts.closed.snapshot_differs, 1);
+});
+
+
+test("the evidence page states the counts by account, the limit of what they prove, and the files they came from", () => {
+  const day = "2026-12-04";
+  const winner = rCase({ day, trade: closedTrade({ position_id: 811, ...PLUS_2_45, opened: { time_utc: "2026-12-04T09:00:00+00:00" }, closed: { time_utc: "2026-12-04T10:00:00+00:00" } }) });
+  const lane = laneOf([winner], {
+    // The host's state was not among this build's files: every denominator is the account's own record, and the page
+    // has to say so rather than implying a placement row established any of them.
+    stop_evidence: {
+      closed: { placement: 0, amendment: 0, record: 1, none: 0, moved: 0, conflict: 0, snapshot_agrees: 1, snapshot_differs: 0 },
+      open: { placement: 0, amendment: 0, record: 0, none: 0, moved: 0, conflict: 0, snapshot_agrees: 0, snapshot_differs: 0 },
+      total: 1,
+      accepted_evidenced: 0
+    },
+    state_file: null
+  });
+  const source = { kind: "feed", lane: "ftmo-1", path: "C:\\frozen\\data\\live-trading.json", bytes: 2441237, sha256: "dde2f72c92b1c19c4b6f0a2e1c1f0d3a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e", publish_utc: "2026-12-05T20:50:20Z" };
+  const meta = { ...metaFor(day, [lane]), periods: review.periodsForDay(day), sources: [source] };
+  const html = review.documentHtml([lane], meta);
+  const page = /<section class="page appendix">[\s\S]*?what evidences each position's original stop[\s\S]*?<\/section>/.exec(html);
+  assert.ok(page, "the evidence page is bound into the document");
+  // The counts: closed / open for each account, and one column per kind of record.
+  assert.match(page[0], /<th class="n" style="width:104px">Placement row<\/th>/);
+  assert.match(page[0], /<td>FTMO 1<\/td><td class="n">1 \/ 0<\/td><td class="n">0 \/ 0<\/td><td class="n">0 \/ 0<\/td><td class="n">1 \/ 0<\/td><td class="n">0 \/ 0<\/td>/);
+  // The two statements this page exists for: what agreement between two later records does not prove, and the limit of
+  // evidence when no placement or amendment row is in the build at all.
+  assert.match(page[0], /Agreement between two later records does not prove that either/);
+  assert.match(page[0], /No placement row and no amendment row is among the files this review was built from/);
+  assert.match(page[0], /stated as a limit of the evidence, not as a zero cost to it/);
+  // The file and its hash, so the claim can be checked against the bytes rather than believed.
+  assert.match(page[0], /live-trading\.json/);
+  assert.match(page[0], /dde2f72c92b1c19c…/);
+  assert.match(page[0], /2,441,237/);
+  // The instant the file states, in the form the table prints: the day and the minute, in UTC.
+  assert.match(page[0], /2026-12-05 20:50Z/);
+});
+
+test("a build taken before its own cutoff is a provisional preview, and says so in the PDF, the cover and the mail", () => {
+  const day = "2026-12-06";
+  const winner = rCase({ day, trade: closedTrade({ position_id: 821, ...PLUS_2_45, opened: { time_utc: "2026-12-05T22:00:00+00:00" }, closed: { time_utc: "2026-12-06T10:00:00+00:00" } }) });
+  const lane = laneOf([winner]);
+  const provisional = {
+    active: true,
+    cutoff_utc: "2026-12-06T21:00:00.000Z",
+    build_utc: "2026-12-06T19:58:00.000Z",
+    data_through_utc: "2026-12-06T19:20:20.966Z",
+    minutes_before_cutoff: 100,
+    minutes_before_cutoff_at_build: 62,
+    note: "Provisional preview"
+  };
+  const meta = { ...metaFor(day, [lane]), periods: review.periodsForDay(day), provisional };
+  const html = review.documentHtml([lane], meta);
+  assert.match(html, /<b>Provisional preview - not the completed daily report\.<\/b>/, "the cover's first line says what this is");
+  assert.match(html, /100 minutes before the 2026-12-06 21:00Z cutoff/);
+  assert.match(html, /records whose own latest instant is 2026-12-06 19:20Z/);
+  assert.match(html, /nothing missing has been counted as zero/);
+  assert.match(html, /The completed report is pending until the cutoff has passed/);
+  // The appendix repeats it as a limit, and the mail leads with it rather than a summary of a finished day.
+  assert.match(html, /<b>This build is provisional\.<\/b> It was taken 100 minutes before its own 2026-12-06 21:00Z cutoff/);
+  const summary = review.summaryOf([lane], meta);
+  const text = review.emailText([lane], { window: review.reviewWindow(day), pdfName: "review.pdf", summary });
+  assert.match(text, /^PROVISIONAL PREVIEW - not the completed 2026-12-06 review\./, "the mail opens with the limit");
+  const mail = review.emailHtml(summary, { pdfName: "review.pdf" });
+  assert.match(mail, /Provisional preview - not the completed daily report\./);
+  // A completed build carries none of it: the banner, the appendix paragraph and the mail's first line are all absent
+  // once the cutoff has passed and the records are in hand.
+  const done = { ...meta, provisional: { ...provisional, active: false } };
+  const finished = review.documentHtml([lane], done);
+  assert.doesNotMatch(finished, /Provisional preview/);
+  assert.doesNotMatch(review.emailText([lane], { window: review.reviewWindow(day), pdfName: "review.pdf", summary: review.summaryOf([lane], done) }), /PROVISIONAL PREVIEW/);
+});
+
+test("the ledger carries each position's cost R and proves gross R plus cost R is net R at full precision", () => {
+  const periods = Object.fromEntries(review.periodsForDay("2026-12-04").map(period => [period.key, period]));
+  const entry = review.ledgerEntryFor({
+    page: true, account: "ftmo-1", name: "FTMO 1", currency: "USD", positionId: 831, ticket: 831, symbol: "XAUUSD", side: "long",
+    openedUtc: "2026-12-04T08:00:00+00:00", closedUtc: "2026-12-04T09:00:00+00:00", status: "closed",
+    fill: 3640, stop: 3630, stopEvidence: { price: 3630, kind: "record", text: "the stop the account's own record carries" },
+    size: 0.1, unit: 100, unitLabel: "contract_size", gross: 250, costs: -5, net: 245,
+    reportR: { available: true, after_costs: 2.45, before_costs: 2.5 }, deals: 2, source: "the lane's own record",
+    periods
+  });
+  // 100.00 risked: 250.00 gross is +2.50R, 5.00 of charges is -0.05R, 245.00 net is +2.45R.
+  assert.equal(entry.gross_r, 2.5);
+  assert.equal(entry.costs_r, -0.05);
+  assert.equal(entry.net_r, 2.45);
+  assert.ok(Math.abs(entry.r_identity) < 1e-12, "gross R plus cost R is net R, at full precision");
+  assert.equal(entry.evidence.stop_kind, "record");
+});
+
+// The relay's copies are the destination account's own recorded trades. A copy whose original stop cannot be evidenced
+// has no multiple and every bit as much money, so the period keeps its cash, its closed count and its win rate and
+// states Unavailable for R - with the subtotal over the accounts that do state one, never as the period's own figure.
+function relayWithUnratedHistory(over = {}) {
+  const gap = "the copy on position 61828068 has no source ticket in the copier's mapping store - it was placed on the destination before the copier started -, so the stop it was accepted with is not evidenced";
+  const row = {
+    account: "relay",
+    ticket: "61828068",
+    symbol: "XAUUSD",
+    status: "closed",
+    closed_ms: Date.parse("2026-12-02T10:00:00Z"),
+    net: 40,
+    r: null,
+    r_exact: null,
+    r_before: null,
+    r_before_exact: null,
+    costs_r: null,
+    costs_r_exact: null,
+    r_reason: gap,
+    position_id: "61828068",
+    source_ticket: null,
+    source_lane: "ftmo-1",
+    stop_evidence: null,
+    copy: {}
+  };
+  return {
+    available: true,
+    source_lane: "ftmo-1",
+    destination: { login: 7348195, broker: "cTrader", environment: "live", demo: false },
+    generated_utc: "2026-12-04T20:50:00Z",
+    account_currency: "USD",
+    money_digits: 2,
+    floating: 0,
+    counts: { closed: 0, open: 0 },
+    mapping_by_position: new Map(),
+    pre_copier_positions: new Set(["61828068"]),
+    specs: new Map(),
+    // The store's own rows, as the copier publishes them: the money and the instants are the destination's, and there is
+    // no source ticket behind this one, so no original stop is evidenced for it.
+    all_closed: [{
+      position_id: 61828068,
+      symbol: "XAUUSD",
+      side: "sell",
+      opened: { time_utc: "2026-12-02T08:00:00Z" },
+      closed: { time_utc: "2026-12-02T10:00:00Z" },
+      volume_lots: 0.01,
+      net_profit: 40,
+      profit: 40,
+      commission: 0,
+      swap: 0,
+      price_open: 4000,
+      price_close: 3990,
+      deal_count: 2,
+      digits: 2
+    }],
+    horizon_from_ms: Date.parse("2026-11-04T20:50:00Z"),
+    horizon_window_days: 30,
+    notes: [],
+    complete: true,
+    gaps: [],
+    history: {
+      rows: [row],
+      from_ms: Date.parse("2026-11-04T20:50:00Z"),
+      oldest_ms: Date.parse("2026-12-02T10:00:00Z"),
+      horizon_from_ms: Date.parse("2026-11-04T20:50:00Z"),
+      complete: true,
+      r_complete: false,
+      gaps: [{ position_id: "61828068", ticket: null, reason: gap }],
+      ...over
+    }
+  };
+}
+
+test("a relay copy with no evidenced original stop keeps its cash, its closed ticket and its win rate, and states no R", () => {
+  const day = "2026-12-04";
+  const lane = laneOf([], {
+    period_rows: [recordRow(1, "2026-12-04T09:00:00Z", 100, 1)],
+    history_from_ms: Date.parse("2026-11-01T00:00:00Z")
+  });
+  const relay = relayWithUnratedHistory();
+  const meta = { ...metaFor(day, [lane]), periods: review.periodsForDay(day), relay };
+  const summary = review.summaryOf([lane], meta);
+  const html = review.documentHtml([lane], meta);
+  const cover = coverOf(html);
+  const rows = periodRowsOf(cover);
+  // The week holds the night's own close and the copy's earlier one: two closed tickets, +140.00 of verified cash, and a
+  // win rate over both - with R Unavailable, because the copy states no multiple.
+  assert.deepEqual(rows.WTD, ["2026-11-29 21:00Z → 2026-12-04 21:00Z · 120 h", "2", "2W · 0L", "+140.00", "Unavailable", "100%"]);
+  assert.deepEqual(rows.MTD, ["2026-11-30 21:00Z → 2026-12-04 21:00Z · 96 h", "2", "2W · 0L", "+140.00", "Unavailable", "100%"]);
+  assert.deepEqual(rows["Rolling 30 days"], ["2026-11-04 21:00Z → 2026-12-04 21:00Z · 720 h", "2", "2W · 0L", "+140.00", "Unavailable", "100%"]);
+  // The day states its own R: the relay's copy is not in it.
+  assert.equal(rows.Daily[4], "+1.00R");
+  // The limit is stated under the table, in one sentence for the three periods that share it, with the subtotal and the
+  // accounts it covers - and the sentence says the cash is counted over every account.
+  const note = review.periodRCoverageNotes(summary.periods.periods).join(" ");
+  assert.match(note, /^Net R is not stated for the week to date, month to date and rolling 30 days: the cTrader relay's copies state no original risk/);
+  assert.match(note, /\+1\.00R for the week to date over 1 of 1 closed ticket on FTMO 1/);
+  assert.match(note, /subtotals, never the periods' R/);
+  assert.match(note, /The cash, the closed counts and the win rates above count every account and are unaffected by it\./);
+  assert.ok(cover.includes("Net R is not stated for the week to date, month to date and rolling 30 days"), "the cover prints it");
+  // And the mail, both parts, so a reader of the message is told the same thing.
+  const text = review.emailText([lane], { window: review.reviewWindow(day), pdfName: "review.pdf", summary });
+  const mailLines = text.split("\n").map(line => line.trim().replace(/\s+/g, " "));
+  assert.ok(mailLines.some(line => line.startsWith("WTD 2 closed · 2W · 0L · +140.00 · Unavailable · 100%")), "the mail's week keeps the cash");
+  assert.ok(text.includes("Net R is not stated for the week to date, month to date and rolling 30 days"), "and states the R limit");
+  const mailHtml = review.emailHtml(summary, { pdfName: "review.pdf" });
+  assert.match(mailHtml, /2 closed · <span[^>]*>\+140\.00<\/span> · <span[^>]*>Unavailable<\/span>/);
+  assert.ok(mailHtml.includes("Net R is not stated for the week to date"), "the HTML part carries the limit too");
+});
+
+test("the relay's reach is the horizon it read, not the oldest copy in it", () => {
+  const win = review.reviewWindow("2026-12-04");
+  const lane = laneOf([], { history: new Map() });
+  const relay = relayWithUnratedHistory();
+  const history = review.relayHistoryRows({ relay, lanes: [lane], fromMs: Date.parse("2026-11-04T21:00:00Z"), toMs: win.from_ms });
+  assert.equal(history.from_ms, Date.parse("2026-11-04T20:50:00Z"), "the store speaks for its whole horizon, not from its oldest copy");
+  assert.equal(history.oldest_ms, Date.parse("2026-12-02T10:00:00Z"));
+  assert.equal(history.complete, true, "the cash of every copy it holds is stated");
+  assert.equal(history.r_complete, false, "and one of them states no multiple");
+  assert.equal(history.rows.length, 1);
+  assert.equal(history.rows[0].net, 40, "the copy's money is on its row");
+  assert.equal(history.rows[0].r, null, "and its R is not");
+  assert.match(history.gaps[0].reason, /no source ticket/);
+});
+
+
+
+// --- the two coverage states: the history through its newest read, the report through 21:00 ----------------------------
+
+// The relay's document is frozen at the last commit at or before the build, which is usually minutes or hours before the
+// cutoff. A second read of the same document, written at the cutoff, is what turns "it states nothing after 20:50" into
+// "the interval was read": the same closes, the same balance, no copy opened or closed in between. Anything that would
+// change a figure is named and left out rather than merged.
+test("a later read of the relay's own document proves the minutes to the cutoff, and anything that moved is named instead", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trade-review-relay-coverage-"));
+  try {
+    const win = review.reviewWindow("2026-11-30");
+    const nowMs = Date.parse("2026-12-01T21:00:00Z");
+    const base = relayDocWith();
+    const atCutoff = (over = {}) => ({
+      ...base,
+      generated_at_utc: "2026-11-30T21:00:20Z",
+      horizon: { window_days: 30, from_utc: "2026-10-31T21:00:20Z", to_utc: "2026-11-30T21:00:20Z" },
+      ...over
+    });
+    const verified = review.relayDocument({ copierPath: writeCopier(dir, base), win, nowMs, laterDoc: atCutoff() });
+    assert.equal(verified.coverage.verified, true, verified.coverage.reason);
+    assert.equal(verified.coverage.closed.frozen, 1);
+    assert.equal(verified.coverage.closed.later, 1);
+    assert.deepEqual(verified.coverage.closed.added, [], "the later read holds nothing the frozen one does not");
+    assert.equal(verified.gaps.some(gap => /written .* minutes before the cutoff/.test(gap)), false, "a proven interval is not a gap");
+    assert.equal(verified.complete, true);
+    const note = verified.notes.map(entry => entry.text).join(" ");
+    assert.match(note, /read again at 2026-11-30 21:00Z/, "the note names the read that closes the interval");
+    assert.match(note, /the minutes between the two reads were read, and no copy closed or opened in them/);
+    // A copy that closed inside the window and is missing from the frozen read is a figure the later read cannot supply.
+    const added = atCutoff({ closed_trades: [...base.closed_trades, { ...base.closed_trades[0], position_id: 900002 }] });
+    const unverified = review.relayDocument({ copierPath: writeCopier(dir, base), win, nowMs, laterDoc: added });
+    assert.equal(unverified.coverage.verified, false);
+    assert.match(unverified.coverage.reason, /closed inside this window and the frozen read does not hold it \(900002\)/);
+    assert.ok(unverified.gaps.some(gap => /does not close that interval/.test(gap)), unverified.gaps.join("; "));
+    assert.equal(unverified.complete, false);
+    // Money that moved between the two reads without a close this review holds is the same kind of gap.
+    const moved = atCutoff({ account: { ...base.account, balance: Number(base.account.balance) + 9.9 } });
+    const shifted = review.relayDocument({ copierPath: writeCopier(dir, base), win, nowMs, laterDoc: moved });
+    assert.equal(shifted.coverage.verified, false);
+    assert.match(shifted.coverage.reason, /balance moved between the two reads/);
+    // With no second read nothing new is claimed: the document's own age stands as the gap, as it always did.
+    const alone = review.relayDocument({ copierPath: writeCopier(dir, base), win, nowMs });
+    assert.equal(alone.coverage.available, false);
+    assert.equal(alone.coverage.verified, false);
+    assert.ok(alone.gaps.some(gap => /written 5 minutes before the cutoff/.test(gap)));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// A recovered record that states both coverage states: the week and the month reach through their newest read, and the day
+// is covered to 21:00 by a read written after the snapshot. The recovered close is from before this window, so the day's
+// figure must not move - and the page has to say the window is covered rather than that trades in the gap are missing.
+test("a record read past the cutoff says its window is covered, and its earlier closes do not touch the day", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trade-review-coverage-"));
+  try {
+    const feedPath = path.join(dir, "feed.json");
+    const levelsPath = path.join(dir, "levels.json");
+    const recoveredPath = path.join(dir, "ftmo-1.json");
+    fs.writeFileSync(feedPath, JSON.stringify(feedWith([HELD, EXCURSION, RECLAIM], [closedTrade()])), "utf8");
+    fs.writeFileSync(levelsPath, JSON.stringify(levels("XAUUSD", GOLD_LADDER)), "utf8");
+    // One close from the previous week, read out of an earlier commit: it extends the week and adds no page to the night.
+    const earlier = closedTrade({
+      position_id: 311000001,
+      opened: { time_utc: "2026-11-20T10:00:00Z" },
+      closed: { time_utc: "2026-11-20T12:00:00Z" },
+      net_profit: -50
+    });
+    fs.writeFileSync(recoveredPath, JSON.stringify({
+      schema_version: 3,
+      lane: "ftmo-1",
+      covered_from_utc: "2026-11-06T05:00:00.000Z",
+      covered_from_ms: Date.parse("2026-11-06T05:00:00Z"),
+      covered_to_utc: "2026-12-01T21:20:00.000Z",
+      covered_to_ms: Date.parse("2026-12-01T21:20:00Z"),
+      complete: true,
+      coverage_reason: null,
+      covers_cutoff: true,
+      report_coverage: {
+        cutoff_utc: "2026-11-30T21:00:00.000Z",
+        complete: true,
+        reason: null,
+        reads: 1,
+        covered_to_utc: "2026-12-01T21:20:00.000Z"
+      },
+      coverage: { reads: 34, spans: [], holes: [], window_holes: [], cutoff_reads: 1, declared_mismatches: [], rows: { count: 1, oldest_close_utc: "2026-11-20T12:00:00.000Z", newest_close_utc: "2026-11-20T12:00:00.000Z", reaches_target: true } },
+      open_at_cutoff: { count: 0, positions: [], reads: 1 },
+      after_cutoff: { count: 0, closes: [] },
+      source: { file: "data/live-trading.json" },
+      trades: [earlier],
+      conflicts: []
+    }), "utf8");
+    const lines = [];
+    const code = await review.main(
+      ["--date", "2026-11-30", "--feed", feedPath, "--levels", levelsPath, "--history", `ftmo-1=${recoveredPath}`, "--out", dir],
+      {
+        now: () => Date.parse("2026-12-01T21:00:00Z"),
+        log: message => lines.push(String(message)),
+        render: async (html, outPath) => {
+          fs.writeFileSync(outPath, "PDF", "utf8");
+          return outPath;
+        }
+      }
+    );
+    assert.equal(code, 0, lines.join("\n"));
+    const doc = JSON.parse(fs.readFileSync(path.join(dir, "trade-review-2026-11-30.json"), "utf8"));
+    // The recovered close is held, counted as recovered, and is not in the night.
+    assert.equal(doc.lanes[0].history_recovered.trades, 1);
+    assert.equal(doc.lanes[0].counts.closed, 1, "a close from 20 November is not a trade this night holds");
+    assert.equal(doc.lanes[0].realised, -13.94, "the day's realised figure is the night's own");
+    assert.equal(doc.summary.periods.periods.find(period => period.key === "daily").tally.net, -13.94);
+    // The two coverage states, in the case JSON.
+    assert.equal(doc.lanes[0].history_recovered.coverage.history_complete, true);
+    assert.equal(doc.lanes[0].history_recovered.coverage.report_complete, true);
+    assert.equal(doc.lanes[0].history_recovered.coverage.reads_covering_cutoff, 1);
+    assert.equal(doc.summary.coverage.report.complete, true);
+    assert.equal(doc.summary.coverage.report.accounts[0].id, "ftmo-1");
+    assert.equal(doc.summary.coverage.history.through_utc, "2026-12-01T21:20:00.000Z");
+    // And in words: the snapshot's age is not a warning any more, and the appendix states the window apart from the history.
+    const note = doc.lanes[0].notes.join(" ");
+    assert.match(note, /was read again after it \(1 read states a window that includes 21:00/);
+    assert.match(note, /so the window is covered to it/);
+    assert.doesNotMatch(note, /is not in this review/, "a covered interval is not described as missing");
+    const html = fs.readFileSync(path.join(dir, "trade-review-2026-11-30.html"), "utf8");
+    assert.match(html, /Read apart from the history, the report's own window is covered to its cutoff in every lane/);
+    assert.match(html, /The book open at the cutoff, rebuilt from the entry and exit instants/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
