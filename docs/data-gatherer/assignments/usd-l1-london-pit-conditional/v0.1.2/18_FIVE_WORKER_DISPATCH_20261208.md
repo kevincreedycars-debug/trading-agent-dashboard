@@ -31,7 +31,7 @@ that had work in it.
 
 ## 2. The five assignments
 
-| | Worker | Factors | Route and host | Range | Budget | Owned committed files (3 each) |
+| | Worker | Factors | Route and host | Range | Budget | Owned committed files (two or three each) |
 |---|---|---|---|---|---|---|
 | 1 | `usd-25f-acm` | F21 term premium | `S8` NY Fed ACM, `www.newyorkfed.org` | 2024-10-28..2026-11-30 | ≤ 6 GETs | `acm-term-premium-*` |
 | 2 | `usd-25f-cboe` | F1, F14 data side | `S4` Cboe, `cdn.cboe.com` + `www.cboe.com` | ten named closes + terms pages | ≤ 4 GETs | `cboe-vix-close-comparison`, `-storage-terms`, `-cutoff-alignment` |
@@ -89,7 +89,8 @@ What the transport enforces by code, unchanged from the pilot:
 There is no shared mutable state between the five workers, by construction rather than by scheduling:
 
 - **Worktrees:** one per worker, five distinct branches, no shared checkout.
-- **Owned files:** three committed paths each, and the fifteen paths are disjoint — verified, none exists yet.
+- **Owned files:** two or three committed paths each — fourteen in all — and the fourteen are disjoint:
+  verified against the working tree, none exists yet.
 - **Staging:** `.local/staging/usd-25f-<worker>/`, one directory per worker, gitignored, and created in all five
   worktrees.
 - **Envelope:** each worker writes its own `tmp/` and publishes into `.local/orchestration/inbox/<its own id>/`.

@@ -17,7 +17,7 @@ workers/usd-25f-acm-20261208, assignment usd-25f-acm-002.
 Read D:/trading-agent-data-gatherer/docs/orchestration/assignments/usd-25f-acm.md in full before doing anything,
 then record `git rev-parse HEAD` in your worktree as your base_commit. Execute that assignment exactly as written:
 F21 term premium from the NY Fed ACM series over 2024-10-28..2026-11-30, published artifacts only, at most six
-HTTP GETs, no FRED, no DGS2, no German ZAR, no storage write, no model change. Write only the three files the
+HTTP GETs, no FRED, no DGS2, no German ZAR, no storage write, no model change. Write only the two files the
 assignment names plus your own gitignored tmp/ and .local/staging/usd-25f-acm/.
 
 Finish only by writing one envelope from docs/orchestration/templates/submission.json into your tmp/, filing it
