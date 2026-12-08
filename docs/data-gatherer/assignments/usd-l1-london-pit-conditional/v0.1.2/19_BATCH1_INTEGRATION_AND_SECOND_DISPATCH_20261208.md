@@ -47,7 +47,7 @@ entirely. That is fixed, and the same plan output is the proof.
 
 The batch's artifacts are kept exactly as their workers filed them. Where central review read a sentence
 differently, the difference is named and measured in
-[`usd-25f-batch1-integration-reconciliation-20261208.json`](../acquisition/samples/usd-25f-batch1-integration-reconciliation-20261208.json):
+[`usd-25f-batch1-integration-reconciliation-20261208.json`](acquisition/samples/usd-25f-batch1-integration-reconciliation-20261208.json):
 
 1. **ACM coverage is as-of, not same-date.** 498 observations sit inside `2024-12-02..2026-11-30`; 23 warm-up rows
    sit in `2024-10-28..2024-11-29`. A session is served by the most recent observation *strictly earlier* than the
@@ -101,8 +101,13 @@ sections each, published ids `usd-25f-credit-001`, `usd-25f-gold-001`, `usd-25f-
 
 `docs/orchestration/projects.json` gains five rows, each at `instructions_published_awaiting_worker`, each naming
 its own worktree `D:/trading-agent-data-gatherer.wt/usd-25f-<worker>` and branch
-`workers/usd-25f-<worker>-20261208`. Five worktrees are created at the commit that carries this note, so a worker's
-first `git rev-parse HEAD` equals the commit holding its own assignment.
+`workers/usd-25f-<worker>-20261208`.
+
+The five worktrees and branches were created at `67392556`, the commit that carries this note, and each one was
+verified afterwards from outside it: `git rev-parse --short HEAD` returns `67392556`, `--abbrev-ref HEAD` returns
+its own branch, `git status --porcelain` is empty, and `.local/staging/usd-25f-<worker>/` plus `tmp/` exist. So a
+worker's first `git rev-parse HEAD` equals the commit holding its own assignment, and its staging directory is
+already there.
 
 The transport rules are unchanged and are the ones in section 4 of the previous dispatch: unknown worker refused,
 stale `assignment_id` refused, worktree/branch mismatch refused, exclusive submission link, hash-bound reply, no
