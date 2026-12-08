@@ -1,0 +1,304 @@
+{
+  "schema_version": "provider-subscription-audit-v1",
+  "research_only": true,
+  "observed_at_utc": "2026-12-07T13:30:00.000Z",
+  "assignment": {
+    "id": "usd-l1-london-pit-conditional",
+    "version": "v0.1.2",
+    "asset": "USD",
+    "model": "usd-layer1-challenger-v1",
+    "window": { "start": "2024-12-01", "end": "2026-11-30", "first_session": "2024-12-02", "session_starts": 521 },
+    "final_endpoint_london": "2026-12-01T05:00:00 Europe/London"
+  },
+  "purpose": "Separate the three facts earlier records ran together: a credential exists, the entitlement behind it is live, and the route carries the instrument the register names. Research recommendations are not collection approval, and a route answering is not a licence.",
+  "method": {
+    "requests": "one bounded read-only request per route, 20-25s timeout, no retries, no paging, no redirects, no purchase, no trial, no subscription change, no overage",
+    "credentials": "names only; values read from the same local store the collectors use (scripts/local-credentials/get-secret.ps1) and never printed",
+    "bodies": "kept out of the repository under .local/probe/bodies/; only status, byte count, sha256 of the body, row counts, field names and quota headers are published here",
+    "values_published": 0
+  },
+  "oanda": {
+    "provider": "OANDA v20 REST (api-fxtrade.oanda.com)",
+    "credential": "OANDA_API_TOKEN",
+    "accounts_returned": 4,
+    "instrument_tested": {
+      "name": "XAU_USD",
+      "type": "METAL",
+      "display_precision": 3,
+      "margin_rate": "0.05",
+      "instrument_spec_http_status": 200,
+      "spec_query_note": "the same call with a second, non-existent instrument (GLD_USD) returned HTTP 400 'Invalid value specified for instruments'; the query is validated as a set, so one bad name fails the request"
+    },
+    "candles": [
+      {
+        "granularity": "D",
+        "price": "M",
+        "from": "2024-12-02T00:00:00Z",
+        "rows": 5,
+        "first_candle": "2024-12-01T22:00:00Z",
+        "last_candle": "2024-12-05T22:00:00Z",
+        "http_status": 200,
+        "body_bytes": 764,
+        "body_sha256": "b5290318288baab2f6ebfb9fc52ff635b58bba0f3149f9a6d572276481153ae7",
+        "timestamp_meaning": "the daily candle is labelled by its start at 22:00 UTC, which is the 17:00 New York close boundary; the labelled session is therefore the New York trading day, not the London 05:00 cutoff"
+      },
+      {
+        "granularity": "D",
+        "from": "2019-01-02T00:00:00Z",
+        "rows": 2,
+        "first_candle": "2019-01-01T22:00:00Z",
+        "http_status": 200,
+        "interpretation": "history runs back at least to 2019, so the requested window is not a coverage question"
+      },
+      {
+        "granularity": "D",
+        "from": "2026-11-26T00:00:00Z",
+        "rows": 3,
+        "last_candle": "2026-11-29T22:00:00Z",
+        "http_status": 200,
+        "interpretation": "the far edge of the window is served"
+      },
+      {
+        "granularity": "H1",
+        "from": "2024-12-02T04:00:00Z",
+        "rows": 3,
+        "first_candle": "2024-12-02T04:00:00Z",
+        "http_status": 200,
+        "interpretation": "the 05:00 Europe/London instant inside the first session is observable; a candle labelled 05:00 covers 05:00-06:00, so the value at the cutoff is the close of the candle labelled 04:00"
+      },
+      {
+        "granularity": "M5",
+        "from": "2024-12-02T04:55:00Z",
+        "rows": 2,
+        "first_candle": "2024-12-02T04:55:00Z",
+        "http_status": 200,
+        "interpretation": "five-minute granularity also reaches the first session, so the cutoff instant can be sampled at a declared precision"
+      }
+    ],
+    "established": [
+      "the exact proposed gold instrument (XAU_USD) is reachable and its type, precision and margin are known",
+      "daily, hourly and five-minute history all cover the requested window start",
+      "the 05:00 Europe/London instant is observable, so the pit-conditional timing question is answerable for this instrument"
+    ],
+    "not_established": [
+      "XAU_USD is a broker METAL quote, not the LBMA/IBA auction and not an official index - the identity mismatch that retired this route is unchanged",
+      "no publisher release clock, no revision archive and no redistribution right; a broker price is made by the broker",
+      "warm-up observations are calculation inputs, not extra scored sessions"
+    ],
+    "verdict": "ACCESS_ACTIVE on timing and coverage; IDENTITY_MISMATCH on the register's instrument"
+  },
+  "alpha_vantage": {
+    "provider": "Alpha Vantage",
+    "credential": "ALPHA_VANTAGE_API_KEY",
+    "free_tier": {
+      "daily_call_allowance": "25 requests per day as stated by the vendor's own notice",
+      "burst_limit": "1 request per second; one request in this audit was answered with the burst notice rather than data and was retried no more than once after a pause"
+    },
+    "samples": [
+      {
+        "function": "TIME_SERIES_DAILY",
+        "symbol": "QQQ",
+        "outputsize": "compact",
+        "http_status": 200,
+        "rows": 100,
+        "first_date": "2026-07-16",
+        "last_date": "2026-12-04",
+        "fields": ["1. open", "2. high", "3. low", "4. close", "5. volume"],
+        "meta": {
+          "information": "Daily Prices (open, high, low, close) and Volumes",
+          "time_zone": "US/Eastern"
+        },
+        "body_bytes": 21389,
+        "body_sha256": "7e96a64bf8b216c09b37ff60edce824c77b8c6e576cdcd870eeb5e52e3ddc729",
+        "interpretation": "raw, unadjusted prices; the window start (2024-12-02) is not covered"
+      },
+      {
+        "function": "TIME_SERIES_DAILY",
+        "symbol": "QQQ",
+        "outputsize": "full",
+        "http_status": 200,
+        "rows": 0,
+        "provider_message_kind": "premium_feature_notice",
+        "provider_message_excerpt": "The outputsize=full parameter value is a premium feature for the TIME_SERIES_DAILY endpoint",
+        "interpretation": "full history is a paid feature on this subscription, so the earlier 'a compact response is not proof that history is unavailable' question is now answered: on this key it is unavailable"
+      },
+      {
+        "function": "TIME_SERIES_DAILY_ADJUSTED",
+        "symbol": "QQQ",
+        "outputsize": "compact",
+        "http_status": 200,
+        "rows": 0,
+        "provider_message_kind": "premium_endpoint_notice",
+        "provider_message_excerpt": "This is a premium endpoint",
+        "interpretation": "no adjusted close and no split/dividend coefficients, so corporate-action treatment cannot be established"
+      }
+    ],
+    "verdict": "ACCESS_ACTIVE for the last 100 raw sessions only; NOT_SUFFICIENT for CH-F10 over the requested window"
+  },
+
+  "rapidapi_products": [
+
+    {
+      "host": "economic-calendar-api.p.rapidapi.com",
+      "product_role": "US/global economic calendar with historical event records",
+      "evidence_of_existence": "exports/eco_events_collector.json (n8n workflow export) and logic/agent_gbp_direction.md both name this host",
+      "credential": "RAPIDAPI_KEY",
+      "verdict": "ACCESS_ACTIVE",
+      "quota": {
+        "header_limit": 1000,
+        "header_remaining_after_samples": 910,
+        "period_interpretation": "the header reports a 1000-request allowance without a stated period; treated as the subscription's own allowance and not spent further",
+        "overage_behaviour": "not established; no request approached the limit"
+      },
+      "endpoint_shape": {
+        "path": "/calendar",
+        "params_tested": ["countryCode", "volatility", "limit", "timezone", "startDate", "endDate"],
+        "params_ignored": ["from", "to", "date", "fromDate", "toDate"],
+        "page_limit_reported_by_the_api": 500
+      },
+      "event_fields": [
+        "id", "eventId", "dateUtc", "periodDateUtc", "periodType", "actual", "revised", "consensus",
+        "previous", "ratioDeviation", "isBetterThanExpected", "name", "countryCode", "currencyCode", "unit",
+        "potency", "volatility", "isAllDay", "isTentative", "isPreliminary", "isReport", "isSpeech",
+        "isScoreTrackable", "previousIsPreliminary", "hasHistorical", "lastUpdated", "categoryId"
+      ],
+      "samples": [
+        {
+          "label": "US HIGH 2024-12-02..2024-12-06 (window start)",
+          "date_range_echoed": { "start": "2024-12-02", "end": "2024-12-06" },
+          "http_status": 200,
+          "rows": 8,
+          "rows_with_actual": 7,
+          "rows_with_consensus": 7,
+          "rows_with_revised": 5,
+          "rows_with_hasHistorical_true": 8,
+          "event_names": [
+            "ISM Manufacturing PMI", "ADP Employment Change", "ISM Services PMI", "Fed's Powell speech",
+            "Average Hourly Earnings (MoM)", "Average Hourly Earnings (YoY)", "Nonfarm Payrolls",
+            "Michigan Consumer Sentiment Index"
+          ],
+          "body_bytes": 5636
+        },
+        {
+          "label": "US HIGH 2024-12-06 only (NFP day)",
+          "http_status": 200,
+          "rows": 4,
+          "rows_with_actual": 4,
+          "rows_with_consensus": 4,
+          "rows_with_revised": 2,
+          "body_bytes": 2964,
+          "body_sha256": "87fc911c196cf07ea94bc2493aec83011a2b17d4f9f9e70e62c4cdcaab201764",
+          "row_edit_years_observed": [2026],
+          "interpretation": "the rows carry a row-edit stamp from 2026 for a 2024 event, so lastUpdated is not a publication clock and does not prove a frozen first print"
+        },
+        {
+          "label": "US HIGH 2026-11-23..2026-11-30 (window end)",
+          "date_range_echoed": { "start": "2026-11-23", "end": "2026-11-25" },
+          "http_status": 200,
+          "rows": 4,
+          "rows_with_actual": 2,
+          "rows_with_consensus": 4,
+          "rows_with_revised": 0,
+          "body_bytes": 3039,
+          "body_sha256": "a413517839f9badccd60896950d510ab8ae1a5701a38a4fbd125572002635a60",
+          "interpretation": "the calendar covers the far edge of the requested window; a day with no HIGH US event simply returns no row"
+        }
+      ],
+      "established": [
+        "an existing, subscribed RapidAPI product - not the Forex Factory one - authenticates and answers",
+        "historical event records are addressable by startDate/endDate back at least to the window start",
+        "each record carries the event instant (dateUtc), the statistical period, importance (potency/volatility), consensus, actual, previous and a separate revised field"
+      ],
+      "not_established": [
+        "no consensus_as_of or pre-release vintage field, so the consensus value known at the 05:00 Europe/London cutoff cannot be shown",
+        "no schedule-vintage or reschedule record, so a dated capture is still needed for a calendar universe",
+        "no storage or redistribution terms were retrieved; a 200 is a retrieval fact, not a licence",
+        "units are not uniform (potency K on Nonfarm Payrolls, % elsewhere), so every event needs a per-event unit before a surprise is computed"
+      ],
+      "requirements_candidates": ["CH-F7", "CH-F23", "CH-F24", "CH-F25", "EV-01", "EV-05"]
+    },
+    {
+      "host": "forex-factory-scraper1.p.rapidapi.com",
+      "product_role": "Forex Factory calendar scrape, the route backtester/importers/usd_events/import_usd_events.js calls",
+      "credential": "RAPIDAPI_KEY",
+      "verdict": "NOT_ENTITLED",
+      "http_status": 403,
+      "provider_message": "You are not subscribed to this API.",
+      "interpretation": "the credential authenticates and this product is absent from the subscription set; the verdict is scoped to this host and says nothing about the other product",
+      "retested_today": false,
+      "why_not_retested": "a 403 that names the subscription is a host-level fact; repeating it would spend a request to learn what the 2026-12-06 probe already recorded"
+    }
+  ],
+  "fred_alfred": {
+    "provider": "Federal Reserve Bank of St. Louis - FRED values and ALFRED vintages",
+    "credential": "FRED_API_KEY",
+    "verdict": "ACCESS_ACTIVE",
+    "evidence": "the 2026-12-06 bounded probe is unchanged: /fred/series/observations returned one DGS2 observation and /fred/series/vintagedates returned DGS2 vintage dates",
+    "not_established": "a working key is not a storage or redistribution right; the H.15 values stay engine-input evidence and no raw value is published from this repository",
+    "note": "no new FRED request was made today, because the entitlement was already established and repeating it would spend a call to learn nothing"
+  },
+  "credential_hygiene": {
+    "finding": "three live credential values were embedded in committed n8n workflow exports: the RapidAPI key in exports/eco_events_collector.json, and the FRED and Alpha Vantage keys across the five exports/*_collector.json files",
+    "how_compared": "in memory only; the RapidAPI value's sha256 prefix 3b2ec90f matched the store value, and no value was printed",
+    "action_taken": "every literal was replaced with a REDACTED_*_ROTATE_20261207 marker and all six export files still parse; a re-scan of tracked files against the store now reports no match for the RapidAPI, OANDA, FRED, Alpha Vantage or Supabase service-role values outside the two files named below",
+    "deliberately_left": [
+      "tests/layer1-onboarding/silver/silver_workflow_drafts.test.js",
+      "tests/pair-coverage/eur/eur_pair_workflow_draft.test.js"
+    ],
+    "why_left": "both hold the FRED and Alpha Vantage values as denylists of secrets that must not appear in generated output; weakening a secret guard blind is worse than the exposure it detects, so the cleanup belongs with the rotation",
+    "action_required": "rotate RAPIDAPI_KEY, FRED_API_KEY and ALPHA_VANTAGE_API_KEY, then update the two denylists - the values remain in this repository's history, and rotation is the only remediation for that",
+    "no_other_product_inferred": "the embedded key was only ever used against the two hosts named above; the audit did not probe any marketplace product merely because a key exists"
+  },
+  "storage_reuse": {
+    "inspected_at_utc": "2026-12-07T13:29:00.000Z",
+    "method": "node scripts/inspect_data_gatherer_storage.js --print (fresh read of Supabase, read-only, no value selected)",
+    "macro_series": { "rows": 8004, "distinct_keys": 7, "first": "2018-01-02", "last": "2026-09-30", "inside_window": 3172 },
+    "price_series": { "rows": 7895, "distinct_keys": 8, "first": "2022-10-01", "last": "2026-09-30", "inside_window": 3793 },
+    "session_packages": { "rows": 1581, "current": 521, "source_observations": 1593, "availability_evidence": 3186 },
+    "table_counts": {
+      "historical_economic_events": 107,
+      "economic_events": 274,
+      "historical_usd_market_snapshots": 604,
+      "historical_gold_market_snapshots": 832,
+      "data_gatherer_current_session_packages": 521
+    },
+    "snapshot_digest": "9a4c2aa75858b19ecfa306fe7517aeede3281f766869dd613d9a9a50d16e01e5",
+    "reuse_decision": [
+      "DGS2 / us_2y_yield version 6 is reused as stored: 521 of 521 sessions, seal reproduced, no recollection was performed to refresh a report",
+      "the stored macro and price series end 2026-09-30, so later sessions are a genuine gap rather than a stale snapshot claim; monthly or weekly series in that set are not unusable for being unreported on a given day",
+      "the 48 sessions whose status is PREVIOUS_RELEASE_STILL_CURRENT record a correct absence of a new observation, not a retrieval failure"
+    ]
+  },
+  "engine_handoff": {
+    "export_command": "node scripts/export_engine_input_dataset.js --out <private path>",
+    "export_path": ".local/data-gatherer/engine-input/front.v6.engine-input.json (gitignored; the bundle carries source values, so it is never committed)",
+    "export_bytes": 1547853,
+    "export_sha256": "cf64b4c43654e7c608474e2e1a92aa1b1f59c59af6060d74a3e130b7097a1914",
+    "records": 521,
+    "check_command": "node scripts/export_engine_input_dataset.js --check --out <private path>",
+    "check_result": "reproduces the sealed identity; identity and manifest digests match; 521 packages, identical ids",
+    "dataset_identity_sha256": "a0ec861869adcbe6f8b05ecbbb514b8e5fbedfea9d15fabcec0fc7781ebc6658",
+    "manifest_sha256": "4b988fb80e725d2e5e483723d2f399d764444dfbcfae7e711508e766809d1a8f",
+    "calculation_version": "dgs2-change-5-interval-bp/v2",
+    "status_export": "automation/n8n/data-gatherer-dgs2-status-export.v1.json already names version 6 and the same identity; the earlier 'consumer status names version 3' blocker is stale",
+    "stages": {
+      "stored_and_sealed": true,
+      "export_delivered": true,
+      "selected_engine_loaded_it": false,
+      "model_ready_to_generate_calls": false
+    }
+  },
+  "stage_summary": {
+    "collected_and_engine_input_ready": ["us_2y_yield / DGS2 (1 of 25 chains, 1 of 62 requirements)"],
+    "checking_access_amber": ["CH-F23", "CH-F24", "CH-F6 (identity)", "CH-F7", "CH-F25"],
+    "route_excluded_on_evidence": ["CH-F10 via Alpha Vantage"],
+    "not_started_no_entitlement": ["ICE DXY cash", "LBMA/IBA gold auction", "ISM history", "Invesco/Nasdaq/CME QQQ or NQ"]
+  },
+  "what_this_does_not_establish": [
+    "a licence, storage right or redistribution right for any route tested",
+    "collection approval for any factor",
+    "that the engine has loaded the export, or that any model call can be generated",
+    "that a vendor calendar defines the event universe the model reads"
+  ]
+}
+

@@ -3,10 +3,15 @@
 //
 //   node scripts/build-trade-model-sop-pdf.js
 //   node scripts/build-trade-model-sop-pdf.js --png <dir> --report <file>
+//   node scripts/build-trade-model-sop-pdf.js --source <html> --out <pdf>
 //
 // The source is docs/live-trading/sop/trade-model-sop.html: one A4 page per
 // <section class="page">, every chart drawn as inline SVG from the numbers in
 // that same file. Nothing here fetches anything and nothing needs the network.
+// `--source` and `--out` exist for the approved copy, which is the same
+// document with only its approval and status wording changed
+// (docs/live-trading/sop/trade-model-sop-approved-v1.9.html): every layout
+// guard below applies to it exactly as it does to the draft.
 //
 // The build refuses to write the PDF if any page overflows its A4 box, if a
 // chart failed to draw, or if a page is missing its footer, so a clipped or
@@ -19,9 +24,9 @@ const crypto = require("node:crypto");
 const { pathToFileURL } = require("node:url");
 
 const REPO_ROOT = path.resolve(__dirname, "..");
-const SOURCE = path.join(REPO_ROOT, "docs", "live-trading", "sop", "trade-model-sop.html");
+const DEFAULT_SOURCE = path.join(REPO_ROOT, "docs", "live-trading", "sop", "trade-model-sop.html");
 const DEFAULT_OUT = path.join(REPO_ROOT, "docs", "live-trading", "sop",
-  "Trading_Model_SOP_Draft_for_Approval_v1.8_20261207.pdf");
+  "Trading_Model_SOP_Draft_for_Approval_v1.9_20261207.pdf");
 
 function argValue(flag) {
   const index = process.argv.indexOf(flag);
@@ -59,6 +64,7 @@ function loadChromium() {
 
 
 async function main() {
+  const SOURCE = path.resolve(argValue("--source") || DEFAULT_SOURCE);
   if (!fs.existsSync(SOURCE)) throw new Error(`source not found: ${SOURCE}`);
   const outPath = path.resolve(argValue("--out") || DEFAULT_OUT);
   const pngDir = argValue("--png") ? path.resolve(argValue("--png")) : null;

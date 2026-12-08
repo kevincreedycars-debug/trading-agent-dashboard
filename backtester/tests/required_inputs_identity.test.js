@@ -52,7 +52,7 @@ test("the real artefacts name that selection, so its own twenty-five chains are 
   );
   assert.equal(result.rows.filter(row => row.status === "ready").length, 0);
   assert.equal(MODEL.headline(result.sum),
-    "Summary: 0 of 25 ready \u00b7 8 identified, not ready \u00b7 17 not identified \u00b7 " +
+    "Summary: 0 of 25 ready \u00b7 8 identified, not ready \u00b7 17 without an established identity \u00b7 " +
     "evidence published 2026-12-02, as of 2026-12-03 \u00b7 5 shared requirements outstanding");
 });
 

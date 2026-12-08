@@ -1,16 +1,19 @@
 /*
-  Required inputs - the sidebar a reader opens from the Required inputs card.
+  Required inputs - the area above the drawing that the Required inputs card opens.
 
   It takes the requirement set the chosen backtest declares (a block in
   backtester/assets/backtest-engine-v2.manifest.json), reads only the artefacts that block names, evaluates
   them with required-inputs-model.js, and draws four columns:
 
-    Required input | Source identified | Engine input ready | Responsible agent
+    Factor name | Source | Engine input | Responsible agent
 
-  One line says how many rows are ready, one line says how many of the register's cross-cutting data
-  requirements are outstanding, and everything technical - the coverage layers, the loader connection, the
-  finding, the rules - sits behind one "View evidence" disclosure at the foot. A row opens on its own
-  evidence and closes again; the shared requirements are collapsed behind their own disclosure.
+  The Source word is one of three - Identified, In progress or Not identified - and the Engine input word is
+  Ready or Not ready. A factor no artefact reports reads "Not yet reported" rather than as a negative
+  measurement, and no source word claims a value was collected, permitted, verified or loaded. One press on a
+  row opens what is missing and the next action, with the series, the register requirement behind it and the
+  artefacts it was read from kept behind a closed "Technical details" disclosure. Everything technical about
+  the panel as a whole - the counts, the storage, export and engine stages, the source routes, the register's
+  cross-cutting requirements and the rules - sits behind one more closed disclosure at the foot.
 
   Nothing here reads a clock, starts a collection or writes a file. A selection with no registered
   requirement set draws no rows and says so rather than borrowing another model's list, and an artefact
@@ -35,6 +38,10 @@
 
   function int(value) {
     return typeof value === "number" && isFinite(value) ? value.toLocaleString("en-GB") : "\u2014";
+  }
+
+  function ver(value) {
+    return value === null || value === undefined || value === "" ? "?" : String(value);
   }
 
   // --- Reading ----------------------------------------------------------
@@ -117,7 +124,8 @@
       status: loaded.status,
       register: loaded.requirements,
       assignment: loaded.assignment,
-      inputPath: loaded.inputPath
+      inputPath: loaded.inputPath,
+      collection: loaded.collection
     }, expected);
     var rows = identity.state === "match" ? MODEL.buildRows(loaded.requirements, ctx) : [];
     // A refused identity has no count: a summary over the rows that were not drawn would read as an empty
@@ -153,12 +161,6 @@
     return node;
   }
 
-  function tick(word, on) {
-    var node = el("span", "ri-tick", word);
-    node.setAttribute("data-on", on ? "true" : "false");
-    return node;
-  }
-
 
   // --- The sentence, then the four columns ------------------------------
   function summaryBlock(result, spec) {
@@ -183,9 +185,6 @@
     wrap.append(el("p", "ri-quiet", report.rule));
 
     var open = report.input.items.filter(function (item) { return item.open; });
-    var details = el("details", "ri-evidence");
-    details.append(el("summary", null, int(counted.open) + " outstanding requirement" +
-      (counted.open === 1 ? "" : "s") + ", and the rows each one reaches"));
     var list = el("ul", "ri-evidence-list");
     open.forEach(function (item) {
       var entry = el("li", "ri-evidence-item");
@@ -200,8 +199,7 @@
     if (!open.length) {
       list.append(el("li", "ri-evidence-item", "No data requirement is open, so none of them is holding a row back."));
     }
-    details.append(list);
-    wrap.append(details);
+    wrap.append(list);
     if (report.input.fixed) {
       wrap.append(el("p", "ri-quiet", int(report.input.fixed) + " of the " + int(report.input.total) +
         " data requirements in the register are answered and hold nothing back here."));
@@ -209,11 +207,255 @@
     return wrap;
   }
 
+  // --- The collection feed: access, storage, export and engine, kept apart -----
+  // The feed is the gatherer's own record of what it secured for this selection. It is drawn only when it
+  // names the same asset and backtest: a feed for another backtest is quoted as a mismatch and no stage,
+  // route or factor from it is drawn, so a selection can never inherit another model's progress.
+  function collectionMismatch(feed, backtest) {
+    var own = (backtest && backtest.id) || null;
+    var named = (feed && feed.backtest && feed.backtest.id) || null;
+    if (own && named && own !== named) {
+      return "The collection feed names backtest " + named + ", and this selection is " + own + ".";
+    }
+    return null;
+  }
+
+  function stageLine(stage) {
+    if (!stage) { return null; }
+    var line = el("li", "ri-stage");
+    line.setAttribute("data-rag", stage.rag || "grey");
+    line.setAttribute("data-stage", stage.state || "");
+    var head = el("div", "ri-stage-head");
+    head.append(el("span", "ri-stage-word", stage.word || stage.state || ""));
+    head.append(el("span", "ri-stage-name", stage.label || ""));
+    line.append(head);
+    if (stage.words) { line.append(el("p", "ri-stage-words", stage.words)); }
+    return line;
+  }
+
+  function collectionBlock(result, spec) {
+    var feed = result.ctx && result.ctx.collection;
+    var blockSpec = (spec && spec.collection) || {};
+    if (!feed) { return null; }
+    var wrap = el("section", "ri-block ri-feed");
+    wrap.append(el("h3", "ri-block-title", blockSpec.title || "What is stored, exported and loaded"));
+    var problem = collectionMismatch(feed, result.ctx.backtest);
+    if (problem) {
+      wrap.setAttribute("data-identity", "mismatch");
+      wrap.append(el("p", "ri-identity-statement", problem));
+      wrap.append(el("p", "ri-quiet", "No access state, storage count, export or engine claim is drawn from a feed that names another backtest."));
+      return wrap;
+    }
+    var summary = feed.summary || {};
+    var routes = summary.routes || {};
+    var factors = summary.factors || {};
+    var requirements = summary.requirements || {};
+    // What answered, what was accepted, and what a sealed dataset stores are three counts, each named.
+    var line = el("p", "ri-feed-line");
+    line.textContent =
+      int(routes.access_tested) + " of " + int(routes.total) + " source routes answered an access test with the " +
+      "requested sample; " + int(routes.source_accepted) + " of " + int(routes.total) +
+      " are source-accepted (suitability and permissions both established); " +
+      int(routes.carries_a_sealed_dataset) + " carries a sealed dataset; " +
+      int(routes.answered_not_the_requested_sample) + " answered without the requested sample; " +
+      int(routes.no_access_test_recorded) + " have no access test recorded.";
+    wrap.append(line);
+    var counts = el("p", "ri-feed-line");
+    counts.textContent =
+      int(factors.total) + " factors, " + int(requirements.total) + " requirements: " +
+      int(factors.collected) + " factors collected, " + int(factors.ready) + " factors engine-ready.";
+    wrap.append(counts);
+    var vocab = feed.vocabulary || {};
+    var defined = ["access_tested", "source_accepted", "collected", "engine_ready"].map(function (key) {
+      var entry = vocab[key];
+      var word = key.replace(/_/g, " ");
+      return entry && entry.means ? word.charAt(0).toUpperCase() + word.slice(1) + ": " + entry.means + "." : null;
+    }).filter(Boolean);
+    if (defined.length) { wrap.append(el("p", "ri-quiet", defined.join(" "))); }
+    wrap.append(el("p", "ri-quiet", summary.denominators ||
+      "Routes, factors, requirements and sessions are different denominators, and none of them is added to another."));
+
+    var list = el("ul", "ri-stages");
+    ["storage", "export", "engine"].forEach(function (key) {
+      var stage = (feed.stages || {})[key];
+      if (!stage) { return; }
+      stage.label = (blockSpec.stages && blockSpec.stages[key]) || key;
+      var node = stageLine(stage);
+      if (node) { list.append(node); }
+    });
+    wrap.append(list);
+
+    // The earlier storage position is named with its version and its own count, so no reader can mistake it
+    // for the current one. It is history, not a second answer.
+    ((feed.dataset && feed.dataset.history) || []).forEach(function (entry) {
+      if (!entry || entry.version === undefined) { return; }
+      wrap.append(el("p", "ri-quiet ri-feed-history",
+        "Dataset version " + ver(entry.version) + " held " + int(entry.packages) + " of " + int(entry.requested) +
+        " requested session-inputs (read " + (entry.sealed_on || "date not stated") + "). It is preserved as " +
+        "historical evidence" + (entry.superseded_by !== undefined ? " and superseded by version " + ver(entry.superseded_by) : "") +
+        "; the panel's own status still publishes that read and no current line quotes it."));
+    });
+
+    var panelPath = feed.stages && feed.stages.engine && feed.stages.engine.panel_path;
+    if (panelPath) {
+      wrap.append(el("p", "ri-quiet", "Earlier read, not the storage position: the panel's own input path selected " +
+        "dataset version " + ver(panelPath.dataset_version) + " with " + int(panelPath.sessions_packaged) +
+        " packaged session(s). " + panelPath.note + "."));
+    }
+    wrap.append(collectionFactors(feed, blockSpec));
+    wrap.append(collectionRoutes(feed));
+    var limits = collectionLimits(feed);
+    if (limits) { wrap.append(limits); }
+    return wrap;
+  }
+
+  function collectionFactors(feed, blockSpec) {
+    var rows = feed.factors || [];
+    if (!rows.length) { return null; }
+    var details = el("details", "ri-evidence");
+    details.append(el("summary", null, int(rows.length) + " factors, each with its own access, collection and engine state"));
+    var table = el("table", "ri-feed-table");
+    var thead = el("thead");
+    var head = el("tr");
+    (blockSpec.columns || ["Factor", "Access", "Collection", "Engine input", "Owner", "Next action"]).forEach(function (label) {
+      var cell = el("th", null, label);
+      cell.scope = "col";
+      head.append(cell);
+    });
+    thead.append(head);
+    table.append(thead);
+    var tbody = el("tbody");
+    rows.forEach(function (row) {
+      var tr = el("tr", "ri-feed-row");
+      tr.setAttribute("data-rag", (row.access && row.access.rag) || "grey");
+      tr.setAttribute("data-factor", row.code);
+      var name = el("th", "ri-feed-factor");
+      name.scope = "row";
+      name.append(el("span", "ri-feed-code", row.code));
+      name.append(el("span", "ri-feed-name", row.name));
+      name.append(el("span", "ri-feed-input", (row.required_input || []).join(", ")));
+      tr.append(name);
+      var access = el("td");
+      access.setAttribute("data-rag", (row.access && row.access.rag) || "grey");
+      access.append(el("span", "ri-rag", (row.access && row.access.word) || "Not started"));
+      tr.append(access);
+      var collection = el("td");
+      collection.textContent = (row.collection && row.collection.words) || "";
+      tr.append(collection);
+      var engine = el("td");
+      engine.setAttribute("data-rag", (row.engine_input && row.engine_input.rag) || "grey");
+      engine.append(el("span", "ri-rag", (row.engine_input && row.engine_input.word) || "Not loaded by the engine"));
+      tr.append(engine);
+      var owner = el("td");
+      owner.textContent = (row.owner || []).join(", ");
+      tr.append(owner);
+      var next = el("td");
+      next.textContent = row.next_action || "";
+      tr.append(next);
+      tbody.append(tr);
+    });
+    table.append(tbody);
+    details.append(table);
+    return details;
+  }
+
+  function collectionRoutes(feed) {
+    var rows = feed.routes || [];
+    if (!rows.length) { return null; }
+    var details = el("details", "ri-evidence");
+    details.append(el("summary", null, int(rows.length) + " source routes and the access verdict each one carries"));
+    var list = el("ul", "ri-evidence-list");
+    rows.forEach(function (route) {
+      var item = el("li", "ri-evidence-item");
+      var stage = (route.access && route.access.stage) || {};
+      item.setAttribute("data-rag", stage.rag || "grey");
+      var head = el("div", "ri-leg-head");
+      head.append(el("code", "ri-leg-id", route.id));
+      head.append(el("span", "ri-rag", stage.word || "Not started"));
+      if (route.provider) { head.append(el("span", "ri-leg-short", route.provider)); }
+      item.append(head);
+      item.append(el("p", "ri-evidence-path", route.title || ""));
+      if (stage.words) { item.append(el("p", "ri-quote", stage.words)); }
+      item.append(el("p", "ri-quiet", "Verdict: " + ((route.access && route.access.verdict) || "not checked") +
+        (route.access && route.access.evidence ? " (" + route.access.evidence + ")" : "") +
+        ". Factors: " + ((route.factors || []).join(", ") || "none") + "."));
+      if (route.access) {
+        var tested = route.access.tested
+          ? "yes - " + (route.access.test_evidence || "the endpoint returned the requested sample")
+          : route.access.answered
+            ? "no - the endpoint answered without the requested sample (" + (route.access.test_evidence || "recorded in the audit") + ")"
+            : "no test recorded";
+        item.append(el("p", "ri-quiet", "Access tested: " + tested + ". " + (route.access.source_words || "")));
+      }
+      item.append(el("p", "ri-quiet", "Collection: " + ((route.collection && route.collection.words) || "not recorded") +
+        " Engine input: " + ((route.engine_input && route.engine_input.words) || "not recorded")));
+      if (route.next_action) { item.append(el("p", "ri-evidence-pointer", "Next: " + route.next_action)); }
+      list.append(item);
+    });
+    details.append(list);
+    return details;
+  }
+
+  function collectionLimits(feed) {
+    if (!(feed.not_claimed || []).length) { return null; }
+    var wrap = block("What this feed does not claim");
+    var list = el("ul", "ri-list is-limit");
+    feed.not_claimed.forEach(function (sentence) { list.append(el("li", null, sentence)); });
+    wrap.append(list);
+    return wrap;
+  }
+
   function columnsHead(columns) {
     var head = el("div", "ri-colhead");
     head.setAttribute("aria-hidden", "true");
+    // The four columns are the card's whole visible state, so they are named once, in the same words the rows use.
     columns.forEach(function (label) { head.append(el("span", "ri-col", label)); });
     return head;
+  }
+
+  // --- The three source words and the two engine words -------------------
+  // The labels are declared in the manifest and nowhere else: "Identified" is the row's own identity evidence,
+  // "In progress" is the gatherer's own record that work is under way on a source route, and "Not identified" is
+  // a negative finding. A factor no artefact reports at all reads "Not yet reported" rather than as a negative
+  // measurement, and no source word ever claims a value was collected, permitted or loaded.
+  function wordsFor(spec) {
+    var source = (spec && spec.source_words) || {};
+    var engine = (spec && spec.engine_words) || {};
+    return {
+      identified: source.identified || "Identified",
+      in_progress: source.in_progress || "In progress",
+      not_identified: source.not_identified || "Not identified",
+      unreported: source.unreported || "Not yet reported",
+      inProgressStates: source.in_progress_states || [],
+      ready: engine.ready || "Ready",
+      not_ready: engine.not_ready || "Not ready",
+      engineUnreported: engine.unreported || "Not yet reported"
+    };
+  }
+
+  // The feed is the gatherer's own progress record; it is matched to a register row by the factor code both
+  // carry (F1, F2 ...). A code neither side states matches nothing, so no row inherits another factor's state.
+  function feedFactor(feed, row) {
+    var code = String(row.numberLabel || "").toUpperCase();
+    if (!code || !feed || !feed.factors) { return null; }
+    return feed.factors.filter(function (factor) {
+      return String(factor.code || "").toUpperCase() === code;
+    })[0] || null;
+  }
+
+  function sourceState(row, spec, feed) {
+    var words = wordsFor(spec);
+    if (!row.included) { return { label: null, tone: "muted", key: "not_applicable" }; }
+    if (row.identified) { return { label: words.identified, tone: "done", key: "identified" }; }
+    var factor = feedFactor(feed, row);
+    var state = factor && factor.access ? String(factor.access.state || "") : "";
+    if (state && words.inProgressStates.indexOf(state) !== -1) {
+      return { label: words.in_progress, tone: "part", key: "in_progress" };
+    }
+    if (!factor && !row.legs.length && !row.note) {
+      return { label: words.unreported, tone: "none", key: "unreported" };
+    }
+    return { label: words.not_identified, tone: "none", key: "not_identified" };
   }
 
   function cellInput(row) {
@@ -223,24 +465,37 @@
     return cell;
   }
 
-  function cellState(row, kind) {
-    var cell = el("span", "ri-cell");
-    if (!row.included) { cell.append(el("span", "ri-tick", "not asked")); return cell; }
-    if (kind === "source") {
-      cell.append(tick(row.identified ? "identified" : "not identified", row.identified));
-    } else {
-      cell.append(tick(row.engineReady ? "ready" : "not ready", row.engineReady));
+  function cellSource(row, spec, feed) {
+    var cell = el("span", "ri-cell ri-cell-source");
+    var state = sourceState(row, spec, feed);
+    if (!state.label) {
+      cell.append(el("span", "ri-word", "Not asked"));
+      return cell;
     }
+    var word = el("span", "ri-word", state.label);
+    word.setAttribute("data-tone", state.tone);
+    word.setAttribute("data-source-state", state.key);
+    cell.append(word);
+    return cell;
+  }
+
+  function cellEngine(row, spec) {
+    var words = wordsFor(spec);
+    var cell = el("span", "ri-cell ri-cell-engine");
+    var word = el("span", "ri-word", row.engineReady ? words.ready : words.not_ready);
+    word.setAttribute("data-tone", row.engineReady ? "done" : "none");
+    word.setAttribute("data-engine-state", row.engineReady ? "ready" : "not_ready");
+    cell.append(word);
     return cell;
   }
 
   function cellOwner(row) {
-    var cell = el("span", "ri-cell");
+    var cell = el("span", "ri-cell ri-cell-owner");
     cell.append(el("span", "ri-owner-name", row.owner.label));
     return cell;
   }
 
-  function rowItem(row, spec) {
+  function rowItem(row, spec, feed) {
     var item = el("li", "ri-row");
     item.setAttribute("data-status", row.status);
     item.setAttribute("data-requirement", row.factorId);
@@ -249,8 +504,8 @@
     head.type = "button";
     head.setAttribute("aria-expanded", "false");
     head.append(cellInput(row));
-    head.append(cellState(row, "source"));
-    head.append(cellState(row, "engine"));
+    head.append(cellSource(row, spec, feed));
+    head.append(cellEngine(row, spec));
     head.append(cellOwner(row));
     head.append(el("span", "ri-chevron", "\u25B8"));
     item.append(head);
@@ -297,7 +552,11 @@
         : int(leg.sessions) + " of " + int(row.sessions) + " carry a value",
         leg.sessions === row.sessions ? null : "blocked"],
       ["Packaged", leg.packagedSessions === null ? null
-        : int(leg.packagedSessions) + " of " + int(row.sessions) + " inside a dataset version",
+        : int(leg.packagedSessions) + " of " + int(row.sessions) + " inside dataset v" + ver(leg.packagedVersion) +
+          (leg.packagedEarlier
+            ? " (the panel's own status records its earlier dataset v" + ver(leg.packagedEarlier.version) +
+              " read of " + int(leg.packagedEarlier.sessions) + ", kept as historical evidence)"
+            : ""),
         leg.packagedSessions === null || leg.packagedSessions === 0 ? "blocked" : null],
       ["Access", leg.access],
       ["Collection", leg.collection]
@@ -373,7 +632,7 @@
   }
 
   function rowBody(row, body, spec) {
-    body.append(el("p", "ri-block-title", "What is missing"));
+    body.append(el("p", "ri-block-title", "Missing"));
     var why = el("p", "ri-why", row.reason);
     why.setAttribute("data-tone", row.status);
     body.append(why);
@@ -383,21 +642,26 @@
     next.setAttribute("data-tone", row.ownerKey);
     body.append(next);
 
+    // Everything technical about the row sits behind one closed disclosure: the series it declares and the
+    // verdict each one carries, the register requirement behind it, the shared requirements it stands on, and the
+    // artefacts it was read from. The open state stays the three answers a reader came for.
+    var details = el("details", "ri-evidence");
+    details.append(el("summary", null, "Technical details"));
     if (row.legs.length) {
       var legs = block("Declared dependencies");
       var list = el("ul", "ri-legs");
       row.legs.forEach(function (leg) { list.append(legItem(leg, row)); });
       legs.append(list);
-      body.append(legs);
+      details.append(legs);
     } else {
-      body.append(el("p", "ri-quiet", row.excluded
+      details.append(el("p", "ri-quiet", row.excluded
         ? "No dependencies: the model excludes this requirement and it declares no inputs."
         : "No series is declared for this requirement, so there is no dependency to resolve."));
     }
-
-    if (row.requirements.length) { body.append(requirementBlock(row)); }
-    if (row.sharedDeps && row.sharedDeps.length) { body.append(sharedDepsBlock(row)); }
-    body.append(rowEvidence(row, spec));
+    if (row.requirements.length) { details.append(requirementBlock(row)); }
+    if (row.sharedDeps && row.sharedDeps.length) { details.append(sharedDepsBlock(row)); }
+    details.append(rowEvidence(row, spec));
+    body.append(details);
   }
 
 
@@ -485,16 +749,9 @@
     return wrap;
   }
 
-  function evidenceFoot(result, spec) {
-    var details = el("details", "ri-evidence");
-    details.append(el("summary", null, "View evidence"));
-    var body = el("div", "ri-evidence-list");
-    [layersBlock(result), loaderBlock(result), otherCardsBlock(result),
-      provenanceBlock(spec), rulesBlock(spec)].forEach(function (node) {
-      if (node) { body.append(node); }
-    });
-    details.append(body);
-    return details;
+  function footBlocks(result, spec) {
+    return [layersBlock(result), loaderBlock(result), otherCardsBlock(result),
+      provenanceBlock(spec), rulesBlock(spec)].filter(Boolean);
   }
 
 
@@ -588,21 +845,34 @@
     }
 
     if (result.ctx.staleness && result.ctx.staleness.stale) { staleNote(host, result.ctx); }
-    host.append(summaryBlock(result, spec));
-    var shared = sharedBlock(result);
-    if (shared) { host.append(shared); }
 
+    // The 25 factor rows are this card's requirements view, so they come first and nothing is drawn above them.
+    // A selection with no rows says so rather than leaving an empty list that might read as ready.
     if (!result.rows.length) {
       notRegistered(host, spec, words);
     } else {
       host.append(columnsHead(spec.columns || []));
       var list = el("ul", "ri-list");
       list.id = "riChecklist";
-      result.rows.forEach(function (row) { list.append(rowItem(row, spec)); });
+      var feed = result.ctx && result.ctx.collection;
+      result.rows.forEach(function (row) { list.append(rowItem(row, spec, feed)); });
       host.append(list);
     }
 
-    host.append(evidenceFoot(result, spec));
+    // One disclosure at the foot carries every count, stage, route, requirement and rule behind those rows. It is
+    // closed until asked for, so the open panel is the factor list and not a wall of state.
+    var foot = el("details", "ri-evidence ri-technical");
+    foot.append(el("summary", null, "Technical details"));
+    var more = el("div", "ri-evidence-list");
+    more.append(summaryBlock(result, spec));
+    var feedBlock = collectionBlock(result, spec);
+    if (feedBlock) { more.append(feedBlock); }
+    var shared = sharedBlock(result);
+    if (shared) { more.append(shared); }
+    footBlocks(result, spec).forEach(function (node) { more.append(node); });
+    foot.append(more);
+    host.append(foot);
+
     if (options && options.onSummary) { options.onSummary(result.sum, result); }
     return result;
   }

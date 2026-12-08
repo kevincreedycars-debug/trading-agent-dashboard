@@ -39,7 +39,13 @@ for (const width of [1440,1180,860,768,390]) {
    assert.equal(await page.locator('.cr-node .cr-pip').count(),0);
    assert.equal(await page.locator('.cr-wire').count(),9);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   // Pressing a card opens that card's requirements above the drawing. The step's own artefact detail is one
+   // more press away, in the drawer, so the card no longer opens a panel full of detail on its own.
    await page.locator('[data-node="call"]').click();
+   assert.equal(await page.locator('#crProgress').isVisible(),true);
+   assert.equal(await page.locator('.cr-progress-title').innerText(),'Generate call');
+   await page.waitForFunction(()=>document.querySelectorAll('#crCardRequirements .creq-item').length>0);
+   await page.locator('text=Open this step\'s evidence').click();
    assert.equal(await page.locator('#crInspectorTitle').innerText(),'Generate call');
    assert.ok(await page.locator('#crInspectorBody a[href*="/workflow/89uk5JnPbWPL5lGD"]').count());
    await page.locator('#crInspectorBody summary').filter({hasText:'Fresh-call proof'}).click();
@@ -134,19 +140,19 @@ test("the required-inputs checklist opens from the drawing, closes, and resets o
     const card = page.locator('[data-node="required"]');
     assert.equal(await page.locator("#crProgress").isVisible(), false);
     assert.equal(await card.getAttribute("aria-expanded"), "false");
-    assert.equal(await card.locator(".cr-node-toggle").innerText(), "Show checklist");
+    assert.equal(await card.locator(".cr-node-toggle").innerText(), "Show requirements");
 
-    // Pressed, it opens on the four columns, one row per requirement this backtest registers.
+    // Pressed, it opens on the four columns, one row per factor this backtest registers.
     await card.click();
     assert.equal(await page.locator("#crProgress").isVisible(), true);
     assert.equal(await card.getAttribute("aria-expanded"), "true");
-    assert.equal(await card.locator(".cr-node-toggle").innerText(), "Hide checklist");
+    assert.equal(await card.locator(".cr-node-toggle").innerText(), "Hide requirements");
     await page.waitForFunction(() => document.querySelectorAll(".ri-row").length > 0);
     // The panel publishes the identity it drew from, so a reader (and a test) can see it agreed.
     assert.equal(await page.locator("#crProgress").getAttribute("data-identity"), "match");
     assert.deepEqual(
       await page.locator(".ri-colhead .ri-col").allTextContents(),
-      ["Required input", "Source identified", "Engine input ready", "Responsible agent"]
+      ["Factor name", "Source", "Engine input", "Responsible agent"]
     );
     assert.equal(await page.locator(".ri-row").count(), 25);
 
@@ -159,98 +165,94 @@ test("the required-inputs checklist opens from the drawing, closes, and resets o
     assert.match(state, /usd-layer1-challenger-v1/, "and says which model this backtest runs instead");
     assert.equal(await page.locator(".cr-progress-state").getAttribute("data-state"), "unknown", "a refused count is never drawn as ready or not ready");
 
-    // One summary line answers the reader's question, and one line counts the requirements that carry no chain.
-    const summary = await page.locator(".ri-summary-line").innerText();
-    assert.match(summary, /Summary: 0 of 25 ready/);
-    assert.match(summary, /8 identified, not ready/);
-    assert.match(summary, /17 not identified/);
-    assert.match(summary, /evidence published 2026-12-02/);
-    assert.match(summary, /5 shared requirements outstanding/);
-    assert.equal(await page.locator(".ri-shared-line").innerText(), "Shared requirements: 5 outstanding.");
-    assert.equal(await page.locator(".ri-shared-line").getAttribute("data-open"), "true");
-
-    // The shared requirements are collapsed, and their disclosure names each open requirement and the rows it
-    // reaches, so an open one can be traced to the rows it is holding back.
-    const shared = page.locator('.ri-block[data-shared="true"] details.ri-evidence');
-    assert.equal(await shared.evaluate(node => node.open), false);
-    assert.match(await shared.locator("summary").innerText(), /5 outstanding requirements/);
-    await shared.locator("summary").click();
-    const sharedText = await shared.innerText();
-    ["LED-10", "EV-01", "EV-03", "EV-07", "X-12"].forEach(id => assert.match(sharedText, new RegExp(id)));
-    assert.match(sharedText, /Reaches 4 rows: /);
-    assert.match(sharedText, /Reaches every row of this checklist\./);
-    await shared.locator("summary").click();
-
-    // Every technical sentence sits behind the one "View evidence" disclosure at the foot, closed by default.
-    const foot = page.locator("#crChecklist > .ri-evidence");
-    assert.equal(await foot.evaluate(node => node.open), false);
+    // Nothing is drawn above or below the factor list: no second requirement table, no count line and no stage
+    // summary. Everything of that kind is behind the one closed "Technical details" disclosure at the foot.
+    assert.equal(await page.locator("#crChecklist .creq").count(), 0, "the card's requirements view is the factor list");
+    assert.equal(await page.locator("#crChecklist .ri-summary-line").isVisible(), false);
+    assert.equal(await page.locator("#crChecklist > .ri-technical").evaluate(node => node.open), false);
     assert.equal(await page.locator("#crChecklist details[open]").count(), 0);
 
-    // Each row states its own answer in words, not only in colour.
+    // Each row states its own answer in words, not only in colour: three source words and two engine words.
     const first = page.locator('.ri-row[data-requirement="live.f1-vix-level"]');
     assert.equal(await first.getAttribute("data-status"), "partial");
     const firstText = await first.innerText();
     assert.match(firstText, /F1/);
-    assert.match(firstText, /identified/);
-    assert.match(firstText, /not ready/);
-    assert.match(firstText, /Data collection/);
+    assert.match(firstText, /Identified/);
+    assert.match(firstText, /Not ready/);
+    assert.match(firstText, /Data gathering agent/);
+    assert.equal(await first.locator(".ri-cell-source .ri-word").getAttribute("data-source-state"), "identified");
     const unidentified = page.locator('.ri-row[data-requirement="live.f3-us-de-2y-spread-delta"]');
     assert.equal(await unidentified.getAttribute("data-status"), "blocked");
-    assert.match(await unidentified.innerText(), /not identified/);
-    assert.match(await unidentified.innerText(), /Model definition/);
-    // A row opens on its own evidence: what is missing, who moves next, the requirement behind it, the shared
-    // requirements it depends on, and the artefacts it was read from.
+    assert.match(await unidentified.innerText(), /In progress/);
+    assert.match(await unidentified.innerText(), /Astra/);
+    // The three source words cover the whole list between them, and no row claims an engine input is ready.
+    const sourceWords = await page.locator(".ri-cell-source .ri-word").allInnerTexts();
+    const tally = sourceWords.reduce((seen, word) => { seen[word] = (seen[word] || 0) + 1; return seen; }, {});
+    assert.deepEqual(Object.keys(tally).sort(), ["Identified", "In progress", "Not identified"]);
+    assert.equal(Object.values(tally).reduce((sum, count) => sum + count, 0), 25);
+    assert.deepEqual([...new Set(await page.locator(".ri-cell-engine .ri-word").allInnerTexts())], ["Not ready"]);
+
+    // A row opens on the two answers a reader came for, and its technical material stays closed inside it.
     assert.equal(await first.locator(".ri-row-body").isVisible(), false);
     await first.locator(".ri-row-head").click();
     assert.equal(await first.locator(".ri-row-body").isVisible(), true);
     const body = await first.locator(".ri-row-body").innerText();
-    assert.match(body, /WHAT IS MISSING/);
-    assert.match(body, /486 of 521 requested sessions carry a value/);
-    assert.match(body, /NEXT ACTION/);
-    assert.match(body, /THE REQUIREMENT BEHIND THIS ROW/);
-    assert.match(body, /SHARED REQUIREMENTS THIS ROW DEPENDS ON \(3 OF 18 OPEN\)/);
-    assert.match(body, /View evidence/);
+    assert.match(body, /^MISSING/i);
+    assert.match(body, /486 of 521 requested trading days carry a value/);
+    assert.match(body, /NEXT ACTION/i);
+    assert.equal(await first.locator(".ri-row-body > details").evaluate(node => node.open), false, "the row's evidence is closed");
+    assert.equal(await first.locator(".ri-row-body > details > summary").innerText(), "Technical details");
 
     // The event-scoped requirements reach only the rows that ask for an event or a calendar: four rows carry a
     // longer dependency list and the other twenty-one do not. Every row is opened, because a row's body is built
-    // the first time it is asked for.
+    // the first time it is asked for, and each row's own disclosure is opened to read it.
     const eventRow = page.locator('.ri-row[data-requirement="live.f7-economic-surprise"]');
     await eventRow.locator(".ri-row-head").click();
-    assert.match(await eventRow.locator(".ri-row-body").innerText(),
-      /SHARED REQUIREMENTS THIS ROW DEPENDS ON \(5 OF 23 OPEN\)/);
     for (const head of await page.locator(".ri-row-head").all()) {
       if (await head.getAttribute("aria-expanded") === "false") { await head.click(); }
+    }
+    for (const node of await page.locator(".ri-row-body > details").all()) {
+      if (!(await node.evaluate(item => item.open))) await node.locator("> summary").click();
     }
     assert.equal(await page.locator(".ri-row-body").filter({ hasText: "3 OF 18 OPEN" }).count(), 21);
     assert.equal(await page.locator(".ri-row-body").filter({ hasText: "5 OF 23 OPEN" }).count(), 4);
 
-    // The foot's disclosure names the three coverage layers apart, the loader connection, the finding in the
-    // evidence and the requirements that belong to the other cards.
-    await foot.locator("summary").click();
+    // The foot's one disclosure names the counts, the storage position, the coverage layers, the loader
+    // connection, the finding in the evidence, the source routes and the requirements the other cards own.
+    const foot = page.locator("#crChecklist > .ri-technical");
+    await foot.locator("> summary").click();
     const evidence = await foot.innerText();
-    assert.match(evidence, /486 of 521 sessions carry a value/);
-    assert.match(evidence, /session-inputs are stored inside dataset v3/);
+    assert.match(evidence, /Summary: 0 of 25 ready/);
+    assert.match(evidence, /8 identified, not ready/);
+    assert.match(evidence, /17 without an established identity/);
+    assert.match(evidence, /evidence published 2026-12-02/);
+    assert.match(evidence, /5 shared requirements outstanding/);
+    assert.match(evidence, /486 of 521 trading days carry a value on the longest measured series/);
+    assert.match(evidence, /521 of 521 requested session-inputs are stored in dataset v6/);
+    assert.match(evidence, /earlier dataset v3 read of 6 session-inputs, preserved as historical evidence/);
     assert.match(evidence, /0 of 521 mornings carry every declared input/);
     assert.match(evidence, /the loader read 6 packages with different ids/);
     assert.match(evidence, /not a statement that live storage is broken/);
     assert.match(evidence, /1 model-definition requirement in the register, 1 outstanding/);
     assert.match(evidence, /13 label and evaluation requirements in the register, 9 outstanding/);
     assert.match(evidence, /inputs ready is not the same claim as model ready/);
+    assert.match(evidence, /5 of 14 source routes answered an access test/);
+    ["LED-10", "EV-01", "EV-03", "EV-07", "X-12"].forEach(id => assert.match(evidence, new RegExp(id)));
     ["requirements.register.json", "contract-v1.json", "gatherer-status-v2.json", "gatherer-input-path-v1.json"]
       .forEach(file => assert.match(evidence, new RegExp(file.replace(/\./g, "\\."))));
-    await foot.locator("summary").click();
 
     // The sidebar is drawn above the drawing it was asked for from, so the reader is not sent past it.
     assert.equal(await page.locator("#crProgress").evaluate(node =>
       (node.compareDocumentPosition(document.querySelector("#crBands")) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0), true);
-    assert.match(await page.locator(".ri-summary-line").innerText(), /as of 2026-12-03/);
-    // The scored figures and the older book's consumption belong to another model, so they are not repeated under
-    // this backtest: the disclosure says whose they are instead of showing them.
-    const detail = await page.locator(".cr-progress-more").textContent();
-    assert.match(detail, /belongs to usd_l1_25f_h1/, "the disclosure names the model the figures belong to");
-    assert.equal(/Win rate - verified/.test(detail), false, "another model's win rate is not printed under this backtest");
-    assert.equal(/Legacy book consumption/.test(detail), false, "nor the older book's consumption");
-    assert.match(await page.locator("#crAnnounce").textContent(), /Required inputs opened: the checklist/);
+    assert.match(await foot.innerText(), /as of 2026-12-03/);
+    await foot.locator("> summary").click();
+    assert.equal(await foot.evaluate(node => node.open), false, "the disclosure closes again");
+    // The scored figures and the older book's consumption belong to another model, so they are not printed under
+    // this backtest at all.
+    const printed = await page.locator("#crProgress").innerText();
+    assert.equal(/Win rate - verified/.test(printed), false, "another model's win rate is not printed under this backtest");
+    assert.equal(/Legacy book consumption/.test(printed), false, "nor the older book's consumption");
+    assert.match(await page.locator("#crAnnounce").textContent(), /Required inputs opened: the 25 factor rows/);
 
     // The panel's own button closes it and hands the reader back to the card.
     await page.locator("[data-requirements-close]").click();
@@ -265,20 +267,22 @@ test("the required-inputs checklist opens from the drawing, closes, and resets o
     assert.equal(await page.locator("#crProgress").isVisible(), false);
     assert.match(await page.locator("#crAnnounce").textContent(), /Required inputs closed/);
 
-    // Choosing a step asks the inspector a different question, so the checklist goes away rather than standing
-    // under an answer to something else.
+    // Pressing another card replaces these rows with that card's requirements: one area, never a stack.
     await card.click();
     await page.locator('[data-node="call"]').click();
-    assert.equal(await page.locator("#crProgress").isVisible(), false);
-    assert.equal(await page.locator("#crInspectorTitle").innerText(), "Generate call");
+    assert.equal(await page.locator("#crProgress").isVisible(), true);
+    assert.equal(await page.locator(".cr-progress-title").innerText(), "Generate call");
+    assert.equal(await page.locator(".ri-row").count(), 0, "the factor rows are replaced, not stacked under");
+    await page.waitForFunction(() => document.querySelectorAll("#crCardRequirements .creq-item").length > 0);
+    assert.equal(await page.locator("#crCardRequirements .creq-item").count() > 0, true);
 
-    // Another asset has no registered backtest, so it publishes no checklist of this asset's requirements.
+    // Another asset has no research backtest registered, so it publishes no requirements of this asset's.
     await card.click();
     assert.equal(await page.locator("#crProgress").isVisible(), true);
     await page.selectOption("#crAsset", "EUR");
     assert.equal(await page.locator("#crProgress").isVisible(), false);
     assert.equal(await page.locator(".ri-row").count(), 0);
-    // And back on USD the checklist is closed until it is asked for again.
+    // And back on USD the area is closed until it is asked for again.
     await page.selectOption("#crAsset", "USD");
     await page.waitForFunction(() => document.querySelectorAll(".cr-node").length > 0);
     assert.equal(await page.locator("#crProgress").isVisible(), false);
@@ -330,14 +334,17 @@ test("a missing measurement is never read as ready, and the shared line follows 
     await vix.locator(".ri-row-head").click();
     const body = await vix.locator(".ri-row-body").innerText();
     assert.match(body, /no published status measures this series/);
-    assert.match(body, /not measured against the requested period/);
     assert.doesNotMatch(body, /Every declared input is packaged/);
+    // The series-level sentence is technical, so it is one press further down, in the row's own disclosure.
+    await vix.locator(".ri-row-body > details > summary").click();
+    assert.match(await vix.locator(".ri-row-body > details").innerText(), /not measured against the requested period/);
 
     // The shared line counts the register as it now stands, and the answered requirement is no longer named.
+    const foot = page.locator("#crChecklist > .ri-technical");
+    await foot.locator("> summary").click();
     assert.equal(await page.locator(".ri-shared-line").innerText(), "Shared requirements: 4 outstanding.");
     assert.match(await page.locator(".ri-summary-line").innerText(), /4 shared requirements outstanding/);
-    await page.locator('.ri-block[data-shared="true"] details.ri-evidence summary').click();
-    const shared = await page.locator('.ri-block[data-shared="true"] details.ri-evidence').innerText();
+    const shared = await page.locator('.ri-block[data-shared="true"]').innerText();
     assert.doesNotMatch(shared, /EV-01/);
     assert.match(shared, /LED-10/);
     assert.deepEqual(errors, []);
@@ -402,10 +409,10 @@ test("an artefact that names another model is refused with expected and received
     assert.equal(await page.locator(".ri-shared-line").count(), 0);
     assert.equal(await page.locator(".ri-evidence").count(), 0);
 
-    // The head, the card and the announcement carry the refusal too, so no surface is left looking satisfied.
+    // The head, the card and the panel carry the refusal too, so no surface is left looking satisfied.
     await page.waitForFunction(() => document.querySelector(".cr-progress-state").textContent === "Backtest identity mismatch");
     assert.equal(await page.locator('[data-node="required"]').getAttribute("data-identity"), "mismatch");
-    assert.match(await page.locator("#crAnnounce").textContent(), /Backtest identity mismatch: no row is drawn/);
+    assert.match(await page.locator("#crAnnounce").textContent(), /do not name the selected backtest, so no row and no tick is drawn/);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); server.close(); }
 });
@@ -436,13 +443,12 @@ test("a recorded run of the legacy book cannot turn a row green, even when the s
     // The selection itself still matches, so the rows are drawn - and not one of them is ready.
     assert.equal(await page.locator(".ri-identity").count(), 0);
     assert.equal(await page.locator(".ri-row").count(), 25);
+    await page.locator("#crChecklist > .ri-technical > summary").click();
     assert.match(await page.locator(".ri-summary-line").innerText(), /Summary: 0 of 25 ready/);
     assert.equal(await page.locator('.ri-row[data-status="ready"]').count(), 0);
 
     // The evidence names the run it refused, in the status's own terms.
-    const foot = page.locator("#crChecklist > .ri-evidence");
-    await foot.locator("summary").click();
-    const evidence = await foot.innerText();
+    const evidence = await page.locator("#crChecklist > .ri-technical").innerText();
     assert.match(evidence, /the recorded run is not this model's run/i);
     assert.match(evidence, /usd_candidate_25f_v1/i);
     assert.match(evidence, /not usd-layer1-challenger-v1/i);
@@ -515,8 +521,11 @@ test("the Historical data inspector reaches the required-data panel and back", a
     await page.goto(url("backtest-engine-v2.html"));
     await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
 
-    // The Historical data inspector offers the panel, by name.
+    // The Historical data card's requirements open above the drawing; the panel itself is offered by name in the
+    // step's own evidence, so the click-through is what a reader does and what this test does.
     await page.locator("[data-node=\"history\"]").click();
+    await page.waitForFunction(() => document.querySelectorAll("#crCardRequirements .creq-item").length > 0);
+    await page.locator("text=Open this step's evidence").click();
     const link = page.locator("#crInspectorBody [data-target=\"historical-data-panel\"]");
     assert.equal(await link.count(), 1);
     assert.equal(await link.innerText(), "Open the Historical data panel");
@@ -675,3 +684,110 @@ test("the challenger keeps its own requirement rows and selection across the tri
     assert.deepEqual(errors, []);
   } finally { await browser.close(); server.close(); }
 });
+
+// The Required inputs panel publishes the sealed storage position of dataset version 6, keeps the panel's own
+// version 3 read as labelled history, and never prints six stored sessions as the present state. The access
+// count names what it measures: four routes answered an access test, none is a source-accepted route. The
+// panel survives a width change and a selection change without carrying the feed into another backtest.
+test("the USD 25-factor Required inputs panel publishes the sealed position, at every width", async () => {
+  const server = await serve();
+  const browser = await chromium.launch({ headless: true });
+  const url = `http://127.0.0.1:${server.address().port}/backtest-engine-v2.html`;
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(url);
+    await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
+    await page.selectOption("#crAsset", "USD");
+    await page.waitForFunction(() => document.querySelector("#crBacktest").value === "usd-25-factor-research");
+    await page.locator('[data-node="required"]').click();
+    await page.waitForFunction(() => document.querySelectorAll(".ri-row").length > 0);
+    // The storage, export and engine stages are technical, so they are read inside the one closed disclosure at
+    // the foot of the factor list - one press, and nothing of them is in the way of the rows.
+    const technical = page.locator("#crChecklist > .ri-technical");
+    assert.equal(await technical.evaluate(node => node.open), false);
+    await technical.locator("> summary").click();
+    await page.waitForFunction(() => {
+      const line = document.querySelector(".ri-feed .ri-feed-line");
+      return Boolean(line) && line.textContent.includes("answered an access test");
+    });
+
+    // Three stages, each with a word: storage, export and engine consumption.
+    assert.equal(await page.locator(".ri-feed .ri-stage").count(), 3);
+    const stages = (await page.locator(".ri-feed .ri-stage").evaluateAll(nodes => nodes.map(node => node.textContent))).join("\n");
+    assert.match(stages, /521 of 521 requested session starts are stored in dataset version 6/);
+    assert.match(stages, /Export prepared/);
+    assert.match(stages, /Not loaded by the engine/);
+
+    // The counts name their denominators, and access tested is not source accepted.
+    const lines = await page.locator(".ri-feed .ri-feed-line").evaluateAll(nodes => nodes.map(node => node.textContent));
+    assert.match(lines[0], /5 of 14 source routes answered an access test with the requested sample/);
+    assert.match(lines[0], /0 of 14 are source-accepted/);
+    assert.match(lines[0], /1 carries a sealed dataset/);
+    assert.match(lines[1], /25 factors, 62 requirements: 0 factors collected, 0 factors engine-ready/);
+    const feedText = await page.locator(".ri-feed").evaluate(node => node.textContent);
+    assert.match(feedText, /Access tested: the endpoint returned the requested sample/);
+    assert.match(feedText, /Source accepted: the source's suitability for the named instrument and its permissions are both established/);
+    // The German leg answered an access test on 2026-12-07, its source was decided the same day, and its
+    // publication clock is still unverified: the row says all three.
+    assert.match(feedText, /Access tested, publication clock unverified/);
+    assert.match(feedText, /ZAR 2\.0-year derived yield/);
+    assert.match(feedText, /Astra answers F3-CLOCK/);
+    assert.match(feedText, /Deutsche Bundesbank/);
+
+    // The earlier position is labelled as history, not published as the current one.
+    const history = await page.locator(".ri-feed .ri-feed-history").evaluate(node => node.textContent);
+    assert.match(history, /Dataset version 3 held 6 of 521 requested session-inputs/);
+    assert.match(history, /preserved as historical evidence and superseded by version 6/);
+    const earlier = await page.locator(".ri-feed p", { hasText: "Earlier read, not the storage position" }).first().evaluate(node => node.textContent);
+    assert.match(earlier, /dataset version 3 with 6 packaged session/);
+
+    // Twenty-five rows, none ready, and the DGS2 row states the stored position beside the measurement.
+    assert.equal(await page.locator(".ri-row").count(), 25);
+    assert.equal(await page.locator('.ri-row[data-status="ready"]').count(), 0);
+    const body = page.locator('.ri-row[data-requirement="live.f2-us-2y-delta"] .ri-row-body');
+    await page.locator('.ri-row[data-requirement="live.f2-us-2y-delta"] .ri-row-head').click();
+    await page.waitForFunction(() => {
+      const node = document.querySelector('.ri-row[data-requirement="live.f2-us-2y-delta"] .ri-row-body');
+      return Boolean(node) && !node.hidden && node.textContent.includes("dataset v6");
+    });
+    const text = await body.evaluate(node => node.textContent);
+    assert.match(text, /521 of 521 requested trading days carry a stored package in dataset v6/);
+    assert.match(text, /a stored package is not a ready morning/);
+    assert.match(text, /earlier dataset v3 read of 6/);
+    assert.equal(/only 6 of them are packaged/.test(text), false);
+    assert.equal(/\(480 are not\)/.test(text), false);
+    // The per-series packaging count is one press further down, in the row's own disclosure.
+    await body.locator("> details > summary").click();
+    assert.match(await body.evaluate(node => node.textContent), /521 of 521 inside dataset v6/);
+
+    // The foot's coverage layers carry the same position, so the page cannot print two answers.
+    const layers = await page.locator('.ri-layer[data-layer="packaged"]').evaluate(node => node.textContent);
+    assert.match(layers, /521 of 521 requested session-inputs are stored in dataset v6/);
+
+    // A phone width: the panel is a page block, so it stacks rather than sending the reader sideways.
+    await page.keyboard.press("Escape");
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.locator('[data-node="required"]').click();
+    await page.waitForFunction(() => document.querySelectorAll(".ri-row").length > 0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    assert.equal(await page.locator(".ri-row").first().isVisible(), true);
+    assert.equal(await page.locator('.ri-row[data-status="ready"]').count(), 0);
+
+    // Another asset draws no rows at all, and coming back draws them fresh rather than from a cached selection.
+    await page.selectOption("#crAsset", "EUR");
+    await page.waitForFunction(() => document.querySelectorAll(".cr-node").length === 0);
+    assert.equal(await page.locator("#crProgress").isVisible(), false);
+    await page.selectOption("#crAsset", "USD");
+    await page.waitForFunction(() => document.querySelectorAll(".cr-node").length > 0);
+    await page.locator('[data-node="required"]').click();
+    await page.waitForFunction(() => document.querySelectorAll(".ri-row").length > 0);
+    assert.equal(await page.locator(".ri-row").count(), 25);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+

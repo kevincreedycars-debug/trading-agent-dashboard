@@ -1,0 +1,545 @@
+{
+  "schema_version": "usd-l1-synthetic-demo-dataset-v1",
+  "synthetic": true,
+  "research_only": true,
+  "asset": "USD",
+  "generated_at": null,
+  "backtest": {
+    "id": "usd-l1-engine-demo-synthetic",
+    "label": "Synthetic end-to-end engine demonstration",
+    "production": false,
+    "note": "This is not the USD model's backtest. It exists to prove the engine's plumbing end to end."
+  },
+  "models": {
+    "selection": [
+      "usd-l1-synthetic-demo-model"
+    ],
+    "note": "one fixture model, registered beside the demo runner and deliberately absent from model_registry.js"
+  },
+  "requirements": {
+    "id": "usd-l1-engine-demo-inputs",
+    "version": "v1",
+    "note": "two declared inputs: one signal, one warm-up. This is the demonstration's requirement set, not the USD model's 25-factor register."
+  },
+  "run": {
+    "run_version": "usd-l1-synthetic-demo-r1",
+    "artefact_version": "usd-l1-synthetic-demo-dataset-v1"
+  },
+  "labels": {
+    "synthetic": "SYNTHETIC DATASET - every value below was typed in to exercise the engine, not collected.",
+    "not_evidence": "Nothing here is a measurement of the USD model, and no result from it may enter production readiness, collection coverage or a historical performance claim.",
+    "trading_day": "Each trading day runs from 05:00 London to 05:00 the following day; the count below is trading days."
+  },
+  "input_source_legend": [
+    "synthetic demo fixture: values declared in this file, not retrieved from any provider"
+  ],
+  "market_matrix": {
+    "id": "usd-l1-synthetic-demo-matrix-v1",
+    "schema_version": "usd-l1-market-matrix-v1",
+    "fingerprint": null,
+    "primary_market": "DXY",
+    "additional_markets": [
+      "EURUSD",
+      "XAUUSD",
+      "NAS100",
+      "BTCUSD"
+    ],
+    "market_count": 5,
+    "test_count": 1,
+    "combination_count": 4,
+    "tests": [
+      {
+        "id": "direction",
+        "label": "Directional accuracy",
+        "ordinal": 1
+      }
+    ],
+    "markets": [
+      {
+        "key": "DXY",
+        "role": "primary",
+        "label": "USD index (synthetic)",
+        "quote_convention": "index points",
+        "usd_bullish_predicts": "UP",
+        "digits": 3,
+        "series_file": null
+      },
+      {
+        "key": "EURUSD",
+        "role": "additional",
+        "label": "EUR/USD",
+        "quote_convention": "USD price",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 5,
+        "series_file": null
+      },
+      {
+        "key": "XAUUSD",
+        "role": "additional",
+        "label": "XAU/USD",
+        "quote_convention": "USD price",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 2,
+        "series_file": null
+      },
+      {
+        "key": "NAS100",
+        "role": "additional",
+        "label": "NAS100",
+        "quote_convention": "index points",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 2,
+        "series_file": null
+      },
+      {
+        "key": "BTCUSD",
+        "role": "additional",
+        "label": "BTC/USD",
+        "quote_convention": "USD price",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 2,
+        "series_file": null
+      }
+    ]
+  },
+  "sessions": [
+    {
+      "date": "2025-12-01",
+      "cutoff_at_utc": "2025-12-01T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "endpoint_at_utc": "2025-12-02T05:00:00.000Z",
+      "window_hours": 24,
+      "saved_inputs": {
+        "broad_dollar_d5_pct": 0.31
+      },
+      "input_meta": [
+        [
+          "broad_dollar_d5_pct",
+          "2025-11-28",
+          1,
+          0
+        ],
+        [
+          "broad_dollar_d20_pct",
+          "2025-11-28",
+          1,
+          0
+        ]
+      ],
+      "outcomes": {
+        "EURUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "XAUUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "NAS100": {
+          "direction": "UP",
+          "move_pct": 0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "BTCUSD": {
+          "direction": "FLAT",
+          "move_pct": 0.02,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "date": "2025-12-02",
+      "cutoff_at_utc": "2025-12-02T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "endpoint_at_utc": "2025-12-03T05:00:00.000Z",
+      "window_hours": 24,
+      "saved_inputs": {
+        "broad_dollar_d5_pct": 0.42,
+        "broad_dollar_d20_pct": 0.55
+      },
+      "input_meta": [
+        [
+          "broad_dollar_d5_pct",
+          "2025-12-01",
+          1,
+          0
+        ],
+        [
+          "broad_dollar_d20_pct",
+          "2025-12-01",
+          1,
+          0
+        ]
+      ],
+      "outcomes": {
+        "EURUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "XAUUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "NAS100": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "BTCUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "date": "2025-12-03",
+      "cutoff_at_utc": "2025-12-03T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "endpoint_at_utc": "2025-12-04T05:00:00.000Z",
+      "window_hours": 24,
+      "saved_inputs": {
+        "broad_dollar_d5_pct": -0.25,
+        "broad_dollar_d20_pct": 0.4
+      },
+      "input_meta": [
+        [
+          "broad_dollar_d5_pct",
+          "2025-12-02",
+          1,
+          0
+        ],
+        [
+          "broad_dollar_d20_pct",
+          "2025-12-02",
+          1,
+          0
+        ]
+      ],
+      "outcomes": {
+        "EURUSD": {
+          "direction": "UP",
+          "move_pct": 0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "XAUUSD": {
+          "direction": "UP",
+          "move_pct": 0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "NAS100": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "BTCUSD": {
+          "direction": "UP",
+          "move_pct": 0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "date": "2025-12-04",
+      "cutoff_at_utc": "2025-12-04T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "endpoint_at_utc": "2025-12-05T05:00:00.000Z",
+      "window_hours": 24,
+      "saved_inputs": {
+        "broad_dollar_d5_pct": 0.05,
+        "broad_dollar_d20_pct": 0.35
+      },
+      "input_meta": [
+        [
+          "broad_dollar_d5_pct",
+          "2025-12-03",
+          1,
+          0
+        ],
+        [
+          "broad_dollar_d20_pct",
+          "2025-12-03",
+          1,
+          0
+        ]
+      ],
+      "outcomes": {
+        "EURUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "XAUUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "NAS100": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "BTCUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "date": "2025-12-05",
+      "cutoff_at_utc": "2025-12-05T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "endpoint_at_utc": "2025-12-06T05:00:00.000Z",
+      "window_hours": 24,
+      "saved_inputs": {
+        "broad_dollar_d20_pct": 0.3
+      },
+      "input_meta": [
+        [
+          "broad_dollar_d5_pct",
+          "2025-12-04",
+          1,
+          0
+        ],
+        [
+          "broad_dollar_d20_pct",
+          "2025-12-04",
+          1,
+          0
+        ]
+      ],
+      "outcomes": {
+        "EURUSD": {
+          "direction": null,
+          "move_pct": null,
+          "flat_band_pct": null,
+          "present": false,
+          "reason": "this market was not recorded in the synthetic dataset"
+        },
+        "XAUUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "NAS100": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "BTCUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "date": "2025-12-08",
+      "cutoff_at_utc": "2025-12-08T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "endpoint_at_utc": "2025-12-09T05:00:00.000Z",
+      "window_hours": 24,
+      "saved_inputs": {
+        "broad_dollar_d5_pct": 0.68,
+        "broad_dollar_d20_pct": 0.22
+      },
+      "input_meta": [
+        [
+          "broad_dollar_d5_pct",
+          "2025-12-05",
+          1,
+          0
+        ],
+        [
+          "broad_dollar_d20_pct",
+          "2025-12-05",
+          1,
+          0
+        ]
+      ],
+      "outcomes": {
+        "EURUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "XAUUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "NAS100": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "BTCUSD": {
+          "direction": "FLAT",
+          "move_pct": 0.02,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "date": "2025-12-09",
+      "cutoff_at_utc": "2025-12-09T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "endpoint_at_utc": "2025-12-10T05:00:00.000Z",
+      "window_hours": 24,
+      "saved_inputs": {
+        "broad_dollar_d5_pct": -0.44,
+        "broad_dollar_d20_pct": 0.18
+      },
+      "input_meta": [
+        [
+          "broad_dollar_d5_pct",
+          "2025-12-08",
+          1,
+          0
+        ],
+        [
+          "broad_dollar_d20_pct",
+          "2025-12-08",
+          1,
+          0
+        ]
+      ],
+      "outcomes": {
+        "EURUSD": {
+          "direction": "UP",
+          "move_pct": 0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "XAUUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "NAS100": {
+          "direction": "UP",
+          "move_pct": 0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "BTCUSD": {
+          "direction": "UP",
+          "move_pct": 0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "date": "2025-12-10",
+      "cutoff_at_utc": "2025-12-10T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "endpoint_at_utc": "2025-12-11T05:00:00.000Z",
+      "window_hours": 24,
+      "saved_inputs": {
+        "broad_dollar_d5_pct": 0.22,
+        "broad_dollar_d20_pct": 0.16
+      },
+      "input_meta": [
+        [
+          "broad_dollar_d5_pct",
+          "2025-12-09",
+          1,
+          0
+        ],
+        [
+          "broad_dollar_d20_pct",
+          "2025-12-09",
+          1,
+          0
+        ]
+      ],
+      "outcomes": {
+        "EURUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "XAUUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "NAS100": {
+          "direction": "DOWN",
+          "move_pct": -0.61,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "BTCUSD": {
+          "direction": null,
+          "move_pct": null,
+          "flat_band_pct": null,
+          "present": false,
+          "reason": "this market was not recorded in the synthetic dataset"
+        }
+      }
+    }
+  ]
+}

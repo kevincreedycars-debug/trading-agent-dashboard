@@ -1,0 +1,5166 @@
+{
+  "schema_version": "usd-25f-central-inventory-v2",
+  "title": "USD 25-factor backtest central inventory",
+  "generated_by": "scripts/build_usd_25f_central_inventory.js",
+  "assignment": {
+    "id": "usd-l1-london-pit-conditional",
+    "version": "v0.1.2",
+    "asset": "USD",
+    "candidate": "USD-L1-LONDON-PIT-CONDITIONAL",
+    "model": "usd-layer1-challenger-v1"
+  },
+  "window": {
+    "start": "2024-12-01",
+    "end": "2026-11-30"
+  },
+  "identity": {
+    "module": "lib/data_gatherer_identity",
+    "user_facing_backtest": "USD 25-factor backtest",
+    "assignment_id": "usd-l1-london-pit-conditional",
+    "assignment_version": "v0.1.2",
+    "asset": "USD",
+    "candidate": "USD-L1-LONDON-PIT-CONDITIONAL",
+    "model": "usd-layer1-challenger-v1",
+    "requirements_register": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json",
+    "storage_snapshot_model": "usd-layer1-challenger-v1",
+    "storage_snapshot_candidate": "USD-L1-LONDON-PIT-CONDITIONAL",
+    "refused_inputs": [
+      "backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json",
+      "backtester/packages/USD-L1-25F-H1-v0.1.0/rows.json",
+      "data/usd-layer1-backtester/backtesting-screen-v1.json",
+      "data/usd-layer1-backtester/h1-v1/",
+      "h1.coverage"
+    ],
+    "refused_because": "Those paths describe the H1 model or a legacy mid-price bundle. `lib/data_gatherer_identity` refuses them as requirement and input sources, so their presence, mutation or removal cannot change a single required variable in this inventory.",
+    "enforced_by": [
+      "assertOwnRequirementSource",
+      "resolveAssignment"
+    ]
+  },
+  "confirmed": {
+    "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/confirmed.spec.json",
+    "sha256": "20a68273e04557d7ccbe4279f99a4a38560f8028da4f44834598bfe2c5c2debd",
+    "confirmed_at": "2026-12-01",
+    "review_outcome": "ACCEPT_WITH_CORRECTIONS",
+    "confirms": [
+      "requirement_register",
+      "resolution_log",
+      "requirements",
+      "questions",
+      "ambiguities",
+      "cohort_type",
+      "period_mode",
+      "period_source",
+      "period_start",
+      "period_end",
+      "first_eligible_session",
+      "last_completed_session",
+      "end_endpoint_local",
+      "calendar_days",
+      "session_starts",
+      "requested_period_recorded_separately",
+      "achieved_coverage_recorded_separately",
+      "retain_every_requested_session",
+      "verified_unverified_combined_separate",
+      "no_call_and_unscorable_reasons_separate",
+      "session_status",
+      "pooling_across_cohorts"
+    ],
+    "not_confirmed": [
+      "source_plan",
+      "source_plan_version",
+      "target_source",
+      "access_and_sample_verification",
+      "source_access_evidence",
+      "source_access_state",
+      "review_source_approval",
+      "open_questions",
+      "open_priority_questions",
+      "proposed_implementation_decisions",
+      "proposed_pending_ambiguities",
+      "bulk_collection_authorised",
+      "licence_lanes",
+      "model_artefacts",
+      "evaluation_design"
+    ],
+    "note": "The review confirmed the requirements extraction and the corrections in the resolution log. It did not confirm the source plan, source access, the open questions, the model artefacts or the evaluation design, so nothing in this inventory may be read as a confirmed source decision."
+  },
+  "requirements": {
+    "register": {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json",
+      "sha256": "7ed23d1d9b83e1641299e29ca88aec672dbca2e28993f42e1a7c758c2b31eab2",
+      "requirements": 62,
+      "chains": 25,
+      "expected_requirements": 62,
+      "expected_chains": 25
+    },
+    "by_status": {
+      "CONDITIONAL": 1,
+      "FIXED": 25,
+      "UNRESOLVED": 36
+    },
+    "by_category": {
+      "access": 1,
+      "calendar": 4,
+      "clock": 3,
+      "duplicates": 1,
+      "evaluation": 5,
+      "event": 5,
+      "label": 1,
+      "leakage": 1,
+      "metadata": 1,
+      "missing_policy": 4,
+      "model_artefact": 1,
+      "positioning": 1,
+      "provenance": 3,
+      "revision": 3,
+      "series": 17,
+      "session": 1,
+      "storage": 3,
+      "target": 2,
+      "text": 2,
+      "transform": 2,
+      "universe": 1
+    },
+    "chain_bound": 25,
+    "cross_cutting": [
+      {
+        "id": "TGT-01",
+        "category": "target",
+        "status": "UNRESOLVED",
+        "obligation": "Label instrument is the official ICE DXY cash index. Its authorised source, effective-dated methodology/version, exact timestamped history and redistribution rights must be identified; no other dollar measure may stand in for it.",
+        "fields": [
+          "ICE DXY index level",
+          "methodology version",
+          "publisher",
+          "rights"
+        ]
+      },
+      {
+        "id": "TGT-02",
+        "category": "target",
+        "status": "UNRESOLVED",
+        "obligation": "Both endpoints must be actual same-source DXY observations stamped under a frozen publisher timestamp-resolution convention; quote precision must be recorded.",
+        "fields": [
+          "DXY at t0",
+          "DXY at t1",
+          "publisher timestamp",
+          "quote precision"
+        ]
+      },
+      {
+        "id": "TGT-03",
+        "category": "label",
+        "status": "UNRESOLVED",
+        "obligation": "r = log(P1/P0); UP if r > EPS_LABEL, DOWN if r < -EPS_LABEL, otherwise FLAT. EPS_LABEL is a nonnegative band justified from quote precision and frozen before final testing.",
+        "fields": [
+          "P0",
+          "P1",
+          "EPS_LABEL"
+        ]
+      },
+      {
+        "id": "TGT-04",
+        "category": "universe",
+        "status": "UNRESOLVED",
+        "obligation": "The eligible-start population and holiday policy must be frozen before evaluation, independently of target outcomes; Friday sessions end on Saturday, so the policy must state what happens when the market is closed.",
+        "fields": [
+          "eligible start dates",
+          "holiday calendar",
+          "Friday/Saturday endpoint treatment"
+        ]
+      },
+      {
+        "id": "TGT-05",
+        "category": "revision",
+        "status": "UNRESOLVED",
+        "obligation": "Target history must include publisher corrections and methodology changes; a correction retains the original attachment version and a declared evaluation-vintage rule.",
+        "fields": [
+          "correction record",
+          "original attachment version",
+          "evaluation vintage"
+        ]
+      },
+      {
+        "id": "TGT-06",
+        "category": "missing_policy",
+        "status": "FIXED",
+        "obligation": "A missing or invalid endpoint creates UNSCORABLE_LABEL after issuance with the original scheduled endpoints preserved; never forward-fill, interpolate, move endpoints or substitute another instrument.",
+        "fields": [
+          "endpoint availability state",
+          "UNSCORABLE_LABEL reason"
+        ]
+      },
+      {
+        "id": "TGT-07",
+        "category": "session",
+        "status": "FIXED",
+        "obligation": "Resolve t0 and t1 separately as 05:00 Europe/London, t1 on the next local calendar date, with a pinned IANA timezone database; store UTC instants, offsets and elapsed hours. Never calculate t1 by adding 24 elapsed hours.",
+        "fields": [
+          "t0 UTC",
+          "t1 UTC",
+          "offsets",
+          "elapsed hours",
+          "tzdb version"
+        ]
+      },
+      {
+        "id": "TGT-08",
+        "category": "leakage",
+        "status": "FIXED",
+        "obligation": "Prediction must not inspect P1 or future availability; a starting-price feature must satisfy its own cutoff availability rule independently of the eventual target publication.",
+        "fields": []
+      },
+      {
+        "id": "LED-01",
+        "category": "clock",
+        "status": "FIXED",
+        "obligation": "Every input record retains instrument/series and unit, observation or reference time, timezone/offset and transformation version.",
+        "fields": [
+          "series id",
+          "unit",
+          "observation time",
+          "timezone/offset",
+          "transform version"
+        ]
+      },
+      {
+        "id": "LED-02",
+        "category": "clock",
+        "status": "FIXED",
+        "obligation": "The seven-clock ledger must be recorded per input: scheduled release and schedule-vintage time, actual release, first publicly obtainable, vendor dissemination, local ingestion/receipt, and revision/vintage time.",
+        "fields": [
+          "scheduled_at",
+          "schedule_vintage_at",
+          "actual_release_at",
+          "first_public_at",
+          "disseminated_at",
+          "ingested_at",
+          "revision_at"
+        ]
+      },
+      {
+        "id": "LED-03",
+        "category": "provenance",
+        "status": "FIXED",
+        "obligation": "Each retrieval stores an immutable payload hash and the revision/vintage tag; a revised series never replaces the original snapshot inputs.",
+        "fields": [
+          "payload sha256",
+          "request/URL",
+          "retrieval time",
+          "revision tag"
+        ]
+      },
+      {
+        "id": "LED-04",
+        "category": "clock",
+        "status": "FIXED",
+        "obligation": "Where an event surprise is used, the consensus value must carry the as-of time at which it was published before the release.",
+        "fields": [
+          "consensus value",
+          "consensus as-of time",
+          "survey identity"
+        ]
+      },
+      {
+        "id": "LED-05",
+        "category": "provenance",
+        "status": "FIXED",
+        "obligation": "Every source and transform has a frozen maximum age-for-purpose, permitted missingness, expected calendar and required clocks; a closed-market daily observation may be valid but aged, and one universal age limit is not permitted.",
+        "fields": [
+          "age limit in seconds",
+          "permitted missingness",
+          "expected calendar",
+          "required clocks"
+        ]
+      },
+      {
+        "id": "LED-06",
+        "category": "missing_policy",
+        "status": "FIXED",
+        "obligation": "Distinguish a previous release that is still current from genuinely missing data. Status vocabulary must separate PUBLISHED_CURRENT, NOT_YET_PUBLISHED, PREVIOUS_RELEASE_STILL_CURRENT, MISSING_AT_SOURCE, RETRIEVAL_FAILED, REVISED and UNKNOWN; UNKNOWN is never zero, NO_EVENT or 'no surprise'.",
+        "fields": [
+          "observation status",
+          "reason",
+          "previous release identity and observation time"
+        ]
+      },
+      {
+        "id": "LED-07",
+        "category": "revision",
+        "status": "FIXED",
+        "obligation": "First prints and revisions are separate timestamped objects; revision news is its own field with its own publication clock and never silently substitutes for the first actual.",
+        "fields": [
+          "first actual",
+          "first actual release time",
+          "prior value previously known",
+          "newly published prior value",
+          "revision release time"
+        ]
+      },
+      {
+        "id": "LED-08",
+        "category": "missing_policy",
+        "status": "FIXED",
+        "obligation": "Retrieval failures and unresolved gaps are flagged for correction; incomplete days are retained and reported as verified, unverified and combined counts over the same eligible population, with target-data exclusions kept separate from model abstentions.",
+        "fields": [
+          "failure reason",
+          "attempted request",
+          "gap status",
+          "verified/unverified/combined split"
+        ]
+      },
+      {
+        "id": "LED-09",
+        "category": "provenance",
+        "status": "FIXED",
+        "obligation": "COHORT_TYPE is one frozen value — AUTHENTIC_REPLAY, RETROSPECTIVE_RECONSTRUCTION or PROSPECTIVE_SHADOW. Authentic replay requires the original issue record and system possession by t0; reconstruction requires publicly obtainable vintages by t0 and must not be called a live replay; prospective shadow preserves actual receipt and issue times.",
+        "fields": [
+          "cohort type",
+          "issue record",
+          "receipt evidence",
+          "possession evidence"
+        ]
+      },
+      {
+        "id": "LED-10",
+        "category": "text",
+        "status": "UNRESOLVED",
+        "obligation": "For retained learned text/state features, MODEL_INFORMATION_BOUNDARY must document admissibility relative to the evaluation cohort. A frozen current model plus an old input document is insufficient; remembered first prints, consensus or revisions are not observations.",
+        "fields": [
+          "model id/version",
+          "training-information boundary",
+          "admissibility evidence"
+        ]
+      },
+      {
+        "id": "EV-01",
+        "category": "event",
+        "status": "UNRESOLVED",
+        "obligation": "The release family list, its component definitions and its units are configuration for each assignment, not a built-in list. This document names eight families (CPI, PCE, NFP/Employment Situation, FOMC, GDP, retail sales, ISM, ECB); every component, definition and prior/revision treatment must be confirmed per family.",
+        "fields": [
+          "release family ids",
+          "component ids and definitions",
+          "units",
+          "period label",
+          "prior/revision convention"
+        ]
+      },
+      {
+        "id": "EV-02",
+        "category": "event",
+        "status": "FIXED",
+        "obligation": "Events retain a common package id across components and phases. FOMC decision/statement/projections/conference are distinct phases; GDP advance/second/third are distinct releases; ISM manufacturing/services and their components are distinct.",
+        "fields": [
+          "package id",
+          "phase id",
+          "component ids",
+          "release identity"
+        ]
+      },
+      {
+        "id": "EV-03",
+        "category": "calendar",
+        "status": "UNRESOLVED",
+        "obligation": "Every event needs an effective-dated schedule with actual IANA/local offsets, including reschedules; EST/CET abbreviations must not be hard-coded through DST. Scheduled existence is separate from actual public or system receipt.",
+        "fields": [
+          "scheduled instant",
+          "IANA zone",
+          "effective-dated schedule",
+          "reschedule record",
+          "schedule publication time"
+        ]
+      },
+      {
+        "id": "EV-04",
+        "category": "calendar",
+        "status": "FIXED",
+        "obligation": "The planned exposure interval is (t0,t1]; an event exactly at t0 is recorded separately and its actual is usable only if public/system availability qualifies; an event at t1 remains recorded even if precise ordering prevents its response entering the label.",
+        "fields": [
+          "event instant relative to t0/t1",
+          "ordering of release and quote",
+          "boundary flag"
+        ]
+      },
+      {
+        "id": "EV-05",
+        "category": "event",
+        "status": "FIXED",
+        "obligation": "Surprise = first actual minus the consensus published before the release. Normalisation uses earlier observations only; the scale method, consensus aggregation and allowed component set are unresolved. No complete surprise exists when consensus is missing; upcoming actuals are prohibited.",
+        "fields": [
+          "first actual",
+          "consensus as-of",
+          "earlier-only scale history",
+          "component set"
+        ]
+      },
+      {
+        "id": "EV-06",
+        "category": "revision",
+        "status": "FIXED",
+        "obligation": "Revision news is a separate field: newly published prior value minus previously known prior value, with its own publication clock. It is never silently substituted for the first actual, and a later revision cannot be backdated.",
+        "fields": [
+          "newly published prior value",
+          "previously known prior value",
+          "revision publication time",
+          "revision identity"
+        ]
+      },
+      {
+        "id": "EV-07",
+        "category": "positioning",
+        "status": "UNRESOLVED",
+        "obligation": "Positioning requires independently timestamped holdings, flow or options information, not distance from a release. No source is named in the document; the candidate must be selected and its clock and history verified.",
+        "fields": [
+          "positioning/flow source",
+          "instrument",
+          "tenor",
+          "observation and publication times"
+        ]
+      },
+      {
+        "id": "X-01",
+        "category": "duplicates",
+        "status": "FIXED",
+        "obligation": "Before consolidation, verify source, time, vintage and transform equality for suspected duplicates. Remove duplicate coordinates only after lineage verification; retain capacity-controlled representation comparisons and grouped ablations.",
+        "fields": [
+          "source id",
+          "observation time",
+          "vintage",
+          "transform id",
+          "matched-definition evidence"
+        ]
+      },
+      {
+        "id": "X-02",
+        "category": "missing_policy",
+        "status": "FIXED",
+        "obligation": "An invalid selected feature is never replaced with zero, a different horizon or a different instrument. Optional failed features are quarantined and logged; an invalid required feature invalidates the feature or row and the model may fall back only through the frozen priority list.",
+        "fields": [
+          "feature validity state",
+          "invalidity reason",
+          "fallback model id"
+        ]
+      },
+      {
+        "id": "X-03",
+        "category": "access",
+        "status": "FIXED",
+        "obligation": "Source access, licence and redistribution terms must be confirmed per source before acquisition. No purchase, API-credit expenditure or overage is authorised by the document.",
+        "fields": [
+          "publisher",
+          "licence",
+          "cost",
+          "redistribution terms",
+          "access route"
+        ]
+      },
+      {
+        "id": "X-04",
+        "category": "storage",
+        "status": "FIXED",
+        "obligation": "Collection must be bounded, resumable and idempotent, with a manifest per run; retrospective runs get separate run ids and never overwrite an earlier vintage.",
+        "fields": [
+          "run id",
+          "checkpoint",
+          "natural key",
+          "manifest hash"
+        ]
+      },
+      {
+        "id": "X-05",
+        "category": "storage",
+        "status": "FIXED",
+        "obligation": "Raw and derived layers are stored in Supabase with provenance and exposed through the existing Historical data interface. Storage shape is a proposal until the review confirms it; no schema or interface change happens before the gate.",
+        "fields": [
+          "source manifest",
+          "observation rows",
+          "release/vintage ledger",
+          "derived feature rows",
+          "dataset version"
+        ]
+      },
+      {
+        "id": "X-06",
+        "category": "model_artefact",
+        "status": "UNRESOLVED",
+        "obligation": "The confirmed model requires frozen centring/scaling constants, coefficients, ordered thresholds, optional gate artefact, fallback priority, extractor versions and threshold artefacts. These are build inputs, not market data, and all are unresolved.",
+        "fields": [
+          "mu_j",
+          "sigma_j>0",
+          "intercept/beta/gamma",
+          "THETA_DOWN/THETA_UP",
+          "gate artefact",
+          "FALLBACK_PRIORITY",
+          "model hashes"
+        ]
+      },
+      {
+        "id": "X-07",
+        "category": "evaluation",
+        "status": "UNRESOLVED",
+        "obligation": "Sample dates, splits, untouched holdout, exposure registry and warm-up are unresolved and belong in assignment configuration. No start date, observation count or power claim may be invented.",
+        "fields": [
+          "sample dates",
+          "development/validation/holdout split",
+          "exposure registry",
+          "warm-up"
+        ]
+      },
+      {
+        "id": "X-08",
+        "category": "evaluation",
+        "status": "FIXED",
+        "obligation": "Required controls: always-up, always-down, development-majority class, a separately declared flat/no-change baseline, simple same-source momentum, calendar/weekday-only, RV-only, and a complete admissible research baseline. The old live baseline may be audited only under its true information and target contract.",
+        "fields": [
+          "baseline definitions and predictions",
+          "cohort and coverage"
+        ]
+      },
+      {
+        "id": "X-09",
+        "category": "evaluation",
+        "status": "UNRESOLVED",
+        "obligation": "Purge, embargo and uncertainty blocks must follow actual dependencies: overlapping target/lookback intervals, clustered release packages and temporal dependence. A fixed day count invented in advance is not acceptable.",
+        "fields": [
+          "dependency intervals",
+          "cluster definition",
+          "uncertainty method"
+        ]
+      },
+      {
+        "id": "X-10",
+        "category": "evaluation",
+        "status": "UNRESOLVED",
+        "obligation": "A programme-level multiple-testing rule and family error level are required, covering failed and discarded variants, not only the 25 factors or 182 probes.",
+        "fields": [
+          "variant/exposure registry",
+          "family definition",
+          "error level",
+          "procedure"
+        ]
+      },
+      {
+        "id": "X-11",
+        "category": "evaluation",
+        "status": "UNRESOLVED",
+        "obligation": "DELTA_MIN, equivalence margin, coverage floor and calibration criterion are unresolved and must be frozen before validation/holdout. This version reports confidence metrics as not applicable, not zero error.",
+        "fields": [
+          "DELTA_MIN",
+          "equivalence margin",
+          "coverage floor",
+          "calibration criterion"
+        ]
+      },
+      {
+        "id": "X-12",
+        "category": "storage",
+        "status": "UNRESOLVED",
+        "obligation": "Any shadow collection requires a separately declared issue/expiry and cohort, verified authorised n8n/API sources, event-to-snapshot-to-model behaviour, deduplication/idempotency, cooldowns, rate limits, market hours, stale-input rejection and fail-closed incomplete payloads.",
+        "fields": [
+          "shadow eligibility",
+          "issue/expiry",
+          "cooldown",
+          "rate limits",
+          "runtime verification"
+        ]
+      }
+    ],
+    "variables_per_chain": {
+      "F1": 2,
+      "F14": 2,
+      "F2": 2,
+      "F3": 3,
+      "F4": 3,
+      "F20": 3,
+      "F18": 3,
+      "F19": 3,
+      "F21": 3,
+      "F22": 3,
+      "F5": 2,
+      "F6": 4,
+      "F9": 0,
+      "F10": 4,
+      "F7": 5,
+      "F8": 5,
+      "F25": 4,
+      "F11": 1,
+      "F12": 2,
+      "F13": 1,
+      "F16": 3,
+      "F15": 3,
+      "F23": 6,
+      "F24": 3,
+      "F17": 5
+    },
+    "variables": [
+      {
+        "variable": "VIX index level",
+        "chains": [
+          "F1"
+        ],
+        "requirement_ids": [
+          "CH-F1"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "prior observation history",
+        "chains": [
+          "F1"
+        ],
+        "requirement_ids": [
+          "CH-F1"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "DGS2 level",
+        "chains": [
+          "F2"
+        ],
+        "requirement_ids": [
+          "CH-F2"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "prior observations",
+        "chains": [
+          "F2",
+          "F5"
+        ],
+        "requirement_ids": [
+          "CH-F2",
+          "CH-F5"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "DGS2",
+        "chains": [
+          "F3",
+          "F18",
+          "F21"
+        ],
+        "requirement_ids": [
+          "CH-F18",
+          "CH-F21",
+          "CH-F3"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "German 2Y series (unresolved instrument)",
+        "chains": [
+          "F3"
+        ],
+        "requirement_ids": [
+          "CH-F3"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "both legs' observation times",
+        "chains": [
+          "F3"
+        ],
+        "requirement_ids": [
+          "CH-F3"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "DFII10",
+        "chains": [
+          "F4",
+          "F20"
+        ],
+        "requirement_ids": [
+          "CH-F20",
+          "CH-F4"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "matched DGS10/DGS5",
+        "chains": [
+          "F4"
+        ],
+        "requirement_ids": [
+          "CH-F4"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "optional DFII5",
+        "chains": [
+          "F4"
+        ],
+        "requirement_ids": [
+          "CH-F4"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "DTWEXBGS level",
+        "chains": [
+          "F5"
+        ],
+        "requirement_ids": [
+          "CH-F5"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "GOLD_INSTRUMENT",
+        "chains": [
+          "F6"
+        ],
+        "requirement_ids": [
+          "CH-F6"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "GOLD_SOURCE",
+        "chains": [
+          "F6"
+        ],
+        "requirement_ids": [
+          "CH-F6"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "roll/adjustment convention",
+        "chains": [
+          "F6"
+        ],
+        "requirement_ids": [
+          "CH-F6"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "trading hours",
+        "chains": [
+          "F6"
+        ],
+        "requirement_ids": [
+          "CH-F6"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "event/component/unit/period",
+        "chains": [
+          "F7"
+        ],
+        "requirement_ids": [
+          "CH-F7"
+        ],
+        "categories": [
+          "event"
+        ]
+      },
+      {
+        "variable": "first actual",
+        "chains": [
+          "F7",
+          "F25"
+        ],
+        "requirement_ids": [
+          "CH-F25",
+          "CH-F7"
+        ],
+        "categories": [
+          "event"
+        ]
+      },
+      {
+        "variable": "pre-release consensus and as-of time",
+        "chains": [
+          "F7"
+        ],
+        "requirement_ids": [
+          "CH-F7"
+        ],
+        "categories": [
+          "event"
+        ]
+      },
+      {
+        "variable": "prior value known",
+        "chains": [
+          "F7"
+        ],
+        "requirement_ids": [
+          "CH-F7"
+        ],
+        "categories": [
+          "event"
+        ]
+      },
+      {
+        "variable": "standardisation scale",
+        "chains": [
+          "F7"
+        ],
+        "requirement_ids": [
+          "CH-F7"
+        ],
+        "categories": [
+          "event"
+        ]
+      },
+      {
+        "variable": "expectation reference",
+        "chains": [
+          "F8"
+        ],
+        "requirement_ids": [
+          "CH-F8"
+        ],
+        "categories": [
+          "text"
+        ]
+      },
+      {
+        "variable": "extractor id/version",
+        "chains": [
+          "F8"
+        ],
+        "requirement_ids": [
+          "CH-F8"
+        ],
+        "categories": [
+          "text"
+        ]
+      },
+      {
+        "variable": "official statements/projections/minutes/speeches",
+        "chains": [
+          "F8"
+        ],
+        "requirement_ids": [
+          "CH-F8"
+        ],
+        "categories": [
+          "text"
+        ]
+      },
+      {
+        "variable": "prior comparator",
+        "chains": [
+          "F8"
+        ],
+        "requirement_ids": [
+          "CH-F8"
+        ],
+        "categories": [
+          "text"
+        ]
+      },
+      {
+        "variable": "release timestamps",
+        "chains": [
+          "F8",
+          "F25"
+        ],
+        "requirement_ids": [
+          "CH-F25",
+          "CH-F8"
+        ],
+        "categories": [
+          "event",
+          "text"
+        ]
+      },
+      {
+        "variable": "QQQ price/return payload",
+        "chains": [
+          "F10"
+        ],
+        "requirement_ids": [
+          "CH-F10"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "distribution/roll/basis convention",
+        "chains": [
+          "F10"
+        ],
+        "requirement_ids": [
+          "CH-F10"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "entitlement",
+        "chains": [
+          "F10"
+        ],
+        "requirement_ids": [
+          "CH-F10"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "price timestamp",
+        "chains": [
+          "F10"
+        ],
+        "requirement_ids": [
+          "CH-F10"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "DXY observations at trailing endpoints",
+        "chains": [
+          "F11"
+        ],
+        "requirement_ids": [
+          "CH-F11"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "DXY observations in the frozen window",
+        "chains": [
+          "F12"
+        ],
+        "requirement_ids": [
+          "CH-F12"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "cutoff quote C",
+        "chains": [
+          "F12"
+        ],
+        "requirement_ids": [
+          "CH-F12"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "DXY observations on the frozen sampling grid",
+        "chains": [
+          "F13"
+        ],
+        "requirement_ids": [
+          "CH-F13"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "VIX change",
+        "chains": [
+          "F14"
+        ],
+        "requirement_ids": [
+          "CH-F14"
+        ],
+        "categories": [
+          "transform"
+        ]
+      },
+      {
+        "variable": "VIX level",
+        "chains": [
+          "F14"
+        ],
+        "requirement_ids": [
+          "CH-F14"
+        ],
+        "categories": [
+          "transform"
+        ]
+      },
+      {
+        "variable": "component ages",
+        "chains": [
+          "F15"
+        ],
+        "requirement_ids": [
+          "CH-F15"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "optional venue-verified BTC or futures",
+        "chains": [
+          "F15"
+        ],
+        "requirement_ids": [
+          "CH-F15"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "retained VIX/equity/gold/credit components",
+        "chains": [
+          "F15"
+        ],
+        "requirement_ids": [
+          "CH-F15"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "BASIS_SOURCE and tenor/convention",
+        "chains": [
+          "F16"
+        ],
+        "requirement_ids": [
+          "CH-F16"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "SKEW_SOURCE pair/tenor/delta/orientation",
+        "chains": [
+          "F16"
+        ],
+        "requirement_ids": [
+          "CH-F16"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "or timestamped flow/positioning",
+        "chains": [
+          "F16"
+        ],
+        "requirement_ids": [
+          "CH-F16"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "age in seconds",
+        "chains": [
+          "F17"
+        ],
+        "requirement_ids": [
+          "CH-F17"
+        ],
+        "categories": [
+          "metadata"
+        ]
+      },
+      {
+        "variable": "clock states",
+        "chains": [
+          "F17"
+        ],
+        "requirement_ids": [
+          "CH-F17"
+        ],
+        "categories": [
+          "metadata"
+        ]
+      },
+      {
+        "variable": "completeness state",
+        "chains": [
+          "F17"
+        ],
+        "requirement_ids": [
+          "CH-F17"
+        ],
+        "categories": [
+          "metadata"
+        ]
+      },
+      {
+        "variable": "criticality",
+        "chains": [
+          "F17"
+        ],
+        "requirement_ids": [
+          "CH-F17"
+        ],
+        "categories": [
+          "metadata"
+        ]
+      },
+      {
+        "variable": "source identity state",
+        "chains": [
+          "F17"
+        ],
+        "requirement_ids": [
+          "CH-F17"
+        ],
+        "categories": [
+          "metadata"
+        ]
+      },
+      {
+        "variable": "named 3M bill series",
+        "chains": [
+          "F18"
+        ],
+        "requirement_ids": [
+          "CH-F18"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "quote conventions",
+        "chains": [
+          "F18"
+        ],
+        "requirement_ids": [
+          "CH-F18"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "FOREIGN_SERIES[country,tenor,curve_type]",
+        "chains": [
+          "F19"
+        ],
+        "requirement_ids": [
+          "CH-F19"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "US leg",
+        "chains": [
+          "F19"
+        ],
+        "requirement_ids": [
+          "CH-F19"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "country weights",
+        "chains": [
+          "F19"
+        ],
+        "requirement_ids": [
+          "CH-F19"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "DFII5",
+        "chains": [
+          "F20"
+        ],
+        "requirement_ids": [
+          "CH-F20"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "matched nominal legs",
+        "chains": [
+          "F20"
+        ],
+        "requirement_ids": [
+          "CH-F20"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "DGS10",
+        "chains": [
+          "F21"
+        ],
+        "requirement_ids": [
+          "CH-F21"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "optional term-premium model output and parameters",
+        "chains": [
+          "F21"
+        ],
+        "requirement_ids": [
+          "CH-F21"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "index composition/version",
+        "chains": [
+          "F22"
+        ],
+        "requirement_ids": [
+          "CH-F22"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "named HY OAS series",
+        "chains": [
+          "F22"
+        ],
+        "requirement_ids": [
+          "CH-F22"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "release age",
+        "chains": [
+          "F22"
+        ],
+        "requirement_ids": [
+          "CH-F22"
+        ],
+        "categories": [
+          "series"
+        ]
+      },
+      {
+        "variable": "coverage/universe state",
+        "chains": [
+          "F23"
+        ],
+        "requirement_ids": [
+          "CH-F23"
+        ],
+        "categories": [
+          "calendar"
+        ]
+      },
+      {
+        "variable": "event identity",
+        "chains": [
+          "F23"
+        ],
+        "requirement_ids": [
+          "CH-F23"
+        ],
+        "categories": [
+          "calendar"
+        ]
+      },
+      {
+        "variable": "event type",
+        "chains": [
+          "F23"
+        ],
+        "requirement_ids": [
+          "CH-F23"
+        ],
+        "categories": [
+          "calendar"
+        ]
+      },
+      {
+        "variable": "phase/package id",
+        "chains": [
+          "F23"
+        ],
+        "requirement_ids": [
+          "CH-F23"
+        ],
+        "categories": [
+          "calendar"
+        ]
+      },
+      {
+        "variable": "schedule vintage",
+        "chains": [
+          "F23"
+        ],
+        "requirement_ids": [
+          "CH-F23"
+        ],
+        "categories": [
+          "calendar"
+        ]
+      },
+      {
+        "variable": "scheduled instant with IANA offset",
+        "chains": [
+          "F23"
+        ],
+        "requirement_ids": [
+          "CH-F23"
+        ],
+        "categories": [
+          "calendar"
+        ]
+      },
+      {
+        "variable": "importance classification",
+        "chains": [
+          "F24"
+        ],
+        "requirement_ids": [
+          "CH-F24"
+        ],
+        "categories": [
+          "calendar"
+        ]
+      },
+      {
+        "variable": "last known release instant by type",
+        "chains": [
+          "F24"
+        ],
+        "requirement_ids": [
+          "CH-F24"
+        ],
+        "categories": [
+          "calendar"
+        ]
+      },
+      {
+        "variable": "next known event instant by type",
+        "chains": [
+          "F24"
+        ],
+        "requirement_ids": [
+          "CH-F24"
+        ],
+        "categories": [
+          "calendar"
+        ]
+      },
+      {
+        "variable": "component/unit/period",
+        "chains": [
+          "F25"
+        ],
+        "requirement_ids": [
+          "CH-F25"
+        ],
+        "categories": [
+          "event"
+        ]
+      },
+      {
+        "variable": "pre-release consensus",
+        "chains": [
+          "F25"
+        ],
+        "requirement_ids": [
+          "CH-F25"
+        ],
+        "categories": [
+          "event"
+        ]
+      }
+    ]
+  },
+  "label": {
+    "requirements": [
+      {
+        "id": "TGT-01",
+        "status": "UNRESOLVED",
+        "statement": "Label instrument is the official ICE DXY cash index. Its authorised source, effective-dated methodology/version, exact timestamped history and redistribution rights must be identified; no other dollar measure may stand in for it.",
+        "fields": [
+          "ICE DXY index level",
+          "methodology version",
+          "publisher",
+          "rights"
+        ]
+      },
+      {
+        "id": "TGT-02",
+        "status": "UNRESOLVED",
+        "statement": "Both endpoints must be actual same-source DXY observations stamped under a frozen publisher timestamp-resolution convention; quote precision must be recorded.",
+        "fields": [
+          "DXY at t0",
+          "DXY at t1",
+          "publisher timestamp",
+          "quote precision"
+        ]
+      },
+      {
+        "id": "TGT-03",
+        "status": "UNRESOLVED",
+        "statement": "r = log(P1/P0); UP if r > EPS_LABEL, DOWN if r < -EPS_LABEL, otherwise FLAT. EPS_LABEL is a nonnegative band justified from quote precision and frozen before final testing.",
+        "fields": [
+          "P0",
+          "P1",
+          "EPS_LABEL"
+        ]
+      }
+    ],
+    "stored_instrument": null,
+    "stored_state": "absent",
+    "prohibited_substitutes": [
+      "FRED DTWEXBGS broad trade-weighted dollar index labelled as DXY",
+      "EUR/USD or a bilateral pair as a DXY proxy",
+      "DXY futures as a spot index substitute",
+      "Friday close or Monday open as the declared endpoint",
+      "broker DXY.cash CFD presented as the official index"
+    ],
+    "stored_series_that_are_prohibited": [
+      {
+        "series_key": "dxy_level",
+        "requirement": "TGT-01",
+        "note": "A broad trade-weighted index may not stand in for the ICE DXY cash index the label needs."
+      },
+      {
+        "series_key": "eurusd",
+        "requirement": "TGT-01",
+        "note": "A bilateral pair is one of the substitutes the assignment explicitly prohibits for the dollar label."
+      }
+    ],
+    "statement": "No stored series is the official ICE DXY cash index. The only dollar index in storage is DTWEXBGS, which the assignment lists as a prohibited substitute for the label, so every label-dependent step stays blocked regardless of how much other data is collected."
+  },
+  "factors": [
+    {
+      "code": "F1",
+      "id": "live.f1-vix-level",
+      "name": "VIX level and risk regime",
+      "independent_series": true,
+      "shared_with": [
+        "risk.vix-level-and-change-at-cutoff"
+      ],
+      "requirement_ids": [
+        "CH-F1"
+      ],
+      "required_variables": [
+        "VIX index level",
+        "prior observation history"
+      ],
+      "requirement_status": "CH-F1:UNRESOLVED",
+      "storage_state": "stored_identity_match",
+      "storage_note": null,
+      "linked_series": [
+        {
+          "series_key": "vix_level",
+          "table": "historical_macro_series",
+          "requirement": "CH-F1",
+          "relationship": "identity_match",
+          "note": "Cboe VIX daily close is what CH-F1 names; the stored vendor symbol is VIXCLS.",
+          "stored": {
+            "rows": 1031,
+            "distinct_dates": 1031,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 472
+          },
+          "covers_window_end": false
+        }
+      ],
+      "coverage": {
+        "first": "2022-10-03",
+        "last": "2026-09-30",
+        "covers_window_end": false
+      },
+      "open_question": "Q-04",
+      "gating_decisions": [
+        "D11"
+      ]
+    },
+    {
+      "code": "F14",
+      "id": "risk.vix-level-and-change-at-cutoff",
+      "name": "VIX level and change at the cutoff",
+      "independent_series": false,
+      "shared_with": [
+        "live.f1-vix-level"
+      ],
+      "requirement_ids": [
+        "CH-F14"
+      ],
+      "required_variables": [
+        "VIX level",
+        "VIX change"
+      ],
+      "requirement_status": "CH-F14:FIXED",
+      "storage_state": "stored_partial",
+      "storage_note": null,
+      "linked_series": [
+        {
+          "series_key": "vix_level",
+          "table": "historical_macro_series",
+          "requirement": "CH-F14",
+          "relationship": "partial",
+          "note": "Level is stored; the change at the cutoff needs the aligned clock and lookback, which no receipt records.",
+          "stored": {
+            "rows": 1031,
+            "distinct_dates": 1031,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 472
+          },
+          "covers_window_end": false
+        }
+      ],
+      "coverage": {
+        "first": "2022-10-03",
+        "last": "2026-09-30",
+        "covers_window_end": false
+      },
+      "open_question": null,
+      "gating_decisions": [
+        "D11"
+      ]
+    },
+    {
+      "code": "F2",
+      "id": "live.f2-us-2y-delta",
+      "name": "US 2Y yield delta",
+      "independent_series": true,
+      "shared_with": [
+        "rates.us-front-end-delta",
+        "rates.relative-front-end-delta"
+      ],
+      "requirement_ids": [
+        "CH-F2"
+      ],
+      "required_variables": [
+        "DGS2 level",
+        "prior observations"
+      ],
+      "requirement_status": "CH-F2:UNRESOLVED",
+      "storage_state": "stored_identity_match",
+      "storage_note": null,
+      "linked_series": [
+        {
+          "series_key": "us_2y_yield",
+          "table": "historical_macro_series",
+          "requirement": "CH-F2",
+          "relationship": "identity_match",
+          "note": "DGS2 is the named lineage; the sealed first slice carries the same series.",
+          "stored": {
+            "rows": 998,
+            "distinct_dates": 998,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "covers_window_end": false
+        }
+      ],
+      "coverage": {
+        "first": "2022-10-03",
+        "last": "2026-09-30",
+        "covers_window_end": false
+      },
+      "open_question": "Q-04",
+      "gating_decisions": [
+        "D1"
+      ]
+    },
+    {
+      "code": "F3",
+      "id": "live.f3-us-de-2y-spread-delta",
+      "name": "US-DE 2Y spread delta",
+      "independent_series": true,
+      "shared_with": [
+        "rates.relative-front-end-delta"
+      ],
+      "requirement_ids": [
+        "CH-F3"
+      ],
+      "required_variables": [
+        "DGS2",
+        "German 2Y series (unresolved instrument)",
+        "both legs' observation times"
+      ],
+      "requirement_status": "CH-F3:UNRESOLVED",
+      "storage_state": "stored_partial",
+      "storage_note": null,
+      "linked_series": [
+        {
+          "series_key": "us_2y_yield",
+          "table": "historical_macro_series",
+          "requirement": "CH-F3",
+          "relationship": "partial",
+          "note": "US leg only; the German leg is a separate unresolved instrument.",
+          "stored": {
+            "rows": 998,
+            "distinct_dates": 998,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "covers_window_end": false
+        },
+        {
+          "series_key": "de_2y_yield",
+          "table": "historical_macro_series",
+          "requirement": "CH-F3",
+          "relationship": "partial",
+          "note": "Two vendor symbols share one key (a Bundesbank ZAR identifier and DE2Y_PLACEHOLDER) and 21 dates are duplicated, so the German leg is not convention-verified.",
+          "stored": {
+            "rows": 2134,
+            "distinct_dates": 2113,
+            "duplicate_dates": 21,
+            "first": "2018-01-02",
+            "last": "2026-04-30",
+            "inside_window": 354
+          },
+          "covers_window_end": false
+        }
+      ],
+      "coverage": {
+        "first": "2018-01-02",
+        "last": "2026-09-30",
+        "covers_window_end": false
+      },
+      "open_question": "Q-04",
+      "gating_decisions": [
+        "D6"
+      ]
+    },
+    {
+      "code": "F4",
+      "id": "live.f4-real-yield-delta",
+      "name": "US 10Y real yield delta",
+      "independent_series": true,
+      "shared_with": [
+        "rates.real-yield-delta"
+      ],
+      "requirement_ids": [
+        "CH-F4"
+      ],
+      "required_variables": [
+        "DFII10",
+        "optional DFII5",
+        "matched DGS10/DGS5"
+      ],
+      "requirement_status": "CH-F4:UNRESOLVED",
+      "storage_state": "stored_partial",
+      "storage_note": null,
+      "linked_series": [
+        {
+          "series_key": "us_10y_real_yield",
+          "table": "historical_macro_series",
+          "requirement": "CH-F4",
+          "relationship": "identity_match",
+          "note": "DFII10 is named; the optional 5Y leg is absent.",
+          "stored": {
+            "rows": 998,
+            "distinct_dates": 998,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "covers_window_end": false
+        },
+        {
+          "series_key": "us_10y_yield",
+          "table": "historical_macro_series",
+          "requirement": "CH-F4",
+          "relationship": "partial",
+          "note": "Nominal leg only; CH-F4 requires the real yield.",
+          "stored": {
+            "rows": 998,
+            "distinct_dates": 998,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "covers_window_end": false
+        }
+      ],
+      "coverage": {
+        "first": "2022-10-03",
+        "last": "2026-09-30",
+        "covers_window_end": false
+      },
+      "open_question": "Q-04",
+      "gating_decisions": [
+        "D5"
+      ]
+    },
+    {
+      "code": "F20",
+      "id": "rates.real-yield-delta",
+      "name": "Real yield delta (10Y and 5Y)",
+      "independent_series": true,
+      "shared_with": [
+        "live.f4-real-yield-delta"
+      ],
+      "requirement_ids": [
+        "CH-F20"
+      ],
+      "required_variables": [
+        "DFII5",
+        "DFII10",
+        "matched nominal legs"
+      ],
+      "requirement_status": "CH-F20:CONDITIONAL",
+      "storage_state": "stored_partial",
+      "storage_note": null,
+      "linked_series": [
+        {
+          "series_key": "us_10y_real_yield",
+          "table": "historical_macro_series",
+          "requirement": "CH-F20",
+          "relationship": "partial",
+          "note": "10Y stored, 5Y absent, nominal legs not joined.",
+          "stored": {
+            "rows": 998,
+            "distinct_dates": 998,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "covers_window_end": false
+        }
+      ],
+      "coverage": {
+        "first": "2022-10-03",
+        "last": "2026-09-30",
+        "covers_window_end": false
+      },
+      "open_question": null,
+      "gating_decisions": []
+    },
+    {
+      "code": "F18",
+      "id": "rates.us-front-end-delta",
+      "name": "US front-end delta (2Y and 3M)",
+      "independent_series": true,
+      "shared_with": [
+        "live.f2-us-2y-delta"
+      ],
+      "requirement_ids": [
+        "CH-F18"
+      ],
+      "required_variables": [
+        "DGS2",
+        "named 3M bill series",
+        "quote conventions"
+      ],
+      "requirement_status": "CH-F18:UNRESOLVED",
+      "storage_state": "stored_partial",
+      "storage_note": null,
+      "linked_series": [
+        {
+          "series_key": "us_2y_yield",
+          "table": "historical_macro_series",
+          "requirement": "CH-F18",
+          "relationship": "partial",
+          "note": "DGS2 is named, the 3M bill series is absent.",
+          "stored": {
+            "rows": 998,
+            "distinct_dates": 998,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "covers_window_end": false
+        }
+      ],
+      "coverage": {
+        "first": "2022-10-03",
+        "last": "2026-09-30",
+        "covers_window_end": false
+      },
+      "open_question": "Q-04",
+      "gating_decisions": [
+        "D5"
+      ]
+    },
+    {
+      "code": "F19",
+      "id": "rates.relative-front-end-delta",
+      "name": "Relative front-end delta",
+      "independent_series": true,
+      "shared_with": [
+        "live.f2-us-2y-delta",
+        "live.f3-us-de-2y-spread-delta"
+      ],
+      "requirement_ids": [
+        "CH-F19"
+      ],
+      "required_variables": [
+        "FOREIGN_SERIES[country,tenor,curve_type]",
+        "US leg",
+        "country weights"
+      ],
+      "requirement_status": "CH-F19:UNRESOLVED",
+      "storage_state": "stored_partial",
+      "storage_note": null,
+      "linked_series": [
+        {
+          "series_key": "us_2y_yield",
+          "table": "historical_macro_series",
+          "requirement": "CH-F19",
+          "relationship": "partial",
+          "note": "US leg only; no foreign series and no country weights.",
+          "stored": {
+            "rows": 998,
+            "distinct_dates": 998,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "covers_window_end": false
+        }
+      ],
+      "coverage": {
+        "first": "2022-10-03",
+        "last": "2026-09-30",
+        "covers_window_end": false
+      },
+      "open_question": "Q-04",
+      "gating_decisions": []
+    },
+    {
+      "code": "F21",
+      "id": "rates.term-premium-and-curve",
+      "name": "Term premium and curve",
+      "independent_series": true,
+      "shared_with": [],
+      "requirement_ids": [
+        "CH-F21"
+      ],
+      "required_variables": [
+        "DGS10",
+        "DGS2",
+        "optional term-premium model output and parameters"
+      ],
+      "requirement_status": "CH-F21:UNRESOLVED",
+      "storage_state": "stored_partial",
+      "storage_note": null,
+      "linked_series": [
+        {
+          "series_key": "us_2y_yield",
+          "table": "historical_macro_series",
+          "requirement": "CH-F21",
+          "relationship": "partial",
+          "note": "One curve leg; no term-premium model output or parameters.",
+          "stored": {
+            "rows": 998,
+            "distinct_dates": 998,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "covers_window_end": false
+        },
+        {
+          "series_key": "us_10y_real_yield",
+          "table": "historical_macro_series",
+          "requirement": "CH-F21",
+          "relationship": "partial",
+          "note": "One real leg of a curve and term-premium requirement.",
+          "stored": {
+            "rows": 998,
+            "distinct_dates": 998,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "covers_window_end": false
+        },
+        {
+          "series_key": "us_10y_yield",
+          "table": "historical_macro_series",
+          "requirement": "CH-F21",
+          "relationship": "partial",
+          "note": "Nominal 10Y stored; term-premium output and parameters are not data.",
+          "stored": {
+            "rows": 998,
+            "distinct_dates": 998,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "covers_window_end": false
+        }
+      ],
+      "coverage": {
+        "first": "2022-10-03",
+        "last": "2026-09-30",
+        "covers_window_end": false
+      },
+      "open_question": "Q-04",
+      "gating_decisions": [
+        "D5"
+      ]
+    },
+    {
+      "code": "F22",
+      "id": "rates.credit-spread-delta",
+      "name": "Credit spread delta",
+      "independent_series": true,
+      "shared_with": [],
+      "requirement_ids": [
+        "CH-F22"
+      ],
+      "required_variables": [
+        "named HY OAS series",
+        "index composition/version",
+        "release age"
+      ],
+      "requirement_status": "CH-F22:UNRESOLVED",
+      "storage_state": "absent",
+      "storage_note": null,
+      "linked_series": [],
+      "coverage": {
+        "first": null,
+        "last": null,
+        "covers_window_end": false
+      },
+      "open_question": "Q-04",
+      "gating_decisions": [
+        "D5"
+      ]
+    },
+    {
+      "code": "F5",
+      "id": "live.f5-dxy-delta",
+      "name": "DXY / broad dollar delta",
+      "independent_series": true,
+      "shared_with": [],
+      "requirement_ids": [
+        "CH-F5"
+      ],
+      "required_variables": [
+        "DTWEXBGS level",
+        "prior observations"
+      ],
+      "requirement_status": "CH-F5:UNRESOLVED",
+      "storage_state": "stored_identity_match",
+      "storage_note": null,
+      "linked_series": [
+        {
+          "series_key": "dxy_level",
+          "table": "historical_macro_series",
+          "requirement": "CH-F5",
+          "relationship": "identity_match",
+          "note": "CH-F5 names DTWEXBGS as its own series and DTWEXBGS is what is stored; the register notes its availability follows the H.10 release rather than the row date, and no release instant is recorded.",
+          "stored": {
+            "rows": 996,
+            "distinct_dates": 996,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-25",
+            "inside_window": 456
+          },
+          "covers_window_end": false
+        }
+      ],
+      "coverage": {
+        "first": "2022-10-03",
+        "last": "2026-09-25",
+        "covers_window_end": false
+      },
+      "open_question": "Q-04",
+      "gating_decisions": [
+        "D5"
+      ]
+    },
+    {
+      "code": "F6",
+      "id": "live.f6-gold-delta",
+      "name": "Gold delta",
+      "independent_series": true,
+      "shared_with": [],
+      "requirement_ids": [
+        "CH-F6"
+      ],
+      "required_variables": [
+        "GOLD_SOURCE",
+        "GOLD_INSTRUMENT",
+        "trading hours",
+        "roll/adjustment convention"
+      ],
+      "requirement_status": "CH-F6:UNRESOLVED",
+      "storage_state": "stored_substitute_only",
+      "storage_note": null,
+      "linked_series": [
+        {
+          "series_key": "gold_spot_usd",
+          "table": "historical_price_series",
+          "requirement": "CH-F6",
+          "relationship": "identity_mismatch",
+          "note": "The stored symbol is GLD, an ETF; CH-F6 needs the LBMA Gold Price at the London session or a separately specified CME contract.",
+          "stored": {
+            "rows": 584,
+            "distinct_dates": 584,
+            "duplicate_dates": 0,
+            "first": "2024-01-02",
+            "last": "2026-04-30",
+            "inside_window": 353
+          },
+          "covers_window_end": false
+        },
+        {
+          "series_key": "xauusd_spot",
+          "table": "historical_price_series",
+          "requirement": "CH-F6",
+          "relationship": "identity_mismatch",
+          "note": "An OANDA XAU/USD quote is a broker spot price, not the LBMA Gold Price auction.",
+          "stored": {
+            "rows": 790,
+            "distinct_dates": 790,
+            "duplicate_dates": 0,
+            "first": "2024-01-02",
+            "last": "2026-04-30",
+            "inside_window": 456
+          },
+          "covers_window_end": false
+        }
+      ],
+      "coverage": {
+        "first": null,
+        "last": null,
+        "covers_window_end": false
+      },
+      "open_question": "Q-04",
+      "gating_decisions": [
+        "D7"
+      ]
+    },
+    {
+      "code": "F9",
+      "id": "live.f9-dollar-smile",
+      "name": "Dollar smile regime",
+      "independent_series": false,
+      "shared_with": [
+        "live.f1-vix-level",
+        "live.f2-us-2y-delta"
+      ],
+      "requirement_ids": [
+        "CH-F9"
+      ],
+      "required_variables": [],
+      "requirement_status": "CH-F9:FIXED",
+      "storage_state": "no_own_series",
+      "storage_note": "F9 is a fixed regime transform over the VIX, rates and broad-dollar lineage; CH-F9 declares no field of its own.",
+      "linked_series": [],
+      "coverage": {
+        "first": null,
+        "last": null,
+        "covers_window_end": false
+      },
+      "open_question": null,
+      "gating_decisions": []
+    },
+    {
+      "code": "F10",
+      "id": "live.f10-equity-versus-usd",
+      "name": "Equity versus USD",
+      "independent_series": true,
+      "shared_with": [],
+      "requirement_ids": [
+        "CH-F10"
+      ],
+      "required_variables": [
+        "QQQ price/return payload",
+        "price timestamp",
+        "distribution/roll/basis convention",
+        "entitlement"
+      ],
+      "requirement_status": "CH-F10:UNRESOLVED",
+      "storage_state": "stored_partial",
+      "storage_note": null,
+      "linked_series": [
+        {
+          "series_key": "qqq_nq_proxy",
+          "table": "historical_price_series",
+          "requirement": "CH-F10",
+          "relationship": "partial",
+          "note": "The stored symbol is QQQ, which CH-F10 names, but the archive is a proxy bundle with no entitlement or fund-NAV provenance recorded.",
+          "stored": {
+            "rows": 1002,
+            "distinct_dates": 1002,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 458
+          },
+          "covers_window_end": false
+        }
+      ],
+      "coverage": {
+        "first": "2022-10-03",
+        "last": "2026-09-30",
+        "covers_window_end": false
+      },
+      "open_question": "Q-04",
+      "gating_decisions": [
+        "D8"
+      ]
+    },
+    {
+      "code": "F7",
+      "id": "live.f7-economic-surprise",
+      "name": "US economic surprise",
+      "independent_series": true,
+      "shared_with": [
+        "macro.release-surprise-at-first-print"
+      ],
+      "requirement_ids": [
+        "CH-F7"
+      ],
+      "required_variables": [
+        "first actual",
+        "pre-release consensus and as-of time",
+        "prior value known",
+        "event/component/unit/period",
+        "standardisation scale"
+      ],
+      "requirement_status": "CH-F7:UNRESOLVED",
+      "storage_state": "absent",
+      "storage_note": null,
+      "linked_series": [],
+      "coverage": {
+        "first": null,
+        "last": null,
+        "covers_window_end": false
+      },
+      "open_question": "Q-05",
+      "gating_decisions": [
+        "D3"
+      ]
+    },
+    {
+      "code": "F8",
+      "id": "live.f8-fed-bias",
+      "name": "Fed bias text",
+      "independent_series": true,
+      "shared_with": [],
+      "requirement_ids": [
+        "CH-F8"
+      ],
+      "required_variables": [
+        "official statements/projections/minutes/speeches",
+        "release timestamps",
+        "prior comparator",
+        "extractor id/version",
+        "expectation reference"
+      ],
+      "requirement_status": "CH-F8:UNRESOLVED",
+      "storage_state": "absent",
+      "storage_note": null,
+      "linked_series": [],
+      "coverage": {
+        "first": null,
+        "last": null,
+        "covers_window_end": false
+      },
+      "open_question": "Q-08",
+      "gating_decisions": [
+        "D9"
+      ]
+    },
+    {
+      "code": "F25",
+      "id": "macro.release-surprise-at-first-print",
+      "name": "Release surprise at first print",
+      "independent_series": true,
+      "shared_with": [
+        "live.f7-economic-surprise"
+      ],
+      "requirement_ids": [
+        "CH-F25"
+      ],
+      "required_variables": [
+        "first actual",
+        "pre-release consensus",
+        "component/unit/period",
+        "release timestamps"
+      ],
+      "requirement_status": "CH-F25:UNRESOLVED",
+      "storage_state": "absent",
+      "storage_note": null,
+      "linked_series": [],
+      "coverage": {
+        "first": null,
+        "last": null,
+        "covers_window_end": false
+      },
+      "open_question": "Q-05",
+      "gating_decisions": [
+        "D3"
+      ]
+    },
+    {
+      "code": "F11",
+      "id": "fx.usd-session-momentum",
+      "name": "USD session momentum",
+      "independent_series": true,
+      "shared_with": [],
+      "requirement_ids": [
+        "CH-F11"
+      ],
+      "required_variables": [
+        "DXY observations at trailing endpoints"
+      ],
+      "requirement_status": "CH-F11:UNRESOLVED",
+      "storage_state": "stored_substitute_only",
+      "storage_note": null,
+      "linked_series": [
+        {
+          "series_key": "dxy_level",
+          "table": "historical_macro_series",
+          "requirement": "CH-F11",
+          "relationship": "identity_mismatch",
+          "note": "Momentum needs same-source DXY observations, not a broad index.",
+          "stored": {
+            "rows": 996,
+            "distinct_dates": 996,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-25",
+            "inside_window": 456
+          },
+          "covers_window_end": false
+        }
+      ],
+      "coverage": {
+        "first": null,
+        "last": null,
+        "covers_window_end": false
+      },
+      "open_question": "Q-01",
+      "gating_decisions": [
+        "D2"
+      ]
+    },
+    {
+      "code": "F12",
+      "id": "fx.usd-overnight-range-position",
+      "name": "USD overnight range position",
+      "independent_series": true,
+      "shared_with": [],
+      "requirement_ids": [
+        "CH-F12"
+      ],
+      "required_variables": [
+        "DXY observations in the frozen window",
+        "cutoff quote C"
+      ],
+      "requirement_status": "CH-F12:UNRESOLVED",
+      "storage_state": "stored_substitute_only",
+      "storage_note": null,
+      "linked_series": [
+        {
+          "series_key": "dxy_level",
+          "table": "historical_macro_series",
+          "requirement": "CH-F12",
+          "relationship": "identity_mismatch",
+          "note": "Range position needs same-source DXY observations.",
+          "stored": {
+            "rows": 996,
+            "distinct_dates": 996,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-25",
+            "inside_window": 456
+          },
+          "covers_window_end": false
+        }
+      ],
+      "coverage": {
+        "first": null,
+        "last": null,
+        "covers_window_end": false
+      },
+      "open_question": "Q-13",
+      "gating_decisions": [
+        "D2"
+      ]
+    },
+    {
+      "code": "F13",
+      "id": "fx.usd-session-volatility-regime",
+      "name": "USD session volatility regime",
+      "independent_series": true,
+      "shared_with": [],
+      "requirement_ids": [
+        "CH-F13"
+      ],
+      "required_variables": [
+        "DXY observations on the frozen sampling grid"
+      ],
+      "requirement_status": "CH-F13:UNRESOLVED",
+      "storage_state": "stored_substitute_only",
+      "storage_note": null,
+      "linked_series": [
+        {
+          "series_key": "dxy_level",
+          "table": "historical_macro_series",
+          "requirement": "CH-F13",
+          "relationship": "identity_mismatch",
+          "note": "Realised volatility needs same-source DXY returns on a frozen grid.",
+          "stored": {
+            "rows": 996,
+            "distinct_dates": 996,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-25",
+            "inside_window": 456
+          },
+          "covers_window_end": false
+        }
+      ],
+      "coverage": {
+        "first": null,
+        "last": null,
+        "covers_window_end": false
+      },
+      "open_question": "Q-01",
+      "gating_decisions": [
+        "D2"
+      ]
+    },
+    {
+      "code": "F16",
+      "id": "risk.usd-safe-haven-demand",
+      "name": "USD safe-haven demand",
+      "independent_series": true,
+      "shared_with": [],
+      "requirement_ids": [
+        "CH-F16"
+      ],
+      "required_variables": [
+        "BASIS_SOURCE and tenor/convention",
+        "SKEW_SOURCE pair/tenor/delta/orientation",
+        "or timestamped flow/positioning"
+      ],
+      "requirement_status": "CH-F16:UNRESOLVED",
+      "storage_state": "absent",
+      "storage_note": null,
+      "linked_series": [],
+      "coverage": {
+        "first": null,
+        "last": null,
+        "covers_window_end": false
+      },
+      "open_question": "Q-12",
+      "gating_decisions": [
+        "D10"
+      ]
+    },
+    {
+      "code": "F15",
+      "id": "risk.risk-on-off-cross-asset-state",
+      "name": "Risk-on/off cross-asset state",
+      "independent_series": true,
+      "shared_with": [
+        "live.f1-vix-level",
+        "live.f6-gold-delta",
+        "live.f10-equity-versus-usd",
+        "rates.credit-spread-delta"
+      ],
+      "requirement_ids": [
+        "CH-F15"
+      ],
+      "required_variables": [
+        "retained VIX/equity/gold/credit components",
+        "optional venue-verified BTC or futures",
+        "component ages"
+      ],
+      "requirement_status": "CH-F15:UNRESOLVED",
+      "storage_state": "stored_partial",
+      "storage_note": null,
+      "linked_series": [
+        {
+          "series_key": "vix_level",
+          "table": "historical_macro_series",
+          "requirement": "CH-F15",
+          "relationship": "partial",
+          "note": "VIX is one named component of the cross-asset state, not the state.",
+          "stored": {
+            "rows": 1031,
+            "distinct_dates": 1031,
+            "duplicate_dates": 0,
+            "first": "2022-10-03",
+            "last": "2026-09-30",
+            "inside_window": 472
+          },
+          "covers_window_end": false
+        },
+        {
+          "series_key": "crypto_fear_greed",
+          "table": "historical_macro_series",
+          "requirement": "CH-F15",
+          "relationship": "partial",
+          "note": "A sentiment index is not one of the named VIX/equity/gold/credit components, and it is not venue-verified BTC.",
+          "stored": {
+            "rows": 849,
+            "distinct_dates": 849,
+            "duplicate_dates": 0,
+            "first": "2024-01-02",
+            "last": "2026-04-30",
+            "inside_window": 516
+          },
+          "covers_window_end": false
+        },
+        {
+          "series_key": "btc_usd_spot",
+          "table": "historical_price_series",
+          "requirement": "CH-F15",
+          "relationship": "partial",
+          "note": "BTC is optional for CH-F15 and must be venue-verified; a single aggregated spot symbol with no venue is not that.",
+          "stored": {
+            "rows": 1461,
+            "distinct_dates": 1461,
+            "duplicate_dates": 0,
+            "first": "2022-10-01",
+            "last": "2026-09-30",
+            "inside_window": 669
+          },
+          "covers_window_end": false
+        }
+      ],
+      "coverage": {
+        "first": "2022-10-01",
+        "last": "2026-09-30",
+        "covers_window_end": false
+      },
+      "open_question": "Q-04",
+      "gating_decisions": []
+    },
+    {
+      "code": "F23",
+      "id": "calendar.known-releases-between-cutoff-and-endpoint",
+      "name": "Known releases inside the window",
+      "independent_series": true,
+      "shared_with": [
+        "calendar.days-since-and-until-high-impact-events"
+      ],
+      "requirement_ids": [
+        "CH-F23"
+      ],
+      "required_variables": [
+        "event identity",
+        "event type",
+        "scheduled instant with IANA offset",
+        "schedule vintage",
+        "coverage/universe state",
+        "phase/package id"
+      ],
+      "requirement_status": "CH-F23:UNRESOLVED",
+      "storage_state": "absent",
+      "storage_note": "253 event rows fall inside the window, but every one of them comes from a commercial calendar feed; no dated official capture, schedule vintage or IANA offset is recorded, so none of them is eligible for CH-F23 and the state stays absent.",
+      "linked_series": [],
+      "coverage": {
+        "first": null,
+        "last": null,
+        "covers_window_end": false
+      },
+      "open_question": "Q-06",
+      "gating_decisions": [
+        "D4"
+      ]
+    },
+    {
+      "code": "F24",
+      "id": "calendar.days-since-and-until-high-impact-events",
+      "name": "Distance from high-impact events",
+      "independent_series": false,
+      "shared_with": [
+        "calendar.known-releases-between-cutoff-and-endpoint"
+      ],
+      "requirement_ids": [
+        "CH-F24"
+      ],
+      "required_variables": [
+        "next known event instant by type",
+        "last known release instant by type",
+        "importance classification"
+      ],
+      "requirement_status": "CH-F24:UNRESOLVED",
+      "storage_state": "absent",
+      "storage_note": "The only in-window event material is those same commercial feed rows and no importance classification is recorded, so the distance requirement cannot be computed from them.",
+      "linked_series": [],
+      "coverage": {
+        "first": null,
+        "last": null,
+        "covers_window_end": false
+      },
+      "open_question": "Q-06",
+      "gating_decisions": [
+        "D4"
+      ]
+    },
+    {
+      "code": "F17",
+      "id": "data.quality-gate-for-abstention",
+      "name": "Data quality gate for abstention",
+      "independent_series": false,
+      "shared_with": [],
+      "requirement_ids": [
+        "CH-F17"
+      ],
+      "required_variables": [
+        "source identity state",
+        "clock states",
+        "completeness state",
+        "age in seconds",
+        "criticality"
+      ],
+      "requirement_status": "CH-F17:FIXED",
+      "storage_state": "metadata_ledger_present",
+      "storage_note": "CH-F17 is FIXED and its inputs are the gatherer's own clock and completeness states, which exist as data_gatherer_source_observations and data_gatherer_availability_evidence rows, not as a market series.",
+      "linked_series": [],
+      "coverage": {
+        "first": null,
+        "last": null,
+        "covers_window_end": false
+      },
+      "open_question": null,
+      "gating_decisions": []
+    }
+  ],
+  "factor_summary": {
+    "factors": 25,
+    "independent_series": 21,
+    "shared_lineage": 4,
+    "required_variable_pairs": 75,
+    "distinct_required_variables": 69,
+    "by_storage_state": {
+      "stored_identity_match": 3,
+      "stored_partial": 9,
+      "stored_with_identity_mismatch": 0,
+      "stored_substitute_only": 4,
+      "absent": 7,
+      "no_own_series": 1,
+      "metadata_ledger_present": 1
+    },
+    "with_any_stored_series": 16,
+    "covers_window_end": 0
+  },
+  "storage": {
+    "snapshot": {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-storage-snapshot.json",
+      "sha256": "0fbcf1e774bb0c0d57c045ded2a79a2166282478bec7e6c4adc64826c89fd01f",
+      "observed_at_utc": "2026-12-06T14:00:41.929Z",
+      "content_sha256": "543e23945ab986878e68be3bdeb212d77816cd612abbe0cc77d8564a87772e15",
+      "project_host": "eaolqbrlywczinfordvg.supabase.co"
+    },
+    "tables": {
+      "historical_macro_series": 8004,
+      "historical_price_series": 7895,
+      "historical_economic_events": 107,
+      "economic_events": 274,
+      "historical_source_manifests": 19,
+      "historical_usd_market_snapshots": 604,
+      "historical_eur_market_snapshots": 602,
+      "historical_gold_market_snapshots": 832,
+      "historical_nq_market_snapshots": 604,
+      "historical_btc_market_snapshots": 850,
+      "market_snapshots": 1555,
+      "data_gatherer_runs": 6,
+      "data_gatherer_ingestion_runs": 3,
+      "data_gatherer_session_packages": 18,
+      "data_gatherer_current_session_packages": 6,
+      "data_gatherer_source_observations": 19,
+      "data_gatherer_availability_evidence": 38
+    },
+    "macro": {
+      "rows": 8004,
+      "distinct_keys": 7,
+      "first": "2018-01-02",
+      "last": "2026-09-30",
+      "inside_window": 3172,
+      "outside_window": 4832,
+      "duplicate_dates": 21,
+      "series": {
+        "crypto_fear_greed": {
+          "rows": 849,
+          "distinct_dates": 849,
+          "duplicate_dates": 0,
+          "first": "2024-01-02",
+          "last": "2026-04-30",
+          "inside_window": 516,
+          "outside_window": 333,
+          "facets": {
+            "unit": [
+              "index_points"
+            ],
+            "vendor_symbol": [
+              "ALTERNATIVE_ME_FNG"
+            ],
+            "revision_tag": [
+              "base"
+            ]
+          }
+        },
+        "de_2y_yield": {
+          "rows": 2134,
+          "distinct_dates": 2113,
+          "duplicate_dates": 21,
+          "first": "2018-01-02",
+          "last": "2026-04-30",
+          "inside_window": 354,
+          "outside_window": 1780,
+          "facets": {
+            "unit": [
+              "percent"
+            ],
+            "vendor_symbol": [
+              "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A",
+              "DE2Y_PLACEHOLDER"
+            ],
+            "revision_tag": [
+              "base"
+            ]
+          }
+        },
+        "dxy_level": {
+          "rows": 996,
+          "distinct_dates": 996,
+          "duplicate_dates": 0,
+          "first": "2022-10-03",
+          "last": "2026-09-25",
+          "inside_window": 456,
+          "outside_window": 540,
+          "facets": {
+            "unit": [
+              "index_points"
+            ],
+            "vendor_symbol": [
+              "DTWEXBGS"
+            ],
+            "revision_tag": [
+              "base"
+            ]
+          }
+        },
+        "us_10y_real_yield": {
+          "rows": 998,
+          "distinct_dates": 998,
+          "duplicate_dates": 0,
+          "first": "2022-10-03",
+          "last": "2026-09-30",
+          "inside_window": 458,
+          "outside_window": 540,
+          "facets": {
+            "unit": [
+              "percent"
+            ],
+            "vendor_symbol": [
+              "DFII10"
+            ],
+            "revision_tag": [
+              "base"
+            ]
+          }
+        },
+        "us_10y_yield": {
+          "rows": 998,
+          "distinct_dates": 998,
+          "duplicate_dates": 0,
+          "first": "2022-10-03",
+          "last": "2026-09-30",
+          "inside_window": 458,
+          "outside_window": 540,
+          "facets": {
+            "unit": [
+              "percent"
+            ],
+            "vendor_symbol": [
+              "DGS10"
+            ],
+            "revision_tag": [
+              "base"
+            ]
+          }
+        },
+        "us_2y_yield": {
+          "rows": 998,
+          "distinct_dates": 998,
+          "duplicate_dates": 0,
+          "first": "2022-10-03",
+          "last": "2026-09-30",
+          "inside_window": 458,
+          "outside_window": 540,
+          "facets": {
+            "unit": [
+              "percent"
+            ],
+            "vendor_symbol": [
+              "DGS2"
+            ],
+            "revision_tag": [
+              "base"
+            ]
+          }
+        },
+        "vix_level": {
+          "rows": 1031,
+          "distinct_dates": 1031,
+          "duplicate_dates": 0,
+          "first": "2022-10-03",
+          "last": "2026-09-30",
+          "inside_window": 472,
+          "outside_window": 559,
+          "facets": {
+            "unit": [
+              "index_points"
+            ],
+            "vendor_symbol": [
+              "VIXCLS"
+            ],
+            "revision_tag": [
+              "base"
+            ]
+          }
+        }
+      }
+    },
+    "price": {
+      "rows": 7895,
+      "distinct_keys": 8,
+      "first": "2022-10-01",
+      "last": "2026-09-30",
+      "inside_window": 3793,
+      "outside_window": 4102,
+      "duplicate_dates": 0,
+      "series": {
+        "btc_usd_spot": {
+          "rows": 1461,
+          "distinct_dates": 1461,
+          "duplicate_dates": 0,
+          "first": "2022-10-01",
+          "last": "2026-09-30",
+          "inside_window": 669,
+          "outside_window": 792,
+          "facets": {
+            "vendor_symbol": [
+              "BTC-USD"
+            ],
+            "adjustment_type": []
+          }
+        },
+        "dcoilwtico": {
+          "rows": 995,
+          "distinct_dates": 995,
+          "duplicate_dates": 0,
+          "first": "2022-10-03",
+          "last": "2026-09-29",
+          "inside_window": 455,
+          "outside_window": 540,
+          "facets": {
+            "vendor_symbol": [
+              "DCOILWTICO"
+            ],
+            "adjustment_type": []
+          }
+        },
+        "eurusd": {
+          "rows": 996,
+          "distinct_dates": 996,
+          "duplicate_dates": 0,
+          "first": "2022-10-03",
+          "last": "2026-09-25",
+          "inside_window": 456,
+          "outside_window": 540,
+          "facets": {
+            "vendor_symbol": [
+              "DEXUSEU"
+            ],
+            "adjustment_type": []
+          }
+        },
+        "gbpusd": {
+          "rows": 1036,
+          "distinct_dates": 1036,
+          "duplicate_dates": 0,
+          "first": "2022-10-03",
+          "last": "2026-09-30",
+          "inside_window": 474,
+          "outside_window": 562,
+          "facets": {
+            "vendor_symbol": [
+              "GBP_USD"
+            ],
+            "adjustment_type": []
+          }
+        },
+        "gold_spot_usd": {
+          "rows": 584,
+          "distinct_dates": 584,
+          "duplicate_dates": 0,
+          "first": "2024-01-02",
+          "last": "2026-04-30",
+          "inside_window": 353,
+          "outside_window": 231,
+          "facets": {
+            "vendor_symbol": [
+              "GLD"
+            ],
+            "adjustment_type": []
+          }
+        },
+        "qqq_nq_proxy": {
+          "rows": 1002,
+          "distinct_dates": 1002,
+          "duplicate_dates": 0,
+          "first": "2022-10-03",
+          "last": "2026-09-30",
+          "inside_window": 458,
+          "outside_window": 544,
+          "facets": {
+            "vendor_symbol": [
+              "QQQ"
+            ],
+            "adjustment_type": [
+              "source_adjusted_close"
+            ]
+          }
+        },
+        "xagusd_spot": {
+          "rows": 1031,
+          "distinct_dates": 1031,
+          "duplicate_dates": 0,
+          "first": "2022-10-03",
+          "last": "2026-09-30",
+          "inside_window": 472,
+          "outside_window": 559,
+          "facets": {
+            "vendor_symbol": [
+              "XAG_USD"
+            ],
+            "adjustment_type": []
+          }
+        },
+        "xauusd_spot": {
+          "rows": 790,
+          "distinct_dates": 790,
+          "duplicate_dates": 0,
+          "first": "2024-01-02",
+          "last": "2026-04-30",
+          "inside_window": 456,
+          "outside_window": 334,
+          "facets": {
+            "vendor_symbol": [
+              "XAU-USD"
+            ],
+            "adjustment_type": []
+          }
+        }
+      }
+    },
+    "events": {
+      "historical_economic_events": {
+        "rows": 107,
+        "first": "2023-12-25",
+        "last": "2024-01-31"
+      },
+      "economic_events": {
+        "rows": 274,
+        "first": "2026-06-01",
+        "last": "2026-12-10",
+        "inside_window": 253,
+        "sources": [
+          "economic_calendar_rapidapi",
+          "fixture",
+          "forex_factory_rapidapi",
+          "forex_factory_rapidapi_pmi_lookback"
+        ]
+      }
+    },
+    "manifests": {
+      "rows": 19
+    },
+    "source_snapshots": {
+      "historical_usd_market_snapshots": 604
+    },
+    "gatherer": {
+      "session_packages": {
+        "rows": 18,
+        "distinct_sessions": 6,
+        "first_session": "2026-11-23",
+        "last_session": "2026-11-30",
+        "versions": {
+          "us_2y_yield@v1": {
+            "rows": 6,
+            "sessions": 6,
+            "source_status": [
+              "PREVIOUS_RELEASE_STILL_CURRENT",
+              "PUBLISHED_CURRENT"
+            ]
+          },
+          "us_2y_yield@v2": {
+            "rows": 6,
+            "sessions": 6,
+            "source_status": [
+              "PREVIOUS_RELEASE_STILL_CURRENT",
+              "PUBLISHED_CURRENT"
+            ]
+          },
+          "us_2y_yield@v3": {
+            "rows": 6,
+            "sessions": 6,
+            "source_status": [
+              "PREVIOUS_RELEASE_STILL_CURRENT",
+              "PUBLISHED_CURRENT"
+            ]
+          }
+        }
+      },
+      "source_observations": {
+        "rows": 19,
+        "first": "2026-11-20",
+        "last": "2026-11-30",
+        "series_keys": [
+          "DGS2"
+        ],
+        "clock_verified": [
+          "false",
+          "false",
+          "false",
+          "false",
+          "false",
+          "false",
+          "false"
+        ]
+      },
+      "availability_evidence": {
+        "rows": 38,
+        "kinds": [
+          "ALFRED_INITIAL_RELEASE",
+          "ALFRED_RAW_NULL",
+          "ALFRED_VINTAGE_VALUE"
+        ]
+      },
+      "ingestion_runs": {
+        "rows": 3
+      }
+    },
+    "supersession": {
+      "archive_versions": [
+        {
+          "label": "us_2y_yield@v1",
+          "rows": 6,
+          "sessions": 6
+        },
+        {
+          "label": "us_2y_yield@v2",
+          "rows": 6,
+          "sessions": 6
+        },
+        {
+          "label": "us_2y_yield@v3",
+          "rows": 6,
+          "sessions": 6
+        }
+      ],
+      "current_versions": [
+        "us_2y_yield@v3"
+      ],
+      "note": "The archive table holds three versions of the same six sessions and the current table holds the third. A later analysis must name the version it read; the inventory counts the sessions once and does not treat the superseded rows as extra coverage."
+    }
+  },
+  "unmapped_series": [
+    {
+      "table": "historical_price_series",
+      "series_key": "dcoilwtico",
+      "note": "No requirement in the register names this instrument, so nothing here counts as evidence for a factor."
+    },
+    {
+      "table": "historical_price_series",
+      "series_key": "gbpusd",
+      "note": "No requirement in the register names this instrument, so nothing here counts as evidence for a factor."
+    },
+    {
+      "table": "historical_price_series",
+      "series_key": "xagusd_spot",
+      "note": "No requirement in the register names this instrument, so nothing here counts as evidence for a factor."
+    }
+  ],
+  "coverage": {
+    "requested": {
+      "start": "2024-12-01",
+      "end": "2026-11-30",
+      "session_starts": 521,
+      "first_eligible_session": "2024-12-02",
+      "last_session": "2026-11-30",
+      "recorded": true,
+      "requested_source": "OWNER_INSTRUCTION_TWO_YEAR_SCOPE"
+    },
+    "session_grade": {
+      "sessions_with_a_stored_package": 6,
+      "current_sessions": 6,
+      "measured": false,
+      "measured_at_utc": "2026-12-06T14:00:41.929Z",
+      "measured_from": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-storage-snapshot.json",
+      "why": "Session-grade coverage of the requested window is not measurable for the model. These two counts are what `inventory/usd-25f-storage-snapshot.json` held at the observation time recorded beside them, not what storage holds now: packages stored after that observation are measured separately in `inventory/usd-25f-storage-after-v4.json` and are deliberately not folded back into this file's per-factor classification, which is a property of the stored series rather than of a package count. The 725-morning reconstruction panel the register lists as D-01 is not read as evidence here, because a reconstructed panel is not a receipted availability record."
+    },
+    "warehouse": {
+      "macro": {
+        "keys": 7,
+        "rows": 8004,
+        "inside_window": 3172,
+        "first": "2018-01-02",
+        "last": "2026-09-30"
+      },
+      "price": {
+        "keys": 8,
+        "rows": 7895,
+        "inside_window": 3793,
+        "first": "2022-10-01",
+        "last": "2026-09-30"
+      }
+    },
+    "gaps": [
+      {
+        "table": "historical_macro_series",
+        "series_key": "crypto_fear_greed",
+        "last_observation": "2026-04-30",
+        "window_end": "2026-11-30",
+        "calendar_days_missing": 214
+      },
+      {
+        "table": "historical_macro_series",
+        "series_key": "de_2y_yield",
+        "last_observation": "2026-04-30",
+        "window_end": "2026-11-30",
+        "calendar_days_missing": 214
+      },
+      {
+        "table": "historical_macro_series",
+        "series_key": "dxy_level",
+        "last_observation": "2026-09-25",
+        "window_end": "2026-11-30",
+        "calendar_days_missing": 66
+      },
+      {
+        "table": "historical_macro_series",
+        "series_key": "us_10y_real_yield",
+        "last_observation": "2026-09-30",
+        "window_end": "2026-11-30",
+        "calendar_days_missing": 61
+      },
+      {
+        "table": "historical_macro_series",
+        "series_key": "us_10y_yield",
+        "last_observation": "2026-09-30",
+        "window_end": "2026-11-30",
+        "calendar_days_missing": 61
+      },
+      {
+        "table": "historical_macro_series",
+        "series_key": "us_2y_yield",
+        "last_observation": "2026-09-30",
+        "window_end": "2026-11-30",
+        "calendar_days_missing": 61
+      },
+      {
+        "table": "historical_macro_series",
+        "series_key": "vix_level",
+        "last_observation": "2026-09-30",
+        "window_end": "2026-11-30",
+        "calendar_days_missing": 61
+      },
+      {
+        "table": "historical_price_series",
+        "series_key": "btc_usd_spot",
+        "last_observation": "2026-09-30",
+        "window_end": "2026-11-30",
+        "calendar_days_missing": 61
+      },
+      {
+        "table": "historical_price_series",
+        "series_key": "dcoilwtico",
+        "last_observation": "2026-09-29",
+        "window_end": "2026-11-30",
+        "calendar_days_missing": 62
+      },
+      {
+        "table": "historical_price_series",
+        "series_key": "eurusd",
+        "last_observation": "2026-09-25",
+        "window_end": "2026-11-30",
+        "calendar_days_missing": 66
+      },
+      {
+        "table": "historical_price_series",
+        "series_key": "gbpusd",
+        "last_observation": "2026-09-30",
+        "window_end": "2026-11-30",
+        "calendar_days_missing": 61
+      },
+      {
+        "table": "historical_price_series",
+        "series_key": "gold_spot_usd",
+        "last_observation": "2026-04-30",
+        "window_end": "2026-11-30",
+        "calendar_days_missing": 214
+      },
+      {
+        "table": "historical_price_series",
+        "series_key": "qqq_nq_proxy",
+        "last_observation": "2026-09-30",
+        "window_end": "2026-11-30",
+        "calendar_days_missing": 61
+      },
+      {
+        "table": "historical_price_series",
+        "series_key": "xagusd_spot",
+        "last_observation": "2026-09-30",
+        "window_end": "2026-11-30",
+        "calendar_days_missing": 61
+      },
+      {
+        "table": "historical_price_series",
+        "series_key": "xauusd_spot",
+        "last_observation": "2026-04-30",
+        "window_end": "2026-11-30",
+        "calendar_days_missing": 214
+      }
+    ]
+  },
+  "collection_gaps": [
+    {
+      "chain": "F22",
+      "chain_id": "rates.credit-spread-delta",
+      "name": "Credit spread delta",
+      "storage_state": "absent",
+      "what_is_missing": "The credit series must be named with rating, maturity, index composition and rights. ICE BofA US HY OAS / FRED BAMLH0A0HYM2 is a candidate, not a confirmed source; level and delta(K) are required in basis points.",
+      "requirement_ids": [
+        "CH-F22"
+      ],
+      "blocking_decisions": [
+        "D5"
+      ],
+      "owner_decision": null,
+      "authorised_to_collect": false
+    },
+    {
+      "chain": "F6",
+      "chain_id": "live.f6-gold-delta",
+      "name": "Gold delta",
+      "storage_state": "stored_substitute_only",
+      "what_is_missing": "A gold instrument and source must be named and verified: an XAU/USD bullion stream or a separately declared contract/auction. The claimed Coinbase XAU-USD feed is not certified.",
+      "requirement_ids": [
+        "CH-F6"
+      ],
+      "blocking_decisions": [
+        "D7"
+      ],
+      "owner_decision": null,
+      "authorised_to_collect": false
+    },
+    {
+      "chain": "F7",
+      "chain_id": "live.f7-economic-surprise",
+      "name": "US economic surprise",
+      "storage_state": "absent",
+      "what_is_missing": "A surprise requires the official first actual and a genuinely earlier archived survey consensus for the same event, component, unit and period: surprise = A0 - Cpre. A separate revision_news field is required. The stored opaque usd_signal is excluded.",
+      "requirement_ids": [
+        "CH-F7"
+      ],
+      "blocking_decisions": [
+        "D3"
+      ],
+      "owner_decision": null,
+      "authorised_to_collect": false
+    },
+    {
+      "chain": "F8",
+      "chain_id": "live.f8-fed-bias",
+      "name": "Fed bias text",
+      "storage_state": "absent",
+      "what_is_missing": "A dated official document archive and a prior comparator are required, plus a fully specified reproducible extractor. Only then may text_change = score(current) - score(prior) be built. The unversioned hawkish/dovish string is excluded.",
+      "requirement_ids": [
+        "CH-F8"
+      ],
+      "blocking_decisions": [
+        "D9"
+      ],
+      "owner_decision": null,
+      "authorised_to_collect": false
+    },
+    {
+      "chain": "F25",
+      "chain_id": "macro.release-surprise-at-first-print",
+      "name": "Release surprise at first print",
+      "storage_state": "absent",
+      "what_is_missing": "F25 tests the same surprise definition as F7 strictly at first print: the first actual minus the consensus published before the release, for the same component, unit and period. It is not a second independent dataset.",
+      "requirement_ids": [
+        "CH-F25"
+      ],
+      "blocking_decisions": [
+        "D3"
+      ],
+      "owner_decision": null,
+      "authorised_to_collect": false
+    },
+    {
+      "chain": "F11",
+      "chain_id": "fx.usd-session-momentum",
+      "name": "USD session momentum",
+      "storage_state": "stored_substitute_only",
+      "what_is_missing": "Momentum must be measured on the same official DXY source as the label, from declared trailing endpoints with admissibility evidence. A proxy feature may be named but cannot become the label.",
+      "requirement_ids": [
+        "CH-F11"
+      ],
+      "blocking_decisions": [
+        "D2"
+      ],
+      "owner_decision": null,
+      "authorised_to_collect": false
+    },
+    {
+      "chain": "F12",
+      "chain_id": "fx.usd-overnight-range-position",
+      "name": "USD overnight range position",
+      "storage_state": "stored_substitute_only",
+      "what_is_missing": "Same-source DXY observations in (t0-L_RANGE, t0] with an admissible cutoff quote C are required. H=max, L=min; RP=(C-L)/(H-L), RW=(H-L)/C; reject H<=L; RP outside [0,1] is bad data, never clipped; DU and DL are derived identities, not independent inputs.",
+      "requirement_ids": [
+        "CH-F12"
+      ],
+      "blocking_decisions": [
+        "D2"
+      ],
+      "owner_decision": null,
+      "authorised_to_collect": false
+    },
+    {
+      "chain": "F13",
+      "chain_id": "fx.usd-session-volatility-regime",
+      "name": "USD session volatility regime",
+      "storage_state": "stored_substitute_only",
+      "what_is_missing": "Same-source DXY log returns on a frozen sampling grid are required to compute RV = sqrt(sum r_i^2) over a frozen pre-cutoff window, unannualised as declared. This is an optional abstention-gate input, not a directional sensor.",
+      "requirement_ids": [
+        "CH-F13"
+      ],
+      "blocking_decisions": [
+        "D2"
+      ],
+      "owner_decision": null,
+      "authorised_to_collect": false
+    },
+    {
+      "chain": "F16",
+      "chain_id": "risk.usd-safe-haven-demand",
+      "name": "USD safe-haven demand",
+      "storage_state": "absent",
+      "what_is_missing": "A named basis, skew or independently timestamped flow/positioning source is required, with tenor, convention and quote orientation. All three remain unresolved; no proxy automatically isolates signed insurance demand.",
+      "requirement_ids": [
+        "CH-F16"
+      ],
+      "blocking_decisions": [
+        "D10"
+      ],
+      "owner_decision": null,
+      "authorised_to_collect": false
+    },
+    {
+      "chain": "F23",
+      "chain_id": "calendar.known-releases-between-cutoff-and-endpoint",
+      "name": "Known releases inside the window",
+      "storage_state": "absent",
+      "what_is_missing": "A versioned official event schedule known by t0 is required, with source-universe/coverage state, event type and phases, and event_present[type] for the declared interval. A known empty universe is not absence of all shocks.",
+      "requirement_ids": [
+        "CH-F23"
+      ],
+      "blocking_decisions": [
+        "D4"
+      ],
+      "owner_decision": null,
+      "authorised_to_collect": false
+    },
+    {
+      "chain": "F24",
+      "chain_id": "calendar.days-since-and-until-high-impact-events",
+      "name": "Distance from high-impact events",
+      "storage_state": "absent",
+      "what_is_missing": "The same schedule is required to compute signed elapsed seconds to the next known event and since the last known release, by event type, with an explicit absent/unknown state when no known event exists.",
+      "requirement_ids": [
+        "CH-F24"
+      ],
+      "blocking_decisions": [
+        "D4"
+      ],
+      "owner_decision": null,
+      "authorised_to_collect": false
+    }
+  ],
+  "collection_progress": {
+    "schema_version": "usd-25f-collection-progress-v2",
+    "note": "The checklist a dashboard paints: status and rag per component and per factor, derived from stored counts, sealed dataset versions and the committed source-research register, never from a sentence. A collected component is not a ready factor, and a source-research stage is not a permission.",
+    "status_vocabulary": {
+      "collected": {
+        "rag": "green",
+        "meaning": "every variable the factor declares is collected for the requested window"
+      },
+      "in_progress": {
+        "rag": "amber",
+        "meaning": "at least one of the factor's inputs is collected and at least one is not"
+      },
+      "not_started": {
+        "rag": "red",
+        "meaning": "none of the factor's declared variables is collected for the window; painted amber while a source route for it is under research, which changes no storage state and authorises nothing"
+      }
+    },
+    "paint_rule": {
+      "red": "nothing collected and no source route under research for the factor",
+      "amber": "something collected and something missing, or a source route under research (partial, checking_access, source_candidate_found, collecting)",
+      "green": "every declared variable collected and verified for the window; no factor reaches it",
+      "never": "a research stage, a document proposal or a named publisher never makes a factor ready, and amber never authorises a fetch"
+    },
+    "components": [
+      {
+        "component_id": "us_2y_yield",
+        "series_key": "DGS2",
+        "source": "FRED DGS2 with ALFRED vintage evidence",
+        "dataset_version": 6,
+        "seal": "datasets/front.v6.seal.json",
+        "sessions_requested": 521,
+        "sessions_stored": 521,
+        "sessions_with_a_computed_change": 521,
+        "record": "docs/data-gatherer/DGS2_WARM_UP_COLLECTION_V6_20261206.md",
+        "collects_for": [
+          "CH-F2",
+          "CH-F3",
+          "CH-F18",
+          "CH-F21"
+        ],
+        "status": "collected",
+        "rag": "green"
+      }
+    ],
+    "factors": [
+      {
+        "code": "F1",
+        "id": "live.f1-vix-level",
+        "name": "VIX level and risk regime",
+        "status": "in_progress",
+        "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S4",
+          "S1"
+        ],
+        "internal_source": false,
+        "blocking_action": "Compare ten closes including a holiday and an early close, record when each close became available, and record the Cboe storage and derived-reuse terms; the change lookback stays a model decision.",
+        "next_step_owner": [
+          "data-gatherer",
+          "owner"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P1 Cboe VIX",
+          "P1 FRED/ALFRED rates",
+          "P1 real yield",
+          "P1 ICE BofA via FRED",
+          "P2 H.10 broad dollar"
+        ],
+        "requirement_ids": [
+          "CH-F1"
+        ],
+        "required_variables": [
+          "VIX index level",
+          "prior observation history"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_identity_match"
+      },
+      {
+        "code": "F14",
+        "id": "risk.vix-level-and-change-at-cutoff",
+        "name": "VIX level and change at the cutoff",
+        "status": "in_progress",
+        "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S4",
+          "S1"
+        ],
+        "internal_source": false,
+        "blocking_action": "Define the lookback and the cutoff-aggregation rule, and produce an availability record before any change is computed from the Cboe close.",
+        "next_step_owner": [
+          "model",
+          "data-gatherer"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P1 Cboe VIX",
+          "P1 FRED/ALFRED rates",
+          "P1 real yield",
+          "P1 ICE BofA via FRED",
+          "P2 H.10 broad dollar"
+        ],
+        "requirement_ids": [
+          "CH-F14"
+        ],
+        "required_variables": [
+          "VIX level",
+          "VIX change"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_partial"
+      },
+      {
+        "code": "F2",
+        "id": "live.f2-us-2y-delta",
+        "name": "US 2Y yield delta",
+        "status": "in_progress",
+        "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; the DGS2 component is collected for its requirement and the factor's other declared variables are not",
+        "dgs2_component": "collected (version 6, 521 of 521 sessions)",
+        "research_stage": "collecting",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S1",
+          "S2"
+        ],
+        "internal_source": false,
+        "blocking_action": "Record the H.15 and ALFRED publication evidence the seam still needs before any other variable of this factor is read as collected.",
+        "next_step_owner": [
+          "data-gatherer"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P1 FRED/ALFRED rates",
+          "P1 real yield",
+          "P1 ICE BofA via FRED",
+          "P2 H.10 broad dollar"
+        ],
+        "requirement_ids": [
+          "CH-F2"
+        ],
+        "required_variables": [
+          "DGS2 level",
+          "prior observations"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_identity_match"
+      },
+      {
+        "code": "F3",
+        "id": "live.f3-us-de-2y-spread-delta",
+        "name": "US-DE 2Y spread delta",
+        "status": "in_progress",
+        "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; the DGS2 component is collected for its requirement and the factor's other declared variables are not",
+        "dgs2_component": "collected (version 6, 521 of 521 sessions)",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S5",
+          "S2",
+          "S1"
+        ],
+        "internal_source": false,
+        "blocking_action": "Reconcile the German duplicate dates and placeholder rows without deleting originals, then pair the legs under one session rule before any spread is computed.",
+        "next_step_owner": [
+          "data-gatherer",
+          "model"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P1 German 2Y",
+          "P1 FRED/ALFRED rates",
+          "P1 real yield",
+          "P2 H.10 broad dollar",
+          "P1 ICE BofA via FRED"
+        ],
+        "requirement_ids": [
+          "CH-F3"
+        ],
+        "required_variables": [
+          "DGS2",
+          "German 2Y series (unresolved instrument)",
+          "both legs' observation times"
+        ],
+        "stored_series": 2,
+        "storage_state": "stored_partial"
+      },
+      {
+        "code": "F4",
+        "id": "live.f4-real-yield-delta",
+        "name": "US 10Y real yield delta",
+        "status": "in_progress",
+        "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S1",
+          "S2"
+        ],
+        "internal_source": false,
+        "blocking_action": "Confirm the exact inflation-indexed series identity and its publication evidence, then extend coverage to the window end.",
+        "next_step_owner": [
+          "data-gatherer",
+          "owner"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P1 FRED/ALFRED rates",
+          "P1 real yield",
+          "P1 ICE BofA via FRED",
+          "P2 H.10 broad dollar"
+        ],
+        "requirement_ids": [
+          "CH-F4"
+        ],
+        "required_variables": [
+          "DFII10",
+          "optional DFII5",
+          "matched DGS10/DGS5"
+        ],
+        "stored_series": 2,
+        "storage_state": "stored_partial"
+      },
+      {
+        "code": "F20",
+        "id": "rates.real-yield-delta",
+        "name": "Real yield delta (10Y and 5Y)",
+        "status": "in_progress",
+        "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S2",
+          "S1"
+        ],
+        "internal_source": false,
+        "blocking_action": "Resolve the five-year series identity, then test ten observations of both legs before they are combined into one delta.",
+        "next_step_owner": [
+          "data-gatherer"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P1 FRED/ALFRED rates",
+          "P1 real yield",
+          "P2 H.10 broad dollar",
+          "P1 ICE BofA via FRED"
+        ],
+        "requirement_ids": [
+          "CH-F20"
+        ],
+        "required_variables": [
+          "DFII5",
+          "DFII10",
+          "matched nominal legs"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_partial"
+      },
+      {
+        "code": "F18",
+        "id": "rates.us-front-end-delta",
+        "name": "US front-end delta (2Y and 3M)",
+        "status": "in_progress",
+        "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; the DGS2 component is collected for its requirement and the factor's other declared variables are not",
+        "dgs2_component": "collected (version 6, 521 of 521 sessions)",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S3",
+          "S2",
+          "S1"
+        ],
+        "internal_source": false,
+        "blocking_action": "The three-month convention must be approved before any series is renamed, converted or substituted.",
+        "next_step_owner": [
+          "model",
+          "owner"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P1 FRED/ALFRED rates",
+          "P1 real yield",
+          "P2 H.10 broad dollar",
+          "P1 ICE BofA via FRED"
+        ],
+        "requirement_ids": [
+          "CH-F18"
+        ],
+        "required_variables": [
+          "DGS2",
+          "named 3M bill series",
+          "quote conventions"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_partial"
+      },
+      {
+        "code": "F19",
+        "id": "rates.relative-front-end-delta",
+        "name": "Relative front-end delta",
+        "status": "in_progress",
+        "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S5"
+        ],
+        "internal_source": false,
+        "blocking_action": "Complete the German identity and revision check before any relative front-end delta is computed.",
+        "next_step_owner": [
+          "data-gatherer"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P1 German 2Y"
+        ],
+        "requirement_ids": [
+          "CH-F19"
+        ],
+        "required_variables": [
+          "FOREIGN_SERIES[country,tenor,curve_type]",
+          "US leg",
+          "country weights"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_partial"
+      },
+      {
+        "code": "F21",
+        "id": "rates.term-premium-and-curve",
+        "name": "Term premium and curve",
+        "status": "in_progress",
+        "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; the DGS2 component is collected for its requirement and the factor's other declared variables are not",
+        "dgs2_component": "collected (version 6, 521 of 521 sessions)",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S8",
+          "S1",
+          "S2"
+        ],
+        "internal_source": false,
+        "blocking_action": "Read ten ACM observations, match them to the stored legs by identity, and decide whether the premium is a factor component or an input to the slope.",
+        "next_step_owner": [
+          "data-gatherer",
+          "model"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P2 term premium",
+          "P1 FRED/ALFRED rates",
+          "P1 real yield",
+          "P1 ICE BofA via FRED",
+          "P2 H.10 broad dollar"
+        ],
+        "requirement_ids": [
+          "CH-F21"
+        ],
+        "required_variables": [
+          "DGS10",
+          "DGS2",
+          "optional term-premium model output and parameters"
+        ],
+        "stored_series": 3,
+        "storage_state": "stored_partial"
+      },
+      {
+        "code": "F22",
+        "id": "rates.credit-spread-delta",
+        "name": "Credit spread delta",
+        "status": "not_started",
+        "rag": "amber",
+        "rag_reason": "no declared variable is collected and source research is at checking_access",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "research_stage": "checking_access",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S1",
+          "S9"
+        ],
+        "internal_source": false,
+        "blocking_action": "Record which mirror the terms permit for private storage and derived use before any read, and keep the spread out of two factors at once.",
+        "next_step_owner": [
+          "owner"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P1 FRED/ALFRED rates",
+          "P1 real yield",
+          "P1 ICE BofA via FRED",
+          "P2 H.10 broad dollar",
+          "P2 credit"
+        ],
+        "requirement_ids": [
+          "CH-F22"
+        ],
+        "required_variables": [
+          "named HY OAS series",
+          "index composition/version",
+          "release age"
+        ],
+        "stored_series": 0,
+        "storage_state": "absent"
+      },
+      {
+        "code": "F5",
+        "id": "live.f5-dxy-delta",
+        "name": "DXY / broad dollar delta",
+        "status": "in_progress",
+        "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S2",
+          "S1"
+        ],
+        "internal_source": false,
+        "blocking_action": "Sample the H.10 window directly and record the weekly release clock before the stored rows are re-used for a delta.",
+        "next_step_owner": [
+          "data-gatherer"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P1 FRED/ALFRED rates",
+          "P1 real yield",
+          "P2 H.10 broad dollar",
+          "P1 ICE BofA via FRED"
+        ],
+        "requirement_ids": [
+          "CH-F5"
+        ],
+        "required_variables": [
+          "DTWEXBGS level",
+          "prior observations"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_identity_match"
+      },
+      {
+        "code": "F6",
+        "id": "live.f6-gold-delta",
+        "name": "Gold delta",
+        "status": "in_progress",
+        "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "research_stage": "checking_access",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S6"
+        ],
+        "internal_source": false,
+        "blocking_action": "Test XAU_USD and its historical candles inside the existing allowance, recording instrument class, units, price convention, timezone and history depth.",
+        "next_step_owner": [
+          "owner",
+          "data-gatherer"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P1 gold",
+          "P1 QQQ"
+        ],
+        "requirement_ids": [
+          "CH-F6"
+        ],
+        "required_variables": [
+          "GOLD_SOURCE",
+          "GOLD_INSTRUMENT",
+          "trading hours",
+          "roll/adjustment convention"
+        ],
+        "stored_series": 2,
+        "storage_state": "stored_substitute_only"
+      },
+      {
+        "code": "F9",
+        "id": "live.f9-dollar-smile",
+        "name": "Dollar smile regime",
+        "status": "in_progress",
+        "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "research_stage": "source_candidate_found",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S4",
+          "S6",
+          "S9"
+        ],
+        "internal_source": false,
+        "blocking_action": "The model must declare which instruments form the smile and in what order; nothing is collected until that membership is written down.",
+        "next_step_owner": [
+          "model"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P1 Cboe VIX",
+          "P1 gold",
+          "P1 QQQ",
+          "P1 ICE BofA via FRED",
+          "P2 credit"
+        ],
+        "requirement_ids": [
+          "CH-F9"
+        ],
+        "required_variables": [],
+        "stored_series": 0,
+        "storage_state": "no_own_series"
+      },
+      {
+        "code": "F10",
+        "id": "live.f10-equity-versus-usd",
+        "name": "Equity versus USD",
+        "status": "in_progress",
+        "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S6"
+        ],
+        "internal_source": false,
+        "blocking_action": "Resolve the instrument identity (ticker, adjustment, exchange) and test the exact endpoint inside the existing allowance.",
+        "next_step_owner": [
+          "data-gatherer",
+          "owner"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P1 gold",
+          "P1 QQQ"
+        ],
+        "requirement_ids": [
+          "CH-F10"
+        ],
+        "required_variables": [
+          "QQQ price/return payload",
+          "price timestamp",
+          "distribution/roll/basis convention",
+          "entitlement"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_partial"
+      },
+      {
+        "code": "F7",
+        "id": "live.f7-economic-surprise",
+        "name": "US economic surprise",
+        "status": "not_started",
+        "rag": "amber",
+        "rag_reason": "no declared variable is collected and source research is at checking_access",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "research_stage": "checking_access",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S10",
+          "S11"
+        ],
+        "internal_source": false,
+        "blocking_action": "Decide between a licensed consensus archive and a scheduled-actuals-only definition, then register the exact series and their clocks.",
+        "next_step_owner": [
+          "owner",
+          "model"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P1 BLS/BEA actuals",
+          "P1 consensus archive",
+          "P1 event calendar"
+        ],
+        "requirement_ids": [
+          "CH-F7"
+        ],
+        "required_variables": [
+          "first actual",
+          "pre-release consensus and as-of time",
+          "prior value known",
+          "event/component/unit/period",
+          "standardisation scale"
+        ],
+        "stored_series": 0,
+        "storage_state": "absent"
+      },
+      {
+        "code": "F8",
+        "id": "live.f8-fed-bias",
+        "name": "Fed bias text",
+        "status": "not_started",
+        "rag": "amber",
+        "rag_reason": "no declared variable is collected and source research is at partial",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S12"
+        ],
+        "internal_source": false,
+        "blocking_action": "Keep the archive staged, record its scope and freeze date, and define a scoring rule before any wiring or extension.",
+        "next_step_owner": [
+          "model",
+          "data-gatherer"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P2 Fed text"
+        ],
+        "requirement_ids": [
+          "CH-F8"
+        ],
+        "required_variables": [
+          "official statements/projections/minutes/speeches",
+          "release timestamps",
+          "prior comparator",
+          "extractor id/version",
+          "expectation reference"
+        ],
+        "stored_series": 0,
+        "storage_state": "absent"
+      },
+      {
+        "code": "F25",
+        "id": "macro.release-surprise-at-first-print",
+        "name": "Release surprise at first print",
+        "status": "not_started",
+        "rag": "amber",
+        "rag_reason": "no declared variable is collected and source research is at checking_access",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "research_stage": "checking_access",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S10",
+          "S11"
+        ],
+        "internal_source": false,
+        "blocking_action": "Record the first-print rule and a vintage or archive check for each release before any actual is stored as a surprise input.",
+        "next_step_owner": [
+          "data-gatherer",
+          "owner"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P1 BLS/BEA actuals",
+          "P1 consensus archive",
+          "P1 event calendar"
+        ],
+        "requirement_ids": [
+          "CH-F25"
+        ],
+        "required_variables": [
+          "first actual",
+          "pre-release consensus",
+          "component/unit/period",
+          "release timestamps"
+        ],
+        "stored_series": 0,
+        "storage_state": "absent"
+      },
+      {
+        "code": "F11",
+        "id": "fx.usd-session-momentum",
+        "name": "USD session momentum",
+        "status": "in_progress",
+        "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "research_stage": "checking_access",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S7"
+        ],
+        "internal_source": false,
+        "blocking_action": "Check existing entitlements for official cash before any request; a Friday session that ends after the 17:00 cessation keeps an unavailable label.",
+        "next_step_owner": [
+          "owner"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P0-1 ICE DXY cash"
+        ],
+        "requirement_ids": [
+          "CH-F11"
+        ],
+        "required_variables": [
+          "DXY observations at trailing endpoints"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_substitute_only"
+      },
+      {
+        "code": "F12",
+        "id": "fx.usd-overnight-range-position",
+        "name": "USD overnight range position",
+        "status": "in_progress",
+        "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "research_stage": "checking_access",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S7"
+        ],
+        "internal_source": false,
+        "blocking_action": "Complete the entitlement check and record the session boundary definition before any range is measured.",
+        "next_step_owner": [
+          "owner",
+          "model"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P0-1 ICE DXY cash"
+        ],
+        "requirement_ids": [
+          "CH-F12"
+        ],
+        "required_variables": [
+          "DXY observations in the frozen window",
+          "cutoff quote C"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_substitute_only"
+      },
+      {
+        "code": "F13",
+        "id": "fx.usd-session-volatility-regime",
+        "name": "USD session volatility regime",
+        "status": "in_progress",
+        "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "research_stage": "checking_access",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S7"
+        ],
+        "internal_source": false,
+        "blocking_action": "Complete the entitlement check and define the volatility estimator before any measure is computed.",
+        "next_step_owner": [
+          "owner",
+          "model"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P0-1 ICE DXY cash"
+        ],
+        "requirement_ids": [
+          "CH-F13"
+        ],
+        "required_variables": [
+          "DXY observations on the frozen sampling grid"
+        ],
+        "stored_series": 1,
+        "storage_state": "stored_substitute_only"
+      },
+      {
+        "code": "F16",
+        "id": "risk.usd-safe-haven-demand",
+        "name": "USD safe-haven demand",
+        "status": "not_started",
+        "rag": "amber",
+        "rag_reason": "no declared variable is collected and source research is at source_candidate_found",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "research_stage": "source_candidate_found",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S13"
+        ],
+        "internal_source": false,
+        "blocking_action": "Decide whether the positioning report is the intended variable, then sample two releases and record the lag and revision practice.",
+        "next_step_owner": [
+          "model",
+          "data-gatherer"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P2 positioning"
+        ],
+        "requirement_ids": [
+          "CH-F16"
+        ],
+        "required_variables": [
+          "BASIS_SOURCE and tenor/convention",
+          "SKEW_SOURCE pair/tenor/delta/orientation",
+          "or timestamped flow/positioning"
+        ],
+        "stored_series": 0,
+        "storage_state": "absent"
+      },
+      {
+        "code": "F15",
+        "id": "risk.risk-on-off-cross-asset-state",
+        "name": "Risk-on/off cross-asset state",
+        "status": "in_progress",
+        "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S4",
+          "S6",
+          "S9"
+        ],
+        "internal_source": false,
+        "blocking_action": "Define the state set and its thresholds before the components are stored; a cross-asset state is a model construction, not a series.",
+        "next_step_owner": [
+          "model",
+          "owner"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P1 Cboe VIX",
+          "P1 gold",
+          "P1 QQQ",
+          "P1 ICE BofA via FRED",
+          "P2 credit"
+        ],
+        "requirement_ids": [
+          "CH-F15"
+        ],
+        "required_variables": [
+          "retained VIX/equity/gold/credit components",
+          "optional venue-verified BTC or futures",
+          "component ages"
+        ],
+        "stored_series": 3,
+        "storage_state": "stored_partial"
+      },
+      {
+        "code": "F23",
+        "id": "calendar.known-releases-between-cutoff-and-endpoint",
+        "name": "Known releases inside the window",
+        "status": "not_started",
+        "rag": "amber",
+        "rag_reason": "no declared variable is collected and source research is at partial",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S11",
+          "S10"
+        ],
+        "internal_source": false,
+        "blocking_action": "Attach a known-from time to every staged row or mark it unusable; a calendar date alone is not a point-in-time event.",
+        "next_step_owner": [
+          "data-gatherer"
+        ],
+        "model_decision_open": false,
+        "checklist_rows": [
+          "P1 consensus archive",
+          "P1 event calendar",
+          "P1 BLS/BEA actuals"
+        ],
+        "requirement_ids": [
+          "CH-F23"
+        ],
+        "required_variables": [
+          "event identity",
+          "event type",
+          "scheduled instant with IANA offset",
+          "schedule vintage",
+          "coverage/universe state",
+          "phase/package id"
+        ],
+        "stored_series": 0,
+        "storage_state": "absent"
+      },
+      {
+        "code": "F24",
+        "id": "calendar.days-since-and-until-high-impact-events",
+        "name": "Distance from high-impact events",
+        "status": "not_started",
+        "rag": "amber",
+        "rag_reason": "no declared variable is collected and source research is at partial",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [
+          "S11",
+          "S10"
+        ],
+        "internal_source": false,
+        "blocking_action": "Define distance in minutes, sessions or both, and produce known-from times before any distance is computed.",
+        "next_step_owner": [
+          "model",
+          "data-gatherer"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [
+          "P1 consensus archive",
+          "P1 event calendar",
+          "P1 BLS/BEA actuals"
+        ],
+        "requirement_ids": [
+          "CH-F24"
+        ],
+        "required_variables": [
+          "next known event instant by type",
+          "last known release instant by type",
+          "importance classification"
+        ],
+        "stored_series": 0,
+        "storage_state": "absent"
+      },
+      {
+        "code": "F17",
+        "id": "data.quality-gate-for-abstention",
+        "name": "Data quality gate for abstention",
+        "status": "in_progress",
+        "rag": "amber",
+        "rag_reason": "a component is collected and the factor's other declared variables are not",
+        "ready": false,
+        "why_not_ready": "readiness needs every variable this factor declares, collected and verified for all 521 session starts; none of its declared variables is collected for the window",
+        "dgs2_component": "not used by this factor",
+        "research_stage": "partial",
+        "research_rag": "amber",
+        "source_route_ids": [],
+        "internal_source": true,
+        "blocking_action": "The model must declare which critical fields, when absent, force an abstention; until then the gate is a ledger without a threshold.",
+        "next_step_owner": [
+          "model"
+        ],
+        "model_decision_open": true,
+        "checklist_rows": [],
+        "requirement_ids": [
+          "CH-F17"
+        ],
+        "required_variables": [
+          "source identity state",
+          "clock states",
+          "completeness state",
+          "age in seconds",
+          "criticality"
+        ],
+        "stored_series": 0,
+        "storage_state": "metadata_ledger_present"
+      }
+    ],
+    "source_research": {
+      "register": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-source-research-20261207.json",
+      "research_date": "2026-12-07",
+      "approval_state": "NOT_APPROVED",
+      "approval_statement": "Nothing in this record is a source approval. A research return names routes, evidence and the test that would settle each one; it grants no collection, no spend, no licence acceptance and no redistribution right. The model, the assignment configuration, the gate flags and the requirements register are unchanged by it, and the retained engine-ready rule is unchanged.",
+      "route_stages": {
+        "checking_access": 6,
+        "partial": 3,
+        "source_candidate_found": 4
+      },
+      "factor_stages": {
+        "checking_access": 7,
+        "collecting": 1,
+        "partial": 15,
+        "source_candidate_found": 2
+      },
+      "stage_vocabulary": {
+        "not_started": {
+          "rag": "grey",
+          "meaning": "no candidate route and no evidence recorded for the factor"
+        },
+        "source_candidate_found": {
+          "rag": "amber",
+          "meaning": "a named publisher and series or instrument is identified for the factor, and the evidence needed to accept it is named but not obtained"
+        },
+        "checking_access": {
+          "rag": "amber",
+          "meaning": "the route exists and the exact access, entitlement or permission check it needs is named; the check has not been completed"
+        },
+        "collecting": {
+          "rag": "amber",
+          "meaning": "collection for a declared component is running or finished for that component, which is not the whole factor"
+        },
+        "partial": {
+          "rag": "amber",
+          "meaning": "some of the factor's evidence is in place - stored observations, a public sample or a staged archive - and at least one declared variable, clock or permission is still missing"
+        },
+        "confirmed": {
+          "rag": "green",
+          "meaning": "every variable the factor declares is collected and verified for the requested window; no factor reaches this stage"
+        }
+      },
+      "open_model_decisions": [
+        {
+          "id": "K-VIX-LOOKBACK",
+          "factor": "F14",
+          "state": "open"
+        },
+        {
+          "id": "K-3M-CONVENTION",
+          "factor": "F18",
+          "state": "open"
+        },
+        {
+          "id": "K-ACM-ROLE",
+          "factor": "F21",
+          "state": "open"
+        },
+        {
+          "id": "K-SMILE-MEMBERSHIP",
+          "factor": "F9",
+          "state": "open"
+        },
+        {
+          "id": "K-DXY-SESSION",
+          "factor": "F12",
+          "state": "open"
+        },
+        {
+          "id": "K-EVENT-DISTANCE",
+          "factor": "F24",
+          "state": "open"
+        },
+        {
+          "id": "K-ABSTENTION-FIELDS",
+          "factor": "F17",
+          "state": "open"
+        }
+      ],
+      "corrections_recorded": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12"
+      ],
+      "permissions": {
+        "fred_api_state": "PARTLY_RESOLVED_COMMERCIAL_USE_NOT_ESTABLISHED",
+        "read_at_utc": "2026-12-07T10:35:00Z",
+        "note": "A recorded reading of two published pages, not a permission. Nothing in it authorises a fetch, a stored copy or a redistribution."
+      },
+      "note": "One row per factor, quoted from the source-research register of 2026-12-07 and never rewritten here. A stage describes how far the evidence goes: no route is approved, licensed or sampled end to end, and no factor is confirmed."
+    },
+    "collection_gaps": [
+      {
+        "chain": "F22",
+        "status": "not_started",
+        "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "checking_access",
+        "source_routes": [
+          {
+            "id": "S1",
+            "title": "Existing FRED/ALFRED route",
+            "stage": "checking_access",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          },
+          {
+            "id": "S9",
+            "title": "ICE BofA US high yield OAS",
+            "stage": "checking_access",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          }
+        ],
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D5"
+        ]
+      },
+      {
+        "chain": "F6",
+        "status": "not_started",
+        "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "checking_access",
+        "source_routes": [
+          {
+            "id": "S6",
+            "title": "Existing OANDA gold and Alpha Vantage QQQ access",
+            "stage": "checking_access",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          }
+        ],
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D7"
+        ]
+      },
+      {
+        "chain": "F7",
+        "status": "not_started",
+        "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "checking_access",
+        "source_routes": [
+          {
+            "id": "S10",
+            "title": "BLS and BEA scheduled actuals",
+            "stage": "checking_access",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          },
+          {
+            "id": "S11",
+            "title": "Consensus archive and publication calendars",
+            "stage": "source_candidate_found",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          }
+        ],
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D3"
+        ]
+      },
+      {
+        "chain": "F8",
+        "status": "not_started",
+        "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "partial",
+        "source_routes": [
+          {
+            "id": "S12",
+            "title": "Federal Reserve text archive for sentiment",
+            "stage": "partial",
+            "needs_owner_permission": false,
+            "spends_credits": false
+          }
+        ],
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D9"
+        ]
+      },
+      {
+        "chain": "F25",
+        "status": "not_started",
+        "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "checking_access",
+        "source_routes": [
+          {
+            "id": "S10",
+            "title": "BLS and BEA scheduled actuals",
+            "stage": "checking_access",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          },
+          {
+            "id": "S11",
+            "title": "Consensus archive and publication calendars",
+            "stage": "source_candidate_found",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          }
+        ],
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D3"
+        ]
+      },
+      {
+        "chain": "F11",
+        "status": "not_started",
+        "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "checking_access",
+        "source_routes": [
+          {
+            "id": "S7",
+            "title": "Official ICE US Dollar Index cash",
+            "stage": "checking_access",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          }
+        ],
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D2"
+        ]
+      },
+      {
+        "chain": "F12",
+        "status": "not_started",
+        "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "checking_access",
+        "source_routes": [
+          {
+            "id": "S7",
+            "title": "Official ICE US Dollar Index cash",
+            "stage": "checking_access",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          }
+        ],
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D2"
+        ]
+      },
+      {
+        "chain": "F13",
+        "status": "not_started",
+        "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "checking_access",
+        "source_routes": [
+          {
+            "id": "S7",
+            "title": "Official ICE US Dollar Index cash",
+            "stage": "checking_access",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          }
+        ],
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D2"
+        ]
+      },
+      {
+        "chain": "F16",
+        "status": "not_started",
+        "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "source_candidate_found",
+        "source_routes": [
+          {
+            "id": "S13",
+            "title": "CFTC Commitments of Traders",
+            "stage": "source_candidate_found",
+            "needs_owner_permission": false,
+            "spends_credits": false
+          }
+        ],
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D10"
+        ]
+      },
+      {
+        "chain": "F23",
+        "status": "not_started",
+        "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "partial",
+        "source_routes": [
+          {
+            "id": "S10",
+            "title": "BLS and BEA scheduled actuals",
+            "stage": "checking_access",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          },
+          {
+            "id": "S11",
+            "title": "Consensus archive and publication calendars",
+            "stage": "source_candidate_found",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          }
+        ],
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D4"
+        ]
+      },
+      {
+        "chain": "F24",
+        "status": "not_started",
+        "rag": "red",
+        "rag_reason": "no collection is authorised for this chain, whatever stage its research has reached",
+        "research_stage": "partial",
+        "source_routes": [
+          {
+            "id": "S10",
+            "title": "BLS and BEA scheduled actuals",
+            "stage": "checking_access",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          },
+          {
+            "id": "S11",
+            "title": "Consensus archive and publication calendars",
+            "stage": "source_candidate_found",
+            "needs_owner_permission": true,
+            "spends_credits": false
+          }
+        ],
+        "authorised_to_collect": false,
+        "blocking_decisions": [
+          "D4"
+        ]
+      }
+    ],
+    "summary": {
+      "factors": 25,
+      "collected": 0,
+      "in_progress": 18,
+      "not_started": 7,
+      "painted_amber": 25,
+      "painted_red": 0,
+      "ready": 0,
+      "note": "0 of 25 factors are ready. The DGS2 component is collected for the four requirements that name it; every other declared variable of every factor is uncollected, and the amber painted on 2026-12-07 means source research, not collection."
+    },
+    "rules": [
+      "a factor is ready only when every variable it declares is collected and verified for all 521 session starts",
+      "one collected component never marks a factor ready",
+      "a research stage never changes a storage state, a gate flag, a recorded decision or a readiness tick",
+      "a gap is in_progress only while a collection that covers it is running, and this file is written when none is",
+      "a copyrighted series, a licensed archive and a third-party owner keep their own permission question open whatever stage the route has reached"
+    ]
+  },
+  "authorised_gaps": [],
+  "authorisation": {
+    "bulk_collection_authorised": false,
+    "source_plan_finalisation_authorised": false,
+    "live_workflow_change_authorised": false,
+    "supabase_schema_change_authorised": false,
+    "first_slice_preparation_authorised": true,
+    "first_slice_network_collection_authorised": false,
+    "first_slice_supabase_write_authorised": false,
+    "first_slice_deployment_authorised": false,
+    "source_approval": false,
+    "source_status": "PROPOSED_PENDING_SAMPLE_VERIFICATION",
+    "owner_decisions_recorded": 0,
+    "authorised_collections": [],
+    "statement": "No gap in the reviewed configuration is authorised: the gate flags in assignment.config.json record the 2026-12-01 review, none of them grants a fetch or a write, and every owner_decision above is null. Three owner instructions are recorded separately. D1, 2026-12-05, authorised the DGS2 component's 521-session collection, which storage held as version 4. D1-WARMUP, 2026-12-06, authorised re-collecting that same window with a seven-day warm-up, which storage held as version 5. D1-WARMUP-FLOOR, also 2026-12-06, lowered that read floor to 2024-11-21 and authorised the corrected version 6, which is what storage holds now: 521 of 521 sessions carry a computed change. None of the three is source approval and none confers anything on any other series, so the authorised gap list stays empty and 11 gaps remain uncollected."
+  },
+  "recorded_authorisations": [
+    {
+      "decision": "D1",
+      "attribution": "OWNER_INSTRUCTION",
+      "recorded_at": "2026-12-05",
+      "subject": "the DGS2 component, full 521-session window, collected with existing access only",
+      "authorises": [
+        "deployment of the collection workflow",
+        "network collection from FRED/ALFRED already in use for the six stored sessions",
+        "the full 2024-12-01..2026-11-30 window rather than the six-session slice",
+        "storage of the result as dataset version 4"
+      ],
+      "carried_out": {
+        "dataset_version": 4,
+        "sessions": 521,
+        "ingestion_run_id": "23402d5c-e217-4721-ac1d-fc66b167b34b",
+        "seal": "datasets/front.v4.seal.json",
+        "observed_in": "inventory/usd-25f-storage-after-v4.json"
+      },
+      "does_not_authorise": [
+        "any series other than DGS2",
+        "a purchase, subscription, trial or API-credit spend",
+        "public redistribution of raw values",
+        "source approval, readiness or any model decision"
+      ],
+      "citation": {
+        "committed_path": null,
+        "present_in_this_checkout": false,
+        "cited_by": "docs/data-gatherer/DGS2_FULL_WINDOW_COLLECTION_20261206.md",
+        "cited_path": "data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json",
+        "note": "the cited file is not in the committed tree, so this row records the instruction as relayed and names the gap rather than promoting an uncommitted file to authority"
+      }
+    },
+    {
+      "decision": "D1-WARMUP",
+      "attribution": "OWNER_INSTRUCTION",
+      "recorded_at": "2026-12-06",
+      "subject": "the DGS2 component's warm-up repair: the same 521-session window re-collected as dataset version 5, existing access only",
+      "authorises": [
+        "one re-collection of the same 2024-12-01..2026-11-30 window from FRED/ALFRED already in use for it",
+        "a seven-day warm-up counted back from the first session rather than from the window start, so the read floor is 2024-11-25 and no earlier date is read",
+        "storage of the result as dataset version 5, leaving versions 1 to 4 readable"
+      ],
+      "carried_out": {
+        "dataset_version": 5,
+        "sessions": 521,
+        "ingestion_run_id": "a586f1f2-bc6d-47ed-9aae-95a61f5404ac",
+        "seal": "datasets/front.v5.seal.json",
+        "observed_in": "docs/data-gatherer/DGS2_WARM_UP_REPAIR_V5_20261206.md, section 3"
+      },
+      "does_not_authorise": [
+        "any series other than DGS2",
+        "any date before 2024-11-25, so the first window session still carries five operands where six are declared",
+        "a change to the packages versions 1 to 4 hold, a source approval, a readiness claim or a redistribution right",
+        "a purchase, subscription, trial or API-credit spend"
+      ],
+      "citation": {
+        "committed_path": null,
+        "present_in_this_checkout": false,
+        "cited_by": "docs/data-gatherer/DGS2_WARM_UP_REPAIR_V5_20261206.md",
+        "cited_path": null,
+        "note": "this instruction reached the repository as a working-session direction on 2026-12-06 rather than as a committed file, so it is recorded as relayed for the same reason D1 is; it does not widen D1's bounds and it does not restate D1's version number"
+      }
+    },
+    {
+      "decision": "D1-WARMUP-FLOOR",
+      "attribution": "OWNER_INSTRUCTION",
+      "recorded_at": "2026-12-06",
+      "subject": "the DGS2 component's read-floor correction: the same 521-session window re-collected as dataset version 6, existing access and private storage only",
+      "authorises": [
+        "lowering the DGS2 observation read floor from 2024-11-25 to 2024-11-21, for version 6 only",
+        "one re-collection of the same 2024-12-01..2026-11-30 window from the FRED/ALFRED access already in use",
+        "storage of the result as dataset version 6, leaving versions 1 to 5 readable"
+      ],
+      "carried_out": {
+        "dataset_version": 6,
+        "sessions": 521,
+        "ingestion_run_id": "74fe6daa-7371-4ef5-8a8b-1c148d3ae72d",
+        "seal": "datasets/front.v6.seal.json",
+        "records_with_a_computed_change": 521,
+        "observed_in": "docs/data-gatherer/DGS2_WARM_UP_COLLECTION_V6_20261206.md"
+      },
+      "does_not_authorise": [
+        "any series other than DGS2",
+        "a read floor earlier than 2024-11-21, or any change to the bounds versions 4 and 5 were collected under",
+        "a change to the scored period, to a model calculation, to a source approval, to a readiness claim or to any redistribution right",
+        "a purchase, subscription, trial or API-credit spend"
+      ],
+      "citation": {
+        "committed_path": null,
+        "present_in_this_checkout": false,
+        "cited_by": "docs/data-gatherer/DGS2_WARM_UP_COLLECTION_V6_20261206.md",
+        "cited_path": null,
+        "note": "relayed in the working session of 2026-12-06 and recorded here as relayed, for the same reason D1 and D1-WARMUP are; it widens D1's read bound by four calendar days and authorises no new series"
+      }
+    }
+  ],
+  "first_slice": {
+    "seal": {
+      "path": "datasets/front.v3.seal.json",
+      "sha256": "bb2df534dccb644ce84e8f5ca390bbc80b587f9fbb0e0f1516244ef5b57701d8",
+      "seal_id": "front-v3",
+      "sealed_at_utc": "2026-12-03T21:30:17.704Z",
+      "component_id": "us_2y_yield",
+      "dataset_version": 3,
+      "run_key": "dgs2|v0.1.2|ALFRED_VINTAGE_SWEEP|2026-11-23..2026-11-30|5c7b66d81f1a75c9ba22fec344d0e0f856e68bf3",
+      "series_key": "DGS2",
+      "retrieval_mode": "ALFRED_VINTAGE_SWEEP",
+      "requested_window": {
+        "start": "2026-11-23",
+        "end": "2026-11-30"
+      },
+      "observations_seen": 6,
+      "packages_built": 6,
+      "packages_written": 6,
+      "identity_sha256": "b5ebda2f9cfeafa39e3f78cfe221a0c7c5db7b92fca80e8b49941a5a88aeacb6"
+    },
+    "attempts": {
+      "path": "datasets/front.retrieval-attempts.json",
+      "sha256": "5715d22410cca9a03f3e14d3202ed4d07da8cf9d133d148bb23812b0e1ad3ac0",
+      "counts": {
+        "total": 8,
+        "FAILED": 6,
+        "WROTE_PACKAGES": 1,
+        "BUILT_NOT_STORED": 1
+      },
+      "rows": 8,
+      "outcomes": {
+        "BUILT_NOT_STORED": 1,
+        "FAILED": 6,
+        "WROTE_PACKAGES": 1
+      },
+      "package_ids_never_stored": 1,
+      "writes": 3,
+      "writes_ok": 3
+    },
+    "storage_versions_declared": [
+      {
+        "version": 1,
+        "package_count": 6
+      },
+      {
+        "version": 2,
+        "package_count": 6
+      },
+      {
+        "version": 3,
+        "package_count": 6
+      }
+    ],
+    "reconciliation": {
+      "checks": [
+        {
+          "name": "seal_identity_matches_attempt_log",
+          "ok": true,
+          "detail": "The seal and the attempt log name the same dataset identity digest."
+        },
+        {
+          "name": "sealed_version_is_the_current_stored_version",
+          "ok": true,
+          "detail": "seal dataset_version 3 against current table us_2y_yield@v3."
+        },
+        {
+          "name": "current_table_package_ids_match_the_recorded_finding",
+          "ok": true,
+          "detail": "6 package ids in the current table against 6 in the recorded finding."
+        },
+        {
+          "name": "attempt_counts_match_attempt_rows",
+          "ok": true,
+          "detail": "8 declared against 8 rows."
+        },
+        {
+          "name": "no_overwrite_recorded",
+          "ok": true,
+          "detail": "The finding states that no stored package was overwritten."
+        },
+        {
+          "name": "declared_storage_versions_match_stored_rows",
+          "ok": true,
+          "detail": "v1:6, v2:6, v3:6 against 18 stored rows."
+        },
+        {
+          "name": "packages_written_match_stored_rows",
+          "ok": true,
+          "detail": "18 written across 3 runs against 18 stored rows."
+        }
+      ],
+      "all_ok": true
+    }
+  },
+  "decisions": [
+    {
+      "id": "D1",
+      "subject": "FRED/ALFRED DGS2 for the sealed first slice",
+      "recommendation": "approve now",
+      "gates": [
+        "CH-F2"
+      ],
+      "owner_decision": null,
+      "authorises_collection": false
+    },
+    {
+      "id": "D2",
+      "subject": "official ICE DXY cash index terms and a 05:00 London sample",
+      "recommendation": "authorise the written enquiry only",
+      "gates": [
+        "TGT-01",
+        "TGT-02",
+        "TGT-05",
+        "CH-F11",
+        "CH-F12",
+        "CH-F13"
+      ],
+      "owner_decision": null,
+      "authorises_collection": false
+    },
+    {
+      "id": "D3",
+      "subject": "point-in-time pre-release consensus",
+      "recommendation": "authorise the question; park the factor if the answer is no",
+      "gates": [
+        "CH-F7",
+        "CH-F25",
+        "EV-05",
+        "LED-04"
+      ],
+      "owner_decision": null,
+      "authorises_collection": false
+    },
+    {
+      "id": "D4",
+      "subject": "dated official release-calendar captures",
+      "recommendation": "authorise the capture schedule",
+      "gates": [
+        "CH-F23",
+        "CH-F24",
+        "EV-01",
+        "EV-03"
+      ],
+      "owner_decision": null,
+      "authorises_collection": false
+    },
+    {
+      "id": "D5",
+      "subject": "the remaining FRED series on a storage-only basis",
+      "recommendation": "approve D5 with D1",
+      "gates": [
+        "CH-F4",
+        "CH-F5",
+        "CH-F18",
+        "CH-F21",
+        "CH-F22"
+      ],
+      "owner_decision": null,
+      "authorises_collection": false
+    },
+    {
+      "id": "D6",
+      "subject": "Bundesbank ZAR rather than ZST as the German 2Y leg",
+      "recommendation": "confirm ZAR",
+      "gates": [
+        "CH-F3"
+      ],
+      "owner_decision": null,
+      "authorises_collection": false
+    },
+    {
+      "id": "D7",
+      "subject": "LBMA Gold Price or a separately specified CME contract",
+      "recommendation": "defer until the model names which one it reads",
+      "gates": [
+        "CH-F6"
+      ],
+      "owner_decision": null,
+      "authorises_collection": false
+    },
+    {
+      "id": "D8",
+      "subject": "QQQ official fund data export",
+      "recommendation": "keep absent this cycle",
+      "gates": [
+        "CH-F10"
+      ],
+      "owner_decision": null,
+      "authorises_collection": false
+    },
+    {
+      "id": "D9",
+      "subject": "FOMC text extractor and prior comparator",
+      "recommendation": "defer",
+      "gates": [
+        "CH-F8",
+        "LED-10"
+      ],
+      "owner_decision": null,
+      "authorises_collection": false
+    },
+    {
+      "id": "D10",
+      "subject": "a positioning or safe-haven flow source",
+      "recommendation": "drop for this cycle",
+      "gates": [
+        "CH-F16",
+        "EV-07"
+      ],
+      "owner_decision": null,
+      "authorises_collection": false
+    },
+    {
+      "id": "D11",
+      "subject": "Cboe VIX with D5",
+      "recommendation": "include in D5",
+      "gates": [
+        "CH-F1",
+        "CH-F14"
+      ],
+      "owner_decision": null,
+      "authorises_collection": false
+    }
+  ],
+  "not_proven": [
+    {
+      "claim": "the requested 521 session starts can be measured",
+      "why_not": "No receipted per-session availability record exists for them. The only session packages stored are six, and the reconstruction panel is not read as evidence here."
+    },
+    {
+      "claim": "the stored series are point-in-time as of the 05:00 Europe/London cutoff",
+      "why_not": "Every observation the gatherer stored carries clock_verified false, and no series records a publication instant, so a value being present says nothing about when it was knowable."
+    },
+    {
+      "claim": "the stored series are the instruments the register names",
+      "why_not": "Identity is asserted only where the register and the stored vendor symbol agree word for word. German 2Y carries two vendor symbols under one key, and the dollar label has no stored official index at all."
+    },
+    {
+      "claim": "stored revisions are the vintage the cutoff would have seen",
+      "why_not": "The macro tables hold one row per date without a vintage column, so a later revision cannot be separated from the first print."
+    },
+    {
+      "claim": "the calendar and event requirements are satisfied",
+      "why_not": "The dated historical event table ends 2024-01-31 and lies wholly outside the window, and the only event rows inside the window come from commercial calendar feeds, which are not the dated official captures CH-F23 and CH-F24 require."
+    },
+    {
+      "claim": "the label exists",
+      "why_not": "The official ICE DXY cash index is absent, and every stored dollar index is a prohibited substitute."
+    },
+    {
+      "claim": "any gap may now be collected",
+      "why_not": "Every gate flag in assignment.config.json that would authorise a fetch or a write is still false. All three recorded owner instructions cover the DGS2 component (CH-F2) and nothing else - CH-F2 is not one of the gaps listed above, and the second and third re-read the same window under different read floors rather than adding a series."
+    },
+    {
+      "claim": "a source review makes a factor collectable",
+      "why_not": "The 2026-12-07 register is unapproved research: it names routes, stages and the test that would settle each one, and it grants no collection, no spend and no licence. Amber on the checklist means a route is under research or a component is collected, never that a fetch is allowed."
+    }
+  ],
+  "inputs": {
+    "requirements_register": {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json",
+      "sha256": "7ed23d1d9b83e1641299e29ca88aec672dbca2e28993f42e1a7c758c2b31eab2"
+    },
+    "assignment_config": {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/assignment.config.json",
+      "sha256": "4d209e9131c7f4416a79818af668770fa92dda6063a6e4f5837f103995797614"
+    },
+    "confirmed_spec": {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/confirmed.spec.json",
+      "sha256": "20a68273e04557d7ccbe4279f99a4a38560f8028da4f44834598bfe2c5c2debd"
+    },
+    "storage_snapshot": {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-storage-snapshot.json",
+      "sha256": "0fbcf1e774bb0c0d57c045ded2a79a2166282478bec7e6c4adc64826c89fd01f"
+    },
+    "decisions": {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/09_COLLECTION_EXPANSION_DECISIONS.md",
+      "sha256": "f2540e5fceabe4741b29eeb26dc4ab8bafff74febcfc3c34174f4b6b544f754e"
+    },
+    "source_research": {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-source-research-20261207.json",
+      "sha256": "9bacd2812751bc2c8465f8e2b74bcc2523c41c220f03fbcc572792ff196c4439"
+    },
+    "seal": {
+      "path": "datasets/front.v3.seal.json",
+      "sha256": "bb2df534dccb644ce84e8f5ca390bbc80b587f9fbb0e0f1516244ef5b57701d8"
+    },
+    "retrieval_attempts": {
+      "path": "datasets/front.retrieval-attempts.json",
+      "sha256": "5715d22410cca9a03f3e14d3202ed4d07da8cf9d133d148bb23812b0e1ad3ac0"
+    }
+  },
+  "notes": [
+    "Counts, keys, dates and status enums only: no price, yield, raw value or payload appears in this record.",
+    "A stored row is not a usable input. Identity, clock, revision and publication timing are separate checks and this record closes none of them by itself.",
+    "The required variables come from this assignment's register alone. The H1 model paths are refused as inputs, so an H1 change cannot move them."
+  ],
+  "inventory_sha256": "bd89de3bcb982ea9e31c71a5b71d2b453da599ab22bab46bce2e45251e13b788"
+}
