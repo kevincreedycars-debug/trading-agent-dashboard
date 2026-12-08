@@ -109,11 +109,11 @@ its own branch, `git status --porcelain` is empty, and `.local/staging/usd-25f-<
 worker's first `git rev-parse HEAD` equals the commit holding its own assignment, and its staging directory is
 already there.
 
-Coordinator commits after `67392556` touch only this note and `projects.json`; the five assignment files are
-byte-identical in all of them (`git diff 67392556..HEAD -- docs/orchestration/assignments` is empty). A worker
-therefore starts from `67392556` and records whatever `git rev-parse HEAD` prints in its own worktree as
-`base_commit` — `67392556` unless the coordinator tells it to fast-forward first. No worker is asked to reconcile
-that difference, and none of the five needs to read the register to do its job.
+Coordinator commits after `67392556` touch only this note, `projects.json` and the register's `README.md`; the five
+assignment files are byte-identical in all of them (`git diff 67392556..HEAD -- docs/orchestration/assignments` is
+empty). A worker therefore starts from `67392556` and records whatever `git rev-parse HEAD` prints in its own
+worktree as `base_commit` — `67392556` unless the coordinator tells it to fast-forward first. No worker is asked to
+reconcile that difference, and none of the five needs to read the register to do its job.
 
 The transport rules are unchanged and are the ones in section 4 of the previous dispatch: unknown worker refused,
 stale `assignment_id` refused, worktree/branch mismatch refused, exclusive submission link, hash-bound reply, no
