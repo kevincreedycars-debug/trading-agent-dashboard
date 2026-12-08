@@ -1379,11 +1379,42 @@ and the absence of either where the lane supplied its state), `tests/trade_revie
 `tests/recover_trade_history.test.js` **22/22** together. On the rebuilt artefacts: 0 of 22 and 0 of 15 pages overflowing,
 every page measured in the browser the PDF is printed from, and the chart audit clean on both - 136 and 62 labels, 108 and
 53 vertical leaders, 0 diagonal, 0 overlaps, 0 dropped, 0 outside the plot's columns. Each build's `.eml` carries the
-`-email.html` byte for byte and the PDF on disk as its attachment (`eml-html-match`), and no `deliveries.jsonl` exists
-beside either build.
+`-email.html` byte for byte and the PDF on disk as its attachment (`eml-html-match`), and at that point no
+`deliveries.jsonl` existed beside either build - the re-sends recorded below add one to each.
 
 Artefacts: `reports/trade-review/2026-12-05/rolling30/` and `reports/trade-review/2026-12-06/rolling30/` - the PDF, HTML,
 case JSON, ledger CSV, the assembled `.eml` and the `-email.html` beside each. The frozen inputs, `PERIODS.md`, the
 reconciliations and every delivery marker are as they were; the 4 December builds were not rebuilt.
 
+## 2026-12-08, later: the two reviews re-sent as revisions, each under its own key
+
+The previews were accepted and both days were mailed again, one message per date, through the same n8n workflow
+(`Live Trading - Daily Review Mail`, `USJNmocdO5OSF5lp`) that owns the Gmail connection. Nothing else moved: no task was
+registered, altered or run, no `.delivered-<day>` marker was written, and the automatic 21:00 schedule still holds its own
+slots. The sends were posted from the builder's own client (`lib/n8n_mail_client.js`) with the revision keys below, so a
+retry of either message re-posts the same key and the workflow answers it with the message it already sent.
+
+| day | send key | recipient | subject | attachment | bytes | sha256 (12) | message | delivered |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | `2026-12-05-rev1` | a17@live.co.uk | Revised daily trade review: 5 December 2026 | `trade-review-2026-12-05.pdf` | 529,330 | `6b66944f7326` | `1a255e7341217b85` | `2026-12-08T13:45:45.608Z` |
+| 2026-12-06 | `2026-12-06-rev1` | a17@live.co.uk | Revised daily trade review: 6 December 2026 | `trade-review-2026-12-06.pdf` | 340,481 | `616e14d6521c` | `1a255e73c2933b19` | `2026-12-08T13:45:48.033Z` |
+
+Both answered `ok:true` on the first attempt with `duplicate:false`, and each audit line is in the `deliveries.jsonl`
+beside its PDF (the only file either send added to `reports/`). The body of each message is the `text/plain` part the
+builder had already assembled beside the PDF - the same summary the cover and the HTML part are set from - opened with one
+sentence saying what the revision is. The HTML part was not sent: this workflow's Gmail node is `emailType: text` and
+takes `$json.text`, so the `-email.html` stays on disk as the preview rather than as a second part the route cannot carry.
+
+**Which file was attached.** The bytes posted were read from the PDF on disk and hashed at that moment
+(`6b66944f732690e7e5326638d65289f0723c3b0a5e94dad9c7c408973eb7fb62` and
+`616e14d6521ca5849d9bf605475db1082c036ea2c923819b4c26275d46865171`), the file was proven to be the audited build first -
+its 22 and 15 pages equal the pages the HTML holds, and its `Built 2026-12-08 12:44Z` stamp equals the case JSON's
+`build_utc` - and the workflow answered with the same filename and the same hash. That answer echoes the hash the host
+stated in the payload rather than re-hashing the decoded bytes on n8n's side, so it proves the workflow attached *this*
+build's payload and not an earlier one; the Gmail message itself is the record of the bytes it carried. Both PDFs were
+re-hashed after the sends and are unchanged, `mtime` still `12:44:50Z` and `12:44:56Z`.
+
+One consequence worth stating plainly: the workflow saves no successful execution (`saveDataSuccessExecution: none`), so
+no n8n execution record exists for either send and none was expected. The evidence is the workflow's own answer, the two
+`deliveries.jsonl` lines and the two Gmail messages.
 
