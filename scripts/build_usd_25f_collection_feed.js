@@ -260,13 +260,14 @@ const ROUTES = [
     title: "Federal Reserve and Treasury direct",
     provider: "Federal Reserve H.15/H.10 and Treasury direct downloads",
     audit: null,
-    stage: "source_candidate_found",
+    stage: "collecting",
     words:
-      "A named publisher and series exist for the leg, but no access check was run on this route: the audit did not probe a Treasury or direct-download endpoint.",
-    collection: "not_started",
-    collectionWords: "No session of this route is stored.",
-    engineWords: "Nothing is ready to export.",
-    next: "Check whether the direct route carries the instrument and the publication clock, then record the check.",
+      "The audit never probed a Treasury or direct-download endpoint, so the route has no access-test row. It was exercised anyway on 2026-12-08, when the nominal and real lanes read the publisher's own CSVs directly and the rows entered storage through the treasury importer rather than through FRED, whose storage right is still UNRESOLVED while US Treasury data is recorded as PUBLIC_GOVERNMENT_DATA.",
+    collection: "partial",
+    collectionWords:
+      "Five yield keys now hold 498 stored dates each: us_5y_yield and us_5y_real_yield were introduced by that import, and us_10y_yield, us_2y_yield and us_10y_real_yield were topped up by 40 rows each only after 458 shared dates agreed with the stored FRED rows at the publishers' two-decimal resolution. Read back from storage rather than from the importer's report: manifest 1116 rows, 498 dates per key, no duplicate date, every captured date present, 0 value differences, and a re-run of the dry plan prints Nothing to write. That is storage; it is not a sealed dataset version and not an engine input. The bill leg and every other H.15 series on this route remain uncollected.",
+    engineWords: "No dataset version packages these five keys, so a run has nothing from this route to load.",
+    next: "Decide whether the five stored yield keys are sealed into a dataset version, and settle the three-month convention (K-3M-CONVENTION) before any bill series is collected.",
   },
   {
     id: "S3",
@@ -288,12 +289,12 @@ const ROUTES = [
     audit: null,
     stage: "partial",
     words:
-      "A bounded Cboe sample is committed and the stored VIX series carries an identity match, but the return treats one matched close as insufficient for whole-history equivalence; the holiday and early-close comparison and the storage terms are still outstanding.",
+      "A bounded Cboe sample is committed and ten named closes reconcile to the stored series, so the stored VIXCLS values are the right numbers on the publisher's prints; the 16:15 New York closing print is a different stamp from the 05:00 London cutoff reading, which makes a close an alignment question rather than a copy. The publisher's terms permit internal retention. One matched sample is still not whole-history equivalence, and the change lookback stays a model decision.",
     collection: "partial",
     collectionWords:
       "1,031 stored VIXCLS observations, 472 of them inside the window: values are present on part of the period, and the change lookback stays a model decision.",
     engineWords: "No dataset version packages this series, so there is nothing for a run to load.",
-    next: "Compare ten closes including a holiday and an early close, record when each became available, and record the Cboe storage and derived-reuse terms.",
+    next: "Correct the stored session clock before any cutoff or as-of arithmetic uses it: the 725-row weekday list on file counts 27 US holidays as sessions and carries only 718 distinct publisher dates. Then decide the change lookback.",
   },
   {
     id: "S5",
@@ -372,12 +373,13 @@ const ROUTES = [
     title: "NY Fed ACM term premium",
     provider: "Federal Reserve Bank of New York",
     audit: null,
-    stage: "checking_access",
-    words: "The model's own role for the term premium (K-ACM-ROLE) is open, so the exact series cannot be checked yet.",
+    stage: "access_verified_clock_unverified",
+    words:
+      "The model's own role for the term premium (K-ACM-ROLE) is still open. The published artifacts were read anyway, and they answer: 498 ACM observations sit inside 2024-12-02..2026-11-30 with 23 warm-up rows in 2024-10-28..2024-11-29, and a session is served by the most recent observation strictly earlier than the session date, never the same-date row, which had not been published at the 05:00 cutoff. The vintage clock is therefore inferred from the as-of rule rather than measured.",
     collection: "not_started",
-    collectionWords: "No session of this route is stored.",
+    collectionWords: "No session of this route is stored: the reading is a bounded sample, not a collected series.",
     engineWords: "Nothing is ready to export.",
-    next: "Settle the ACM role in the model, then check access for the named series.",
+    next: "Settle the ACM role in the model, then decide whether the as-of reading is the published clock before anything is stored.",
   },
   {
     id: "S9",
