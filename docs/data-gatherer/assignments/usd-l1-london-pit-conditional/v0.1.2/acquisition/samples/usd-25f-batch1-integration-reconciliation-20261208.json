@@ -1,0 +1,610 @@
+{
+  "schema_version": "usd-25f-batch1-integration-reconciliation-v1",
+  "generated_at_utc": "2026-12-08T14:24:38.664Z",
+  "assignment_id": "usd-l1-london-pit-conditional",
+  "assignment_version": "v0.1.2",
+  "purpose": "Record the corrections the first batch needed before its evidence could be integrated: what the ACM sample actually covers and against which calendar, what the yield legs' 521-of-521 sentence compares, which availability clock has authority, and which window convention the selected requirement uses. Recomputed from the accepted artefacts and the preserved captures; no provider request and no storage write happened while building it.",
+  "accepted_commits": {
+    "acm": "f1fb9e7f",
+    "cboe": "66417f52",
+    "real_yields": "d71bb4da",
+    "nominal_yields": "28ab0c87",
+    "calendar": "e5d2d794"
+  },
+  "acm": {
+    "question": "does the ACM sample cover the requested period, and against which calendar?",
+    "observations_inside_the_requested_period": {
+      "period": {
+        "first": "2024-12-02",
+        "last": "2026-11-30"
+      },
+      "count": 498,
+      "first": "2024-12-02",
+      "last": "2026-11-30"
+    },
+    "observations_outside_the_requested_period": {
+      "warmup_period": {
+        "first": "2024-10-28",
+        "last": "2024-11-29"
+      },
+      "warmup_count": 23,
+      "captured_total": 521,
+      "neither_warmup_nor_requested": 0,
+      "trap": "the capture holds 521 observations while the calendar holds 521 sessions, and the two 521s are unrelated: 498 observations fall inside the requested period and 23 are declared warm-up. A warm-up row is never coverage of a requested session."
+    },
+    "coverage_against_the_selected_calendar": {
+      "calendar": "the 521 session dates of the selected requirement (2024-12-02..2026-11-30, weekdays, London holidays kept), read from us-real-yield-coverage-20261208.json, not from the old h1-v1 comparison calendar",
+      "sessions": 521,
+      "sessions_with_an_acm_row_dated_on_that_session": 498,
+      "sessions_served_by_an_earlier_reading": 521,
+      "sessions_with_no_observation_at_or_before": 0,
+      "earliest_acm_observation": "2024-10-28",
+      "distinct_acm_observation_dates_inside_the_period": 498,
+      "note": "an ACM row is never read on its own date: the file is a current-vintage snapshot with no per-release record, so a session counts as covered when some earlier observation exists, and the publication instant of that observation stays unverified"
+    },
+    "old_comparison_calendar": {
+      "file": "data/usd-layer1-backtester/h1-v1/vix.json",
+      "records": 725,
+      "first": "2024-01-02",
+      "last": "2026-10-12",
+      "selected_sessions_it_does_not_cover": 35,
+      "first_uncovered_session": "2026-10-13",
+      "why_it_cannot_be_the_denominator": "it stops on 2026-10-12, so using it as the coverage denominator would silently drop every selected session after that date instead of reporting it as covered or missing"
+    },
+    "ten_date_comparison": {
+      "status": "partial",
+      "note": "the ten-date comparison is identity matching against the stored VIX and broad-dollar legs only; it is not evidence of a factor value and says nothing about the sessions outside those ten dates"
+    },
+    "retained_uncertainty": [
+      "the file is re-estimated monthly, so a value read today may differ from the value published on the observation date; that revision risk stays retained, not resolved",
+      "one file-level receipt covers every captured row, so no row can be shown to have been readable on its own publication day"
+    ]
+  },
+  "yields": {
+    "question": "what does the 521-of-521 sentence actually compare?",
+    "requested_sessions": 521,
+    "session_window": {
+      "first": "2024-12-02",
+      "last": "2026-11-30"
+    },
+    "distinct_dates": {
+      "recorded_observation_dates_behind_the_521_sessions": 498,
+      "sessions_that_reuse_an_earlier_reading": 23,
+      "closure_weekdays_reported_by_the_worker": 25,
+      "closure_weekdays_actually_inside_the_requested_period": 23,
+      "why_the_two_closure_counts_differ": "the worker's closure list carries 25 dates but two of them (2024-11-11 and 2024-11-28) sit in the declared warm-up, so only 23 closure weekdays fall inside the requested period; the duplicate-previous-reading count confirms 23 independently",
+      "arithmetic": "521 sessions = 498 distinct observation dates + 23 sessions that reuse the previous reading, so no session is dropped and none is counted twice"
+    },
+    "what_the_sentence_means": "521 of 521 is a statement about sessions resolved as-of, not about 521 fresh observations: both publishers printed a value for the 498 observation dates and every one of the 23 closure sessions legally reuses the prior reading, which is why 521 of 521 can be true while the files hold 498 rows each",
+    "per_session_reconciliation": {
+      "source": "us-real-yield-coverage-20261208.json per_session_map, columns [session_date, previous_observation_date]",
+      "sessions_inheriting_a_previous_reading": 521,
+      "sessions_whose_previous_reading_is_not_at_or_before_them": 0,
+      "verify": "every session's previous reading must be at or before the session date, and the earliest session must lean on the declared warm-up"
+    },
+    "storage_side": {
+      "gap_weekdays_reported_by_the_nominal_worker": 43,
+      "where_it_is_settled": "backtester/importers/treasury_yields/import_treasury_yields.js, which compares every shared date against storage before it writes anything"
+    },
+    "dgs2_subset_check": {
+      "packages": 6,
+      "status": "SUBSET CHECK ONLY",
+      "note": "the six-package DGS2 identity check compares the six scraped release packages and their stored rows; agreement inside six packages does not establish identity across the whole window, which is why the import compares every shared date in storage instead of relying on the six"
+    },
+    "bill_conventions_kept_distinct": {
+      "quoted_discount_rate": "13-week bill BANK DISCOUNT quote: a discount-basis rate, not a yield to maturity",
+      "coupon_equivalent": "13-week bill COUPON EQUIVALENT restatement of the same bill: investment basis, annualised on a 365-day year",
+      "constant_maturity_par_yield": "the par curve value used for the 2Y / 5Y / 10Y legs",
+      "rule": "the three quantities are not interchangeable; the bill legs stay captured and unstored, and this record makes no conversion and picks neither bill convention"
+    },
+    "scope_note": "mapping these legs does not resolve F18 or any factor that consumes the nominal 3-month leg, and the real-yield legs stay unscored evidence until the factor definitions are approved"
+  },
+  "publication_timing": {
+    "claim_under_review": "observation date plus 16:15 America/New_York as a standing availability rule",
+    "authority_search": {
+      "requirements_register": "clock fields say 'publisher observation stamp plus publication/dissemination time' and name no time of day",
+      "confirmed_spec": "records the 05:00 Europe/London session starts and no publisher clock",
+      "accepted_batch_artefacts": "the real-yield publication sample dates the Treasury at 16:50 New York on the observation date with per_release_record false, and H.15 at 16:15 New York on the next publishing day",
+      "committed_authority_found": false,
+      "verdict": "no committed decision record authorises 16:15 New York as a permanent availability rule; where 16:15 appears it is either the H.15 next-publishing-day stamp or a proposal written while assembling these records"
+    },
+    "label": "PROPOSED",
+    "why_a_usual_clock_is_not_evidence": "a publisher's habitual posting time is not a per-release record: it proves nothing about whether a particular historical release or revision was readable at that instant, so it cannot be used to relax a historical timing check or to stamp a session as covered",
+    "hashed_evidence_untouched": "the committed publication-dates artefact keeps its bytes and its hash; this record adds a label instead of editing the evidence"
+  },
+  "calendar": {
+    "question": "does the calendar worker's window match the window the selected requirement defines?",
+    "selected_requirement_convention": {
+      "source": "requirements.register.json, requirement EV-03 transform and EV-04 statement",
+      "wording": "event_present[type] in (t0,t1]; the planned exposure interval is (t0,t1]; an event exactly at t0 is recorded separately and an event at t1 stays recorded even if its response cannot enter the label",
+      "left_bound": "exclusive (an event exactly at t0 is kept apart, not counted in the interval)",
+      "right_bound": "inclusive (an event exactly at t1 stays in the earlier session)"
+    },
+    "worker_convention": {
+      "source": "rapidapi-calendar-universe-20261208.json session_calendar.window_rule",
+      "wording": "half-open [cutoff, next session date cutoff)",
+      "left_bound": "inclusive",
+      "right_bound": "exclusive"
+    },
+    "what_differs": [
+      "an event exactly at a session cutoff falls inside the worker's window for that session, while the selected requirement assigns it to the previous session",
+      "an event exactly at the next session cutoff falls outside the worker's window, while the selected requirement keeps it in the earlier session because t1 is inclusive"
+    ],
+    "boundary_test": {
+      "cutoffs_tested": 521,
+      "event_instants_tested": 6510,
+      "method": "every captured event instant was compared with all 521 recorded 05:00 Europe/London cutoff instants. An all-day row is stamped 00:00 US Eastern, which resolves to 05:00Z under GMT and 04:00Z under BST, so all-day rows really can land exactly on a cutoff in either season",
+      "events_exactly_at_a_cutoff": 13,
+      "of_which_all_day": 13,
+      "of_which_timed": 0,
+      "volatility_classes_of_those_events": {
+        "NONE": 12,
+        "HIGH": 1
+      },
+      "affected_sessions": [
+        "2024-12-25",
+        "2025-01-01",
+        "2025-01-20",
+        "2025-02-17",
+        "2025-11-11",
+        "2025-11-27",
+        "2025-12-25",
+        "2026-01-01",
+        "2026-01-19",
+        "2026-02-16",
+        "2026-11-03",
+        "2026-11-11",
+        "2026-11-26"
+      ],
+      "rows": [
+        {
+          "session_date_of_the_worker_window": "2024-12-25",
+          "previous_session_by_the_selected_convention": "2024-12-24",
+          "instant_utc": "2024-12-25T05:00:00.000Z",
+          "name": "Christmas Day",
+          "all_day": true,
+          "volatility": "NONE",
+          "potency": "NONE"
+        },
+        {
+          "session_date_of_the_worker_window": "2025-01-01",
+          "previous_session_by_the_selected_convention": "2024-12-31",
+          "instant_utc": "2025-01-01T05:00:00.000Z",
+          "name": "New Year's Day",
+          "all_day": true,
+          "volatility": "NONE",
+          "potency": "NONE"
+        },
+        {
+          "session_date_of_the_worker_window": "2025-01-20",
+          "previous_session_by_the_selected_convention": "2025-01-17",
+          "instant_utc": "2025-01-20T05:00:00.000Z",
+          "name": "Martin L. King's Birthday",
+          "all_day": true,
+          "volatility": "NONE",
+          "potency": "NONE"
+        },
+        {
+          "session_date_of_the_worker_window": "2025-02-17",
+          "previous_session_by_the_selected_convention": "2025-02-14",
+          "instant_utc": "2025-02-17T05:00:00.000Z",
+          "name": "Presidents' Day",
+          "all_day": true,
+          "volatility": "NONE",
+          "potency": "NONE"
+        },
+        {
+          "session_date_of_the_worker_window": "2025-11-11",
+          "previous_session_by_the_selected_convention": "2025-11-10",
+          "instant_utc": "2025-11-11T05:00:00.000Z",
+          "name": "Veterans Day",
+          "all_day": true,
+          "volatility": "NONE",
+          "potency": "NONE"
+        },
+        {
+          "session_date_of_the_worker_window": "2025-11-27",
+          "previous_session_by_the_selected_convention": "2025-11-26",
+          "instant_utc": "2025-11-27T05:00:00.000Z",
+          "name": "Thanksgiving Day",
+          "all_day": true,
+          "volatility": "NONE",
+          "potency": "NONE"
+        },
+        {
+          "session_date_of_the_worker_window": "2025-12-25",
+          "previous_session_by_the_selected_convention": "2025-12-24",
+          "instant_utc": "2025-12-25T05:00:00.000Z",
+          "name": "Christmas Day",
+          "all_day": true,
+          "volatility": "NONE",
+          "potency": "NONE"
+        },
+        {
+          "session_date_of_the_worker_window": "2026-01-01",
+          "previous_session_by_the_selected_convention": "2025-12-31",
+          "instant_utc": "2026-01-01T05:00:00.000Z",
+          "name": "New Year's Day",
+          "all_day": true,
+          "volatility": "NONE",
+          "potency": "NONE"
+        },
+        {
+          "session_date_of_the_worker_window": "2026-01-19",
+          "previous_session_by_the_selected_convention": "2026-01-16",
+          "instant_utc": "2026-01-19T05:00:00.000Z",
+          "name": "Martin L. King's Birthday",
+          "all_day": true,
+          "volatility": "NONE",
+          "potency": "NONE"
+        },
+        {
+          "session_date_of_the_worker_window": "2026-02-16",
+          "previous_session_by_the_selected_convention": "2026-02-13",
+          "instant_utc": "2026-02-16T05:00:00.000Z",
+          "name": "Presidents' Day",
+          "all_day": true,
+          "volatility": "NONE",
+          "potency": "NONE"
+        },
+        {
+          "session_date_of_the_worker_window": "2026-11-03",
+          "previous_session_by_the_selected_convention": "2026-11-02",
+          "instant_utc": "2026-11-03T05:00:00.000Z",
+          "name": "US Midterm Elections",
+          "all_day": true,
+          "volatility": "HIGH",
+          "potency": "HIGH"
+        },
+        {
+          "session_date_of_the_worker_window": "2026-11-11",
+          "previous_session_by_the_selected_convention": "2026-11-10",
+          "instant_utc": "2026-11-11T05:00:00.000Z",
+          "name": "Veterans Day",
+          "all_day": true,
+          "volatility": "NONE",
+          "potency": "NONE"
+        },
+        {
+          "session_date_of_the_worker_window": "2026-11-26",
+          "previous_session_by_the_selected_convention": "2026-11-25",
+          "instant_utc": "2026-11-26T05:00:00.000Z",
+          "name": "Thanksgiving Day",
+          "all_day": true,
+          "volatility": "NONE",
+          "potency": "NONE"
+        }
+      ]
+    },
+    "consequence": "26 of 521 sessions carry different counts under the two conventions, and 2 of them differ in the high-volatility count, so the calendar artefact's high counts are convention-dependent and the affected sessions are listed rather than quietly re-counted",
+    "model_change": "none: the worker's counts are left as committed and this record only measures the boundary difference; adopting (t0,t1] is the model owner's decision",
+    "measured_impact": {
+      "sessions_compared": 521,
+      "sessions_whose_counts_differ": 26,
+      "sessions_whose_high_counts_differ": 2,
+      "rows": [
+        {
+          "session_date": "2024-12-24",
+          "worker_half_open": {
+            "all_events": 4,
+            "high_volatility": 0
+          },
+          "selected_closed_right": {
+            "all_events": 5,
+            "high_volatility": 0
+          }
+        },
+        {
+          "session_date": "2024-12-25",
+          "worker_half_open": {
+            "all_events": 1,
+            "high_volatility": 0
+          },
+          "selected_closed_right": {
+            "all_events": 0,
+            "high_volatility": 0
+          }
+        },
+        {
+          "session_date": "2024-12-31",
+          "worker_half_open": {
+            "all_events": 4,
+            "high_volatility": 0
+          },
+          "selected_closed_right": {
+            "all_events": 5,
+            "high_volatility": 0
+          }
+        },
+        {
+          "session_date": "2025-01-01",
+          "worker_half_open": {
+            "all_events": 1,
+            "high_volatility": 0
+          },
+          "selected_closed_right": {
+            "all_events": 0,
+            "high_volatility": 0
+          }
+        },
+        {
+          "session_date": "2025-01-17",
+          "worker_half_open": {
+            "all_events": 12,
+            "high_volatility": 0
+          },
+          "selected_closed_right": {
+            "all_events": 13,
+            "high_volatility": 0
+          }
+        },
+        {
+          "session_date": "2025-01-20",
+          "worker_half_open": {
+            "all_events": 2,
+            "high_volatility": 1
+          },
+          "selected_closed_right": {
+            "all_events": 1,
+            "high_volatility": 1
+          }
+        },
+        {
+          "session_date": "2025-02-14",
+          "worker_half_open": {
+            "all_events": 16,
+            "high_volatility": 2
+          },
+          "selected_closed_right": {
+            "all_events": 17,
+            "high_volatility": 2
+          }
+        },
+        {
+          "session_date": "2025-02-17",
+          "worker_half_open": {
+            "all_events": 4,
+            "high_volatility": 0
+          },
+          "selected_closed_right": {
+            "all_events": 3,
+            "high_volatility": 0
+          }
+        },
+        {
+          "session_date": "2025-11-10",
+          "worker_half_open": {
+            "all_events": 7,
+            "high_volatility": 0
+          },
+          "selected_closed_right": {
+            "all_events": 8,
+            "high_volatility": 0
+          }
+        },
+        {
+          "session_date": "2025-11-11",
+          "worker_half_open": {
+            "all_events": 5,
+            "high_volatility": 0
+          },
+          "selected_closed_right": {
+            "all_events": 4,
+            "high_volatility": 0
+          }
+        },
+        {
+          "session_date": "2025-11-26",
+          "worker_half_open": {
+            "all_events": 18,
+            "high_volatility": 0
+          },
+          "selected_closed_right": {
+            "all_events": 19,
+            "high_volatility": 0
+          }
+        },
+        {
+          "session_date": "2025-11-27",
+          "worker_half_open": {
+            "all_events": 1,
+            "high_volatility": 0
+          },
+          "selected_closed_right": {
+            "all_events": 0,
+            "high_volatility": 0
+          }
+        },
+        {
+          "session_date": "2025-12-24",
+          "worker_half_open": {
+            "all_events": 6,
+            "high_volatility": 0
+          },
+          "selected_closed_right": {
+            "all_events": 7,
+            "high_volatility": 0
+          }
+        },
+        {
+          "session_date": "2025-12-25",
+          "worker_half_open": {
+            "all_events": 1,
+            "high_volatility": 0
+          },
+          "selected_closed_right": {
+            "all_events": 0,
+            "high_volatility": 0
+          }
+        },
+        {
+          "session_date": "2025-12-31",
+          "worker_half_open": {
+            "all_events": 12,
+            "high_volatility": 0
+          },
+          "selected_closed_right": {
+            "all_events": 13,
+            "high_volatility": 0
+          }
+        },
+        {
+          "session_date": "2026-01-01",
+          "worker_half_open": {
+            "all_events": 1,
+            "high_volatility": 0
+          },
+          "selected_closed_right": {
+            "all_events": 0,
+            "high_volatility": 0
+          }
+        },
+        {
+          "session_date": "2026-01-16",
+          "worker_half_open": {
+            "all_events": 10,
+            "high_volatility": 0
+          },
+          "selected_closed_right": {
+            "all_events": 11,
+            "high_volatility": 0
+          }
+        },
+        {
+          "session_date": "2026-01-19",
+          "worker_half_open": {
+            "all_events": 1,
+            "high_volatility": 0
+          },
+          "selected_closed_right": {
+            "all_events": 0,
+            "high_volatility": 0
+          }
+        },
+        {
+          "session_date": "2026-02-13",
+          "worker_half_open": {
+            "all_events": 11,
+            "high_volatility": 4
+          },
+          "selected_closed_right": {
+            "all_events": 12,
+            "high_volatility": 4
+          }
+        },
+        {
+          "session_date": "2026-02-16",
+          "worker_half_open": {
+            "all_events": 2,
+            "high_volatility": 0
+          },
+          "selected_closed_right": {
+            "all_events": 1,
+            "high_volatility": 0
+          }
+        },
+        {
+          "session_date": "2026-11-02",
+          "worker_half_open": {
+            "all_events": 10,
+            "high_volatility": 1
+          },
+          "selected_closed_right": {
+            "all_events": 11,
+            "high_volatility": 2
+          }
+        },
+        {
+          "session_date": "2026-11-03",
+          "worker_half_open": {
+            "all_events": 6,
+            "high_volatility": 1
+          },
+          "selected_closed_right": {
+            "all_events": 5,
+            "high_volatility": 0
+          }
+        },
+        {
+          "session_date": "2026-11-10",
+          "worker_half_open": {
+            "all_events": 17,
+            "high_volatility": 2
+          },
+          "selected_closed_right": {
+            "all_events": 18,
+            "high_volatility": 2
+          }
+        },
+        {
+          "session_date": "2026-11-11",
+          "worker_half_open": {
+            "all_events": 2,
+            "high_volatility": 0
+          },
+          "selected_closed_right": {
+            "all_events": 1,
+            "high_volatility": 0
+          }
+        },
+        {
+          "session_date": "2026-11-25",
+          "worker_half_open": {
+            "all_events": 29,
+            "high_volatility": 2
+          },
+          "selected_closed_right": {
+            "all_events": 30,
+            "high_volatility": 2
+          }
+        },
+        {
+          "session_date": "2026-11-26",
+          "worker_half_open": {
+            "all_events": 1,
+            "high_volatility": 0
+          },
+          "selected_closed_right": {
+            "all_events": 0,
+            "high_volatility": 0
+          }
+        }
+      ],
+      "method": "each session's window was counted twice over the same 6510 captured events: [t0, next cutoff) as the worker defined it, and (t0, next cutoff] as EV-03 defines it, both with the 05:00 Europe/London instant resolved per session"
+    },
+    "preserved_findings": [
+      "lastUpdated is the row's own update stamp, not a historical schedule stamp, so it cannot date a schedule vintage",
+      "the current consensus fields are current-vintage values and do not prove what consensus stood before the release"
+    ],
+    "captured_coverage": {
+      "rows_captured": 6510,
+      "date_utc_min": "2024-09-03T13:45:00.000Z",
+      "date_utc_max": "2026-11-30T20:30:00.000Z",
+      "requested_window": {
+        "start": "2024-12-01",
+        "end": "2026-11-30"
+      },
+      "note": "the universe reaches 2026-11-30, so the requested window is covered for collection; a holiday without events and an older release still in force are not gaps"
+    }
+  },
+  "vix": {
+    "question": "what did the Cboe worker establish, and what did it withdraw?",
+    "withdrawn_claim": "the earlier claim that a holiday-dated row is a known-bad row is withdrawn: a row dated on a holiday is not by itself a bad value and does not by itself prove the row was published on that date",
+    "distinctions_kept": {
+      "requested_trading_days": "the session dates the selected calendar asks for",
+      "publisher_observation_dates": "the dates Cboe prints inside its file",
+      "eligible_previous_readings": "an earlier observation a session may legally reuse",
+      "rule": "a session is never removed because its date is a holiday, and a holiday-dated row is never treated as proof of fresh publication"
+    },
+    "observed_from_the_accepted_artefact": {
+      "stored_dates_are_a_weekday_enumeration": true,
+      "holiday_rows_present_in_the_publisher_bytes": 2
+    },
+    "source_status": "the captured Cboe file stays comparison evidence until its storage lane is settled; the selected requirement's own series identity remains the deciding rule"
+  },
+  "what_this_does_not_do": [
+    "no provider request: every number here is recomputed from committed artefacts and preserved captures",
+    "no storage write: the storage work is the separate guarded import with its own manifest",
+    "no model, requirement, rule, threshold or gate change"
+  ]
+}

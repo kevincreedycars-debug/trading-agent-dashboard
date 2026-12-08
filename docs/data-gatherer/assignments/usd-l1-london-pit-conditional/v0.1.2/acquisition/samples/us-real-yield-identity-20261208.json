@@ -1,0 +1,508 @@
+{
+  "schema_version": 1,
+  "deliverable": "us-real-yield-identity-20261208.json",
+  "assignment_id": "usd-25f-real-001",
+  "worker_id": "usd-25f-real",
+  "branch": "workers/usd-25f-real-20261208",
+  "base_commit": "ba86b9f8c3c96cd71eb41965bd33d15a300c007f",
+  "generated_at_utc": "2026-12-08T13:23:54.573Z",
+  "note": "Identity, units and quoting mapping for the two real-yield legs behind CH-F4 and CH-F20: DFII10 (10-year) and DFII5 (5-year). Every value and quote below comes from the six GETs receipted in this file or from files already in the checkout; nothing was fetched for a seventh time.",
+  "request_budget": {
+    "allowed_by_assignment": 6,
+    "spent": 6,
+    "hosts_touched": [
+      "home.treasury.gov",
+      "www.federalreserve.gov"
+    ],
+    "api_key_used": false,
+    "fred_or_alfred_called": false,
+    "nominal_leg_fetched": false,
+    "receipts": [
+      {
+        "label": "treasury-real-yield-csv-2024",
+        "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2024/all?type=daily_treasury_real_yield_curve&field_tdr_date_value=2024&page=1&_format=csv",
+        "http_status": 200,
+        "retrieved_at_utc": "2026-12-08T12:54:26.748Z",
+        "response_date_header": "Tue, 08 Dec 2026 12:54:27 GMT",
+        "last_modified_header": "Fri, 04 Dec 2026 01:30:16 GMT",
+        "body_bytes": 9042,
+        "body_sha256": "d3ff00a9287ebf68fdc80e72fb2d1895a73c84b3ff2a6ca8c6d64648cb470f16"
+      },
+      {
+        "label": "treasury-real-yield-csv-2025",
+        "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2025/all?type=daily_treasury_real_yield_curve&field_tdr_date_value=2025&page=1&_format=csv",
+        "http_status": 200,
+        "retrieved_at_utc": "2026-12-08T12:54:32.587Z",
+        "response_date_header": "Tue, 08 Dec 2026 12:54:33 GMT",
+        "last_modified_header": "Fri, 04 Dec 2026 01:30:16 GMT",
+        "body_bytes": 9006,
+        "body_sha256": "d3d3131c41e1f93f4661d227ce7079049d51888b395aaff863b6ad8e08838b64"
+      },
+      {
+        "label": "treasury-real-yield-csv-2026",
+        "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_real_yield_curve&field_tdr_date_value=2026&page=1&_format=csv",
+        "http_status": 200,
+        "retrieved_at_utc": "2026-12-08T12:54:35.645Z",
+        "response_date_header": "Tue, 08 Dec 2026 12:54:36 GMT",
+        "last_modified_header": "Mon, 07 Dec 2026 21:50:39 GMT",
+        "body_bytes": 8430,
+        "body_sha256": "29dd222c6b17cac22e89c56cb607b4d5e2e1fbaa2a106471f4cf9fc06d4a714f"
+      },
+      {
+        "label": "fed-h15-release-page",
+        "url": "https://www.federalreserve.gov/releases/h15/",
+        "http_status": 200,
+        "retrieved_at_utc": "2026-12-08T12:54:39.436Z",
+        "response_date_header": "Tue, 08 Dec 2026 12:54:39 GMT",
+        "last_modified_header": "Mon, 07 Dec 2026 21:15:02 GMT",
+        "body_bytes": 106629,
+        "body_sha256": "a553ffc546207445fb85565492fae67b96b97dc265f1cda12baec76f2bdd1857"
+      },
+      {
+        "label": "fed-h15-data-download-xml-zip",
+        "url": "https://www.federalreserve.gov/releases/h15/data/FRB_h15_xml.zip",
+        "http_status": 200,
+        "retrieved_at_utc": "2026-12-08T12:55:49.598Z",
+        "response_date_header": "Tue, 08 Dec 2026 12:55:49 GMT",
+        "last_modified_header": "Mon, 07 Dec 2026 21:15:05 GMT",
+        "body_bytes": 4291899,
+        "body_sha256": "7856aa96fefdc63e4941825a8d13fbf23bf259cb6bff384b8cf4431fd65a1eda"
+      },
+      {
+        "label": "treasury-interest-rate-statistics-methodology",
+        "url": "https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics",
+        "http_status": 200,
+        "retrieved_at_utc": "2026-12-08T12:57:50.047Z",
+        "response_date_header": "Mon, 07 Dec 2026 20:37:16 GMT",
+        "last_modified_header": "Tue, 01 Dec 2026 20:25:06 GMT",
+        "body_bytes": 71855,
+        "body_sha256": "07429393cbe23ddc4f50ec9066edac0464729251560783f805f0945f85786ae4"
+      }
+    ]
+  },
+  "factors": [
+    {
+      "code": "F4",
+      "id": "live.f4-real-yield-delta",
+      "name": "US 10Y real yield delta",
+      "requirement_ids": [
+        "CH-F4"
+      ],
+      "requirement_status": "CH-F4:UNRESOLVED",
+      "required_variables": [
+        "DFII10",
+        "optional DFII5",
+        "matched DGS10/DGS5"
+      ],
+      "legs_mapped_here": [
+        "DFII10"
+      ]
+    },
+    {
+      "code": "F20",
+      "id": "rates.real-yield-delta",
+      "name": "Real yield delta (10Y and 5Y)",
+      "requirement_ids": [
+        "CH-F20"
+      ],
+      "requirement_status": "CH-F20:CONDITIONAL",
+      "required_variables": [
+        "DFII5",
+        "DFII10",
+        "matched nominal legs"
+      ],
+      "legs_mapped_here": [
+        "DFII10",
+        "DFII5"
+      ]
+    }
+  ],
+  "register_to_publisher": [
+    {
+      "register_name": "DFII10",
+      "home_treasury_gov": {
+        "dataset": "daily_treasury_real_yield_curve",
+        "column": "10 YR"
+      },
+      "federalreserve_gov": {
+        "release": "H.15",
+        "series_name": "RIFLGFCY10_XII_N.B",
+        "INSTRUMENT": "TCMII",
+        "MATURITY": "Y10"
+      },
+      "units": "percent per annum",
+      "frequency": "business day"
+    },
+    {
+      "register_name": "DFII5",
+      "home_treasury_gov": {
+        "dataset": "daily_treasury_real_yield_curve",
+        "column": "5 YR"
+      },
+      "federalreserve_gov": {
+        "release": "H.15",
+        "series_name": "RIFLGFCY05_XII_N.B",
+        "INSTRUMENT": "TCMII",
+        "MATURITY": "Y5"
+      },
+      "units": "percent per annum",
+      "frequency": "business day"
+    }
+  ],
+  "legs": [
+    {
+      "leg": "us_10y_real_yield",
+      "register_name": "DFII10",
+      "requirement": {
+        "factors": [
+          "F4 live.f4-real-yield-delta (CH-F4:UNRESOLVED)",
+          "F20 rates.real-yield-delta (CH-F20:CONDITIONAL)"
+        ],
+        "variables_named": [
+          "DFII10",
+          "optional DFII5",
+          "matched DGS10/DGS5"
+        ],
+        "nominal_leg": "DGS10 / the Treasury \"10 Yr\" nominal column is a different series and is indexed nowhere in this file"
+      },
+      "register_evidence": {
+        "inventory_file": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-central-inventory.json",
+        "inventory_series_key": "us_10y_real_yield",
+        "inventory_note": "DFII10 is named; the optional 5Y leg is absent.",
+        "fred_title_as_carried_in_the_checkout": "Market Yield on U.S. Treasury Securities at 10-Year Constant Maturity, Quoted on an Investment Basis, Inflation-Indexed",
+        "fred_title_source_file": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/fred-alfred-vintage-availability-sample.json",
+        "fred_title_source_caveat": "quoted from a file already in the checkout for the name only. No FRED or ALFRED request was made in this assignment: the API-keyed route is out of scope and the six-GET budget is spent.",
+        "fred_observation_start_in_the_checkout": "2003-01-02"
+      },
+      "home_treasury_gov": {
+        "publisher": "U.S. Department of the Treasury",
+        "dataset": "Daily Treasury Par Real Yield Curve Rates",
+        "csv_type_parameter": "daily_treasury_real_yield_curve",
+        "column_label_in_csv": "10 YR",
+        "csv_header_served": [
+          "Date",
+          "5 YR",
+          "7 YR",
+          "10 YR",
+          "20 YR",
+          "30 YR"
+        ],
+        "one_file_per_calendar_year": true,
+        "instrument": "par real yield of the most recently auctioned TIPS interpolated to the 10-year constant maturity",
+        "units": "percent per annum, two decimals",
+        "frequency": "one row per U.S. business day",
+        "observation_clock": "input quotations taken at approximately 3:30 PM America/New_York on the observation date",
+        "first_observation_served_for_this_dataset": "2004-01-02 (\"Treasury began publishing this series on January 2, 2004.\")"
+      },
+      "federalreserve_gov": {
+        "publisher": "Board of Governors of the Federal Reserve System",
+        "release": "H.15 Selected Interest Rates",
+        "surface": "H.15 data download file (DDP/SDMX XML), not the FRED mirror",
+        "ddp_series_name": "RIFLGFCY10_XII_N.B",
+        "ddp_attributes": {
+          "INSTRUMENT": "TCMII",
+          "MATURITY": "Y10",
+          "UNIT": "Percent:_Per_Year",
+          "UNIT_MULT": "1",
+          "FREQ": "9"
+        },
+        "ddp_codelist_descriptions": {
+          "9": "Business day",
+          "TCMII": "U.S. government securities/Treasury constant maturities/Inflation indexed",
+          "Y10": "10-year",
+          "Percent:_Per_Year": "Percent: Per Year"
+        },
+        "row_label_on_release_page": "10-year under the \"Treasury constant maturities / Inflation indexed\" block",
+        "units": "percent per annum (unit code Percent:_Per_Year, multiplier 1)",
+        "frequency": "one observation per U.S. business day",
+        "observation_clock": "H.15 republishes the Treasury quote: footnote 10 says \"Source: U.S. Treasury\", so the observation instant is the Treasury one at 3:30 PM America/New_York",
+        "series_start_in_the_file": "2003-01-02",
+        "series_end_in_the_file": "2026-12-04"
+      },
+      "units": {
+        "unit": "percent per annum",
+        "decimal_places": 2,
+        "scale": "2.78 means 2.78 percent per annum = 278 basis points. Neither publisher applies a multiplier (H.15 carries UNIT_MULT=1) and neither expresses the quote in basis points.",
+        "not_this": [
+          "not a basis-point figure: do not rescale by 100",
+          "not an index level, a price or a total return",
+          "not a yield net of any fee, tax or funding cost: it is the quoted market yield on the security itself"
+        ],
+        "publisher_statements": {
+          "federalreserve_gov": "the H.15 table is headed \"Yields in percent per annum\" and the DDP series carries UNIT=\"Percent:_Per_Year\" (description \"Percent: Per Year\") with UNIT_MULT=\"1\"",
+          "home_treasury_gov": "the Daily Treasury Par Real Yield Curve Rates table is published in percent per annum; the CSV cell is the same figure to two decimals"
+        }
+      },
+      "quoting": {
+        "basis": "yield on an investment basis, read off a constant-maturity curve",
+        "real_means": "inflation-indexed: the yield on a Treasury Inflation Protected Security, i.e. a yield before any breakeven-inflation adjustment. The nominal legs (DGS10/DGS5) are the separate, larger figures and are not part of this mapping.",
+        "constant_maturity": "interpolated by the U.S. Treasury to the fixed maturity from the par real curve of the most recently auctioned TIPS; it is not the yield of one specific CUSIP and not a coupon.",
+        "not_discount_basis": "these are not Treasury bill quotes. The discount-basis bill figures appear on a different H.15 block (\"Treasury bills (secondary market)\") and in the Treasury bill-rate dataset; a bill quote must never be substituted for this leg.",
+        "par_vs_actual": "the Treasury file is a PAR real yield curve (coupon-bearing TIPS priced at par); the H.15 series republishes the same Treasury figures at constant maturity and applies no separate adjustment",
+        "publisher_statements": {
+          "federalreserve_gov": [
+            "Footnote 10: \"Yields on Treasury inflation protected securities (TIPS) adjusted to constant maturities. Source: U.S. Treasury.\"",
+            "\"Similarly, yields on inflation-indexed securities at \"constant maturity\" are interpolated from the daily yield curve for Treasury inflation protected securities in the over-the-counter market. The inflation-indexed constant maturity yields are read from this yield curve at fixed maturities, currently 5, 7, 10, 20, and 30 years.\"",
+            "\"These market yields are calculated from composites of quotations obtained by the Federal Reserve Bank of New York.\""
+          ],
+          "home_treasury_gov": [
+            "\"The par real curve, which relates the par real yield on a Treasury Inflation Protected Security (TIPS) to its time to maturity, is based on the closing market bid prices on the most recently auctioned TIPS in the over-the-counter market.\"",
+            "\"The par real yields are derived from input market prices, which are indicative quotations obtained by the Federal Reserve Bank of New York at approximately 3:30 PM each business day.\""
+          ]
+        }
+      },
+      "frequency_and_calendar": {
+        "frequency": "business day",
+        "h15_code": "FREQ=\"9\" (description \"Business day\")",
+        "holiday_behaviour": "neither publisher carries a value on a U.S. federal holiday or on Good Friday. The H.15 file does carry the weekday as OBS_STATUS=\"ND\" (description \"No data\"); the Treasury CSV simply omits the date.",
+        "weekends": "no Saturday or Sunday rows in either file"
+      },
+      "identity": {
+        "verdict": "same_series",
+        "why_it_matters": "CH-F4 asks for the 10-year real yield and its delta. Without this mapping a nominal 10-year yield or a TIPS breakeven could be substituted silently, and either substitution changes the sign and size of the delta the factor reports.",
+        "mapping": [
+          {
+            "register_name": "DFII10",
+            "home_treasury_gov": {
+              "dataset": "daily_treasury_real_yield_curve",
+              "column": "10 YR",
+              "maturity": "10-year"
+            },
+            "federalreserve_gov": {
+              "release": "H.15",
+              "series_name": "RIFLGFCY10_XII_N.B",
+              "INSTRUMENT": "TCMII",
+              "MATURITY": "Y10"
+            }
+          }
+        ],
+        "evidence": [
+          "The register name is described in the checkout as \"Market Yield on U.S. Treasury Securities at 10-Year Constant Maturity, Quoted on an Investment Basis, Inflation-Indexed\", with observation start 2003-01-02. That is the Fed H.15 series in FRED form, and 2003-01-02 is also the first observation in the H.15 file for RIFLGFCY10_XII_N.B.",
+          "On the publisher side the H.15 series RIFLGFCY10_XII_N.B carries INSTRUMENT=\"TCMII\" (description \"U.S. government securities/Treasury constant maturities/Inflation indexed\"), MATURITY=\"Y10\" (description \"10-year\"), and footnote 10 states the source is the U.S. Treasury. The Treasury serves exactly one dataset that fits: Daily Treasury Par Real Yield Curve Rates, whose \"10 YR\" column is the par real 10-year constant maturity.",
+          "The two publishers agree to the cent on every observation they both serve: 521 common business days inside 2024-10-28..2026-11-30, 0 disagreements on either leg (tmp/analysis-summary.json publishers.agree_on_every_common_row).",
+          "The H.15 release page dated 2026-12-07 prints the inflation-indexed 10-year row as 2.78 2.88 2.91 2.95 2.90 for its five dated columns (Nov 30, Dec 1, Dec 2, Dec 3, Dec 4); the Treasury CSV carries the same five figures for 2026-11-30..2026-12-04 (publisher_cross_check below).",
+          "Both surfaces are business-day frequency, both read to two decimals, and both are absent on exactly the same 25 weekdays inside the window: every H.15 OBS_STATUS=\"ND\" row lines up with a date the Treasury CSV does not carry (us-real-yield-coverage-20261208.json)."
+        ]
+      }
+    },
+    {
+      "leg": "us_5y_real_yield",
+      "register_name": "DFII5",
+      "requirement": {
+        "factors": [
+          "F20 rates.real-yield-delta (CH-F20:CONDITIONAL)",
+          "F4 lists it as \"optional DFII5\" (CH-F4:UNRESOLVED)"
+        ],
+        "variables_named": [
+          "DFII5",
+          "DFII10",
+          "matched nominal legs"
+        ],
+        "nominal_leg": "DGS5 / the Treasury \"5 Yr\" nominal column is a different series and is indexed nowhere in this file"
+      },
+      "register_evidence": {
+        "inventory_file": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-central-inventory.json",
+        "inventory_series_key": "us_5y_real_yield (absent from historical_macro_series)",
+        "inventory_note": "The inventory names DFII5 for F20 and records the 5Y leg as absent from storage: \"10Y stored, 5Y absent, nominal legs not joined.\"",
+        "fred_title_as_carried_in_the_checkout": "no DFII5 title string is carried in the checkout; DFII5 is named as a variable for F20/CH-F20 (inventory line 1223), so the identity below is established from the publisher side",
+        "fred_title_source_file": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/fred-alfred-vintage-availability-sample.json",
+        "fred_title_source_caveat": "quoted from a file already in the checkout for the name only. No FRED or ALFRED request was made in this assignment: the API-keyed route is out of scope and the six-GET budget is spent.",
+        "fred_observation_start_in_the_checkout": "2003-01-02"
+      },
+      "home_treasury_gov": {
+        "publisher": "U.S. Department of the Treasury",
+        "dataset": "Daily Treasury Par Real Yield Curve Rates",
+        "csv_type_parameter": "daily_treasury_real_yield_curve",
+        "column_label_in_csv": "5 YR",
+        "csv_header_served": [
+          "Date",
+          "5 YR",
+          "7 YR",
+          "10 YR",
+          "20 YR",
+          "30 YR"
+        ],
+        "one_file_per_calendar_year": true,
+        "instrument": "par real yield of the most recently auctioned TIPS interpolated to the 5-year constant maturity",
+        "units": "percent per annum, two decimals",
+        "frequency": "one row per U.S. business day",
+        "observation_clock": "input quotations taken at approximately 3:30 PM America/New_York on the observation date",
+        "first_observation_served_for_this_dataset": "2004-01-02 (\"Treasury began publishing this series on January 2, 2004.\")"
+      },
+      "federalreserve_gov": {
+        "publisher": "Board of Governors of the Federal Reserve System",
+        "release": "H.15 Selected Interest Rates",
+        "surface": "H.15 data download file (DDP/SDMX XML), not the FRED mirror",
+        "ddp_series_name": "RIFLGFCY05_XII_N.B",
+        "ddp_attributes": {
+          "INSTRUMENT": "TCMII",
+          "MATURITY": "Y5",
+          "UNIT": "Percent:_Per_Year",
+          "UNIT_MULT": "1",
+          "FREQ": "9"
+        },
+        "ddp_codelist_descriptions": {
+          "9": "Business day",
+          "TCMII": "U.S. government securities/Treasury constant maturities/Inflation indexed",
+          "Y5": "5-year",
+          "Percent:_Per_Year": "Percent: Per Year"
+        },
+        "row_label_on_release_page": "5-year under the \"Treasury constant maturities / Inflation indexed\" block",
+        "units": "percent per annum (unit code Percent:_Per_Year, multiplier 1)",
+        "frequency": "one observation per U.S. business day",
+        "observation_clock": "H.15 republishes the Treasury quote: footnote 10 says \"Source: U.S. Treasury\", so the observation instant is the Treasury one at 3:30 PM America/New_York",
+        "series_start_in_the_file": "2003-01-02",
+        "series_end_in_the_file": "2026-12-04"
+      },
+      "units": {
+        "unit": "percent per annum",
+        "decimal_places": 2,
+        "scale": "2.78 means 2.78 percent per annum = 278 basis points. Neither publisher applies a multiplier (H.15 carries UNIT_MULT=1) and neither expresses the quote in basis points.",
+        "not_this": [
+          "not a basis-point figure: do not rescale by 100",
+          "not an index level, a price or a total return",
+          "not a yield net of any fee, tax or funding cost: it is the quoted market yield on the security itself"
+        ],
+        "publisher_statements": {
+          "federalreserve_gov": "the H.15 table is headed \"Yields in percent per annum\" and the DDP series carries UNIT=\"Percent:_Per_Year\" (description \"Percent: Per Year\") with UNIT_MULT=\"1\"",
+          "home_treasury_gov": "the Daily Treasury Par Real Yield Curve Rates table is published in percent per annum; the CSV cell is the same figure to two decimals"
+        }
+      },
+      "quoting": {
+        "basis": "yield on an investment basis, read off a constant-maturity curve",
+        "real_means": "inflation-indexed: the yield on a Treasury Inflation Protected Security, i.e. a yield before any breakeven-inflation adjustment. The nominal legs (DGS10/DGS5) are the separate, larger figures and are not part of this mapping.",
+        "constant_maturity": "interpolated by the U.S. Treasury to the fixed maturity from the par real curve of the most recently auctioned TIPS; it is not the yield of one specific CUSIP and not a coupon.",
+        "not_discount_basis": "these are not Treasury bill quotes. The discount-basis bill figures appear on a different H.15 block (\"Treasury bills (secondary market)\") and in the Treasury bill-rate dataset; a bill quote must never be substituted for this leg.",
+        "par_vs_actual": "the Treasury file is a PAR real yield curve (coupon-bearing TIPS priced at par); the H.15 series republishes the same Treasury figures at constant maturity and applies no separate adjustment",
+        "publisher_statements": {
+          "federalreserve_gov": [
+            "Footnote 10: \"Yields on Treasury inflation protected securities (TIPS) adjusted to constant maturities. Source: U.S. Treasury.\"",
+            "\"Similarly, yields on inflation-indexed securities at \"constant maturity\" are interpolated from the daily yield curve for Treasury inflation protected securities in the over-the-counter market. The inflation-indexed constant maturity yields are read from this yield curve at fixed maturities, currently 5, 7, 10, 20, and 30 years.\"",
+            "\"These market yields are calculated from composites of quotations obtained by the Federal Reserve Bank of New York.\""
+          ],
+          "home_treasury_gov": [
+            "\"The par real curve, which relates the par real yield on a Treasury Inflation Protected Security (TIPS) to its time to maturity, is based on the closing market bid prices on the most recently auctioned TIPS in the over-the-counter market.\"",
+            "\"The par real yields are derived from input market prices, which are indicative quotations obtained by the Federal Reserve Bank of New York at approximately 3:30 PM each business day.\""
+          ]
+        }
+      },
+      "frequency_and_calendar": {
+        "frequency": "business day",
+        "h15_code": "FREQ=\"9\" (description \"Business day\")",
+        "holiday_behaviour": "neither publisher carries a value on a U.S. federal holiday or on Good Friday. The H.15 file does carry the weekday as OBS_STATUS=\"ND\" (description \"No data\"); the Treasury CSV simply omits the date.",
+        "weekends": "no Saturday or Sunday rows in either file"
+      },
+      "identity": {
+        "verdict": "same_series",
+        "why_it_matters": "CH-F20 needs the 5-year leg as well as the 10-year one, and the 5-year real constant maturity is the only 5-year real quote either publisher serves. The mapping therefore decides whether the second F20 leg exists at all: the stored series stops at the 10-year line.",
+        "mapping": [
+          {
+            "register_name": "DFII5",
+            "home_treasury_gov": {
+              "dataset": "daily_treasury_real_yield_curve",
+              "column": "5 YR",
+              "maturity": "5-year"
+            },
+            "federalreserve_gov": {
+              "release": "H.15",
+              "series_name": "RIFLGFCY05_XII_N.B",
+              "INSTRUMENT": "TCMII",
+              "MATURITY": "Y5"
+            }
+          }
+        ],
+        "evidence": [
+          "The H.15 series RIFLGFCY05_XII_N.B carries INSTRUMENT=\"TCMII\" and MATURITY=\"Y5\" (description \"5-year\"), i.e. the same inflation-indexed constant-maturity block as the 10-year leg, and its first observation in the file is also 2003-01-02.",
+          "The Treasury \"5 YR\" column of Daily Treasury Par Real Yield Curve Rates is the par real 5-year constant maturity; the H.15 page prints a \"5-year\" row in its \"Inflation indexed\" block (page quote in publisher_cross_check).",
+          "No 5-year real constant maturity exists anywhere else in either file: the nominal 5-year is a separate block, and the inflation-indexed block offers only 5, 7, 10, 20 and 30 years.",
+          "The 5-year values are identical to the cent on all 521 common business days, so the 5-year leg needs no reconciliation the 10-year leg does not also need."
+        ]
+      }
+    }
+  ],
+  "publisher_cross_check": {
+    "what": "The H.15 release page is the only surface in the six GETs that prints publisher-dated columns: \"Release date: December 7, 2026 ... Yields in percent per annum ... 2026 Nov 30 2026 Dec 1 2026 Dec 2 2026 Dec 3 2026 Dec 4\". Its inflation-indexed 10-year and 5-year rows are compared with the Treasury CSV for the same five dates.",
+    "release_date_on_page": "December 7, 2026",
+    "page_block_quoted_verbatim": "Inflation indexed 10 5-year 2.59 2.69 2.72 2.77 2.73 7-year 2.68 2.77 2.81 2.85 2.81 10-year 2.78 2.88 2.91 2.95 2.90 20-year 3.03 3.12 3.14 3.17 3.13 30-year 3.18 3.25 3.28 3.30 3.26",
+    "scope_note": "Only 2026-11-30 falls inside the requested range. The other four columns are outside it; they are quoted here as release-level evidence that the page dates the columns it carries, and they are not counted as captured rows anywhere in these three deliverables.",
+    "columns": [
+      {
+        "observation_date": "2026-11-30",
+        "inside_requested_range": true,
+        "h15_release_page": {
+          "y10": "2.78",
+          "y5": "2.59"
+        },
+        "treasury_csv": {
+          "y10": "2.78",
+          "y5": "2.59"
+        },
+        "identical_to_the_cent": true
+      },
+      {
+        "observation_date": "2026-12-01",
+        "inside_requested_range": false,
+        "h15_release_page": {
+          "y10": "2.88",
+          "y5": "2.69"
+        },
+        "treasury_csv": {
+          "y10": "2.88",
+          "y5": "2.69"
+        },
+        "identical_to_the_cent": true
+      },
+      {
+        "observation_date": "2026-12-02",
+        "inside_requested_range": false,
+        "h15_release_page": {
+          "y10": "2.91",
+          "y5": "2.72"
+        },
+        "treasury_csv": {
+          "y10": "2.91",
+          "y5": "2.72"
+        },
+        "identical_to_the_cent": true
+      },
+      {
+        "observation_date": "2026-12-03",
+        "inside_requested_range": false,
+        "h15_release_page": {
+          "y10": "2.95",
+          "y5": "2.77"
+        },
+        "treasury_csv": {
+          "y10": "2.95",
+          "y5": "2.77"
+        },
+        "identical_to_the_cent": true
+      },
+      {
+        "observation_date": "2026-12-04",
+        "inside_requested_range": false,
+        "h15_release_page": {
+          "y10": "2.90",
+          "y5": "2.73"
+        },
+        "treasury_csv": {
+          "y10": "2.90",
+          "y5": "2.73"
+        },
+        "identical_to_the_cent": true
+      }
+    ],
+    "all_identical_to_the_cent": true
+  },
+  "nominal_leg_exclusion": {
+    "why_recorded": "CH-F4 and CH-F20 both name nominal legs (DGS10/DGS5). This assignment is the real leg only, so the nominal series were deliberately not fetched and are not mapped here. The columns are easy to confuse: the Treasury nominal file carries \"10 Yr\" and \"5 Yr\" as well, in the same layout.",
+    "how_to_tell_apart": "The real dataset is type=daily_treasury_real_yield_curve and its headers are upper-case \"5 YR\"/\"10 YR\"; the nominal dataset is type=daily_treasury_yield_curve and its headers are \"5 Yr\"/\"10 Yr\". On H.15 the real block is \"Treasury constant maturities / Inflation indexed\" (INSTRUMENT=TCMII); the nominal block is TCMNOM. A real 10-year quote is roughly 1.5-2.5 points below the nominal one, so a substitution is visible but silent.",
+    "scale_check": "2026-11-30: real 10-year 2.78 versus nominal 10-year 4.93 (nominal figure visible in the release page block quoted above). A factor that reports a 10-year yield near 4.9 is using the nominal leg."
+  },
+  "limits": [
+    "The H.15 surface used is the Board DDP download file. The FRED mirror of the same series was not called, so the checkout title string is the only FRED-side evidence in this file.",
+    "Identity is asserted on value equality plus self-description (instrument/maturity codes, footnote 10 naming the Treasury as source, and the release-page cross-check). Neither publisher ships a machine-readable statement that its series is the other one.",
+    "The two decimal places and the cent-level agreement are checked inside 2024-10-28..2026-11-30 only; no earlier history was fetched.",
+    "The 25 holiday weekdays inside the window are asserted from the two publisher files themselves (H.15 ND rows, Treasury missing rows), not from a federal-holiday calendar."
+  ]
+}

@@ -1,0 +1,525 @@
+{
+  "schema_version": "cboe-vix-close-comparison-v1",
+  "assignment_id": "usd-25f-cboe-002",
+  "worker_id": "usd-25f-cboe",
+  "generated_at_utc": "2026-12-08T13:13:20.506Z",
+  "factors": [
+    "F1 risk.vix-level-and-regime (identity match)",
+    "F14 risk.vix-level-and-change-at-cutoff (the stored level and its clock)"
+  ],
+  "scope_note": "The ten requested closes read once from the Cboe daily history file and compared against the publisher's current bytes: seven ordinary closes and three early closes. The two Thanksgiving dates the assignment asks to be absent are reported separately in holiday_audit, because the publisher bytes contain a row for both. The 725 stored records are a reuse candidate, not completed F1 collection, and they were not recomputed.",
+  "assignment_wording_discrepancy": {
+    "quoted": "Expected return: 'the ten-row comparison (8 closes, one early close, one holiday)'",
+    "as_written_in_the_date_list": "'Ten closes: 2024-11-27, 2024-11-29 (early close, 13:00 ET), 2024-12-03, 2024-12-24 (early close), 2024-12-26, 2024-12-31, 2026-11-03, 2026-11-25, 2026-11-27 (early close), 2026-11-30' plus 'Two dates that must be absent ... 2024-11-28 and 2026-11-26'",
+    "counts": {"ordinary_early_close_holiday_per_expected_return": [8, 1, 1], "ordinary_early_close_holiday_per_date_list": [7, 3, 0]},
+    "resolution": "the explicit date list governs: all ten listed dates are compared, giving seven ordinary and three early closes, and no holiday appears in the table because both holiday dates are named as dates that must be absent. The 'one holiday' row has nowhere to come from in the date list, so it is reported through holiday_audit instead of being invented as a comparison row."
+  },
+  "source": {
+    "publisher": "Cboe Global Markets",
+    "dataset": "VIX_History.csv (Cboe Volatility Index daily closing values)",
+    "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",
+    "page": "https://www.cboe.com/tradable-products/vix/vix-historical-data",
+    "note": "The file the existing evidence already names; no substitute series (FRED VIXCLS is blocked by owner question Q1 and was not read)."
+  },
+  "request": {
+    "index": 1,
+    "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",
+    "final_url": "https://cdn-api.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",
+    "requested_at_utc": "2026-12-08T12:55:03.696Z",
+    "responded_at_utc": "2026-12-08T12:55:04.562Z",
+    "http_status": 200,
+    "content_type": "text/csv",
+    "bytes_read": 475675,
+    "sha256": "ed206c6bbe61fbb2fb21c634110d6da2914536db1855611ca3ffb1f08f44402a",
+    "last_modified_header": "Tue, 08 Dec 2026 02:11:03 GMT",
+    "date_header": "Tue, 08 Dec 2026 12:55:04 GMT",
+    "staged_file": ".local/staging/usd-25f-cboe/VIX_History.csv"
+  },
+  "request_budget": {
+    "limit": 4,
+    "used": 4,
+    "evidence": ".local/staging/usd-25f-cboe/request-log.json",
+    "requests": [
+      "1 GET cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv 2026-12-08T12:55:03.696Z status 200 bytes 475675 sha256 ed206c6bbe61fbb2fb21c634110d6da2914536db1855611ca3ffb1f08f44402a",
+      "2 GET www.cboe.com/tradable-products/vix/vix-historical-data between 2026-12-08T12:55:05Z and 2026-12-08T12:56:15Z, receipt lost to a harness logging fault and counted against the budget; the response body was re-fetched as request 3",
+      "3 GET www.cboe.com/tradable-products/vix/vix-historical-data 2026-12-08T12:57:02.514Z status 200 bytes 413925 sha256 f45c20863fccfeed6e96b4620e8de44b592914743695e8d8b600edec6f43556d",
+      "4 GET www.cboe.com/about/hours 2026-12-08T12:58:53.128Z status 200 bytes 404118 sha256 d744e139832a393e2ed05849161d197d1d0ea8ca6f008dc8892f1c2d4ad5f65f"
+    ],
+    "note": "Four of four GETs issued, no request beyond the budget, no API key, no FRED call, no Supabase write, no purchase. Raw bytes are staged and gitignored."
+  },
+  "publisher_bytes": {
+    "columns": ["DATE", "OPEN", "HIGH", "LOW", "CLOSE"],
+    "carries_change_column": false,
+    "row_count": 9332,
+    "first_observation": "1990-01-02",
+    "last_observation": "2026-12-07",
+    "date_format": "MM/DD/YYYY",
+    "value_format": "six decimal places, for example 14.100000",
+    "note": "Levels only: the file has no change, return or lookback column, so any declared change has to be derived by the model and is not computed here."
+  },
+  "stored_reuse_candidate": {
+    "file": "data/usd-layer1-backtester/h1-v1/vix.json",
+    "read_only": true,
+    "records": 725,
+    "session_range": ["2024-01-02", "2026-10-12"],
+    "acquired_at_utc": "2026-11-20T10:20:28.414Z",
+    "clock_rule": "cboe_eod_close on all 725 records",
+    "published_time_of_day_utc": {"20:15:00.000Z": 495, "21:15:00.000Z": 230},
+    "received_at_utc_not_null": 0,
+    "release_is_latest_at_cutoff_true": 725,
+    "observed_at_utc_equals_published_at_utc": 725,
+    "distinct_publisher_dates": 718,
+    "records_sharing_a_publisher_date": 7,
+    "interpretation": "Each record's published_at_utc is a reconstructed 16:15 America/New_York instant expressed in UTC (20:15Z in daylight time, 21:15Z in standard time), and session_date is the London session whose 05:00 cutoff sees that publication, so session S carries the close published the previous evening. received_at_utc is null on every record, so no stored record is a receipt; it is a clock."
+  },
+  "stored_session_calendar": {
+    "file": "data/usd-layer1-backtester/run-v1.json",
+    "sessions": 725,
+    "range": ["2024-01-02", "2026-10-12"],
+    "identical_to_every_weekday_enumeration": true,
+    "weekdays_in_window": 725,
+    "us_holidays_in_window_present_as_sessions": 27,
+    "uk_bank_holidays_in_window_present_as_sessions": 21,
+    "contains_2024_11_28": true,
+    "contains_2026_11_26": false,
+    "contains_2026_11_27": false,
+    "last_stored_session": "2026-10-12",
+    "interpretation": "The stored session list is exactly every weekday of the window, so it also asserts sessions on 27 US market holidays, including Thanksgiving 2024-11-28. It stops at 2026-10-12, six weeks before the last requested close, so no stored record can exist for the four 2026-11 dates."
+  },
+  "comparisons": [
+    {
+      "date": "2024-11-27",
+      "session_kind": "ordinary",
+      "publisher": {
+        "raw_row": "11/27/2024,14.280000,15.130000,13.960000,14.100000",
+        "close": 14.1,
+        "published_clock_ordinary_1615_et_utc": "2024-11-27T21:15:00Z",
+        "published_clock_early_close_1300_et_utc": null
+      },
+      "stored": {
+        "value": 14.1,
+        "vintage": "first-publication:2024-11-27",
+        "carried_into_sessions": ["2024-11-28"],
+        "published_at_utc": "2024-11-27T21:15:00.000Z",
+        "observed_at_utc": "2024-11-27T21:15:00.000Z",
+        "received_at_utc": null
+      },
+      "delta_stored_minus_publisher": 0,
+      "verdict": "match",
+      "availability": {
+        "publisher_stated_convention": "'daily closing values ... (Updated Daily)': a daily frequency and no time of day, so the UTC conversion below uses the stored record's own 16:15 ET clock rule",
+        "stored_clock": "published_at_utc 2024-11-27T21:15:00.000Z is a reconstructed 16:15 America/New_York instant (EST, UTC-5), not a receipt; received_at_utc is null",
+        "next_cutoff_on_stored_calendar": "2024-11-28T05:00:00.000Z",
+        "margin_hours_to_next_cutoff_on_stored_calendar": 7.75,
+        "next_cutoff_on_us_session_calendar": "2024-11-29T05:00:00.000Z",
+        "margin_hours_to_next_cutoff_on_us_session_calendar": 31.75,
+        "calendar_note": "2024-11-28 is Thanksgiving and a US market holiday, but the stored calendar carries it as a session, which is why the two margins differ by 24 hours"
+      }
+    },
+    {
+      "date": "2024-11-29",
+      "session_kind": "early_close",
+      "publisher": {
+        "raw_row": "11/29/2024,14.000000,14.150000,13.490000,13.510000",
+        "close": 13.51,
+        "published_clock_ordinary_1615_et_utc": "2024-11-29T21:15:00Z",
+        "published_clock_early_close_1300_et_utc": "2024-11-29T18:00:00Z"
+      },
+      "stored": {
+        "value": 13.51,
+        "vintage": "first-publication:2024-11-29",
+        "carried_into_sessions": ["2024-12-02"],
+        "published_at_utc": "2024-11-29T21:15:00.000Z",
+        "observed_at_utc": "2024-11-29T21:15:00.000Z",
+        "received_at_utc": null
+      },
+      "delta_stored_minus_publisher": 0,
+      "verdict": "match",
+      "availability": {
+        "stored_clock": "the stored record uses the same 16:15 ET rule as an ordinary session and publishes at 2024-11-29T21:15:00.000Z, 5.25 hours after the 13:00 ET early close the assignment names; the stored clock is not early-close aware, and the true file update time for this date is not evidenced here",
+        "next_cutoff_on_stored_calendar": "2024-12-02T05:00:00.000Z",
+        "margin_hours_to_next_cutoff_on_stored_calendar": 55.75,
+        "next_cutoff_on_us_session_calendar": "2024-12-02T05:00:00.000Z",
+        "margin_hours_to_next_cutoff_on_us_session_calendar": 55.75,
+        "margin_hours_to_next_cutoff_if_early_close_clock": 59,
+        "calendar_note": "the next cutoff is the Monday session after the Thanksgiving weekend, so the margin is measured over 55.75 hours, not overnight; the stored weekday enumeration agrees with the US session calendar here, because 2024-11-30 and 2024-12-01 are a weekend rather than a holiday"
+      }
+    },
+    {
+      "date": "2024-12-03",
+      "session_kind": "ordinary",
+      "publisher": {
+        "raw_row": "12/03/2024,13.380000,13.770000,13.190000,13.300000",
+        "close": 13.3,
+        "published_clock_ordinary_1615_et_utc": "2024-12-03T21:15:00Z",
+        "published_clock_early_close_1300_et_utc": null
+      },
+      "stored": {
+        "value": 13.3,
+        "vintage": "first-publication:2024-12-03",
+        "carried_into_sessions": ["2024-12-04"],
+        "published_at_utc": "2024-12-03T21:15:00.000Z",
+        "observed_at_utc": "2024-12-03T21:15:00.000Z",
+        "received_at_utc": null
+      },
+      "delta_stored_minus_publisher": 0,
+      "verdict": "match",
+      "availability": {
+        "stored_clock": "reconstructed 16:15 America/New_York (EST); received_at_utc null",
+        "next_cutoff_on_stored_calendar": "2024-12-04T05:00:00.000Z",
+        "margin_hours_to_next_cutoff_on_stored_calendar": 7.75,
+        "next_cutoff_on_us_session_calendar": "2024-12-04T05:00:00.000Z",
+        "margin_hours_to_next_cutoff_on_us_session_calendar": 7.75
+      }
+    },
+    {
+      "date": "2024-12-24",
+      "session_kind": "early_close",
+      "publisher": {
+        "raw_row": "12/24/2024,16.970000,17.040000,14.270000,14.270000",
+        "close": 14.27,
+        "published_clock_ordinary_1615_et_utc": "2024-12-24T21:15:00Z",
+        "published_clock_early_close_1300_et_utc": "2024-12-24T18:00:00Z"
+      },
+      "stored": {
+        "value": 14.27,
+        "vintage": "first-publication:2024-12-24",
+        "carried_into_sessions": ["2024-12-25", "2024-12-26"],
+        "published_at_utc": "2024-12-24T21:15:00.000Z",
+        "observed_at_utc": "2024-12-24T21:15:00.000Z",
+        "received_at_utc": null
+      },
+      "delta_stored_minus_publisher": 0,
+      "verdict": "match",
+      "availability": {
+        "stored_clock": "reconstructed 16:15 ET (21:15Z), 5.25 hours after the 13:00 ET early close; the same close is carried twice, once into the 2024-12-25 holiday session (margin 7.75 h) and once into the real 2024-12-26 session (margin 31.75 h)",
+        "next_cutoff_on_stored_calendar": "2024-12-25T05:00:00.000Z",
+        "margin_hours_to_next_cutoff_on_stored_calendar": 7.75,
+        "next_cutoff_on_us_session_calendar": "2024-12-26T05:00:00.000Z",
+        "margin_hours_to_next_cutoff_on_us_session_calendar": 31.75,
+        "margin_hours_to_next_cutoff_if_early_close_clock": 35,
+        "calendar_note": "2024-12-25 is Christmas Day; the publisher prints no row for it, and the stored calendar asserts it as a session"
+      }
+    },
+    {
+      "date": "2024-12-26",
+      "session_kind": "ordinary",
+      "publisher": {
+        "raw_row": "12/26/2024,14.990000,15.930000,14.550000,14.730000",
+        "close": 14.73,
+        "published_clock_ordinary_1615_et_utc": "2024-12-26T21:15:00Z",
+        "published_clock_early_close_1300_et_utc": null
+      },
+      "stored": {
+        "value": 14.73,
+        "vintage": "first-publication:2024-12-26",
+        "carried_into_sessions": ["2024-12-27"],
+        "published_at_utc": "2024-12-26T21:15:00.000Z",
+        "observed_at_utc": "2024-12-26T21:15:00.000Z",
+        "received_at_utc": null
+      },
+      "delta_stored_minus_publisher": 0,
+      "verdict": "match",
+      "availability": {
+        "stored_clock": "reconstructed 16:15 ET (EST); received_at_utc null",
+        "next_cutoff_on_stored_calendar": "2024-12-27T05:00:00.000Z",
+        "margin_hours_to_next_cutoff_on_stored_calendar": 7.75,
+        "next_cutoff_on_us_session_calendar": "2024-12-27T05:00:00.000Z",
+        "margin_hours_to_next_cutoff_on_us_session_calendar": 7.75,
+        "calendar_note": "the session that carries this close is 2024-12-27; the 2024-12-26 session itself carries the 2024-12-24 close, as the ten-close read shows"
+      }
+    },
+    {
+      "date": "2024-12-31",
+      "session_kind": "ordinary",
+      "publisher": {
+        "raw_row": "12/31/2024,17.390000,17.810000,16.680000,17.350000",
+        "close": 17.35,
+        "published_clock_ordinary_1615_et_utc": "2024-12-31T21:15:00Z",
+        "published_clock_early_close_1300_et_utc": null
+      },
+      "stored": {
+        "value": 17.35,
+        "vintage": "first-publication:2024-12-31",
+        "carried_into_sessions": ["2025-01-01", "2025-01-02"],
+        "published_at_utc": "2024-12-31T21:15:00.000Z",
+        "observed_at_utc": "2024-12-31T21:15:00.000Z",
+        "received_at_utc": null
+      },
+      "delta_stored_minus_publisher": 0,
+      "verdict": "match",
+      "availability": {
+        "stored_clock": "reconstructed 16:15 ET (EST); carried twice, into the 2025-01-01 New Year session (margin 7.75 h) and into 2025-01-02 (margin 31.75 h)",
+        "next_cutoff_on_stored_calendar": "2025-01-01T05:00:00.000Z",
+        "margin_hours_to_next_cutoff_on_stored_calendar": 7.75,
+        "next_cutoff_on_us_session_calendar": "2025-01-02T05:00:00.000Z",
+        "margin_hours_to_next_cutoff_on_us_session_calendar": 31.75,
+        "calendar_note": "the publisher prints no row for 2025-01-01 and the stored calendar asserts it as a session"
+      }
+    },
+    {
+      "date": "2026-11-03",
+      "session_kind": "ordinary",
+      "publisher": {
+        "raw_row": "11/03/2026,21.660000,21.910000,20.290000,20.830000",
+        "close": 20.83,
+        "published_clock_ordinary_1615_et_utc": "2026-11-03T21:15:00Z",
+        "published_clock_early_close_1300_et_utc": null
+      },
+      "stored": {
+        "value": null,
+        "vintage": null,
+        "carried_into_sessions": [],
+        "published_at_utc": null,
+        "observed_at_utc": null,
+        "received_at_utc": null,
+        "absence_reason": "the stored series stops at session 2026-10-12, so it holds no record for this date; nothing was reconstructed to fill it"
+      },
+      "delta_stored_minus_publisher": null,
+      "verdict": "absent",
+      "availability": {
+        "stored_clock": "no stored record, therefore no stored clock and no receipt",
+        "next_cutoff_on_stored_calendar": null,
+        "margin_hours_to_next_cutoff_on_stored_calendar": null,
+        "next_cutoff_on_us_session_calendar": "2026-11-04T05:00:00Z",
+        "margin_hours_to_next_cutoff_on_us_session_calendar": 7.75,
+        "calendar_note": "no stored session exists after 2026-10-12, so the next cutoff is the next weekday's 05:00 Europe/London instant computed with the repository's own zonedInstant helper, not read from a stored calendar"
+      }
+    },
+    {
+      "date": "2026-11-25",
+      "session_kind": "ordinary",
+      "publisher": {
+        "raw_row": "11/25/2026,28.160000,34.950000,27.490000,28.290000",
+        "close": 28.29,
+        "published_clock_ordinary_1615_et_utc": "2026-11-25T21:15:00Z",
+        "published_clock_early_close_1300_et_utc": null
+      },
+      "stored": {
+        "value": null,
+        "vintage": null,
+        "carried_into_sessions": [],
+        "published_at_utc": null,
+        "observed_at_utc": null,
+        "received_at_utc": null,
+        "absence_reason": "the stored series stops at session 2026-10-12"
+      },
+      "delta_stored_minus_publisher": null,
+      "verdict": "absent",
+      "prior_read_cross_check": {
+        "vintage": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.1/acquisition/samples/cboe-vix-history-sample.json, read 2026-12-01T11:44:04.190Z",
+        "publisher_value_then": 28.29,
+        "verdict": "match"
+      },
+      "availability": {
+        "stored_clock": "no stored record; the earlier sample carries a request receipt (2026-12-01T11:44:04.190Z, status 200, 475420 bytes) but it is one read, not a per-close receipt",
+        "next_cutoff_on_stored_calendar": null,
+        "margin_hours_to_next_cutoff_on_stored_calendar": null,
+        "next_cutoff_on_us_session_calendar": "2026-11-27T05:00:00Z",
+        "margin_hours_to_next_cutoff_on_us_session_calendar": 31.75,
+        "calendar_note": "2026-11-26 is Thanksgiving and the Cboe hours page lists it as a holiday, so the next session is 2026-11-27; a plain-weekday reading would give 2026-11-26T05:00:00Z and 7.75 hours, which is the wrong calendar"
+      }
+    },
+    {
+      "date": "2026-11-27",
+      "session_kind": "early_close",
+      "publisher": {
+        "raw_row": "11/27/2026,24.890000,27.520000,23.760000,23.760000",
+        "close": 23.76,
+        "published_clock_ordinary_1615_et_utc": "2026-11-27T21:15:00Z",
+        "published_clock_early_close_1300_et_utc": "2026-11-27T18:00:00Z"
+      },
+      "stored": {
+        "value": null,
+        "vintage": null,
+        "carried_into_sessions": [],
+        "published_at_utc": null,
+        "observed_at_utc": null,
+        "received_at_utc": null,
+        "absence_reason": "the stored series stops at session 2026-10-12"
+      },
+      "delta_stored_minus_publisher": null,
+      "verdict": "absent",
+      "prior_read_cross_check": {
+        "vintage": "the same v0.1.1 sample, read 2026-12-01T11:44:04.190Z",
+        "publisher_value_then": 23.81,
+        "publisher_value_now": 23.76,
+        "verdict": "mismatch",
+        "note": "the publisher restated this row between the two reads: LOW and CLOSE moved from 23.810000 to 23.760000, OPEN 24.890000 and HIGH 27.520000 unchanged"
+      },
+      "availability": {
+        "stored_clock": "no stored record; the Cboe hours page names 2026-11-27 as the Thanksgiving early close, and the assignment names the 13:00 ET clock",
+        "next_cutoff_on_stored_calendar": null,
+        "margin_hours_to_next_cutoff_on_stored_calendar": null,
+        "next_cutoff_on_us_session_calendar": "2026-11-30T05:00:00Z",
+        "margin_hours_to_next_cutoff_on_us_session_calendar": 55.75,
+        "margin_hours_to_next_cutoff_if_early_close_clock": 59
+      }
+    },
+    {
+      "date": "2026-11-30",
+      "session_kind": "ordinary",
+      "publisher": {
+        "raw_row": "11/30/2026,23.260000,24.080000,21.490000,21.850000",
+        "close": 21.85,
+        "published_clock_ordinary_1615_et_utc": "2026-11-30T21:15:00Z",
+        "published_clock_early_close_1300_et_utc": null
+      },
+      "stored": {
+        "value": null,
+        "vintage": null,
+        "carried_into_sessions": [],
+        "published_at_utc": null,
+        "observed_at_utc": null,
+        "received_at_utc": null,
+        "absence_reason": "the stored series stops at session 2026-10-12"
+      },
+      "delta_stored_minus_publisher": null,
+      "verdict": "absent",
+      "prior_read_cross_check": {
+        "vintage": "the same v0.1.1 sample, read 2026-12-01T11:44:04.190Z, coverage_last_row",
+        "publisher_row_then": "11/30/2026,23.260000,24.080000,21.490000,21.960000",
+        "publisher_row_now": "11/30/2026,23.260000,24.080000,21.490000,21.850000",
+        "verdict": "mismatch",
+        "note": "CLOSE moved from 21.960000 to 21.850000 between the two reads; this is the second restatement observed"
+      },
+      "availability": {
+        "stored_clock": "no stored record; no receipt",
+        "next_cutoff_on_stored_calendar": null,
+        "margin_hours_to_next_cutoff_on_stored_calendar": null,
+        "next_cutoff_on_us_session_calendar": "2026-12-01T05:00:00Z",
+        "margin_hours_to_next_cutoff_on_us_session_calendar": 7.75
+      }
+    }
+  ],
+  "ten_close_verdict": {
+    "rows_compared": 10,
+    "stored_matches": 6,
+    "stored_absent": 4,
+    "stored_mismatches": 0,
+    "max_abs_delta_where_both_present": 0,
+    "all_present_rows_identical_to_publisher_to_six_decimals": true,
+    "conclusion": "Where the stored series has a record, its value equals the publisher's close exactly. It is the right number on the wrong clock, and it is simply missing for every close after 2026-10-12."
+  },
+  "holiday_audit": {
+    "requested_holiday_dates": ["2024-11-28", "2026-11-26"],
+    "expectation_tested": "the assignment asks for evidence that a holiday date is absent from the publisher bytes",
+    "expectation_result": "fails: the publisher bytes contain a row for both dates",
+    "rows_present": [
+      {
+        "date": "2024-11-28",
+        "raw_row": "11/28/2024,14.070000,14.070000,13.870000,13.900000",
+        "session_kind_on_exchange": "Thanksgiving, US market holiday, Cboe closed",
+        "publisher_close": 13.9,
+        "open_equals_high": true,
+        "intraday_range": 0.2,
+        "previous_close": {"date": "2024-11-27", "close": 14.1},
+        "next_close": {"date": "2024-11-29", "close": 13.51},
+        "duplicates_a_neighbouring_close": false,
+        "note": "not a carry-forward of 14.10 and not the next session's 13.51; it is a distinct row with a 0.20 point range, a shape consistent with a short or stale print"
+      },
+      {
+        "date": "2026-11-26",
+        "raw_row": "11/26/2026,27.180000,27.540000,26.570000,26.800000",
+        "session_kind_on_exchange": "Thanksgiving, US market holiday, Cboe closed",
+        "publisher_close": 26.8,
+        "open_equals_high": false,
+        "intraday_range": 0.97,
+        "previous_close": {"date": "2026-11-25", "close": 28.29},
+        "next_close": {"date": "2026-11-27", "close": 23.76},
+        "duplicates_a_neighbouring_close": false
+      }
+    ],
+    "treated_as_comparison_rows": false,
+    "why_excluded_from_the_ten_close_table": "the assignment fixes ten named comparison closes, and neither Thanksgiving date is among them; the two rows are reported here instead so the discrepancy stays visible rather than being quietly dropped",
+    "earlier_judgement_withdrawn": {
+      "claim": "an earlier v0.1.2 working note described the v0.1.1 sample's 11/26/2026 row as known-bad",
+      "status": "withdrawn",
+      "evidence": "the v0.1.1 sample row for 11/26/2026 is 27.180000,27.540000,26.570000,26.800000 and the current publisher bytes match it field for field, seven days of wall clock apart; the anomaly is a property of the publisher file, not of the earlier read",
+      "remaining_honest_formulation": "the v0.1.1 sample was right about this date; the publisher file prints a row for a closed session"
+    },
+    "wider_holiday_pattern": {
+      "cboe_2026_holidays_listed_on_the_hours_page": 10,
+      "present_in_publisher_bytes": 7,
+      "absent_from_publisher_bytes": ["2026-01-01", "2026-04-03", "2026-12-25"],
+      "present_dates": {
+        "2026-01-19": 18.84,
+        "2026-02-16": 21.2,
+        "2026-05-25": 16.59,
+        "2026-06-19": 16.78,
+        "2026-07-03": 15.81,
+        "2026-09-07": 15.3,
+        "2026-11-26": 26.8
+      },
+      "cboe_2026_early_closes_listed": 2,
+      "early_close_dates": {"2026-11-27": "present", "2026-12-24": "absent, because it falls after the last observation 2026-12-07"},
+      "known_us_holidays_checked_2024_2025": 20,
+      "present": 14,
+      "absent": ["2024-01-01", "2024-03-29", "2024-12-25", "2025-01-01", "2025-04-18", "2025-12-25"],
+      "reading": "the file drops New Year's Day, Good Friday and Christmas Day, and prints rows for Martin Luther King Day, Presidents Day, Memorial Day, Juneteenth, the Independence Day observance, Labor Day and Thanksgiving; no consistent closure rule explains that split, so the file cannot be used as a session calendar"
+    }
+  },
+  "stored_calendar_verdict": {
+    "stored_dates_are_a_session_calendar": false,
+    "evidence": "all 725 stored dates are exactly the weekdays of 2024-01-02 to 2026-10-12, with no holiday removal and no early-close marking; that is a weekday enumeration, not an exchange calendar",
+    "holiday_dates_asserted_as_sessions": 27,
+    "holiday_session_examples": ["2024-11-28", "2024-12-25", "2025-01-01", "2025-04-18", "2026-04-03"],
+    "consequence_for_cutoffs": "a cutoff read from the stored dates treats every weekday as a trading day, so it understates the gap exactly at holidays; both margins are reported per row rather than a single number",
+    "consequence_for_values": "none found: every stored session holds the close the publisher had published by that session's 05:00 London cutoff, so on 2024-11-28 the stored value 14.10 is the 2024-11-27 close (correct for a 05:00 read that morning) and from 2024-11-29 onward the stored value 13.90 is the publisher's own 11/28 row",
+    "duplicate_vintages": {
+      "count": 7,
+      "pairs": [
+        {"vintage_date": "2024-03-28", "sessions": ["2024-03-29", "2024-04-01"]},
+        {"vintage_date": "2024-12-24", "sessions": ["2024-12-25", "2024-12-26"]},
+        {"vintage_date": "2024-12-31", "sessions": ["2025-01-01", "2025-01-02"]},
+        {"vintage_date": "2025-04-17", "sessions": ["2025-04-18", "2025-04-21"]},
+        {"vintage_date": "2025-12-24", "sessions": ["2025-12-25", "2025-12-26"]},
+        {"vintage_date": "2025-12-31", "sessions": ["2026-01-01", "2026-01-02"]},
+        {"vintage_date": "2026-04-02", "sessions": ["2026-04-03", "2026-04-06"]}
+      ],
+      "reading": "each pair is a day the publisher prints no row (Good Friday, Christmas Day, New Year's Day) followed by the next real session; the close legitimately remains the latest available at both cutoffs, so the repeat is correct as-of behaviour and not a duplicated observation",
+      "what_it_does_expose": "725 sessions hold only 718 distinct publisher dates, so a count of stored records is not a count of observed closes, and a model that treats the holiday session as a session will use it as one"
+    }
+  },
+  "warmup_feed": {
+    "declared_warmup_row": {
+      "file": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/assignment.config.json",
+      "path": "period.warmup.vix",
+      "quote": "\"vix\": { \"lookback_business_days\": 5, \"retrieval_start\": \"2024-10-28\", \"note\": \"The five-day change is the longest declared VIX lookback; the common pre-window start is retained for one source manifest.\" }",
+      "mirrored_in": "backtester/assets/backtest-engine-v2.manifest.json, coverage_contract.source_series, the VIXCLS row: provider fred, series VIXCLS, input_keys [vix_level, vix_d5_chg], lookback_business_days 5, retrieval_start 2024-10-28"
+    },
+    "closes_supplied_before_the_first_eligible_session": {
+      "first_eligible_session": "2024-12-02",
+      "window": ["2024-10-28", "2024-11-29"],
+      "weekday_rows_supplied": 25,
+      "of_which_us_exchange_holidays": ["2024-11-28"],
+      "session_closes_if_holidays_are_removed": 24
+    },
+    "comparison_against_the_declared_lookback": {
+      "declared_lookback_business_days": 5,
+      "surplus_sessions_beyond_the_declared_lookback": 19,
+      "covered": true,
+      "reading": "the single file read supplies 24 real session closes ahead of 2024-12-02 against a declared five business-day lookback, so the declared five-day change has history behind it with a wide margin; no change is computed here and no view is taken on whether F14 reads a change at all"
+    },
+    "retrieval_start_agreement": {
+      "declared": "2024-10-28",
+      "supplied": "2024-10-28",
+      "agrees": true
+    }
+  },
+  "what_this_does_not_establish": [
+    "That the VIX file's update time is 16:15 New York: the stored record asserts that clock, the publisher page states only '(Updated Daily)', and no header or receipt in this read fixes the time of day, so every UTC conversion here is a reconstruction.",
+    "That a 05:00 London read in 2024 would have seen this row. Only the current bytes exist in this read plus the single 2026-12-01 read; two reads two weeks apart are not a point-in-time history.",
+    "Any change, lookback or regime value: no change is computed, and the file carries no change column to compute one from.",
+    "Any licence, redistribution or storage right: see the separate storage-terms sample.",
+    "Completeness of the reuse candidate beyond 2026-10-12: the series stops there, so the four 2026 closes are simply absent.",
+    "That the two Thanksgiving rows are wrong in some specific way: they are present, they are not carry-forwards, and the publisher's own file is the only evidence available under this budget."
+  ],
+  "validation": {
+    "json_parse": "node -e JSON.parse on this file",
+    "shape_check": "comparisons has 10 entries, one per requested date, each with publisher, stored, delta, verdict and an availability object",
+    "bytes_hashed": "475675 bytes, sha256 ed206c6bbe61fbb2fb21c634110d6da2914536db1855611ca3ffb1f08f44402a, matching .local/staging/usd-25f-cboe/VIX_History.csv",
+    "no_recomputation": "data/usd-layer1-backtester/h1-v1/vix.json and run-v1.json were read only; no data/ file was written"
+  },
+  "status": "ready_for_review"
+}

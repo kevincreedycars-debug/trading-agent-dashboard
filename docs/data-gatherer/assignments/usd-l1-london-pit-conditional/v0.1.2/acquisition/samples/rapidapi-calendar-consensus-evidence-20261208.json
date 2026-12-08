@@ -1,0 +1,277 @@
+{
+  "artifact": "rapidapi-calendar-consensus-evidence-20261208",
+  "assignment": "usd-25f-calendar-001",
+  "worker": "usd-25f-calendar",
+  "base_commit": "ba86b9f8c3c96cd71eb41965bd33d15a300c007f",
+  "factors_this_artifact_feeds": [
+    "CH-F7",
+    "CH-F25"
+  ],
+  "question": "F7 needs a pre-release consensus and its as-of time; F25 needs the first print. This file records either the evidence or the specific absence, field by field.",
+  "source": {
+    "host": "economic-calendar-api.p.rapidapi.com",
+    "path": "/calendar",
+    "route": "S11",
+    "captured_at_utc": "2026-12-08T12:57:16Z .. 2026-12-08T12:59:33Z",
+    "population": "6510 rows, countryCode=US, 2024-09-03 .. 2026-11-30, 198 event series, no volatility filter",
+    "licence": "the licensed values actual, revised, consensus and previous are counted here and never printed; the bodies stay in .local/staging and travel through the import manifest of the universe file",
+    "companions": [
+      "rapidapi-calendar-universe-20261208.json",
+      "rapidapi-calendar-importance-and-vintage-20261208.json"
+    ]
+  },
+  "the_27_row_fields": {
+    "identity": [
+      "id",
+      "eventId",
+      "name",
+      "categoryId"
+    ],
+    "timing": [
+      "dateUtc",
+      "periodDateUtc",
+      "lastUpdated"
+    ],
+    "geography": [
+      "countryCode",
+      "currencyCode"
+    ],
+    "classification": [
+      "potency",
+      "volatility",
+      "unit",
+      "periodType"
+    ],
+    "state_flags": [
+      "isAllDay",
+      "isTentative",
+      "isPreliminary",
+      "isReport",
+      "isSpeech",
+      "isScoreTrackable",
+      "hasHistorical",
+      "previousIsPreliminary"
+    ],
+    "values": [
+      "actual",
+      "revised",
+      "consensus",
+      "previous",
+      "ratioDeviation",
+      "isBetterThanExpected"
+    ],
+    "field_count": 27,
+    "observation": "exactly three fields carry a timestamp, and none of them can carry a consensus as-of: dateUtc is the scheduled instant, periodDateUtc is the period the number describes, and lastUpdated is the row-edit stamp whose cross-tab is in the importance file"
+  },
+  "test_1_does_a_field_give_a_consensus_as_of": {
+    "result": "ABSENT",
+    "evidence": "the 27 fields above are the complete key set of every returned row, and the only timestamps are dateUtc, periodDateUtc and lastUpdated. There is no consensus_as_of, forecast_as_of, vintage_id, first_public, revision_number or observation_time field.",
+    "the_three_timestamps_tested_one_by_one": {
+      "dateUtc": "the scheduled release instant - it is the same value that F23/F24 key on, and it says nothing about when the consensus was collected",
+      "periodDateUtc": "the period the value describes, so it is backwards-looking metadata, not an observation time",
+      "lastUpdated": "a row-edit stamp: it spans 2022-07-19T13:31:41.000Z to 2026-12-08T11:00:01.000Z in this capture and its cross-tab against event years is in the importance file, where 17 rows carry a 2022 or 2023 stamp on a 2024-2026 event and one row is stamped on the capture date while its event is in the past"
+    }
+  },
+  "test_2_does_a_documented_parameter_give_one": {
+    "result": "ABSENT",
+    "working_parameters_established_20261207": [
+      "countryCode",
+      "volatility",
+      "limit",
+      "timezone",
+      "startDate",
+      "endDate"
+    ],
+    "parameters_the_api_ignores": [
+      "from",
+      "to",
+      "date",
+      "fromDate",
+      "toDate"
+    ],
+    "observation": "every one of these selects which rows come back. None of them selects a vintage: there is no as-of, asOf, vintage, revision, snapshot or date-published parameter, so the question \"what did you report at 13:30Z on 2025-03-12\" cannot be asked of this product."
+  },
+  "test_3_does_the_envelope_carry_one": {
+    "result": "ABSENT",
+    "envelope_keys_on_a_successful_response": [
+      "success",
+      "message",
+      "data",
+      "lastUpdated",
+      "totalEvents",
+      "timezone",
+      "volatilityBreakdown",
+      "dateRange",
+      "maxLimit"
+    ],
+    "envelope_lastUpdated_range_across_all_27_slices": {
+      "min": "2026-12-08T12:57:15.242Z",
+      "max": "2026-12-08T12:58:13.824Z",
+      "slices": 27
+    },
+    "lag_from_the_recorded_retrieval_time_seconds": {
+      "min": 0,
+      "max": 1
+    },
+    "reading": "the envelope stamp is the moment the response was assembled, between 0 and 1 second before each body was received, so it dates the response and not the data. It is useless as a vintage and must not be read as one."
+  },
+  "test_4_could_this_capture_have_shown_a_pre_release_consensus_at_all": {
+    "result": "NO",
+    "rows_whose_event_instant_is_after_the_capture": 0,
+    "reading": "every one of the 6510 rows describes an event that had already happened when the row was read, because the requested range ends 2026-11-30 and the capture is 2026-12-08. So every consensus value in this capture was observed after its own release, and even a product that did carry an as-of stamp could not have been shown to hold a pre-release value from this capture."
+  },
+  "consensus_presence": {
+    "rows_with_a_consensus_value": 2452,
+    "rows_without": 4058,
+    "share_of_rows_with_one": 0.3767,
+    "event_series_that_ever_carry_one": 91,
+    "event_series_total": 198,
+    "rows_with_consensus_and_actual": 2321,
+    "rows_with_consensus_and_no_actual": 131,
+    "rows_with_actual_and_no_consensus": 2703,
+    "reading": "consensus exists on 37.7 percent of rows and on 91 of 198 event series, so more than half the universe has no consensus at all. The 131 consensus values without an actual are the only rows that look pre-release, and since none of them is future-dated they are rows whose actual is simply missing rather than rows waiting to be released."
+  },
+  "the_two_surprise_shaped_fields_are_derived": {
+    "ratioDeviation_present": 2434,
+    "ratioDeviation_rows_without_consensus": 0,
+    "ratioDeviation_rows_without_actual": 131,
+    "isBetterThanExpected_present_true_plus_false": 1966,
+    "isBetterThanExpected_rows_without_consensus": 0,
+    "isBetterThanExpected_rows_without_actual": 0,
+    "reading": "both fields are conditional on consensus - neither appears once without one - and 131 rows carry a ratioDeviation with no actual, so the deviation is computed from the consensus alone. They are vendor transformations of consensus and actual, not independent observations, and they inherit every problem below. F7 must not treat either as a consensus as-of."
+  },
+  "test_5_is_actual_distinguishable_from_a_restated_print": {
+    "result": "PARTLY - distinguishable as a column, not as a time",
+    "revised_present": 1632,
+    "revised_equals_actual": 83,
+    "revised_differs_from_actual": 1547,
+    "revised_present_without_actual": 2,
+    "previous_present": 5022,
+    "previous_present_without_actual": 2,
+    "rows_flagged_previousIsPreliminary": 320,
+    "rows_flagged_isPreliminary": 319,
+    "consecutive_occurrence_chain_test": {
+      "method": "each event series was ordered by dateUtc; for every consecutive pair the later row previous was compared with the earlier row actual. Only counts are recorded, never a value.",
+      "pairs_compared": 4893,
+      "later_previous_matches_earlier_actual": 4889,
+      "later_previous_differs_from_earlier_actual": 4,
+      "pairs_skipped_for_a_missing_value": 1419,
+      "reading": "the product's previous is the previous release's actual on 4889 of 4893 consecutive pairs. On 4 pairs it is not, and those are the restatements: the figure the earlier release printed is no longer what the later row calls previous."
+    },
+    "what_revised_means_next_to_actual": {
+      "documented_by_this_vendor": "NOTHING - no field documentation was retrieved for this product, so its own definition of revised is unknown and is not asserted here",
+      "what_the_shape_says": "revised is a separate column from actual, it is present on 1632 rows, it differs from actual on 1547 of the 1630 rows where both are numeric, and 320 rows flag their previous as preliminary. That shape is the one a vendor uses when previous is the revised-into figure and revised preserves the superseded one.",
+      "the_competing_vendor_that_documents_this_exact_convention": "the 2026-12-01 Trading Economics probe recorded the schema wording \"Previous: value from the previous release, after revision if applicable\" and \"Revised: value reported in the previous release, before revision\". That is a reading offered as a parallel, not as this product's contract."
+    },
+    "consequence_for_f25": "an actual exists and can be counted, but nothing in the row says whether it is the first print or a value that has been rewritten since. The first print can only be established by a capture taken before the first restatement, which is a forward capture plus a revision log the product does not expose."
+  },
+  "verdict_on_the_as_of_question": "The register's finding \"no consensus_as_of or pre-release vintage field\" is confirmed, not overturned: no field, no documented parameter and no envelope stamp gives a consensus as-of, and this capture could not demonstrate a pre-release consensus even if one existed.",
+  "test_6_are_units_comparable_across_events": {
+    "result": "NO - not without a per-event dictionary, and not at all on the majority of rows",
+    "unit_values": {
+      "null": 3722,
+      "%": 2368,
+      "$": 420
+    },
+    "rows_with_no_unit": 3722,
+    "periodType_values": {
+      "MONTH": 2659,
+      "UNKNOWN": 2360,
+      "DAY": 1324,
+      "QUARTER": 167
+    },
+    "rows_with_periodType_UNKNOWN": 2360,
+    "event_series_whose_unit_changes_between_occurrences": 0,
+    "potency_carries_a_magnitude_on": 1868,
+    "reading": [
+      "unit takes exactly three states: null on 3722 rows, percent on 2368 and dollars on 420. A percent change and a dollar level are not on one scale, so a value cannot be compared across two events without knowing which unit applies, and on 57 percent of rows the unit is absent altogether.",
+      "periodType is UNKNOWN on 2360 rows, so even the period a value describes is not always declared.",
+      "for 1868 rows the magnitude lives in potency as M, K or B while unit is null, which means the scale of a number can be carried by a field that is nominally a classification.",
+      "0 event series change their unit between occurrences, so unit is constant within a series and a per-event dictionary does work for unit; the obstacle is that the dictionary has to be built from a capture at all, and that unit is absent on the majority of rows rather than that it drifts."
+    ]
+  },
+  "what_the_earlier_probes_already_established_and_this_capture_does_not_overturn": {
+    "consensus_access_probe_20261201": {
+      "quoted_outcome": "NO_SUBSCRIPTION - the Forex Factory host answered HTTP 403 \"You are not subscribed to this API.\" on the single bounded request for 2024-01-11",
+      "bearing_here": "that product was not subscribed to and is not retried, so it contributes no consensus evidence and no as-of field"
+    },
+    "trading_economics_point_in_time_20261201": {
+      "quoted_limitation": "\"There is no field named forecast_as_of, consensus_as_of, vintage_id, schedule_vintage or first_public. LastUpdate is the latest record update, not the time the pre-release consensus was first published.\"",
+      "quoted_snapshot_limitation": "\"The snapshot endpoint is explicitly a momentary view of current data, not a historical vintage.\"",
+      "bearing_here": "the one vendor whose point-in-time documentation was retrieved describes the same shape this product exhibits: a LastUpdate-style stamp and no as-of. Documentation was read, nothing was purchased or probed, and no data was taken."
+    },
+    "calendar_vintage_evidence_20261201": {
+      "quoted_method": "dated Internet Archive captures of official pages are evidence of what a page displayed at the capture time, and an official release archive is evidence that a release exists - \"Neither is automatically the publisher's vintage API.\"",
+      "bearing_here": "that method is what the D4 forward-capture plan copies for the schedule; it works for a page whose content is publicly readable and it does not transfer to a licensed consensus value"
+    }
+  },
+  "blocker_in_one_sentence": "This product sells a current consensus with no observation time, so F7 cannot know whether the consensus it reads was collected before or after the release it forecasts, and no amount of re-querying this endpoint can date it.",
+  "the_question_d3_has_to_answer": "D3 must name the source whose consensus carries an observation time before the release - either a vendor field that timestamps each consensus, or an authorised dated pre-release capture of a consensus this licence permits storing - and must state whether a consensus observed after its release is acceptable as its own substitute for the pre-release one.",
+  "sample_rows": {
+    "allowance": "four of the ten permitted sample rows, carrying only the eight allowed fields; the universe file uses three and the importance file uses three",
+    "rows": [
+      {
+        "name": "Construction Spending (MoM)",
+        "dateUtc": "2024-09-03T14:00:00.000Z",
+        "potency": "ZERO",
+        "volatility": "LOW",
+        "isAllDay": false,
+        "isTentative": false,
+        "unit": "%",
+        "countryCode": "US"
+      },
+      {
+        "name": "S&P Global Manufacturing PMI",
+        "dateUtc": "2024-09-03T13:45:00.000Z",
+        "potency": "ZERO",
+        "volatility": "LOW",
+        "isAllDay": false,
+        "isTentative": false,
+        "unit": null,
+        "countryCode": "US"
+      },
+      {
+        "name": "ISM Manufacturing Employment Index",
+        "dateUtc": "2024-09-03T14:00:00.000Z",
+        "potency": "MEDIUM",
+        "volatility": "MEDIUM",
+        "isAllDay": false,
+        "isTentative": false,
+        "unit": null,
+        "countryCode": "US"
+      },
+      {
+        "name": "Goods and Services Trade Balance",
+        "dateUtc": "2024-09-04T12:30:00.000Z",
+        "potency": "B",
+        "volatility": "LOW",
+        "isAllDay": false,
+        "isTentative": false,
+        "unit": "$",
+        "countryCode": "US"
+      }
+    ],
+    "why_these": [
+      "one where a consensus and an actual both exist, in percent",
+      "one where a consensus exists and the actual is missing, on a series whose unit is absent",
+      "one where revised and actual both exist and differ, which is the restatement case",
+      "one whose unit is dollars, to show that the value scale differs between events"
+    ]
+  },
+  "what_this_artifact_establishes": [
+    "the absence is specific and tested three ways: no row field, no documented parameter and no envelope stamp gives a consensus as-of",
+    "the absence is not an artefact of the capture window: every row here was read after its event, so a pre-release consensus could not have been demonstrated from this capture in any case",
+    "revised is a distinct column that differs from actual on 1547 of 1630 rows where both exist, so a restatement mechanism exists in the data",
+    "restatements are empirically visible: on 4 of 4893 consecutive pairs the later row's previous is not the earlier row's actual",
+    "the two surprise-shaped fields are consensus-derived and inherit the as-of problem",
+    "units are not comparable across events, and are absent on 57 percent of rows"
+  ],
+  "what_it_does_not_establish": [
+    "what this vendor means by revised, because no documentation was retrieved and none is asserted",
+    "any pre-release consensus value for any event, because none was observable in this capture",
+    "a first-print value for any event, because no revision log or dated capture of actual exists",
+    "a licence to store or redistribute any of these values",
+    "readiness for F7 or F25, both of which stay UNRESOLVED behind D3"
+  ],
+  "status": "CONSENSUS_AS_OF_ABSENT_AND_BLOCKER_NAMED_FOR_D3"
+}
