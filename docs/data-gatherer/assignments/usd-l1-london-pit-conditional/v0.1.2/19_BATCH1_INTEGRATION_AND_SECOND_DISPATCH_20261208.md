@@ -119,6 +119,13 @@ The transport rules are unchanged and are the ones in section 4 of the previous 
 stale `assignment_id` refused, worktree/branch mismatch refused, exclusive submission link, hash-bound reply, no
 worker-supplied command executed, `.local/` and `tmp/` gitignored, secret scan on every commit.
 
+The five batch-1 rows no longer read `instructions_published_awaiting_worker`. Each one now carries
+`submission_accepted_evidence_integrated`, a status this register earns only when three things exist at once: the
+inbox submission, its hash-bound reply with `decision: accepted`, and the note recording what the evidence settled.
+All three existed before the status was written — `check` reports `pending 0`, five submissions, five replies,
+`errors: []` — so the rows moved on evidence and not on this note having been drafted. The register's own README
+now spells that status out, so it is a rule rather than a new word.
+
 ## 7. What this dispatch does not authorise
 
 No source approval, no rights decision, no purchase, no subscription change, no credential, no further storage

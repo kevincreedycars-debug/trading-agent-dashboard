@@ -35,6 +35,11 @@ so every mailbox command below is given by absolute path and run from here — n
 A newly published assignment is registered with status **`instructions_published_awaiting_worker`** and
 nothing else, and a status only changes on evidence: a submission path from `submit`, or a recorded reply.
 
+That second status is **`submission_accepted_evidence_integrated`**. It is used only when three things are on disk
+at once — the inbox submission, the hash-bound reply with `decision: accepted`, and the note that records what the
+evidence settled. The register row then carries the reply path in `last_verified`. A status is never moved forward
+because a note was written or because a worker said it was done.
+
 ## Commands
 
 ```powershell
