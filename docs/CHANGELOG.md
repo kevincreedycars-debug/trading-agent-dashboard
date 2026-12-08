@@ -1,4 +1,39 @@
 # Changelog
+## 2026-12-08 (one controller behind the checkout and the deployed Cloud pair, and a refusal that is a refusal)
+
+- **The receipted refusal is decided before the adapter, and the deployed workflow now runs that same source.**
+  `backtester/lib/usd_layer1_backtester/backtest_controller.js` was reaching `node:fs`, `node:path` and `__dirname`
+  while it loaded, so the n8n Cloud Code node could never load it and the instance was left carrying an older
+  hand-built copy (`d55ab212…`, 2026-12-03). The reader and the candidate register path are now resolved only when a
+  candidate claim is made: a runtime with no filesystem resolves no scoring root and refuses a candidate claim
+  instead of throwing at load. One source therefore serves the local controller, the tests and the deployed bundle.
+- **Deployed and verified, rather than assumed.** All three children and the parent were uploaded through the
+  established path (`node scripts/verify_usd_l1_test_selection.js --upload`, which PUTs the generated workflows,
+  activates the parent for the bounded call and deactivates it again). Every deployed Code node is byte-identical to
+  this checkout and carries bundle `usd-l1-cloud-runtime-v3` / `e858d15d…` (193,875 bytes). Live executions
+  `7721`/`7722`/`7723` returned `blocked`, `NO_CALL`, `results: null`, `receipted_incomplete` for both challengers on
+  `2024-01-10`; `7725`/`7726`/`7727` returned the structural call; the transcript is
+  `data/usd-layer1-backtester/n8n/deployment-verification-20261208.json` and the parent is deactivated.
+- **A candidate claim is refused in Cloud, clearly and at the gate.** The runtime used to drop a `claim`, so a caller
+  asking for the candidate's own score was silently answered with a proxy number. The bundle now forwards the claim,
+  `scoringGate` turns an unreachable rule-evidence reader into `ScoringRefused` naming the missing register and reader
+  (never a filesystem error and never a proxy fallback), and the parent's "Run configuration" node refuses any
+  non-proxy claim before a child is asked. Live execution `7729` is that refusal, with the message "this run may only
+  make the proxy claim…", and no child execution followed it.
+- **The ledger carries a refusal as a refusal, and the trace says so.** `preGateFields()` is extracted and exported in
+  `lib/backtesting_n8n_run_ledger.js` and used by `verifyRecord`, so a refused morning is verified as a refusal rather
+  than as a failed call; `lib/backtesting_morning_trace.js` gains a `superseded` block and reports a reproduced
+  refusal as `reproduced: true` with its own summary text.
+- **Tests.** `test:usd-l1-n8n` 46/46 (including a vm sandbox that loads the shipped bundle with no `require`, no
+  filesystem and no `__dirname`, and refuses a candidate claim there), `test:usd-l1-controller` 27/27,
+  `check:usd-l1-ledger`, `check:usd-l1-fresh-call`, `check:usd-l1-platform`, `check:usd-l1-controller:parity`,
+  `report:layer1:check`, `report:morning:check` and `screen:backtesting:check` all reproduce;
+  `test:usd-l1-platform` 61/62 with only the pre-existing readiness-provenance failure.
+- **Not claimed.** The sandbox proves the bundle runs where the deployed workflow runs; the byte comparison and live
+  executions prove the instance serves it. Neither proves a full 725-morning Cloud batch, and no edge is claimed.
+- **Recorded separately, not fixed here.** `market-readiness-v1.json` is stale at HEAD (`check:usd-l1-market-readiness`
+  fails in a clean worktree of `6390c024`, and its drift is confined to `provenance.screen_sha256`/`screen_bytes`,
+  which follow `script.js`). Left untouched.
 ## 2026-12-07 (third pass: a requirement blocks by its scope, and the gate sits in the scoring entry point)
 
 - **A requirement blocks by the scope the register declares, not because its status is open.**

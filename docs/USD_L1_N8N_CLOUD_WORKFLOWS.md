@@ -48,6 +48,39 @@ and the scoring rules stay identical. Nothing in the parent branches on model be
 H1 (`USD-L1-25F-H1-v0.1.0`) is not one of these children and has no workflow here. It is a separate,
 unscored identity and is never substituted for a challenger; the map draws it as `not_invoked`.
 
+## Deployment state on 2026-12-08
+
+The instance had been running an older hand-built copy of the controller (`d55ab212…`, last written 2026-12-03)
+because the controller reached `node:fs`, `node:path` and `__dirname` while it loaded, so nothing in this checkout
+could be regenerated into a Code node that loads there. The controller now resolves those only when a candidate claim
+is made, and the instance carries the checked-in build:
+
+| Item | Value |
+| --- | --- |
+| Bundle | `usd-l1-cloud-runtime-v3`, sha256 `e858d15dece849e2e7a91a65782f4a91230d3718d9b0fd252c3ec8e5beeb731a`, 193,875 bytes |
+| Uploaded through | `node scripts/verify_usd_l1_test_selection.js --upload` (PUT the three children and the parent; activated the parent for the bounded calls, deactivated it afterwards) |
+| Parent | `89uk5JnPbWPL5lGD`, `active: false` |
+| Children | `giGJKNQw5WLh1xbX`, `42sxXHScRvE3qSTX`, `kaWqy2iYIz8UzPRS` |
+| Transcript | `data/usd-layer1-backtester/n8n/deployment-verification-20261208.json` |
+
+Three controlled posts on one morning, `2024-01-10`, and nothing else:
+
+| Parent | Children | Request | Result |
+| --- | --- | --- | --- |
+| 7721 | 7722, 7723 | `validation: receipted`, both challengers | `blocked`, `NO_CALL`, `results: null`, `receipted_incomplete` on both |
+| 7725 | 7726, 7727 | `validation: structural`, both challengers | `allowed`, BULLISH, conviction 2, seven markets scored |
+| 7729 | none | `claim: "candidate"` | refused at "Run configuration": "this run may only make the proxy claim: the candidate's rule evidence is not available to the n8n Cloud runtime…" |
+
+Each accepted record names the bundle it ran: `identity.code.bundle_sha256` is `e858d15d…` on both posts, and every
+deployed Code node is byte-identical to the file in this checkout. The unselected fixture child is still invoked with
+`skip: true` by the chained bind nodes - that is the design that keeps every branch reachable - so executions 7724 and
+7728 are skip-only records, not decisions.
+
+A candidate claim is refused in three places, in this order: the parent's "Run configuration" node before a child is
+asked (what execution 7729 is), the bundle's `evaluateOne` when a claim reaches a child directly, and `scoringGate`
+itself, which turns an unreachable rule-evidence reader into `ScoringRefused` naming the register and
+`lib/layer1_backtesting/scoring_eligibility` instead of surfacing a bundler fault or returning a proxy number.
+
 ## What actually ran on 2026-11-19
 
 Instance `https://silver17.app.n8n.cloud`, project `ISQG9XU7TGTT6Fcu`. Parent workflow

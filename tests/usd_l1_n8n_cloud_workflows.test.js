@@ -11,6 +11,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
+const vm = require("node:vm");
 
 const builder = require("../scripts/build_usd_l1_n8n_cloud_workflows");
 const map = require("../lib/backtesting_n8n_map");
@@ -128,6 +129,137 @@ test("the generated runtime accepts any registered Cloud model and refuses the r
     session,
     dataset_meta: meta
   }), /not in the generated registry/);
+});
+
+test("the bundle loads and refuses a receipted morning in a runtime with no filesystem", () => {
+  // The deployed Code node gives a bundled module no `require`, no `node:fs`, no `node:path` and no
+  // `__dirname`. If any of those were reached while the bundle loaded, the deployed copy could only ever be
+  // the copy someone built by hand - which is how the running workflow drifted from this checkout. Loading the
+  // same source in that environment is what keeps one controller behind both.
+  const source = read(manifest.bundle_path);
+  const sandbox = {};
+  vm.createContext(sandbox);
+  assert.equal(typeof sandbox.require, "undefined");
+  vm.runInContext(source, sandbox, { filename: "usd-l1-cloud-runtime.js" });
+  const runtime = sandbox.UsdL1CloudRuntime;
+  assert.ok(runtime, "the bundle registers itself on the global object when there is no module/exports");
+  assert.equal(runtime.BUNDLE_SHA256, manifest.bundle_sha256);
+
+  const dataset = readJson("data/usd-layer1-backtester/run-v1.json");
+  const session = dataset.sessions.find((entry) => entry.date === "2024-01-10");
+  const meta = {
+    path: "data/usd-layer1-backtester/run-v1.json",
+    schema_version: dataset.schema_version,
+    run_version: dataset.run.run_version,
+    generated_at: dataset.generated_at,
+    input_source_legend: dataset.input_source_legend
+  };
+  const receipted = runtime.evaluateOne({
+    date: session.date,
+    model: "challenger",
+    validation: "receipted",
+    session,
+    dataset_meta: meta
+  });
+  // The gate refuses before the model is called, so the refusal carries no call and nothing to score.
+  assert.equal(receipted.decision.status, "blocked");
+  assert.equal(receipted.decision.call.direction, "NO_CALL");
+  assert.equal(receipted.decision.call.conviction, null);
+  assert.equal(receipted.decision.results, null);
+  // A vm context has its own Array prototype, so the reasons are copied into this realm before comparing.
+  assert.deepEqual([...receipted.decision.validation.reasons].map((reason) => reason.code), ["receipted_incomplete"]);
+
+  // The same morning under the structural label still reaches the model, in the same runtime.
+  const structural = runtime.evaluateOne({
+    date: session.date,
+    model: "challenger",
+    validation: "structural",
+    session,
+    dataset_meta: meta
+  });
+  assert.notEqual(structural.decision.call.direction, "NO_CALL");
+  assert.ok(structural.decision.results);
+
+  // One source, two environments: the sandboxed bundle and the bundle Node loads agree on the decision.
+  // The decision is compared as JSON because the vm realm's prototypes are not this realm's.
+  const nodeRuntime = require(path.join(ROOT, "automation/n8n/usd-l1-cloud-runtime.js"));
+  const nodeDecision = nodeRuntime.evaluateOne({
+    date: session.date,
+    model: "challenger",
+    validation: "receipted",
+    session,
+    dataset_meta: meta
+  }).decision;
+  assert.equal(JSON.stringify(receipted.decision), JSON.stringify(nodeDecision));
+});
+
+test("a candidate claim is refused in the Cloud runtime instead of answered with a proxy number", () => {
+  // The Cloud pair publishes a proxy measurement only: the candidate's rule evidence - the requirements register,
+  // the rule artefact and the evaluation plan - is not part of the bundle. A caller that asks for the candidate's
+  // own score must be refused before a decision exists, and the refusal has to name the missing rule evidence
+  // rather than surface a bundler or filesystem error, or quietly return a proxy number that reads like a score.
+  const source = read(manifest.bundle_path);
+  const sandbox = {};
+  vm.createContext(sandbox);
+  vm.runInContext(source, sandbox, { filename: "usd-l1-cloud-runtime.js" });
+  const runtime = sandbox.UsdL1CloudRuntime;
+
+  const dataset = readJson("data/usd-layer1-backtester/run-v1.json");
+  const session = dataset.sessions.find((entry) => entry.date === "2024-01-10");
+  const meta = {
+    path: "data/usd-layer1-backtester/run-v1.json",
+    schema_version: dataset.schema_version,
+    run_version: dataset.run.run_version,
+    generated_at: dataset.generated_at,
+    input_source_legend: dataset.input_source_legend
+  };
+  const payload = {
+    date: session.date,
+    model: "challenger",
+    validation: "structural",
+    session,
+    dataset_meta: meta
+  };
+
+  let refusal = null;
+  try {
+    runtime.evaluateOne(Object.assign({}, payload, { claim: "candidate" }));
+  } catch (error) {
+    refusal = error;
+  }
+  assert.ok(refusal, "a candidate claim produces no decision at all");
+  assert.equal(refusal.name, "ScoringRefused");
+  assert.equal(refusal.claim, "candidate");
+  const message = String(refusal.message);
+  assert.match(message, /rule evidence/);
+  assert.match(message, /is not part of this runtime/);
+  assert.doesNotMatch(message, /ENOENT|ENOTDIR|EACCES|is not defined/,
+    "the refusal names the missing rule evidence, not a filesystem or bundler fault");
+
+  // The same morning without a claim is still the proxy run the Cloud pair is for.
+  const proxied = runtime.evaluateOne(payload);
+  assert.equal(proxied.bundle_sha256, manifest.bundle_sha256);
+  assert.ok(proxied.decision, "an ordinary run still produces its decision");
+  assert.notEqual(proxied.decision.call.direction, "NO_CALL");
+});
+
+test("a candidate claim is refused at the parent, before any child is asked", () => {
+  const config = nodeNamed(parent, "Run configuration").parameters.jsCode;
+  const run = (body) => vm.runInNewContext(`(function () {\n${lf(config)}\n})()`, {
+    $input: { first: () => ({ json: { body } }) }
+  });
+
+  const proxied = run({ dates: ["2024-01-10"], models: ["challenger"] });
+  assert.deepEqual([...proxied[0].json.models], ["challenger"]);
+  assert.deepEqual([...proxied[0].json.dates], ["2024-01-10"]);
+
+  for (const claim of ["candidate", "CANDIDATE", "anything_else"]) {
+    assert.throws(
+      () => run({ dates: ["2024-01-10"], models: ["challenger"], claim }),
+      /may only make the proxy claim/,
+      `claim ${claim} must be refused before a child runs`
+    );
+  }
 });
 
 test("the parent is generated from the registry: one chained pair per Cloud model, no fixed pair", () => {

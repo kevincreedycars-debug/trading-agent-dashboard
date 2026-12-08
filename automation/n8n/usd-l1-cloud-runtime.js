@@ -8,11 +8,11 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
   const BUNDLE_VERSION = "usd-l1-cloud-runtime-v3";
-  const BUNDLE_SHA256 = "d55ab2122aa4cf302e11d62c2e6dc70459a29a10dcd8b1e64dfda83a9092485c";
+  const BUNDLE_SHA256 = "e858d15dece849e2e7a91a65782f4a91230d3718d9b0fd252c3ec8e5beeb731a";
   const SOURCE_FILES = [
   {
     "path": "backtester/lib/usd_layer1_backtester/backtest_controller.js",
-    "sha256": "116aa956048c98ce2f51c96ca680b335db90dcb924dfd1279c4d8cf0aa9fe7c0",
+    "sha256": "43456c30b0594e935d288f93c6cf87e022179985c37aa935ef77392cf42c51e8",
     "stub": false
   },
   {
@@ -46,6 +46,16 @@
     "stub": false
   },
   {
+    "path": "backtester/lib/usd_layer1_backtester/model_identity.js",
+    "sha256": "9f33862b764badaa7615ef284efcacc1e874820fc741d61f9b990072140cf682",
+    "stub": false
+  },
+  {
+    "path": "lib/layer1_backtesting/target_model_identity.js",
+    "sha256": "82dce1eb46793e6d531669e09562aaf6dde9585c683bc25c45ad5e39692dc264",
+    "stub": false
+  },
+  {
     "path": "lib/usd_l1_votes.js",
     "sha256": "76c2eae8a2fad079ea988615d7d6d212bcdd1b285f09c3e3920c2533aa218f23",
     "stub": false
@@ -62,12 +72,12 @@
   },
   {
     "path": "automation/n8n/templates/usd-l1-cloud-runtime.tmpl",
-    "sha256": "b2c1983b64fd75b9bba781d3c0fd4b01e2caf6678399a0a21b35c8dc72b032e9",
+    "sha256": "1bdaae863e31c8fda26f8fc3d78ae787e94c9b9300be67d681a03ae59168b172",
     "stub": false
   },
   {
     "path": "automation/n8n/templates/usd-l1-parent-config.js",
-    "sha256": "8e6e9cbf3ad5d8609273b1ca6d04757b6dae06abf15f95d26a311d5346532e11",
+    "sha256": "91cd66987ff0f717ecc5c0232084457013a3c2afee71a8bd5d3e89940c50be6e",
     "stub": false
   },
   {
@@ -110,12 +120,21 @@
        * mornings and receipted on 0, because most macro prints are saved with a date only. Both facts are kept
        * beside the result so a reader cannot mistake the looser gate for a provenance claim.
        *
+       * Both labels are decided before the adapter is called: a morning the requested label refuses is written as
+       * a refusal with no call of its own, so a refusal never carries a direction, conviction or score that would
+       * have to be explained away afterwards.
+       *
        * Nothing here reads the network, the warehouse, the dispatcher or a production path.
        */
       
+      // `node:fs` and `node:path` are taken where they are used, not here. The same file is bundled into the n8n Cloud
+      // runtime, which resolves only the modules it ships and has neither a filesystem nor `__dirname`; a candidate
+      // scoring claim reads the register, an ordinary run reads nothing, so loading them lazily keeps one source valid
+      // in both places instead of freezing the Cloud bundle on an older copy of this file.
       const contracts = require("./contracts");
       const registry = require("./model_registry");
       const testModules = require("../../../lib/layer1_backtesting/test_modules");
+      const targetModel = require("../../../lib/layer1_backtesting/target_model_identity");
       const { resolveSession } = require("../usd_session_engine_interface");
       
       const CONTROLLER_VERSION = "usd-l1-backtest-controller-v1";
@@ -494,8 +513,36 @@
       }
       
       /**
-       * Decide one morning: validate, evaluate, score. The model is never called on a morning the structural
-       * gate refused, and a model exception is reported as a blocked decision rather than crashing a batch.
+       * Apply the published label to the structural gate, before any model runs.
+       *
+       * `structural` publishes the snapshot's own verdict. `receipted` is the same verdict plus the clock: a
+       * morning whose consumed inputs are not all stamped before the cutoff is refused here, so the adapter is
+       * never handed a morning the caller asked to provenance-gate. The refusal keeps the structural reasons it
+       * already had and adds `receipted_incomplete`, which is what a run artefact reports.
+       */
+      function gateValidation(validation, validationMode = "structural") {
+        if (!VALIDATION_MODES.includes(validationMode)) {
+          throw new Error(`unknown validation mode "${validationMode}"; expected one of ${VALIDATION_MODES.join(", ")}`);
+        }
+        if (validationMode !== "receipted") return validation;
+        validation.mode = "receipted";
+        // A structurally refused morning is refused for a stronger reason; keep that reason instead of restating it
+        // as a clock problem.
+        if (!validation.accepted || validation.receipted.complete) return validation;
+        validation.accepted = false;
+        validation.reasons.push(issue(
+          "receipted_incomplete",
+          "receipted gate: not every consumed input carries a full timestamp before the cutoff"
+        ));
+        return validation;
+      }
+      
+      /**
+       * Decide one morning: validate, evaluate, score. The model is never called on a morning the structural gate
+       * refused, and a model exception is reported as a blocked decision rather than crashing a batch.
+       *
+       * `options.validationMode` is the label the run publishes. It is applied to the gate, which runs before the
+       * adapter, so a `receipted` refusal is a refusal with no model call behind it.
        *
        * `options.testModules` is the run's test selection. It decides which markets are scored and is recorded
        * per module, so a selection is an executed decision rather than a caption: asking for test 2 alone scores
@@ -518,7 +565,7 @@
           input_meta: session ? session.input_meta : undefined,
           source_legend: session ? session.source_legend : undefined
         };
-        const validation = validateSnapshot(snapshot, adapter);
+        const validation = gateValidation(validateSnapshot(snapshot, adapter), options.validationMode || "structural");
         const base = {
           date,
           model: adapter.id,
@@ -693,7 +740,7 @@
         });
       }
       
-      function missingDateDecision(date, modelId) {
+      function missingDateDecision(date, modelId, validationMode = "structural") {
         const adapter = resolveLayer1(modelId);
         return {
           date,
@@ -707,7 +754,7 @@
             reason: `no snapshot for ${date} in the dataset`
           }),
           validation: {
-            mode: "structural",
+            mode: validationMode,
             accepted: false,
             reasons: [issue("not_in_dataset", `no snapshot for ${date} in the dataset`)],
             warnings: [],
@@ -720,11 +767,161 @@
       
       
       /**
+       * Where the candidate's own register is read from, and the shape a refusal takes.
+       *
+       * The gate sits in the scoring entry point rather than beside it: a caller may not compute a morning and then decide
+       * whether it was allowed to. `ScoringRefused` is thrown before a single decision exists, and it carries the problems
+       * and the eligibility record so the caller can print the whole of the refusal instead of a sentence.
+       */
+      const CANDIDATE_REGISTER_PATH =
+        "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json";
+      
+      /**
+       * The checkout root that path is read from, resolved when a candidate claim is made rather than when this module
+       * loads.
+       *
+       * It may come back `null`: the Cloud bundle has no `node:path` and no `__dirname`, and it never makes a candidate
+       * claim, so a runtime that cannot resolve a root must not fail while merely loading this file.
+       */
+      function scoringRoot() {
+        try {
+          return require("node:path").resolve(__dirname, "../../..");
+        } catch (error) {
+          return null;
+        }
+      }
+      
+      class ScoringRefused extends Error {
+        constructor(problems, { claim = "candidate", eligibility = null } = {}) {
+          const list = Array.isArray(problems) ? problems.filter(Boolean) : [String(problems)];
+          super(`scoring refused before any result was produced: ${list[0] || "no reason given"}`);
+          this.name = "ScoringRefused";
+          this.stage = "scoring";
+          this.claim = claim;
+          this.problems = list;
+          this.eligibility = eligibility;
+        }
+      }
+      
+      function readJsonIfPresent(file) {
+        try {
+          return JSON.parse(require("node:fs").readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+        } catch (error) {
+          return null;
+        }
+      }
+      
+      /** Join a register path onto a root, if this runtime has a root and a `node:path` to join with. */
+      function joinIfRooted(base, relative) {
+        if (!base) return null;
+        try {
+          return require("node:path").join(base, relative);
+        } catch (error) {
+          return null;
+        }
+      }
+      
+      /**
+       * The scoring gate: what this run is claiming, and whether that claim survives the register and the artefacts.
+       *
+       * Two claims are named, and only one of them is a score. `proxy` is the default: it runs the registered research books
+       * and reports what they did, and its accuracy is a proxy measurement that may not be published as the candidate's
+       * result - the report says so on every one of them. `candidate` claims the result *is* the candidate's, and that claim
+       * is checked before anything is computed: the register's blocking requirements by scope, a model that declares a rule
+       * and a design, a registered rule artefact with a version, an approval and a digest reproduced from the file, and a
+       * frozen evaluation configuration. A caller cannot pass `eligible: true`: this function always re-runs `assess` and
+       * always re-reads the record through `admissible`.
+       *
+       * @param {object} options
+       * @param {object|null} [options.scoring] `{ claim, register, model, artefacts, evaluation, root, registerPath }`
+       * @param {object|null} [options.adapter] the resolved Layer 1 adapter the run would score with
+       * @returns {{claim: string, allowed: boolean, candidate: string, reason?: string, eligibility?: object}}
+       * @throws {ScoringRefused} when the claim is `candidate` and the evidence does not hold
+       */
+      function scoringGate({ scoring = null, adapter = null, root = scoringRoot() } = {}) {
+        const request = scoring && typeof scoring === "object" ? scoring : {};
+        const claim =
+          request.claim === undefined || request.claim === null ? "proxy" : String(request.claim).trim().toLowerCase();
+        if (claim !== "proxy" && claim !== "candidate") {
+          throw new Error(`unknown scoring claim ${JSON.stringify(request.claim)}; expected proxy or candidate`);
+        }
+        if (claim === "proxy") {
+          return {
+            claim,
+            allowed: false,
+            published: false,
+            candidate: targetModel.CANDIDATE.id,
+            reason:
+              "a proxy measurement is not a score: the registered books run, their accuracy is reported as a proxy, and no " +
+              `number from them is published as ${targetModel.CANDIDATE.id}'s result`,
+          };
+        }
+      
+        // A candidate claim is about the candidate's own run, so the adapter has to be the candidate's own book. The registry
+        // carries control, challenger and fixture adapters and no candidate adapter, which is the same fact the identity
+        // module records: the candidate is not executable yet.
+        //
+        // The eligibility reader is borrowed here rather than at the top of the file: it opens files and hashes them, and the
+        // n8n Cloud runtime - which loads this same source as a bundle module - only ever makes the `proxy` claim. A runtime
+        // that cannot reach the register still refuses a candidate claim, and it refuses it as unavailable rule evidence
+        // rather than as a missing module or a missing filesystem: the caller is told what could not be checked.
+        let scoringEligibility;
+        try {
+          scoringEligibility = require("../../../lib/layer1_backtesting/scoring_eligibility");
+        } catch (error) {
+          throw new ScoringRefused(
+            [
+              "a candidate claim is refused here: the rule evidence that would admit it - the requirements register and " +
+                "lib/layer1_backtesting/scoring_eligibility, which reads and hashes the register - is not part of this " +
+                "runtime, so the candidate's rule evidence cannot be checked",
+              `the rule-evidence reader was unreachable: ${error && error.message ? error.message : String(error)}`,
+            ],
+            { claim }
+          );
+        }
+        const adapterProblems = [];
+        if (!adapter || adapter.is_the_candidate !== true || String(adapter.id) !== targetModel.CANDIDATE.id) {
+          adapterProblems.push(
+            `a candidate claim requires an adapter registered as ${targetModel.CANDIDATE.id} with is_the_candidate: true; ` +
+              `this run would score ${adapter && adapter.id ? adapter.id : "nothing"}`
+          );
+        }
+      
+        const base = request.root || root;
+        const registerPath = request.registerPath || CANDIDATE_REGISTER_PATH;
+        const registerFile = joinIfRooted(base, registerPath);
+        const register = request.register === undefined && registerFile ? readJsonIfPresent(registerFile) : request.register;
+        const model = request.model || {
+          id: targetModel.CANDIDATE.id,
+          rule_defined: targetModel.CANDIDATE.rule_defined,
+          is_the_candidate: true,
+          design: request.design || null,
+        };
+        const verdict = scoringEligibility.assess({
+          register,
+          model,
+          artefacts: Array.isArray(request.artefacts) ? request.artefacts : [],
+          evaluation: request.evaluation || null,
+          root: base,
+          registerPath,
+        });
+        const admission = scoringEligibility.admissible(verdict.evidence);
+        const problems = adapterProblems.slice();
+        for (const line of verdict.problems.concat(admission.problems)) {
+          if (!problems.includes(line)) problems.push(line);
+        }
+        if (problems.length > 0) throw new ScoringRefused(problems, { claim, eligibility: verdict.evidence });
+        return { claim, allowed: true, published: true, candidate: targetModel.CANDIDATE.id, eligibility: verdict.evidence };
+      }
+      
+      /**
        * Run one model over a dataset, a date range or an explicit date list.
        *
        * `validationMode` names the published label. `structural` runs every internally valid morning.
        * `receipted` refuses a morning whose consumed inputs are not all stamped before the cutoff, which is the
-       * honest behaviour when the caller asked for provenance rather than presence.
+       * honest behaviour when the caller asked for provenance rather than presence. The label is applied inside
+       * `decideMorning`, before the adapter, so a refused morning never reaches a model: it carries the gate's
+       * reason, no direction and no result, and is counted as blocked rather than scored.
        */
       function runBacktest({
         dataset,
@@ -736,12 +933,17 @@
         to = null,
         validationMode = "structural",
         testModules: requestedTests = null,
-        includeDecisions = true
+        includeDecisions = true,
+        scoring = null
       } = {}) {
         if (!VALIDATION_MODES.includes(validationMode)) {
           throw new Error(`unknown validation mode "${validationMode}"; expected one of ${VALIDATION_MODES.join(", ")}`);
         }
+        // Before a single decision exists: what is this run claiming, and may it claim it? A `candidate` claim that the
+        // register, the rule artefact or the evaluation plan does not support throws here, so no result is ever produced and
+        // then retracted.
         const layer1 = resolveLayer1(adapter || model);
+        const scoringClaim = scoringGate({ scoring, adapter: layer1 });
         const selection = testModules.resolveModules(requestedTests);
         const matrix = dataset && dataset.market_matrix ? dataset.market_matrix : null;
         const marketDefinitions = marketDefinitionsFromDataset(dataset) || contracts.MARKETS;
@@ -750,20 +952,14 @@
         const selected = selectSessions(normalised.sessions, { dates, from, to });
         const decisions = selected.map((session) => {
           if (!session) return null;
-          const decision = decideMorning(session, layer1, { testModules: selection, markets: marketDefinitions });
-          if (validationMode === "receipted" && decision.validation.accepted && !decision.validation.receipted.complete) {
-            decision.status = "blocked";
-            decision.call.reason = "receipted gate: not every consumed input carries a full timestamp before the cutoff";
-            decision.validation.mode = "receipted";
-            decision.validation.accepted = false;
-            decision.validation.reasons.push(issue(
-              "receipted_incomplete",
-              "receipted gate: not every consumed input carries a full timestamp before the cutoff"
-            ));
-            decision.results = null;
-          }
-          return decision;
-        }).map((decision, index) => decision || missingDateDecision(dates[index], layer1));
+          // The published label travels into the decision, so the gate refuses before the adapter is called and a
+          // refusal is a refusal rather than a call that is retracted afterwards.
+          return decideMorning(session, layer1, {
+            testModules: selection,
+            markets: marketDefinitions,
+            validationMode
+          });
+        }).map((decision, index) => decision || missingDateDecision(dates[index], layer1, validationMode));
         return {
           controller_version: CONTROLLER_VERSION,
           dataset: normalised.dataset,
@@ -798,6 +994,7 @@
               : null
           },
           window: sessionWindow(decisions),
+          scoring: scoringClaim,
           summary: summarise(decisions, { markets: scoredMarketKeys, catalog: marketDefinitions }),
           decisions: includeDecisions ? decisions : undefined
         };
@@ -817,7 +1014,8 @@
         from = null,
         to = null,
         validationMode = "structural",
-        includeDecisions = false
+        includeDecisions = false,
+        scoring = null
       } = {}) {
         if (!Array.isArray(models) || models.length === 0) throw new Error("models must be a non-empty array");
         const reports = {};
@@ -830,7 +1028,8 @@
             from,
             to,
             validationMode,
-            includeDecisions
+            includeDecisions,
+            scoring
           });
         }
         const baselineId = models[0];
@@ -976,12 +1175,16 @@
         MODEL_IDS,
         LAYER1_ADAPTERS,
         CURRENT_INPUT_KEYS,
+        CANDIDATE_REGISTER_PATH,
+        ScoringRefused,
+        scoringGate,
         TEST_MODULES: testModules.MODULES,
         DEFAULT_TEST_MODULES: testModules.DEFAULT_SELECTION,
         resolveTestModules: testModules.resolveModules,
         resolveLayer1,
         parseIsoDate,
         validateSnapshot,
+        gateValidation,
         scoreCall,
         marketDefinitionsFromDataset,
         decideMorning,
@@ -2245,6 +2448,1104 @@
       };
       
     },
+    "backtester/lib/usd_layer1_backtester/model_identity.js": function(module, exports, require) {
+      "use strict";
+      
+      /**
+       * Model identity and the validity gate (research only, 2026-11-13).
+       *
+       * The question this file answers is narrower than "how often was the call right". It is: which model made
+       * each historical call, and did the morning actually carry the inputs that model's decision requires?
+       *
+       * Three answers are kept apart on purpose, because collapsing them is how a proxy book becomes "the agent":
+       *
+       *   1. The intended agent is the adjudication's candidate, `USD-L1-LONDON-PIT-CONDITIONAL`. Its rule is
+       *      undefined: the 2026-11-04 adjudication validates no sign, weight or threshold and returns
+       *      CONFIG_BLOCKED, so a morning can only be `undefined_rule` for that model. It is never a no-call.
+       *   2. The implemented book is challenger v1, the shared-source weighting experiment. Its rules are fully
+       *      specified (they are v0's, inherited unchanged), so its mornings can be classified one by one.
+       *   3. Whether an input "existed at the cutoff" is a ladder, not a boolean: the value must be present, its
+       *      print must be inside the freshness limit its own release implies, its clock must be verified, and it
+       *      must be the instrument the research names. A value that fails any rung is insufficient data, even if
+       *      a number was stored.
+       *
+       * Nothing here decides a rule, moves a threshold or scores a factor against an outcome. Research only: no
+       * network, no warehouse, no production path.
+       */
+      
+      const VERSION = "usd-l1-model-identity-v1";
+      
+      /** The four outcomes the panel reports, defined once so the count and the label cannot drift apart. */
+      const OUTCOME = Object.freeze({
+        valid_directional: Object.freeze({
+          label: "Valid directional call",
+          meaning:
+            "every input the decision requires was present, inside its freshness limit, on a verified clock and on " +
+            "the instrument the research names, and the model chose a direction"
+        }),
+        valid_no_call: Object.freeze({
+          label: "Valid no-call",
+          meaning:
+            "the same inputs were all valid and the model deliberately abstained, so the abstention is a decision " +
+            "rather than a data failure"
+        }),
+        insufficient_data: Object.freeze({
+          label: "Insufficient data",
+          meaning:
+            "at least one required input was missing, stale beyond its release limit, on an unverified clock or not " +
+            "the instrument the research names; the call is withdrawn, not counted as a no-call"
+        }),
+        undefined_rule: Object.freeze({
+          label: "Undefined rule",
+          meaning:
+            "the model has no validated sign, weight, threshold or gate, so the morning cannot be scored at all; " +
+            "this is not a market abstention and never enters accuracy or coverage"
+        })
+      });
+      
+      const OUTCOME_ORDER = Object.freeze([
+        "valid_directional",
+        "valid_no_call",
+        "insufficient_data",
+        "undefined_rule"
+      ]);
+      
+      /** The roles a factor can hold in the intended decision. */
+      const ROLE = Object.freeze({
+        required: Object.freeze({
+          label: "Required",
+          missing_action: "no call: an absent value cannot be filled from a later print, a proxy or a neighbouring session"
+        }),
+        conditional: Object.freeze({
+          label: "Required when a release falls in the window",
+          missing_action:
+            "no call when the window contains a scheduled release or applicability cannot be established, which " +
+            "without an archived calendar is every morning"
+        }),
+        gate: Object.freeze({
+          label: "Data-quality gate",
+          missing_action: "no call: the gate is non-directional and blocks the call rather than voting"
+        }),
+        shared: Object.freeze({
+          label: "Shared source",
+          missing_action: "no separate requirement: the factor is counted through a retained factor and adds no input"
+        }),
+        excluded: Object.freeze({
+          label: "Excluded by the research",
+          missing_action: "no requirement: the research deliberately removes the factor from the call"
+        })
+      });
+      
+      /**
+       * The intended model, as the research defines it.
+       *
+       * `rule_defined` is false for the same reason `config_status` is CONFIG_BLOCKED: the candidate names the
+       * fields it wants but nothing fixes their transformation, sign or combination. A reader should be able to see
+       * that from the artefact alone rather than infer it from a paragraph.
+       */
+      const INTENDED_MODEL = Object.freeze({
+        candidate_id: "USD-L1-LONDON-PIT-CONDITIONAL",
+        specification_version: "0.1.0",
+        name: "USD Layer 1, 05:00 London, point-in-time conditional candidate",
+        cutoff: "05:00 Europe/London",
+        horizon: "05:00 Europe/London on the next local date",
+        research_status: "RESEARCH_FROZEN_NOT_VALIDATED",
+        config_status: "CONFIG_BLOCKED",
+        rule_defined: false,
+        unresolved: Object.freeze([
+          "the sign of every factor: no direction survives the adjudication as established",
+          "the weight of every factor, and therefore any combined score",
+          "every threshold, including the regime boundaries the implemented book inherits from v0",
+          "the fallback for each input, and which inputs are optional rather than critical",
+          "the conditional and abstention gates, including the release-window logic",
+          "a registered sample, holdout, multiplicity and pass/fail plan"
+        ]),
+        required_input_policy: Object.freeze([
+          "a factor the research retains needs its own named instrument at the cutoff; a declared substitute is a proxy, not the input",
+          "a factor the research counts through another factor adds no requirement of its own",
+          "a factor the research excludes is not required and must not block a call",
+          "a release factor requires an archived consensus and first print before it can be required at all",
+          "an unverified clock is insufficient data, because the value may not have existed at 05:00 London"
+        ]),
+        note:
+          "CONFIG_BLOCKED is not a market abstention. It stops the candidate before any forecast is issued, so every " +
+          "replayed morning is an undefined-rule morning for this model, whatever the implemented book did."
+      });
+      
+      /**
+       * Factors whose requirement depends on a scheduled release inside the session window. Without an archived
+       * calendar their applicability is unknown every morning, so the conditional rule resolves to "required and
+       * unverifiable" rather than "not applicable".
+       */
+      const CONDITIONAL_FACTORS = Object.freeze([
+        "live.f7-economic-surprise",
+        "macro.release-surprise-at-first-print",
+        "calendar.known-releases-between-cutoff-and-endpoint",
+        "calendar.days-since-and-until-high-impact-events"
+      ]);
+      
+      /**
+       * What the research names for each input the implemented book reads, against what the checkout stages.
+       *
+       * `same_instrument` is the identity rung: false means the number is a declared proxy. `clock_verified` is the
+       * timing rung: false means no receipt evidence proves the print existed at the 05:00 London cutoff.
+       */
+      const INPUT_IDENTITY = Object.freeze({
+        vix_level: Object.freeze({
+          research_instrument: "Cboe spot VIX, level and five-day delta",
+          staged_instrument: "FRED VIXCLS",
+          same_instrument: true,
+          clock_verified: false,
+          note: "the index is the right one; its receipt clock is not archived, so the one-business-day lag is an assumption"
+        }),
+        vix_d5_chg: Object.freeze({
+          research_instrument: "Cboe spot VIX, level and five-day delta",
+          staged_instrument: "FRED VIXCLS",
+          same_instrument: true,
+          clock_verified: false,
+          note: "same lineage as the level; the change inherits the level's unverified clock"
+        }),
+        us_2y_d5_bps: Object.freeze({
+          research_instrument: "FRED/H.15 DGS2, level and delta in bp",
+          staged_instrument: "FRED DGS2",
+          same_instrument: true,
+          clock_verified: false,
+          note: "H.15 publishes after the New York close; a 05:00 London read is the previous business day's print with no receipt evidence"
+        }),
+        de_2y_yield: Object.freeze({
+          research_instrument: "a German 2Y series whose source, convention and calendar are unresolved",
+          staged_instrument: "Bundesbank BBSIS daily 2.0-year zero-coupon spot (Svensson)",
+          same_instrument: false,
+          clock_verified: false,
+          note:
+            "the maturity matches DGS2 and the units are percent per annum, but a zero-coupon spot is not the constant-maturity " +
+            "yield and not the Schatz yield-to-maturity the adjudication forbids equating; availability is a declared T-1 rule, " +
+            "not a per-print receipt"
+        }),
+        us_de_2y_spread: Object.freeze({
+          research_instrument: "DGS2 against a German 2Y series",
+          staged_instrument: "FRED DGS2 minus Bundesbank BBSIS 2.0-year spot",
+          same_instrument: false,
+          clock_verified: false,
+          note: "the spread inherits both legs' convention and clock caveats; no leg is filled when the other is absent"
+        }),
+        gold_d1_pct: Object.freeze({
+          research_instrument: "a verified XAU/USD bullion stream or a declared contract",
+          staged_instrument: "OANDA XAU/USD one-hour broker quote",
+          same_instrument: false,
+          clock_verified: true,
+          note: "the 05:00 bar exists, but a broker CFD quote is neither a verified bullion stream nor a declared contract"
+        }),
+        usdjpy_d1_pct: Object.freeze({
+          research_instrument: "an intraday JPY leg against USD at the cutoff",
+          staged_instrument: "FRED DEXJPUS, weekly H.10 carry",
+          same_instrument: false,
+          clock_verified: false,
+          note: "a weekly bilateral daily rate cannot express an overnight move; the one-print change is a declared proxy"
+        }),
+        us_10y_real_d5_bps: Object.freeze({
+          research_instrument: "FRED DFII10, level and delta in bp",
+          staged_instrument: "FRED DFII10",
+          same_instrument: true,
+          clock_verified: false,
+          note: "same H.15 clock problem as the two-year leg"
+        }),
+        broad_dollar_d5_pct: Object.freeze({
+          research_instrument: "FRED DTWEXBGS as an explicitly broad index",
+          staged_instrument: "FRED DTWEXBGS, weekly H.10 carry",
+          same_instrument: true,
+          clock_verified: true,
+          note:
+            "the index is the one F5 names, but the weekly carry means the five-day change spans up to eleven " +
+            "calendar days; F11 names official ICE DXY and does not accept this series"
+        }),
+        gold_d5_pct: Object.freeze({
+          research_instrument: "a verified XAU/USD bullion stream or a declared contract",
+          staged_instrument: "OANDA XAU/USD one-hour broker quote",
+          same_instrument: false,
+          clock_verified: true,
+          note: "the bar opens at the cutoff, but a broker CFD quote is neither a verified bullion stream nor a declared contract"
+        }),
+        nasdaq100_d5_pct: Object.freeze({
+          research_instrument: "a verified QQQ payload or a separately registered equity feature",
+          staged_instrument: "OANDA NAS100 one-hour quote",
+          same_instrument: false,
+          clock_verified: true,
+          note: "NAS100 is a cash index quote, not the QQQ payload the rulebook names"
+        }),
+        eurusd_d5_pct: Object.freeze({
+          research_instrument: "the official DXY source at declared trailing endpoints",
+          staged_instrument: "FRED DEXUSEU, weekly H.10 carry",
+          same_instrument: false,
+          clock_verified: true,
+          note:
+            "a weekly bilateral daily rate is not session momentum, and the family is attributed to F11 in v1 even " +
+            "though the research reads no pair there"
+        }),
+        usdjpy_d5_pct: Object.freeze({
+          research_instrument: "the official DXY source at declared trailing endpoints",
+          staged_instrument: "FRED DEXJPUS, weekly H.10 carry",
+          same_instrument: false,
+          clock_verified: true,
+          note: "as EUR/USD: a weekly bilateral rate standing in for a session-momentum factor"
+        })
+      });
+      
+      /**
+       * The freshness limit each implemented input inherits from its own release schedule. The values are the ones
+       * `data_path.js` derives from the macro inventory; they are repeated here because the gate runs on a saved
+       * session row and a saved row does not carry the spec.
+       */
+      const INPUT_FRESHNESS_BUSINESS_DAYS = Object.freeze({
+        vix_level: 1,
+        vix_d5_chg: 1,
+        us_2y_d5_bps: 1,
+        us_10y_real_d5_bps: 1,
+        broad_dollar_d5_pct: 6,
+        gold_d5_pct: 0,
+        nasdaq100_d5_pct: 0,
+        eurusd_d5_pct: 6,
+        usdjpy_d5_pct: 6
+      });
+      
+      /** The nine inputs the implemented book reads, in mechanism order. */
+      const IMPLEMENTED_INPUTS = Object.freeze(Object.keys(INPUT_FRESHNESS_BUSINESS_DAYS));
+      
+      /** A derived key inherits the base series' print date and age. Kept local so the gate needs no other module. */
+      const BASE_SERIES = Object.freeze({
+        vix_level: "vix_level",
+        vix_d5_chg: "vix_level",
+        vix_d1_chg: "vix_level",
+        vix_d20_chg: "vix_level",
+        us_2y_d5_bps: "us_2y_yield",
+        us_2y_d1_bps: "us_2y_yield",
+        us_2y_d20_bps: "us_2y_yield",
+        us_10y_real_d5_bps: "us_10y_real_yield",
+        us_10y_real_d1_bps: "us_10y_real_yield",
+        us_10y_real_d20_bps: "us_10y_real_yield",
+        broad_dollar_d5_pct: "broad_dollar",
+        broad_dollar_d1_pct: "broad_dollar",
+        broad_dollar_d20_pct: "broad_dollar",
+        gold_d5_pct: "gold_price",
+        gold_d1_pct: "gold_price",
+        gold_d20_pct: "gold_price",
+        nasdaq100_d5_pct: "nasdaq100_price",
+        nasdaq100_d1_pct: "nasdaq100_price",
+        nasdaq100_d20_pct: "nasdaq100_price",
+        eurusd_d5_pct: "eurusd",
+        usdjpy_d5_pct: "usdjpy"
+      });
+      
+      function baseKey(key) {
+        return BASE_SERIES[key] || key;
+      }
+      
+      /** Which of the four outcomes a factor's requirement produces. `treatment` is the adjudication's own field. */
+      function roleOf(factor) {
+        if (!factor) return "required";
+        if (CONDITIONAL_FACTORS.includes(factor.factor_id)) return "conditional";
+        if (factor.treatment === "no_call") return "gate";
+        if (factor.treatment === "excluded") return "excluded";
+        if (factor.treatment === "counted_elsewhere") return "shared";
+        return "required";
+      }
+      
+      /** The lookback a factor's rule reads, said in words rather than guessed from a key name. */
+      function lookbackOf(factor) {
+        const keys = (factor.inputs || []).map((entry) => entry.key);
+        const windows = new Set();
+        for (const key of keys) {
+          if (/_d1_/.test(key)) windows.add("one business day");
+          if (/_d5_/.test(key)) windows.add("five business days");
+          if (/_d20_/.test(key)) windows.add("twenty business days");
+          if (/momentum_\d+s/.test(key)) windows.add("intraday seconds");
+          if (/overnight_range/.test(key)) windows.add("the overnight range before the cutoff");
+          if (/volatility_/.test(key)) windows.add("a rolling 60-120 hour window");
+        }
+        if (!keys.length) return "not defined: the research names a field but no series is staged";
+        return [...windows].join(", ") || "the level at the cutoff";
+      }
+      
+      /**
+       * The per-factor requirement table over the frozen twenty-five rows.
+       *
+       * Every row carries its role, the source the checkout would read, the fields, the lookback, the freshness
+       * limit, whether the clock is verified, whether the staged instrument is the one the research names, how
+       * often a value existed, and what a missing value does to the decision.
+       */
+      function buildRequirementTable({ factors } = {}) {
+        if (!Array.isArray(factors) || !factors.length) throw new Error("the requirement table needs the factor spec");
+        const rows = factors.map((factor) => {
+          const role = roleOf(factor);
+          const inputs = Array.isArray(factor.inputs) ? factor.inputs : [];
+          const providers = [...new Set(inputs.map((entry) => entry.source).filter(Boolean))];
+          const timingVerified = inputs.length > 0 && inputs.every((entry) => entry.timing_verified);
+          const identityChecked = inputs.map((entry) => INPUT_IDENTITY[entry.key]).filter(Boolean);
+          const sessionsPresent = inputs.length
+            ? Math.min(...inputs.map((entry) => (Number.isFinite(entry.sessions_present) ? entry.sessions_present : 0)))
+            : 0;
+          const freshness = [
+            ...new Set(inputs.map((entry) => entry.fresh_business_days).filter((value) => Number.isFinite(value)))
+          ];
+          const fields = inputs.map((entry) => entry.key);
+          // Whether the implemented book reads any of this factor's inputs. A required factor that no implemented
+          // mechanism reads cannot withhold a morning: its absence is an identity gap, not a missing value.
+          const enforced = fields.some((key) => IMPLEMENTED_INPUTS.includes(key));
+          return {
+            factor_id: factor.factor_id,
+            label: factor.label,
+            role,
+            role_label: ROLE[role].label,
+            treatment: factor.treatment,
+            source: providers.join("; ") || "none staged",
+            fields,
+            enforced_by_implemented_book: enforced,
+            lookback: lookbackOf(factor),
+            freshness_business_days: freshness.length ? freshness : null,
+            timing_verified: timingVerified,
+            identity_verified:
+              inputs.length > 0 && identityChecked.length > 0 && identityChecked.every((entry) => entry.same_instrument),
+            sessions_with_a_value: sessionsPresent,
+            missing_action:
+              role === "required" && !enforced
+                ? "the intended model withholds; the implemented book reads none of this factor's inputs, so the gap is an identity gap, not a data gap"
+                : ROLE[role].missing_action,
+            disposition: factor.disposition || null,
+            verdict: factor.verdict || null,
+            candidate: factor.candidate || null
+          };
+        });
+        const required = rows.filter((row) => row.role === "required" || row.role === "conditional");
+        const gate = rows.filter((row) => row.role === "gate");
+        const shared = rows.filter((row) => row.role === "shared");
+        const excluded = rows.filter((row) => row.role === "excluded");
+        const keysFor = (list) => [...new Set(list.flatMap((row) => row.fields))];
+        return {
+          version: VERSION,
+          rows,
+          counts: {
+            factors: rows.length,
+            required: rows.filter((row) => row.role === "required").length,
+            conditional: rows.filter((row) => row.role === "conditional").length,
+            gate: gate.length,
+            shared: shared.length,
+            excluded: excluded.length
+          },
+          required_keys: keysFor(required),
+          gate_keys: keysFor(gate),
+          conditional_keys: keysFor(rows.filter((row) => row.role === "conditional")),
+          shared_keys: keysFor(shared),
+          excluded_keys: keysFor(excluded),
+          required_factors_without_a_staged_input: required.filter((row) => !row.fields.length).map((row) => row.factor_id),
+          required_factors_the_implemented_book_never_reads: rows
+            .filter((row) => row.role === "required" && !row.enforced_by_implemented_book)
+            .map((row) => row.factor_id),
+          factors_without_a_staged_input: rows.filter((row) => !row.fields.length).map((row) => row.factor_id)
+        };
+      }
+      
+      /** Present values and their print age for one saved session row, by key. Thin wrapper on `input_meta`. */
+      function inputIndex(session) {
+        const index = new Map();
+        const meta = Array.isArray(session && session.input_meta) ? session.input_meta : [];
+        for (const entry of meta) {
+          if (!Array.isArray(entry) || !entry[0]) continue;
+          index.set(entry[0], { print_date: entry[1] || null, staleness: Number.isFinite(entry[2]) ? entry[2] : null });
+        }
+        const values = Object.assign({}, (session && session.saved_inputs) || {}, (session && session.audit_values) || {});
+        return { index, values };
+      }
+      
+      function hasValue(state, key) {
+        if (Number.isFinite(state.values[key])) return true;
+        return state.index.has(key);
+      }
+      
+      function stalenessOf(state, key) {
+        const direct = state.index.get(key);
+        if (direct && Number.isFinite(direct.staleness)) return direct.staleness;
+        const base = state.index.get(baseKey(key));
+        return base && Number.isFinite(base.staleness) ? base.staleness : null;
+      }
+      
+      /**
+       * The four-rung ladder for one morning, over one input set.
+       *
+       * Each rung is a separate boolean so a reader can see where a morning stopped: a value can be present and
+       * still be stale, and it can be present and fresh and still be the wrong instrument.
+       */
+      function ladderFor({ session, keys, limits = {}, identity = {} }) {
+        const state = inputIndex(session);
+        const missing = keys.filter((key) => !hasValue(state, key));
+        const present = missing.length === 0;
+        const stale = [];
+        const unclocked = [];
+        const wrongInstrument = [];
+        for (const key of keys) {
+          if (!hasValue(state, key)) continue;
+          const limit = Number.isFinite(limits[key]) ? limits[key] : null;
+          const age = stalenessOf(state, key);
+          if (limit !== null && Number.isFinite(age) && age > limit) stale.push({ key, age, limit });
+          const record = identity[key];
+          if (record && record.clock_verified === false) unclocked.push(key);
+          if (record && record.same_instrument === false) wrongInstrument.push(key);
+        }
+        const fresh = present && stale.length === 0;
+        const clocked = fresh && unclocked.length === 0;
+        const identified = clocked && wrongInstrument.length === 0;
+        return {
+          present,
+          fresh,
+          clocked,
+          identified,
+          missing,
+          stale,
+          unclocked,
+          wrong_instrument: wrongInstrument
+        };
+      }
+      
+      /**
+       * Classify one morning for one model.
+       *
+       * `mode: "intended"` is rule-first: a candidate whose configuration is blocked cannot issue a forecast, so the
+       * morning is `undefined_rule` whatever the data says. The ladder is still returned, because the count of
+       * mornings that could have carried the decision is the number the audit has to report.
+       *
+       * `mode: "implemented"` is gate-first: the book's rules are fully specified, so the question is only whether
+       * the inputs were valid. An invalid morning is `insufficient_data`, never a no-call, and a directional call on
+       * such a morning is listed as withdrawn rather than scored.
+       */
+      function classifySession({ session, requirements, mode = "implemented" }) {
+        if (!session) throw new Error("the validity gate needs one session");
+        if (!requirements) throw new Error("the validity gate needs the requirement table");
+        const call = session.models && session.models.challenger_v1 ? session.models.challenger_v1 : null;
+        if (mode === "intended") {
+          const keys = [...new Set([...requirements.required_keys, ...requirements.gate_keys])];
+          const ladder = ladderFor({ session, keys, identity: INPUT_IDENTITY });
+          return {
+            model: "intended",
+            date: session.date,
+            outcome: !INTENDED_MODEL.rule_defined
+              ? "undefined_rule"
+              : ladder.identified
+                ? "valid_no_call"
+                : "insufficient_data",
+            reason: INTENDED_MODEL.rule_defined
+              ? null
+              : "the adjudication's candidate returns CONFIG_BLOCKED: no sign, weight, threshold or gate is validated, so no forecast can be issued",
+            inputs_required: keys.length,
+            inputs_missing: ladder.missing.length,
+            ladder,
+            call_direction: null,
+            withdrawn: false
+          };
+        }
+        const ladder = ladderFor({
+          session,
+          keys: IMPLEMENTED_INPUTS,
+          limits: INPUT_FRESHNESS_BUSINESS_DAYS,
+          identity: INPUT_IDENTITY
+        });
+        const direction = call && call.direction ? call.direction : null;
+        const dataGate = ladder.present && ladder.fresh;
+        const researchGate = ladder.identified;
+        const outcomeFor = (pass) => {
+          if (!pass) return "insufficient_data";
+          if (!direction || direction === "NO_CALL") return "valid_no_call";
+          return "valid_directional";
+        };
+        const gate = researchGate ? "research" : dataGate ? "data" : "none";
+        return {
+          model: "challenger_v1",
+          date: session.date,
+          outcome: outcomeFor(researchGate),
+          data_gate_outcome: outcomeFor(dataGate),
+          gate,
+          reason: researchGate
+            ? null
+            : !dataGate
+              ? "a required input was missing or older than the freshness limit its release allows"
+              : ladder.unclocked.length
+                ? `no receipt evidence puts ${ladder.unclocked.join(", ")} at the 05:00 cutoff`
+                : `${ladder.wrong_instrument.join(", ")} is a declared proxy, not the instrument the research names`,
+          inputs_required: IMPLEMENTED_INPUTS.length,
+          inputs_missing: ladder.missing.length,
+          ladder,
+          call_direction: direction,
+          conviction: call ? call.conviction : null,
+          usable_mechanisms: call ? call.usable_mechanisms : null,
+          withdrawn: dataGate && !researchGate && direction !== "NO_CALL",
+          withdrawn_by_data_gate: !dataGate && direction !== "NO_CALL"
+        };
+      }
+      
+      /** Tally a list of classifications into the four named outcomes, keeping every morning in exactly one. */
+      function tally(rows) {
+        const counts = {};
+        for (const key of OUTCOME_ORDER) counts[key] = 0;
+        const withdrawals = { directional_calls: 0, no_calls: 0 };
+        for (const row of rows) {
+          const key = row.outcome;
+          counts[key] = (counts[key] || 0) + 1;
+          const directional = row.call_direction && row.call_direction !== "NO_CALL";
+          if (row.outcome === "insufficient_data" && directional) withdrawals.directional_calls += 1;
+          if (row.outcome === "insufficient_data" && !directional) withdrawals.no_calls += 1;
+        }
+        return {
+          counts,
+          sessions: rows.length,
+          accounted_for: OUTCOME_ORDER.reduce((total, key) => total + counts[key], 0),
+          withdrawals
+        };
+      }
+      
+      /** One rung of the ladder over the whole run: how many mornings and how many directional calls reach it. */
+      function ladderTotals(rows, rung, directionalOnly = false) {
+        const subset = rows.filter((row) =>
+          directionalOnly ? row.call_direction && row.call_direction !== "NO_CALL" : true
+        );
+        return {
+          rung,
+          scope: directionalOnly ? "directional_calls" : "sessions",
+          sessions_passing: subset.filter((row) => row.ladder && row.ladder[rung]).length,
+          sessions: subset.length
+        };
+      }
+      
+      /**
+       * Score test 2 on the calls a gate accepts.
+       *
+       * The published numbers are recomputed from the same rows rather than copied, so the two denominators cannot
+       * be confused: one is every directional call the book made, the other is every directional call that used
+       * valid inputs. A gate that accepts nothing reports null accuracy rather than a number with no denominator.
+       */
+      function scoreFourMarkets({ rows, model = "challenger_v1", markets } = {}) {
+        if (!Array.isArray(rows) || !rows.length) throw new Error("the market score needs the session rows");
+        const keys = Array.isArray(markets) && markets.length ? markets : Object.keys(rows[0].outcomes || {});
+        const called = (row) =>
+          keys.some((key) => row.results && row.results[model] && row.results[model][key] !== "no_call");
+        const tallyFor = (filter) => {
+          const byMarket = {};
+          for (const key of keys) byMarket[key] = { scored: 0, hits: 0, misses: 0, flat: 0 };
+          for (const row of rows) {
+            if (!filter(row)) continue;
+            for (const key of keys) {
+              const result = row.results && row.results[model] ? row.results[model][key] : null;
+              if (result === "hit") {
+                byMarket[key].hits += 1;
+                byMarket[key].scored += 1;
+              } else if (result === "miss") {
+                byMarket[key].misses += 1;
+                byMarket[key].scored += 1;
+              } else if (result === "flat") {
+                byMarket[key].flat += 1;
+              }
+            }
+          }
+          for (const entry of Object.values(byMarket)) {
+            entry.accuracy_pct = entry.scored ? Math.round((entry.hits / entry.scored) * 10000) / 100 : null;
+          }
+          return byMarket;
+        };
+        return {
+          model,
+          // `all_calls` is every directional call this model made, whatever the gate thinks of its inputs; it is the
+          // denominator the artefact already publishes for the same-day tests, recomputed from the rows.
+          all_calls: tallyFor(called),
+          data_gate: tallyFor((row) => called(row) && row.data_gate_outcome === "valid_directional"),
+          research_gate: tallyFor((row) => called(row) && row.outcome === "valid_directional")
+        };
+      }
+      
+      /**
+       * The whole gate block: the intended ledger, the implemented ledger, the ladder and the recomputed test 2.
+       *
+       * The two ledgers answer different questions and are never added together. The intended ledger is rule-first,
+       * so it is one number repeated 725 times until the configuration is fixed. The implemented ledger classifies
+       * each morning, and every morning lands in exactly one of the four outcomes.
+       */
+      function buildValidityGate({ sessions, factors, markets } = {}) {
+        if (!Array.isArray(sessions) || !sessions.length) throw new Error("the validity gate needs the sessions");
+        const requirements = buildRequirementTable({ factors });
+        const intended = sessions.map((session) => classifySession({ session, requirements, mode: "intended" }));
+        const implemented = sessions.map((session) => classifySession({ session, requirements, mode: "implemented" }));
+        const intendedTally = tally(intended);
+        const implementedTally = tally(implemented);
+        const dataGateTally = tally(implemented.map((row) => ({ ...row, outcome: row.data_gate_outcome })));
+        const requiredKeys = [...new Set([...requirements.required_keys, ...requirements.gate_keys])];
+        const requiredLadders = sessions.map((session) => ladderFor({ session, keys: requiredKeys, identity: INPUT_IDENTITY }));
+        const requiredWithoutInput = requirements.rows.filter((row) => row.role === "required" && !(row.fields || []).length);
+        const valueOf = (session, key) => {
+          const values = { ...(session.saved_inputs || {}), ...(session.audit_values || {}), ...(session.values || {}) };
+          return Number.isFinite(values[key]);
+        };
+        const stagedRows = requirements.rows.filter((row) => (row.fields || []).length);
+        const factorLevelPresent = sessions.filter((session) =>
+          stagedRows.every((row) => row.fields.some((key) => valueOf(session, key)))
+        ).length;
+        const merged = implemented.map((row, index) => ({
+          ...sessions[index],
+          outcome: row.outcome,
+          data_gate_outcome: row.data_gate_outcome
+        }));
+        return {
+          version: VERSION,
+          cutoff: INTENDED_MODEL.cutoff,
+          intended_model: INTENDED_MODEL,
+          requirement_counts: requirements.counts,
+          requirement_table: requirements.rows,
+          required_inputs: requiredKeys,
+          required_inputs_declared: requiredKeys.length,
+          required_inputs_never_present: requiredKeys.filter((key) => requiredLadders.every((ladder) => ladder.missing.includes(key))),
+          sessions_with_every_required_input: requiredLadders.filter((ladder) => ladder.present).length,
+          sessions_with_every_required_input_valid: requiredLadders.filter((ladder) => ladder.identified).length,
+          sessions_with_every_implemented_input: implemented.filter((row) => row.ladder.present).length,
+          // The number this audit exists to answer. A morning can only count when every required factor has both an
+          // input at the cutoff and a rule that reads it. Four required factors have no staged field at all, so this
+          // is 0 by construction until a source and a rule exist for them; it is not a marginal shortfall.
+          sessions_meeting_intended_requirements: requiredWithoutInput.length ? 0 : requiredLadders.filter((ladder) => ladder.present).length,
+          intended_requirement_blockers: requiredWithoutInput.map((row) => ({
+            factor_id: row.factor_id,
+            label: row.label,
+            why: "a required factor with no staged input: no value can be present at any cutoff until a source is acquired"
+          })),
+          presence_counts: {
+            key_level_all_required_inputs_present: requiredLadders.filter((ladder) => ladder.present).length,
+            factor_level_every_staged_factor_has_some_value: factorLevelPresent,
+            intended_requirements_met: requiredWithoutInput.length ? 0 : requiredLadders.filter((ladder) => ladder.present).length,
+            note:
+              "three different denominators: per required key (the strict one used by the ladder), per staged factor " +
+              "(what the 2026-11-11 data-path audit reported at factor level), and per intended requirement (zero " +
+              "while a required factor has no source)"
+          },
+          intended: {
+            ...intendedTally,
+            outcome: "undefined_rule",
+            why:
+              "the candidate is CONFIG_BLOCKED, so no morning is a valid directional call or a valid no-call for the " +
+              "intended agent; the abstentions recorded in this artefact belong to the implemented book"
+          },
+          implemented: {
+            ...implementedTally,
+            model: "challenger_v1 (shared-source weighting experiment)"
+          },
+          data_gate: {
+            ...dataGateTally,
+            note:
+              "presence and freshness only: these are the calls a data-completeness gate accepts, and they are what " +
+              "the published provisional numbers rest on; they are not calls on the research's inputs"
+          },
+          research_gate: {
+            accepted: implementedTally.counts.valid_directional + implementedTally.counts.valid_no_call,
+            note:
+              "presence, freshness, a verified clock and the named instrument: no replayed morning passes all four " +
+              "rungs, so the strict gate accepts no call and no accuracy denominator survives unqualified"
+          },
+          ladder: [
+            ladderTotals(implemented, "present"),
+            ladderTotals(implemented, "fresh"),
+            ladderTotals(implemented, "clocked"),
+            ladderTotals(implemented, "identified"),
+            ladderTotals(implemented, "present", true),
+            ladderTotals(implemented, "fresh", true),
+            ladderTotals(implemented, "clocked", true),
+            ladderTotals(implemented, "identified", true)
+          ],
+          four_markets: scoreFourMarkets({ rows: merged, model: "challenger_v1", markets }),
+          days: implemented.map((row, index) => ({
+            date: row.date,
+            intended: intended[index].outcome,
+            implemented: row.outcome,
+            data_gate: row.data_gate_outcome,
+            gate: row.gate,
+            withdrawn: Boolean(row.withdrawn || row.withdrawn_by_data_gate),
+            reason: row.reason,
+            missing: row.ladder.missing,
+            stale: row.ladder.stale,
+            unclocked: row.ladder.unclocked,
+            wrong_instrument: row.ladder.wrong_instrument
+          })),
+          notes: [
+            "the intended agent is the adjudication's candidate, not the implemented book; its rule is undefined, so its only possible outcome is undefined-rule",
+            "insufficient data is a data failure, not an abstention; a directional call on such a morning is withdrawn and never enters an accuracy denominator",
+            "a proxy that is present and fresh still fails the identity requirement: presence is not identity",
+            "no weight, threshold or vote direction is changed by this gate, and no call is re-issued"
+          ]
+        };
+      }
+      
+      /**
+       * Which of the twenty-five research factors the implemented book actually carries, and under what verdict.
+       *
+       * `implemented` means a mechanism reads the factor's own named input, `proxy_only` means every mechanism that
+       * claims the factor reads a declared substitute, `shared_only` means the factor is counted through another and
+       * so has no mechanism of its own, `not_implemented` means nothing reads it at all.
+       */
+      function buildIdentityCheck({ factors, mechanisms } = {}) {
+        if (!Array.isArray(factors) || !factors.length) throw new Error("the identity check needs the factor spec");
+        const list = Array.isArray(mechanisms) ? mechanisms : [];
+        const rows = factors.map((factor) => {
+          const byFactor = list.filter((mechanism) => mechanism.factor === factor.factor_id);
+          const ownKeys = new Set((factor.inputs || []).map((entry) => entry.key));
+          const direct = byFactor.filter((mechanism) => ownKeys.has(mechanism.input));
+          const proxies = byFactor.filter((mechanism) => !ownKeys.has(mechanism.input));
+          const role = roleOf(factor);
+          const directAllNamed = direct.length > 0 && direct.every(
+            (mechanism) => (INPUT_IDENTITY[mechanism.input] || {}).same_instrument !== false
+          );
+          const match = byFactor.length
+            ? directAllNamed
+              ? "implemented"
+              : "proxy_only"
+            : role === "shared"
+              ? "shared_only"
+              : role === "excluded"
+                ? "excluded"
+                : role === "gate"
+                  ? "gate_only"
+                  : "not_implemented";
+          return {
+            factor_id: factor.factor_id,
+            label: factor.label,
+            role,
+            treatment: factor.treatment,
+            mechanisms: byFactor.map((mechanism) => mechanism.id),
+            direct_inputs: direct.map((mechanism) => mechanism.input),
+            proxy_inputs: proxies.map((mechanism) => mechanism.input),
+            match,
+            note: byFactor.length
+              ? null
+              : role === "gate"
+                ? "a non-directional data-quality gate: it has no mechanism of its own and blocks the call instead"
+                : (factor.inputs || []).length
+                  ? "no mechanism is attributed to this factor, so its input is read by no rule"
+                  : "the research names a field but the checkout stages no series for it"
+          };
+        });
+        const counts = {};
+        for (const row of rows) counts[row.match] = (counts[row.match] || 0) + 1;
+        return {
+          version: VERSION,
+          rows,
+          counts,
+          implemented_factors: rows.filter((row) => row.match === "implemented").map((row) => row.factor_id),
+          proxy_factors: rows.filter((row) => row.match === "proxy_only").map((row) => row.factor_id),
+          unread_factors: rows.filter((row) => row.match === "not_implemented").map((row) => row.factor_id)
+        };
+      }
+      
+      module.exports = {
+        VERSION,
+        OUTCOME,
+        OUTCOME_ORDER,
+        ROLE,
+        INTENDED_MODEL,
+        CONDITIONAL_FACTORS,
+        INPUT_IDENTITY,
+        INPUT_FRESHNESS_BUSINESS_DAYS,
+        IMPLEMENTED_INPUTS,
+        baseKey,
+        roleOf,
+        lookbackOf,
+        buildRequirementTable,
+        inputIndex,
+        ladderFor,
+        classifySession,
+        tally,
+        ladderTotals,
+        scoreFourMarkets,
+        buildValidityGate,
+        buildIdentityCheck
+      };
+      
+    },
+    "lib/layer1_backtesting/target_model_identity.js": function(module, exports, require) {
+      "use strict";
+      
+      /**
+       * Which model this work is for, and which two books it is not (research only, 2026-12-05).
+       *
+       * The owner's clarification of 2026-12-05 corrects an interpretation that had drifted: the target is the
+       * adjudication's candidate `USD-L1-LONDON-PIT-CONDITIONAL` (specification 0.1.0) with `usd-layer1-challenger-v1`
+       * as its executable research vehicle, frozen on 2026-11-10. It is not the 25-factor v2 book and its 23-input
+       * table, and it is not the nine-series H1 package, although both declare voting rules of their own and both were
+       * reachable in this checkout.
+       *
+       * Two facts have to stay apart, because merging them invents a model:
+       *
+       *   1. The candidate has no executable rule at all. The 2026-11-04 adjudication validates no sign, weight or
+       *      threshold, returns CONFIG_BLOCKED, and its own requirement register names exactly what is missing
+       *      (X-06, X-07, X-11, TGT-03). A model whose rule is undefined cannot be run, and nothing here fills the gap:
+       *      the register forbids inventing a numeric parameter, weight, threshold or lookback.
+       *   2. `usd-layer1-challenger-v1` does run, on nine mechanisms, and every number in it is inherited byte for byte
+       *      from challenger v0 - equal weights, VIX 25/16, 5 bp, 0.15%, 0.5%, a six-mechanism floor, a 0.2 deadband
+       *      and five bands. It is a frozen research proxy: runnable and labelled, and not the candidate's rule.
+       *
+       * So the challenger may be run and reported as what it is; it may not be described as the implemented candidate.
+       * Neither older book may be ratified into that role because it happens to carry voting rules, and the candidate's
+       * own specification is the reason: filling its unresolved parameters with another book's numbers would be exactly
+       * the substitution the adjudication refused.
+       *
+       * The identity is imported from the modules the backtester and the engine already use, never retyped here, so a
+       * new challenger version cannot leave this file asserting the old one. Nothing here reads the network, the
+       * warehouse or a production path.
+       */
+      
+      const identity = require("../../backtester/lib/usd_layer1_backtester/model_identity");
+      const challengerV1 = require("../../backtester/lib/usd_layer1_backtester/challenger_v1");
+      
+      const IDENTITY_VERSION = "usd-l1-target-model-identity-v1";
+      
+      /** The candidate, exactly as the research records it. `rule_defined: false` is the fact this file exists for. */
+      const CANDIDATE = Object.freeze({
+        id: identity.INTENDED_MODEL.candidate_id,
+        specification_version: identity.INTENDED_MODEL.specification_version,
+        name: identity.INTENDED_MODEL.name,
+        cutoff: identity.INTENDED_MODEL.cutoff,
+        horizon: identity.INTENDED_MODEL.horizon,
+        research_status: identity.INTENDED_MODEL.research_status,
+        config_status: identity.INTENDED_MODEL.config_status,
+        rule_defined: identity.INTENDED_MODEL.rule_defined,
+        unresolved: Object.freeze(identity.INTENDED_MODEL.unresolved.slice()),
+        required_input_policy: Object.freeze(identity.INTENDED_MODEL.required_input_policy.slice()),
+        note: identity.INTENDED_MODEL.note
+      });
+      
+      /** The executable vehicle: a frozen book with rules, and not the candidate. */
+      const CHALLENGER = Object.freeze({
+        id: challengerV1.VERSION,
+        label: challengerV1.NAME,
+        parent: challengerV1.PARENT_VERSION,
+        frozen_on: challengerV1.FROZEN_ON,
+        registry_key: "challenger_v1",
+        source: "backtester/lib/usd_layer1_backtester/challenger_v1.js",
+        mechanisms: challengerV1.MECHANISMS.length,
+        mechanism_ids: Object.freeze(challengerV1.MECHANISMS.map((mechanism) => mechanism.id)),
+        families: challengerV1.FAMILIES.length,
+        inputs: Object.freeze([...new Set(challengerV1.MECHANISMS.map((mechanism) => mechanism.input))]),
+        thresholds: Object.freeze(
+          challengerV1.MECHANISMS.map((mechanism) =>
+            Object.freeze({ mechanism: mechanism.id, factor: mechanism.factor, threshold: mechanism.threshold })
+          )
+        ),
+        rules: Object.freeze({
+          equal_weight: challengerV1.RULES.equal_weight,
+          min_usable_mechanisms: challengerV1.RULES.min_usable_mechanisms,
+          agreement_deadband: challengerV1.RULES.agreement_deadband,
+          conviction_bands: challengerV1.RULES.conviction_bands.length,
+          family_weighting: challengerV1.RULES.family_weighting,
+          total_weight: challengerV1.RULES.total_weight,
+          inherited_from: challengerV1.PARENT_VERSION
+        }),
+        config_status: challengerV1.STATUS.config_status,
+        blocked_requirements: Object.freeze(challengerV1.STATUS.blocked_requirements.slice()),
+        label_as: challengerV1.STATUS.label,
+        what_changed_label: challengerV1.STATUS.what_changed_label,
+        executable: true,
+        is_the_candidate: false
+      });
+      
+      
+      /**
+       * The identity the target is checked against, imported rather than restated. If the research ever gives the
+       * candidate executable rules, this module has to be revisited deliberately instead of quietly inheriting the
+       * change - which is why the mismatch throws rather than warns.
+       */
+      if (challengerV1.STATUS.candidate_id !== CANDIDATE.id) {
+        throw new Error(
+          `the challenger names candidate ${challengerV1.STATUS.candidate_id} and the identity module names ${CANDIDATE.id}`
+        );
+      }
+      if (challengerV1.STATUS.specification_version !== CANDIDATE.specification_version) {
+        throw new Error(
+          `the challenger implements specification ${challengerV1.STATUS.specification_version} and the candidate is ${CANDIDATE.specification_version}`
+        );
+      }
+      if (CANDIDATE.rule_defined !== false) {
+        throw new Error(
+          "the candidate now declares executable rules; the identity correction of 2026-12-05 has to be withdrawn on purpose, not inherited"
+        );
+      }
+      
+      /**
+       * The requirements the candidate's own specification leaves open, in the register's own words. These are the
+       * missing rules: no transcription here, so the report cannot drift from the register it cites.
+       */
+      const MISSING_RULE_REQUIREMENTS = Object.freeze(["X-06", "X-07", "X-11", "TGT-03"]);
+      
+      /**
+       * Extract the missing rules from a loaded `requirements.register.json`.
+       *
+       * A requirement that has disappeared from the register is an error, not an empty row: the report would otherwise
+       * claim there is nothing missing on the strength of a file that no longer says anything.
+       */
+      function missingRules(register) {
+        const requirements = (register && register.requirements) || [];
+        return MISSING_RULE_REQUIREMENTS.map((id) => {
+          const found = requirements.find((entry) => entry.id === id);
+          if (!found) throw new Error(`the requirement register no longer carries ${id}; the missing-rule report would go silent`);
+          return Object.freeze({
+            requirement: found.id,
+            category: found.category || null,
+            status: found.status || null,
+            statement: found.statement,
+            fields: Object.freeze((found.fields || []).slice()),
+            question: found.question || null,
+            note: found.notes || null
+          });
+        });
+      }
+      
+      /** The answer to "does the intended challenger have complete executable rules?" - no, and why, in one object. */
+      const RULES_VERDICT = Object.freeze({
+        target_has_complete_executable_rules: false,
+        executable_vehicle: CHALLENGER.id,
+        executable_vehicle_runs: CHALLENGER.executable,
+        executable_vehicle_is_the_candidate: CHALLENGER.is_the_candidate,
+        answer:
+          `No. ${CANDIDATE.id} leaves the sign, weight, threshold, fallback and gate of every factor undefined and its own ` +
+          `register says so; ${CHALLENGER.id} runs, but on ${CHALLENGER.parent}'s inherited thresholds, so it cannot stand ` +
+          "in for the candidate's rules.",
+        missing: MISSING_RULE_REQUIREMENTS.slice(),
+        closing_rule:
+          "the missing rules close only through the candidate's own artefacts (frozen coefficients, thresholds, gates and a " +
+          "registered evaluation plan) or a new versioned specification - never by adopting another book's numbers"
+      });
+      
+      /** The target as two named artefacts, for anything that has to bind a claim to it. */
+      function binding() {
+        return {
+          candidate: {
+            id: CANDIDATE.id,
+            specification_version: CANDIDATE.specification_version,
+            name: CANDIDATE.name,
+            cutoff: CANDIDATE.cutoff,
+            horizon: CANDIDATE.horizon,
+            research_status: CANDIDATE.research_status,
+            config_status: CANDIDATE.config_status,
+            rule_defined: CANDIDATE.rule_defined
+          },
+          challenger: {
+            id: CHALLENGER.id,
+            parent: CHALLENGER.parent,
+            frozen_on: CHALLENGER.frozen_on,
+            registry_key: CHALLENGER.registry_key,
+            source: CHALLENGER.source,
+            mechanisms: CHALLENGER.mechanisms,
+            families: CHALLENGER.families,
+            inputs: CHALLENGER.inputs.length,
+            executable: CHALLENGER.executable,
+            is_the_candidate: CHALLENGER.is_the_candidate
+          }
+        };
+      }
+      
+      /**
+       * The two books that must not be ratified into the target role, with what each one is and why it is refused.
+       * Their live status is read by the builder and re-checked there, so this list cannot outlive the files.
+       */
+      const REFUSED_SUBSTITUTES = Object.freeze([
+        Object.freeze({
+          key: "usd_candidate_25f_v1",
+          book: "usd-l1-factor-rulebook-v2.0.0-draft",
+          label: "the twenty-five-factor book and its 23-input table",
+          artefacts: Object.freeze([
+            "config/usd_l1_factor_rulebook_v2_draft.json",
+            "data/usd-layer1-inputs/model-candidate-v2-proposal.json",
+            "data/usd-layer1-inputs/units-and-operands-v2-review.json",
+            "docs/research/usd-session/v2/CANDIDATE_MODEL_RULES_20261205.md",
+            "docs/research/usd-session/v2/UNITS_AND_OPERANDS_REVIEW_20261205.md"
+          ]),
+          what_it_is:
+            "a proposal drafted 2026-12-05: twenty-five rows, twenty-three prepared inputs, six voting families, five bands " +
+            "and a family-balanced vote, awaiting ratification",
+          short: "a draft proposal awaiting ratification",
+          why_not: Object.freeze([
+            "it is a proposal, not a ratified model: its own file records status DRAFT_UNAPPROVED_NOT_FROZEN and ratification PENDING, and that nothing in it is approved, frozen or consumed",
+            "ratifying or implementing it as the challenger would change the target identity by declaration, which is the owner's decision and not a builder's",
+            "the candidate's own register forbids filling an unresolved numeric parameter, weight, threshold or lookback, which is what adopting a draft's thresholds would do"
+          ]),
+          preserve_as:
+            "it stays reviewable and unratified as separate work, and its 23-row table stays out of the target's rule set"
+        }),
+        Object.freeze({
+          key: "usd_l1_25f_h1",
+          book: "USD-L1-25F-H1-v0.1.0",
+          label: "the nine-series H1 package",
+          artefacts: Object.freeze([
+            "backtester/packages/USD-L1-25F-H1-v0.1.0/RULEBOOK.md",
+            "backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json"
+          ]),
+          what_it_is:
+            "a pre-evaluation research hypothesis over twenty-five adjudicated rows and nine declared features, with three " +
+            "voting families and its own thresholds and conviction bands",
+          short: "a pre-evaluation hypothesis with its own design choices, not the candidate",
+          why_not: Object.freeze([
+            "its own rulebook states that its choices change the model relative to the original intended specification",
+            "its thresholds (5 bp, 0.30%, 0.15%, 1%) and its bands are H1 design choices, not the candidate's",
+            "selecting it would make a different model the subject of the run, which is the substitution the owner corrected"
+          ]),
+          preserve_as: "it remains a benchmark contract over nine audited series as separate work, and is not the target"
+        })
+      ]);
+      
+      /**
+       * Check a claim of the form "this work is for candidate X, run through challenger Y".
+       *
+       * The failure modes are named rather than collapsed into `false`, because each one has a different fix: a wrong
+       * candidate id is a different assignment, a refused book is the substitution this correction exists to stop, and
+       * naming the candidate as the executable book would run a rule the research never wrote.
+       */
+      function assessBinding(claim = {}) {
+        const problems = [];
+        const candidateId = claim.candidate_id === undefined || claim.candidate_id === null ? null : String(claim.candidate_id);
+        const challengerId =
+          claim.challenger_id === undefined || claim.challenger_id === null ? null : String(claim.challenger_id);
+      
+        if (candidateId !== CANDIDATE.id) {
+          problems.push(
+            `the target candidate is ${CANDIDATE.id}, not ${candidateId === null ? "nothing" : JSON.stringify(candidateId)}`
+          );
+        }
+        if (challengerId === CANDIDATE.id) {
+          problems.push(
+            `${CANDIDATE.id} declares no executable rule (rule_defined: false), so naming it as the book would run a rule the research never wrote`
+          );
+        } else if (challengerId !== CHALLENGER.id) {
+          const refused = REFUSED_SUBSTITUTES.find((entry) => entry.key === challengerId || entry.book === challengerId);
+          if (refused) {
+            problems.push(`${refused.book} is refused as the target challenger: it is ${refused.short}`);
+            problems.push(...refused.why_not.map((line) => `${refused.book}: ${line}`));
+          } else {
+            problems.push(
+              `the target challenger is ${CHALLENGER.id}, not ${challengerId === null ? "nothing" : JSON.stringify(challengerId)}`
+            );
+          }
+        }
+        return {
+          ok: problems.length === 0,
+          candidate_id: candidateId,
+          challenger_id: challengerId,
+          target: binding(),
+          problems
+        };
+      }
+      
+      module.exports = {
+        IDENTITY_VERSION,
+        CANDIDATE,
+        CHALLENGER,
+        MISSING_RULE_REQUIREMENTS,
+        RULES_VERDICT,
+        REFUSED_SUBSTITUTES,
+        missingRules,
+        binding,
+        assessBinding
+      };
+      
+      
+    },
     "lib/usd_l1_votes.js": function(module, exports, require) {
       /**
        * The challenger's rule interpreter, shared by the research engine and the dashboard panel.
@@ -2667,6 +3968,10 @@
       market_matrix: meta.market_matrix || null,
       sessions: session ? [session] : []
     };
+    // A requested claim is passed to the controller rather than dropped: the Cloud pair publishes a proxy
+    // measurement only, and a caller that asks for the candidate's own score is refused by the gate instead of
+    // being handed a proxy number that looks like one.
+    const claim = payload.claim === undefined || payload.claim === null ? null : payload.claim;
     const result = controller.runBacktest({
       dataset,
       datasetPath: meta.path || null,
@@ -2674,7 +3979,8 @@
       dates: [date],
       validationMode: validation,
       testModules: Array.isArray(payload.tests) && payload.tests.length > 0 ? payload.tests : null,
-      includeDecisions: true
+      includeDecisions: true,
+      scoring: claim === null ? null : { claim }
     });
     return {
       bundle_version: BUNDLE_VERSION,

@@ -72,6 +72,55 @@ test("a record that declares a model it did not return is rejected instead of ha
   assert.throws(() => ledger.normaliseRecord(record), /declares the model challenger_v1/);
 });
 
+test("a refusal is verified as a refusal, and its pre-gate call is recorded as superseded", () => {
+  // The deployed workflow applied the receipted label after the model had printed, so the committed transcript
+  // carries a direction and a conviction beside a blocked morning. The controller now refuses that morning
+  // before the adapter runs, so the two are not the same call: the refusal is what gets compared, and the
+  // printed values are kept as superseded rather than verified.
+  const row = ledger.normaliseRecord(byKey("receipted|2024-01-10"));
+  assert.equal(row.outcome, "blocked");
+  assert.equal(row.calls.challenger.direction, "BULLISH");
+
+  const verification = ledger.verifyRecord(row, dataset);
+  assert.deepEqual(verification.mismatches, []);
+  assert.equal(verification.verified, true);
+
+  const refusalCheck = verification.checks.find((check) => check.name === "refusal_before_model_challenger");
+  assert.ok(refusalCheck, "the refusal is checked as a refusal");
+  assert.equal(refusalCheck.ok, true);
+  assert.match(refusalCheck.detail, /refused by the gate before the model is called/);
+  assert.match(refusalCheck.detail, /receipted_incomplete/);
+
+  const superseded = verification.superseded.filter((entry) => entry.model === "challenger");
+  assert.deepEqual(superseded.map((entry) => entry.field), ["direction", "conviction"]);
+  assert.deepEqual(superseded[0], { model: "challenger", date: "2024-01-10", field: "direction", recorded: "BULLISH", local: "NO_CALL" });
+  assert.deepEqual(superseded[1], { model: "challenger", date: "2024-01-10", field: "conviction", recorded: 2, local: null });
+  assert.deepEqual(
+    verification.superseded.filter((entry) => entry.model === "challenger_v1").map((entry) => entry.field),
+    ["direction", "conviction"]
+  );
+  // Nothing was scored, so there is no hit/miss arithmetic to reproduce on this morning.
+  assert.equal(row.calls.challenger.results, null);
+
+  // A superseded value is neither a reproduced call nor a mismatch, and the claim says so instead.
+  assert.match(verification.claims.consistency.statement, /superseded rather than reproduced/);
+  assert.doesNotMatch(verification.claims.consistency.statement, /stored call reproduces/);
+});
+
+test("a refusal that still carries a call locally is a mismatch, not a refusal", () => {
+  // The check has to be able to fail: if the controller ever went back to scoring a morning it was asked to
+  // refuse, the stored refusal would no longer describe what the checkout computes.
+  const row = ledger.normaliseRecord(byKey("receipted|2024-01-10"));
+  const recorded = JSON.parse(JSON.stringify(row));
+  recorded.calls.challenger.status = "allowed";
+  recorded.calls.challenger_v1.status = "allowed";
+  recorded.gate_by_model = { challenger: row.gate, challenger_v1: row.gate };
+  const tampered = Object.assign({}, row, { calls: recorded.calls, gate_by_model: recorded.gate_by_model });
+  const verification = ledger.verifyRecord(tampered, dataset);
+  assert.equal(verification.verified, false);
+  assert.ok(verification.mismatches.some((mismatch) => mismatch.field === "status"));
+});
+
 test("merging is idempotent: a restart adds no second result for a morning", () => {
   const first = ledger.mergeLedger(null, {
     records: [byKey("structural|2024-01-02"), byKey("structural|2024-01-06")],
