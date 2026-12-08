@@ -13,7 +13,8 @@ workflow change, no schedule, no dashboard file. Writing this note started no wo
 The two pilot lanes are kept. Neither branch was rewritten: `workers/usd-25f-acm-20261208` and
 `workers/usd-25f-cboe-20261208` were fast-forwarded `dfd8e5ec..5442718c`, which is an ancestor move, not a
 rewrite, and both worktrees were clean before and after. Three new worktrees were created at the same commit
-`5442718c`:
+`5442718c`. All five were then fast-forwarded to the dispatch commit itself, so every window starts on a commit
+that contains its own assignment:
 
 | Worker | Worktree | Branch |
 | --- | --- | --- |
@@ -39,12 +40,27 @@ that had work in it.
 | 5 | `usd-25f-calendar` | F23, F24 + F7/F25 evidence | `S11` subscribed RapidAPI product | 2024-09-03..2026-11-30 | ≤ 40 requests | `rapidapi-calendar-universe`, `-importance-and-vintage`, `-consensus-evidence` |
 
 Assignment files: `docs/orchestration/assignments/usd-25f-<worker>.md`, one active assignment per worker, read
-by absolute path from the canonical root.
+by absolute path from the canonical root. Each one carries the same ten sections — scope, source and factors,
+requested range and warm-up, existing data to reuse, permitted requests and budget, owned files, boundaries,
+evidence and validation, expected return, reporting — and each one states the gate position it does not move:
+`bulk_collection_authorised: false`, `source_confirmation_required_before_collection: true`.
 
 ## 3. Series ownership — no two workers may fetch the same series
 
 | Series | Owner | Note |
 | --- | --- | --- |
+| VIX daily close | `usd-25f-cboe` | F1 stored; F14 needs availability, not a new copy |
+| Real 10Y, real 5Y | `usd-25f-real` | both publishers, both legs |
+| Nominal 10Y, 5Y, 3M (both conventions) | `usd-25f-nominal` | `DTB3` lineage and `DGS3MO` lineage, unconverted |
+| DGS2 | sealed slice `front-v6` | nobody collects it; the nominal worker takes ≤ 10 rows as `identity_check_only` |
+| ACM term premium | `usd-25f-acm` | NY Fed only |
+| US event schedule, consensus fields | `usd-25f-calendar` | one vendor product |
+| Session calendar | none | read from `h1-v1/vix.json` / `broad.json`; no worker fetches a calendar |
+| Broad dollar, German 2Y, credit OAS, gold, QQQ | nobody | already stored or unresolved for another reason |
+
+The overlaps that would matter are closed on purpose: the nominal worker may not fetch a real leg, the real
+worker may not fetch a nominal leg, and neither may fetch DGS2. Each assignment says so in its own words, so a
+reviewer never has to infer it from the file list.
 
 ## 4. The register and the transport
 
@@ -74,7 +90,8 @@ There is no shared mutable state between the five workers, by construction rathe
 
 - **Worktrees:** one per worker, five distinct branches, no shared checkout.
 - **Owned files:** three committed paths each, and the fifteen paths are disjoint — verified, none exists yet.
-- **Staging:** `.local/staging/usd-25f-<worker>/`, one directory per worker, gitignored.
+- **Staging:** `.local/staging/usd-25f-<worker>/`, one directory per worker, gitignored, and created in all five
+  worktrees.
 - **Envelope:** each worker writes its own `tmp/` and publishes into `.local/orchestration/inbox/<its own id>/`.
   The publish is an exclusive link, so two workers cannot collide even in the same millisecond.
 - **Register:** read-only for workers. Only the coordinator edits it.
@@ -82,11 +99,41 @@ There is no shared mutable state between the five workers, by construction rathe
   and Federal Reserve — different files, no shared quota, no shared key.
 
 So concurrency is safe; what limits it in practice is that one Cline session runs one agent. Five sessions — or
-five `claude`/`codex` CLI invocations, both installed here — is O(windows), not a correctness problem. The exact
-commands and the message to paste into each window are in
+five `claude`/`codex` CLI invocations, both present at `D:/npm-global` on this machine — is O(windows), not a
+correctness problem. The message to paste into each window is in
 [`AGENT_MESSAGES.md`](../../../../orchestration/AGENT_MESSAGES.md); the executable launch block is:
 
 ```powershell
+# One terminal per worker: a session hosts one agent, so five windows are five
+# processes. Open five terminals, run one line in each, and paste that worker's
+# block from docs/orchestration/AGENT_MESSAGES.md as the first message.
+$wt = 'D:/trading-agent-data-gatherer.wt'
+Set-Location "$wt/usd-25f-acm";      claude    # window 1
+Set-Location "$wt/usd-25f-cboe";     claude    # window 2
+Set-Location "$wt/usd-25f-real";     claude    # window 3
+Set-Location "$wt/usd-25f-nominal";  claude    # window 4
+Set-Location "$wt/usd-25f-calendar"; claude    # window 5
+
+# Start-Process gives the same five windows from one command. Run it from the
+# canonical root; nothing in it writes to the repository.
+Start-Process powershell -ArgumentList '-NoExit','-Command',"cd '$wt/usd-25f-acm';      claude 'Read docs/orchestration/AGENT_MESSAGES.md and execute the usd-25f-acm message.'"
+Start-Process powershell -ArgumentList '-NoExit','-Command',"cd '$wt/usd-25f-cboe';     claude 'Read docs/orchestration/AGENT_MESSAGES.md and execute the usd-25f-cboe message.'"
+Start-Process powershell -ArgumentList '-NoExit','-Command',"cd '$wt/usd-25f-real';     claude 'Read docs/orchestration/AGENT_MESSAGES.md and execute the usd-25f-real message.'"
+Start-Process powershell -ArgumentList '-NoExit','-Command',"cd '$wt/usd-25f-nominal';  claude 'Read docs/orchestration/AGENT_MESSAGES.md and execute the usd-25f-nominal message.'"
+Start-Process powershell -ArgumentList '-NoExit','-Command',"cd '$wt/usd-25f-calendar'; claude 'Read docs/orchestration/AGENT_MESSAGES.md and execute the usd-25f-calendar message.'"
+
+# `codex` sits beside `claude` and is interchangeable for this purpose. The
+# mailbox is not interchangeable: every call is the canonical script by absolute
+# path, from whichever directory the session happens to sit in.
+node D:/trading-agent-data-gatherer/scripts/coordination.js submit --file <envelope>
+node D:/trading-agent-data-gatherer/scripts/coordination.js check --worker <id>
+
+# Coordinator terminal, from the canonical root, read-only:
+node scripts/coordination.js check
+```
+
+Run those from the canonical root. Nothing in that block writes to the repository; each window's own first act is
+to read its assignment by absolute path and record `git rev-parse HEAD` as its `base_commit`.
 
 ## 6. The six acceptance checks
 
@@ -148,26 +195,3 @@ schema change, no workflow or model change, no engine load, and no factor readin
 that gate these factors — `D1`, `D3`, `D4`, `D5` and the questions beside them — stay open with
 `owner_decision: null` until the owner closes them. Five workers collecting evidence is not five decisions made.
 
-# one window per worker; each starts in its own worktree, reads its own assignment, and files one envelope
-Start-Process powershell -ArgumentList '-NoExit','-Command',"cd 'D:/trading-agent-data-gatherer.wt/usd-25f-acm';      claude 'Read docs/orchestration/AGENT_MESSAGES.md and execute the usd-25f-acm message.'"
-Start-Process powershell -ArgumentList '-NoExit','-Command',"cd 'D:/trading-agent-data-gatherer.wt/usd-25f-cboe';     claude 'Read docs/orchestration/AGENT_MESSAGES.md and execute the usd-25f-cboe message.'"
-Start-Process powershell -ArgumentList '-NoExit','-Command',"cd 'D:/trading-agent-data-gatherer.wt/usd-25f-real';     claude 'Read docs/orchestration/AGENT_MESSAGES.md and execute the usd-25f-real message.'"
-Start-Process powershell -ArgumentList '-NoExit','-Command',"cd 'D:/trading-agent-data-gatherer.wt/usd-25f-nominal';  claude 'Read docs/orchestration/AGENT_MESSAGES.md and execute the usd-25f-nominal message.'"
-Start-Process powershell -ArgumentList '-NoExit','-Command',"cd 'D:/trading-agent-data-gatherer.wt/usd-25f-calendar'; claude 'Read docs/orchestration/AGENT_MESSAGES.md and execute the usd-25f-calendar message.'"
-```
-
-Run those from the canonical root. Nothing in that block writes to the repository; each window's own first act is
-to read its assignment by absolute path and record `git rev-parse HEAD` as its `base_commit`.
-
-| VIX daily close | `usd-25f-cboe` | F1 stored; F14 needs availability, not a new copy |
-| Real 10Y, real 5Y | `usd-25f-real` | both publishers, both legs |
-| Nominal 10Y, 5Y, 3M (both conventions) | `usd-25f-nominal` | `DTB3` lineage and `DGS3MO` lineage, unconverted |
-| DGS2 | sealed slice `front-v6` | nobody collects it; the nominal worker takes ≤ 10 rows as `identity_check_only` |
-| ACM term premium | `usd-25f-acm` | NY Fed only |
-| US event schedule, consensus fields | `usd-25f-calendar` | one vendor product |
-| Session calendar | none | read from `h1-v1/vix.json` / `broad.json`; no worker fetches a calendar |
-| Broad dollar, German 2Y, credit OAS, gold, QQQ | nobody | already stored or unresolved for another reason |
-
-The overlaps that would matter are closed on purpose: the nominal worker may not fetch a real leg, the real
-worker may not fetch a nominal leg, and neither may fetch DGS2. Each assignment says so in its own words, so a
-reviewer never has to infer it from the file list.
