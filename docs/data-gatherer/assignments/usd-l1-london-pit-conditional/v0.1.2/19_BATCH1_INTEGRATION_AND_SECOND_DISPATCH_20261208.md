@@ -103,9 +103,10 @@ sections each, published ids `usd-25f-credit-001`, `usd-25f-gold-001`, `usd-25f-
 its own worktree `D:/trading-agent-data-gatherer.wt/usd-25f-<worker>` and branch
 `workers/usd-25f-<worker>-20261208`.
 
-The five worktrees and branches were created at `67392556`, the commit that carries this note, and each one was
-verified afterwards from outside it: `git rev-parse --short HEAD` returns `67392556`, `--abbrev-ref HEAD` returns
-its own branch, `git status --porcelain` is empty, and `.local/staging/usd-25f-<worker>/` plus `tmp/` exist.
+The five worktrees and branches were created at `67392556`, the dispatch commit that first carried this note, and
+each one was verified afterwards from outside it: `git rev-parse --short HEAD` returns `67392556`,
+`--abbrev-ref HEAD` returns its own branch, `git status --porcelain` is empty, and
+`.local/staging/usd-25f-<worker>/` plus `tmp/` exist.
 
 They were then fast-forwarded, fast-forward only, to the tip of `agent/usd-25f-progress-feed` after the coordinator's
 last commit of the session, and re-checked the same way, so each worktree holds the final assignments, this note and
