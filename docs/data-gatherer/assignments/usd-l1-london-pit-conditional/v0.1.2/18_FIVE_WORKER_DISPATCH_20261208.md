@@ -49,7 +49,7 @@ evidence and validation, expected return, reporting — and each one states the 
 
 | Series | Owner | Note |
 | --- | --- | --- |
-| VIX daily close | `usd-25f-cboe` | F1 stored; F14 needs availability, not a new copy |
+| VIX daily close | `usd-25f-cboe` | 725 records are a reuse candidate only; F1 is not collected until the ten-close test passes |
 | Real 10Y, real 5Y | `usd-25f-real` | both publishers, both legs |
 | Nominal 10Y, 5Y, 3M (both conventions) | `usd-25f-nominal` | `DTB3` lineage and `DGS3MO` lineage, unconverted |
 | DGS2 | sealed slice `front-v6` | nobody collects it; the nominal worker takes ≤ 10 rows as `identity_check_only` |
@@ -181,7 +181,7 @@ above it, and the two are reconciled in section 8 by stating both.
 | Worker | Factors | Running status | Data obtained | Stored? | Blocker or next action |
 | --- | --- | --- | --- | --- | --- |
 | `usd-25f-acm` | F21 | Not started | none yet | no — `front-v6` is DGS2, not ACM | start; no blocker beyond the runtime limit |
-| `usd-25f-cboe` | F1, F14 | Not started | none yet | F1 stored: 725 records, `h1-v1/vix.json` | start; F14 data side is new |
+| `usd-25f-cboe` | F1, F14 | Not started | none yet | F1 reuse candidate only: 725 records, compatibility unchecked | start; F14 data side is new |
 | `usd-25f-real` | F4, F20 | Not started | none yet | no | start; stored legs end 2026-09-30 |
 | `usd-25f-nominal` | F18, F21 | Not started | none yet | DGS2 sealed, 521/521, `front-v6` | start; 43-weekday tail unconfirmed |
 | `usd-25f-calendar` | F23, F24 | Not started | none yet | no | start; `D3` and `D4` remain owner decisions |

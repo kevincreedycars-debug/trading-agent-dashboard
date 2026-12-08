@@ -98,6 +98,11 @@ No storage write, no workflow, no dashboard file, no model definition, no `confi
 touch `data/usd-layer1-backtester/h1-v1/*` or any other worker's files. Do not merge, rebase onto, or push
 another branch.
 
+Gate position: `assignment.config.json` records `bulk_collection_authorised: false` and
+`source_confirmation_required_before_collection: true`. This assignment is bounded sampling under the owner's
+decision that a source test does not need a bulk-collection unlock: at most 6 GETs, to the two named hosts
+only, raw bytes in staging, nothing imported, no gate flag moved. Collecting a sample is not a gate transition.
+
 ## Evidence and validation
 
 ```powershell

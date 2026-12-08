@@ -14,9 +14,12 @@ test".
 
 ## Scope
 
-F1 is stored, not missing: `data/usd-layer1-backtester/h1-v1/vix.json` already holds 725 session records with a
-reconstructed publication clock and a margin to the 05:00 London cutoff on every record. What the register
-still asks for is narrower, and this assignment is exactly that sentence:
+F1 is not collected yet. `data/usd-layer1-backtester/h1-v1/vix.json` holds 725 session records with a
+reconstructed publication clock and a margin to the 05:00 London cutoff on every record, and those records
+are a **reuse candidate, not completed F1 collection**: whether they fit this backtest — same definition,
+same cutoff, same sourcing, no survivorship gap — is exactly what this assignment tests. Do not report them
+as collected data, and do not treat their existence as evidence that F1's source route is proven. What the
+register still asks for is narrower, and this assignment is exactly that sentence:
 
 > *"Compare ten closes including a holiday and an early close, record when each close became available, and
 > record the Cboe storage and derived-reuse terms; the change lookback stays a model decision."*
@@ -65,8 +68,8 @@ Two dates that must be **absent** from both the file and the session list: `2024
 
 ## Existing data to reuse (do not re-download)
 
-- `data/usd-layer1-backtester/h1-v1/vix.json` — the 725 stored records; read-only, this is the "stored" side of
-  the comparison and must not be edited.
+- `data/usd-layer1-backtester/h1-v1/vix.json` — the 725 stored records; read-only, this is the reuse
+  candidate under test and must not be edited.
 - `data/usd-layer1-backtester/h1-v1/broad.json` — session dates only, as the shared calendar; all five workers
   read it and none fetches a calendar.
 - `v0.1.2/inventory/usd-25f-source-research-20261207.json` — F1 and S4 rows, read-only.
@@ -100,6 +103,11 @@ No storage write, no workflow, no dashboard file, no model definition, no `confi
 new credential. Do not touch another worker's files. Do not merge, rebase onto, or push another branch. A
 holiday is not an error to be smoothed: it is a row that must be absent, and the early close is a row whose
 clock differs.
+
+Gate position: `assignment.config.json` records `bulk_collection_authorised: false` and
+`source_confirmation_required_before_collection: true`. This assignment is bounded sampling under the owner's
+decision that a source test does not need a bulk-collection unlock: at most 4 GETs, to the two named hosts
+only, raw bytes in staging, nothing imported, no gate flag moved. Collecting a sample is not a gate transition.
 
 ## Evidence and validation
 
