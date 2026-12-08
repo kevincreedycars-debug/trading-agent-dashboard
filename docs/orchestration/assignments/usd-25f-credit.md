@@ -79,9 +79,10 @@ report instead of overwriting it. Every commit goes on `workers/usd-25f-credit-2
 ## Boundaries
 
 No storage write or read, no workflow, no dashboard file, no model definition, no `config/` or rulebook edit, no
-`lib/` or `scripts/` edit, no schedule, no webhook, no deployment, no purchase, no new credential. Do not touch
-`data/`, `datasets/`, `data/usd-layer1-backtester/h1-v1/*`, or another worker's files. Do not merge, rebase onto or
-push another branch.
+`lib/` or `scripts/` edit, no schedule, no webhook, no deployment, no purchase, no new credential. Do not compute an
+OAS change, a spread delta or any other factor value — F22 `rates.credit-spread-delta` is not collected here, and a
+series titled with a spread is evidence, not a factor. Do not touch `data/`, `datasets/`,
+`data/usd-layer1-backtester/h1-v1/*`, or another worker's files. Do not merge, rebase onto or push another branch.
 
 ## Evidence and validation
 
