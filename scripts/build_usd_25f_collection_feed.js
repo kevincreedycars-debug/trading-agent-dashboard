@@ -194,6 +194,124 @@ const NOT_ACCEPTED = {
 };
 
 /**
+ * Which route has a specific candidate identity in hand, and what touches it.
+ *
+ * A factor is not "identified" because work is under way on it, and it is not unidentified because no final
+ * identity has been accepted. Those are different states and this table keeps them apart, per route:
+ *
+ *   evidenced_candidate  a specific identity is named *and* something on record touches it - a returned
+ *                        sample, a reconciled print, a stored observation or a committed capture;
+ *   named_candidate      a specific identity is named by the register or the research record, and no
+ *                        receipt, print or stored row touches it yet;
+ *   (absent)             no candidate identity is on record at all, which is the only genuinely
+ *                        unidentified case and the only one the page may paint grey.
+ *
+ * The words are evidence sentences, not progress claims: neither state says a value was collected, that the
+ * terms allow storage, or that the instrument has been accepted. A route whose factor-level candidate differs
+ * from its sibling's names its own - the gold and QQQ halves of S6/S6b are one audit row and two instruments.
+ */
+const INVESTIGATION = {
+  S1: {
+    state: "evidenced_candidate",
+    candidate: "the FRED/ALFRED series the register names, DGS2 first",
+    evidence:
+      "a DGS2 observation and its vintage dates were returned on 2026-12-06, and DGS2 is stored for 521 of 521 requested sessions inside dataset version 6",
+  },
+  S2: {
+    state: "evidenced_candidate",
+    candidate: "the Federal Reserve H.15 and Treasury direct CSVs for the five stored yield keys",
+    evidence:
+      "five keys hold 498 stored dates each after the 2026-12-08 direct import, with 0 value differences on 458 shared dates",
+  },
+  S3: {
+    state: "named_candidate",
+    candidate: "FRED DTB3 on a discount basis or DGS3MO as a constant maturity - the register's F18 does not yet say which",
+    evidence:
+      "both identifiers are named by the register's own convention question and neither has been sampled, so the blocker is the convention rather than the route",
+  },
+  S4: {
+    state: "evidenced_candidate",
+    candidate: "Cboe VIXCLS, the official daily close",
+    evidence:
+      "ten named closes reconcile to the stored series, 1,031 observations are stored, and 35 sessions of the panel are accounted for as a stale tail rather than a publisher non-print",
+  },
+  S5: {
+    state: "evidenced_candidate",
+    candidate: "Bundesbank BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A (the D6 decision)",
+    evidence:
+      "the endpoint served the whole requested window - 764 rows, 530 of 546 weekdays - and its per-observation publication instant is what stays missing",
+  },
+  S6: {
+    state: "evidenced_candidate",
+    candidate: "OANDA XAU_USD as a broker METAL quote, against the LBMA/IBA benchmark and the CME contract as competing instruments",
+    evidence:
+      "XAU_USD answered as a METAL instrument with history to the window start, and ten LBMA sessions were attempted and filed as attempts with zero priced values",
+  },
+  S6b: {
+    state: "evidenced_candidate",
+    candidate: "QQQ official close (Invesco NAV/close) as against the Nasdaq-100 index - two identities on record",
+    evidence:
+      "the tested Alpha Vantage endpoints were exercised and rejected on evidence (100 raw rows, adjusted endpoints premium), so the route is answered while the instrument question is not",
+  },
+  S8: {
+    state: "evidenced_candidate",
+    candidate: "the NY Fed ACM term-premium series",
+    evidence:
+      "498 ACM observations sit inside 2024-12-02..2026-11-30 plus 23 warm-up rows, read from the published artifacts",
+  },
+  S9: {
+    state: "evidenced_candidate",
+    candidate: "FRED BAMLH0A0HYM2, the ICE BofA US High Yield Index Option-Adjusted Spread",
+    evidence:
+      "the identity is established to the level the factor needs and five prints are held; the four zero-byte GETs are a route failure at this host, not an absent series",
+  },
+  S10: {
+    state: "evidenced_candidate",
+    candidate: "the RapidAPI economic-calendar product's US event rows, and the official BLS/BEA/Census schedule archive where one exists",
+    evidence:
+      "the product answers with historical US events back to the window start, and 605 dated schedule rows over 147 series were captured on 2026-12-08 with a per-row point-in-time verdict",
+  },
+  S11: {
+    state: "evidenced_candidate",
+    candidate: "the same calendar product read for its consensus, actual and revised fields",
+    evidence:
+      "consensus fields are present on the event row and the dated capture records them, while no consensus-as-of field, publication clock or schedule vintage exists",
+  },
+  S12: {
+    state: "evidenced_candidate",
+    candidate: "the Federal Reserve Board's own document pages, statements first and minutes second",
+    evidence:
+      "300 catalogue rows across eight document types are committed with two release instants read from the pages themselves; the document bodies are what the factor would consume and are not yet read",
+  },
+  S13: {
+    state: "named_candidate",
+    candidate: "the CFTC Commitments of Traders weekly currency-futures download",
+    evidence:
+      "the dated calendar capture carried five positioning and flow notices that name the release, and none of them carries a holdings value, a tenor or a vintage",
+  },
+};
+
+
+/**
+ * Factor-level overrides, where the route's own candidate is not the factor's.
+ *
+ * F5 is the case: its declared label is the official ICE DXY cash index, and the route that carries it also
+ * collects yields. The Board's broad dollar package is a dollar series in hand, but it is its own instrument,
+ * so it may be named as a candidate under its own identity and may never be presented as the DXY label. The
+ * substitute is held to the same rule as everywhere else: it is reported as itself.
+ */
+const FACTOR_INVESTIGATION = {
+  F5: {
+    state: "named_candidate",
+    candidate:
+      "the Board's H.10 broad dollar index, as its own instrument - explicitly not the ICE DXY cash index",
+    evidence:
+      "the full window is captured (546 weekdays, 522 valued, 105 distinct observation dates readable at a 05:00 cutoff) and the register excludes a broad index as a substitute for this label, so the captured series does not make F5 identified",
+  },
+};
+
+
+/**
  * Model decisions that block a factor, published on the factor's own row.
  *
  * A route can answer while the instrument question stays open: D6 asked which Bundesbank 2.0-year
@@ -707,11 +825,35 @@ function factorRows(inventory, progress, routesById, requested, packaged, german
           bound.map((entry) => `${entry.id} ${entry.provider} reads "${entry.access.stage.word}"`).join("; ") +
           "."
         : "";
+    // The candidate comes from the route that carries the factor: the worst-access route decides the row, so
+    // the words about what is in hand have to come from that same route and not from a better-scoring sibling.
+    // A factor whose declared label is not the route's instrument overrides it, so a substitute is never named
+    // as if it were the thing the factor asks for.
+    const candidate = FACTOR_INVESTIGATION[factor.code] || (carrier ? INVESTIGATION[carrier.id] || null : null);
+    // One sentence, used twice: as the row's next action and as the blocker printed under an amber source word.
+    const nextAction = decision
+      ? decisionOpen
+        ? `Open model decision ${decision.id} (${decision.owner.join(" and ")}): ${decision.question} Recommendation: ${decision.recommendation}. The inventory's own blocking action stays recorded: ${recorded.blocking_action || "none"}`
+        : germanRecord && germanRecord.next_blocker
+          ? `${germanRecord.next_blocker.question_for === "astra" ? "Astra answers" : "The owner answers"} ${germanRecord.next_blocker.id}: ${germanRecord.next_blocker.question}` +
+            " The source decision is recorded, so this is no longer a question about which series to collect." +
+            (recorded.blocking_action ? ` The inventory's own recorded action stays beside it: ${recorded.blocking_action}` : "")
+          : recorded.blocking_action || `Model decision ${decision.id} is recorded; no next action is recorded.`
+      : recorded.blocking_action || "No action is recorded for this factor.";
     return {
       code: factor.code,
       name: factor.name,
       required_input: requiredInput,
       required_input_source: requiredInputSubstitution,
+      // Whether a specific candidate identity is in hand, and what touches it. The blocker is the row's own
+      // next action rather than a second sentence, so the amber word and the reason under it cannot disagree.
+      investigation: {
+        state: candidate ? candidate.state : "none",
+        candidate: candidate ? candidate.candidate : null,
+        evidence: candidate ? candidate.evidence : null,
+        routes: routeIds.filter((id) => INVESTIGATION[id]).slice(),
+        blocker: candidate ? nextAction : null,
+      },
       declared_source: {
         label: carrier ? carrier.provider : "no route named",
         routes: routeIds,
@@ -754,15 +896,7 @@ function factorRows(inventory, progress, routesById, requested, packaged, german
             : "No dataset version packages this factor, so there is nothing for a run to load.",
       },
       owner: recorded.next_step_owner || ["data-gatherer"],
-      next_action: decision
-        ? decisionOpen
-          ? `Open model decision ${decision.id} (${decision.owner.join(" and ")}): ${decision.question} Recommendation: ${decision.recommendation}. The inventory's own blocking action stays recorded: ${recorded.blocking_action || "none"}`
-          : germanRecord && germanRecord.next_blocker
-            ? `${germanRecord.next_blocker.question_for === "astra" ? "Astra answers" : "The owner answers"} ${germanRecord.next_blocker.id}: ${germanRecord.next_blocker.question}` +
-              " The source decision is recorded, so this is no longer a question about which series to collect." +
-              (recorded.blocking_action ? ` The inventory's own recorded action stays beside it: ${recorded.blocking_action}` : "")
-            : recorded.blocking_action || `Model decision ${decision.id} is recorded; no next action is recorded.`
-        : recorded.blocking_action || "No action is recorded for this factor.",
+      next_action: nextAction,
       open_model_decision: decision
         ? decisionOpen
         : recorded.model_decision_open === true || factor.model_decision_open === true,
@@ -1044,6 +1178,18 @@ function build() {
       engine_ready: {
         means: "the selected model's engine has loaded the export and recorded a run that consumed it",
         does_not_mean: "that the model has an edge, or that any backtest result exists",
+      },
+      // The two states between "nobody has a candidate" and "an identity is accepted". A factor can be under
+      // active investigation without being identified, and neither word may be rounded up into the other.
+      investigated_candidate: {
+        means:
+          "a specific candidate identity is in hand for the factor's own route: evidenced where a returned sample, " +
+          "a reconciled print, a stored observation or a committed capture touches it, named where only the " +
+          "register or the research record names it",
+        does_not_mean:
+          "that the identity is accepted, that the terms allow storage, that the instrument was chosen, or that any " +
+          "value of the factor was collected",
+        states: ["evidenced_candidate", "named_candidate"],
       },
       rule: "each word has one meaning, a count names its denominator, and no two counts are added together",
     },

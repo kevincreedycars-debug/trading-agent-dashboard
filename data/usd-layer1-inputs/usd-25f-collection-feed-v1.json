@@ -135,6 +135,14 @@
       "means": "the selected model's engine has loaded the export and recorded a run that consumed it",
       "does_not_mean": "that the model has an edge, or that any backtest result exists"
     },
+    "investigated_candidate": {
+      "means": "a specific candidate identity is in hand for the factor's own route: evidenced where a returned sample, a reconciled print, a stored observation or a committed capture touches it, named where only the register or the research record names it",
+      "does_not_mean": "that the identity is accepted, that the terms allow storage, that the instrument was chosen, or that any value of the factor was collected",
+      "states": [
+        "evidenced_candidate",
+        "named_candidate"
+      ]
+    },
     "rule": "each word has one meaning, a count names its denominator, and no two counts are added together"
   },
   "reconciliation": {
@@ -748,6 +756,16 @@
         "prior observation history"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "Cboe VIXCLS, the official daily close",
+        "evidence": "ten named closes reconcile to the stored series, 1,031 observations are stored, and 35 sessions of the panel are accounted for as a stale tail rather than a publisher non-print",
+        "routes": [
+          "S4",
+          "S1"
+        ],
+        "blocker": "Compare ten closes including a holiday and an early close, record when each close became available, and record the Cboe storage and derived-reuse terms; the change lookback stays a model decision."
+      },
       "declared_source": {
         "label": "Cboe",
         "routes": [
@@ -834,6 +852,16 @@
         "prior observations"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "the Federal Reserve H.15 and Treasury direct CSVs for the five stored yield keys",
+        "evidence": "five keys hold 498 stored dates each after the 2026-12-08 direct import, with 0 value differences on 458 shared dates",
+        "routes": [
+          "S1",
+          "S2"
+        ],
+        "blocker": "Record the H.15 and ALFRED publication evidence the seam still needs before any other variable of this factor is read as collected."
+      },
       "declared_source": {
         "label": "Federal Reserve H.15/H.10 and Treasury direct downloads",
         "routes": [
@@ -923,6 +951,17 @@
         "replaced": "German 2Y series (unresolved instrument)",
         "with": "German 2Y series: Bundesbank BBSIS ZAR 2.0-year derived yield, annual coupon (decided by D6 on 2026-12-07)",
         "why": "the inventory records the label from before the decision; the decided identity and its record are the current evidence, and the inventory is left unrewritten because its generator is not in this repository"
+      },
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "Bundesbank BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A (the D6 decision)",
+        "evidence": "the endpoint served the whole requested window - 764 rows, 530 of 546 weekdays - and its per-observation publication instant is what stays missing",
+        "routes": [
+          "S5",
+          "S2",
+          "S1"
+        ],
+        "blocker": "Astra answers F3-CLOCK: Does the registered T-1 join count as sufficient availability evidence for the German leg, or must a per-release publication instant be obtained before any observation may be used at the 05:00 London cutoff? The source decision is recorded, so this is no longer a question about which series to collect. The inventory's own recorded action stays beside it: Reconcile the German duplicate dates and placeholder rows without deleting originals, then pair the legs under one session rule before any spread is computed."
       },
       "declared_source": {
         "label": "Deutsche Bundesbank (BBSIS daily yield curve)",
@@ -1111,6 +1150,16 @@
         "matched DGS10/DGS5"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "the Federal Reserve H.15 and Treasury direct CSVs for the five stored yield keys",
+        "evidence": "five keys hold 498 stored dates each after the 2026-12-08 direct import, with 0 value differences on 458 shared dates",
+        "routes": [
+          "S1",
+          "S2"
+        ],
+        "blocker": "Confirm the exact inflation-indexed series identity and its publication evidence, then extend coverage to the window end."
+      },
       "declared_source": {
         "label": "Federal Reserve H.15/H.10 and Treasury direct downloads",
         "routes": [
@@ -1212,6 +1261,16 @@
         "prior observations"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "named_candidate",
+        "candidate": "the Board's H.10 broad dollar index, as its own instrument - explicitly not the ICE DXY cash index",
+        "evidence": "the full window is captured (546 weekdays, 522 valued, 105 distinct observation dates readable at a 05:00 cutoff) and the register excludes a broad index as a substitute for this label, so the captured series does not make F5 identified",
+        "routes": [
+          "S2",
+          "S1"
+        ],
+        "blocker": "The per-session age question is now measured and filed: of 521 scored sessions, 309 carry an H.10 print 2-4 business days old at the 05:00 London cutoff and are usable, and 212 carry one 5-7 business days old and expire by age (ages 2:101, 3:104, 4:104, 5:104, 6:105, 7:3, and no session sits on both sides). What stays open is the label itself: no entitlement to the official ICE DXY cash index is held, no enquiry is authorised, and a broad trade-weighted index is a substitute the register excludes and may not be relabelled as DXY."
+      },
       "declared_source": {
         "label": "Federal Reserve H.15/H.10 and Treasury direct downloads",
         "routes": [
@@ -1269,7 +1328,7 @@
       "owner": [
         "data-gatherer"
       ],
-      "next_action": "Sample the H.10 window directly and record the weekly release clock before the stored rows are re-used for a delta.",
+      "next_action": "The per-session age question is now measured and filed: of 521 scored sessions, 309 carry an H.10 print 2-4 business days old at the 05:00 London cutoff and are usable, and 212 carry one 5-7 business days old and expire by age (ages 2:101, 3:104, 4:104, 5:104, 6:105, 7:3, and no session sits on both sides). What stays open is the label itself: no entitlement to the official ICE DXY cash index is held, no enquiry is authorised, and a broad trade-weighted index is a substitute the register excludes and may not be relabelled as DXY.",
       "open_model_decision": false,
       "evidence": {
         "storage_state": "stored_identity_match",
@@ -1299,6 +1358,15 @@
         "roll/adjustment convention"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "OANDA XAU_USD as a broker METAL quote, against the LBMA/IBA benchmark and the CME contract as competing instruments",
+        "evidence": "XAU_USD answered as a METAL instrument with history to the window start, and ten LBMA sessions were attempted and filed as attempts with zero priced values",
+        "routes": [
+          "S6"
+        ],
+        "blocker": "Test XAU_USD and its historical candles inside the existing allowance, recording instrument class, units, price convention, timezone and history depth."
+      },
       "declared_source": {
         "label": "OANDA v20 REST",
         "routes": [
@@ -1400,6 +1468,16 @@
         "standardisation scale"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "the same calendar product read for its consensus, actual and revised fields",
+        "evidence": "consensus fields are present on the event row and the dated capture records them, while no consensus-as-of field, publication clock or schedule vintage exists",
+        "routes": [
+          "S10",
+          "S11"
+        ],
+        "blocker": "Decide between a licensed consensus archive and a scheduled-actuals-only definition, then register the exact series and their clocks."
+      },
       "declared_source": {
         "label": "The same RapidAPI economic-calendar product, read for consensus fields",
         "routes": [
@@ -1473,6 +1551,15 @@
         "expectation reference"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "the Federal Reserve Board's own document pages, statements first and minutes second",
+        "evidence": "300 catalogue rows across eight document types are committed with two release instants read from the pages themselves; the document bodies are what the factor would consume and are not yet read",
+        "routes": [
+          "S12"
+        ],
+        "blocker": "Keep the archive staged, record its scope and freeze date, and define a scoring rule before any wiring or extension."
+      },
       "declared_source": {
         "label": "Federal Reserve Board",
         "routes": [
@@ -1537,6 +1624,16 @@
       "name": "Dollar smile regime",
       "required_input": [],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "FRED BAMLH0A0HYM2, the ICE BofA US High Yield Index Option-Adjusted Spread",
+        "evidence": "the identity is established to the level the factor needs and five prints are held; the four zero-byte GETs are a route failure at this host, not an absent series",
+        "routes": [
+          "S4",
+          "S9"
+        ],
+        "blocker": "The model must declare which instruments form the smile and in what order; nothing is collected until that membership is written down."
+      },
       "declared_source": {
         "label": "ICE BofA indices (via FRED where published)",
         "routes": [
@@ -1606,6 +1703,15 @@
         "entitlement"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "QQQ official close (Invesco NAV/close) as against the Nasdaq-100 index - two identities on record",
+        "evidence": "the tested Alpha Vantage endpoints were exercised and rejected on evidence (100 raw rows, adjusted endpoints premium), so the route is answered while the instrument question is not",
+        "routes": [
+          "S6b"
+        ],
+        "blocker": "Name a licensed official-close route for the exact equity leg and decide whether that leg is the Nasdaq-100 index or QQQ; the tested Alpha Vantage route is rejected on evidence (100 raw rows only, adjusted endpoints premium) and two instrument identities are on record, so the route question and the instrument question are separate."
+      },
       "declared_source": {
         "label": "Alpha Vantage",
         "routes": [
@@ -1662,7 +1768,7 @@
         "data-gatherer",
         "owner"
       ],
-      "next_action": "Resolve the instrument identity (ticker, adjustment, exchange) and test the exact endpoint inside the existing allowance.",
+      "next_action": "Name a licensed official-close route for the exact equity leg and decide whether that leg is the Nasdaq-100 index or QQQ; the tested Alpha Vantage route is rejected on evidence (100 raw rows only, adjusted endpoints premium) and two instrument identities are on record, so the route question and the instrument question are separate.",
       "open_model_decision": false,
       "evidence": {
         "storage_state": "stored_partial",
@@ -1688,6 +1794,13 @@
         "DXY observations at trailing endpoints"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "none",
+        "candidate": null,
+        "evidence": null,
+        "routes": [],
+        "blocker": null
+      },
       "declared_source": {
         "label": "ICE",
         "routes": [
@@ -1770,6 +1883,13 @@
         "cutoff quote C"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "none",
+        "candidate": null,
+        "evidence": null,
+        "routes": [],
+        "blocker": null
+      },
       "declared_source": {
         "label": "ICE",
         "routes": [
@@ -1852,6 +1972,13 @@
         "DXY observations on the frozen sampling grid"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "none",
+        "candidate": null,
+        "evidence": null,
+        "routes": [],
+        "blocker": null
+      },
       "declared_source": {
         "label": "ICE",
         "routes": [
@@ -1935,6 +2062,16 @@
         "VIX change"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "Cboe VIXCLS, the official daily close",
+        "evidence": "ten named closes reconcile to the stored series, 1,031 observations are stored, and 35 sessions of the panel are accounted for as a stale tail rather than a publisher non-print",
+        "routes": [
+          "S4",
+          "S1"
+        ],
+        "blocker": "Define the lookback and the cutoff-aggregation rule, and produce an availability record before any change is computed from the Cboe close."
+      },
       "declared_source": {
         "label": "Cboe",
         "routes": [
@@ -2022,6 +2159,16 @@
         "component ages"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "FRED BAMLH0A0HYM2, the ICE BofA US High Yield Index Option-Adjusted Spread",
+        "evidence": "the identity is established to the level the factor needs and five prints are held; the four zero-byte GETs are a route failure at this host, not an absent series",
+        "routes": [
+          "S4",
+          "S9"
+        ],
+        "blocker": "Define the state set and its thresholds before the components are stored; a cross-asset state is a model construction, not a series."
+      },
       "declared_source": {
         "label": "ICE BofA indices (via FRED where published)",
         "routes": [
@@ -2137,6 +2284,15 @@
         "or timestamped flow/positioning"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "named_candidate",
+        "candidate": "the CFTC Commitments of Traders weekly currency-futures download",
+        "evidence": "the dated calendar capture carried five positioning and flow notices that name the release, and none of them carries a holdings value, a tenor or a vintage",
+        "routes": [
+          "S13"
+        ],
+        "blocker": "Decide whether the positioning report is the intended variable, then sample two releases and record the lag and revision practice."
+      },
       "declared_source": {
         "label": "Commodity Futures Trading Commission",
         "routes": [
@@ -2207,6 +2363,13 @@
         "criticality"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "none",
+        "candidate": null,
+        "evidence": null,
+        "routes": [],
+        "blocker": null
+      },
       "declared_source": {
         "label": "no route named",
         "routes": [],
@@ -2266,6 +2429,17 @@
         "quote conventions"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "named_candidate",
+        "candidate": "FRED DTB3 on a discount basis or DGS3MO as a constant maturity - the register's F18 does not yet say which",
+        "evidence": "both identifiers are named by the register's own convention question and neither has been sampled, so the blocker is the convention rather than the route",
+        "routes": [
+          "S3",
+          "S2",
+          "S1"
+        ],
+        "blocker": "The three-month convention must be approved before any series is renamed, converted or substituted."
+      },
       "declared_source": {
         "label": "Federal Reserve H.15 (secondary market rates)",
         "routes": [
@@ -2356,6 +2530,15 @@
         "country weights"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "Bundesbank BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A (the D6 decision)",
+        "evidence": "the endpoint served the whole requested window - 764 rows, 530 of 546 weekdays - and its per-observation publication instant is what stays missing",
+        "routes": [
+          "S5"
+        ],
+        "blocker": "Complete the German identity and revision check before any relative front-end delta is computed."
+      },
       "declared_source": {
         "label": "Deutsche Bundesbank (BBSIS daily yield curve)",
         "routes": [
@@ -2437,6 +2620,16 @@
         "matched nominal legs"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "the Federal Reserve H.15 and Treasury direct CSVs for the five stored yield keys",
+        "evidence": "five keys hold 498 stored dates each after the 2026-12-08 direct import, with 0 value differences on 458 shared dates",
+        "routes": [
+          "S2",
+          "S1"
+        ],
+        "blocker": "Resolve the five-year series identity, then test ten observations of both legs before they are combined into one delta."
+      },
       "declared_source": {
         "label": "Federal Reserve H.15/H.10 and Treasury direct downloads",
         "routes": [
@@ -2521,6 +2714,17 @@
         "optional term-premium model output and parameters"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "the NY Fed ACM term-premium series",
+        "evidence": "498 ACM observations sit inside 2024-12-02..2026-11-30 plus 23 warm-up rows, read from the published artifacts",
+        "routes": [
+          "S8",
+          "S1",
+          "S2"
+        ],
+        "blocker": "Read ten ACM observations, match them to the stored legs by identity, and decide whether the premium is a factor component or an input to the slope."
+      },
       "declared_source": {
         "label": "Federal Reserve Bank of New York",
         "routes": [
@@ -2641,6 +2845,16 @@
         "release age"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "FRED BAMLH0A0HYM2, the ICE BofA US High Yield Index Option-Adjusted Spread",
+        "evidence": "the identity is established to the level the factor needs and five prints are held; the four zero-byte GETs are a route failure at this host, not an absent series",
+        "routes": [
+          "S1",
+          "S9"
+        ],
+        "blocker": "Astra answers F22-ROUTE for an alternative route to the same identifier (FRED BAMLH0A0HYM2) or a licensed ICE end-of-day route with its storage clause quoted, and the owner records under D5 whether this book proceeds under those terms: the four zero-byte GETs are a route failure at this host rather than an absent series, and an owner's approval cannot create a storage right."
+      },
       "declared_source": {
         "label": "ICE BofA indices (via FRED where published)",
         "routes": [
@@ -2682,7 +2896,7 @@
       "owner": [
         "owner"
       ],
-      "next_action": "Record which mirror the terms permit for private storage and derived use before any read, and keep the spread out of two factors at once.",
+      "next_action": "Astra answers F22-ROUTE for an alternative route to the same identifier (FRED BAMLH0A0HYM2) or a licensed ICE end-of-day route with its storage clause quoted, and the owner records under D5 whether this book proceeds under those terms: the four zero-byte GETs are a route failure at this host rather than an absent series, and an owner's approval cannot create a storage right.",
       "open_model_decision": false,
       "evidence": {
         "storage_state": "absent",
@@ -2714,6 +2928,15 @@
         "phase/package id"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "the same calendar product read for its consensus, actual and revised fields",
+        "evidence": "consensus fields are present on the event row and the dated capture records them, while no consensus-as-of field, publication clock or schedule vintage exists",
+        "routes": [
+          "S11"
+        ],
+        "blocker": "The 2026-12-08 dated capture puts 596 of 605 schedule rows in hand before their own 05:00 London cutoff, and the product carries no vintage field and no reschedule archive, so a schedule change cannot be detected from it; F23 stays unresolved until the owner names a second dated capture or a source that publishes vintages explicitly."
+      },
       "declared_source": {
         "label": "The same RapidAPI economic-calendar product, read for consensus fields",
         "routes": [
@@ -2753,7 +2976,7 @@
       "owner": [
         "data-gatherer"
       ],
-      "next_action": "Attach a known-from time to every staged row or mark it unusable; a calendar date alone is not a point-in-time event.",
+      "next_action": "The 2026-12-08 dated capture puts 596 of 605 schedule rows in hand before their own 05:00 London cutoff, and the product carries no vintage field and no reschedule archive, so a schedule change cannot be detected from it; F23 stays unresolved until the owner names a second dated capture or a source that publishes vintages explicitly.",
       "open_model_decision": false,
       "evidence": {
         "storage_state": "absent",
@@ -2781,6 +3004,15 @@
         "importance classification"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "the same calendar product read for its consensus, actual and revised fields",
+        "evidence": "consensus fields are present on the event row and the dated capture records them, while no consensus-as-of field, publication clock or schedule vintage exists",
+        "routes": [
+          "S11"
+        ],
+        "blocker": "The dated capture supplies event instants, cutoffs and a per-row verdict, but no known-from record exists for a rescheduled or revised row, so F24 stays unresolved until a schedule vintage exists or the owner accepts the dated capture as the known-from record."
+      },
       "declared_source": {
         "label": "The same RapidAPI economic-calendar product, read for consensus fields",
         "routes": [
@@ -2821,7 +3053,7 @@
         "model",
         "data-gatherer"
       ],
-      "next_action": "Define distance in minutes, sessions or both, and produce known-from times before any distance is computed.",
+      "next_action": "The dated capture supplies event instants, cutoffs and a per-row verdict, but no known-from record exists for a rescheduled or revised row, so F24 stays unresolved until a schedule vintage exists or the owner accepts the dated capture as the known-from record.",
       "open_model_decision": true,
       "evidence": {
         "storage_state": "absent",
@@ -2850,6 +3082,16 @@
         "release timestamps"
       ],
       "required_input_source": null,
+      "investigation": {
+        "state": "evidenced_candidate",
+        "candidate": "the same calendar product read for its consensus, actual and revised fields",
+        "evidence": "consensus fields are present on the event row and the dated capture records them, while no consensus-as-of field, publication clock or schedule vintage exists",
+        "routes": [
+          "S10",
+          "S11"
+        ],
+        "blocker": "Record the first-print rule and a vintage or archive check for each release before any actual is stored as a surprise input."
+      },
       "declared_source": {
         "label": "The same RapidAPI economic-calendar product, read for consensus fields",
         "routes": [

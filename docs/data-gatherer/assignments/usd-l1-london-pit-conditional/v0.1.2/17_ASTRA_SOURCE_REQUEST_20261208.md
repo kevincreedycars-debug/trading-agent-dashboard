@@ -71,7 +71,10 @@ owner's recorded authority.
   (b) a licensed ICE end-of-day route with the storage clause quoted verbatim; (c) confirmation that
   none exists without a purchase. In every case give the exact endpoint, the permission text and the
   publication time.
-- **Classification**: source problem; the storage permission itself is owner decision **D5**, not Astra's.
+- **Classification**: source problem; **D5** is an owner decision about whether this book accepts the risk of
+  storing under whatever terms Astra reports, and an owner's approval is not the provider's permission. Only
+  ICE's terms or a licence can grant storage; a decision by the owner to proceed without one records a
+  residual risk, it does not create a right.
 
 ## Q3 — F23 / F24 / F25 / F7, schedule vintage and pre-release consensus (source problem)
 
@@ -94,11 +97,15 @@ owner's recorded authority.
 - **What an acceptable answer provides**: the exact official URL pattern for each of BLS, BEA and Census
   that serves a **dated** schedule archive, or a plain statement that only the current schedule is
   served. Separately: whether a pre-release consensus archive exists inside any subscription already
-  held, and if not, whether it can be obtained free. If only the current schedule is served, say so
-  plainly — the calendar factors must then be reframed as scheduled-actuals-only, which is a model
-  decision (owner Q3), not a source purchase.
+  held, and where one does not, at what price and on what terms one is obtainable, or a plain statement
+  that no offer exists — cost is not assumed, and nothing here records that a rights question can be
+  closed for free. If only the current schedule is served, say so plainly: the calendar factors would
+  then have to be reframed as scheduled-actuals-only, and that reframing is a model change (owner Q3)
+  rather than completion of this requirement — an actuals-only series does not answer what was known
+  about the schedule before the cutoff, so F23/F24 would still be unmet under their current wording.
 - **Classification**: source problem (schedule archive); model decision (whether scheduled-actuals-only
-  can substitute for a point-in-time calendar).
+  may replace a point-in-time calendar, which would be a change to the model's requirement, not its
+  satisfaction).
 
 ## Q4 — F11 / F12 / F13, official ICE US Dollar Index cash (source problem + permission)
 
@@ -115,8 +122,12 @@ owner's recorded authority.
   ICE settlement, so even a licensed end-of-day value would need its publication time recorded.
 - **What an acceptable answer provides**: the exact ICE product/series identifier, the entitlement route
   and price, the publication instant (the index is published to a one-second stamp), and the storage and
-  redistribution clause — or a statement that intraday DXY cash history is not obtainable at all, which
-  forces a model decision about whether a different instrument may be named.
+  redistribution clause — or a statement that intraday DXY cash history is not obtainable at all. If no
+  such route exists, any substitute keeps its own instrument identity: a broad trade-weighted index, a
+  broker CFD or a currency pair would be stored, labelled and reported under its own name and never under
+  the official DXY label, because inheriting that label would be a claim the instrument cannot support.
+  What is then open is a model decision to restate F11..F13 around that separately named instrument —
+  a changed requirement, not a substituted source for this one.
 ## Q5 — F10, equity instrument and official close (source problem + model)
 
 - **Factor / requirement**: F10 (`live.f10-equity-versus-usd`), CH-F10.
@@ -149,7 +160,9 @@ owner's recorded authority.
 - **What an acceptable answer provides**: the official URL that gives dated release instants for H.15
   (a release archive), and confirmation that ALFRED vintage dates may be used under the existing key
   without a storage right — or the statement that no such confirmation can be given.
-- **Classification**: source problem (publication instants); the storage right is an owner decision.
+- **Classification**: source problem (publication instants). The storage right is not the owner's to grant:
+  the owner decides whether this book accepts the position its terms leave, and a decision to proceed
+  without a recorded right is a recorded risk, not a permission.
 
 ## Q7 — F16, CFTC positioning (source problem, low priority)
 
@@ -184,13 +197,13 @@ These are named so Astra does not answer them by supplying a different instrumen
 
 | Id | Decision | Bearing |
 | --- | --- | --- |
-| D5 | Whether F22 credit data may be stored privately under ICE's terms | permission, not source |
-| D7 | Whether F6 consumes the LBMA benchmark or an exchange contract, and the redistribution licence | instrument; contract documentation does not approve a swap |
+| D5 | Whether this book proceeds with F22 credit data under whatever terms ICE's licence states, or refuses it | owner risk acceptance, **not** a grant: an owner's approval cannot create a provider's storage permission |
+| D7 | Whether F6 consumes the LBMA benchmark or an exchange contract, and which redistribution licence it relies on | instrument; the licence is the provider's to give, and contract documentation does not approve a swap |
 | D9 | The F8 reading rule (what turns a statement into a bias reading) | model |
 | K-3M-CONVENTION | Whether F18 reads a discount-basis bill or a constant-maturity yield | model |
 | K-ACM-ROLE | Whether the ACM term premium is an input or a slope component | model |
-| Owner Q3 | Whether F7/F23/F24 may be reframed as scheduled-actuals-only | model |
-| Q4/DXY | Whether a different instrument may carry the target label | model + permission |
+| Owner Q3 | Whether F7/F23/F24 are restated as scheduled-actuals-only | model change: a restated requirement, **not** satisfaction of the shipped one |
+| Q4/DXY | Whether F11/F12/F13 are restated around a different instrument | model + permission; any substitute is stored, labelled and reported under its own identity and never inherits the official DXY label |
 | F10 | Index versus ETF as the equity leg | model |
 
 Two boundaries that hold for every answer: an **H1 file in this repository is comparison evidence, never

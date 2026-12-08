@@ -149,7 +149,7 @@
       "spends_credits": false,
       "needs_owner_permission": true,
       "evidence": "The indexed methodology describes one-second publication, and a 2021 notice links DXY and NYICDX and records Friday 17:00 Eastern cessation and Christmas/New Year closures. No historical sample, entitlement, quote precision or correction record exists.",
-      "blocking_action": "Inspect existing entitlements for official cash distribution first; the enquiry for a ten-session sample, precision, corrections, methodology versions and storage rights is unsent and needs separate owner authorisation. A Friday session whose Saturday endpoint follows the Friday cessation keeps an unavailable label and is never substituted.",
+      "blocking_action": "Inspect existing entitlements for official cash distribution first; the enquiry for a ten-session sample, precision, corrections, methodology versions and storage rights is unsent and needs separate owner authorisation, and that authorisation is an instruction to enquire rather than a permission in itself. A Friday session whose Saturday endpoint follows the Friday cessation keeps an unavailable label and is never substituted, and no substitute carries the DXY label under its own name: a broad index, a broker quote or a pair is recorded and reported as itself.",
       "checklist_rows": ["P0-1 ICE DXY cash"],
       "links": [
         "https://www.theice.com/publicdocs/data/ICE_FX_Indexes_Methodology.pdf",
@@ -210,7 +210,7 @@
       "spends_credits": false,
       "needs_owner_permission": true,
       "evidence": "Trading Economics, Investing.com and similar aggregators publish calendars and consensus series; the return treats each as unevidenced for point-in-time consensus, and every one needs a licence before a stored copy could be used.",
-      "blocking_action": "Choose whether a licensed consensus archive is bought at all, or whether F7 is redefined to scheduled actuals only; until that decision, calendars are readable but not storable as evidence.",
+      "blocking_action": "Choose whether a licensed consensus archive is bought at all, or whether F7 is restated as scheduled-actuals-only; until that decision, calendars are readable but not storable as evidence. A scheduled-actuals-only restatement is a change to the requirement, not its satisfaction: an actual series does not record what was known about the schedule before the cutoff, so F7 stays unmet under the shipped wording.",
       "checklist_rows": ["P1 consensus archive", "P1 event calendar"],
       "links": [
         "https://tradingeconomics.com/api/",
@@ -342,7 +342,7 @@
       "stage": "checking_access",
       "route_ids": ["S1", "S9"],
       "evidence": "The candidate is named to the level the factor needs (ICE BofA US High Yield Index Option-Adjusted Spread, percent, OAS basis) with the licensor's public terms quoted. Four permitted FRED GETs returned zero bytes from this host while indices.ice.com answered 200 in the same minutes, which establishes a route failure rather than an unavailable series.",
-      "blocking_action": "Astra answers F22-ROUTE: an alternative route for the same identifier (FRED BAMLH0A0HYM2) or a licensed ICE end-of-day route, and the owner records whether private storage is permitted (D5). The identity itself is established and no longer part of the question.",
+      "blocking_action": "Astra answers F22-ROUTE: an alternative route for the same identifier (FRED BAMLH0A0HYM2) or a licensed ICE end-of-day route, and the owner records under D5 whether this book proceeds under whatever terms that route states. An owner's approval is not the provider's permission: it can accept a recorded risk, and it cannot create a storage right that ICE's terms do not grant. The identity itself is established and no longer part of the question.",
       "next_step_owner": ["astra","owner"],
       "model_decision_open": false
     },
@@ -362,7 +362,7 @@
       "stage": "checking_access",
       "route_ids": ["S6"],
       "evidence": "The benchmark and the contract were named as different instruments on 2026-12-08; ten sampled LBMA sessions carry zero priced values because retention is conditioned on written permission, and the CME specification fields were left unread after an anti-scraping response rather than filled from memory.",
-      "blocking_action": "Owner decision D7: which instrument F6 consumes (the LBMA/IBA benchmark or an exchange contract) and whether the redistribution licence is obtainable. Contract documentation does not approve an instrument swap, and no further specification material changes the question.",
+      "blocking_action": "Owner decision D7: which instrument F6 consumes (the LBMA/IBA benchmark or an exchange contract) and whether the redistribution licence is obtainable. Contract documentation does not approve an instrument swap, no further specification material changes the question, and an owner's decision cannot grant a licence the provider does not offer: it records whether the book accepts the terms on offer or declines the factor, and nothing here records that a licence would be free.",
       "next_step_owner": ["owner", "data-gatherer"],
       "model_decision_open": true
     },
@@ -392,7 +392,7 @@
       "stage": "checking_access",
       "route_ids": ["S10", "S11"],
       "evidence": "No expectation series is stored; scheduled BLS and BEA releases are public, and consensus archives are unevidenced for point-in-time use.",
-      "blocking_action": "Decide between a licensed consensus archive and a scheduled-actuals-only definition, then register the exact series and their clocks.",
+      "blocking_action": "Decide between a licensed consensus archive and a scheduled-actuals-only restatement, then register the exact series and their clocks; a restatement changes what F25 measures and does not complete the consensus requirement, which stays unmet until a pre-release consensus is captured.",
       "next_step_owner": ["owner", "model"],
       "model_decision_open": true
     },
