@@ -174,10 +174,14 @@ deployed, scheduled or pushed.
    layout suite beyond the chart audit.
 5. **`package-lock.json` is untracked** - `npm install` wrote one, and this base commits no lockfile. Left as it was: a
    lockfile is a repository-wide decision, not a reporting one.
-6. **The host's builder is this branch's file, carried uncommitted.** The runtime checkout is at `411d141a`, and
-   `scripts/build-trade-review-pdf.js` there hashes to the blob this branch's head carries - as a working-tree
-   modification on top of that commit. So a change here reaches the host by copying one file, and the deployment record
-   is in the section below.
+6. **The host's review pipeline is four of this branch's files, laid over a checkout that knows an older review.** The runtime
+   checkout is at `411d141a` (2026-12-01) and its own tree carries a 67,113-byte builder and an 11,281-byte wrapper; what
+   actually runs is four files laid over it, each byte-identical to `f767ec40`'s - `scripts/build-trade-review-pdf.js`
+   `571CEECF6DED` (560,083 bytes), `scripts/run-trade-review-daily.ps1` `38E6BAC0E02D` (18,655), `lib/n8n_mail_client.js`
+   `F7F3A763A545` (9,289) and `lib/trade_review_periods.js` `B111C69061DA` (32,119). So a change here reaches the host by
+   copying files, and `git status` in that checkout will always show them as modifications. The deployment record is in the
+   last section, including the guard that stops the host's own build stage, pinned at `9bbae55a` (2026-11-02, where neither
+   review path exists in the tree), from deleting them.
 
 ## What was done here, and what was not
 
@@ -308,6 +312,8 @@ injects the fault on purpose so the refusal itself is tested.
 | --- | --- | --- |
 | the fault | the host ran a three-day-old builder | host `398ED6EC`, 272,020 bytes, 4,395 lines = the 2026-12-05 deploy; `data-kind` 0, `auditAnnotations` 0, `BUILD_TEMPLATE_VERSION` 0; its own comment: *"A label is joined to its own point by an elbow"* |
 | fixed | marks, `auditAnnotations`, template version, two gates, `readGitHead` | `tests/trade_review_pdf.test.js` |
+| committed | `f767ec40` - *trade-review: an event label on its own vertical leader, and a build that audits before it prints* | 5 files, +695/-40; builder blob `31497930` and wrapper blob `a0d579c4`, the same bytes the host now holds |
+| pushed | `agent/daily-trade-reports` -> `origin` | `git ls-remote` reads `f767ec40...` for the branch; `main` still does not carry the review |
 | tested | `node --test tests/trade_review_pdf.test.js tests/trade_review_periods.test.js tests/recover_trade_history.test.js` | **115 pass, 0 fail** |
 | deployed | builder and wrapper to `C:\live-trading\runtime\scripts\` | `571ceecf6ded...` (560,083 bytes) and `38e6bac0e02d...` (18,655 bytes); the previous builder `398ED6EC` (272,020) and wrapper `4E5BE47D` (14,611) kept in `backup-trade-review-20261208T2145Z\`, and the builder also pulled here to `.local\tmp\host\build-trade-review-pdf.js` |
 | the host build guard | `C:\live-trading\logs\build-host.ps1` holds the four deployed review files across its `9bbae55a` checkout and restores them | `DC994D8B800A2372...`; previous kept as `build-host.ps1.20261208T2145Z.bak`; dry run reports `review pipeline intact: builder 571CEECF6DED, wrapper 38E6BAC0E02D` |
@@ -316,7 +322,8 @@ injects the fault on purpose so the refusal itself is tested.
 | not touched | the day's own delivery | `trade-review-2026-12-08.pdf` / `.html` / `.json` and `.delivered-2026-12-08` are byte-identical before and after; the correction has its own marker and its own `deliveries.jsonl` line |
 | not re-assessed | every ticket, count and closed figure | 11 closed, 2 open at the cutoff, -40.50 USD, -8.49R; the only moved figure is the open pair - `Unavailable` in the rebuild against `+23.06` in the 21:01 copy - and the cover says so |
 | not merged | `agent/daily-trade-reports` only | `main` untouched; the host runs a copy, as before |
-| the schedule | unchanged | `TradeReviewDaily` still runs the same wrapper, cadence and arguments; tonight's window runs on the deployed builder |
+| the schedule | unchanged | `TradeReviewDaily` still runs the same wrapper, cadence and arguments - every quarter hour, doing the work after 21:00 only on a day with no delivered marker, so its 21:46 run after the correction wrote nothing; tonight's window runs on the deployed builder |
+| the host's own build task | `LiveTradingHostBuild`, untouched, now guarded | SYSTEM at highest, one time boundary `2026-11-02T00:00:00` with **no repetition**: last run 2026-11-02 18:00:15 result 0, no next run, so it only fires by hand - and if it does, the guard holds and restores the four files |
 
 Two things a reader should not have to infer. **A pinned checkout can delete the pipeline:** `9bbae55a` predates the review
 entirely, so the build stage's own checkout removes the builder and the wrapper from the tree it just checked out - the new

@@ -1498,6 +1498,20 @@ would have deleted them, and running it at an older pin would have replaced them
 deleted or moved, and throws unless the builder stamps a template version and the wrapper requires the approved one. Run
 against the real checkout it reports `review pipeline intact: builder 571CEECF6DED, wrapper 38E6BAC0E02D`.
 
+What that stage is, exactly. The task `LiveTradingHostBuild` runs as SYSTEM at the highest level, and its action is
+`-File C:\live-trading\logs\build-host.ps1 -Stage clone`. Its only trigger is one time boundary, `2026-11-02T00:00:00`, with
+**no repetition**: it last ran on 2026-11-02 at 18:00:15 with result 0, and the task reports no next run, so it fires only if
+someone starts it by hand. If they do, `Save-ReviewCode` copies the four files to `logs\host-build-keep-<stamp>\`, the
+checkout goes to `9bbae55a` - where `git cat-file -s 9bbae55a:scripts/build-trade-review-pdf.js` answers `fatal: path ...
+exists on disk, but not in '9bbae55a'`, and the wrapper's path answers the same - and `Restore-ReviewCode` puts them back
+before the stage checks that they are there and still carry the gates. The live guard is 8,033 bytes
+`DC994D8B800A2372...`; the 4,759-byte file it replaced (`C91070ED4D25`, 2026-11-02 17:45:47) is kept beside it as
+`build-host.ps1.20261208T2145Z.bak`.
+
+The nightly job is a different task and was not touched: `TradeReviewDaily` fires every quarter hour (`PT15M`, from
+`2026-12-02T00:01:00`) and does the work only after 21:00 on a day with no delivered marker, so its 21:46 run after tonight's
+correction wrote nothing at all - the review log's last write is 21:42:54.
+
 ### What was deployed, and what the production-context build said
 
 | what | where | version |
@@ -1517,6 +1531,10 @@ builder: scripts/build-trade-review-pdf.js · sha256 571ceecf6ded. · commit 411
 annotations: 39 charts, 0 problems · every event label above or below its point on a vertical leader
 ```
 
+The `commit` in that line is the checkout's own HEAD - `411d141a` - and not a claim that the file is that commit's
+builder: the builder runs as a working-tree copy laid over that tree, which is the drift this section is about, so the line
+names both the file's hash and the tree it was run from.
+
 Every page of the built HTML holds as many leaders as labels, chart for chart, and four pages were rendered at print scale
 and looked at rather than only measured: the busiest chart (nine labels above and below their own points), a chart whose
 stop was amended and drawn as the red stepped path it actually held, an XAUUSD short with labels on both sides of the plot,
@@ -1532,8 +1550,8 @@ and the cover carrying the revision banner.
 | record | a new line in the daily folder's `deliveries.jsonl` under slot `corrected-2026-12-08`, carrying the builder's sha256, commit, template version and `annotations: {charts: 39, ok: true}` |
 | marker | `.delivered-corrected-2026-12-08`; the day's own `.delivered-2026-12-08` was neither read nor written |
 | the day's files | `trade-review-2026-12-08.pdf` `9A19895DEF7E`, `.html` `3F134089D264`, `.json` `17EF55FB58D3` and `.delivered-2026-12-08` `64FFE543EE5D` - identical before and after the send |
-| pulled back | `.local\tmp\corrected\sent-trade-review-2026-12-08-corrected.pdf` | 502,453 bytes, sha256 `58B5EBC6...4737AFB` - the same bytes the delivery record names, hashed again on this PC |
-| its audit, pulled back | `<base>-annotations.json` beside it on the host | 39 charts, `ok: true`, no problems, template `trade-review-template-3-vertical-leaders`, builder `571ceecf6ded...`, commit `411d141a3f19` |
+| pulled back | `.local\tmp\corrected\sent-trade-review-2026-12-08-corrected.pdf` - 502,453 bytes, sha256 `58B5EBC6...4737AFB`, the bytes the delivery record names, hashed again on this PC |
+| its audit, pulled back | `<base>-annotations.json` from beside it on the host: 39 charts, `ok: true`, no problems, template `trade-review-template-3-vertical-leaders`, builder `571ceecf6ded...`, commit `411d141a3f19` |
 
 Nothing was re-assessed: 11 closed, 2 open at the cutoff, realised **-40.50 USD**, Net R **-8.49R**, win rate 18% (2/11),
 all four accounts and the relay line as they were. The one figure that differs is stated on the cover, on the page that owns
@@ -1555,15 +1573,11 @@ bytes, `58B5EBC6...`, printed at 21:42:47 by the deployed `571CEECF`. Diffed pag
 **nothing but the build instant** (1,323 lines each, 40 differing lines, every one of them the `Built ... 21:41Z` stamp) -
 so the 7 bytes between the PDFs are that stamp, not a number.
 
-> This is the 8 December 2026 review again, redrawn: every event label now stands above or below its own point on a thin
-> vertical leader at that event's own time, and none is stacked beside the chart. The tickets, the counts and the closed
-> money are untouched - 11 closed, 2 open at the cutoff, -40.50 USD realised, -8.49R net. One figure does differ, because
-> this copy was rebuilt after the cutoff: the two positions that were still open at 21:00 read Unavailable here, where the
-> first copy valued them at +23.06. No trade was re-assessed and nothing was re-priced.
-
 The suite that gates this work is `node --test tests/trade_review_pdf.test.js tests/trade_review_periods.test.js
 tests/recover_trade_history.test.js`: **115 tests, 115 pass, 0 fail**, including a byte-accurate 8 December fixture whose
 three charts must audit clean, a document-level audit over every chart, an end-to-end run that drives the wrapper's refusal
 with `TRADE_REVIEW_SELFTEST_SIDE_STACK=1`, and a test that the builder names its commit from the checkout's own files when
-`git` cannot be run.
+`git` cannot be run. The code is committed as `f767ec40` - *an event label on its own vertical leader, and a build that
+audits before it prints* - and pushed to `origin` on `agent/daily-trade-reports`; the host holds that commit's two files
+byte for byte, which is the state this section is a record of.
 
