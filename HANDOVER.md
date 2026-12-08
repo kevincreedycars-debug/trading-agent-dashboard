@@ -333,3 +333,9 @@ guard holds the four files outside it and refuses to report success unless they 
 **And the correction is a second copy, not a replacement:** the file the reader received at 21:01 is still the file on disk
 beside its marker, and the corrected one is distinguishable by name, subject, slot and note.
 
+A third, because it is the one claim worth being able to re-make: **what now runs on the host is this branch's own bytes.**
+The same arithmetic that identified the stale pair identifies the fresh one - `f767ec40`'s builder blob is 551,686 bytes and
+renders to 560,083 with one CR per LF (8,397 of them), sha256 `571CEECF6DED`, and its wrapper blob 18,375 renders to 18,655
+(280), `38E6BAC0E02D` - so the deployed files and the reviewable commit are the same bytes, and the guard's report, the
+nightly log's `sha256` and `git cat-file blob` all name one thing.
+

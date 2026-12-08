@@ -1529,6 +1529,11 @@ correction wrote nothing at all - the review log's last write is 21:42:54.
 | the 21:33 pair | `C:\live-trading\runtime\.local\tmp\backup-trade-review-20261208T2140Z\` | builder `4894A6F55029` (558,513 bytes) and wrapper `E23702E51A1C` (18,077), both written 21:33:42-43 - the pair the preview build ran on, which is why the corrected PDF printed on this PC at 21:42:13 names `4894A6F5` |
 | the host build guard | `C:\live-trading\logs\build-host.ps1` | 8,033 bytes, sha256 `DC994D8B800A2372...`; the previous kept as `build-host.ps1.20261208T2145Z.bak` |
 
+The two deployed files were checked by the same arithmetic that identified the stale pair: `f767ec40`'s builder blob is
+551,686 bytes and renders to 560,083 with one CR per LF (8,397 of them), sha256 `571CEECF6DED...`, and its wrapper blob
+18,375 renders to 18,655 (280 lines), `38E6BAC0E02D...`, which is what the host's files hash to - so the deployed files and
+the reviewable commit are now one thing, checkable from either end.
+
 The first build after the deployment was made by the task principal itself rather than by a logged-in shell: a SYSTEM task
 registered from the wrapper with the six arguments the nightly task passes, plus `-Date 2026-12-08 -Name ... -MailKey ...`,
 and no `-Send`. It exited 0 and logged
