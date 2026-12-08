@@ -105,15 +105,19 @@ its own worktree `D:/trading-agent-data-gatherer.wt/usd-25f-<worker>` and branch
 
 The five worktrees and branches were created at `67392556`, the commit that carries this note, and each one was
 verified afterwards from outside it: `git rev-parse --short HEAD` returns `67392556`, `--abbrev-ref HEAD` returns
-its own branch, `git status --porcelain` is empty, and `.local/staging/usd-25f-<worker>/` plus `tmp/` exist. So a
-worker's first `git rev-parse HEAD` equals the commit holding its own assignment, and its staging directory is
-already there.
+its own branch, `git status --porcelain` is empty, and `.local/staging/usd-25f-<worker>/` plus `tmp/` exist.
 
-Coordinator commits after `67392556` touch only this note, `projects.json` and the register's `README.md`; the five
-assignment files are byte-identical in all of them (`git diff 67392556..HEAD -- docs/orchestration/assignments` is
-empty). A worker therefore starts from `67392556` and records whatever `git rev-parse HEAD` prints in its own
-worktree as `base_commit` — `67392556` unless the coordinator tells it to fast-forward first. No worker is asked to
-reconcile that difference, and none of the five needs to read the register to do its job.
+They were then fast-forwarded, fast-forward only, to the tip of `agent/usd-25f-progress-feed` after the coordinator's
+last commit of the session, and re-checked the same way, so each worktree holds the final assignments, this note and
+the register as they now stand. The tip hash is deliberately not written here: naming a commit inside a file change
+the commit it names, and a stale hash in a note is worse than no hash. A worker records whatever
+`git rev-parse HEAD` prints in its own worktree as `base_commit`, and that is the only value it needs.
+
+One consequence is worth stating plainly: after the fast-forward, every worktree sits ahead of `67392556`,
+and that content is what the workers read. Nothing in the five assignment files depends on which of those two
+states a worker sees — the credit assignment gained one boundary sentence about not computing a spread delta, and
+the rest are byte-identical across the range. So a worker that starts from its worktree and records its own HEAD is
+correct whether or not the coordinator's later commits are in front of it.
 
 The transport rules are unchanged and are the ones in section 4 of the previous dispatch: unknown worker refused,
 stale `assignment_id` refused, worktree/branch mismatch refused, exclusive submission link, hash-bound reply, no
