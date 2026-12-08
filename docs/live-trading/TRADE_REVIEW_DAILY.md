@@ -1418,3 +1418,27 @@ One consequence worth stating plainly: the workflow saves no successful executio
 no n8n execution record exists for either send and none was expected. The evidence is the workflow's own answer, the two
 `deliveries.jsonl` lines and the two Gmail messages.
 
+## 2026-12-08, evening: the same two files sent again, deliberately, under `rev2`
+
+The request came a second time, and the check came first: both PDFs on disk were byte-identical to the ones `rev1` had
+carried (`6b66944f7326…fb62` and `616e14d6521c…5171`, `mtime` still `12:44Z`, no rebuild), so a new key could not be a new
+revision - it could only be a second copy of the same file. Asked which was wanted, the answer was a second copy, so both
+days were posted again under `rev2`. Nothing else changed: no rebuild, no task, no marker, no schedule.
+
+| day | send key | subject | attachment | bytes | sha256 (12) | message | delivered |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | `2026-12-05-rev2` | Revised daily trade review: 5 December 2026 | `trade-review-2026-12-05.pdf` | 529,330 | `6b66944f7326` | `1a25733177ae1c3f` | `2026-12-08T19:48:15.944Z` |
+| 2026-12-06 | `2026-12-06-rev2` | Revised daily trade review: 6 December 2026 | `trade-review-2026-12-06.pdf` | 340,481 | `616e14d6521c` | `1a257331da8d4e49` | `2026-12-08T19:48:17.765Z` |
+
+Both answered `ok:true`, `duplicate:false`, one attempt, and named the same attachment and hash. Each `deliveries.jsonl`
+now holds two lines - `rev1` at 13:45Z and `rev2` at 19:48Z - which is the record that the same bytes went out twice on
+purpose, rather than one send being retried unnoticed. No `.delivered-<day>` marker was read or written for either key,
+so the nightly slot each day was recorded against still stands.
+
+The two files were re-audited before this send rather than trusted from the earlier one: `chart-audit.js` on the HTML the
+PDF is printed from finds 42 charts with 136 labels and 108 leaders on the 5th, 21 charts with 62 labels and 53 leaders on
+the 6th - every leader vertical, 0 diagonal, 0 overlaps, 0 dropped, 0 outside the plot's columns in both - and the gaps are
+labelled where they are: the cover states **NOT STATED for 14 and 7 tickets** whether the order rested before the sequence
+completed (no trader state from any of the three lanes was among the inputs), and the appendix says per lane that no R can
+be drawn there, because an R needs that lane's own placement row and no such row was supplied.
+
