@@ -31,9 +31,14 @@
   `test:usd-l1-platform` 61/62 with only the pre-existing readiness-provenance failure.
 - **Not claimed.** The sandbox proves the bundle runs where the deployed workflow runs; the byte comparison and live
   executions prove the instance serves it. Neither proves a full 725-morning Cloud batch, and no edge is claimed.
-- **Recorded separately, not fixed here.** `market-readiness-v1.json` is stale at HEAD (`check:usd-l1-market-readiness`
-  fails in a clean worktree of `6390c024`, and its drift is confined to `provenance.screen_sha256`/`screen_bytes`,
-  which follow `script.js`). Left untouched.
+- **The readiness provenance now follows the screen it describes.** `46a99141` regenerated
+  `data/usd-layer1-backtester/backtesting-screen-v1.json` (its source list gained
+  `lib/layer1_backtesting/scoring_eligibility.js`) without re-running
+  `npm run build:usd-l1-market-readiness`, so the committed provenance still named the previous screen:
+  `check:usd-l1-market-readiness` failed in a clean worktree of `6390c024`, and the platform suite inherited the
+  same failure (61/62) once this branch reached `main`. Rebuilding changes the provenance only - `screen_sha256`,
+  `screen_bytes` and `readiness_sha256` - and the check, `screen:backtesting:check` and `test:usd-l1-platform`
+  (62/62) reproduce.
 ## 2026-12-07 (third pass: a requirement blocks by its scope, and the gate sits in the scoring entry point)
 
 - **A requirement blocks by the scope the register declares, not because its status is open.**
