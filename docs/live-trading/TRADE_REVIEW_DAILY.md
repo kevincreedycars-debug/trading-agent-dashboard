@@ -1518,8 +1518,10 @@ correction wrote nothing at all - the review log's last write is 21:42:54.
 | --- | --- | --- |
 | the builder | `C:\live-trading\runtime\scripts\build-trade-review-pdf.js` | 560,083 bytes, sha256 `571ceecf6ded260f3b0a725890e7419f4d815be5266a3f6908b724e96862a814` |
 | the wrapper | `C:\live-trading\runtime\scripts\run-trade-review-daily.ps1` | 18,655 bytes, sha256 `38e6bac0e02d9ae6...`, parses clean on the host |
-| the previous builder | `C:\live-trading\runtime\.local\tmp\backup-trade-review-20261208T2145Z\` | `398ED6EC`, 272,020 bytes, 4,395 lines - the 2026-12-05 deploy, the file that drew the elbows; pulled to `.local\tmp\host\build-trade-review-pdf.js` |
-| the previous wrapper | the same backup folder | `4E5BE47D`, 14,611 bytes - no template gate and no `-Name`/`-Note` |
+| the previous builder | `C:\live-trading\runtime\.local\tmp\backup-trade-review-20261208-213335\scripts_build-trade-review-pdf.js` | `398ED6ECED23`, 272,020 bytes, 4,395 lines, written 2026-12-05 19:32:11 - that evening's deploy, the file that drew the elbows; pulled to `.local\tmp\host\build-trade-review-pdf.js` |
+| the previous wrapper | `scripts_run-trade-review-daily.ps1` in the same folder | `4E5BE47D6E09`, 14,611 bytes, written 2026-12-02 21:41:38 - no template gate and no `-Name`/`-Note` |
+| the previous mail client | `lib_n8n_mail_client.js` in the same folder | 8,796 bytes, `40D046EF3ED1`; the branch's 9,289-byte `F7F3A763A545` replaced it, so the guard holds four files rather than two |
+| the 21:33 pair | `C:\live-trading\runtime\.local\tmp\backup-trade-review-20261208T2140Z\` | builder `4894A6F55029` (558,513 bytes) and wrapper `E23702E51A1C` (18,077), both written 21:33:42-43 - the pair the preview build ran on, which is why the corrected PDF printed on this PC at 21:42:13 names `4894A6F5` |
 | the host build guard | `C:\live-trading\logs\build-host.ps1` | 8,033 bytes, sha256 `DC994D8B800A2372...`; the previous kept as `build-host.ps1.20261208T2145Z.bak` |
 
 The first build after the deployment was made by the task principal itself rather than by a logged-in shell: a SYSTEM task
