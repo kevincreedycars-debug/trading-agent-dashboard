@@ -46,6 +46,18 @@ param(
   # The duplicate-protection slot to send under. A hand-run test passes its own so it cannot consume the day's slot;
   # the scheduled task never passes it.
   [string]$MailKey = "",
+  # A correction that must not overwrite the day's delivered files: the stem they are written under (the builder's
+  # --name), the message's own subject, and the folder to write them into. Empty means the day's own stem, the day's own
+  # summary line and this checkout's daily folder. A re-send under its own -MailKey therefore leaves the delivered PDF,
+  # HTML, case JSON and `.delivered-<day>` marker exactly as they were posted, and the annotation audit that gates the
+  # run is read under the same stem rather than the day's.
+  [string]$Name = "",
+  [string]$Subject = "",
+  [string]$Out = "",
+  # A correction of a day already delivered: the pages and the mail open by saying so, in -Note's own words when it is
+  # given (the builder's --revised and --revision-note), and the case JSON records the sentence it went out with.
+  [switch]$Revised,
+  [string]$Note = "",
   # The folder the chromium build the PDF is printed with is installed in. Playwright looks for its browser under the
   # *running account's* own local app data, so a task that runs as SYSTEM resolved
   # C:\Windows\system32\config\systemprofile\AppData\Local\ms-playwright - a folder no browser was ever installed into -
@@ -65,7 +77,7 @@ $utf8 = New-Object System.Text.UTF8Encoding($false)
 $OutputEncoding = $utf8
 $repo = Split-Path -Parent $PSScriptRoot
 $log = Join-Path $repo '.local\logs\trade-review.log'
-$outDir = Join-Path $repo '.local\tmp\trade-review\daily'
+$outDir = if ($Out) { $Out } else { Join-Path $repo '.local\tmp\trade-review\daily' }
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $log) | Out-Null
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
@@ -111,6 +123,10 @@ $reviewDay = if ($Date) { $Date } else { $londonNow.ToString('yyyy-MM-dd') }
 $markerPrefix = if ($Send) { '.delivered-' } else { '.built-' }
 $markerKey = if ($MailKey) { $MailKey } else { $reviewDay }
 $marker = Join-Path $outDir ($markerPrefix + $markerKey)
+# The three files' stem. A correction names its own (-Name) so the day's delivered PDF, HTML and case JSON are not
+# overwritten by the rebuild; the annotation audit that gates this run is read under the same stem, so a rebuild is
+# measured by its own record rather than by the day's delivered one.
+$stem = if ($Name) { $Name } else { 'trade-review-' + $reviewDay }
 
 # The days whose review never left this host. The sweep only covers days from the moment the schedule was registered
 # (`.schedule-since`, written on the first run), so an old checkout does not accuse itself of missing reviews it was
@@ -208,6 +224,12 @@ $statePath = if ($State) { $State } else { Join-Path $repo 'tmp\live-trading-tra
 if ($statePath -and (Test-Path -LiteralPath $statePath)) { $arguments += @('--state', $statePath) }
 if ($missedDays.Count) { $arguments += @('--missed-days', ($missedDays -join ',')) }
 if ($MailKey) { $arguments += @('--mail-key', $MailKey) }
+if ($Name) { $arguments += @('--name', $Name) }
+if ($Subject) { $arguments += @('--subject', $Subject) }
+if ($Revised) { $arguments += '--revised' }
+if ($Note) { $arguments += @('--revision-note', $Note) }
+# Always named, so the child writes where this wrapper reads markers, audits and the record back from.
+$arguments += @('--out', $outDir)
 if ($Send) {
   $arguments += '--send'
   if ($DryRun) { $arguments += '--dry-run' }
@@ -219,6 +241,34 @@ $code = $LASTEXITCODE
 Write-Log ('exit ' + $code)
 
 if ($code -eq 0) {
+  # What the run drew, read back from the run's own record before the evening is called done. The builder audits every chart
+  # it draws and refuses to print a document that breaks the approved rule, so this is the second door on the same rule -
+  # and the one that still holds when the builder alone is an older copy, which is exactly how the sideways annotation
+  # lines came back on 2026-12-08: a task running a checkout whose scripts/ had been reverted, drawing the review with the
+  # old right-hand label stack while every test on the branch passed. A run that cannot prove the rule here writes no
+  # marker, sends nothing further and leaves the slot free for a corrected retry.
+  $approvedTemplate = 'trade-review-template-3-vertical-leaders'
+  $auditPath = Join-Path $outDir ($stem + '-annotations.json')
+  if (-not (Test-Path -LiteralPath $auditPath)) {
+    Write-Log ('FAIL the build wrote no annotation audit at ' + $auditPath + ' (stem ' + $stem + '): the builder that ran is not the approved one, or it stopped before the audit. Nothing is recorded as delivered and the slot is left free.')
+    exit 1
+  }
+  $audit = Get-Content -LiteralPath $auditPath -Raw | ConvertFrom-Json
+  if (-not $audit.ok) {
+    $findings = @($audit.problems | ForEach-Object { 'chart ' + $_.chart + ': ' + $_.problem }) -join ' | '
+    Write-Log ('FAIL the chart annotations break the approved rule: ' + $findings + '. Nothing is recorded as delivered and the slot is left free.')
+    exit 1
+  }
+  if ([string]$audit.template_version -ne $approvedTemplate) {
+    Write-Log ('FAIL this review was drawn by template ' + [string]$audit.template_version + ', not the approved ' + $approvedTemplate + ': scripts\build-trade-review-pdf.js in this checkout is not the approved builder. Nothing is recorded as delivered and the slot is left free.')
+    exit 1
+  }
+  $digest = [string]$audit.builder.sha256
+  if ($digest.Length -gt 12) { $digest = $digest.Substring(0, 12) + '...' }
+  # A checkout whose git cannot be run states no commit; say so in words rather than leaving the line ending in 'commit )'.
+  $commit = [string]$audit.builder.commit
+  if (-not $commit) { $commit = '(not stated)' }
+  Write-Log ('annotations: ' + $audit.charts + ' charts audited clean by ' + [string]$audit.builder.file + ' (template ' + $approvedTemplate + ', sha256 ' + $digest + ', commit ' + $commit + ')')
   $recorded = (-not $Send) -or (-not $DryRun)
   if ($recorded) { Set-Content -LiteralPath $marker -Value ([DateTime]::UtcNow.ToString('o')) -Encoding ascii }
 }

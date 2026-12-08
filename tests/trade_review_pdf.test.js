@@ -6,6 +6,7 @@
 // no relay configured builds the document and sends nothing.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -1844,6 +1845,7 @@ test("a revised presentation names its own files and subject, and records what i
   const levelsPath = path.join(dir, "levels.json");
   fs.writeFileSync(feedPath, JSON.stringify(feedWith([HELD, EXCURSION, RECLAIM], [closedTrade()])), "utf8");
   fs.writeFileSync(levelsPath, JSON.stringify(levels("XAUUSD", GOLD_LADDER)), "utf8");
+  const note = "Every event label now stands above or below its own point on a vertical leader, not in a stack beside the chart.";
   const lines = [];
   const saved = process.env;
   process.env = {};
@@ -1852,7 +1854,7 @@ test("a revised presentation names its own files and subject, and records what i
     code = await review.main(
       [
         "--date", "2026-11-30", "--feed", feedPath, "--levels", levelsPath, "--out", dir,
-        "--name", "trade-review-2026-11-30-revised", "--revised",
+        "--name", "trade-review-2026-11-30-revised", "--revised", "--revision-note", note,
         "--subject", "Revised daily trade review: 30 November 2026",
         "--send", "--mail-key", "2026-11-30-rev1"
       ],
@@ -1876,10 +1878,15 @@ test("a revised presentation names its own files and subject, and records what i
   assert.equal(doc.revision.subject, "Revised daily trade review: 30 November 2026");
   assert.equal(doc.revision.send_key, "2026-11-30-rev1");
   assert.equal(doc.revision.evidence.reentries.markers, 0);
+  // A revision says what it changed in the words of whoever made it, on the page a reader opens first and in the case
+  // JSON beside it - not in a sentence about some other revision.
+  assert.equal(doc.revision.note, note);
+  const html = fs.readFileSync(path.join(dir, "trade-review-2026-11-30-revised.html"), "utf8");
+  assert.ok(html.includes(`<b>Revised presentation.</b> ${note}`), "the cover opens by saying what this revision changed");
   // The lane had no trader state, so the revision states that limit rather than leaving it to be found page by page.
   assert.equal(doc.revision.evidence.stop_history.pages_stated_incomplete, 1);
   assert.deepEqual(doc.revision.evidence.stop_history.lanes_stated_incomplete, ["ftmo-1"]);
-  assert.match(lines.join("\n"), /revised presentation: the same window, tickets and money; layout only/);
+  assert.match(lines.join("\n"), /revised presentation of the 2026-11-30 window, in its own words: Every event label now stands/);
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -1891,7 +1898,10 @@ test("a revised send uses its subject exactly as given, under its own slot, and 
   const seen = [];
   try {
     process.env = { TRADE_REVIEW_N8N_WEBHOOK: "https://n8n.example.com/webhook/p", TRADE_REVIEW_N8N_TOKEN: "t0ken", TRADE_REVIEW_MAIL_TO: "a17@live.co.uk" };
-    globalThis.fetch = fakeFetch([{ status: 200, body: { ok: true, message_id: "m-9", sent_to: "a17@live.co.uk", attachment: "trade-review-2026-12-04-revised.pdf" } }], seen);
+    globalThis.fetch = fakeFetch([
+      { status: 200, body: { ok: true, message_id: "m-9", sent_to: "a17@live.co.uk", attachment: "trade-review-2026-12-04-revised.pdf" } },
+      { status: 200, body: { ok: true, message_id: "m-10", sent_to: "a17@live.co.uk", attachment: "trade-review-2026-12-04-revised.pdf" } }
+    ], seen);
     const delivered = await review.deliver({
       options: { lane: "ftmo-1", mailKey: "2026-12-04-rev1", subject: "Revised daily trade review: 4 December 2026", dryRun: false, revised: true },
       lanes: [],
@@ -1905,15 +1915,36 @@ test("a revised send uses its subject exactly as given, under its own slot, and 
     assert.equal(seen[0].body.subject, "Revised daily trade review: 4 December 2026");
     assert.equal(seen[0].body.send_key, "2026-12-04-rev1");
     assert.equal(seen[0].body.pdf_name, "trade-review-2026-12-04-revised.pdf");
-    assert.match(seen[0].body.text, /A revised presentation of the 2026-12-04 review/);
-    assert.match(seen[0].body.text, /Net R summed at full precision and split into winners, losers and costs/);
-    assert.match(seen[0].body.text, /Nothing was re-assessed\./);
+    assert.match(seen[0].body.text, /Revised presentation of the 2026-12-04 review\./);
+    assert.match(seen[0].body.text, /the same tickets and the same money, rebuilt/);
+    assert.match(seen[0].body.text, /no trade was re-assessed\./);
     // The audit line keeps its own record of this revision beside the day's own delivery.
-    const audit = fs.readFileSync(path.join(dir, "deliveries.jsonl"), "utf8").trim().split("\n").map(line => JSON.parse(line));
-    assert.equal(audit.length, 1);
-    assert.equal(audit[0].send_key, "2026-12-04-rev1");
-    assert.equal(audit[0].message_id, "m-9");
-    assert.equal(audit[0].pdf_sha256, seen[0].body.pdf_sha256);
+    const first = fs.readFileSync(path.join(dir, "deliveries.jsonl"), "utf8").trim().split("\n").map(line => JSON.parse(line));
+    assert.equal(first.length, 1);
+    assert.equal(first[0].send_key, "2026-12-04-rev1");
+    assert.equal(first[0].message_id, "m-9");
+    assert.equal(first[0].pdf_sha256, seen[0].body.pdf_sha256);
+    // A revision that knows what it changed says so instead, in the mail's own words and in its HTML part, under a slot of
+    // its own - so a reader is told what the correction was, not what some other revision was.
+    const note = "The chart's event labels are now drawn on vertical leaders, above or below their own points.";
+    seen.length = 0;
+    const corrected = await review.deliver({
+      options: { lane: "ftmo-1", mailKey: "2026-12-04-rev2", subject: "Corrected daily trade review: 4 December 2026", dryRun: false, revised: true, revisionNote: note },
+      lanes: [],
+      pdfPath,
+      day: "2026-12-04",
+      window: review.reviewWindow("2026-12-04"),
+      log: quietLog
+    });
+    assert.equal(corrected.sent, true);
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0].body.subject, "Corrected daily trade review: 4 December 2026");
+    assert.equal(seen[0].body.send_key, "2026-12-04-rev2");
+    assert.ok(seen[0].body.text.includes(note), "the mail opens with what this correction changed, in its own words");
+    assert.ok(seen[0].body.html.includes(note), "and the HTML part carries the same sentence");
+    assert.ok(!seen[0].body.text.includes("the same tickets and the same money"), "the generic sentence is not printed beside it");
+    const both = fs.readFileSync(path.join(dir, "deliveries.jsonl"), "utf8").trim().split("\n").map(line => JSON.parse(line));
+    assert.deepEqual(both.map(record => record.send_key), ["2026-12-04-rev1", "2026-12-04-rev2"], "each send keeps its own record");
   } finally {
     process.env = saved.env;
     globalThis.fetch = saved.fetch;
@@ -3854,6 +3885,201 @@ test("a record read past the cutoff says its window is covered, and its earlier 
     assert.match(html, /The book open at the cutoff, rebuilt from the entry and exit instants/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// One figure, drawn by hand, that holds the three line styles a chart carries at once: a horizontal price line, a dashed
+// grid line, and the stepped stop-loss path. None of them is an annotation leader, and the audit must not read any of them
+// as one - a rule that says "leaders are vertical" would otherwise fail every chart with a price on it.
+function auditFixture({ attrs = "", labels = "" } = {}) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 140" width="700" height="140"${attrs}>`
+    + '<rect x="10" y="30" width="600" height="80" fill="none" data-plot="0"/>'
+    + '<line x1="10" y1="70" x2="610" y2="70" stroke="#8a6d3b" stroke-width="1.2"/>'
+    + '<line x1="10" y1="40" x2="610" y2="40" stroke="#c9c9c9" stroke-width="0.6" stroke-dasharray="3 3"/>'
+    + '<path d="M 100 90 L 160 90 L 160 84 L 220 84 L 220 78 L 300 78" fill="none" stroke="#b23b3b" stroke-width="1.6"/>'
+    + labels
+    + "</svg>";
+}
+
+// Above its event, on a vertical leader at the event's own x: the approved shape, and the one the audit must pass.
+const APPROVED_ABOVE = '<text x="150" y="22" text-anchor="middle" font-family="Georgia, serif" font-size="9" fill="#0f1b35" '
+  + 'data-i="0" data-kind="callout" data-band="above" data-row="0" data-box="130,12,40,10" data-panel="0">1 3630.00</text>'
+  + '<line x1="150" y1="22" x2="150" y2="64" stroke="#0f1b35" stroke-width="0.8" data-kind="leader" data-for="0" stroke-opacity="0.75"/>'
+// Below it: the other reserved row, for an event that has no whitespace above.
+const APPROVED_BELOW = '<text x="420" y="118" text-anchor="middle" font-family="Georgia, serif" font-size="9" fill="#0f1b35" '
+  + 'data-i="1" data-kind="callout" data-band="below" data-row="0" data-box="400,118,40,10" data-panel="0">exit 3648.10</text>'
+  + '<line x1="420" y1="118" x2="420" y2="86" stroke="#0f1b35" stroke-width="0.8" data-kind="leader" data-for="1" stroke-opacity="0.75"/>'
+// The 8 December shape, as that build drew it: the label in the right-hand stack, reached by a two-segment elbow. This is
+// the markup that shipped, so it is the markup the regression check is written against.
+const SIDE_STACKED = '<text x="572.0" y="50.2" text-anchor="start" font-family="Georgia, serif" font-size="9" fill="#0f1b35" '
+  + 'data-i="3" data-band="right" data-row="0" data-box="572.0,41.1,71.0,12.0" data-panel="0">fill 1.08517</text>'
+  + '<line x1="155.0" y1="63.5" x2="368.2" y2="46.1" stroke="#8a6d3b" stroke-width="0.9" data-for="3"/>'
+  + '<line x1="368.2" y1="46.1" x2="572.0" y2="46.1" stroke="#8a6d3b" stroke-width="0.9" data-for="3"/>';
+
+
+
+test("the audit reads a vertical leader, a price line and the stepped stop apart, and passes the approved rows", () => {
+  // The three line styles stand beside the two approved labels, and none of them is an annotation: only a line that names
+  // the label it reaches is a leader, so a horizontal price or the stepped stop cannot be failed as a sideways one. This
+  // is the distinction the regression check rests on, so it is asserted rather than assumed.
+  assert.deepEqual(review.chartAudit(auditFixture({ labels: APPROVED_ABOVE + APPROVED_BELOW })), [],
+    "above and below, each on its own vertical leader, is the approved shape");
+  // And the same figure with nothing but the lines is silent: no label, no leader, no finding.
+  assert.deepEqual(review.chartAudit(auditFixture()), []);
+});
+
+test("the audit fails the 8 December side stack: an event label in the gutter, reached by an elbow", () => {
+  const problems = review.chartAudit(auditFixture({ labels: SIDE_STACKED }));
+  assert.ok(problems.length >= 1, "the shipped markup is refused, not passed");
+  assert.match(problems.join(" | "), /right-hand stack/, "the label is named as a stack, not as a price in the gutter");
+  assert.match(problems.join(" | "), /runs sideways/, "and the elbow is named as the sideways leader it is");
+});
+
+test("an event label stated as a callout is refused wherever the band tries to hide it", () => {
+  // A renderer that stated its kind and then renamed the side band would still be putting an event label at the side: the
+  // kind says what the label is, and a callout may only stand above or below.
+  const renamed = SIDE_STACKED.replace('data-i="3"', 'data-i="3" data-kind="callout"').split('data-band="right"').join('data-band="gutter"');
+  assert.match(review.chartAudit(auditFixture({ labels: renamed })).join(" | "), /is an event label standing in the gutter instead of above or below its event/);
+  // A leader that names no label the chart draws is a line a reader has to follow to nowhere.
+  const orphan = APPROVED_ABOVE + '<line x1="150" y1="22" x2="150" y2="98" stroke="#0f1b35" stroke-width="0.8" data-kind="leader" data-for="9" stroke-opacity="0.75"/>';
+  assert.match(review.chartAudit(auditFixture({ labels: orphan })).join(" | "), /names label 9, which the chart does not draw/);
+});
+
+test("a label the drawing could not place fails the audit instead of passing by printing less", () => {
+  // The one way a crowded chart could pass a geometry check is by not drawing the label it could not fit. The count of
+  // those is in the markup, and it is a finding: the page either places the label or the run stops.
+  const problems = review.chartAudit(auditFixture({ attrs: ' data-dropped="2"', labels: APPROVED_ABOVE }));
+  assert.match(problems.join(" | "), /2 labels had no room above or below its event and were not printed/);
+});
+
+test("the document audit reads every chart, so a corrected page with an uncorrected window still fails", () => {
+  // Three figures as the page carries them: the chart and its two windows. One window was drawn by the old renderer.
+  const document = `<html><body>${auditFixture({ labels: APPROVED_ABOVE })}${auditFixture({ labels: APPROVED_BELOW })}${auditFixture({ labels: SIDE_STACKED })}</body></html>`;
+  const answer = review.auditAnnotations(document);
+  assert.equal(answer.charts, 3);
+  assert.equal(answer.ok, false, "one uncorrected figure is enough to fail the document");
+  assert.ok(answer.problems.every(finding => finding.chart === 3), "and the finding names the figure it came from");
+  // The same document with every figure drawn the approved way passes, which is what the live build must do.
+  assert.deepEqual(review.auditAnnotations(`${auditFixture({ labels: APPROVED_ABOVE })}${auditFixture({ labels: APPROVED_BELOW })}`),
+    { charts: 2, ok: true, problems: [] });
+});
+
+// The gate, end to end through the build the task actually runs: `main` is the entry point the wrapper calls, so this
+// drives the real argument parsing, the real document, the real audit and the real decision to print and send - with only
+// the browser's print replaced, because a PDF renderer belongs to the browser suite.
+test("the build audits its own annotations, and a document that breaks the rule is neither printed nor sent", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trade-review-gate-"));
+  const bars = [HELD, EXCURSION, RECLAIM];
+  const feedPath = path.join(dir, "feed.json");
+  const levelsPath = path.join(dir, "levels.json");
+  fs.writeFileSync(feedPath, JSON.stringify(feedWith(bars, [closedTrade()])), "utf8");
+  fs.writeFileSync(levelsPath, JSON.stringify(levels("XAUUSD", GOLD_LADDER)), "utf8");
+  const saved = process.env;
+  const clean = () => {
+    const env = {};
+    for (const [key, value] of Object.entries(saved)) if (!key.startsWith("TRADE_REVIEW_")) env[key] = value;
+    return env;
+  };
+  const args = ["--date", "2026-11-30", "--feed", feedPath, "--levels", levelsPath, "--out", dir];
+  const options = log => ({
+    now: () => Date.parse("2026-12-01T21:00:00Z"),
+    log,
+    render: async (html, outPath) => {
+      fs.writeFileSync(outPath, "PDF", "utf8");
+      return outPath;
+    }
+  });
+
+  // The passing run: the document the renderer draws is audited, found to keep the rule, and printed.
+  process.env = clean();
+  let code;
+  const lines = [];
+  try {
+    code = await review.main(args, options(message => lines.push(String(message))));
+  } finally {
+    process.env = saved;
+  }
+  assert.equal(code, 0, lines.join("\n"));
+  const auditPath = path.join(dir, "trade-review-2026-11-30-annotations.json");
+  const audit = JSON.parse(fs.readFileSync(auditPath, "utf8"));
+  assert.equal(audit.ok, true);
+  assert.ok(audit.charts >= 3, `the page's chart and both of its windows are read, not just the first: ${audit.charts}`);
+  assert.deepEqual(audit.problems, []);
+  assert.match(lines.join("\n"), /annotations: \d+ charts, 0 problems/);
+  // The build's own identity is recorded with the document, so the file says which code drew it.
+  const doc = JSON.parse(fs.readFileSync(path.join(dir, "trade-review-2026-11-30.json"), "utf8"));
+  assert.equal(doc.builder.template_version, review.BUILD_TEMPLATE_VERSION);
+  assert.equal(doc.builder.file, "scripts/build-trade-review-pdf.js");
+  assert.equal(doc.builder.sha256,
+    crypto.createHash("sha256").update(fs.readFileSync(path.join(__dirname, "..", "scripts", "build-trade-review-pdf.js"))).digest("hex"),
+    "the recorded hash is the bytes that ran");
+  assert.equal(doc.annotations.ok, true);
+
+  // The failing run: one event label in the side stack, as the 8 December build drew it. The gate refuses the document
+  // before the print, so there is no PDF to email and no older one to fall back to.
+  fs.rmSync(path.join(dir, "trade-review-2026-11-30.pdf"), { force: true });
+  const failing = clean();
+  failing.TRADE_REVIEW_SELFTEST_SIDE_STACK = "1";
+  process.env = failing;
+  const errors = [];
+  const printed = [];
+  const restored = console.error;
+  console.error = message => errors.push(String(message));
+  try {
+    code = await review.main(args, {
+      ...options(() => {}),
+      render: async (html, outPath) => {
+        printed.push(outPath);
+        fs.writeFileSync(outPath, "PDF", "utf8");
+        return outPath;
+      }
+    });
+  } finally {
+    console.error = restored;
+    process.env = saved;
+  }
+  assert.equal(code, 1, "a document that breaks the rule fails the run");
+  assert.deepEqual(printed, [], "and nothing is printed, so there is no malformed PDF to attach");
+  assert.ok(!fs.existsSync(path.join(dir, "trade-review-2026-11-30.pdf")), "no PDF stands in the slot, not even an older one");
+  assert.match(errors.join("\n"), /right-hand stack/, "the finding is stated, not swallowed");
+  assert.match(errors.join("\n"), /nothing was printed and nothing was sent; slot 2026-11-30 stays free for a corrected build/);
+  const refused = JSON.parse(fs.readFileSync(auditPath, "utf8"));
+  assert.equal(refused.ok, false);
+  assert.ok(refused.problems.length >= 1);
+  assert.equal(refused.builder.template_version, review.BUILD_TEMPLATE_VERSION);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+// A review has to be able to say which code drew it, because the regression this gate exists for was a reverted checkout
+// rather than a wrong drawing: the host's scheduled task runs as SYSTEM, where git is not on PATH and the identity came
+// back empty. The checkout's own files are read instead - never guessed from a missing one.
+test("the builder names the commit from the checkout's own files when git cannot be run", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "review-githead-"));
+  try {
+    const git = path.join(root, ".git");
+    fs.mkdirSync(path.join(git, "refs", "heads"), { recursive: true });
+    assert.equal(review.readGitHead(root), null, "no HEAD states no commit rather than a guess");
+    // A detached head holds the hash itself, which is how the trading host is deployed.
+    fs.writeFileSync(path.join(git, "HEAD"), "411d141a2b3c4d5e6f708192a3b4c5d6e7f80912\n", "utf8");
+    assert.equal(review.readGitHead(root), "411d141a2b3c");
+    // A named ref is a loose file under .git...
+    fs.writeFileSync(path.join(git, "HEAD"), "ref: refs/heads/main\n", "utf8");
+    fs.writeFileSync(path.join(git, "refs", "heads", "main"), "9bbae55a1b2c3d4e5f60718293a4b5c6d7e8f901\n", "utf8");
+    assert.equal(review.readGitHead(root), "9bbae55a1b2c");
+    // ...or one line of packed-refs once it has been packed.
+    fs.rmSync(path.join(git, "refs", "heads", "main"));
+    fs.writeFileSync(path.join(git, "packed-refs"),
+      "# pack-refs with: peeled fully-peeled sorted\n9bbae55a1b2c3d4e5f60718293a4b5c6d7e8f901 refs/heads/main\n", "utf8");
+    assert.equal(review.readGitHead(root), "9bbae55a1b2c");
+    assert.equal(review.readGitHead(path.join(root, "no-checkout-here")), null, "an unreadable checkout never fails a build");
+    // The identity built on top of it states the approved template and the builder's own bytes, whatever the commit says.
+    const identity = review.builderIdentity();
+    assert.equal(identity.template_version, review.BUILD_TEMPLATE_VERSION);
+    assert.equal(identity.sha256,
+      crypto.createHash("sha256").update(fs.readFileSync(path.join(__dirname, "..", "scripts", "build-trade-review-pdf.js"))).digest("hex"));
+    assert.ok(identity.commit === null || /^[0-9a-f]{7,12}$/.test(identity.commit), `a stated commit is a hash: ${identity.commit}`);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
   }
 });
 

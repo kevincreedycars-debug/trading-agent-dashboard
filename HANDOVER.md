@@ -138,6 +138,9 @@ Checked with `git check-ignore`, and `git ls-files '*.pdf'` is empty: **no repor
 
 | report | full local path | measured |
 | --- | --- | --- |
+| **the 8 December report, as delivered at 21:01** | `.local\tmp\host\trade-review-2026-12-08.pdf` | 534,462 bytes, sha256 `9A19895D...`, built and mailed by the 21:00 run (message `1a25775eb61d0133`, delivered `2026-12-08T21:01:15Z`). 11 closed, 2 open at the cutoff, realised **-40.50 USD**, Net R **-8.49R** - and its event labels stacked at the side of their charts on elbows, because the host was still running the builder deployed on 2026-12-05. The last section is why, and what stops it now |
+| **the corrected 8 December report, as sent** | `.local\tmp\corrected\sent-trade-review-2026-12-08-corrected.pdf` | 502,453 bytes, sha256 `58B5EBC6...`, built at 21:42:47 by `571ceecf...` and mailed as `1a2579c0a2a8dd3e` under slot `corrected-2026-12-08`; the same 11 closed / 2 open and the same -40.50 / -8.49R, with every event label on a vertical leader at its own instant and `39 charts, ok: true` in the audit beside it. Pulled back here and hashed again: identical |
+| the day's own files, on the host | `C:\live-trading\runtime\.local\tmp\trade-review\daily\trade-review-2026-12-08.{pdf,html,json}` | untouched by the correction: `9A19895DEF7E` / `3F134089D264` / `17EF55FB58D3`, and `.delivered-2026-12-08` `64FFE543EE5D`, identical before and after the correction was sent |
 | **the redesigned presentation, on this PC** | `D:\trading-agent-trade-reports\reports\trade-review\2026-12-04\after\trade-review-2026-12-04-redesign.pdf` | **64 pages**, 1,834,718 bytes, sha256 `94d4d26d...`, printed here from the frozen inputs by this branch's builder. The same 58 closed / 2 open and realised **+8.98**; the numbers explained in the right-hand column, two detail windows under every chart, every label in a margin, the stop in red, both grids on FTMO 2, and the pages ordered model -> instrument -> entry time. Seven FTMO 2 tickets now read on the halfway line they were triggered on - see `reports\trade-review\2026-12-04\inputs\MANIFEST.md` §10 |
 | **the revised presentation, on this PC** | `D:\trading-agent-trade-reports\reports\trade-review\2026-12-04\after\trade-review-2026-12-04-revised.pdf` | 63 pages, printed here from the frozen inputs by this branch's builder with `--revised`; the same 58 closed / 2 open and realised **+8.98** as the delivered report, with the pages laid out for reading. The case document differs from the delivered one in the 8 provenance fields and the fields the revision adds, and in nothing else (guard exit 0). See `reports\trade-review\2026-12-04\inputs\MANIFEST.md` §8 |
 | **latest complete, on this PC** | `D:\trading-agent-trade-reports\reports\trade-review\2026-12-04\trade-review-2026-12-04.pdf` | 1,319,007 bytes, **62 pages**, sha256 `c5a770ac...`, built `2026-12-04T21:01:20Z` by the automatic 21:00 London run and delivered the same minute (message id `1a242dcb9661458c`). 58 closed, 2 open, realised **+8.98**; relay 15 copies, -27.97, `record not whole for this window`. Pulled from the host on 2026-12-05 |
@@ -283,3 +286,41 @@ a marked line 700+ points away; two of them therefore change from `NOT COMPLETE`
 
 The redesigned 4 December PDF is open on this PC at
 `D:\trading-agent-trade-reports\reports\trade-review\2026-12-04\after\trade-review-2026-12-04-redesign.pdf`.
+
+## The 8 December night: the leaders that came back sideways, and what holds them now
+
+The 8 December review was mailed at 21:01 with some event labels stacked at the side of their chart on two-segment elbows,
+not on the vertical leaders the pages were redesigned around. **The renderer had not regressed.** The builder on the host
+was `398ED6EC` - 272,020 bytes, the file deployed on 2026-12-05 - and its own comment describes the elbow it draws; the
+vertical-leader renderer, the marks and the audit grew here over the three days after that deploy, and the marks, audit and
+template stamp were still working-tree changes at 21:01. So the task ran a three-day-old builder and nothing compared what
+ran with what this branch reviewed. Deployment drift, presenting as a drawing bug - so the fix is three gates and a
+correction, not a renderer change.
+
+**Registering a review is now a claim that can fail.** `data-kind="callout"/"leader"` marks every event label and leader,
+`auditAnnotations(html)` audits each chart for stacked labels, non-vertical leaders, a leader off its event's x, an
+unmatched label or leader, an event word inside the plot, and a dropped label, and `BUILD_TEMPLATE_VERSION` is stamped on
+every page and into `<base>-annotations.json`. The builder refuses to print a document that fails; the wrapper refuses to
+write `.delivered-<slot>` unless that record says `ok` and names the approved template. `TRADE_REVIEW_SELFTEST_SIDE_STACK=1`
+injects the fault on purpose so the refusal itself is tested.
+
+| step | what | proof |
+| --- | --- | --- |
+| the fault | the host ran a three-day-old builder | host `398ED6EC`, 272,020 bytes, 4,395 lines = the 2026-12-05 deploy; `data-kind` 0, `auditAnnotations` 0, `BUILD_TEMPLATE_VERSION` 0; its own comment: *"A label is joined to its own point by an elbow"* |
+| fixed | marks, `auditAnnotations`, template version, two gates, `readGitHead` | `tests/trade_review_pdf.test.js` |
+| tested | `node --test tests/trade_review_pdf.test.js tests/trade_review_periods.test.js tests/recover_trade_history.test.js` | **115 pass, 0 fail** |
+| deployed | builder and wrapper to `C:\live-trading\runtime\scripts\` | `571ceecf6ded...` (560,083 bytes) and `38e6bac0e02d...` (18,655 bytes); the previous builder `398ED6EC` (272,020) and wrapper `4E5BE47D` (14,611) kept in `backup-trade-review-20261208T2145Z\`, and the builder also pulled here to `.local\tmp\host\build-trade-review-pdf.js` |
+| the host build guard | `C:\live-trading\logs\build-host.ps1` holds the four deployed review files across its `9bbae55a` checkout and restores them | `DC994D8B800A2372...`; previous kept as `build-host.ps1.20261208T2145Z.bak`; dry run reports `review pipeline intact: builder 571CEECF6DED, wrapper 38E6BAC0E02D` |
+| rebuilt | the 8 December window, as SYSTEM, no `-Send` | exit 0; `39 charts, 0 problems`; every page's labels and leaders counted equal; four pages rendered and inspected |
+| corrected and sent | `trade-review-2026-12-08-corrected.pdf` under key `corrected-2026-12-08` | 502,453 bytes, sha256 `58b5ebc6...`, message `1a2579c0a2a8dd3e`, delivered `2026-12-08T21:42:54Z` to a17@live.co.uk; pulled back and hashed again here - identical - with its `-annotations.json` (`39 charts, ok: true`, builder `571ceecf...`, commit `411d141a3f19`) and its own line in `deliveries.jsonl` |
+| not touched | the day's own delivery | `trade-review-2026-12-08.pdf` / `.html` / `.json` and `.delivered-2026-12-08` are byte-identical before and after; the correction has its own marker and its own `deliveries.jsonl` line |
+| not re-assessed | every ticket, count and closed figure | 11 closed, 2 open at the cutoff, -40.50 USD, -8.49R; the only moved figure is the open pair - `Unavailable` in the rebuild against `+23.06` in the 21:01 copy - and the cover says so |
+| not merged | `agent/daily-trade-reports` only | `main` untouched; the host runs a copy, as before |
+| the schedule | unchanged | `TradeReviewDaily` still runs the same wrapper, cadence and arguments; tonight's window runs on the deployed builder |
+
+Two things a reader should not have to infer. **A pinned checkout can delete the pipeline:** `9bbae55a` predates the review
+entirely, so the build stage's own checkout removes the builder and the wrapper from the tree it just checked out - the new
+guard holds the four files outside it and refuses to report success unless they come back and still carry the gates.
+**And the correction is a second copy, not a replacement:** the file the reader received at 21:01 is still the file on disk
+beside its marker, and the corrected one is distinguishable by name, subject, slot and note.
+

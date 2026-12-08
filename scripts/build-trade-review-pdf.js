@@ -48,6 +48,7 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const { execFileSync } = require("node:child_process");
 
 const strategy = require("../lib/l2l_strategy.js");
 const mail = require("../lib/smtp_client.js");
@@ -69,6 +70,11 @@ const DEFAULT_FEED = path.join(REPO_ROOT, "data", "live-trading.json");
 const DEFAULT_LEVELS = path.join(REPO_ROOT, "data", "l2l-levels.json");
 const DEFAULT_LANES = path.join(REPO_ROOT, "config", "live-trading-lanes.json");
 const BAR_MS = 5 * 60 * 1000;
+// The page template's own version, bumped by hand whenever the drawing or the page's furniture changes. It is not a
+// substitute for the file's hash: it exists so a delivered PDF can be told from one built by a template that has since
+// moved, without needing the checkout that built it. The document's annotation rule is part of this number - the
+// 8 December review was drawn by an older template that put its event labels in the right-hand stack.
+const BUILD_TEMPLATE_VERSION = "trade-review-template-3-vertical-leaders";
 
 const USAGE = [
   "node scripts/build-trade-review-pdf.js [options]",
@@ -93,6 +99,9 @@ const USAGE = [
   "                        the send key). A revised presentation states its own subject",
   "  --revised             mark this build a revised presentation of a day already delivered: the case JSON carries a",
   "                        revision block, the cover says so, and the mail opens with one sentence saying what changed",
+  "  --revision-note <s>   that sentence, in the caller's own words: what this revision changed. Without it the build says",
+  "                        the one thing every revision can - the same window, tickets and money, and every difference",
+  "                        from the first copy stated on the page it is on",
   "  --dry-run             with --send, assemble and name everything and deliver nothing",
   "  --mail-key <key>      the duplicate-protection slot to send under (default: the review day). A hand-run test",
   "                        passes its own key so it does not consume the day's slot; the scheduled wrapper never does",
@@ -136,6 +145,7 @@ function parseArgs(argv = []) {
     dryRun: false,
     subject: null,
     revised: false,
+    revisionNote: null,
     mailKey: null,
     missedDays: [],
     only: [],
@@ -205,6 +215,9 @@ function parseArgs(argv = []) {
         break;
       case "--revised":
         options.revised = true;
+        break;
+      case "--revision-note":
+        options.revisionNote = take(token, next).trim();
         break;
       case "--send":
         options.send = true;
@@ -3268,7 +3281,10 @@ function chartFrame({
       text, colour, size, badge, ghost, masked: best.crossings.length > 0 || best.overlaid, anchor
     });
     if (Math.abs(anchor.y - best.edge) > 1) {
-      svgLine(anchor.x, best.edge, anchor.x, anchor.y, colour, 0.8, "", ` data-for="${index}" stroke-opacity="0.75"`);
+      // `data-kind="leader"` says what this hairline is: an annotation leader, not a price line, not the stop's own path.
+      // The audit needs that distinction to be in the markup rather than inferred from a stroke width, because a rule that
+      // says "leaders are vertical" must not read a horizontal grid line or a stepped stop as a leader that broke it.
+      svgLine(anchor.x, best.edge, anchor.x, anchor.y, colour, 0.8, "", ` data-kind="leader" data-for="${index}" stroke-opacity="0.75"`);
       leaders.push({ from: best.lead.from, to: best.lead.to, index });
     }
     svgCircle(anchor.x, anchor.y, { r: 2.3, stroke: colour, fill: colour, thickness: 1 });
@@ -3341,7 +3357,11 @@ function chartFrame({
   function paint() {
     for (const entry of labels) {
       const { rect } = entry;
-      const data = ` data-i="${entry.index}" data-band="${entry.band}" data-row="${entry.row}" data-box="${rect.x.toFixed(1)},${rect.y.toFixed(1)},${rect.width.toFixed(1)},${rect.height.toFixed(1)}" data-panel="${entry.panel}"${entry.masked ? " data-masked=\"1\"" : ""}`;
+      // `data-kind` is the label's own kind, stated in the markup so the audit can hold each one to the rule that kind
+      // is drawn by: a callout stands above or below its event, a line's price stands in the gutter, and the R is the one
+      // label allowed inside the candles. Without it an audit can only guess from a band name, and a renderer that put an
+      // event label in the right-hand stack would be indistinguishable from one that put a price there.
+      const data = ` data-i="${entry.index}" data-kind="${entry.kind}" data-band="${entry.band}" data-row="${entry.row}" data-box="${rect.x.toFixed(1)},${rect.y.toFixed(1)},${rect.width.toFixed(1)},${rect.height.toFixed(1)}" data-panel="${entry.panel}"${entry.masked ? " data-masked=\"1\"" : ""}`;
       if (entry.kind === "inline") {
         svgRect(rect.x - 0.5, rect.y, rect.width + 1, rect.height, "#ffffff");
         svgText(entry.x, entry.y, entry.text, entry.colour, entry.size, entry.anchorSide, data);
@@ -3465,16 +3485,18 @@ function chartAudit(svg) {
   if (dropped > 0) problems.push(`${dropped} label${dropped === 1 ? "" : "s"} had no room above or below its event and ${dropped === 1 ? "was" : "were"} not printed`);
   const plots = [...svg.matchAll(/<rect x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="none" data-plot="(\d+)"/g)]
     .map(match => ({ x: Number(match[1]), y: Number(match[2]), width: Number(match[3]), height: Number(match[4]), panel: Number(match[5]) }));
-  const labels = [...svg.matchAll(/<text x="(-?[\d.]+)" y="(-?[\d.]+)" text-anchor="\w+" font-family="[^"]*" font-size="([\d.]+)" fill="[^"]*" data-i="(\d+)" data-band="(\w+)" data-row="(\d+)" data-box="(-?[\d.]+),(-?[\d.]+),([\d.]+),([\d.]+)" data-panel="(\d+)"( data-masked="1")?>([^<]*)<\/text>/g)]
+  const labels = [...svg.matchAll(/<text x="(-?[\d.]+)" y="(-?[\d.]+)" text-anchor="\w+" font-family="[^"]*" font-size="([\d.]+)" fill="[^"]*" data-i="(\d+)"(?: data-kind="(\w+)")? data-band="(\w+)" data-row="(\d+)" data-box="(-?[\d.]+),(-?[\d.]+),([\d.]+),([\d.]+)" data-panel="(\d+)"( data-masked="1")?>([^<]*)<\/text>/g)]
     .map(match => ({
       index: Number(match[4]),
-      size: Number(match[3]),
-      band: match[5],
-      row: Number(match[6]),
-      masked: Boolean(match[12]),
-      panel: Number(match[11]),
-      text: match[13],
-      rect: { x: Number(match[7]), y: Number(match[8]), width: Number(match[9]), height: Number(match[10]) }
+      // The kind a renderer states for its own label, or null for markup drawn before the kind was stated: a null kind is
+      // itself a finding below, because a renderer that cannot say what a label is cannot be held to where it may stand.
+      kind: match[5] || null,
+      band: match[6],
+      row: Number(match[7]),
+      masked: Boolean(match[13]),
+      panel: Number(match[12]),
+      text: match[14],
+      rect: { x: Number(match[8]), y: Number(match[9]), width: Number(match[10]), height: Number(match[11]) }
     }));
   const circles = [...svg.matchAll(/<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="([\d.]+)"/g)]
     .map(match => ({ x: Number(match[1]), y: Number(match[2]), r: Number(match[3]) }));
@@ -3484,10 +3506,54 @@ function chartAudit(svg) {
       const base = tip + Number(match[3]);
       return { x: Number(match[1]) - 6, y: Math.min(tip, base), width: 12, height: 10 };
     });
-  const leads = [...svg.matchAll(/<line x1="(-?[\d.]+)" y1="(-?[\d.]+)" x2="(-?[\d.]+)" y2="(-?[\d.]+)" stroke="[^"]*" stroke-width="0.8"[^>]*data-for="(\d+)"/g)]
+  // A leader, whatever width it was drawn at: the `data-kind` says what it is, and `data-for` says whose it is. Widened
+  // past the hairline's own 0.8 so a renderer that draws its leader at another width is still read - an elbow is an elbow
+  // at any weight, and the sideways leader is exactly what this has to catch.
+  const leads = [...svg.matchAll(/<line x1="(-?[\d.]+)" y1="(-?[\d.]+)" x2="(-?[\d.]+)" y2="(-?[\d.]+)" stroke="[^"]*" stroke-width="[\d.]+"[^>]*data-for="(\d+)"/g)]
     .map(match => ({ from: { x: Number(match[1]), y: Number(match[2]) }, to: { x: Number(match[3]), y: Number(match[4]) }, label: Number(match[5]) }));
   const inside = (rect, box) => rect.x >= box.x - 0.5 && rect.y >= box.y - 0.5 &&
     rect.x + rect.width <= box.x + box.width + 0.5 && rect.y + rect.height <= box.y + box.height + 0.5;
+  // The approved rule, read back out of the markup: an event's label stands above or below its own point, reached by a
+  // thin vertical leader at the event's own x, and never in a stack at the side. Each test below is a failure that has
+  // actually shipped - the 8 December review put every event label in the right-hand gutter and ran a two-segment elbow
+  // from it to the point - so they are stated here as rules rather than left to the drawing to keep by construction.
+  for (const label of labels) {
+    if (label.kind === "callout" && label.band !== "above" && label.band !== "below") {
+      const where = label.band === "right" || label.band === "left" ? `the ${label.band}-hand stack` : `the ${label.band}`;
+      problems.push(`"${label.text}" is an event label standing in ${where} instead of above or below its event`);
+    }
+    // No kind stated at all: older markup, and an event word in a side band is the side stack whatever the band is called.
+    // A price in the gutter carries no letters, so this cannot mistake a price label for an event one.
+    if (!label.kind && (label.band === "right" || label.band === "left") && /[A-Za-z]/.test(label.text)) {
+      problems.push(`"${label.text}" is an event label standing in the ${label.band}-hand stack instead of above or below its event`);
+    }
+    if (!label.kind && label.band === "plot" && /[A-Za-z]/.test(label.text) && label.text !== "R") {
+      problems.push(`"${label.text}" is an event label printed inside the candles`);
+    }
+  }
+  // A leader is the line from a label to its own point: vertical, and landing on the box of the label it names. A leader
+  // that runs sideways is the elbow of the side-stack fallback; one that lands elsewhere is a line a reader has to follow
+  // to the wrong number. The stepped stop path and the horizontal price and grid lines carry no `data-for`, so neither is
+  // read as a leader and neither can be failed here.
+  for (const lead of leads) {
+    if (Math.abs(lead.from.x - lead.to.x) > 0.6) {
+      problems.push(`a label's leader runs sideways from ${lead.from.x.toFixed(0)},${lead.from.y.toFixed(0)} to ${lead.to.x.toFixed(0)},${lead.to.y.toFixed(0)} instead of straight down to its event`);
+      continue;
+    }
+    const own = labels.find(label => label.index === lead.label) || null;
+    if (!own) {
+      problems.push(`a leader at x ${lead.from.x.toFixed(0)} names label ${lead.label}, which the chart does not draw`);
+      continue;
+    }
+    // The leader stands at the event's own x, and the label may have been nudged along its row - no further than its own
+    // box, which is what the drawing guarantees. So the leader has to land inside the box of the label it names, and on
+    // that box's nearer edge: a line that starts beside the box is a label reached from the side.
+    const touchesOwnBox = lead.from.x >= own.rect.x - 1.2 && lead.from.x <= own.rect.x + own.rect.width + 1.2 &&
+      (Math.abs(lead.from.y - own.rect.y) <= 1.5 || Math.abs(lead.from.y - (own.rect.y + own.rect.height)) <= 1.5);
+    if (!touchesOwnBox) {
+      problems.push(`a leader at x ${lead.from.x.toFixed(0)} does not land on "${own.text}", whose box is ${own.rect.x.toFixed(0)}-${(own.rect.x + own.rect.width).toFixed(0)}: a label reached from the side is the side stack`);
+    }
+  }
   for (const label of labels) {
     const home = plots.find(plot => plot.panel === label.panel) || null;
     if (label.band === "plot") {
@@ -3522,6 +3588,39 @@ function chartAudit(svg) {
     }
   }
   return problems;
+}
+
+// Every chart a finished document carries, audited as one answer. This is the check the build runs before it prints or
+// sends anything: the per-chart audit above says what is wrong with one figure, and this says whether the document the
+// reader is about to receive holds a figure that breaks the rule. It reads the HTML the PDF is printed from, so it
+// measures exactly the markup that becomes the page - not a fixture, and not a chart re-drawn by the test suite.
+//
+// The two detail windows and every crowded multi-pane chart are included by construction: the scan is over every `<svg>`
+// in the document, so a renderer that corrected its main chart and left a fallback in a detail window is caught here.
+function auditAnnotations(html) {
+  const charts = [...String(html).matchAll(/<svg[\s\S]*?<\/svg>/g)].map(match => match[0]);
+  const problems = [];
+  charts.forEach((svg, index) => {
+    // Each finding names the figure by the order it appears in the document - a page's chart first, then the two windows
+    // under it - so a failure in the log can be found on the page it came from.
+    for (const problem of chartAudit(svg)) problems.push({ chart: index + 1, problem });
+  });
+  return {
+    charts: charts.length,
+    ok: problems.length === 0,
+    problems
+  };
+}
+
+// The self-test the suite uses to prove the gate is wired into the build rather than merely exported from it: one event
+// label in the right-hand stack, with an elbow, drawn into the first chart of the document the run is about to print. It
+// is read only when `TRADE_REVIEW_SELFTEST_SIDE_STACK=1`, and it cannot weaken a run - the one thing it can do is make
+// one fail, which is exactly what a gate that is really in the path must do.
+function injectSideStackFault(html) {
+  const fault = '<text x="572.0" y="50.2" text-anchor="start" font-family="Georgia, serif" font-size="9" fill="#0f1b35"' +
+    ' data-i="97" data-kind="callout" data-band="right" data-row="0" data-box="572.0,41.1,71.0,12.0" data-panel="0">fill 1.08517</text>';
+  const at = String(html).indexOf("</svg>");
+  return at < 0 ? String(html) : `${String(html).slice(0, at)}${fault}${String(html).slice(at)}`;
 }
 
 // The chart's own key, in one short line under it: what each mark and each line style is. Kept out of the plot, so no key
@@ -5836,10 +5935,19 @@ function accountRText(account) {
   return account.r_complete === true || r.count >= closed ? rText(r.after) : `${rText(r.after)} over ${r.count} of ${closed} closed`;
 }
 
+// The sentence a revised presentation opens with, in the page's banner, the mail and the case JSON. A caller that knows
+// what it changed says so in its own words; without one the build states the only thing any revision can carry: the same
+// window, the same tickets and the same money, with every difference from the first copy stated on the page it is on.
+function revisionSentence(day, note = null) {
+  const given = note === null || note === undefined ? "" : String(note).trim();
+  if (given) return given;
+  return `This is the ${day} window again: the same tickets and the same money, rebuilt. Where a figure reads differently from the first copy, the page it is on says why, and no trade was re-assessed.`;
+}
+
 function coverHtml(lanes, meta) {
   const summary = meta.summary || summaryOf(lanes, meta);
   const { window: win, overall, accounts } = summary;
-  const { missedDays = [], preview = null, revised = false } = meta;
+  const { missedDays = [], preview = null, revised = false, revisionNote = null } = meta;
   const generatedAt = meta.generatedAt || summary.generated_utc;
   const figures = summary.figures
     .map(figure => `<div class="figure"><div class="figure-label">${esc(figure.label)}</div><div class="figure-value ${figure.tone}">${esc(figure.value)}</div><div class="figure-note">${esc(figure.note)}</div></div>`)
@@ -5889,7 +5997,7 @@ function coverHtml(lanes, meta) {
     ? `<p class="banner"><b>Preview.</b> This build holds ${preview.kept} of the window's ${preview.total} trade${preview.total === 1 ? "" : "s"}${preview.requested ? `, the ${preview.requested} chosen for this preview` : ""}, so every count and every sum on these pages is of those trades and not of the night. It exists to look at the layout on real trades before the day is rebuilt; it was not delivered, and it replaces nothing.</p>`
     : "";
   const revisedLine = revised
-    ? `<p class="banner"><b>Revised presentation.</b> This is the ${esc(win.day)} window again - the same tickets and the same realised money - with four changes: Net R is summed at full precision and split into winners, losers and costs; each position's risk is stated with the record it was read from; the week and month to date now include the relay's copies; and a rolling 30 days is printed beside the day, the week and the month. No trade was re-assessed and no ticket's result was recomputed from anything but its own record.</p>`
+    ? `<p class="banner"><b>Revised presentation.</b> ${esc(revisionSentence(win.day, revisionNote))}</p>`
     : "";
   const missedLine = missedDays.length
     ? `<p class="banner"><b>Not delivered.</b> No review left the host for ${esc(missedDays.join(", "))}: the run at 21:00 London did not happen and the same evening's catch-up did not reach the mailbox either.</p>`
@@ -6951,14 +7059,14 @@ function emailAccountLines(account) {
   ];
 }
 
-function emailText(lanes, { window: win, pdfName, revised = false, summary: given = null }) {
+function emailText(lanes, { window: win, pdfName, revised = false, revisionNote = null, summary: given = null }) {
   const summary = given || summaryOf(lanes, { window: win, revised, periods: win && win.day ? periodsForDay(win.day) : null });
   const provisional = summary.provisional && summary.provisional.active ? summary.provisional : null;
   const lines = [
     provisional
       ? `PROVISIONAL PREVIEW - not the completed ${win.day} review. Built ${provisional.minutes_before_cutoff === null ? "before" : `${Math.abs(Number(provisional.minutes_before_cutoff))} minutes before`} the 21:00 London cutoff, from records whose latest instant is ${provisional.data_through_utc || "not stated"}. Trades after that instant are not in these figures and nothing missing is counted as zero; the completed report is pending.`
       : null,
-    revised ? `A revised presentation of the ${win.day} review: the same tickets and the same realised money, with Net R summed at full precision and split into winners, losers and costs, each position's risk stated with the record it was read from, the relay's copies in the week and month, and a rolling 30 days printed beside them. Nothing was re-assessed.` : null,
+    revised ? `Revised presentation of the ${win.day} review. ${revisionSentence(win.day, revisionNote)}` : null,
     `Daily Trade Review · ${summary.day_label}`,
     summary.period_line,
     "",
@@ -6996,7 +7104,7 @@ ${body}
 // (several clients drop a <style> block), no image, no web font, and every fact in text so nothing depends on colour.
 // The four figures sit two by two and the account blocks are one row each, which is what makes the same body readable on
 // a desktop and on a narrow screen without a second layout.
-function emailHtml(summary, { pdfName, revised = false } = {}) {
+function emailHtml(summary, { pdfName, revised = false, revisionNote = null } = {}) {
   const serif = "Georgia,'Times New Roman',serif";
   const sans = "Helvetica,Arial,sans-serif";
   const ink = "#171612";
@@ -7097,7 +7205,7 @@ function emailHtml(summary, { pdfName, revised = false } = {}) {
           <div style="font:400 10px/1.4 ${sans};letter-spacing:.14em;text-transform:uppercase;color:${mid};">Daily Trade Review</div>
           <div style="font:700 25px/1.25 ${serif};color:${ink};padding-top:5px;">${esc(summary.day_label)}</div>
           <div style="font:400 13px/1.5 ${sans};color:${muted};padding-top:3px;">${esc(summary.period_line)}</div>
-          ${revised ? `<div style="font:400 12px/1.5 ${sans};color:${gold};padding-top:6px;">Revised presentation: the same tickets and the same realised money, with Net R summed at full precision and split into winners, losers and costs, each position's risk stated with the record it was read from, the relay's copies in the week and month, and a rolling 30 days printed beside them. Nothing was re-assessed.</div>` : ""}
+          ${revised ? `<div style="font:400 12px/1.5 ${sans};color:${gold};padding-top:6px;"><b>Revised presentation.</b> ${esc(revisionSentence(summary.window.day, revisionNote))}</div>` : ""}
           ${summary.provisional && summary.provisional.active ? `<div style="font:400 12px/1.5 ${sans};color:${gold};padding-top:6px;"><b>Provisional preview - not the completed daily report.</b> Built ${esc(summary.provisional.minutes_before_cutoff === null ? "before" : `${Math.abs(Number(summary.provisional.minutes_before_cutoff))} minutes before`)} the 21:00 London cutoff, from records whose latest instant is ${esc(summary.provisional.data_through_utc || "not stated")}. Trades after that instant are not in these figures and nothing missing is counted as zero; the completed report is pending.</div>` : ""}
         </td></tr>
         <tr><td style="padding:16px 20px 0;"><div style="border-top:2px solid ${ink};height:1px;line-height:1px;">&nbsp;</div></td></tr>
@@ -7145,7 +7253,68 @@ function emailConfigReport(config) {
 // The audit line: what went out, under which slot, which bytes and which message carried it - one JSON object per line,
 // written beside the PDF. It holds no PDF bytes and no token, which is the point: a successful n8n execution no longer
 // keeps the review either, so this line, the wrapper's log and the Gmail message are the whole audit trail.
-function appendDeliveryRecord(pdfPath, { day, sendKey, result }) {
+// The build's own identity, written into the case JSON and into the delivery line: the builder's path, the sha256 of the
+// bytes that actually ran, the commit the checkout is at, and the template's own version. This is what makes an
+// attachment traceable from the artifact rather than from a log that may have rolled over - the 8 December review was
+// drawn by a builder two commits behind the branch, and nothing in its own files said so.
+// The checkout's own files, read when git cannot be run: HEAD either holds the hash itself (a detached head, which is how
+// the trading host is deployed) or names a ref, whose value is a loose file or one line of packed-refs. Never fatal - an
+// unreadable .git returns null and the file's own hash still identifies the bytes.
+function readGitHead(root) {
+  try {
+    const head = fs.readFileSync(path.join(root, ".git", "HEAD"), "utf8").trim();
+    let hash = null;
+    if (/^[0-9a-f]{40}$/i.test(head)) {
+      hash = head;
+    } else if (head.startsWith("ref:")) {
+      const ref = head.slice(4).trim();
+      try {
+        hash = fs.readFileSync(path.join(root, ".git", ref), "utf8").trim();
+      } catch {
+        const packed = fs.readFileSync(path.join(root, ".git", "packed-refs"), "utf8");
+        const line = packed.split(/\r?\n/).find(entry => entry.trim().endsWith(` ${ref}`));
+        if (line) hash = line.trim().split(/\s+/)[0];
+      }
+    }
+    return hash && /^[0-9a-f]{7,40}$/i.test(hash) ? hash.slice(0, 12) : null;
+  } catch {
+    return null;
+  }
+}
+
+function builderIdentity() {
+  const file = path.join(__dirname, "build-trade-review-pdf.js");
+  let sha256 = null;
+  try {
+    sha256 = crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+  } catch {
+    sha256 = null;
+  }
+  let commit = process.env.TRADE_REVIEW_BUILD_COMMIT || null;
+  if (!commit) {
+    // Best effort, and never fatal: a checkout without git still builds, and the hash above identifies the bytes anyway.
+    try {
+      commit = execFileSync("git", ["-C", REPO_ROOT, "rev-parse", "--short=12", "HEAD"], {
+        encoding: "utf8", timeout: 5000, stdio: ["ignore", "pipe", "ignore"]
+      }).trim() || null;
+    } catch {
+      commit = null;
+    }
+  }
+  // git is not always on the task's PATH - measured on the host on 2026-12-08, where the SYSTEM run named no commit at
+  // all - so the checkout's own files are read as the fallback rather than leaving the audit without one: an audit that
+  // cannot say which commit it came from cannot show that a reverted checkout is what drew the page.
+  if (!commit) commit = readGitHead(REPO_ROOT);
+  return {
+    file: path.relative(REPO_ROOT, file).split(path.sep).join("/"),
+    sha256,
+    commit,
+    template_version: BUILD_TEMPLATE_VERSION,
+    node: process.version
+  };
+}
+
+function appendDeliveryRecord(pdfPath, { day, sendKey, result, builder = null, annotations = null }) {
   const target = path.join(path.dirname(pdfPath), "deliveries.jsonl");
   const record = {
     recorded_at_utc: new Date().toISOString(),
@@ -7160,13 +7329,17 @@ function appendDeliveryRecord(pdfPath, { day, sendKey, result }) {
     attempts: result.attempts,
     message_id: result.message_id || null,
     delivered_at_utc: result.delivered_at_utc || null,
-    recipients: result.recipients || []
+    recipients: result.recipients || [],
+    // Which code drew the attachment, and what its annotation audit answered before the send: the two facts a later
+    // reader needs to tell a corrected review from the one it replaces.
+    builder: builder || builderIdentity(),
+    annotations: annotations ? { charts: annotations.charts, ok: annotations.ok } : null
   };
   fs.appendFileSync(target, `${JSON.stringify(record)}\n`, "utf8");
   return target;
 }
 
-async function deliver({ options, lanes, pdfPath, day, window: win, log, summary = null }) {
+async function deliver({ options, lanes, pdfPath, day, window: win, log, summary = null, builder = null, annotations = null }) {
   const pdfName = path.basename(pdfPath);
   const cases = lanes.flatMap(lane => lane.cases);
   const early = cases.filter(entry => entry.sequence.verdict === "placed_early").length;
@@ -7177,10 +7350,10 @@ async function deliver({ options, lanes, pdfPath, day, window: win, log, summary
   // The subject counts what the body counts: the four accounts' closed and open trades, so a reader who sees "73 closed"
   // in the mail does not meet "58 closed" in the subject on the way back.
   const subject = options.subject || `${shared.provisional && shared.provisional.active ? "PROVISIONAL PREVIEW - " : ""}Trade review ${day}: ${shared.overall.counts.closed} closed, ${shared.overall.counts.open} open at cutoff, ${early} placed early${invalid ? `, ${invalid} incomplete` : ""}`;
-  const text = emailText(lanes, { window: win, pdfName, revised: options.revised === true, summary: shared });
+  const text = emailText(lanes, { window: win, pdfName, revised: options.revised === true, revisionNote: options.revisionNote || null, summary: shared });
   // The HTML body, built here from the same summary so the message's alternative part is the file beside the PDF. It is
   // written whether the message is posted, relayed or merely assembled, so the exact bytes can be opened before sending.
-  const html = emailHtml(shared, { pdfName, revised: options.revised === true });
+  const html = emailHtml(shared, { pdfName, revised: options.revised === true, revisionNote: options.revisionNote || null });
   const htmlPath = pdfPath.replace(/\.pdf$/i, "-email.html");
   try {
     fs.writeFileSync(htmlPath, html, "utf8");
@@ -7211,7 +7384,7 @@ async function deliver({ options, lanes, pdfPath, day, window: win, log, summary
     // The audit line is a record of a delivery that has already happened, so a failure to write it must not turn that
     // delivery into a failed run: the host's marker would stay unwritten and the next tick would post the same slot again.
     try {
-      const audit = appendDeliveryRecord(pdfPath, { day, sendKey, result });
+      const audit = appendDeliveryRecord(pdfPath, { day, sendKey, result, builder, annotations });
       log(`delivery recorded in ${relative(audit)}: day, slot, bytes, sha256, message id - no PDF bytes and no token`);
     } catch (error) {
       log(`the delivery stands and the log holds it, but the audit line could not be written: ${error.message}`);
@@ -7867,6 +8040,7 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
     totals,
     relay,
     revised: options.revised === true,
+    revisionNote: options.revisionNote || null,
     preview,
     provisional,
     sources,
@@ -7875,7 +8049,37 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
   });
   fs.mkdirSync(options.out, { recursive: true });
   const base = path.join(options.out, options.name || `trade-review-${day}`);
-  fs.writeFileSync(`${base}.html`, html, "utf8");
+  // The page the run will print, audited and then printed: identical unless the self-test fault is asked for.
+  const page = process.env.TRADE_REVIEW_SELFTEST_SIDE_STACK === "1" ? injectSideStackFault(html) : html;
+  fs.writeFileSync(`${base}.html`, page, "utf8");
+  // The gate the review is delivered through: the drawing is audited before the document is printed or sent, and a figure
+  // that breaks the approved annotation rule stops the run here. Nothing is printed, nothing is emailed, no delivery line
+  // is written, and the wrapper does not write its `.delivered-` marker - so the slot stays free for a corrected build
+  // rather than being spent on a malformed one or filled with an older PDF. The findings are written beside the HTML, so
+  // the failure is legible in the morning instead of being a silent evening.
+  const builder = builderIdentity();
+  const annotations = auditAnnotations(page);
+  const annotationsPath = `${base}-annotations.json`;
+  try {
+    fs.writeFileSync(annotationsPath, `${JSON.stringify({
+      day,
+      checked_at_utc: new Date().toISOString(),
+      template_version: BUILD_TEMPLATE_VERSION,
+      rule: "an event label stands above or below its own point, reached by a thin vertical leader at the event's own x; no label stacks at the side, no elbow or diagonal leader, and no label quietly not printed",
+      builder,
+      ...annotations
+    }, null, 2)}\n`, "utf8");
+  } catch (error) {
+    log(`the annotation audit could not be written beside the HTML: ${error.message}`);
+  }
+  log(`  builder: ${builder.file} · sha256 ${builder.sha256 ? `${builder.sha256.slice(0, 12)}…` : "(unreadable)"} · commit ${builder.commit || "(not stated)"} · template ${builder.template_version} · node ${builder.node}`);
+  if (!annotations.ok) {
+    for (const finding of annotations.problems) console.error(`chart ${finding.chart}: ${finding.problem}`);
+    console.error(`the chart annotations break the approved rule in ${annotations.problems.length} place${annotations.problems.length === 1 ? "" : "s"} across ${annotations.charts} chart${annotations.charts === 1 ? "" : "s"}: ${relative(annotationsPath)}`);
+    console.error(`nothing was printed and nothing was sent; slot ${options.mailKey || day} stays free for a corrected build`);
+    return 1;
+  }
+  log(`  annotations: ${annotations.charts} chart${annotations.charts === 1 ? "" : "s"}, 0 problems · every event label above or below its point on a vertical leader`);
   const casesDoc = {
     schema_version: "trade-review-cases-v2",
     generated_at_utc: generatedAt,
@@ -7883,6 +8087,10 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
     window: win,
     lanes_path: relative(options.lanes),
     levels_path: relative(options.levels),
+    // Which code drew this file and what the annotation gate answered: the same two facts the delivery line carries, so a
+    // case JSON found on its own can still be traced to the builder that produced it.
+    builder,
+    annotations: { charts: annotations.charts, ok: annotations.ok },
     lanes: lanes.map(lane => ({
       id: lane.id,
       label: lane.label,
@@ -7983,7 +8191,7 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
       of: `trade-review-${day}.pdf`,
       subject: options.subject || null,
       send_key: options.mailKey || null,
-      note: "A revised presentation of a window already delivered: the same tickets and the same realised money. Net R is summed at full precision and split into the winners', the losers' and the cost contribution; each position's risk is stated with the record it was read from; and the relay's week to date, month to date and rolling 30 days are counted from the copier's own store over the periods that store reaches. No trade was re-assessed, and the calculation ledger beside this file carries every position over all four periods.",
+      note: revisionSentence(day, options.revisionNote),
       evidence: {
         stop_history: {
           pages_with_amendments: stopPages.length,
@@ -8015,7 +8223,7 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
   }
   let pdfPath;
   try {
-    pdfPath = await render(html, `${base}.pdf`, { htmlPath: `${base}.html`, log });
+    pdfPath = await render(page, `${base}.pdf`, { htmlPath: `${base}.html`, log });
   } catch (error) {
     console.error(`the review was written as HTML and JSON but the PDF could not be printed: ${error.message}`);
     return 1;
@@ -8024,7 +8232,7 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
   // The headline, as the cover and the mail state it: every account on the review, the relay included.
   log(`  overall: ${summary.overall.counts.accounts} of ${summary.overall.counts.declared} accounts · ${summary.overall.counts.closed} closed, ${summary.overall.counts.open} open at the cutoff · realised ${summary.overall.realised === null ? "Unavailable" : `${money(summary.overall.realised)}${summary.overall.currency ? ` ${summary.overall.currency}` : ""}`} · ${summary.overall.r.after === null ? `Net R Unavailable${summary.overall.r.ftmo_only === null ? "" : ` (a subtotal over the accounts that state one: ${rText(summary.overall.r.ftmo_only)})`}` : `Net R ${rText(summary.overall.r.after)}`} · win rate ${summary.overall.win_rate.stated ? summary.overall.win_rate.text : "Unavailable"}`);
   if (options.revised) {
-    log(`  revised presentation: the same window, tickets and money; layout only · subject "${options.subject || "(the day's own summary)"}" · slot ${options.mailKey || day}`);
+    log(`  revised presentation of the ${day} window${options.revisionNote ? `, in its own words: ${options.revisionNote}` : ""} · subject "${options.subject || "(the day's own summary)"}" · slot ${options.mailKey || day}`);
   }
   // The four period rows, as the cover's table states them: each one's window and the figure, or the reason it is not
   // stated. Printed here so a run's own log can be read against the page without opening the PDF, and so a period that has
@@ -8065,7 +8273,7 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
   if (!options.send) return 0;
   let delivered;
   try {
-    delivered = await deliver({ options, lanes, pdfPath, day, window: win, log, summary });
+    delivered = await deliver({ options, lanes, pdfPath, day, window: win, log, summary, builder, annotations });
   } catch (error) {
     console.error(`the review was built but not sent: ${error.message}`);
     return 1;
@@ -8133,6 +8341,11 @@ module.exports = {
   detailChartSvg,
   detailCaption,
   chartAudit,
+  auditAnnotations,
+  builderIdentity,
+  readGitHead,
+  revisionSentence,
+  BUILD_TEMPLATE_VERSION,
   chartLegend,
   chartKey,
   chartCoverage,

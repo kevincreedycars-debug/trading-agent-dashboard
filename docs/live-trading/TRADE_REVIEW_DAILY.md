@@ -237,7 +237,17 @@ The wrapper the task runs adds the clock, the marker and the mail route to that 
 powershell -File scripts/run-trade-review-daily.ps1 -Send -MailConfig C:\live-trading\secrets\trade-review-mail.json
 powershell -File scripts/run-trade-review-daily.ps1 -Send -DryRun -Force -MailKey 2026-12-02-check   # a hand test, its own slot
 powershell -File scripts/run-trade-review-daily.ps1 -Send -BrowsersPath C:\live-trading\ms-playwright  # what the task passes
+powershell -File scripts/run-trade-review-daily.ps1 -Date 2026-12-08 -Force -Send -Revised `
+  -Name trade-review-2026-12-08-corrected -Subject "Corrected daily trade review: 8 December 2026" `
+  -MailKey corrected-2026-12-08 -Note "<what this correction changed, in your own words>"                    # a correction
 ```
+
+`-Name` is the file stem (`trade-review-<day>` by default), `-Subject` the message's subject line, `-MailKey` the slot the
+marker and the duplicate protection use, and `-Out` the folder - so a correction is written under its own four names and
+cannot overwrite the day's delivered PDF, its case JSON or its `.delivered-<day>` marker. `-Revised` tells the builder this
+is a second presentation of a window already delivered: the cover, the mail body and the mail HTML then open by saying so,
+and `-Note` supplies the sentence in the words of whoever asked for the correction. With no `-Note` the sentence is the
+generic one - the same window, the same tickets, the same money, any difference stated on the page it is on.
 
 `-BrowsersPath` is the folder the chromium build lives in; a task running as a service account needs it, because Playwright
 otherwise resolves the browser inside that account's own profile, where none was installed. Registering such a task without
@@ -1441,4 +1451,119 @@ the 6th - every leader vertical, 0 diagonal, 0 overlaps, 0 dropped, 0 outside th
 labelled where they are: the cover states **NOT STATED for 14 and 7 tickets** whether the order rested before the sequence
 completed (no trader state from any of the three lanes was among the inputs), and the appendix says per lane that no R can
 be drawn there, because an R needs that lane's own placement row and no such row was supplied.
+
+## 2026-12-08, night: the sideways leaders came back from a stale checkout, and two gates now stop it
+
+The report mailed at 21:01 on 8 December drew some event labels the old way: a label stacked at the side of the chart,
+reached by a two-segment elbow - across, then down - instead of the vertical leader the pages had been redesigned around.
+The first question was whether the renderer had regressed.
+
+It had not. `C:\live-trading\runtime\scripts\build-trade-review-pdf.js` was `398ED6EC`, 272,020 bytes, 4,395 lines - the
+builder **deployed on 2026-12-05** and not refreshed since, and its own comment says what it draws: *"A label is joined to
+its own point by an elbow - a vertical run inside its band, and a ..."*. The vertical-leader renderer, and then the marks and
+the audit that make it checkable, were written here over the following days; the marks, the audit and the template stamp
+were still only **working-tree** changes when the 21:01 report went out. So the task ran a three-day-old builder, nothing
+compared what ran with what this branch reviewed, and one of the two files had never even been committed. That is the whole
+of the fault: **deployment drift, not a drawing bug**, and it will present as a renderer bug every time it happens.
+
+Three things now stand between a stale file and a reader.
+
+**The renderer marks what it draws.** Every event label carries `data-kind="callout"` with `data-for="<event>"`, and every
+leader `data-kind="leader"` with the same anchor. Nothing else in the SVG carries those words, so the price grid, the
+heavier marked L2L line and the red stepped stop path cannot be mistaken for a leader, and the audit never has to guess from
+stroke width or geometry.
+
+**The build audits the page it is about to print.** `auditAnnotations(html)` reads every chart in the document and fails on
+each of: a label stacked at the side, a leader that is not vertical, a leader whose x is not its own event's x, a label with
+no leader, a leader with no label, an event word printed inside the plot, and a label the drawing quietly dropped. Problems
+are reported by chart index and label text. `BUILD_TEMPLATE_VERSION = "trade-review-template-3-vertical-leaders"` is printed
+on every page and written into `<base>-annotations.json` beside the PDF. A document that fails is not printed and not sent:
+the build exits 1 and writes no delivery line, so a reader cannot be told a corrected thing about an uncorrected page.
+
+**The wrapper gates the delivery on that record.** After the child exits, `scripts/run-trade-review-daily.ps1` reads the
+annotations file and requires `ok === true` and the approved template version before it writes `.delivered-<slot>`; a
+missing or unapproved record is a refusal, not a warning. The builder's own line in the log names the file's sha256, the
+commit the checkout is on, the template version and the chart count.
+
+**Where the commit comes from.** The task runs as SYSTEM and `git` is not on that context's PATH, so the builder names its
+own commit from the checkout's own files: `readGitHead(root)` reads `.git/HEAD` - a detached hash, a loose ref or
+`packed-refs` - and returns `null` when it cannot, in which case the log says `commit (not stated)` rather than inventing
+one. It never fails a build.
+
+**And the host's build stage can no longer drop the pipeline.** `C:\live-trading\logs\build-host.ps1` checks the two
+checkouts out at its pin (`9bbae55a`), where the builder and its wrapper do not exist in the tree at all: running that stage
+would have deleted them, and running it at an older pin would have replaced them with an older builder. It now holds
+`scripts/build-trade-review-pdf.js`, `scripts/run-trade-review-daily.ps1`, `lib/n8n_mail_client.js` and
+`lib/trade_review_periods.js` outside the working tree for the length of the checkout, puts back any file the checkout
+deleted or moved, and throws unless the builder stamps a template version and the wrapper requires the approved one. Run
+against the real checkout it reports `review pipeline intact: builder 571CEECF6DED, wrapper 38E6BAC0E02D`.
+
+### What was deployed, and what the production-context build said
+
+| what | where | version |
+| --- | --- | --- |
+| the builder | `C:\live-trading\runtime\scripts\build-trade-review-pdf.js` | 560,083 bytes, sha256 `571ceecf6ded260f3b0a725890e7419f4d815be5266a3f6908b724e96862a814` |
+| the wrapper | `C:\live-trading\runtime\scripts\run-trade-review-daily.ps1` | 18,655 bytes, sha256 `38e6bac0e02d9ae6...`, parses clean on the host |
+| the previous builder | `C:\live-trading\runtime\.local\tmp\backup-trade-review-20261208T2145Z\` | `398ED6EC`, 272,020 bytes, 4,395 lines - the 2026-12-05 deploy, the file that drew the elbows; pulled to `.local\tmp\host\build-trade-review-pdf.js` |
+| the previous wrapper | the same backup folder | `4E5BE47D`, 14,611 bytes - no template gate and no `-Name`/`-Note` |
+| the host build guard | `C:\live-trading\logs\build-host.ps1` | 8,033 bytes, sha256 `DC994D8B800A2372...`; the previous kept as `build-host.ps1.20261208T2145Z.bak` |
+
+The first build after the deployment was made by the task principal itself rather than by a logged-in shell: a SYSTEM task
+registered from the wrapper with the six arguments the nightly task passes, plus `-Date 2026-12-08 -Name ... -MailKey ...`,
+and no `-Send`. It exited 0 and logged
+
+```text
+builder: scripts/build-trade-review-pdf.js · sha256 571ceecf6ded. · commit 411d141a3f19 · template trade-review-template-3-vertical-leaders · node v22.19.0
+annotations: 39 charts, 0 problems · every event label above or below its point on a vertical leader
+```
+
+Every page of the built HTML holds as many leaders as labels, chart for chart, and four pages were rendered at print scale
+and looked at rather than only measured: the busiest chart (nine labels above and below their own points), a chart whose
+stop was amended and drawn as the red stepped path it actually held, an XAUUSD short with labels on both sides of the plot,
+and the cover carrying the revision banner.
+
+### The correction: one message, its own four names, the day's own record untouched
+
+| what | value |
+| --- | --- |
+| command | `-Date 2026-12-08 -Force -Send -Revised -Name trade-review-2026-12-08-corrected -Subject "Corrected daily trade review: 8 December 2026" -MailKey corrected-2026-12-08 -Note <the sentence below>` |
+| attachment | `trade-review-2026-12-08-corrected.pdf`, 502,453 bytes, sha256 `58b5ebc661dc91e242388079d7693bd1c1d36ee1fe70a433417a391dd4737afb` |
+| message | `1a2579c0a2a8dd3e`, one attempt, delivered `2026-12-08T21:42:54.131Z` to a17@live.co.uk, attachment hash confirmed by the workflow |
+| record | a new line in the daily folder's `deliveries.jsonl` under slot `corrected-2026-12-08`, carrying the builder's sha256, commit, template version and `annotations: {charts: 39, ok: true}` |
+| marker | `.delivered-corrected-2026-12-08`; the day's own `.delivered-2026-12-08` was neither read nor written |
+| the day's files | `trade-review-2026-12-08.pdf` `9A19895DEF7E`, `.html` `3F134089D264`, `.json` `17EF55FB58D3` and `.delivered-2026-12-08` `64FFE543EE5D` - identical before and after the send |
+| pulled back | `.local\tmp\corrected\sent-trade-review-2026-12-08-corrected.pdf` | 502,453 bytes, sha256 `58B5EBC6...4737AFB` - the same bytes the delivery record names, hashed again on this PC |
+| its audit, pulled back | `<base>-annotations.json` beside it on the host | 39 charts, `ok: true`, no problems, template `trade-review-template-3-vertical-leaders`, builder `571ceecf6ded...`, commit `411d141a3f19` |
+
+Nothing was re-assessed: 11 closed, 2 open at the cutoff, realised **-40.50 USD**, Net R **-8.49R**, win rate 18% (2/11),
+all four accounts and the relay line as they were. The one figure that differs is stated on the cover, on the page that owns
+it, and in the mail: a rebuild after the cutoff cannot recover the marks the first copy read, so the two positions still
+open at 21:00 read **open P/L Unavailable** here, where the 21:01 copy valued them at **+23.06** - and the log keeps the
+reading it took at build time apart from it (`later read 2026-12-08 21:40Z: +28.77`, per ticket `+1.22` and `+27.55`).
+The sentence that says so came from the caller rather than from the builder:
+
+> This is the 8 December 2026 review again, redrawn: every event label now stands above or below its own point on a thin
+> vertical leader at that event's own time, and none is stacked beside the chart. The tickets, the counts and the closed
+> money are untouched - 11 closed, 2 open at the cutoff, -40.50 USD realised, -8.49R net. One figure does differ, because
+> this copy was rebuilt after the cutoff: the two positions that were still open at 21:00 read Unavailable here, where the
+> first copy valued them at +23.06. No trade was re-assessed and nothing was re-priced.
+
+Two builds of the corrected pages exist on this PC and only one of them was sent, so a reader can keep them apart:
+`.local\tmp\corrected\trade-review-2026-12-08-corrected.pdf` is 502,446 bytes, sha256 `46A98B49...`, printed at 21:42:13
+by the builder as it stood then (`4894A6F5`, the copy the 21:34 preview named); the sent file is the row above - 502,453
+bytes, `58B5EBC6...`, printed at 21:42:47 by the deployed `571CEECF`. Diffed page for page, the two HTMLs differ in
+**nothing but the build instant** (1,323 lines each, 40 differing lines, every one of them the `Built ... 21:41Z` stamp) -
+so the 7 bytes between the PDFs are that stamp, not a number.
+
+> This is the 8 December 2026 review again, redrawn: every event label now stands above or below its own point on a thin
+> vertical leader at that event's own time, and none is stacked beside the chart. The tickets, the counts and the closed
+> money are untouched - 11 closed, 2 open at the cutoff, -40.50 USD realised, -8.49R net. One figure does differ, because
+> this copy was rebuilt after the cutoff: the two positions that were still open at 21:00 read Unavailable here, where the
+> first copy valued them at +23.06. No trade was re-assessed and nothing was re-priced.
+
+The suite that gates this work is `node --test tests/trade_review_pdf.test.js tests/trade_review_periods.test.js
+tests/recover_trade_history.test.js`: **115 tests, 115 pass, 0 fail**, including a byte-accurate 8 December fixture whose
+three charts must audit clean, a document-level audit over every chart, an end-to-end run that drives the wrapper's refusal
+with `TRADE_REVIEW_SELFTEST_SIDE_STACK=1`, and a test that the builder names its commit from the checkout's own files when
+`git` cannot be run.
 
