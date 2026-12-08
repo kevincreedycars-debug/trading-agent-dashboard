@@ -52,8 +52,16 @@ test("a morning the model refused still explains why", () => {
   assert.ok(gate.items.some((item) => item.code === "receipted_incomplete"));
   const call = chain.steps.find((step) => step.id === "call");
   assert.match(call.summary, /^blocked:/);
-  assert.equal(call.items[0].direction, refused.calls.challenger.direction === undefined ? null : refused.calls.challenger.direction);
+  // The explained call is the refusal, not the direction the deployed workflow printed before the gate.
+  assert.equal(call.items[0].direction, "NO_CALL");
+  assert.equal(call.items[0].conviction, null);
+  assert.equal(call.items[0].raw_score, null);
+  // The printed value is disclosed beside it rather than dropped, so the chain still explains the morning.
+  assert.deepEqual(call.superseded.map((entry) => entry.field), ["direction", "conviction"]);
+  assert.equal(call.superseded[0].recorded, refused.calls.challenger.direction);
+  assert.match(call.summary, /printed before the gate and is superseded/);
   assert.equal(chain.steps.find((step) => step.id === "outcome").items.length, 0);
+  assert.equal(chain.reproduced, true, "a refusal that reproduces is a reproduced morning");
 });
 
 test("the committed trace artefact reproduces from the ledger and the panel", () => {

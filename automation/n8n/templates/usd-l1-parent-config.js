@@ -25,6 +25,17 @@ const validation = body.validation || "structural";
 if (validation !== "structural" && validation !== "receipted") {
   throw new Error("validation must be structural or receipted");
 }
+// The Cloud pair may only make the proxy claim. The candidate's own score needs its rule evidence - the
+// requirements register, the rule artefact with its digest and the frozen evaluation plan - and none of it is
+// part of this bundle, so a candidate claim is refused here, before a child runs, instead of being published as
+// a proxy measurement. Absent a claim the run is a proxy run, which is what every result already says.
+const claim = body.claim === undefined || body.claim === null ? "proxy" : String(body.claim).trim().toLowerCase();
+if (claim !== "proxy") {
+  throw new Error(
+    "this run may only make the proxy claim: the candidate's rule evidence is not available to the n8n Cloud " +
+      "runtime, so a candidate claim is refused rather than reported as a proxy result"
+  );
+}
 // Model selection: any registered set, in the order the caller asked for. An unknown or unselectable key
 // is refused here so a run can never report a model it did not execute.
 const offered = REGISTRY.models.filter((model) => model.cloud);

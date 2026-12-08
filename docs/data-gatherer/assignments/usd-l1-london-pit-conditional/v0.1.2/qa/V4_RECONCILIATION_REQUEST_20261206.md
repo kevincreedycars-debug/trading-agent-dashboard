@@ -249,10 +249,21 @@ Until that lands, this side keeps `data/usd-layer1-inputs/challenger-input-consu
 (version 3, six packages) and does not relabel it, does not edit the status, and does not select the highest stored
 version because it is the highest.
 
+**The export, asked for as a route rather than as data.** What this side needs is not the dataset: it is a way to read
+it. Any of these closes it, and the gatherer owns the choice: an export the gatherer already produces and can place
+where a private transfer is already supported; a signed or otherwise time-limited read the gatherer's own tooling
+issues; or a copy delivered out of band that this checkout reads from `.local/engine-input/gatherer/`, which git
+ignores. **No credential, token or connection string travels in a message**, and the export is never committed, never
+attached to a pull request and never copied into `data/`; only identities, digests, counts and the consumer's record are
+published, and a run of the acceptance step before `--write` publishes nothing at all. If none of those routes exists
+yet, that is a useful answer: the engine stays on version 3 and this note says so, rather than the gap being filled with
+a dataset committed to make the numbers appear.
+
 ### Ordering, restated for version 6
 
 1. Reconciliation and republication of the version-6 identities (the gatherer, §2).
-2. The engine exports version 6 into `.local/engine-input/gatherer/` — private, never committed.
+2. The dataset reaches this side by whichever private route the gatherer already supports, and the engine reads it from
+   `.local/engine-input/gatherer/` — private, never committed.
 3. The engine runs the acceptance step against that exact selection (2026-12-07):
 
    ```
@@ -263,12 +274,16 @@ version because it is the highest.
    dataset version in all three places the status records it, the manifest rows, the stored package identities and
    their reproduced digests, and only then reads a value through the consumer the published record comes from. It
    writes nothing; `--write` regenerates `challenger-input-consumption-v1.json` and is refused unless every check
-   passes. `tests/accept_gatherer_dataset.test.js` holds both outcomes, including the accept path on a store whose
-   manifest rows carry the gatherer's own digest field name.
+   passes. Its scoring check reads the register rather than assuming a list: while a rule requirement is `UNRESOLVED`
+   the verdict must be `false` and the requirement must be named, and once the register carries a resolution the verdict
+   is reported as the rules' own evidence - dataset acceptance neither waits for that day nor stands in for it.
+   `tests/accept_gatherer_dataset.test.js` holds both outcomes, including the accept path on a store whose manifest rows
+   carry the gatherer's own digest field name.
 
 4. Only then does the published consumption record change.
 
 A pass means `ok: true`, `rows` 521, `status_agreement.matched` 521 with `unidentified` 0 and `mismatched` 0, every
-record carrying a prepared value, and `scoring.allowed` still `false` because `X-06`, `X-07`, `X-11` and `TGT-03` remain
-unresolved. Loading 521 packages proves the connection between the gatherer's store and the engine, and nothing about
-model readiness or historical accuracy.
+record carrying a prepared value, and a scoring verdict that agrees with the register - `false` while `X-06`, `X-07`,
+`X-11` and `TGT-03` are `UNRESOLVED`, and read from the register rather than required to stay that way. Loading 521
+packages proves the connection between the gatherer's store and the engine, and nothing about model readiness or
+historical accuracy.

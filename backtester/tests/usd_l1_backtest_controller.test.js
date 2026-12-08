@@ -134,6 +134,63 @@ test("a weekend, a wrong cutoff, an empty snapshot and a post-cutoff print are b
   assert.ok(afterCutoff.reasons.some((reason) => reason.code === "input_after_cutoff"));
 });
 
+test("a receipted refusal is decided before the adapter is called", () => {
+  // The published label is applied to the gate, not to the call afterwards. If the controller scored the
+  // morning and only then marked it refused, this counter would be above zero and the stored call would have
+  // to be explained away instead of not existing.
+  let calls = 0;
+  const counting = Object.assign({}, controller.resolveLayer1("challenger"), {
+    id: "counting_challenger",
+    evaluate: (input) => {
+      calls += 1;
+      return controller.resolveLayer1("challenger").evaluate(input);
+    }
+  });
+
+  const refused = controller.runBacktest({
+    dataset,
+    adapter: counting,
+    dates: ["2024-01-10"],
+    validationMode: "receipted"
+  });
+  assert.equal(calls, 0, "the adapter is not called for a morning the receipted gate refuses");
+  const decision = refused.decisions[0];
+  assert.equal(decision.status, "blocked");
+  assert.equal(decision.validation.mode, "receipted");
+  assert.equal(decision.validation.accepted, false);
+  assert.equal(decision.validation.receipted.complete, false);
+  assert.deepEqual(decision.validation.reasons.map((reason) => reason.code), ["receipted_incomplete"]);
+  // A refusal is not a call: no direction of its own, nothing to weigh and nothing to score.
+  assert.equal(decision.call.direction, "NO_CALL");
+  assert.equal(decision.call.conviction === undefined ? null : decision.call.conviction, null);
+  assert.equal(decision.call.raw_score === undefined ? null : decision.call.raw_score, null);
+  assert.equal(decision.results, null);
+  assert.match(decision.call.reason, /receipted gate/);
+  assert.deepEqual(refused.summary.blocked_reasons, { receipted_incomplete: 1 });
+  assert.equal(refused.summary.pooled.scored, 0);
+
+  // The same morning, the same adapter, the structural label: the gate passes and the model does run.
+  const allowed = controller.runBacktest({ dataset, adapter: counting, dates: ["2024-01-10"] });
+  assert.equal(calls, 1, "a structurally accepted morning still reaches the model");
+  assert.equal(allowed.decisions[0].status === "blocked", false);
+  assert.equal(allowed.decisions[0].validation.mode, "structural");
+});
+
+test("a receipted refusal keeps a structural reason instead of restating it as a clock problem", () => {
+  const weekend = controller.gateValidation(
+    controller.validateSnapshot(
+      { date: "2024-01-06", cutoff_at_utc: "2024-01-06T07:00:00.000Z", values: {}, input_meta: {} },
+      controller.resolveLayer1("challenger")
+    ),
+    "receipted"
+  );
+  assert.equal(weekend.accepted, false);
+  const codes = weekend.reasons.map((reason) => reason.code);
+  assert.ok(codes.length > 0);
+  assert.equal(codes.includes("receipted_incomplete"), false, "a stronger reason is not relabelled");
+  assert.equal(weekend.mode, "receipted");
+});
+
 test("an unknown date is a blocked decision rather than a silently shorter run", () => {
   const report = controller.runBacktest({ dataset, model: "challenger", dates: ["2024-01-03", "1999-01-04"] });
   assert.equal(report.decisions.length, 2);

@@ -30,6 +30,8 @@ const IDS = {
   challenger: "backtester/lib/usd_layer1_backtester/challenger.js",
   challenger_v1: "backtester/lib/usd_layer1_backtester/challenger_v1.js",
   test_modules: "lib/layer1_backtesting/test_modules.js",
+  model_identity: "backtester/lib/usd_layer1_backtester/model_identity.js",
+  target_model_identity: "lib/layer1_backtesting/target_model_identity.js",
   votes: "lib/usd_l1_votes.js",
   session: "backtester/lib/usd_session_engine_interface.js",
   current: "backtester/lib/usd_layer1_backtester/current_model.js"
@@ -96,6 +98,8 @@ const MODULES = [
   [IDS.challenger, read(IDS.challenger)],
   [IDS.challenger_v1, read(IDS.challenger_v1)],
   [IDS.test_modules, read(IDS.test_modules)],
+  [IDS.model_identity, read(IDS.model_identity)],
+  [IDS.target_model_identity, read(IDS.target_model_identity)],
   [IDS.votes, read(IDS.votes)],
   [IDS.session, read(IDS.session)],
   [IDS.current, CURRENT_STUB, true]

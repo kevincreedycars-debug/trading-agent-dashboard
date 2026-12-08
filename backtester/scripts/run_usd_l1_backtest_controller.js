@@ -30,7 +30,7 @@ function parseArgs(argv) {
     if (!token.startsWith("--")) throw new Error(`unexpected argument: ${token}`);
     const key = token.slice(2);
     const next = argv[index + 1];
-    const takesValue = ["dataset", "model", "compare", "date", "dates", "from", "to", "validation", "out"].includes(key);
+    const takesValue = ["dataset", "model", "compare", "date", "dates", "from", "to", "validation", "out", "claim"].includes(key);
     if (takesValue) {
       if (!next || next.startsWith("--")) throw new Error(`--${key} needs a value`);
       const value = next;
@@ -74,6 +74,8 @@ function usage() {
     "  --from / --to          inclusive date range over the dataset's sessions",
     "  --validation <mode>    structural (default) | receipted",
     "  --compare <a,b>        run several models over the same mornings",
+    "  --claim <claim>        proxy (default, labelled a measurement) | candidate (refused unless the register,",
+    "                         the rule artefact, its approval and the frozen evaluation plan all hold)",
     "  --decisions            include the per-morning decisions in the output",
     "  --parity               re-run all three models and compare with the committed record",
     "  --list-dates           print the selected session dates only",
@@ -132,6 +134,7 @@ function main(argv = process.argv) {
     return 0;
   }
 
+  const scoring = args.claim ? { claim: args.claim } : null;
   const report = controller.runBacktest({
     dataset,
     datasetPath,
@@ -140,7 +143,8 @@ function main(argv = process.argv) {
     from: args.from || null,
     to: args.to || null,
     validationMode,
-    includeDecisions: args.decisions === true
+    includeDecisions: args.decisions === true,
+    scoring
   });
   if (args.out) report.output = writeJson(args.out, report);
   console.log(JSON.stringify(report, null, 2));
@@ -151,9 +155,22 @@ if (require.main === module) {
   try {
     process.exitCode = main(process.argv);
   } catch (error) {
-    console.error(JSON.stringify({ error: error.message }, null, 2));
-    console.error(usage());
-    process.exitCode = 2;
+    // A refused score is an answer, not a crash: the problems are printed in full and the process fails, so a caller
+    // that ignored them cannot mistake the exit code for success.
+    if (error instanceof controller.ScoringRefused) {
+      console.error(
+        JSON.stringify(
+          { ok: false, stage: error.stage, claim: error.claim, problems: error.problems },
+          null,
+          2
+        )
+      );
+      process.exitCode = 1;
+    } else {
+      console.error(JSON.stringify({ error: error.message }, null, 2));
+      console.error(usage());
+      process.exitCode = 2;
+    }
   }
 }
 

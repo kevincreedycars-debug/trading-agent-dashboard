@@ -77,6 +77,10 @@ __MODULES__
       market_matrix: meta.market_matrix || null,
       sessions: session ? [session] : []
     };
+    // A requested claim is passed to the controller rather than dropped: the Cloud pair publishes a proxy
+    // measurement only, and a caller that asks for the candidate's own score is refused by the gate instead of
+    // being handed a proxy number that looks like one.
+    const claim = payload.claim === undefined || payload.claim === null ? null : payload.claim;
     const result = controller.runBacktest({
       dataset,
       datasetPath: meta.path || null,
@@ -84,7 +88,8 @@ __MODULES__
       dates: [date],
       validationMode: validation,
       testModules: Array.isArray(payload.tests) && payload.tests.length > 0 ? payload.tests : null,
-      includeDecisions: true
+      includeDecisions: true,
+      scoring: claim === null ? null : { claim }
     });
     return {
       bundle_version: BUNDLE_VERSION,

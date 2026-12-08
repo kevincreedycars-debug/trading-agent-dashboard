@@ -15,12 +15,21 @@
  * mornings and receipted on 0, because most macro prints are saved with a date only. Both facts are kept
  * beside the result so a reader cannot mistake the looser gate for a provenance claim.
  *
+ * Both labels are decided before the adapter is called: a morning the requested label refuses is written as
+ * a refusal with no call of its own, so a refusal never carries a direction, conviction or score that would
+ * have to be explained away afterwards.
+ *
  * Nothing here reads the network, the warehouse, the dispatcher or a production path.
  */
 
+// `node:fs` and `node:path` are taken where they are used, not here. The same file is bundled into the n8n Cloud
+// runtime, which resolves only the modules it ships and has neither a filesystem nor `__dirname`; a candidate
+// scoring claim reads the register, an ordinary run reads nothing, so loading them lazily keeps one source valid
+// in both places instead of freezing the Cloud bundle on an older copy of this file.
 const contracts = require("./contracts");
 const registry = require("./model_registry");
 const testModules = require("../../../lib/layer1_backtesting/test_modules");
+const targetModel = require("../../../lib/layer1_backtesting/target_model_identity");
 const { resolveSession } = require("../usd_session_engine_interface");
 
 const CONTROLLER_VERSION = "usd-l1-backtest-controller-v1";
@@ -399,8 +408,36 @@ function marketDefinitionsFromDataset(dataset) {
 }
 
 /**
- * Decide one morning: validate, evaluate, score. The model is never called on a morning the structural
- * gate refused, and a model exception is reported as a blocked decision rather than crashing a batch.
+ * Apply the published label to the structural gate, before any model runs.
+ *
+ * `structural` publishes the snapshot's own verdict. `receipted` is the same verdict plus the clock: a
+ * morning whose consumed inputs are not all stamped before the cutoff is refused here, so the adapter is
+ * never handed a morning the caller asked to provenance-gate. The refusal keeps the structural reasons it
+ * already had and adds `receipted_incomplete`, which is what a run artefact reports.
+ */
+function gateValidation(validation, validationMode = "structural") {
+  if (!VALIDATION_MODES.includes(validationMode)) {
+    throw new Error(`unknown validation mode "${validationMode}"; expected one of ${VALIDATION_MODES.join(", ")}`);
+  }
+  if (validationMode !== "receipted") return validation;
+  validation.mode = "receipted";
+  // A structurally refused morning is refused for a stronger reason; keep that reason instead of restating it
+  // as a clock problem.
+  if (!validation.accepted || validation.receipted.complete) return validation;
+  validation.accepted = false;
+  validation.reasons.push(issue(
+    "receipted_incomplete",
+    "receipted gate: not every consumed input carries a full timestamp before the cutoff"
+  ));
+  return validation;
+}
+
+/**
+ * Decide one morning: validate, evaluate, score. The model is never called on a morning the structural gate
+ * refused, and a model exception is reported as a blocked decision rather than crashing a batch.
+ *
+ * `options.validationMode` is the label the run publishes. It is applied to the gate, which runs before the
+ * adapter, so a `receipted` refusal is a refusal with no model call behind it.
  *
  * `options.testModules` is the run's test selection. It decides which markets are scored and is recorded
  * per module, so a selection is an executed decision rather than a caption: asking for test 2 alone scores
@@ -423,7 +460,7 @@ function decideMorning(session, modelId = "current", options = {}) {
     input_meta: session ? session.input_meta : undefined,
     source_legend: session ? session.source_legend : undefined
   };
-  const validation = validateSnapshot(snapshot, adapter);
+  const validation = gateValidation(validateSnapshot(snapshot, adapter), options.validationMode || "structural");
   const base = {
     date,
     model: adapter.id,
@@ -598,7 +635,7 @@ function selectSessions(sessions, { dates, from, to } = {}) {
   });
 }
 
-function missingDateDecision(date, modelId) {
+function missingDateDecision(date, modelId, validationMode = "structural") {
   const adapter = resolveLayer1(modelId);
   return {
     date,
@@ -612,7 +649,7 @@ function missingDateDecision(date, modelId) {
       reason: `no snapshot for ${date} in the dataset`
     }),
     validation: {
-      mode: "structural",
+      mode: validationMode,
       accepted: false,
       reasons: [issue("not_in_dataset", `no snapshot for ${date} in the dataset`)],
       warnings: [],
@@ -625,11 +662,161 @@ function missingDateDecision(date, modelId) {
 
 
 /**
+ * Where the candidate's own register is read from, and the shape a refusal takes.
+ *
+ * The gate sits in the scoring entry point rather than beside it: a caller may not compute a morning and then decide
+ * whether it was allowed to. `ScoringRefused` is thrown before a single decision exists, and it carries the problems
+ * and the eligibility record so the caller can print the whole of the refusal instead of a sentence.
+ */
+const CANDIDATE_REGISTER_PATH =
+  "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json";
+
+/**
+ * The checkout root that path is read from, resolved when a candidate claim is made rather than when this module
+ * loads.
+ *
+ * It may come back `null`: the Cloud bundle has no `node:path` and no `__dirname`, and it never makes a candidate
+ * claim, so a runtime that cannot resolve a root must not fail while merely loading this file.
+ */
+function scoringRoot() {
+  try {
+    return require("node:path").resolve(__dirname, "../../..");
+  } catch (error) {
+    return null;
+  }
+}
+
+class ScoringRefused extends Error {
+  constructor(problems, { claim = "candidate", eligibility = null } = {}) {
+    const list = Array.isArray(problems) ? problems.filter(Boolean) : [String(problems)];
+    super(`scoring refused before any result was produced: ${list[0] || "no reason given"}`);
+    this.name = "ScoringRefused";
+    this.stage = "scoring";
+    this.claim = claim;
+    this.problems = list;
+    this.eligibility = eligibility;
+  }
+}
+
+function readJsonIfPresent(file) {
+  try {
+    return JSON.parse(require("node:fs").readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+  } catch (error) {
+    return null;
+  }
+}
+
+/** Join a register path onto a root, if this runtime has a root and a `node:path` to join with. */
+function joinIfRooted(base, relative) {
+  if (!base) return null;
+  try {
+    return require("node:path").join(base, relative);
+  } catch (error) {
+    return null;
+  }
+}
+
+/**
+ * The scoring gate: what this run is claiming, and whether that claim survives the register and the artefacts.
+ *
+ * Two claims are named, and only one of them is a score. `proxy` is the default: it runs the registered research books
+ * and reports what they did, and its accuracy is a proxy measurement that may not be published as the candidate's
+ * result - the report says so on every one of them. `candidate` claims the result *is* the candidate's, and that claim
+ * is checked before anything is computed: the register's blocking requirements by scope, a model that declares a rule
+ * and a design, a registered rule artefact with a version, an approval and a digest reproduced from the file, and a
+ * frozen evaluation configuration. A caller cannot pass `eligible: true`: this function always re-runs `assess` and
+ * always re-reads the record through `admissible`.
+ *
+ * @param {object} options
+ * @param {object|null} [options.scoring] `{ claim, register, model, artefacts, evaluation, root, registerPath }`
+ * @param {object|null} [options.adapter] the resolved Layer 1 adapter the run would score with
+ * @returns {{claim: string, allowed: boolean, candidate: string, reason?: string, eligibility?: object}}
+ * @throws {ScoringRefused} when the claim is `candidate` and the evidence does not hold
+ */
+function scoringGate({ scoring = null, adapter = null, root = scoringRoot() } = {}) {
+  const request = scoring && typeof scoring === "object" ? scoring : {};
+  const claim =
+    request.claim === undefined || request.claim === null ? "proxy" : String(request.claim).trim().toLowerCase();
+  if (claim !== "proxy" && claim !== "candidate") {
+    throw new Error(`unknown scoring claim ${JSON.stringify(request.claim)}; expected proxy or candidate`);
+  }
+  if (claim === "proxy") {
+    return {
+      claim,
+      allowed: false,
+      published: false,
+      candidate: targetModel.CANDIDATE.id,
+      reason:
+        "a proxy measurement is not a score: the registered books run, their accuracy is reported as a proxy, and no " +
+        `number from them is published as ${targetModel.CANDIDATE.id}'s result`,
+    };
+  }
+
+  // A candidate claim is about the candidate's own run, so the adapter has to be the candidate's own book. The registry
+  // carries control, challenger and fixture adapters and no candidate adapter, which is the same fact the identity
+  // module records: the candidate is not executable yet.
+  //
+  // The eligibility reader is borrowed here rather than at the top of the file: it opens files and hashes them, and the
+  // n8n Cloud runtime - which loads this same source as a bundle module - only ever makes the `proxy` claim. A runtime
+  // that cannot reach the register still refuses a candidate claim, and it refuses it as unavailable rule evidence
+  // rather than as a missing module or a missing filesystem: the caller is told what could not be checked.
+  let scoringEligibility;
+  try {
+    scoringEligibility = require("../../../lib/layer1_backtesting/scoring_eligibility");
+  } catch (error) {
+    throw new ScoringRefused(
+      [
+        "a candidate claim is refused here: the rule evidence that would admit it - the requirements register and " +
+          "lib/layer1_backtesting/scoring_eligibility, which reads and hashes the register - is not part of this " +
+          "runtime, so the candidate's rule evidence cannot be checked",
+        `the rule-evidence reader was unreachable: ${error && error.message ? error.message : String(error)}`,
+      ],
+      { claim }
+    );
+  }
+  const adapterProblems = [];
+  if (!adapter || adapter.is_the_candidate !== true || String(adapter.id) !== targetModel.CANDIDATE.id) {
+    adapterProblems.push(
+      `a candidate claim requires an adapter registered as ${targetModel.CANDIDATE.id} with is_the_candidate: true; ` +
+        `this run would score ${adapter && adapter.id ? adapter.id : "nothing"}`
+    );
+  }
+
+  const base = request.root || root;
+  const registerPath = request.registerPath || CANDIDATE_REGISTER_PATH;
+  const registerFile = joinIfRooted(base, registerPath);
+  const register = request.register === undefined && registerFile ? readJsonIfPresent(registerFile) : request.register;
+  const model = request.model || {
+    id: targetModel.CANDIDATE.id,
+    rule_defined: targetModel.CANDIDATE.rule_defined,
+    is_the_candidate: true,
+    design: request.design || null,
+  };
+  const verdict = scoringEligibility.assess({
+    register,
+    model,
+    artefacts: Array.isArray(request.artefacts) ? request.artefacts : [],
+    evaluation: request.evaluation || null,
+    root: base,
+    registerPath,
+  });
+  const admission = scoringEligibility.admissible(verdict.evidence);
+  const problems = adapterProblems.slice();
+  for (const line of verdict.problems.concat(admission.problems)) {
+    if (!problems.includes(line)) problems.push(line);
+  }
+  if (problems.length > 0) throw new ScoringRefused(problems, { claim, eligibility: verdict.evidence });
+  return { claim, allowed: true, published: true, candidate: targetModel.CANDIDATE.id, eligibility: verdict.evidence };
+}
+
+/**
  * Run one model over a dataset, a date range or an explicit date list.
  *
  * `validationMode` names the published label. `structural` runs every internally valid morning.
  * `receipted` refuses a morning whose consumed inputs are not all stamped before the cutoff, which is the
- * honest behaviour when the caller asked for provenance rather than presence.
+ * honest behaviour when the caller asked for provenance rather than presence. The label is applied inside
+ * `decideMorning`, before the adapter, so a refused morning never reaches a model: it carries the gate's
+ * reason, no direction and no result, and is counted as blocked rather than scored.
  */
 function runBacktest({
   dataset,
@@ -641,12 +828,17 @@ function runBacktest({
   to = null,
   validationMode = "structural",
   testModules: requestedTests = null,
-  includeDecisions = true
+  includeDecisions = true,
+  scoring = null
 } = {}) {
   if (!VALIDATION_MODES.includes(validationMode)) {
     throw new Error(`unknown validation mode "${validationMode}"; expected one of ${VALIDATION_MODES.join(", ")}`);
   }
+  // Before a single decision exists: what is this run claiming, and may it claim it? A `candidate` claim that the
+  // register, the rule artefact or the evaluation plan does not support throws here, so no result is ever produced and
+  // then retracted.
   const layer1 = resolveLayer1(adapter || model);
+  const scoringClaim = scoringGate({ scoring, adapter: layer1 });
   const selection = testModules.resolveModules(requestedTests);
   const matrix = dataset && dataset.market_matrix ? dataset.market_matrix : null;
   const marketDefinitions = marketDefinitionsFromDataset(dataset) || contracts.MARKETS;
@@ -655,20 +847,14 @@ function runBacktest({
   const selected = selectSessions(normalised.sessions, { dates, from, to });
   const decisions = selected.map((session) => {
     if (!session) return null;
-    const decision = decideMorning(session, layer1, { testModules: selection, markets: marketDefinitions });
-    if (validationMode === "receipted" && decision.validation.accepted && !decision.validation.receipted.complete) {
-      decision.status = "blocked";
-      decision.call.reason = "receipted gate: not every consumed input carries a full timestamp before the cutoff";
-      decision.validation.mode = "receipted";
-      decision.validation.accepted = false;
-      decision.validation.reasons.push(issue(
-        "receipted_incomplete",
-        "receipted gate: not every consumed input carries a full timestamp before the cutoff"
-      ));
-      decision.results = null;
-    }
-    return decision;
-  }).map((decision, index) => decision || missingDateDecision(dates[index], layer1));
+    // The published label travels into the decision, so the gate refuses before the adapter is called and a
+    // refusal is a refusal rather than a call that is retracted afterwards.
+    return decideMorning(session, layer1, {
+      testModules: selection,
+      markets: marketDefinitions,
+      validationMode
+    });
+  }).map((decision, index) => decision || missingDateDecision(dates[index], layer1, validationMode));
   return {
     controller_version: CONTROLLER_VERSION,
     dataset: normalised.dataset,
@@ -703,6 +889,7 @@ function runBacktest({
         : null
     },
     window: sessionWindow(decisions),
+    scoring: scoringClaim,
     summary: summarise(decisions, { markets: scoredMarketKeys, catalog: marketDefinitions }),
     decisions: includeDecisions ? decisions : undefined
   };
@@ -722,7 +909,8 @@ function compareBacktests({
   from = null,
   to = null,
   validationMode = "structural",
-  includeDecisions = false
+  includeDecisions = false,
+  scoring = null
 } = {}) {
   if (!Array.isArray(models) || models.length === 0) throw new Error("models must be a non-empty array");
   const reports = {};
@@ -735,7 +923,8 @@ function compareBacktests({
       from,
       to,
       validationMode,
-      includeDecisions
+      includeDecisions,
+      scoring
     });
   }
   const baselineId = models[0];
@@ -881,12 +1070,16 @@ module.exports = {
   MODEL_IDS,
   LAYER1_ADAPTERS,
   CURRENT_INPUT_KEYS,
+  CANDIDATE_REGISTER_PATH,
+  ScoringRefused,
+  scoringGate,
   TEST_MODULES: testModules.MODULES,
   DEFAULT_TEST_MODULES: testModules.DEFAULT_SELECTION,
   resolveTestModules: testModules.resolveModules,
   resolveLayer1,
   parseIsoDate,
   validateSnapshot,
+  gateValidation,
   scoreCall,
   marketDefinitionsFromDataset,
   decideMorning,
