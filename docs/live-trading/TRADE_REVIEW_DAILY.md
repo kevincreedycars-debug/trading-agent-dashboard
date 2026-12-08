@@ -1452,21 +1452,26 @@ labelled where they are: the cover states **NOT STATED for 14 and 7 tickets** wh
 completed (no trader state from any of the three lanes was among the inputs), and the appendix says per lane that no R can
 be drawn there, because an R needs that lane's own placement row and no such row was supplied.
 
-## 2026-12-08, night: the sideways leaders came back from a stale checkout, and two gates now stop it
+## 2026-12-08, night: the sideways leaders came back from a stale checkout, and three gates now stop it
 
 The report mailed at 21:01 on 8 December drew some event labels the old way: a label stacked at the side of the chart,
 reached by a two-segment elbow - across, then down - instead of the vertical leader the pages had been redesigned around.
 The first question was whether the renderer had regressed.
 
-It had not. `C:\live-trading\runtime\scripts\build-trade-review-pdf.js` was `398ED6EC`, 272,020 bytes, 4,395 lines - the
-builder **deployed on 2026-12-05** and not refreshed since, and its own comment says what it draws: *"A label is joined to
-its own point by an elbow - a vertical run inside its band, and a ..."*. The vertical-leader renderer, and then the marks and
-the audit that make it checkable, were written here over the following days; the marks, the audit and the template stamp
-were still only **working-tree** changes when the 21:01 report went out. So the task ran a three-day-old builder, nothing
-compared what ran with what this branch reviewed, and one of the two files had never even been committed. That is the whole
-of the fault: **deployment drift, not a drawing bug**, and it will present as a renderer bug every time it happens.
+It had not. `C:\live-trading\runtime\scripts\build-trade-review-pdf.js` was `398ED6EC`, 272,020 bytes, 4,395 lines - and those
+bytes are commit `327c1840`'s builder (2026-12-05, *the numbers on the right, two windows under each chart, and every label
+in a margin*) with CRLF endings: `git cat-file blob 327c1840:scripts/build-trade-review-pdf.js` is 267,625 bytes, and one CR
+per LF makes it 272,020 with that same sha256. Its own comment says what it draws: *"A label is joined to its own point by an
+elbow - a vertical run inside its band, and a ..."*. The wrapper beside it, `4E5BE47D`, 14,611 bytes, is commit `b1606dea`'s
+(2026-12-02) by the same arithmetic. So the host was running the two files last copied to it on 5 and 2 December, and
+everything after them had never been deployed: the vertical leaders committed on 8 December, and then the marks, the audit
+and the template stamp, which were still only **working-tree** changes when the 21:01 report went out. Nothing compared what
+ran with what this branch reviewed, and the renderer was innocent. That is the whole of the fault: **deployment drift, not a
+drawing bug**, and it will present as a renderer bug every time it happens.
 
-Three things now stand between a stale file and a reader.
+Three gates now stand between a stale file and a reader: a build that will not print a document whose labels it cannot
+audit, a wrapper that will not record a delivery without that audit beside the PDF, and a host build stage that can no
+longer replace the files it checks out over. Two facts belong with them.
 
 **The renderer marks what it draws.** Every event label carries `data-kind="callout"` with `data-for="<event>"`, and every
 leader `data-kind="leader"` with the same anchor. Nothing else in the SVG carries those words, so the price grid, the
@@ -1518,8 +1523,8 @@ correction wrote nothing at all - the review log's last write is 21:42:54.
 | --- | --- | --- |
 | the builder | `C:\live-trading\runtime\scripts\build-trade-review-pdf.js` | 560,083 bytes, sha256 `571ceecf6ded260f3b0a725890e7419f4d815be5266a3f6908b724e96862a814` |
 | the wrapper | `C:\live-trading\runtime\scripts\run-trade-review-daily.ps1` | 18,655 bytes, sha256 `38e6bac0e02d9ae6...`, parses clean on the host |
-| the previous builder | `C:\live-trading\runtime\.local\tmp\backup-trade-review-20261208-213335\scripts_build-trade-review-pdf.js` | `398ED6ECED23`, 272,020 bytes, 4,395 lines, written 2026-12-05 19:32:11 - that evening's deploy, the file that drew the elbows; pulled to `.local\tmp\host\build-trade-review-pdf.js` |
-| the previous wrapper | `scripts_run-trade-review-daily.ps1` in the same folder | `4E5BE47D6E09`, 14,611 bytes, written 2026-12-02 21:41:38 - no template gate and no `-Name`/`-Note` |
+| the previous builder | `C:\live-trading\runtime\.local\tmp\backup-trade-review-20261208-213335\scripts_build-trade-review-pdf.js` | `398ED6ECED23`, 272,020 bytes, 4,395 lines, written 2026-12-05 19:32:11 - commit `327c1840`'s builder (blob `8ecbeead`, 267,625 bytes) with CRLF endings, the file that drew the elbows; pulled to `.local\tmp\host\build-trade-review-pdf.js` |
+| the previous wrapper | `scripts_run-trade-review-daily.ps1` in the same folder | `4E5BE47D6E09`, 14,611 bytes, written 2026-12-02 21:41:38 - commit `b1606dea`'s wrapper (blob `1c58cb21`, 14,381 bytes) with CRLF endings, no template gate and no `-Name`/`-Note` |
 | the previous mail client | `lib_n8n_mail_client.js` in the same folder | 8,796 bytes, `40D046EF3ED1`; the branch's 9,289-byte `F7F3A763A545` replaced it, so the guard holds four files rather than two |
 | the 21:33 pair | `C:\live-trading\runtime\.local\tmp\backup-trade-review-20261208T2140Z\` | builder `4894A6F55029` (558,513 bytes) and wrapper `E23702E51A1C` (18,077), both written 21:33:42-43 - the pair the preview build ran on, which is why the corrected PDF printed on this PC at 21:42:13 names `4894A6F5` |
 | the host build guard | `C:\live-trading\logs\build-host.ps1` | 8,033 bytes, sha256 `DC994D8B800A2372...`; the previous kept as `build-host.ps1.20261208T2145Z.bak` |

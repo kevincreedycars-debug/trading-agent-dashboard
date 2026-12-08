@@ -295,11 +295,13 @@ The redesigned 4 December PDF is open on this PC at
 
 The 8 December review was mailed at 21:01 with some event labels stacked at the side of their chart on two-segment elbows,
 not on the vertical leaders the pages were redesigned around. **The renderer had not regressed.** The builder on the host
-was `398ED6EC` - 272,020 bytes, the file deployed on 2026-12-05 - and its own comment describes the elbow it draws; the
-vertical-leader renderer, the marks and the audit grew here over the three days after that deploy, and the marks, audit and
-template stamp were still working-tree changes at 21:01. So the task ran a three-day-old builder and nothing compared what
-ran with what this branch reviewed. Deployment drift, presenting as a drawing bug - so the fix is three gates and a
-correction, not a renderer change.
+was `398ED6EC` - 272,020 bytes - and those bytes are commit `327c1840`'s builder (2026-12-05) with CRLF endings: the blob is
+267,625 bytes, and one CR per LF gives 272,020 and that sha256. The wrapper beside it, `4E5BE47D` at 14,611 bytes, is
+`b1606dea`'s (2026-12-02) by the same arithmetic. So the host held the files last copied to it on 5 and 2 December, and its
+own comment describes the elbow that builder draws; the vertical-leader renderer, the marks and the audit were written here
+after that, and the marks, audit and template stamp were still working-tree changes at 21:01. Nothing compared what ran with
+what this branch reviewed. Deployment drift, presenting as a drawing bug - so the fix is three gates and a correction, not a
+renderer change.
 
 **Registering a review is now a claim that can fail.** `data-kind="callout"/"leader"` marks every event label and leader,
 `auditAnnotations(html)` audits each chart for stacked labels, non-vertical leaders, a leader off its event's x, an
@@ -310,8 +312,8 @@ injects the fault on purpose so the refusal itself is tested.
 
 | step | what | proof |
 | --- | --- | --- |
-| the fault | the host ran a three-day-old builder | host `398ED6EC`, 272,020 bytes, 4,395 lines = the 2026-12-05 deploy; `data-kind` 0, `auditAnnotations` 0, `BUILD_TEMPLATE_VERSION` 0; its own comment: *"A label is joined to its own point by an elbow"* |
-| fixed | marks, `auditAnnotations`, template version, two gates, `readGitHead` | `tests/trade_review_pdf.test.js` |
+| the fault | the host ran the files last copied to it, on 5 and 2 December | host builder `398ED6ECED23`, 272,020 bytes, 4,395 lines = commit `327c1840`'s builder (blob `8ecbeead`, 267,625) with CRLF endings; wrapper `4E5BE47D6E09`, 14,611 = `b1606dea`'s (blob `1c58cb21`, 14,381); in both, `data-kind` 0, `auditAnnotations` 0, `BUILD_TEMPLATE_VERSION` 0, and the builder's own comment: *"A label is joined to its own point by an elbow"* |
+| fixed | marks, `auditAnnotations`, template version, the builder and wrapper gates, `readGitHead` | `tests/trade_review_pdf.test.js` |
 | committed | `f767ec40` - *trade-review: an event label on its own vertical leader, and a build that audits before it prints* | 5 files, +695/-40; builder blob `31497930` and wrapper blob `a0d579c4`, the same bytes the host now holds |
 | pushed | `agent/daily-trade-reports` -> `origin` | `git ls-remote` reads `f767ec40...` for the branch; `main` still does not carry the review |
 | tested | `node --test tests/trade_review_pdf.test.js tests/trade_review_periods.test.js tests/recover_trade_history.test.js` | **115 pass, 0 fail** |
