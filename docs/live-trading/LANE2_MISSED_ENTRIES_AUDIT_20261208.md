@@ -18,9 +18,13 @@ with the same test, in the same words (§5).
 the level lane 1 sent at 02:56:32.346Z - was eligible on lane 2 under its own grid and multiple (it priced, and lane 2 had
 actually sent it on 5 December at 11:06:33Z), and lane 2's own reading confirmed it on the same 02:50 candle
 (`beyond_points 8685`). The row still could not carry it, because the pair's one trade slot was already held by the
-midpoint: one trade per pair, and a called lane's level stands until its target is taken or the call turns. That is
-consistent with the rules as approved, so no correction is proposed and no rung was changed; §16 records the missing
-terminal-startup task as an operational observation and leaves it alone.
+midpoint. That is what the code does, and it is now written down as current behaviour: §17 states the retention as it
+runs, what releases it (and that 05:00 London does not), that FTMO 1 is identical, and the single condition that would
+allow a fresh, fully qualifying set-up at another level while the pair is flat. **It is not offered as evidence that the
+retention is the intention** - both level kinds being reachable says nothing about how long an old level should hold the
+slot - so the behaviour is documented as a proposed clarification (`TRADE_MODEL_SOP.md` §2.8, §4.12) and left open for the
+owner. No rule, rung, task, config or account was touched, and no PDF was rebuilt; §16 records the missing terminal-startup
+task as an operational observation and leaves it alone.
 
 ## 1. What was read
 
@@ -351,20 +355,28 @@ forcing extra ones.
 | direction | no side means `no-call`; lane 2's short stood on `BEARISH` all of 6 December | yes |
 | sequence | the put-back gate reads the three legs at the trade's own level; it refused `42377.3` on 6 December, correctly | yes |
 | target retirement | `retirementFor` retires a level whose target this session has reached; `40922.43` was not reached | yes |
-| position rule | one trade per pair, and the trade's level owns the pair until the trade ends - the owner's correction of 2026-10-05, quoted at lines 894-899 and 969-975 | yes |
+| position rule | one trade per pair, and the trade's level owns the pair until the trade ends - the owner's correction of 2026-10-05, quoted at lines 894-899 and 969-975 | yes for one trade per pair; **how long** a standing level owns it is §17's open question, not a finding of this table |
 | no simultaneous or forced trades | the pair carried exactly one trade all day and it was not doubled | yes |
 
-**The selection logic does not conflict with the intention, and no correction is proposed.** In one sentence: the
-main-level trade was unavailable because the pair's single trade slot was already taken by the midpoint level, and a called
-lane's trade ends only when its target is taken, its call changes, or a hand takes it out - not because a better line
-appears while it stands.
+**What this comparison establishes, and what it does not.** It establishes that the *selection* logic is consistent
+with the rules as recorded: both level kinds are eligible and both have been entered, one trade per pair, never
+simultaneously, the direction read from the live call, the gate applied at the trade's own level, the target-retirement
+rule not triggered, and nothing forced or doubled. It does **not** establish that a standing trade's level should keep
+the pair, and it is not evidence for that: that both kinds of line are reachable says nothing about how long an old
+set-up should hold the slot, and reading the first as proof of the second is what this audit got wrong before the
+correction below. The retention is the code's reading of the owner's correction of 2026-10-05 (re-enter at the trigger
+level until the price crosses the next level); whether it should hold when nothing is on the account and the market has
+left the level is **the owner's open question**, now stated as a proposed clarification
+(`TRADE_MODEL_SOP.md` §2.8 and §4.12) and worked out in §17. Nothing was implemented: no replacement rule, no expiry
+rule, and no change to any rule, rung, task, config or account.
 
 One consequence, stated for the record rather than as a fault: on the half grid a trade's entry can sit a full spacing
 nearer its target than the marked line (`42377.3` rather than `43832.17`, against the same `40922.43`), so a midpoint the
-market never reclaims holds that pair - and every fresh crossing on it - for as long as the trade stands. On 6 December that
-is what happened, and it is why the requested distinction matters: the midpoint could not produce an entry either, but it
-held the turn. If the owner ever wants a called lane to let go of a level the market has left by more than its own spacing,
-that is a new **ending** to be decided, not a repair of this one. Nothing of the kind was decided or changed here.
+market never reclaims holds that pair - and every fresh crossing on it - for as long as the trade stands. On 6 December
+that is what happened. The owner has since answered the follow-up question in the narrowest form: he did not ask for a
+rule that ends a level the market has left by more than one spacing, and none is proposed here or anywhere else. What
+§17 sets out is the retention as it runs, and the one condition that would be enough to let a fresh, fully qualifying
+set-up at another level be taken while the pair is flat - a question for him, not a repair of this miss.
 
 ## 16. Operational observation, left unchanged as instructed
 
@@ -377,4 +389,139 @@ that is a new **ending** to be decided, not a repair of this one. Nothing of the
 
 Recorded here and left as it is, as instructed: registering a startup task for the second terminal is a deployment act,
 not an audit finding, and this audit changed nothing on the host.
+
+## 17. Retention after a stop-out: what releases it, what FTMO 1 does, and the smallest change that would loosen it
+
+**Written 2026-12-08 as a documentation and design answer only.** Nothing was implemented, nothing was deployed, no rule,
+rung, task, config, state file or account was touched, and neither the illustrated rulebook HTML nor any PDF was rebuilt.
+The wording below is a **proposal for review**, recorded beside the after-a-stop rule in
+[`TRADE_MODEL_SOP.md`](TRADE_MODEL_SOP.md) (section 2.8, section 4.4 D5, section 4.12). The owner ruled out a replacement
+rule for now and ruled out a one-spacing-away expiry rule entirely.
+
+### 17.1 The wording
+
+> After a stop-out, the called lanes retain the previous setup's level. While that setup remains active, a
+> qualifying setup at another level cannot replace it, even when no position is open.
+
+This is what the code does today, and it is the sentence proposed for the rulebook. The first half is already in the SOP
+(the after-a-stop row of section 2.8); the second half is not, and it is the half that decided 6 December: at
+`02:56:31.503Z` the pair was flat, nothing of it was on the account, the candles confirmed `43832.17`, and the row was
+still written as the standing midpoint trade's put-back (section 12).
+
+### 17.2 Exactly what releases the retained level, and whether 05:00 London does
+
+The pair is free again only when that trade's `ended` becomes true, which is decided in one place, `endedBy` (lines
+1321-1336). Every ending it can reach on a called lane:
+
+| frees the pair | read from | code |
+| --- | --- | --- |
+| the call ends, expires or turns | the artifact's direction, which exists only inside its own published window, and this lane's own `call_ended` cancellations | `layer1Call`/`readCalls` 891-919, `callSide` 1208, `callEnded` 1321, `withdrawn` 1216-1221 |
+| the target is taken | the account's own closed-trade record leaving at its own take-profit | `settled`/`closedAtItsTarget` 1231-1237, 965 |
+| the target is reached while the entry is still only a working limit | the snapshot's live price and the bars since the placement | `targetReached` 1313, `marketHasReached` 1535-1549 |
+| a hand takes it out (a person, or the dashboard's Close button) | the account's close away from both stop and target, or this lane's close and cancel rows and close requests | `closedByHand`/`askedByHand` 1243-1255, 1326 |
+| *(blind lane only)* the stop fills, or the ticket is gone from the account | `closedTrades`, and `ours` | `stopExit` 1274-1284, `entryGone` 1294-1305 |
+
+And the things that do **not** free it:
+
+| not an ending | where it says so |
+| --- | --- |
+| the stop filling, on either called lane | lines 1266-1273 in terms, and the stop row of section 2.7 |
+| a candle finishing beyond the level's own target line | lines 1311-1312 |
+| **05:00 London, midnight, a new trading day** | nothing in `endedBy` reads a session or a clock, and `tradeCycles` matches on symbol alone (1044-1053) |
+| the market leaving the level behind, or elapsed time | no `expire_minutes`, no max-open and no per-pair cooldown on any lane (section 2.10) |
+
+**The 05:00 London boundary releases nothing.** The session is real, but it is not part of this question: it enters at
+three places only - the fresh crossing window that lane 2's sequence gate reads, the target-already-hit retirement
+(`retired`, session-scoped), and the daily placement counter (`tradeDayKey`). None of the three frees a pair, and each
+pair's trade is the newest `placed === true` row of `state.placements` whatever date it was written on.
+
+The audited day shows it directly. The boundary at `2026-12-06T05:00:00Z` fell between two put-backs of the **same**
+level: `02:56:31.503Z` (previous session, gate `crossed`, `43745.32` not below `42377.3`) and `06:21:31.472Z` (new
+session, same gate, `43830.06` not below `42377.3`), and the level was still the pair's at `15:51:31.642Z`. Of the 280
+BTCUSD rows that day, 277 named `42377.3` and the three `no-call` rows named no level at all (section 4). So the retention
+crossed a session boundary and kept crossing them. What bounds it is the call's own published window, not the session -
+the files this audit holds do not state the 5 December call's window end, only that the level was still the pair's at
+`06:21Z` and at `15:51Z`, so whatever that window was, it had not closed.
+
+### 17.3 FTMO 1 has the same retention
+
+It is not a lane-specific rule. Both accounts run the same file, the same `tradeCycles`, the same `endedBy` and the same
+`decide()`; the only differences between them are the grid, the multiple and the three rungs (`ftmo-1` full grid at 5R,
+`ftmo-2` half grid at 3R, both `reentry: sequence`, `config/live-trading-lanes.json`). `stopExit` and `entryGone` are
+computed only when `blind` is true (1274, 1294), so on FTMO 1 a stop-out likewise leaves the level standing and the pair
+held, and the trader suite pins that behaviour ("a trade the market stopped out is still the level's own, and it is put
+back", section 5). The lanes differ in where the level sits, not in how long it holds.
+
+### 17.4 The smallest change that would allow a fresh, fully qualifying setup at another level when the pair has no position
+
+One condition, in one place, with no new config key, no new task and no change to `lib/l2l_strategy.js`:
+
+1. In `decide()` the standing trade wins at lines 3998-3999 (`const trade = cycle && !cycle.ended ? cycle : null`), and
+   its branch returns at 4048 when the level cannot rest where the market is. The smallest change is: **when the pair
+   carries nothing from this loop** (`oursBySymbol` empty - `ours` is this lane's tickets among the account's working
+   orders *and* positions, `liveFromStatus` 2690-2696, used at 3849) **and** `trade.resting === false` **and** the
+   reading's own `stage === "confirmed"` at a level other than the standing level, fall through to the fresh path at 4075
+   instead of returning the skip at 4048.
+2. The fresh path then applies every check the model already has: the confirming bar must close after the call's seal
+   (4087), one ticket per confirming bar (4098), one ticket per pair (4105), the hand cap (4112), the daily cap (4119)
+   and the session retirement (4126). None of them needs a new argument.
+3. The new placement becomes the pair's trade without further work: `tradeCycles` keeps the newest `placed === true` row
+   per symbol (1044-1053), so from the next tick the fresh ticket's own level is the one put back, priced by the same
+   ladder and multiple (`reentryPlan`).
+4. **Re-entry at the old level survives** exactly where it is today: the fall-through needs a *confirmed* reading at
+   another level, so on every tick where nothing new qualifies the row is the old level's put-back, unchanged.
+5. Two protections mean it cannot double up: a pair with an open position is refused by `buildPlan` before any of this
+   (line 671, "already holds an open position"), and a pair with a working ticket is refused at 4105.
+6. **The trade-off it carries**, in the same breath: one pair has one standing trade, so a newer placement replaces the
+   older level's turn. If the newer attempt is withdrawn unfilled, its own turn ends as it does today (the 2026-11-12
+   rule, `endedBy: "call"`), and the older level does not come back on its own - it needs a fresh crossing of its own.
+   Keeping *both* levels live at once is a different and much larger change: `tradeCycles` would have to return a list per
+   pair, the put-back would have to choose between two standable levels, and one-trade-per-pair would need a statement
+   about which of them a fill belongs to.
+
+That is the whole of it: one fall-through, on a pair that is demonstrably empty. Nothing about sizing, stops, targets,
+rungs, gates, caps or retirement moves, and the blind lane is untouched.
+
+### 17.5 A pending order, and why the smallest change cannot create duplicate exposure
+
+Under that change a working order blocks the replacement **by construction**: `oursBySymbol` is built from every ticket of
+this lane on the account, positions *and* working orders (`liveFromStatus` 2694), so while the standing trade's limit
+rests the pair is refused at 4105 and nothing at a second level is priced. There is no second ticket to cancel and no race
+between two limits - which is the failure mode worth naming: two limits at two levels on one symbol can both fill, and the
+pair would then carry two positions, exactly what one-trade-per-pair exists to prevent.
+
+If the owner ever wanted a replacement *while* a limit still rests, the safe shape is cancel-first with a **verified**
+cancel, and this file already contains the pattern: send, then re-read the account and accept the step only when the
+ticket is gone (`sentCloses`/`verify`, 3788-3814), the same reading the 2026-12-06 invalid-late-fill ruling used (section
+4.10). A cancel that loses the race to a fill ends the attempt rather than authorising a second ticket, and a cancel that
+cannot be confirmed leaves the pair held. That is a larger change than section 17.4 and is not proposed here.
+
+### 17.6 The audited BTCUSD case: current behaviour against the smallest alternative
+
+The tick is the real one, `2026-12-06T02:56:31.503Z`, and lane 1 sent on the same candle 500 ms later - so the
+alternative column is not hypothetical arithmetic: it is what the pair would have priced from a reading that was already
+confirmed.
+
+| | **current behaviour** | **with section 17.4's one condition** |
+| --- | --- | --- |
+| the pair | flat: `positions_open 0`, `orders_open 0`, `ours 0` | the same |
+| the standing trade | short `42377.3`, ticket `207069217`, placed `2026-12-05T15:56:32.904Z`, `ended: false`, `resting: false` (the level sat 1,314 below the bid) | the same record, unchanged - this does not end the trade |
+| the reading the candles confirmed | `43832.17`, `beyond_points 8685` (86.85), on the `02:50` candle | the same reading |
+| what `decide()` writes | the standing trade's put-back row: `level 42377.3`, `reentry: true`, then `skip` - "not crossed afresh" at 02:56, with line 4048's far-side refusal behind it | the reading's own plan, `decision: place` |
+| the ticket | none | sell limit `43832.17`, stop `44317.126667`, target `42377.3`, risk `484.956667`, one minimum lot - the same ticket lane 2 itself sent on 5 December at `11:06:33.426Z` (ticket `207042826`) |
+| what the pair then carries | the midpoint holds it all day: 277 of 280 rows name `42377.3`, 0 of 287 ticks placed, and all 13 confirmed rows are answered by a gate testing `42377.3` rather than the line the reading itself confirmed | one ticket at the main line - lane 1's `313946807` at `43832.17` and lane 2's own at the same line would both have been short from it, each on its own account |
+| the midpoint's turn | held indefinitely, unusable while the market stays above it | superseded on placement; it returns only after the new trade's own ending - and its price **is** the new trade's target, so the two chain rather than compete |
+
+One candle, two answers, and the difference is not a gate, a cap or a rung: it is whether an empty pair may price a setup
+the candles have just confirmed at a level the market has not left. That is the decision section 17.1 puts in the owner's
+hands.
+
+### 17.7 What was not done
+
+No replacement rule and no expiry rule was written, tested or deployed; no one-spacing-away threshold exists anywhere in
+this proposal; `scripts/run-live-trading-trader.js`, `lib/l2l_strategy.js`, `config/live-trading-lanes.json`, the lane 2
+wrapper and both scheduled tasks are exactly as they were; the illustrated rulebook HTML and the approved PDF are
+unchanged; and the operational observation in section 16 is still untouched. What exists is this section, the proposed
+wording in `TRADE_MODEL_SOP.md` section 2.8, its open-question row (section 4.4 D5) and its working (section 4.12) -
+documentation, awaiting the owner's word.
 
