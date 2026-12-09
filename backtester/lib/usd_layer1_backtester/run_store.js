@@ -298,6 +298,7 @@ function executeRun({
   const decisions = [];
   const events = [];
   let binding = null;
+  let scoring = null;
   let cancelled = null;
 
   for (let index = 0; index < planned.length; index += 1) {
@@ -322,6 +323,9 @@ function executeRun({
         validation_mode: single.validation_mode,
         test_configuration: single.test_configuration
       };
+      // The controller's own scoring claim travels with the report it was computed for. The store assembles the
+      // saved result from the bound identity, so a claim dropped here would describe a proxy run as unscored.
+      scoring = single.scoring;
     }
     const decision = single.decisions[0];
     decisions.push(decision);
@@ -362,6 +366,7 @@ function executeRun({
   };
   if (!cancelled && binding) {
     record.result = Object.assign({}, binding, {
+      scoring,
       window: windowOf(decisions),
       summary: controller.summarise(decisions, {
         markets: binding.test_configuration.scored_markets,
