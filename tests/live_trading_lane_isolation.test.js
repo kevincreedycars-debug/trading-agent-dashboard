@@ -424,6 +424,9 @@ test("a correctly flagged lane-2 run refuses when the terminal it is attached to
       "--lane", "ftmo-2",
       "--grid", "half",
       "--r-multiple", "3",
+      // Lane 2's row states `bounded` (owner, 2026-12-08), so the correctly flagged run carries it too: without it the
+      // command line is refused before the identity gate is reached, which is a different test.
+      "--standing", "bounded",
       "--magic", String(LANE2_MAGIC),
       "--expect-identity", identity,
       "--confirm-live"
@@ -495,7 +498,9 @@ test("the generated lane-2 command line carries the lane's own magic, identity, 
   const registration = showRegistration([
     "-Lane", "ftmo-2", "-Magic", String(LANE2_MAGIC), "-Grid", "half", "-RMultiple", "3", "-ExpectIdentity", id,
     // Lane 2's row states lane 1's put-back gate, so the registration writes that gate and refuses any other.
-    "-ReentrySequence"
+    "-ReentrySequence",
+    // And the level rule the owner settled on 2026-12-08: lane 2's row states `bounded`, so the wrapper carries it.
+    "-Standing", "bounded"
   ]);
   assert.equal(registration.status, 0, registration.stderr);
   const command = loopCommand(registration);
@@ -503,8 +508,15 @@ test("the generated lane-2 command line carries the lane's own magic, identity, 
   assert.match(command, new RegExp(`--magic ${LANE2_MAGIC}`));
   assert.match(command, /--grid half/);
   assert.match(command, /--r-multiple 3/);
+  assert.match(command, /--standing bounded/, "the level rule is stated in the task rather than defaulted");
   assert.ok(command.includes(`--expect-identity "${id}"`), "the identity file the tool checks before every send");
   assert.equal(command.includes("--confirm-live"), false, "an unarmed registration carries no arming flag");
+  // A registration that leaves the flag out would price the reference model on lane 2, and is refused by name.
+  const unstated = showRegistration([
+    "-Lane", "ftmo-2", "-Magic", String(LANE2_MAGIC), "-Grid", "half", "-RMultiple", "3", "-ExpectIdentity", id, "-ReentrySequence"
+  ]);
+  assert.notEqual(unstated.status, 0);
+  assert.match(`${unstated.stderr}${unstated.stdout}`, /-Standing bounded/, "and the message names the flag to pass");
 });
 
 test("lane 1's generated command line carries no magic, grid, multiple or identity, and states the owner's no-cap answer", windowsOnly, () => {

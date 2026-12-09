@@ -80,6 +80,14 @@ param(
   # --reentry-sequence reads and what --reentry-crossing does not, which is why the 13:24Z fill of 2026-11-30 is
   # refused by this switch while the 15:10Z and 18:01Z fills on the same day stand.
   [switch] $ReentrySequence,
+  # What a level does to its pair once the market has left it (owner, 2026-12-08). Empty or `held` is the reference
+  # model and the loop's own default, so lane 1's command line stays byte-identical: the level the standing trade
+  # was triggered at holds the pair until one of the endings ends it. `bounded` is lane 2's: a fully qualifying
+  # set-up the candles confirm at another line takes a pair whose level the market has already left, but only
+  # inside one full main-line spacing either side of the main L2L line nearest the 05:00 London opening price, that
+  # reference and its spacing frozen for the session. Checked against the lane's own row exactly as the grid, the
+  # multiple and the put-back gate are, because a lane pricing with the other rule is a model nobody approved.
+  [string] $Standing = "",
   # The blind lane's rule: no Layer 1 call is read, each pair watches the nearest original L2L above price and the
   # nearest below, either line may arm either side, and the target is the next original line in the trade's
   # direction. Written into the task so which rule an account trades is a registration rather than a hand edit, and
@@ -330,6 +338,27 @@ if ($ReentrySequence -and $Blind) {
   throw "-Blind already re-arms a level on the three-leg deviation after every exit, so -ReentrySequence states a second gate for the same read. Nothing is registered."
 }
 
+# What a level does to its pair once the market has left it, checked the same way round as the grid and the gate:
+# the owner's instruction of 2026-12-08 gives each called lane its own answer, and a lane registered with the other
+# one would either keep the reservation the instruction removed or replace a set-up the reference model keeps.
+$declaredStanding = ""
+if ($laneRecord.strategy -and $laneRecord.strategy.standing) { $declaredStanding = [string]$laneRecord.strategy.standing }
+if ($declaredStanding -and $declaredStanding -notin @("held", "bounded")) {
+  throw ("Lane $laneId states strategy.standing '$declaredStanding' in $lanesConfigPath. The values this file knows " +
+    "are 'held' and 'bounded'. Nothing is registered.")
+}
+$effectiveStanding = if ($Standing) { $Standing } else { "held" }
+if ($Standing -and $Standing -notin @("held", "bounded")) {
+  throw "-Standing must be 'held' or 'bounded'. Nothing is registered."
+}
+if ($declaredStanding -and $effectiveStanding -ne $declaredStanding) {
+  throw ("Lane $laneId's level rule is '$declaredStanding' in $lanesConfigPath, but this registration would write " +
+    "'$effectiveStanding'. Pass -Standing $declaredStanding. Nothing is registered.")
+}
+if ($Blind -and $Standing) {
+  throw "-Blind re-selects its own two lines after every exit and prices nothing at a retained level, so -Standing states a rule this lane does not read. Nothing is registered."
+}
+
 
 # The hidden launcher takes the command to run as one argument, and Task Scheduler doubles every quote inside
 # an argument it stores, so the command the task passes is quote-free - `cmd.exe /c <wrapper>` - and every
@@ -382,6 +411,9 @@ function Get-WrapperLines($extraFlags, $paths = $null) {
   if ($PauseEntries) { $laneStyleArgument += "--pause-entries " }
   if ($ReentryCrossing) { $laneStyleArgument += "--reentry-crossing " }
   if ($ReentrySequence) { $laneStyleArgument += "--reentry-sequence " }
+  # The level rule, written only when a registration asks for the one that is not the loop's default: lane 1 and the
+  # blind lane pass nothing, and their command lines stay exactly as they were.
+  if ($Standing -and $Standing -ne "held") { $laneStyleArgument += "--standing $Standing " }
   if ($Blind) { $laneStyleArgument += "--blind " }
   $command = "`"$Node`" `"$runner`" --once $extraFlags --quiet --python `"$Python`" " +
     "--state `"$($paths.state)`" --log `"$($paths.log)`" --lock `"$($paths.lock)`" --journal `"$($paths.journal)`" " +
@@ -509,6 +541,7 @@ $plan = [ordered]@{
   max_per_day        = $(if ($MaxPerDay -gt 0) { $MaxPerDay } else { "unlimited (no strategy cap, owner 2026-11-14)" })
   rule               = $(if ($Blind) { "blind: two watched lines, no Layer 1 call" } else { "Layer 1 call" })
   put_back_gate      = $(if ($ReentrySequence) { "sequence: the level held, a close left it and a later close reclaimed it, all in one session, read from the completed candles at that moment" } elseif ($ReentryCrossing) { "crossing: the newest two completed candles straddle the level since the previous attempt ended" } elseif ($laneRecord.strategy -and $laneRecord.strategy.reentry) { "lane file says $($laneRecord.strategy.reentry)" } else { "the level is put back whatever the candles are doing" })
+  level_rule         = $(if ($effectiveStanding -eq "bounded") { "bounded: a confirmed set-up inside one full spacing of the main line nearest the 05:00 London opening price takes a pair whose level the market has left (owner 2026-12-08)" } else { "held: the level the standing trade was triggered at keeps the pair until an ending ends it (owner 2026-12-08, the reference model)" })
 }
 
 if ($Show) {

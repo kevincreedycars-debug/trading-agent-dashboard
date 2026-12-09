@@ -128,7 +128,7 @@ again one amendment per position per run.
 | the target is taken (the broker's record closes at the take-profit) | **ends**: the level's turn is over, no put-back | **ends**: the pair is re-selected |
 | the target is reached while the entry is still a limit | **ends**: the limit comes out | **ends**: the limit comes out, pair re-selected |
 | the order fills **after** its set-up ended (a target the session reached before the fill, or a call that turned) | **ends, and the position is closed at the market**: the cancellation is reconciled against the account and a confirmed invalid late fill is exited rather than left to its own stop (§4.10). An ordering the snapshot cannot establish closes nothing and the position keeps its stop and target | the same reading: the limit comes out and the position is closed |
-| the stop is filled | **does not end it**: the level stays the trade's own and the ticket goes back at that level once a limit can rest there | **ends**: the pair is re-selected |
+| the stop is filled | **does not end it**: the level stays the trade's own and the ticket goes back at that level once a limit can rest there. **FTMO 2, since 2026-12-08**: the reservation is not indefinite - once the market has left the level and nothing of the trade is on the account, a fully qualifying set-up inside the session's morning range takes the pair (§4.13) | **ends**: the pair is re-selected |
 | a hand close (a person, or the dashboard's Close button) | **ends** | **ends** |
 | a limit withdrawn because its call ended | **ends the level's turn**: the next ticket at that level needs a crossing under the call published after it | n/a |
 
@@ -143,12 +143,14 @@ again one amendment per position per run.
 | a **consumed signal bar** | a bar is spent by one placement, keyed `symbol|signal_time_utc`; a second ticket from that bar is refused whatever became of the first | not used on this path |
 | a **withdrawn unfilled limit** | the set-up ends with it, and a ticket at the same level under a later call is logged `replacement-of-unfilled-limit` | n/a |
 
-**Proposed clarification of 2026-12-08: a retained level holds the pair (for review; not approved, and the approved PDF is unchanged).** The "after a stop" row above states one half of what a stop-out does. The other half, which that row does not say and which the code has always done, is this:
+**Instruction of 2026-12-08: what a retained level holds, on each of the three models (settled, implemented, deployed).** The "after a stop" row above states one half of what a stop-out does. The other half, which that row did not say and which the code has always done, is that a stop does not release the pair from the level it was stopped on. The owner ruled on 8 December 2026 that this is his intention, and drew the three models apart rather than leaving one rule to cover them:
 
-> After a stop-out, the called lanes retain the previous setup's level. While that setup remains active, a
-> qualifying setup at another level cannot replace it, even when no position is open.
+- **FTMO 1, the reference model, keeps the level.** After a stop-out the lane retains the previous set-up's level, and while that set-up remains active a qualifying set-up at another level cannot replace it, **even when no position is open**. Nothing was loosened on lane 1 by the instruction: an unrestricted replacement is explicitly not what lane 1 trades.
+- **The session's own stop is the target, not the stop-out.** A target the session has reached retires that level, direction and target for the rest of the session, whether or not a ticket was ever taken on it (§4.7); a stop-out retires nothing. The 05:00 London boundary releases nothing either - it is the window the retirement and the entry crossing are measured in, not an ending.
+- **FTMO 2 must not reserve a pair indefinitely.** On the same file and the same `decide()`, a pair whose level the market has left, with nothing of that trade on the account, is released to a fully qualifying set-up the candles have just confirmed - but only inside the range the owner fixed on 8 December 2026: one full main-line spacing either side of the main L2L line nearest the 05:00 London opening price, **both boundary levels included**, that line and its spacing frozen for the session and across restarts. The reference is never shifted towards price, a set-up outside the range closes nothing, and it locks nothing out for the day (§4.13).
+- **The blind lane re-selects its own pair** and does none of this: it holds no retained level, its two watched lines are re-selected on its own endings (`stopExit`, `entryGone`, the account's own target), and an invalidated set-up stays dead (§2.7, §2.9).
 
-It is stated here as **current behaviour, and as the wording proposed for the rulebook** - not as an approved rule. What it describes is the code of `scripts/run-live-trading-trader.js`: a stop is not one of the endings the two called lanes read (§2.7), the pair's newest placement is the pair's trade whatever the candles are doing, and `decide()` writes that trade's level and ticket before it prices anything the candles confirmed (lines 3998-4011, 4029-4048, and `tradeCycles` 1044-1053). The audit of 6 December shows it holding a pair on FTMO 2 for a whole day while nothing was on the account ([`LANE2_MISSED_ENTRIES_AUDIT_20261208.md`](LANE2_MISSED_ENTRIES_AUDIT_20261208.md) §17). Whether an unreclaimed level should keep the pair is **open** (§4.12): the owner asked for the behaviour to be written down exactly as it runs, and has not decided that it is what he wants, nor asked for any expiry rule. The illustrated rulebook (`sop/trade-model-sop.html`) and the approved copy recorded in §4.11 are untouched, and no PDF was rebuilt; this wording enters them only if the owner approves it.
+The working that led to the ruling is [`LANE2_MISSED_ENTRIES_AUDIT_20261208.md`](LANE2_MISSED_ENTRIES_AUDIT_20261208.md) §17; the audit's BTCUSD case of 6 December - one candle, two answers, and the midpoint holding the pair all day while the main line above it was eligible on the same candle - is the case the ruling answers.
 
 ### 2.9 New, expired and invalidated signals
 
@@ -177,9 +179,11 @@ It is stated here as **current behaviour, and as the wording proposed for the ru
 ### 2.11 Restart, recovery and isolation
 
 - The **state file** is the memory: `placements`, `cancellations`, `closes`, `moves`, `fills`, `retired`, the
-  `invalidation` rows still owed an answer, and on the blind lane the selected `pairs`. A restart reads it back rather
-  than re-deriving it, so a working limit is still the ticket the account holds, a blind pair stays selected until one
-  of §2.8's endings, and a closure the reconciliation still owes is followed up rather than forgotten (§4.10).
+  `invalidation` rows still owed an answer, the `blind` pairs on the blind lane and the `boundaries` a lane that
+  prices inside a morning range has fixed for the sessions it traded. A restart reads it back rather than
+  re-deriving it, so a working limit is still the ticket the account holds, a blind pair stays selected until one
+  of §2.8's endings, a morning reference stays the line the morning fixed (§4.13), and a closure the reconciliation
+  still owes is followed up rather than forgotten (§4.10).
 - A **lock file** and the scheduler's `MultipleInstances=IgnoreNew` keep one tick at a time; a stale lock is stolen
   and the record says so (`stole_stale_lock`).
 - **Lane isolation** is by checkout, magic, terminal path, feed file and identity file (`--expect-identity`); a
@@ -225,6 +229,9 @@ The four questions asked of every rule, kept apart on purpose.
 | I8 | the three-leg leave-and-reclaim sequence is the entry rule, and lane 1 must **not** require the dip to start after the previous exit | 2026-11-24, 2026-12-01 |
 | I9 | a stop-out does **not** end the model's eligibility: while the setup stands, later valid deviations stay eligible, and a stopped-out trade must not by itself require a new directional signal | 2026-12-05 |
 | I10 | the daily cap is gone, and the blind lane trades the same ladder with no Layer 1 call | 2026-11-14 |
+| I11 | **FTMO 1 keeps the level**: after a stop-out the retained set-up's level holds the pair, and a qualifying set-up at another level cannot replace it even when no position is open. The session's own stop is the **target**, not the stop-out | 2026-12-08 |
+| I12 | **FTMO 2's reservation is not indefinite**: a pair whose level the market has left, with nothing of that trade on the account, is released to a fully qualifying set-up the candles confirm at another line - only inside one full main-line spacing either side of the main L2L line nearest the 05:00 London opening price, **both boundary levels included**, with that line and its spacing frozen for the session across restarts and never shifted to follow price. The range closes nothing and locks nothing out for the day | 2026-12-08 |
+| I13 | **the blind lane re-selects its own levels**: it retains nothing, its pair is re-selected on its own endings, and an invalidated set-up stays dead | 2026-12-08 |
 
 ### 4.2 Implemented (the code, today)
 
@@ -240,7 +247,12 @@ The four questions asked of every rule, kept apart on purpose.
 | the review of what is working | `reviewPendings`, `reviewPositions` |
 | the reconciliation of an invalidated set-up that filled: cancel, read the account, close the exact ticket, verify | `reconcileInvalidations`, `targetOrdering`, `invalidationRow`, `applyInvalidationRows` |
 | the blind pair | `blindWatchPairs` |
+| the level rule of 2026-12-08: what a level holds on each lane, the morning range and the replacement | `standingReplacement`, `morningBoundary`, `frozenBoundaries`, `sessionOpeningBar`, and the swap in `decide` (asked only where `--standing bounded`) |
 | the day and the caps | `placementsToday`, `tradeDayKey`, `takenSignals` |
+
+The lane's choice is stated twice on purpose: `strategy.standing` in `config/live-trading-lanes.json` (`held` on
+`ftmo-1`, `bounded` on `ftmo-2`, nothing on `ftmo-3`) and `--standing` on the lane's own task, with the loop and the
+registration both refusing a command line that disagrees with the row. A lane that names nothing trades `held`.
 
 ### 4.3 Deployed and verified (the host, read back)
 
@@ -270,7 +282,7 @@ a later, separate check.
 | D2 | `tests/live_trading_lane2.test.js` (10), `tests/l2l_strategy.test.js` (15), `tests/l2l_half_grid.test.js` (7) and `tests/live_trading_blind_lane.test.js` (1) assert two-candle and other pre-2026-11-24 readings. They fail identically on the commit **before** the breakeven change (`993fa5aa`), so they are stale fixtures rather than regressions | open: the fixtures need restating in the three-leg language |
 | D3 | The trader log's per-pair rows carry no symbol field (they carry `trigger_level`, `market`, `order_ticket`), so a reader or a report has to match a row to a pair by its level | open: a symbol field would remove the guesswork; the report agent reads these rows |
 | D4 | Whether the called lanes should ever end a level on a stop, as the blind lane does, is the I3-versus-I9 boundary. Implemented as "the level stays the trade's own until the call changes or the target is taken" | no change proposed: I3 is explicit and I9 does not contradict it |
-| D5 | The **duration** of that retention, not whether a stop ends a level: a level the market has left behind keeps the pair, and refuses a fully qualifying set-up at another level, with nothing on the account. Documented as current behaviour and proposed as rulebook wording in §2.8, worked in §4.12, audited in [`LANE2_MISSED_ENTRIES_AUDIT_20261208.md`](LANE2_MISSED_ENTRIES_AUDIT_20261208.md) §17 | open: the owner's decision. No replacement rule and no expiry rule was requested, and nothing was changed |
+| D5 | The **duration** of that retention, not whether a stop ends a level: a level the market has left behind keeps the pair, and refuses a fully qualifying set-up at another level, with nothing on the account. Documented as current behaviour in §2.8 and worked in §4.12, audited in [`LANE2_MISSED_ENTRIES_AUDIT_20261208.md`](LANE2_MISSED_ENTRIES_AUDIT_20261208.md) §17 | **settled 2026-12-08** (§4.13): FTMO 1 keeps the retention as written, FTMO 2 is released inside the frozen morning range, and the blind lane was never held. Implemented and deployed on all three lanes |
 
 
   process stopped.
@@ -464,7 +476,7 @@ moved by a trail on FTMO 1 or FTMO 2, a live exit at the small-profit floor, an 
 the bridge, and a relay stop amendment caused by a lane-1 trail step (the copier's own stop/target amendment is now
 `broker_observed`; a trail-driven one is not).
 
-### 4.12 Proposed clarification of 2026-12-08: what a retained level holds, and the one change it would take to loosen it (proposed, nothing approved, nothing deployed)
+### 4.12 The working behind the ruling of 2026-12-08: what a retained level holds, and the one change it takes to loosen it (settled in §4.13)
 
 **The instruction this records.** The owner asked, on 8 December 2026, for the behaviour beside §2.8's "after a stop" rule to be written down as current behaviour and as a proposed wording for review, and for four things to be explained: what releases a retained level (and whether the 05:00 London boundary does), whether FTMO 1 behaves the same, the smallest change that would let a fresh, fully qualifying set-up at another level be taken while the pair is flat, and how a pending order would be handled without duplicate exposure. He ruled out a replacement rule for now, ruled out a "one spacing away" expiry rule, and required production and the startup task to stay as they are. The full working is [`LANE2_MISSED_ENTRIES_AUDIT_20261208.md`](LANE2_MISSED_ENTRIES_AUDIT_20261208.md) §17; this subsection states the finding in the rulebook's own terms.
 
@@ -474,18 +486,72 @@ the bridge, and a relay stop amendment caused by a lane-1 trail step (the copier
 
 **FTMO 1 behaves identically.** It is the same file, the same `decide()`, and the same endings; the two lanes differ only in grid, multiple and rungs (`config/live-trading-lanes.json`: `ftmo-1` full/5, `ftmo-2` half/3, both `reentry: sequence`). The blind-only endings are excluded on both, so a stop leaves the level standing on either account.
 
-**The smallest change, not made.** One condition in `decide()`: when the pair's standing trade is not on the account at all (no position and no working order from this loop) **and** the standing level cannot rest where the market is, **and** the reading the candles just confirmed belongs to a different level, continue into the fresh path instead of writing the put-back row. Everything the fresh path already checks - the call's seal, one ticket per confirming bar, one ticket per pair, the hand cap, the daily cap, the session retirement - then applies unchanged, and the new placement becomes the pair's trade on the next tick because the pair's trade is its newest placement. Re-entry at the old level is preserved when nothing qualifies, because the fall-through needs a confirmed reading at another level; while a position is open the reading is blocked before this point; while a ticket is working the pair is refused. The trade-off it carries is that the older level stops being the pair's standing level once a newer placement exists, so if that newer attempt is withdrawn unfilled the older level needs its own fresh crossing. A version that keeps both levels live at once is not a smaller change, and is a separate decision.
+**The smallest change, made - on FTMO 2 only.** One condition in `decide()`: when the pair's standing trade is not on the account at all (no position and no working order from this loop) **and** the standing level cannot rest where the market is, **and** the reading the candles just confirmed belongs to a different level **inside that session's frozen morning range**, continue into the fresh path instead of writing the put-back row. Everything the fresh path already checks - the call's seal, one ticket per confirming bar, one ticket per pair, the hand cap, the daily cap, the session retirement - then applies unchanged, and the new placement becomes the pair's trade on the next tick because the pair's trade is its newest placement. Re-entry at the old level is preserved when nothing qualifies, because the fall-through needs a confirmed reading at another line; while a position is open the reading is blocked before this point; while a ticket is working the pair is refused. The trade-off it carries is that the older level stops being the pair's standing level once a newer placement exists, so if that newer attempt is withdrawn unfilled the older level needs its own fresh crossing. A version that keeps both levels live at once was **not** built: the owner asked for one range and one reference, not for two live levels.
 
-**Pending orders.** Under that smallest change a working order blocks it by construction - the loop's one-ticket-per-pair check counts the account's own working orders as well as its positions - so no second level is priced while the first limit rests, nothing has to be cancelled, and duplicate exposure cannot arise. If a replacement against a resting limit were ever wanted, the safe shape is cancel-first with a **verified** cancel, the pattern this file already uses for closes and for the 2026-12-06 invalid-late-fill reconciliation: send the cancel, re-read the account, and only then place, with a cancel that loses the race to a fill ending the attempt rather than sending a second ticket.
+**Pending orders.** A working order blocks the reading by construction - the loop's one-ticket-per-pair check counts the account's own working orders as well as its positions - so no second level is priced while the first limit rests, nothing has to be cancelled, and duplicate exposure cannot arise. That is why the swap is asked only where `trade.resting === false`: a level whose limit can still rest is a level still waiting, and the instruction of 2026-12-08 is about a reservation that has gone stale, not about preferring a newer line to a live one.
 
-**Status.** Proposed only. No rule, rung, cap, task, config, state file or account was touched; nothing was deployed; the illustrated rulebook's HTML was not edited and no PDF was rebuilt, so the approved copy recorded in §4.11 stands exactly as it was. The decision owed is the owner's: whether the retention above is his intention as written, and if not, whether he wants the smallest shape or the larger one (both levels standable at once) - each a model change with its own review, and neither a correction of the 6 December miss.
+**Status.** Settled, implemented and deployed: the owner's answer of 8 December 2026 fixed the reference (the main line nearest the 05:00 London price, the spacing around it frozen, the boundary levels included, no forced close and no daily lockout), lane 1's retention was confirmed rather than loosened, and the code, the two lane rows, lane 2's task, the tests and this document carry it (§4.13). No stop, rung, cap, sizing rule or relay behaviour changed with it.
+
+### 4.13 Instruction of 2026-12-08: the three level rules, what each lane actually runs, and what the host reads back
+
+**The instruction.** The owner answered the §4.12 question on 8 December 2026 in three parts - one per model - and the
+answer is recorded here as intent, dated:
+
+- **FTMO 1 keeps the level.** The reference model's retention stands as written in §2.8, and it is the session's own
+  **target** that ends a set-up's turn, not a stop-out. Nothing about lane 1 was loosened.
+- **FTMO 2 is not held indefinitely, and does not chase.** In the owner's own words: *"Use the main L2L line nearest
+  the 05:00 London price as the fixed morning reference. Freeze that line and the morning full-level spacing for the
+  entire session, including across restarts. Permit entry levels within one full spacing either side, including the
+  boundary levels themselves. FTMO 2 may reset within those boundaries, but must not shift the reference to follow
+  price. This defines the permitted entry levels. It does not introduce a forced close of an existing position or a
+  permanent daily lockout merely because market price moves outside the boundary."*
+- **The blind lane re-selects its own levels**, retains nothing, and keeps an invalidated set-up dead.
+
+**The reference, worked on the example the question was asked with.** XAUUSD on 2026-12-08: the 05:00 London bar opened
+at **3775.23**; the main ladder was 3568.67, 3640.15, 3711.63, 3783.11, 3854.59, 3926.07 - one full spacing of
+**71.48**; the main line nearest the opening price is **3783.11**; so the session's range is **3711.63 to 3854.59**,
+both ends included, and a set-up at 3854.59 is inside it while one at 3855.60 is not. From the *price* the range would
+have been 3703.75 to 3846.71; the owner chose the *line*, and the code, the tests and the lane's record all state the
+line. BTCUSD the same morning: ladder 43832.17, 45287.04, 46741.91, 48196.78, 49651.65, 51106.52 - spacing 1454.87,
+opening price 47291.59, reference **46741.91**, range **45287.04 to 48196.78**.
+
+**Intended, implemented, deployed.**
+
+| item | intended (2026-12-08) | implemented | deployed and read back |
+| --- | --- | --- | --- |
+| FTMO 1, a stop-out | the level holds the pair; nothing replaces it | `--standing held` (the default); `standingReplacement` returns no note, so the put-back row reads as before | lane 1's task is unchanged - no flag, nothing to re-register |
+| FTMO 1, what ends a set-up | the session's target | `targetTouchedInSession` / `retirementFor` (unchanged since 2026-12-05, §4.7) | unchanged |
+| FTMO 2, the reservation | not indefinite | the swap in `decide`, asked only where `--standing bounded` and only where the standing level can no longer rest | lane 2's wrapper carries `--standing bounded`, re-registered from this checkout |
+| FTMO 2, the reference | the main line nearest the 05:00 London price | `morningBoundary` (`sessionOpeningBar` + the nearest main line + the spacing around it) | written to lane 2's state file on its first tick of each session, `state.boundaries` |
+| FTMO 2, frozen across restarts | stated | `frozenBoundaries` reads this session's row back before it reads anything, and never rewrites it | the row carries the bar, the reference, the spacing and both ends |
+| FTMO 2, the boundary levels | included | `level < lower || level > upper` refuses, so `== lower` and `== upper` pass | asserted in `tests/live_trading_trader.test.js` |
+| FTMO 2, no forced close, no lockout | stated | no close path added; a set-up outside the range is a `skip` that names the range, and the standing level keeps the pair | nothing was added to `reviewPositions`, `reconcileInvalidations` or the relay |
+| FTMO 3, the blind lane | re-selects its own levels, keeps invalidated set-ups dead | `blindWatchPairs`, `stopExit`, `entryGone`, the retirement rows (all unchanged) | unchanged |
+| rungs | 1: 2R/3R/3R, 2: 1R/1.5R/1.5R, 3: 2R/3R/3R | `laneRungs` from each row (§4.9) | unchanged by this instruction |
+
+**What it does not settle, kept as an observation rather than an open question.** No live FTMO 2 tick has yet
+*replaced* a stale level, because that needs a session whose candles confirm a set-up inside the range at a line other
+than the one the pair is standing on: the arithmetic, the refusal outside the range, the freeze across a restart and
+the duplicate-order guard are all proven by tests and by the lane's own state file, but a broker event of this shape is
+still owed. The same is true of the pair of words this instruction did **not** touch: the retention on FTMO 1 is
+unchanged, and lane 1's rows must keep reading exactly as they read before it.
 
 ## 5. Evidence: tests, records, and how to read them
 
-- **Trader suite** (`node --test tests/live_trading_trader.test.js`): 86 tests, 86 passing, including "a trade the
+- **Trader suite** (`node --test tests/live_trading_trader.test.js`): 98 tests, 98 passing, including "a trade the
   market stopped out is still the level's own, and it is put back", "a spent signal bar is not a second trade",
   "the level a trade was triggered at stays the entry", the target / hand-close / call-changed endings, the far-side
-  skip, and the breakeven and trail amendments.
+  skip, the breakeven and trail amendments, and - added for §4.13 - "the morning boundary is the main line nearest the
+  05:00 price, one full spacing either side of it", "a session whose opening candle is not in the snapshot states why,
+  rather than inventing a reference", "the morning reference is frozen for the session and read back after a restart",
+  "a replacement is judged against the morning range, and the reference model asks no question", "FTMO 2 prices a
+  confirmed set-up inside the morning range in place of a level the market has left", "FTMO 2 keeps its standing level
+  for a set-up outside the morning range, and closes nothing", "the reference model keeps the level a stop-out left
+  standing, whatever the candles confirm elsewhere", "a pair that still carries this loop's own ticket is never priced
+  twice over", "with no morning range read, FTMO 2 keeps its standing level and says the range could not be read",
+  "a target the session has already reached still retires the set-up a replacement would have priced", "--standing names
+  the two level rules, and a lane is held to its own row", and "a bounded lane freezes the morning range in its state
+  file, and the reference model grows no such block".
 - **Post-fill and session retirement** (`tests/live_trading_post_fill.test.js`): 20 passing, including "a stop the
   terminal already holds past the trail's level is left where it stands" and "the trail never walks a stop back,
   whatever price this run reads" (long and short, held stops and prices crossed).

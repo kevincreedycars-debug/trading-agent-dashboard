@@ -303,6 +303,24 @@ const HALF_LANE_MAGIC = 20261005;
 // which is what every existing task's command line means by saying nothing.
 const DEFAULT_R_MULTIPLE = 5;
 const DEFAULT_GRID = "full";
+// What a level does to its pair once the market has left it, which is the one thing the owner changed on 2026-12-08:
+//
+//   `held`    - the reference model (FTMO 1). The level the pair's standing trade was triggered at is the pair's
+//               entry level until one of the endings ends it, whatever the candles are doing at another line. A
+//               stop-out is not one of those endings, so the pair waits at that level, and nothing replaces it. The
+//               session's own stop is the target: a target the session reached retires that set-up for the rest of
+//               the session, whether or not a ticket was ever taken on it.
+//   `bounded` - FTMO 2. The reservation is not indefinite: when the market has left the level, nothing of the trade
+//               is on the account, and the candles confirm a set-up at *another* line, that set-up takes the pair -
+//               but only at a level inside one full main-line spacing either side of the main L2L line nearest the
+//               price the session opened at (05:00 London), both boundary levels included. That reference line and
+//               the spacing are frozen for the session, restarts included, and are never shifted to follow price. A
+//               level outside the boundary does not refuse the pair for the day and closes nothing: the standing
+//               level simply keeps it.
+//
+// The blind lane prices nothing through this reading - it re-selects its own pair - so it states no value here.
+const STANDING_LEVELS = Object.freeze(["held", "bounded"]);
+const DEFAULT_STANDING = "held";
 // The lanes file, which is the one place a lane's own ownership number, its rule and its identity file are written
 // down. A command line is not checked against it in general - lane 1's task says nothing and must keep meaning what
 // it always meant - but a run that *names* its lane is checked against that lane's own row, because the one
@@ -359,6 +377,18 @@ const USAGE = [
   "  --grid <full|half>         which ladder the rule reads (default full, the marked one). `half` inserts one",
   "                             midpoint between every adjacent pair of marked levels, and every original and every",
   "                             midpoint is then a line for both an entry and a target",
+  "  --standing <held|bounded>  what a level does to its pair once the market has left it (default held, lane 1's",
+  "                             rule). `held`: the level of the pair's standing trade is its entry level until one",
+  "                             of the endings ends it - a stop-out is not one - and nothing replaces it; the",
+  "                             session's own stop is the target, which retires that set-up for the session. `bounded`",
+  "                             (lane 2, owner, 2026-12-08): when the market has left that level, nothing of the",
+  "                             trade is on the account, and the candles confirm a set-up at another line, that",
+  "                             set-up takes the pair - but only inside one full main-line spacing either side of",
+  "                             the main L2L line nearest the price the session opened at (05:00 London), both",
+  "                             boundary levels included. The reference line and the spacing are frozen for the",
+  "                             session, restarts included, and never shift to follow price; a level outside the",
+  "                             boundary closes nothing and refuses nothing for the day - the standing level simply",
+  "                             keeps the pair",
   "  --reentry-crossing         put a ticket back at the level a standing trade was triggered on only after a",
   "                             closed M5 candle has finished beyond that level since the previous attempt on it",
   "                             ended. Lane 2's rule, added 2026-11-11: the levels are re-armed by a candle",
@@ -507,6 +537,23 @@ function checkLaneCommandLine(options, record) {
       `--lane ${options.lane} trades ${declaredR} to one in ${LANES_RELATIVE}, but this run would place ${options.rMultiple} to one: pass --r-multiple ${declaredR}. Nothing is sent.`
     );
   }
+  // What a level does to its pair, which is the owner's change of 2026-12-08 and therefore has to be the lane's own
+  // reading rather than a default that happens to be on the command line: lane 2 pricing with lane 1's retention
+  // would keep the reservation the instruction removed, and lane 1 pricing with lane 2's boundary would replace a
+  // set-up the reference model keeps. Both are refusals before anything is sent.
+  const declaredStanding = record?.strategy?.standing === undefined || record?.strategy?.standing === null
+    ? null
+    : String(record.strategy.standing).trim().toLowerCase();
+  if (declaredStanding !== null && !STANDING_LEVELS.includes(declaredStanding)) {
+    throw new UsageError(
+      `strategy.standing is ${JSON.stringify(record?.strategy?.standing)} in ${LANES_RELATIVE} for ${options.lane}, and a level is either held or bounded: ${STANDING_LEVELS.join(" or ")} is what this file can price. Nothing is sent.`
+    );
+  }
+  if (declaredStanding !== null && declaredStanding !== options.standing) {
+    throw new UsageError(
+      `--lane ${options.lane} trades the ${declaredStanding} level rule in ${LANES_RELATIVE}, but this run would price with --standing ${options.standing}: pass --standing ${declaredStanding}. Nothing is sent.`
+    );
+  }
   // The rule itself, not only its numbers: the blind lane reads no Layer 1 call, so a run that keeps the called
   // lane's reading would place tickets its own row does not describe, and a run that reads blind against a called
   // lane's row would ignore the call that lane exists to follow. Both are refusals at the command line.
@@ -602,6 +649,9 @@ function parseArgs(argv) {
     maxPerDay: DEFAULT_MAX_PER_DAY,
     rMultiple: DEFAULT_R_MULTIPLE,
     grid: DEFAULT_GRID,
+    // What a level does to its pair once the market has left it: `held` is the reference model and the default, so a
+    // command line that says nothing keeps meaning what it has always meant.
+    standing: DEFAULT_STANDING,
     // Whether a ticket put back at a standing trade's level waits for a fresh crossing of that level. Lane 1
     // answers no - the level is its entry level until the call or the take-profit ends the trade - and lane 2
     // answers yes since 2026-11-11, which is why this is a flag rather than a value.
@@ -701,6 +751,14 @@ function parseArgs(argv) {
           throw new UsageError(`--grid must be one of ${strategy.GRIDS.join(", ")}, got ${JSON.stringify(grid)}`);
         }
         options.grid = grid;
+        break;
+      }
+      case "--standing": {
+        const standing = String(next()).trim().toLowerCase();
+        if (!STANDING_LEVELS.includes(standing)) {
+          throw new UsageError(`--standing must be one of ${STANDING_LEVELS.join(", ")}, got ${JSON.stringify(standing)}`);
+        }
+        options.standing = standing;
         break;
       }
       case "--magic":
@@ -825,6 +883,9 @@ function parseArgs(argv) {
     }
     if (options.reentrySequence) {
       throw new UsageError("--blind already re-arms a level on the three-leg deviation after every exit, so --reentry-sequence states a second gate for the same read: pass --blind alone rather than both.");
+    }
+    if (options.standing !== DEFAULT_STANDING) {
+      throw new UsageError("--blind re-selects its own two lines after every exit and prices nothing at a retained level, so --standing states a rule this lane does not read: pass --blind alone.");
     }
     options.requireDeviation = true;
     // The blind lane's own approved rule also states that a reading does not carry across the day it was made in.
@@ -2725,11 +2786,16 @@ function readState(statePath) {
       // The set-ups whose cancellation is still owed an answer: written before the removal is sent, so a run
       // that dies between the send and the reconciliation leaves a row the next tick reads back. It is what
       // makes a lost race to a fill a fact the lane follows up rather than a moment nobody saw.
-      invalidation: Array.isArray(parsed?.invalidation) ? parsed.invalidation : []
+      invalidation: Array.isArray(parsed?.invalidation) ? parsed.invalidation : [],
+      // The morning ranges a lane that prices inside one has fixed for the sessions it traded: the main line
+      // nearest the session's opening price and the spacing around it, written down the first time each could be
+      // read (owner, 2026-12-08). A restart reads the same line and the same spacing back, so a later tick cannot
+      // move a reference the morning fixed. The two called lanes that hold their level write none.
+      boundaries: Array.isArray(parsed?.boundaries) ? parsed.boundaries : []
     };
   } catch {
     // No readable state is an empty state: a fresh machine's first run is not a reason to refuse.
-    return { placements: [], cancellations: [], closes: [], moves: [], close_requests: [], blind: {}, fills: {}, retired: [], invalidation: [] };
+    return { placements: [], cancellations: [], closes: [], moves: [], close_requests: [], blind: {}, fills: {}, retired: [], invalidation: [], boundaries: [] };
   }
 }
 
@@ -2768,6 +2834,10 @@ function writeState(statePath, state) {
   // twice.
   const invalidations = (state.invalidation || []).slice(-STATE_HISTORY);
   if (invalidations.length) payload.invalidation = invalidations;
+  // The morning ranges are written only when a session has fixed one: a lane that holds its level never grows the
+  // block, and a row states the session it belongs to so a later session's own reading is not read as this one's.
+  const boundaries = (state.boundaries || []).slice(-STATE_HISTORY);
+  if (boundaries.length) payload.boundaries = boundaries;
   fs.writeFileSync(resolved, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
   return resolved;
 }
@@ -3287,6 +3357,216 @@ function blindWatchPairs({ state, joined, cycles = new Map(), nowMs = null } = {
   return { pairs, events };
 }
 
+
+// ---- FTMO 2's morning boundary: the one range a replaced set-up may sit in (owner, 2026-12-08) ----------------
+//
+// The instruction, in the owner's own terms: FTMO 2 must not reserve a pair indefinitely, but it must not chase
+// either. Its fixed morning reference is the main L2L line nearest the price the session opened at (05:00 London),
+// and the morning full-level spacing around that line, both frozen for the whole session including across restarts.
+// Entry levels within one full spacing either side are permitted, the boundary levels themselves included. That
+// definition is about *where a ticket may sit*. It forces no close and locks nothing out for the day: a set-up the
+// candles confirm outside the range simply does not take the pair, and the level the pair already carries keeps it.
+//
+// The pieces below are the reading, the store and the one predicate `decide()` asks. Nothing here sends anything.
+
+// The bar a session opened on: the M5 candle that starts at the session's own first instant, and, when the
+// snapshot does not carry that candle - a market that opened late, or a history whose window begins after the
+// boundary - the first candle it does carry at or after it. Which of the two it was travels with the price,
+// because a reference taken from the second candle of the session is a different fact from the opening candle's.
+function sessionOpeningBar({ instrument, sessionStartMs } = {}) {
+  const start = instantMs(sessionStartMs);
+  if (start === null) return null;
+  const bars = (Array.isArray(instrument?.m5?.bars) ? instrument.m5.bars : [])
+    .map(row => ({ at: instantMs(row?.time_utc), open: readNumber(row?.open) }))
+    .filter(row => row.at !== null && Number.isFinite(row.open))
+    .sort((a, b) => a.at - b.at);
+  const opening = bars.find(row => row.at === start) || null;
+  if (opening) return { price: opening.open, at: opening.at, basis: "opening-bar" };
+  const later = bars.find(row => row.at > start) || null;
+  if (later) return { price: later.open, at: later.at, basis: "first-bar" };
+  return null;
+}
+
+// The boundary one instrument's replacements are judged against: the main L2L line nearest that opening price, and
+// one full main-line spacing either side of it. `missing` is a stated reason rather than a default, because a
+// boundary this run cannot read must not become a boundary it invents - a pair whose reference cannot be read
+// keeps the level it stands on, exactly as it does when the candles confirm nothing inside the range.
+//
+// What "one full spacing" is, when a ladder is not perfectly even: the gap on the price's own side of the reference
+// line - the interval the opening price actually sits in - and the smaller of the two gaps when the price opened
+// exactly on the line. Both are read off the ladder itself rather than from a stated step, so a ladder that has
+// been extended by hand is measured where the price is.
+function morningBoundary({ symbol, instrument, sessionStartMs } = {}) {
+  const bar = sessionOpeningBar({ instrument, sessionStartMs });
+  const opening = bar ? priceOnDigits(instrument, bar.price) ?? bar.price : null;
+  if (!bar) {
+    return {
+      symbol,
+      missing: `this snapshot carries no M5 candle at or after the session's first instant, so the price ${symbol} opened the session at cannot be read, and neither the main line nearest it nor the spacing around that line can be stated`
+    };
+  }
+  const ladder = strategy.gridLevels(instrument?.levels, "full");
+  if (ladder.length < 2) {
+    return {
+      symbol,
+      missing: `the ladder carries ${ladder.length} main line(s) for ${symbol}, and a range needs two: the line nearest the opening price ${opening} and the spacing around it cannot be stated`
+    };
+  }
+  const distance = level => Math.abs(Number(level.price) - bar.price);
+  const reference = ladder.reduce((best, level) => {
+    if (best === null) return level;
+    const closer = distance(level) < distance(best);
+    // An exact tie is not a reading, so it is broken towards the lower line and the tie is stated beside the
+    // numbers rather than left for a reader to recompute.
+    const tieBelow = distance(level) === distance(best) && Number(level.price) < Number(best.price);
+    return closer || tieBelow ? level : best;
+  }, null);
+  const referencePrice = Number(reference.price);
+  const above = ladder
+    .filter(level => Number(level.price) > referencePrice)
+    .sort((a, b) => Number(a.price) - Number(b.price))[0] || null;
+  const below = ladder
+    .filter(level => Number(level.price) < referencePrice)
+    .sort((a, b) => Number(b.price) - Number(a.price))[0] || null;
+  const upGap = above ? Number(above.price) - referencePrice : null;
+  const downGap = below ? referencePrice - Number(below.price) : null;
+  const gaps = [upGap, downGap].filter(gap => Number.isFinite(gap) && gap > 0);
+  if (!gaps.length) {
+    return {
+      symbol,
+      missing: `the main line nearest ${symbol}'s opening price ${opening} has no line beside it, so the full spacing around ${referencePrice} cannot be read`
+    };
+  }
+  const sideGap = bar.price > referencePrice ? upGap : bar.price < referencePrice ? downGap : null;
+  const spacing = Number.isFinite(sideGap) && sideGap > 0 ? sideGap : Math.min(...gaps);
+  const round = value => priceOnDigits(instrument, value) ?? value;
+  return {
+    symbol,
+    reference_price: round(bar.price),
+    reference_bar_utc: new Date(bar.at).toISOString(),
+    reference_basis: bar.basis,
+    reference_level: round(referencePrice),
+    reference_side: bar.price === referencePrice ? "on-the-line" : bar.price > referencePrice ? "line-below-price" : "line-above-price",
+    spacing: round(spacing),
+    lower: round(referencePrice - spacing),
+    upper: round(referencePrice + spacing),
+    bound: above ? { price: round(Number(above.price)), role: above.role ?? null } : null,
+    opposite: below ? { price: round(Number(below.price)), role: below.role ?? null } : null,
+    ladder_lines: ladder.length,
+    reason: `the main L2L line nearest the price ${symbol} opened the session at (${opening}, the ${bar.basis === "opening-bar" ? "opening bar" : "first bar of the session"}) is ${round(referencePrice)}, and one full main-line spacing either side of it is ${round(spacing)}: entries from ${round(referencePrice - spacing)} to ${round(referencePrice + spacing)} are inside the morning range, both ends included`
+  };
+}
+
+// The boundaries a run prices inside, read back from the state file when this session already has them and written
+// down the first time each one can be read. That is what "frozen for the session, including across restarts" means
+// here: a later tick that reads a different ladder or a different opening price does not move a line the morning
+// fixed, and the row carries the bar, the spacing and both ends so a reader can check the arithmetic without
+// recomputing it. A boundary this run cannot read is stated to the record and *not* written down, so a later tick
+// can read it once the snapshot carries the candle rather than inheriting an absence for the rest of the day.
+function frozenBoundaries({ state, joined, sessionWindow = null, nowMs = null } = {}) {
+  const session = sessionWindow ? sessionWindow.key : null;
+  const rows = {};
+  const events = [];
+  const written = [];
+  if (!session) return { rows, events, written };
+  const stored = Array.isArray(state?.boundaries) ? state.boundaries : [];
+  const instruments = Array.isArray(joined?.instruments) ? joined.instruments : [];
+  instruments.forEach(instrument => {
+    const symbol = instrument?.symbol || null;
+    if (!symbol) return;
+    const known = stored.find(row => row
+      && row.symbol === symbol
+      && String(row.session ?? "") === String(session)
+      && row.session_basis === strategy.SESSION_BASIS) || null;
+    if (known) {
+      rows[symbol] = known;
+      events.push({
+        symbol,
+        action: "kept",
+        reference_level: known.reference_level ?? null,
+        lower: known.lower ?? null,
+        upper: known.upper ?? null,
+        reason: `this session's morning reference for ${symbol} was fixed at ${known.reference_level} when it was first read, so this run prices inside the same range rather than re-selecting a line at whatever price the day has since reached`
+      });
+      return;
+    }
+    const read = morningBoundary({ symbol, instrument, sessionStartMs: sessionWindow.start_ms });
+    if (!read || read.missing) {
+      rows[symbol] = read || { symbol, missing: `no boundary could be read for ${symbol}` };
+      events.push({ symbol, action: "none", reason: read?.missing ?? `no boundary could be read for ${symbol}` });
+      return;
+    }
+    const row = {
+      ...read,
+      session,
+      session_basis: strategy.SESSION_BASIS,
+      session_start_utc: sessionWindow.start_utc,
+      session_end_utc: sessionWindow.end_utc,
+      written_at_utc: new Date(Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now()).toISOString()
+    };
+    rows[symbol] = row;
+    written.push(row);
+    events.push({
+      symbol,
+      action: "written",
+      reference_price: row.reference_price,
+      reference_level: row.reference_level,
+      spacing: row.spacing,
+      lower: row.lower,
+      upper: row.upper,
+      reason: row.reason
+    });
+  });
+  return { rows, events, written };
+}
+
+// The one question `decide()` asks before it writes a put-back row on a `bounded` lane: may a set-up the candles
+// have just confirmed take this pair instead of the level its standing trade was triggered at? Every part of the
+// answer is a reading the caller already has - the level the market has left, the tickets the account does not
+// carry, the line the candles confirmed, and the morning boundary.
+//
+// `ok: false` with no note is the reference model's own behaviour: nothing is being refused, the level simply holds
+// the pair, so lane 1's rows read exactly as they read before this reading existed. A note is written only where
+// the lane asked the question and the answer is worth stating in front of the ticket.
+function standingReplacement({ reading, trade, plan, boundary = null, options = {} } = {}) {
+  if (options?.standing !== "bounded") return { ok: false, note: null };
+  if (!trade || trade.resting !== false) return { ok: false, note: null };
+  if (!plan || plan.stage !== "confirmed") return { ok: false, note: null };
+  const level = readNumber(reading?.level?.price ?? plan.entry);
+  const standing = readNumber(trade.trigger_level);
+  if (!Number.isFinite(level) || !Number.isFinite(standing)) return { ok: false, note: null };
+  // The same line is the put-back this lane has always made, priced from the trade's own level; a replacement is
+  // about a *different* line or it is not a replacement at all.
+  if (Math.abs(level - standing) < 1e-9) return { ok: false, note: null };
+  const lower = readNumber(boundary?.lower);
+  const upper = readNumber(boundary?.upper);
+  if (!boundary || boundary.missing || !Number.isFinite(lower) || !Number.isFinite(upper)) {
+    const why = boundary?.missing
+      || `neither end of this session's morning range can be read${boundary ? "" : ", and no boundary was taken for this pair"}`;
+    return {
+      ok: false,
+      note: `No replacement was priced either: ${why}. The level ${standing} keeps the pair, because a set-up may only be replaced inside the morning range this lane fixed when the session opened.`
+    };
+  }
+  if (level < lower || level > upper) {
+    return {
+      ok: false,
+      note: `No replacement was sent at ${level}: this session's morning range runs from ${lower} to ${upper} - the main line nearest the 05:00 London price, ${boundary.reference_level}, and one full spacing ${boundary.spacing} either side of it - and a set-up outside that range does not take a pair this lane has already priced. The level ${standing} keeps the pair, and the range is not moved towards the market.`
+    };
+  }
+  return {
+    ok: true,
+    level,
+    boundary: {
+      reference_price: boundary.reference_price ?? null,
+      reference_level: boundary.reference_level ?? null,
+      spacing: boundary.spacing ?? null,
+      lower,
+      upper
+    },
+    note: `the set-up at ${level} sits inside this session's morning range ${lower} to ${upper}, so it takes the pair from the level ${standing} the market has already left`
+  };
+}
 
 // A set-up's identity inside one trading session: the pair, the direction, the level the entry sits on, and the
 // target it aims at. Two tickets on the same pair at the same level aiming at the same target are one set-up, and
@@ -3844,7 +4124,7 @@ function applyInvalidationRows(state, rows = []) {
 // still its own states that trade's own ticket whatever the candles are doing. The day's cap counts trades opened,
 // so a ticket put back at that level is not one of those; the module's stage and close stay on the row beside it,
 // because they are what the page says about the pair and a reader comparing the two should see both.
-function decide({ readings, state, live, options, nowMs, cycles = new Map(), callSealedMs = {}, instruments = [] }) {
+function decide({ readings, state, live, options, nowMs, cycles = new Map(), callSealedMs = {}, instruments = [], boundaries = null }) {
   const taken = takenSignals(state);
   const oursBySymbol = new Set((live?.ours || []).map(row => row?.symbol).filter(Boolean));
   const openTickets = (live?.ours || []).length;
@@ -3852,6 +4132,10 @@ function decide({ readings, state, live, options, nowMs, cycles = new Map(), cal
   const reentries = reentriesToday(state, nowMs);
   let working = openTickets;
   let used = placedToday;
+  // The morning range each pair prices inside, on the lane that prices one at all: the rows this run froze for the
+  // session (or read back from the state file), keyed by symbol. A lane that trades the reference model is handed
+  // no rows and asks nothing - which is why lane 1's rows are unchanged by the reading below.
+  const boundaryFor = symbol => (boundaries && typeof boundaries === "object" ? boundaries[symbol] ?? null : null);
   // The session this run is in, and the set-ups its own history has already answered: a target the session has
   // reached retires that level, direction and target for the rest of it, whether or not a trade was taken when it
   // was reached. The rows are the state file's, so a restart reads them back, and a row from an earlier session
@@ -4026,6 +4310,11 @@ function decide({ readings, state, live, options, nowMs, cycles = new Map(), cal
       decision: "none",
       reason: reading.reason
     };
+    // The trade this pair is in, put back at the level it was triggered on - or, on a lane that prices inside the
+    // morning range, the row in which the reading the candles have just confirmed takes the pair instead
+    // (owner, 2026-12-08). `swap` is that second reading and it is the only way past this block: everything the
+    // put-back answers is asked first, so a row that refuses still says why.
+    let swap = null;
     if (trade) {
       // The trade this pair is in, put back at the level it was triggered on. None of the reading's own gates are
       // asked: the crossing that opened this trade has already happened, so there is no bar left to spend, and a
@@ -4044,35 +4333,80 @@ function decide({ readings, state, live, options, nowMs, cycles = new Map(), cal
           reason: `the M5 candle at ${confirmingBar} has already authorised a placement on ${reading.symbol}: one confirming bar authorises one ticket per pair, so the level this trade was triggered at, ${trade.trigger_level}, waits for the next crossing.`
         };
       }
-      if (!trade.ticket) return { ...row, decision: "skip" };
-      if (trade.resting === false) return { ...row, decision: "skip", reason: trade.resting_reason };
-      if (oursBySymbol.has(reading.symbol)) {
+      if (trade.resting === false) {
+        // The market has left the level, so there is no retrace left to wait for there - and, because a working
+        // ticket cannot be far-sided without having filled, nothing of this trade is on the account either. This is
+        // the only point at which a replacement can be priced, and the lane's own reading decides whether one is:
+        // `held` keeps the pair on the level (lane 1, unchanged), `bounded` lets a confirmed set-up inside the
+        // session's morning range take it (lane 2). A range that refuses closes nothing and locks nothing out; the
+        // standing level simply keeps the pair. Asked before the put-back's own ticket is looked at, because a level
+        // this lane can no longer price is exactly the reservation the owner's instruction of 2026-12-08 removed.
+        const attempt = standingReplacement({
+          reading,
+          trade,
+          plan: reading.stage === "confirmed" ? reading.plan : null,
+          boundary: boundaryFor(reading.symbol),
+          options
+        });
+        if (!attempt.ok) {
+          return {
+            ...row,
+            decision: "skip",
+            reason: attempt.note
+              ? `${trade.resting_reason || trade.ticket_reason || row.reason} ${attempt.note}`
+              : trade.resting_reason || row.reason
+          };
+        }
+        swap = attempt;
+      } else {
+        if (!trade.ticket) return { ...row, decision: "skip" };
+        if (oursBySymbol.has(reading.symbol)) {
+          return {
+            ...row,
+            decision: "skip",
+            reason: `${reading.symbol} already carries a ticket from this loop, and the rule holds one trade at a time on a pair.`
+          };
+        }
+        if (options.maxOpen !== null && working >= options.maxOpen) {
+          return {
+            ...row,
+            decision: "skip",
+            reason: `${openTickets} ticket(s) from this loop are already working and the hand cap --max-open is ${options.maxOpen}.`
+          };
+        }
+        const retirement = retirementFor(row);
+        if (retirement) return retiredSkip(row, retirement);
+        working += 1;
         return {
           ...row,
-          decision: "skip",
-          reason: `${reading.symbol} already carries a ticket from this loop, and the rule holds one trade at a time on a pair.`
+          decision: "place",
+          // The two kinds of put-back are kept apart in the log, as the owner asked: one follows a position that
+          // exited, the other replaces a limit that never filled and whose level therefore carries no exit at all.
+          event: cycle.last_exit_utc ? "re-entry-after-exit" : "replacement-of-unfilled-limit",
+          replacement_of: cycle.last_exit_utc ? null : { level: trade.trigger_level, ticket: trade.order_ticket ?? null }
         };
       }
-      if (options.maxOpen !== null && working >= options.maxOpen) {
-        return {
-          ...row,
-          decision: "skip",
-          reason: `${openTickets} ticket(s) from this loop are already working and the hand cap --max-open is ${options.maxOpen}.`
-        };
-      }
-      const retirement = retirementFor(row);
-      if (retirement) return retiredSkip(row, retirement);
-      working += 1;
-      return {
-        ...row,
-        decision: "place",
-        // The two kinds of put-back are kept apart in the log, as the owner asked: one follows a position that
-        // exited, the other replaces a limit that never filled and whose level therefore carries no exit at all.
-        event: cycle.last_exit_utc ? "re-entry-after-exit" : "replacement-of-unfilled-limit",
-        replacement_of: cycle.last_exit_utc ? null : { level: trade.trigger_level, ticket: trade.order_ticket ?? null }
-      };
     }
-    if (!ticket) return base;
+    // A replacement is priced from the reading the candles have just confirmed, so its row and the bar that
+    // authorises it are the reading's own; a fresh entry is the same thing, and the base row already is it. `fresh`
+    // is therefore what the rest of this function writes, whichever way the pair arrived here.
+    const plan = swap ? reading.plan : ticket;
+    const freshSignal = swap ? reading.confirmation?.time_utc || null : signalTime;
+    const fresh = swap
+      ? {
+          ...base,
+          side: reading.side,
+          level: swap.level,
+          confirmation_time_utc: freshSignal,
+          entry: plan?.entry ?? null,
+          stop: plan?.stop ?? null,
+          target: plan?.target ?? null,
+          risk: plan?.risk ?? null,
+          r_multiple: plan?.r_multiple ?? null,
+          reason: reading.reason
+        }
+      : base;
+    if (!plan) return fresh;
     // The fresh path's half of the owner's ruling of 2026-11-12: a crossing belongs to the call that was standing
     // when it closed. A call is sealed between two closes often - the 06:11Z pair of the day before was exactly
     // that, a new call read eleven minutes after the newest candle had finished - so a confirming candle that
@@ -4083,60 +4417,74 @@ function decide({ readings, state, live, options, nowMs, cycles = new Map(), cal
       : options.reentryCrossing === true || options.requireDeviation === true
         ? readNumber(callSealedMs?.[reading.asset])
         : Number.NaN;
-    const confirmedCloseMs = signalTime ? Date.parse(signalTime) + 5 * 60 * 1000 : Number.NaN;
+    const confirmedCloseMs = freshSignal ? Date.parse(freshSignal) + 5 * 60 * 1000 : Number.NaN;
     if (Number.isFinite(sealMs) && !(confirmedCloseMs > sealMs)) {
       return {
-        ...base,
+        ...fresh,
         decision: "skip",
-        reason: `the confirming candle at ${signalTime} closed at ${
+        reason: `the confirming candle at ${freshSignal} closed at ${
           Number.isFinite(confirmedCloseMs) ? new Date(confirmedCloseMs).toISOString() : "an instant that cannot be read"
         }, which is not after the call now published for ${reading.asset || reading.symbol} was sealed at ${new Date(
           sealMs
         ).toISOString()}: the crossing under this call has not happened yet, and it waits for the next close rather than taking the last call's crossing.`
       };
     }
-    if (taken.has(signalKey(reading.symbol, signalTime))) {
+    if (taken.has(signalKey(reading.symbol, freshSignal))) {
       return {
-        ...base,
+        ...fresh,
         decision: "skip",
-        reason: `the M5 candle at ${signalTime} has already been taken on ${reading.symbol}: a signal bar is spent once, whether or not that ticket filled.`
+        reason: `the M5 candle at ${freshSignal} has already been taken on ${reading.symbol}: a signal bar is spent once, whether or not that ticket filled.`
       };
     }
     if (oursBySymbol.has(reading.symbol)) {
       return {
-        ...base,
+        ...fresh,
         decision: "skip",
         reason: `${reading.symbol} already carries a ticket from this loop, and the rule holds one trade at a time on a pair.`
       };
     }
     if (options.maxOpen !== null && working >= options.maxOpen) {
       return {
-        ...base,
+        ...fresh,
         decision: "skip",
         reason: `${openTickets} ticket(s) from this loop are already working and the hand cap --max-open is ${options.maxOpen}.`
       };
     }
     if (options.maxPerDay !== null && used >= options.maxPerDay) {
       return {
-        ...base,
+        ...fresh,
         decision: "skip",
         reason: `${placedToday} trade(s) have already been opened today and --max-per-day is ${options.maxPerDay}.`
       };
     }
-    const retirement = retirementFor(base);
-    if (retirement) return retiredSkip(base, retirement);
+    const retirement = retirementFor(fresh);
+    if (retirement) return retiredSkip(fresh, retirement);
     working += 1;
     used += 1;
     // A fresh crossing is normally a fresh entry. It is a replacement when this lane already withdrew a limit
     // unfilled at this same level and the call it waited on ended - the 06:11Z pair of 2026-11-12 - because the
     // owner asked for that boundary to be a separate event in the log rather than a silent second ticket. Both are
-    // placed on a crossing this call's own window authorises; only the name differs.
-    const replacement = withdrawnUnfilledAt(state, reading.symbol, ticket?.entry);
+    // placed on a crossing this call's own window authorises; only the name differs. The third name is the
+    // owner's change of 2026-12-08: a set-up inside the morning range taking a pair whose level the market has
+    // already left, which is neither a put-back nor a fresh entry on an empty pair.
+    const replacement = withdrawnUnfilledAt(state, reading.symbol, plan?.entry);
     return {
-      ...base,
+      ...fresh,
       decision: "place",
-      event: replacement ? "replacement-of-unfilled-limit" : "fresh-entry",
-      replacement_of: replacement
+      event: swap ? "replacement-of-standing-level" : replacement ? "replacement-of-unfilled-limit" : "fresh-entry",
+      replacement_of: swap ? null : replacement,
+      ...(swap
+        ? {
+            replaced_standing: {
+              level: trade.trigger_level,
+              side: trade.side,
+              ticket: trade.order_ticket ?? null,
+              placed_at_utc: trade.placed_at_utc ?? null,
+              boundary: swap.boundary,
+              reason: swap.note
+            }
+          }
+        : {})
     };
   });
 
@@ -4772,6 +5120,27 @@ function runOnce(options, deps = {}) {
     const sessionWindow = instantMs(startedMs) === null ? null : strategy.sessionWindow(instantMs(startedMs));
     const sessionStartMs = sessionWindow ? sessionWindow.start_ms : null;
     const sessionKey = sessionWindow ? sessionWindow.key : null;
+    // The morning range a lane that prices inside one trades today (owner, 2026-12-08): the main L2L line nearest
+    // the price the session opened at, and one full spacing either side of it. Each pair's row is read back from the
+    // state file when this session already has one and written down the first time it can be read, so the arithmetic
+    // is frozen for the session - a restart, or a later tick reading a different price, cannot move it. Nothing is
+    // written by a plan-only run, and a lane that holds its level asks no question and grows no block.
+    let boundaries = null;
+    if (options.standing === "bounded") {
+      const frozen = frozenBoundaries({ state, joined, sessionWindow, nowMs: startedMs });
+      boundaries = frozen.rows;
+      if (options.confirmLive && frozen.written.length) {
+        state.boundaries = (state.boundaries || []).concat(frozen.written).slice(-STATE_HISTORY);
+        // Written now rather than at the end of the run: the reference is the session's, and a run that sends
+        // nothing - or dies before it finishes - must still leave the fixed line behind for the next tick.
+        writeState(statePath, state);
+      }
+      record.boundaries = {
+        session: sessionKey,
+        rows: Object.values(frozen.rows),
+        events: frozen.events
+      };
+    }
     const cancellations = [];
     // The set-ups this run's own review has just invalidated, one row each. Every row is written into the state
     // *before* its cancellation is sent, so a run that dies between the two leaves the reconciliation for the
@@ -4995,12 +5364,15 @@ function runOnce(options, deps = {}) {
     // run for the same reason a removal does.
     invalidationClosed.forEach(ticket => removed.add(ticket));
     const liveAfterReview = { ...live, ours: live.ours.filter(row => !removed.has(row?.ticket)) };
-    const decision = decide({ readings, state, live: liveAfterReview, options, nowMs: startedMs, cycles, callSealedMs, instruments: joined.instruments });
+    const decision = decide({ readings, state, live: liveAfterReview, options, nowMs: startedMs, cycles, callSealedMs, instruments: joined.instruments, boundaries });
     record.rule = {
       ...strategy.strategySummary(readings),
       grid: options.grid,
       r_multiple: options.rMultiple,
       blind: options.blind === true,
+      // What a level does to its pair once the market has left it, on this run's own reading: the row a reader
+      // compares between two lanes rather than a default they have to know.
+      standing: options.standing,
       entries_paused: decision.entries_paused === true,
       // The count is kept either way. The owner removed the limit, not the record: a reader can still see how many
       // entries a day carried without the number being able to refuse the fifth valid one.
@@ -5113,6 +5485,10 @@ function runOnce(options, deps = {}) {
       // log states the event and its previous limit in one row.
       if (row.event) ticket.event = row.event;
       if (row.replacement_of) ticket.replacement_of = row.replacement_of;
+      // The level a set-up inside the morning range took the pair from (owner, 2026-12-08): the standing trade's
+      // level, its ticket and the range the new ticket was judged against, so the state file states why a pair is
+      // no longer waiting at the level its last ticket was placed at.
+      if (row.replaced_standing) ticket.replaced_standing = row.replaced_standing;
       if (!options.confirmLive) {
         placements.push({ ...ticket, sent: false, placed: false, refused: false, planned: true });
         continue;
@@ -5457,6 +5833,10 @@ module.exports = {
   placementsToday,
   reentriesToday,
   blindWatchPairs,
+  sessionOpeningBar,
+  morningBoundary,
+  frozenBoundaries,
+  standingReplacement,
   decide,
   formatRunRecord,
   appendLog,

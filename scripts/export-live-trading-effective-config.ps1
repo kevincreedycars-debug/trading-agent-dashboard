@@ -189,6 +189,12 @@ $behaviour = [ordered]@{
   # And the row's own gate, so the two are side by side: the registration refuses a command line that disagrees with
   # this value, so a document where they differ is a lane whose task was written by something other than a registration.
   lanes_reentry         = if ($laneRow.strategy -and $laneRow.strategy.reentry) { [string]$laneRow.strategy.reentry } else { $null }
+  # What a level does to its pair once the market has left it (owner, 2026-12-08), read the same way round as the gate
+  # above: the wrapper's own `--standing` - absent is the reference model - and the row's value beside it, so a lane
+  # pricing with the other rule than its row states is one unequal pair in the document rather than a reading a person
+  # has to reconstruct from two flags.
+  level_rule           = if (Get-FlagValue $wrapperText "standing") { [string](Get-FlagValue $wrapperText "standing") } else { "held" }
+  lanes_standing       = if ($laneRow.strategy -and $laneRow.strategy.standing) { [string]$laneRow.strategy.standing } else { $null }
   rungs_breakeven_r     = Get-RungValue $laneRungsRow "breakeven_r"
   rungs_trail_from_r    = Get-RungValue $laneRungsRow "trail_from_r"
   rungs_trail_behind_r  = Get-RungValue $laneRungsRow "trail_behind_r"

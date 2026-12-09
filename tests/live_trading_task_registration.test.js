@@ -117,7 +117,7 @@ windowsOnly("lane 2 enters on lane 1's gate, and a registration that writes any 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "registration-identity-"));
   const identityPath = path.join(dir, "lane-ftmo2-identity.json");
   fs.writeFileSync(identityPath, JSON.stringify({ login: 2, server: "FTMO-Server3" }), "utf8");
-  const lane2 = ["-Lane", "ftmo-2", "-Grid", "half", "-RMultiple", "3", "-Magic", "20261005", "-ExpectIdentity", identityPath];
+  const lane2 = ["-Lane", "ftmo-2", "-Grid", "half", "-RMultiple", "3", "-Magic", "20261005", "-ExpectIdentity", identityPath, "-Standing", "bounded"];
 
   const agreed = show([...lane2, "-ReentrySequence"]);
   assert.equal(agreed.code, 0, agreed.err || agreed.out);
@@ -126,6 +126,13 @@ windowsOnly("lane 2 enters on lane 1's gate, and a registration that writes any 
   assert.match(loop, /--reentry-sequence /, "lane 1's gate, on lane 2");
   assert.doesNotMatch(loop, /--reentry-crossing/, "and not the crossing window R1 withdrew");
   assert.match(agreed.out, /put_back_gate\s+=\s+sequence/);
+  // The level rule of 2026-12-08: lane 2 prices inside the morning range, and the plan says which rule it wrote.
+  assert.match(loop, /--standing bounded /, "lane 2's own level rule is in the task");
+  assert.match(agreed.out, /level_rule\s+=\s+bounded/);
+  // A missing -Standing would register lane 2 on the reference model, so the registration refuses and names the flag.
+  const withoutRule = show([...lane2.filter((token, index, all) => token !== "-Standing" && all[index - 1] !== "-Standing"), "-ReentrySequence"]);
+  assert.notEqual(withoutRule.code, 0);
+  assert.match(`${withoutRule.err}${withoutRule.out}`, /-Standing bounded/);
 
   // The gate the lane carried from 2026-11-11, which the same row now refuses.
   const crossing = show([...lane2, "-ReentryCrossing"]);

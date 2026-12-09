@@ -56,7 +56,10 @@ const LANE2 = {
   magic: 20261005,
   target: 105,
   stop: 98.333333,
-  args: ["--lane", "ftmo-2", "--grid", "half", "--r-multiple", "3", "--magic", "20261005", "--max-per-day", "4"]
+  // Lane 2's own level rule since 2026-12-08: its row states it, so the run states it too. These cases are about the
+  // entry signature, so the reading above is a reading and not a replacement: each one either stands on the level's
+  // own far side or is a fresh entry with nothing standing.
+  args: ["--lane", "ftmo-2", "--grid", "half", "--r-multiple", "3", "--magic", "20261005", "--max-per-day", "4", "--standing", "bounded"]
 };
 const RECLAIM = ["--reentry-crossing", "--require-deviation"];
 

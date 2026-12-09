@@ -58,7 +58,11 @@ const {
   TRADE_DAY_START_HOUR,
   tradeDayKey,
   placementsToday,
-  codeIdentity
+  codeIdentity,
+  sessionOpeningBar,
+  morningBoundary,
+  frozenBoundaries,
+  standingReplacement
 } = require("../scripts/run-live-trading-trader.js");
 
 const repoRoot = path.join(__dirname, "..");
@@ -3301,5 +3305,349 @@ test("a set-up the session has already answered is retired on the state file and
   assert.equal(back.retired[0].first_touch_utc, "2026-10-05T02:05:00.000Z");
   assert.equal(back.retired[0].session, tradeDayKey(NOW));
   assert.deepEqual(back.fills, {}, "and a file that has never seen a fill keeps the shape it had");
+});
+
+
+// ---- The owner's instruction of 2026-12-08 ----------------------------------------------------------------
+// FTMO 1 keeps the level a stop-out leaves standing and the session's stop is its target; FTMO 2's reservation is
+// not indefinite, but a replacement may only sit inside one full spacing either side of the main L2L line nearest
+// the 05:00 London opening price; the blind lane re-selects its own pair and keeps invalidated set-ups dead. The
+// boundary is the one number the owner was asked for on 2026-12-08, and his answer named the reference: the line,
+// not the price. His worked example is XAUUSD that morning - 05:00 open 3775.23, main ladder 3568.67 to 3926.07 in
+// steps of 71.48, nearest main line 3783.11 - so the range is 3711.63 to 3854.59 from the line, and these tests
+// hold the code to it.
+const GOLD_LADDER = [3568.67, 3640.15, 3711.63, 3783.11, 3854.59, 3926.07];
+
+// The session's opening bar and the quote that follows it: the opening price is the owner's own 3775.23, and the
+// ladder is the gold one above, so the reading below is the example rather than a shape like it.
+function goldInstrument({ open = 3775.23, bars = null } = {}) {
+  const rows = bars || [
+    { time_utc: "2026-12-08T05:00:00+00:00", open, high: open + 4, low: open - 3, close: open + 2 },
+    { time_utc: "2026-12-08T05:05:00+00:00", open: open + 2, high: open + 3, low: open - 1, close: open + 1 }
+  ];
+  return {
+    symbol: "XAUUSD",
+    dashboard_asset: "GOLD",
+    digits: 2,
+    point: 0.01,
+    levels: GOLD_LADDER.map(price => ({ price, role: "seed", label: `seed ${price}` })),
+    quote: { bid: open + 1, ask: open + 1 },
+    m5: { bars: rows }
+  };
+}
+
+// The session the example belongs to: 05:00 London on 8 December is 05:00Z, because London is on GMT in December.
+const GOLD_SESSION_START = Date.parse("2026-12-08T05:00:00Z");
+
+test("the morning boundary is the main line nearest the 05:00 price, one full spacing either side of it", () => {
+  const instrument = goldInstrument();
+  const bar = sessionOpeningBar({ instrument, sessionStartMs: GOLD_SESSION_START });
+  assert.equal(bar.basis, "opening-bar", "the candle that starts at the session's own first instant is the price");
+  assert.equal(bar.price, 3775.23);
+  const boundary = morningBoundary({ symbol: "XAUUSD", instrument, sessionStartMs: GOLD_SESSION_START });
+  assert.equal(boundary.reference_price, 3775.23);
+  assert.equal(boundary.reference_level, 3783.11, "the line, not the price: the owner's answer of 2026-12-08");
+  assert.equal(boundary.reference_side, "line-above-price", "the line the price sits nearest is above it");
+  assert.equal(boundary.spacing, 71.48, "one full main-line spacing, measured where the price is");
+  assert.equal(boundary.lower, 3711.63);
+  assert.equal(boundary.upper, 3854.59);
+  assert.equal(boundary.ladder_lines, 6);
+  assert.match(boundary.reason, /both ends included/);
+});
+
+
+
+test("a session whose opening candle is not in the snapshot states why, rather than inventing a reference", () => {
+  // The bars all predate the session and the snapshot carries none inside it: the price the pair opened at cannot
+  // be read, so neither the line nearest it nor the spacing around it can be stated. That is a reading no ticket
+  // may be priced against, and it is a different fact from the range refusing a set-up.
+  const stale = goldInstrument({ bars: [{ time_utc: "2026-12-07T04:00:00+00:00", open: 3750, high: 3760, low: 3740, close: 3755 }] });
+  const boundary = morningBoundary({ symbol: "XAUUSD", instrument: stale, sessionStartMs: GOLD_SESSION_START });
+  assert.equal(boundary.reference_level, undefined);
+  assert.match(boundary.missing, /no M5 candle at or after the session's first instant/);
+  // A snapshot whose opening candle is missing but whose history reaches into the session uses the first candle it
+  // does carry, and states which of the two the price came from.
+  const late = goldInstrument({ bars: [{ time_utc: "2026-12-08T05:10:00+00:00", open: 3776.4, high: 3780, low: 3770, close: 3778 }] });
+  const fromFirst = morningBoundary({ symbol: "XAUUSD", instrument: late, sessionStartMs: GOLD_SESSION_START });
+  assert.equal(fromFirst.reference_basis, "first-bar");
+  assert.equal(fromFirst.reference_price, 3776.4);
+  assert.equal(fromFirst.reference_level, 3783.11, "the same line the opening candle would have named");
+});
+
+test("the morning reference is frozen for the session and read back after a restart", () => {
+  const sessionWindow = { key: "2026-12-08", start_ms: GOLD_SESSION_START, start_utc: "2026-12-08T05:00:00.000Z", end_utc: "2026-12-09T05:00:00.000Z" };
+  const first = frozenBoundaries({ state: { boundaries: [] }, joined: { instruments: [goldInstrument()] }, sessionWindow, nowMs: GOLD_SESSION_START + 3600000 });
+  assert.equal(first.events[0].action, "written");
+  assert.equal(first.written.length, 1);
+  assert.equal(first.written[0].session, "2026-12-08");
+  assert.equal(first.written[0].lower, 3711.63);
+  // A later tick reads a market that has travelled and a ladder that has grown a line, and the row it already wrote
+  // is the one it prices inside: the reference does not follow price, and a restart does not reselect it.
+  const travelled = goldInstrument({ open: 3900 });
+  travelled.levels.unshift({ price: 3997.55, role: "derived", label: "derived 3997.55" });
+  const second = frozenBoundaries({ state: { boundaries: first.written }, joined: { instruments: [travelled] }, sessionWindow, nowMs: GOLD_SESSION_START + 7200000 });
+  assert.equal(second.events[0].action, "kept");
+  assert.equal(second.written.length, 0, "nothing is rewritten");
+  assert.equal(second.rows.XAUUSD.reference_level, 3783.11, "the line the morning fixed, not the one 3900 is nearest");
+  assert.equal(second.rows.XAUUSD.upper, 3854.59);
+  // A row from an earlier session is not this session's boundary: the reading is taken again.
+  const nextSession = { ...sessionWindow, key: "2026-12-09", start_ms: GOLD_SESSION_START + 86400000 };
+  const nextMorning = goldInstrument({ bars: [{ time_utc: "2026-12-09T05:00:00+00:00", open: 3900, high: 3904, low: 3897, close: 3901 }] });
+  const third = frozenBoundaries({ state: { boundaries: first.written }, joined: { instruments: [nextMorning] }, sessionWindow: nextSession, nowMs: nextSession.start_ms + 60000 });
+  assert.equal(third.events[0].action, "written");
+  assert.equal(third.rows.XAUUSD.reference_level, 3926.07, "the next morning's own line, read at its own price");
+  assert.equal(third.written[0].session, "2026-12-09");
+});
+
+test("a replacement is judged against the morning range, and the reference model asks no question", () => {
+  const boundary = { lower: 3711.63, upper: 3854.59, reference_level: 3783.11, reference_price: 3775.23, spacing: 71.48 };
+  const trade = { resting: false, trigger_level: 3783.11, side: "long" };
+  const plan = { stage: "confirmed", entry: 3854.59 };
+  const reading = { level: { price: 3854.59 }, side: "long" };
+  const bounded = { standing: "bounded" };
+  const inside = standingReplacement({ reading, trade, plan, boundary, options: bounded });
+  assert.equal(inside.ok, true, "the boundary level itself is inside the range");
+  assert.equal(inside.level, 3854.59);
+  assert.match(inside.note, /morning range 3711\.63 to 3854\.59/);
+  const outside = standingReplacement({ reading: { level: { price: 3855.6 } }, trade, plan: { stage: "confirmed", entry: 3855.6 }, boundary, options: bounded });
+  assert.equal(outside.ok, false);
+  assert.match(outside.note, /runs from 3711\.63 to 3854\.59/);
+  assert.match(outside.note, /does not take a pair this lane has already priced/);
+  assert.equal(/closed at the market|locks the day/i.test(outside.note), false, "and it neither closes the position nor locks the day out");
+  // The reference model asks nothing: no boundary, no note, and the put-back row reads as it always did.
+  assert.deepEqual(standingReplacement({ reading, trade, plan, boundary, options: { standing: "held" } }), { ok: false, note: null });
+  // Nor is a pair replaced at the level it is standing on, or while its ticket can still rest there.
+  assert.deepEqual(standingReplacement({ reading: { level: { price: 3783.11 } }, trade, plan, boundary, options: bounded }), { ok: false, note: null });
+  assert.deepEqual(standingReplacement({ reading, trade: { ...trade, resting: true }, plan, boundary, options: bounded }), { ok: false, note: null });
+  // A boundary that could not be read says so, and keeps the standing level.
+  const unread = standingReplacement({ reading, trade, plan, boundary: { missing: "the snapshot carries no opening bar" }, options: bounded });
+  assert.equal(unread.ok, false);
+  assert.match(unread.note, /the snapshot carries no opening bar/);
+});
+
+// One pair's standing trade as `decide` reads it: the level a stop-out left standing at 84500, with the market at
+// 84400, so the level is on the far side of it and nothing of the trade is on the account. This is the exact case
+// the owner's question of 2026-12-08 was about - an empty pair held by a line the market has walked away from.
+function standingTrade(over = {}) {
+  return {
+    symbol: "BTCUSD",
+    asset: "BTC",
+    side: "long",
+    trigger_level: 84500,
+    target: 85500,
+    resting: false,
+    resting_reason: "The level this trade was triggered at, 84500, is on the far side of the market (84400) for a long entry: a buy limit at that level would be a buy now, so the retrace it waits for has already happened and this pair waits for the price to trade back to 84500.",
+    // The put-back this level would be priced with, which is what a real cycle carries: the same line, the stop a
+    // fifth of the ladder below it and the line above as the target.
+    ticket: { entry: 84500, stop: 84300, target: 85500, risk: 200, r_multiple: 5 },
+    ticket_stage: "confirmed",
+    ticket_reason: null,
+    signal_time_utc: "2026-10-05T05:10:00Z",
+    placed_at_utc: "2026-10-05T05:10:00Z",
+    order_ticket: 278466201,
+    last_exit_utc: null,
+    crossing: null,
+    ended: false,
+    ended_by: null,
+    reason: "the trade is still the pair's own",
+    ...over
+  };
+}
+
+// The reading the candles have just confirmed, priced by the ladder the fixtures carry: the entry is the line, the
+// stop a fifth of a 1000-point ladder below it and the target the line above, as the ticket the module states.
+function confirmedAt(price, over = {}) {
+  return {
+    symbol: "BTCUSD",
+    asset: "BTC",
+    stage: "confirmed",
+    side: "long",
+    level: { price },
+    confirmation: { time_utc: "2026-10-05T05:55:00Z", close: price, beyond: { points: 100 } },
+    plan: { stage: "confirmed", entry: price, stop: price - 200, target: price + 1000, risk: 200, r_multiple: 5, reason: "the candles confirmed it" },
+    reason: `the candles confirmed a long at ${price}`,
+    ...over
+  };
+}
+
+// The one call the owner's 2026-12-08 reading is judged on, run through `decide` exactly as a live run runs it: the
+// state file as a placed ticket leaves it, the account flat, and the morning range this session froze.
+function decideOn({
+  reading = confirmedAt(83500),
+  cycle = standingTrade(),
+  boundary = { lower: 83500, upper: 85500, reference_level: 84500, reference_price: 84400, spacing: 1000 },
+  standing = "bounded",
+  ours = [],
+  retiredRows = []
+} = {}) {
+  const instrument = {
+    symbol: "BTCUSD",
+    dashboard_asset: "BTC",
+    digits: 2,
+    point: 0.01,
+    levels: LEVELS,
+    quote: { bid: 84400, ask: 84400 },
+    m5: { bars: [] }
+  };
+  const state = {
+    placements: [{
+      symbol: "BTCUSD",
+      asset: "BTC",
+      side: "long",
+      level: 84500,
+      entry: 84500,
+      stop: 84300,
+      target: 85500,
+      risk: 200,
+      r_multiple: 5,
+      placed: true,
+      refused: false,
+      order_ticket: 278466201,
+      signal_time_utc: "2026-10-05T05:10:00Z",
+      placed_at_utc: "2026-10-05T05:10:00Z",
+      reentry: false
+    }],
+    retired: retiredRows
+  };
+  return decide({
+    readings: [reading],
+    state,
+    live: { ours },
+    options: { ...parseArgs(["--once"]), standing },
+    nowMs: NOW,
+    cycles: new Map([["BTCUSD", cycle]]),
+    callSealedMs: {},
+    instruments: [instrument],
+    boundaries: boundary === null ? null : { BTCUSD: boundary }
+  });
+}
+
+
+test("FTMO 2 prices a confirmed set-up inside the morning range in place of a level the market has left", () => {
+  const decision = decideOn();
+  const row = decision.rows[0];
+  assert.equal(row.decision, "place", "the pair is released to a set-up the candles confirmed");
+  assert.equal(row.event, "replacement-of-standing-level");
+  assert.equal(row.level, 83500, "the boundary level itself is permitted");
+  assert.equal(row.entry, 83500);
+  assert.equal(row.target, 84500);
+  assert.equal(row.replaced_standing.level, 84500, "and the level it replaced travels with the ticket");
+  assert.equal(row.replaced_standing.ticket, 278466201);
+  assert.equal(row.replaced_standing.boundary.lower, 83500);
+  assert.equal(row.reentry, undefined, "a replacement is a trade of its own rather than the same one put back");
+  assert.equal(decision.candidates.length, 1);
+});
+
+test("FTMO 2 keeps its standing level for a set-up outside the morning range, and closes nothing", () => {
+  const decision = decideOn({ reading: confirmedAt(83300) });
+  const row = decision.rows[0];
+  assert.equal(row.decision, "skip");
+  assert.equal(decision.candidates.length, 0);
+  assert.match(row.reason, /far side of the market/);
+  assert.match(row.reason, /runs from 83500 to 85500/);
+  assert.equal(row.level, 84500, "the pair is still the standing level's");
+  assert.equal(row.replaced_standing, undefined);
+});
+
+test("the reference model keeps the level a stop-out left standing, whatever the candles confirm elsewhere", () => {
+  const decision = decideOn({ standing: "held" });
+  const row = decision.rows[0];
+  assert.equal(row.decision, "skip", "lane 1's reading is unchanged by the owner's change to lane 2");
+  assert.equal(row.reentry, true);
+  assert.match(row.reason, /far side of the market/);
+  assert.equal(/morning range/.test(row.reason), false, "and it states nothing about a range it does not price in");
+  assert.equal(row.level, 84500);
+});
+
+test("a pair that still carries this loop's own ticket is never priced twice over", () => {
+  const decision = decideOn({ ours: [{ symbol: "BTCUSD", ticket: 278466201, type: "ORDER_TYPE_BUY_LIMIT" }] });
+  const row = decision.rows[0];
+  assert.equal(row.decision, "skip");
+  assert.match(row.reason, /already carries a ticket from this loop/);
+  assert.equal(decision.candidates.length, 0, "so no second exposure can arise from a replacement");
+});
+
+test("with no morning range read, FTMO 2 keeps its standing level and says the range could not be read", () => {
+  const decision = decideOn({ boundary: null });
+  const row = decision.rows[0];
+  assert.equal(row.decision, "skip");
+  assert.match(row.reason, /no boundary was taken for this pair/);
+});
+
+test("a target the session has already reached still retires the set-up a replacement would have priced", () => {
+  const decision = decideOn({
+    retiredRows: [{
+      symbol: "BTCUSD",
+      side: "long",
+      level: 83500,
+      target: 84500,
+      session: tradeDayKey(NOW),
+      session_basis: "london-05:00",
+      first_touch_utc: "2026-10-05T05:20:00.000Z",
+      retired_at_utc: "2026-10-05T05:20:00.000Z",
+      reason: "this session's own candles reached the target"
+    }]
+  });
+  const row = decision.rows[0];
+  assert.equal(row.decision, "skip");
+  assert.equal(row.retired, true, "the session's own answer outranks the replacement");
+  assert.equal(decision.candidates.length, 0);
+});
+
+
+test("--standing names the two level rules, and a lane is held to its own row", () => {
+  assert.match(USAGE, /--standing <held\|bounded>/, "the rule is stated where a reader looks for it");
+  assert.equal(parseArgs(["--once"]).standing, "held", "the reference model is the default, so lane 1's command line is unchanged");
+  assert.equal(parseArgs(["--once", "--standing", "bounded"]).standing, "bounded");
+  assert.throws(() => parseArgs(["--once", "--standing", "trailing"]), UsageError);
+  assert.throws(() => parseArgs(["--once", "--blind", "--standing", "bounded"]), UsageError, "the blind lane re-selects its own pair");
+  // Lane 2's row states `bounded`, so a run that would price the reference model on it is refused before anything is
+  // sent - and the refusal names the flag to pass.
+  const dir = tempDir();
+  const identity = path.join(dir, "identity.json");
+  fs.writeFileSync(identity, "{}", "utf8");
+  const lane2 = ["--once", "--lane", "ftmo-2", "--magic", "20261005", "--expect-identity", identity, "--grid", "half", "--r-multiple", "3", "--reentry-sequence"];
+  assert.equal(parseArgs([...lane2, "--standing", "bounded"]).standing, "bounded");
+  assert.throws(() => parseArgs(lane2), /pass --standing bounded/);
+  assert.throws(() => parseArgs([...lane2, "--standing", "held"]), /pass --standing bounded/);
+  // Lane 1's row says `held`, which its own task states by saying nothing; asking it to price inside a range is refused.
+  assert.throws(() => parseArgs(["--once", "--lane", "ftmo-1", "--standing", "bounded", "--reentry-sequence"]), /pass --standing held/);
+});
+
+test("a bounded lane freezes the morning range in its state file, and the reference model grows no such block", () => {
+  // The session's own opening bar, priced where the fixtures' ladder can answer it: 84600 opens the session with the
+  // nearest main line at 84500, so a full spacing is 1000 either side and the range is 83500 to 85500.
+  const start = SESSION_START(NOW);
+  const iso = at => new Date(at).toISOString().replace(".000Z", "Z");
+  const bars = sequenceBars([
+    [iso(start), 84600, 84600],
+    [iso(start + 5 * 60000), 84600, 84620]
+  ]);
+  const dir = tempDir();
+  writeFixtures(dir, { feed: feedWithBars(bars) });
+  const first = runOnce(optionsFor(dir, { confirmLive: true, standing: "bounded" }), { spawn: fakeSpawn(), now: () => NOW });
+  const btc = first.record.boundaries.rows.find(row => row.symbol === "BTCUSD");
+  assert.equal(btc.reference_price, 84600, "the price the session opened at");
+  assert.equal(btc.reference_level, 84500, "the main line nearest it");
+  assert.equal(btc.spacing, 1000);
+  assert.equal(btc.lower, 83500);
+  assert.equal(btc.upper, 85500);
+  assert.equal(first.record.rule.standing, "bounded", "the run states the rule it priced with");
+  const stored = readState(path.join(dir, "trader-state.json"));
+  assert.equal(stored.boundaries.length, 1);
+  assert.equal(stored.boundaries[0].session, tradeDayKey(NOW));
+  // The next tick reads the same row back rather than reading the morning again, so a restart cannot move it.
+  const second = runOnce(optionsFor(dir, { confirmLive: true, standing: "bounded" }), { spawn: fakeSpawn(), now: () => NOW + 300000 });
+  assert.equal(second.record.boundaries.events.find(row => row.symbol === "BTCUSD").action, "kept");
+  assert.equal(readState(path.join(dir, "trader-state.json")).boundaries.length, 1, "and nothing is written twice");
+
+  // The reference model asks no boundary question at all: no block in its record and none in its state file.
+  const heldDir = tempDir();
+  writeFixtures(heldDir);
+  const held = runOnce(optionsFor(heldDir, { confirmLive: true }), { spawn: fakeSpawn(), now: () => NOW });
+  assert.equal(held.record.boundaries, undefined);
+  assert.equal(held.record.rule.standing, "held");
+  const heldState = JSON.parse(fs.readFileSync(path.join(heldDir, "trader-state.json"), "utf8"));
+  assert.equal("boundaries" in heldState, false, "a lane that holds its level never grows the block");
 });
 
