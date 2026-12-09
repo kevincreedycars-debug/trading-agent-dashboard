@@ -1,0 +1,251 @@
+{
+  "schema_version": "chf-l1-synthetic-dst-dataset-v1",
+  "synthetic": true,
+  "research_only": true,
+  "asset": "CHF",
+  "session_contract": {
+    "cutoff_local": "08:00",
+    "cutoff_zone": "Europe/Zurich",
+    "endpoint_local": "08:00",
+    "endpoint_zone": "Europe/Zurich",
+    "endpoint_day_offset": 1,
+    "nominal_hours": 24,
+    "session_start_weekdays": [1, 2, 3, 4, 5],
+    "dst_rule": "the cutoff is the same 08:00 Zurich wall-clock time every session; its UTC instant follows the zone's declared CET/CEST transitions, so it is 07:00Z in CET and 06:00Z in CEST and is never resolved from a fixed hour count",
+    "why_this_dataset": "the demonstration's January dataset sits inside one offset, so it proves a different decision time but not a daylight-saving boundary. This dataset straddles both EU changes in 2026, so the resolver has to move the UTC instant while holding the declared wall-clock time.",
+    "source": "declared by this dataset, not inherited from the committed 05:00 Europe/London contract"
+  },
+  "generated_at": null,
+  "backtest": {
+    "id": "chf-l1-engine-demo-synthetic",
+    "label": "Synthetic second-currency engine demonstration (CHF, daylight-saving boundary)",
+    "production": false,
+    "asset": "CHF",
+    "note": "This is not a CHF model's backtest and not a second backtest: it is the same synthetic CHF demonstration over sessions that straddle the 2026 EU daylight-saving changes."
+  },
+  "models": {
+    "selection": [
+      "chf-l1-synthetic-demo-model"
+    ],
+    "note": "the same fixture model as the January dataset, registered beside its own runner under backtester/lib/layer1_chf and deliberately absent from model_registry.js"
+  },
+  "requirements": {
+    "id": "chf-l1-engine-demo-inputs",
+    "version": "v1",
+    "note": "the same two declared inputs: one signal and one risk gate. This is not a CHF requirement register."
+  },
+  "run": {
+    "run_version": "chf-l1-synthetic-dst-demo-r1",
+    "artefact_version": "chf-l1-synthetic-dst-dataset-v1"
+  },
+  "labels": {
+    "synthetic": "SYNTHETIC DATASET - every value below was typed in to exercise the engine's daylight-saving resolution on a second currency, not collected.",
+    "not_evidence": "Nothing here is a measurement of any CHF model, and no result from it may enter production readiness, collection coverage or a historical performance claim.",
+    "trading_day": "Each trading day runs from the dataset's own declared cutoff (08:00 Europe/Zurich) to 08:00 Zurich the following day, across both 2026 EU daylight-saving changes. Every session is 24 hours because the cutoff and the endpoint move together.",
+    "second_currency": "This is the second currency, not the first: no saved value is a USD value, and the run's own asset is CHF."
+  },
+  "input_source_legend": [
+    "synthetic second-currency fixture: values declared in this file, not retrieved from any provider"
+  ],
+  "market_matrix": {
+    "id": "chf-l1-synthetic-demo-matrix-v1",
+    "schema_version": "usd-l1-market-matrix-v1",
+    "fingerprint": null,
+    "call_asset": "CHF",
+    "primary_market": "CHFIDX",
+    "additional_markets": [
+      "EURCHF",
+      "USDCHF",
+      "GBPCHF",
+      "XAUCHF"
+    ],
+    "market_count": 5,
+    "test_count": 1,
+    "combination_count": 4,
+    "call_semantics": {
+      "field": "usd_bullish_predicts",
+      "rule": "usd_bullish_predicts is the sign the shared controller reads for what a bullish call on the run's own asset predicts. It is read verbatim and never defaulted, so a CHF-bullish call predicts EURCHF lower and the CHF index higher.",
+      "why_the_name_is_usd": "the field keeps its USD-era name because the published USD matrices and the controller read it; the schema_version above is the shared matrix schema, and renaming either is a separate versioned change",
+      "quote_direction": "each market declares what its price is quoted in: call_asset_is_quote_currency for a CHF-per-unit series, whose price falls when CHF strengthens, and call_asset_is_the_index for the CHF index, which rises. The controller refuses a market whose declared sign contradicts its declared quote direction.",
+      "units": "every scored market declares its outcome_units, so a summary cannot be quoted in units nobody declared."
+    },
+    "tests": [
+      {
+        "id": "direction",
+        "label": "Directional accuracy",
+        "ordinal": 1
+      }
+    ],
+    "markets": [
+      {
+        "key": "CHFIDX",
+        "role": "primary",
+        "label": "CHF index (synthetic)",
+        "quote_convention": "index points",
+        "quote_direction": "call_asset_is_the_index",
+        "outcome_units": "index points",
+        "usd_bullish_predicts": "UP",
+        "digits": 3,
+        "series_file": null
+      },
+      {
+        "key": "EURCHF",
+        "role": "additional",
+        "label": "EUR/CHF",
+        "quote_convention": "CHF price (CHF per EUR)",
+        "quote_direction": "call_asset_is_quote_currency",
+        "outcome_units": "per cent change in the CHF price over the session window",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 5,
+        "series_file": null
+      },
+      {
+        "key": "USDCHF",
+        "role": "additional",
+        "label": "USD/CHF",
+        "quote_convention": "CHF price (CHF per USD)",
+        "quote_direction": "call_asset_is_quote_currency",
+        "outcome_units": "per cent change in the CHF price over the session window",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 5,
+        "series_file": null
+      },
+      {
+        "key": "GBPCHF",
+        "role": "additional",
+        "label": "GBP/CHF",
+        "quote_convention": "CHF price (CHF per GBP)",
+        "quote_direction": "call_asset_is_quote_currency",
+        "outcome_units": "per cent change in the CHF price over the session window",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 5,
+        "series_file": null
+      },
+      {
+        "key": "XAUCHF",
+        "role": "additional",
+        "label": "XAU/CHF",
+        "quote_convention": "CHF price (CHF per ounce)",
+        "quote_direction": "call_asset_is_quote_currency",
+        "outcome_units": "per cent change in the CHF price over the session window",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 2,
+        "series_file": null
+      }
+    ]
+  },
+  "sessions": [
+    {
+      "date": "2026-03-26",
+      "cutoff_at_utc": "2026-03-26T07:00:00.000Z",
+      "cutoff_offset_abbrev": "CET",
+      "endpoint_at_utc": "2026-03-27T07:00:00.000Z",
+      "window_hours": 24,
+      "saved_inputs": { "chf_broad_d7_pct": 0.45, "chf_risk_gate_z": 1.1 },
+      "outcomes": {
+        "EURCHF": { "direction": "DOWN", "move_pct": -0.38, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "USDCHF": { "direction": "DOWN", "move_pct": -0.22, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "GBPCHF": { "direction": "DOWN", "move_pct": -0.41, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "XAUCHF": { "direction": "UP", "move_pct": 0.9, "flat_band_pct": 0.1, "present": true, "reason": null }
+      }
+    },
+    {
+      "date": "2026-03-27",
+      "cutoff_at_utc": "2026-03-27T07:00:00.000Z",
+      "cutoff_offset_abbrev": "CET",
+      "endpoint_at_utc": "2026-03-28T07:00:00.000Z",
+      "window_hours": 24,
+      "saved_inputs": { "chf_broad_d7_pct": -0.28, "chf_risk_gate_z": 1.4 },
+      "outcomes": {
+        "EURCHF": { "direction": "UP", "move_pct": 0.31, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "USDCHF": { "direction": "FLAT", "move_pct": 0.05, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "GBPCHF": { "direction": "UP", "move_pct": 0.28, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "XAUCHF": { "direction": null, "move_pct": null, "flat_band_pct": 0.1, "present": false, "reason": "no synthetic print for this session" }
+      }
+    },
+    {
+      "date": "2026-03-30",
+      "cutoff_at_utc": "2026-03-30T06:00:00.000Z",
+      "cutoff_offset_abbrev": "CEST",
+      "endpoint_at_utc": "2026-03-31T06:00:00.000Z",
+      "window_hours": 24,
+      "saved_inputs": { "chf_broad_d7_pct": 0.12, "chf_risk_gate_z": 2.0 },
+      "outcomes": {
+        "EURCHF": { "direction": "DOWN", "move_pct": -0.18, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "USDCHF": { "direction": "DOWN", "move_pct": -0.12, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "GBPCHF": { "direction": "DOWN", "move_pct": -0.2, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "XAUCHF": { "direction": "DOWN", "move_pct": -0.7, "flat_band_pct": 0.1, "present": true, "reason": null }
+      }
+    },
+    {
+      "date": "2026-03-31",
+      "cutoff_at_utc": "2026-03-31T06:00:00.000Z",
+      "cutoff_offset_abbrev": "CEST",
+      "endpoint_at_utc": "2026-04-01T06:00:00.000Z",
+      "window_hours": 24,
+      "saved_inputs": { "chf_broad_d7_pct": 0.65, "chf_risk_gate_z": 0.1 },
+      "outcomes": {
+        "EURCHF": { "direction": "UP", "move_pct": 0.24, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "USDCHF": { "direction": "UP", "move_pct": 0.16, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "GBPCHF": { "direction": "DOWN", "move_pct": -0.11, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "XAUCHF": { "direction": "UP", "move_pct": 1.05, "flat_band_pct": 0.1, "present": true, "reason": null }
+      }
+    },
+    {
+      "date": "2026-10-22",
+      "cutoff_at_utc": "2026-10-22T06:00:00.000Z",
+      "cutoff_offset_abbrev": "CEST",
+      "endpoint_at_utc": "2026-10-23T06:00:00.000Z",
+      "window_hours": 24,
+      "saved_inputs": { "chf_broad_d7_pct": -0.72, "chf_risk_gate_z": -1.3 },
+      "outcomes": {
+        "EURCHF": { "direction": "UP", "move_pct": 0.44, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "USDCHF": { "direction": "UP", "move_pct": 0.19, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "GBPCHF": { "direction": "DOWN", "move_pct": -0.12, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "XAUCHF": { "direction": "UP", "move_pct": 1.3, "flat_band_pct": 0.1, "present": true, "reason": null }
+      }
+    },
+    {
+      "date": "2026-10-23",
+      "cutoff_at_utc": "2026-10-23T06:00:00.000Z",
+      "cutoff_offset_abbrev": "CEST",
+      "endpoint_at_utc": "2026-10-24T06:00:00.000Z",
+      "window_hours": 24,
+      "saved_inputs": { "chf_broad_d7_pct": 0.33, "chf_risk_gate_z": -0.9 },
+      "outcomes": {
+        "EURCHF": { "direction": "DOWN", "move_pct": -0.2, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "USDCHF": { "direction": "DOWN", "move_pct": -0.09, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "GBPCHF": { "direction": "UP", "move_pct": 0.15, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "XAUCHF": { "direction": "FLAT", "move_pct": 0.0, "flat_band_pct": 0.1, "present": true, "reason": null }
+      }
+    },
+    {
+      "date": "2026-10-26",
+      "cutoff_at_utc": "2026-10-26T07:00:00.000Z",
+      "cutoff_offset_abbrev": "CET",
+      "endpoint_at_utc": "2026-10-27T07:00:00.000Z",
+      "window_hours": 24,
+      "saved_inputs": { "chf_broad_d7_pct": 0.85, "chf_risk_gate_z": 0.9 },
+      "outcomes": {
+        "EURCHF": { "direction": "DOWN", "move_pct": -0.61, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "USDCHF": { "direction": "DOWN", "move_pct": -0.33, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "GBPCHF": { "direction": "DOWN", "move_pct": -0.55, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "XAUCHF": { "direction": "DOWN", "move_pct": -1.8, "flat_band_pct": 0.1, "present": true, "reason": null }
+      }
+    },
+    {
+      "date": "2026-10-27",
+      "cutoff_at_utc": "2026-10-27T07:00:00.000Z",
+      "cutoff_offset_abbrev": "CET",
+      "endpoint_at_utc": "2026-10-28T07:00:00.000Z",
+      "window_hours": 24,
+      "saved_inputs": { "chf_broad_d7_pct": -0.14, "chf_risk_gate_z": 1.0 },
+      "outcomes": {
+        "EURCHF": { "direction": "UP", "move_pct": 0.22, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "USDCHF": { "direction": "DOWN", "move_pct": -0.14, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "GBPCHF": { "direction": "UP", "move_pct": 0.26, "flat_band_pct": 0.1, "present": true, "reason": null },
+        "XAUCHF": { "direction": "UP", "move_pct": 0.8, "flat_band_pct": 0.1, "present": true, "reason": null }
+      }
+    }
+  ]
+}

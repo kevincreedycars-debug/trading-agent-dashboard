@@ -15,6 +15,12 @@
  * America/New_York is no longer part of the session definition. Its transitions are kept in
  * ZONE_TRANSITIONS only because the macro as-of builder times the Fed's H.10 release in that zone.
  *
+ * Europe/Zurich is declared here for the second-currency demonstration: a dataset may carry its own
+ * `session_contract` (a local cutoff time and zone, an endpoint time and zone, and the weekday rule), and
+ * `resolveSessionInContract` resolves it from the same declared transitions. The default contract below is
+ * unchanged, so a dataset that declares nothing keeps resolving to 05:00 Europe/London exactly as before - the
+ * second currency is a second declaration, never a second engine.
+ *
  * Nothing here reads the network, the warehouse, the dispatcher or a production path.
  */
 
@@ -50,6 +56,18 @@ const ZONE_TRANSITIONS = Object.freeze({
     summer_offset_minutes: -240,
     standard_abbrev: "EST",
     summer_abbrev: "EDT"
+  },
+  // The EU change is the same instant in Zurich as in London (01:00 UTC on the last Sunday of March and
+  // October); what differs is the offset, CET +01:00 and CEST +02:00. A second currency's cutoff is therefore a
+  // different UTC instant on the same declared transition dates, which is exactly what a dataset must be able to
+  // declare rather than inherit from the USD contract.
+  "Europe/Zurich": {
+    spring_forward_utc: { 2023: "2023-03-26T01:00:00Z", 2024: "2024-03-31T01:00:00Z", 2025: "2025-03-30T01:00:00Z", 2026: "2026-03-29T01:00:00Z", 2027: "2027-03-28T01:00:00Z" },
+    fall_back_utc: { 2023: "2023-10-29T01:00:00Z", 2024: "2024-10-27T01:00:00Z", 2025: "2025-10-26T01:00:00Z", 2026: "2026-10-25T01:00:00Z", 2027: "2027-10-31T01:00:00Z" },
+    standard_offset_minutes: 60,
+    summer_offset_minutes: 120,
+    standard_abbrev: "CET",
+    summer_abbrev: "CEST"
   }
 });
 
@@ -119,17 +137,79 @@ function isSessionStart(dayUtcMs) {
  *   the start is an eligible session.
  */
 function resolveSession(dayUtcMs) {
-  const cutoffMs = instantForLocalTime(dayUtcMs, 5, 0, SESSION_CONTRACT.cutoff_zone);
-  const endpointDayMs = dayUtcMs + SESSION_CONTRACT.endpoint_day_offset * 24 * HOUR_MS;
-  const endpointMs = instantForLocalTime(endpointDayMs, 5, 0, SESSION_CONTRACT.endpoint_zone);
+  return resolveSessionInContract(dayUtcMs, SESSION_CONTRACT);
+}
+
+/**
+ * Read a declared `HH:MM` wall-clock time.
+ *
+ * A malformed declaration throws rather than falling back to the default: a second currency whose cutoff was
+ * silently replaced by 05:00 London would produce a session window nobody declared.
+ */
+function localTimeParts(text, field) {
+  if (typeof text !== "string" || !/^\d{1,2}:\d{2}$/.test(text.trim())) {
+    throw new SessionContractError(`${field} must be an HH:MM wall-clock time, received ${JSON.stringify(text)}`);
+  }
+  const parts = text.trim().split(":");
+  const hours = Number(parts[0]);
+  const minutes = Number(parts[1]);
+  if (!(hours >= 0 && hours <= 23) || !(minutes >= 0 && minutes <= 59)) {
+    throw new SessionContractError(`${field} is not a real time of day: ${text}`);
+  }
+  return { hours, minutes };
+}
+
+/** The weekday rule a contract declares, checked before it is used. */
+function sessionStartWeekdays(contract) {
+  const days = Array.isArray(contract.session_start_weekdays) ? contract.session_start_weekdays : null;
+  if (!days || days.length === 0 || days.some((day) => !Number.isInteger(day) || day < 0 || day > 6)) {
+    throw new SessionContractError("session_start_weekdays must be a non-empty list of 0-6 day numbers");
+  }
+  return days;
+}
+
+/**
+ * Resolve one session under a declared contract.
+ *
+ * The contract names a local cutoff and endpoint (time and zone) and the weekday rule; the instants are always
+ * derived from the declared transitions in `ZONE_TRANSITIONS`, never from a fixed hour count. That is what makes a
+ * daylight-saving boundary checkable: the wall-clock cutoff stays at its declared local time while its UTC instant
+ * moves by the zone's own offset change, and a zone with no declared transition for the year throws instead of
+ * guessing.
+ *
+ * The default contract is the committed 05:00 Europe/London one, so `resolveSession` keeps its exact output.
+ *
+ * @param {number} dayUtcMs UTC midnight of the session's local date.
+ * @param {object} [contract] a declared session contract.
+ * @returns {object} the same shape `resolveSession` has always returned.
+ */
+function resolveSessionInContract(dayUtcMs, contract = SESSION_CONTRACT) {
+  if (!contract || typeof contract !== "object") {
+    throw new SessionContractError("a session contract must be an object");
+  }
+  const cutoff = localTimeParts(contract.cutoff_local, "cutoff_local");
+  const endpoint = localTimeParts(contract.endpoint_local, "endpoint_local");
+  if (!contract.cutoff_zone) throw new SessionContractError("a session contract needs a cutoff_zone");
+  if (!contract.endpoint_zone) throw new SessionContractError("a session contract needs an endpoint_zone");
+  if (contract.endpoint_zone !== contract.cutoff_zone) {
+    throw new SessionContractError(
+      `the endpoint zone ${contract.endpoint_zone} is not the cutoff zone ${contract.cutoff_zone}; a session is one ` +
+        "local day in one zone"
+    );
+  }
+  const dayOffset = Number.isInteger(contract.endpoint_day_offset) ? contract.endpoint_day_offset : 1;
+  const weekdays = sessionStartWeekdays(contract);
+  const cutoffMs = instantForLocalTime(dayUtcMs, cutoff.hours, cutoff.minutes, contract.cutoff_zone);
+  const endpointDayMs = dayUtcMs + dayOffset * 24 * HOUR_MS;
+  const endpointMs = instantForLocalTime(endpointDayMs, endpoint.hours, endpoint.minutes, contract.endpoint_zone);
   return {
     cutoff_at_utc: new Date(cutoffMs).toISOString(),
-    cutoff_offset_abbrev: offsetMinutesAt(cutoffMs, SESSION_CONTRACT.cutoff_zone).abbrev,
+    cutoff_offset_abbrev: offsetMinutesAt(cutoffMs, contract.cutoff_zone).abbrev,
     endpoint_at_utc: new Date(endpointMs).toISOString(),
-    endpoint_offset_abbrev: offsetMinutesAt(endpointMs, SESSION_CONTRACT.endpoint_zone).abbrev,
-    nominal_hours: SESSION_CONTRACT.nominal_hours,
+    endpoint_offset_abbrev: offsetMinutesAt(endpointMs, contract.endpoint_zone).abbrev,
+    nominal_hours: Number.isInteger(contract.nominal_hours) ? contract.nominal_hours : 24,
     window_hours: (endpointMs - cutoffMs) / HOUR_MS,
-    session_starts_weekday: isSessionStart(dayUtcMs)
+    session_starts_weekday: weekdays.includes(new Date(dayUtcMs).getUTCDay())
   };
 }
 
@@ -191,8 +271,10 @@ module.exports = {
   SessionContractError,
   offsetMinutesAt,
   instantForLocalTime,
+  localTimeParts,
   isSessionStart,
   resolveSession,
+  resolveSessionInContract,
   assertAsOf,
   buildAsOfSnapshot,
   buildTraceRecord

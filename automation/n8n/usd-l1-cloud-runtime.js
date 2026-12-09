@@ -8,11 +8,11 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
   const BUNDLE_VERSION = "usd-l1-cloud-runtime-v3";
-  const BUNDLE_SHA256 = "e858d15dece849e2e7a91a65782f4a91230d3718d9b0fd252c3ec8e5beeb731a";
+  const BUNDLE_SHA256 = "70ec9b3acb2119e0607454b34c95123aac3281b0686c01b7e10a3e17c6df159b";
   const SOURCE_FILES = [
   {
     "path": "backtester/lib/usd_layer1_backtester/backtest_controller.js",
-    "sha256": "43456c30b0594e935d288f93c6cf87e022179985c37aa935ef77392cf42c51e8",
+    "sha256": "b2c94a514a1368f918b1f8b472d361cebbbcb71ce136d74d93f081cec9d25b45",
     "stub": false
   },
   {
@@ -62,7 +62,7 @@
   },
   {
     "path": "backtester/lib/usd_session_engine_interface.js",
-    "sha256": "73ba4fc1d1812db7c4df5006214d80024c5a08ec5003664fd3ff00b15a23c808",
+    "sha256": "7ef1e2a632ba5e1e9660c13d6cdd9c9c8ca51fa86594ec8469c17b37c0328cad",
     "stub": false
   },
   {
@@ -135,7 +135,7 @@
       const registry = require("./model_registry");
       const testModules = require("../../../lib/layer1_backtesting/test_modules");
       const targetModel = require("../../../lib/layer1_backtesting/target_model_identity");
-      const { resolveSession } = require("../usd_session_engine_interface");
+      const { SESSION_CONTRACT, resolveSessionInContract } = require("../usd_session_engine_interface");
       
       const CONTROLLER_VERSION = "usd-l1-backtest-controller-v1";
       const VALIDATION_MODES = Object.freeze(["structural", "receipted"]);
@@ -249,14 +249,61 @@
         return day >= 1 && day <= 5;
       }
       
-      function cutoffFor(date) {
+      function cutoffFor(date, contract = SESSION_CONTRACT) {
         const ms = parseIsoDate(date);
         if (ms === null) return null;
         try {
-          return resolveSession(ms);
+          return resolveSessionInContract(ms, contract);
         } catch (error) {
           return { error: error.message };
         }
+      }
+      
+      /**
+       * The session contract a dataset runs under, and whether it declared one.
+       *
+       * A dataset that declares nothing keeps the committed 05:00 Europe/London contract, which is what every published
+       * USD artefact was resolved under - so the default is not a guess, it is the interface's own contract. A dataset
+       * that declares one is resolved from its own declaration, and `datasetSessionProblems` refuses a declaration that
+       * cannot be resolved rather than falling back to London.
+       */
+      function sessionContractFor(dataset) {
+        const declared = dataset && typeof dataset === "object" ? dataset.session_contract : null;
+        if (declared && typeof declared === "object") {
+          return { contract: normaliseSessionContract(declared), declared: true };
+        }
+        return { contract: SESSION_CONTRACT, declared: false };
+      }
+      
+      /** Only the fields the resolver reads, copied out so a declaration cannot smuggle a default past validation. */
+      function normaliseSessionContract(declared) {
+        return {
+          cutoff_local: declared.cutoff_local,
+          cutoff_zone: declared.cutoff_zone,
+          endpoint_local: declared.endpoint_local,
+          endpoint_zone: declared.endpoint_zone,
+          endpoint_day_offset: declared.endpoint_day_offset,
+          nominal_hours: declared.nominal_hours,
+          session_start_weekdays: Array.isArray(declared.session_start_weekdays)
+            ? declared.session_start_weekdays.slice()
+            : declared.session_start_weekdays,
+          source: "dataset.session_contract"
+        };
+      }
+      
+      /** The fields a declared contract is read into a record under, so a saved run names the session it ran. */
+      function sessionContractRecord(contract) {
+        return {
+          cutoff_local: contract.cutoff_local,
+          cutoff_zone: contract.cutoff_zone,
+          endpoint_local: contract.endpoint_local,
+          endpoint_zone: contract.endpoint_zone,
+          endpoint_day_offset: contract.endpoint_day_offset === undefined ? 1 : contract.endpoint_day_offset,
+          nominal_hours: contract.nominal_hours === undefined ? 24 : contract.nominal_hours,
+          session_start_weekdays: Array.isArray(contract.session_start_weekdays) ? contract.session_start_weekdays.slice() : [],
+          declared: true,
+          source: "dataset.session_contract"
+        };
       }
       
       /** The ordinary call record, with the raw score normalised across the three models. */
@@ -303,7 +350,11 @@
        * in the record. The receipted label is computed only from the inputs this adapter reads, so swapping the
        * adapter changes the label rather than the structural gate.
        */
-      function validateSnapshot({ date, cutoff_at_utc: cutoffAtUtc, values, input_meta: inputMeta, source_legend: sourceLegend } = {}, adapter) {
+      function validateSnapshot(
+        { date, cutoff_at_utc: cutoffAtUtc, values, input_meta: inputMeta, source_legend: sourceLegend } = {},
+        adapter,
+        sessionContract = SESSION_CONTRACT
+      ) {
         const reasons = [];
         const warnings = [];
         const dateMs = parseIsoDate(date);
@@ -313,7 +364,7 @@
           reasons.push(issue("weekend_session", "date is not a Monday-to-Friday USD session"));
         }
       
-        const resolved = dateMs === null ? null : cutoffFor(date);
+        const resolved = dateMs === null ? null : cutoffFor(date, sessionContract);
         if (resolved && resolved.error) {
           reasons.push(issue("cutoff_unresolved", resolved.error));
         } else if (resolved) {
@@ -324,9 +375,15 @@
             if (!Number.isFinite(declaredMs)) {
               reasons.push(issue("cutoff_unparseable", `cutoff_at_utc is not a parseable instant: ${cutoffAtUtc}`));
             } else if (declaredMs !== Date.parse(resolved.cutoff_at_utc)) {
+              // The sentence names the contract this morning was actually resolved under. The default contract keeps its
+              // published wording so a USD refusal reads exactly as it always has.
+              const contractLabel =
+                sessionContract === SESSION_CONTRACT
+                  ? "05:00-London"
+                  : `${sessionContract.cutoff_local} ${sessionContract.cutoff_zone}`;
               reasons.push(issue(
                 "cutoff_mismatch",
-                `declared session cuts off at ${cutoffAtUtc}, the 05:00-London contract cuts off at ${resolved.cutoff_at_utc}`,
+                `declared session cuts off at ${cutoffAtUtc}, the ${contractLabel} contract cuts off at ${resolved.cutoff_at_utc}`,
                 { declared: cutoffAtUtc, resolved: resolved.cutoff_at_utc }
               ));
             }
@@ -506,10 +563,175 @@
             label: market.label,
             outcome_series: market.series_file,
             quote_convention: market.quote_convention,
+            quote_direction: market.quote_direction,
+            outcome_units: market.outcome_units,
             usd_bullish_predicts: market.usd_bullish_predicts,
             digits: market.digits
           }));
         return markets.length ? markets : null;
+      }
+      
+      /** The two signs a matrix may declare for "a bullish call on this run's asset predicts ...". */
+      const PREDICTION_SIGNS = Object.freeze(["UP", "DOWN"]);
+      
+      /**
+       * The sign a market's price must move for a bullish call on the run's own asset, read from the declared quote
+       * direction rather than inferred from the key.
+       *
+       * A series priced as the call asset *per unit of something else* (CHF per EUR, CHF per ounce) falls when the call
+       * asset strengthens, so a bullish CHF call predicts DOWN. An index of the call asset rises, so it predicts UP. The
+       * declaration is what makes the sign checkable: a matrix whose declared direction contradicts its declared sign is
+       * refused, because otherwise every morning of it would be recorded as a miss.
+       */
+      const QUOTE_DIRECTION_SIGNS = Object.freeze({
+        call_asset_is_quote_currency: "DOWN",
+        call_asset_is_the_index: "UP"
+      });
+      
+      /**
+       * What a dataset must declare before a call can be scored against markets at all.
+       *
+       * Five omissions used to be silent, and each one turns a run into a USD run without saying so:
+       *   - a dataset that names another asset but carries no `market_matrix` would be scored against the committed USD
+       *     markets (`contracts.MARKETS`), so a CHF call would be reported against EURUSD, XAUUSD, BTCUSD and NAS100;
+       *   - a matrix whose entries declare no `usd_bullish_predicts` sign leaves the scored direction undefined, so every
+       *     market of every morning would be recorded as a miss - a wrong number rather than a refusal;
+       *   - a matrix with no market beyond its primary market has nothing to score the call against;
+       *   - a market that declares no `quote_direction` leaves the direction its price should move for a bullish call
+       *     undeclared, and a declaration that contradicts its own sign would score every morning against the opposite;
+       *   - a market that declares no `outcome_units` leaves the size an outcome is measured in (a per-cent move, index
+       *     points) unstated, so a summary can be quoted in units nobody declared.
+       *
+       * The field keeps its USD-era name because the published matrices and this controller read it; renaming it is a
+       * separate versioned change. What is fixed here is that it is never defaulted: a second currency must declare its own
+       * markets, its own signs, its own quote directions and its own units, or the run is refused before a morning is read.
+       *
+       * @param {object} dataset
+       * @returns {string[]} problems, empty when the dataset can be scored
+       */
+      function datasetMarketProblems(dataset) {
+        if (!dataset || typeof dataset !== "object") return ["no dataset object was supplied"];
+        const problems = [];
+        const declaredAsset =
+          dataset.asset === undefined || dataset.asset === null ? null : String(dataset.asset).trim().toUpperCase();
+        const matrix = dataset.market_matrix && typeof dataset.market_matrix === "object" ? dataset.market_matrix : null;
+        if (!matrix) {
+          if (declaredAsset && declaredAsset !== "USD") {
+            problems.push(
+              `the dataset declares asset ${declaredAsset} but carries no market_matrix, so the call would be scored ` +
+                `against the committed USD markets (${contracts.MARKETS.map((market) => market.key).join(", ")}); a second ` +
+                "currency must declare the markets its own call is scored against"
+            );
+          }
+          return problems;
+        }
+        const markets = Array.isArray(matrix.markets) ? matrix.markets : [];
+        if (markets.length === 0) {
+          problems.push("the dataset's market_matrix declares no markets, so there is nothing to score the call against");
+          return problems;
+        }
+        const scored = markets.filter((market) => market && String(market.role || "") !== "primary");
+        if (scored.length === 0) {
+          problems.push(
+            `the dataset's market_matrix declares only its primary market (${matrix.primary_market || "unnamed"}); the primary ` +
+              "market is the call lane itself, so no market would be scored"
+          );
+          return problems;
+        }
+        for (const market of scored) {
+          const key = market && market.key ? String(market.key) : null;
+          if (!key) {
+            problems.push("a market_matrix entry carries no key, so its outcomes could not be matched to it");
+            continue;
+          }
+          if (!PREDICTION_SIGNS.includes(market.usd_bullish_predicts)) {
+            problems.push(
+              `market ${key} declares usd_bullish_predicts ${JSON.stringify(market.usd_bullish_predicts)}; a scored market ` +
+                `must declare ${PREDICTION_SIGNS.join(" or ")}, because an undeclared sign records every call as a miss ` +
+                "instead of refusing the run"
+            );
+          }
+          const declaredDirection = market.quote_direction;
+          if (declaredDirection !== undefined && declaredDirection !== null) {
+            const expected = QUOTE_DIRECTION_SIGNS[String(declaredDirection)];
+            if (!expected) {
+              problems.push(
+                `market ${key} declares quote_direction ${JSON.stringify(declaredDirection)}, which is not one of ` +
+                  `${Object.keys(QUOTE_DIRECTION_SIGNS).join(", ")}; the declaration is what makes the sign checkable`
+              );
+            } else if (PREDICTION_SIGNS.includes(market.usd_bullish_predicts) && market.usd_bullish_predicts !== expected) {
+              problems.push(
+                `market ${key} declares quote_direction ${declaredDirection}, so a bullish ${declaredAsset || "call"} predicts ` +
+                  `${expected}, but usd_bullish_predicts is ${market.usd_bullish_predicts}; one of the two is wrong and the run ` +
+                  "would score every morning against the other"
+              );
+            }
+          } else if (declaredAsset && declaredAsset !== "USD") {
+            problems.push(
+              `market ${key} declares no quote_direction, so the direction a bullish ${declaredAsset} call moves it is ` +
+                `undeclared; expected one of ${Object.keys(QUOTE_DIRECTION_SIGNS).join(", ")}`
+            );
+          }
+          if (declaredAsset && declaredAsset !== "USD") {
+            const units = market.outcome_units;
+            if (typeof units !== "string" || !units.trim()) {
+              problems.push(
+                `market ${key} declares no outcome_units, so the unit its outcome is measured in (a per-cent move, index ` +
+                  "points) is undeclared"
+              );
+            }
+          }
+        }
+        return problems;
+      }
+      
+      /**
+       * What a dataset must declare about its own session before its mornings can be resolved at all.
+       *
+       * The committed contract is 05:00 Europe/London, and a dataset that declares nothing keeps it - that is what every
+       * published USD artefact was resolved under. A second currency must not inherit it silently: its decision time, its
+       * zone and its weekday rule are part of what its call means, so a missing declaration is refused rather than
+       * replaced, and a declaration that cannot be resolved (a malformed time, an unknown zone, no declared transition for
+       * the year, an endpoint in another zone) is refused rather than defaulted to London.
+       *
+       * @param {object} dataset
+       * @returns {string[]} problems, empty when the sessions can be resolved
+       */
+      function datasetSessionProblems(dataset) {
+        if (!dataset || typeof dataset !== "object") return ["no dataset object was supplied"];
+        const problems = [];
+        const declaredAsset =
+          dataset.asset === undefined || dataset.asset === null ? null : String(dataset.asset).trim().toUpperCase();
+        const declared = dataset.session_contract;
+        if (!declared || typeof declared !== "object") {
+          if (declaredAsset && declaredAsset !== "USD") {
+            problems.push(
+              `the dataset declares asset ${declaredAsset} but carries no session_contract, so its mornings would be ` +
+                `resolved by the committed USD contract (${SESSION_CONTRACT.cutoff_local} ${SESSION_CONTRACT.cutoff_zone}); a ` +
+                "second currency must declare the session its own call is cut off in"
+            );
+          }
+          return problems;
+        }
+        const contract = normaliseSessionContract(declared);
+        if (contract.endpoint_day_offset !== undefined && contract.endpoint_day_offset !== 1) {
+          problems.push(
+            `the dataset's session_contract declares endpoint_day_offset ${JSON.stringify(contract.endpoint_day_offset)}; a ` +
+              "session is one local day, so only 1 is compatible with a 24-hour window"
+          );
+        }
+        if (contract.nominal_hours !== undefined && contract.nominal_hours !== 24) {
+          problems.push(
+            `the dataset's session_contract declares nominal_hours ${JSON.stringify(contract.nominal_hours)}; a session is ` +
+              "one local day of 24 nominal hours"
+          );
+        }
+        try {
+          resolveSessionInContract(Date.parse("2026-01-05T00:00:00Z"), contract);
+        } catch (error) {
+          problems.push(`the dataset's session_contract cannot be resolved: ${error.message}`);
+        }
+        return problems;
       }
       
       /**
@@ -548,7 +770,8 @@
        * per module, so a selection is an executed decision rather than a caption: asking for test 2 alone scores
        * the configured markets, asking for tests 3 and 4 alone scores no market outcome and records both modules
        * as blocked on their missing tape. `options.markets` is the dataset's own market list, so a matrix with more
-       * markets is scored as configured rather than against a fixed four.
+       * markets is scored as configured rather than against a fixed four. `options.sessionContract` is the dataset's
+       * declared session (or the committed default), so a morning is resolved against the contract its dataset declared.
        */
       function decideMorning(session, modelId = "current", options = {}) {
         const adapter = resolveLayer1(modelId);
@@ -556,6 +779,7 @@
         const definitions = Array.isArray(options.markets) && options.markets.length ? options.markets : contracts.MARKETS;
         const marketKeys = testModules.marketsFor(selection, definitions.map((market) => market.key));
         const scoredMarkets = definitions.filter((market) => marketKeys.includes(market.key));
+        const sessionContract = options.sessionContract || SESSION_CONTRACT;
         const date = session && session.date ? session.date : null;
         const values = session ? (session.saved_inputs || session.values || {}) : {};
         const snapshot = {
@@ -565,7 +789,10 @@
           input_meta: session ? session.input_meta : undefined,
           source_legend: session ? session.source_legend : undefined
         };
-        const validation = gateValidation(validateSnapshot(snapshot, adapter), options.validationMode || "structural");
+        const validation = gateValidation(
+          validateSnapshot(snapshot, adapter, sessionContract),
+          options.validationMode || "structural"
+        );
         const base = {
           date,
           model: adapter.id,
@@ -838,7 +1065,7 @@
        * @returns {{claim: string, allowed: boolean, candidate: string, reason?: string, eligibility?: object}}
        * @throws {ScoringRefused} when the claim is `candidate` and the evidence does not hold
        */
-      function scoringGate({ scoring = null, adapter = null, root = scoringRoot() } = {}) {
+      function scoringGate({ scoring = null, adapter = null, root = scoringRoot(), asset = null } = {}) {
         const request = scoring && typeof scoring === "object" ? scoring : {};
         const claim =
           request.claim === undefined || request.claim === null ? "proxy" : String(request.claim).trim().toLowerCase();
@@ -846,14 +1073,22 @@
           throw new Error(`unknown scoring claim ${JSON.stringify(request.claim)}; expected proxy or candidate`);
         }
         if (claim === "proxy") {
+          // The named candidate is a USD book. A run over another currency reports the same proxy refusal, but says
+          // plainly that the claim it cannot make is someone else's: a CHF record must not read as if it were the USD
+          // candidate's own run waiting to be published.
+          const runAsset = asset ? String(asset).toUpperCase() : "USD";
+          const usdScoped = runAsset === "USD";
           return {
             claim,
             allowed: false,
             published: false,
             candidate: targetModel.CANDIDATE.id,
-            reason:
-              "a proxy measurement is not a score: the registered books run, their accuracy is reported as a proxy, and no " +
-              `number from them is published as ${targetModel.CANDIDATE.id}'s result`,
+            reason: usdScoped
+              ? "a proxy measurement is not a score: the registered books run, their accuracy is reported as a proxy, and no " +
+                `number from them is published as ${targetModel.CANDIDATE.id}'s result`
+              : "a proxy measurement is not a score: the registered books run, their accuracy is reported as a proxy, and no " +
+                `number from them is published as ${targetModel.CANDIDATE.id}'s result. That candidate is a USD book and this ` +
+                `run's asset is ${runAsset}, so the run can neither support nor borrow its claim.`,
           };
         }
       
@@ -943,9 +1178,17 @@
         // register, the rule artefact or the evaluation plan does not support throws here, so no result is ever produced and
         // then retracted.
         const layer1 = resolveLayer1(adapter || model);
-        const scoringClaim = scoringGate({ scoring, adapter: layer1 });
+        const scoringClaim = scoringGate({ scoring, adapter: layer1, asset: dataset && dataset.asset ? dataset.asset : null });
         const selection = testModules.resolveModules(requestedTests);
         const matrix = dataset && dataset.market_matrix ? dataset.market_matrix : null;
+        // A dataset that cannot say what its call is scored against is refused here, not defaulted to the USD markets: the
+        // default is what made a second currency's run look finished while it was scoring somebody else's markets. The same
+        // applies to the session: a dataset that cannot say when its own call is cut off is refused, not resolved by London.
+        const shapeProblems = datasetMarketProblems(dataset).concat(datasetSessionProblems(dataset));
+        if (shapeProblems.length > 0) {
+          throw new Error(`the dataset cannot be scored: ${shapeProblems.join("; ")}`);
+        }
+        const sessionDeclaration = sessionContractFor(dataset);
         const marketDefinitions = marketDefinitionsFromDataset(dataset) || contracts.MARKETS;
         const scoredMarketKeys = testModules.marketsFor(selection, marketDefinitions.map((market) => market.key));
         const normalised = normaliseDataset(dataset, datasetPath);
@@ -957,9 +1200,30 @@
           return decideMorning(session, layer1, {
             testModules: selection,
             markets: marketDefinitions,
-            validationMode
+            validationMode,
+            sessionContract: sessionDeclaration.contract
           });
         }).map((decision, index) => decision || missingDateDecision(dates[index], layer1, validationMode));
+        const testConfiguration = {
+          modules: testModules.idsOf(selection),
+          defaulted: requestedTests === undefined || requestedTests === null || requestedTests === "",
+          scored_markets: scoredMarketKeys,
+          simulations: testModules.simulationsFor(selection),
+          market_matrix: matrix
+            ? {
+                id: matrix.id || null,
+                fingerprint: matrix.fingerprint || null,
+                primary_market: matrix.primary_market || null,
+                additional_markets: Array.isArray(matrix.additional_markets) ? matrix.additional_markets.slice() : [],
+                combination_count: matrix.combination_count === undefined ? null : matrix.combination_count,
+                tests: Array.isArray(matrix.tests) ? matrix.tests.map((test) => test.id) : [],
+                source: "dataset.market_matrix (the artefact the run fetched)"
+              }
+            : null
+        };
+        // The declared session contract is a fact of the run's declaration, not of the controller's report: it is bound into
+        // the run identity once (see run_store.buildIdentity), so the saved result does not restate it. A USD dataset
+        // declares none and keeps the committed London contract by name.
         return {
           controller_version: CONTROLLER_VERSION,
           dataset: normalised.dataset,
@@ -976,23 +1240,7 @@
             input_contract: layer1.input_contract || null
           },
           validation_mode: validationMode,
-          test_configuration: {
-            modules: testModules.idsOf(selection),
-            defaulted: requestedTests === undefined || requestedTests === null || requestedTests === "",
-            scored_markets: scoredMarketKeys,
-            simulations: testModules.simulationsFor(selection),
-            market_matrix: matrix
-              ? {
-                  id: matrix.id || null,
-                  fingerprint: matrix.fingerprint || null,
-                  primary_market: matrix.primary_market || null,
-                  additional_markets: Array.isArray(matrix.additional_markets) ? matrix.additional_markets.slice() : [],
-                  combination_count: matrix.combination_count === undefined ? null : matrix.combination_count,
-                  tests: Array.isArray(matrix.tests) ? matrix.tests.map((test) => test.id) : [],
-                  source: "dataset.market_matrix (the artefact the run fetched)"
-                }
-              : null
-          },
+          test_configuration: testConfiguration,
           window: sessionWindow(decisions),
           scoring: scoringClaim,
           summary: summarise(decisions, { markets: scoredMarketKeys, catalog: marketDefinitions }),
@@ -1187,6 +1435,10 @@
         gateValidation,
         scoreCall,
         marketDefinitionsFromDataset,
+        datasetMarketProblems,
+        datasetSessionProblems,
+        sessionContractFor,
+        sessionContractRecord,
         decideMorning,
         summarise,
         runBacktest,
@@ -3707,6 +3959,12 @@
        * America/New_York is no longer part of the session definition. Its transitions are kept in
        * ZONE_TRANSITIONS only because the macro as-of builder times the Fed's H.10 release in that zone.
        *
+       * Europe/Zurich is declared here for the second-currency demonstration: a dataset may carry its own
+       * `session_contract` (a local cutoff time and zone, an endpoint time and zone, and the weekday rule), and
+       * `resolveSessionInContract` resolves it from the same declared transitions. The default contract below is
+       * unchanged, so a dataset that declares nothing keeps resolving to 05:00 Europe/London exactly as before - the
+       * second currency is a second declaration, never a second engine.
+       *
        * Nothing here reads the network, the warehouse, the dispatcher or a production path.
        */
       
@@ -3742,6 +4000,18 @@
           summer_offset_minutes: -240,
           standard_abbrev: "EST",
           summer_abbrev: "EDT"
+        },
+        // The EU change is the same instant in Zurich as in London (01:00 UTC on the last Sunday of March and
+        // October); what differs is the offset, CET +01:00 and CEST +02:00. A second currency's cutoff is therefore a
+        // different UTC instant on the same declared transition dates, which is exactly what a dataset must be able to
+        // declare rather than inherit from the USD contract.
+        "Europe/Zurich": {
+          spring_forward_utc: { 2023: "2023-03-26T01:00:00Z", 2024: "2024-03-31T01:00:00Z", 2025: "2025-03-30T01:00:00Z", 2026: "2026-03-29T01:00:00Z", 2027: "2027-03-28T01:00:00Z" },
+          fall_back_utc: { 2023: "2023-10-29T01:00:00Z", 2024: "2024-10-27T01:00:00Z", 2025: "2025-10-26T01:00:00Z", 2026: "2026-10-25T01:00:00Z", 2027: "2027-10-31T01:00:00Z" },
+          standard_offset_minutes: 60,
+          summer_offset_minutes: 120,
+          standard_abbrev: "CET",
+          summer_abbrev: "CEST"
         }
       });
       
@@ -3811,17 +4081,79 @@
        *   the start is an eligible session.
        */
       function resolveSession(dayUtcMs) {
-        const cutoffMs = instantForLocalTime(dayUtcMs, 5, 0, SESSION_CONTRACT.cutoff_zone);
-        const endpointDayMs = dayUtcMs + SESSION_CONTRACT.endpoint_day_offset * 24 * HOUR_MS;
-        const endpointMs = instantForLocalTime(endpointDayMs, 5, 0, SESSION_CONTRACT.endpoint_zone);
+        return resolveSessionInContract(dayUtcMs, SESSION_CONTRACT);
+      }
+      
+      /**
+       * Read a declared `HH:MM` wall-clock time.
+       *
+       * A malformed declaration throws rather than falling back to the default: a second currency whose cutoff was
+       * silently replaced by 05:00 London would produce a session window nobody declared.
+       */
+      function localTimeParts(text, field) {
+        if (typeof text !== "string" || !/^\d{1,2}:\d{2}$/.test(text.trim())) {
+          throw new SessionContractError(`${field} must be an HH:MM wall-clock time, received ${JSON.stringify(text)}`);
+        }
+        const parts = text.trim().split(":");
+        const hours = Number(parts[0]);
+        const minutes = Number(parts[1]);
+        if (!(hours >= 0 && hours <= 23) || !(minutes >= 0 && minutes <= 59)) {
+          throw new SessionContractError(`${field} is not a real time of day: ${text}`);
+        }
+        return { hours, minutes };
+      }
+      
+      /** The weekday rule a contract declares, checked before it is used. */
+      function sessionStartWeekdays(contract) {
+        const days = Array.isArray(contract.session_start_weekdays) ? contract.session_start_weekdays : null;
+        if (!days || days.length === 0 || days.some((day) => !Number.isInteger(day) || day < 0 || day > 6)) {
+          throw new SessionContractError("session_start_weekdays must be a non-empty list of 0-6 day numbers");
+        }
+        return days;
+      }
+      
+      /**
+       * Resolve one session under a declared contract.
+       *
+       * The contract names a local cutoff and endpoint (time and zone) and the weekday rule; the instants are always
+       * derived from the declared transitions in `ZONE_TRANSITIONS`, never from a fixed hour count. That is what makes a
+       * daylight-saving boundary checkable: the wall-clock cutoff stays at its declared local time while its UTC instant
+       * moves by the zone's own offset change, and a zone with no declared transition for the year throws instead of
+       * guessing.
+       *
+       * The default contract is the committed 05:00 Europe/London one, so `resolveSession` keeps its exact output.
+       *
+       * @param {number} dayUtcMs UTC midnight of the session's local date.
+       * @param {object} [contract] a declared session contract.
+       * @returns {object} the same shape `resolveSession` has always returned.
+       */
+      function resolveSessionInContract(dayUtcMs, contract = SESSION_CONTRACT) {
+        if (!contract || typeof contract !== "object") {
+          throw new SessionContractError("a session contract must be an object");
+        }
+        const cutoff = localTimeParts(contract.cutoff_local, "cutoff_local");
+        const endpoint = localTimeParts(contract.endpoint_local, "endpoint_local");
+        if (!contract.cutoff_zone) throw new SessionContractError("a session contract needs a cutoff_zone");
+        if (!contract.endpoint_zone) throw new SessionContractError("a session contract needs an endpoint_zone");
+        if (contract.endpoint_zone !== contract.cutoff_zone) {
+          throw new SessionContractError(
+            `the endpoint zone ${contract.endpoint_zone} is not the cutoff zone ${contract.cutoff_zone}; a session is one ` +
+              "local day in one zone"
+          );
+        }
+        const dayOffset = Number.isInteger(contract.endpoint_day_offset) ? contract.endpoint_day_offset : 1;
+        const weekdays = sessionStartWeekdays(contract);
+        const cutoffMs = instantForLocalTime(dayUtcMs, cutoff.hours, cutoff.minutes, contract.cutoff_zone);
+        const endpointDayMs = dayUtcMs + dayOffset * 24 * HOUR_MS;
+        const endpointMs = instantForLocalTime(endpointDayMs, endpoint.hours, endpoint.minutes, contract.endpoint_zone);
         return {
           cutoff_at_utc: new Date(cutoffMs).toISOString(),
-          cutoff_offset_abbrev: offsetMinutesAt(cutoffMs, SESSION_CONTRACT.cutoff_zone).abbrev,
+          cutoff_offset_abbrev: offsetMinutesAt(cutoffMs, contract.cutoff_zone).abbrev,
           endpoint_at_utc: new Date(endpointMs).toISOString(),
-          endpoint_offset_abbrev: offsetMinutesAt(endpointMs, SESSION_CONTRACT.endpoint_zone).abbrev,
-          nominal_hours: SESSION_CONTRACT.nominal_hours,
+          endpoint_offset_abbrev: offsetMinutesAt(endpointMs, contract.endpoint_zone).abbrev,
+          nominal_hours: Number.isInteger(contract.nominal_hours) ? contract.nominal_hours : 24,
           window_hours: (endpointMs - cutoffMs) / HOUR_MS,
-          session_starts_weekday: isSessionStart(dayUtcMs)
+          session_starts_weekday: weekdays.includes(new Date(dayUtcMs).getUTCDay())
         };
       }
       
@@ -3883,8 +4215,10 @@
         SessionContractError,
         offsetMinutesAt,
         instantForLocalTime,
+        localTimeParts,
         isSessionStart,
         resolveSession,
+        resolveSessionInContract,
         assertAsOf,
         buildAsOfSnapshot,
         buildTraceRecord

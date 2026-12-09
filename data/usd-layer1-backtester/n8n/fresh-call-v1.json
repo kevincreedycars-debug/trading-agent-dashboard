@@ -1,6 +1,6 @@
 {
  "schema_version": "usd-l1-fresh-call-proof-v1",
- "created_at": "2026-12-08T13:39:20Z",
+ "created_at": "2026-12-09T19:34:40Z",
  "research_only": true,
  "question": "does the n8n Cloud child compute direction, conviction, eligibility and the per-market result from the morning's cutoff inputs, or read a stored prediction?",
  "answer": "it computes them: the child returns the same call and the same per-market results with `models` and `results` removed from the row, and the call moves when one saved input is negated; the one captured Cloud execution (7260) returned the same call and the same per-market results",
@@ -21,10 +21,11 @@
   "market_matrix_fingerprint": "1f943a83989d2ec65ba31b4f01ff85515fc3e94473b5c4f9204de9215590f06f",
   "sessions_in_dataset": 725
  },
- "deployed_identity": {
+ "local_build": {
+  "role": "current_local_build",
   "bundle_version": "usd-l1-cloud-runtime-v3",
-  "bundle_sha256": "e858d15dece849e2e7a91a65782f4a91230d3718d9b0fd252c3ec8e5beeb731a",
-  "bundle_bytes": 193875,
+  "bundle_sha256": "70ec9b3acb2119e0607454b34c95123aac3281b0686c01b7e10a3e17c6df159b",
+  "bundle_bytes": 214086,
   "source_files": [
    "backtester/lib/usd_layer1_backtester/backtest_controller.js",
    "backtester/lib/usd_layer1_backtester/contracts.js",
@@ -45,6 +46,101 @@
    "automation/n8n/templates/usd-l1-parent-combine.js",
    "automation/n8n/templates/usd-l1-child-wrapper.js"
   ],
+  "built_from": "automation/n8n/usd-l1-cloud-workflows.manifest.json",
+  "built_at": null,
+  "note": "the checkout's generated bundle and the sources the manifest pins. A build is not an observation: nothing here says Cloud serves this file, and no captured execution is relabelled with it."
+ },
+ "deployed_build": {
+  "role": "observed_deployed_build",
+  "status": "observed",
+  "bundle_version": "usd-l1-cloud-runtime-v3",
+  "bundle_sha256": "e858d15dece849e2e7a91a65782f4a91230d3718d9b0fd252c3ec8e5beeb731a",
+  "bundle_bytes": 193875,
+  "observed_at": "2026-12-08T13:40:41.379Z",
+  "observed_at_source": "data/usd-layer1-backtester/n8n/test-selection-verification-20261208.json#uploaded[0].updated_at",
+  "executed_at": "2026-12-08T13:42:11.036Z",
+  "executed_at_source": "data/usd-layer1-backtester/n8n/deployment-verification-20261208.json#posts[0].generated_at",
+  "parent_workflow_id": "89uk5JnPbWPL5lGD",
+  "child_workflows": [
+   {
+    "model": "challenger",
+    "workflow_id": "giGJKNQw5WLh1xbX",
+    "name": "USD Layer 1 - Challenger v0 (Cloud adapter)"
+   },
+   {
+    "model": "challenger_v1",
+    "workflow_id": "42sxXHScRvE3qSTX",
+    "name": "USD Layer 1 - Challenger v1 (Cloud adapter)"
+   },
+   {
+    "model": "fixture_constant",
+    "workflow_id": "kaWqy2iYIz8UzPRS",
+    "name": "USD Layer 1 - Fixture - constant USD bullish (not a research model) (Cloud adapter)"
+   }
+  ],
+  "verified_executions": [
+   {
+    "date": "2024-01-10",
+    "parent_execution": "7713",
+    "child_execution": "7715"
+   },
+   {
+    "date": "2024-01-10",
+    "parent_execution": "7717",
+    "child_execution": "7719"
+   }
+  ],
+  "response_body_recorded_characters": 1200,
+  "response_body_complete": false,
+  "basis": "the build the verification uploaded and then executed; the recorded response bodies are truncated, so the running bundle's own BUNDLE_SHA256 constant is not re-read from them and the observation rests on the upload record plus the accepted posts",
+  "differs_from_local_build": true
+ },
+ "execution_builds": {
+  "status": "established_from_the_capture",
+  "capture_file": "data/usd-layer1-backtester/n8n/execution-7260-fresh-call.json",
+  "capture_sha256": "5b7147180f912e4055128c496cbcec403baef8ac221c97c2e968cbfec13e89e1",
+  "executions": [
+   {
+    "role": "parent",
+    "model": null,
+    "execution_id": "7260",
+    "execution_url": "https://silver17.app.n8n.cloud/execution/7260",
+    "captured_at": "2026-11-24T06:43:03Z",
+    "bundle_version": "usd-l1-cloud-runtime-v3",
+    "bundle_sha256": "9c722a0efc8554212f5b5eae98fcd539b16c33c6b91b6f3c1e5b37092b6ad7e1",
+    "controller_version": "usd-l1-backtest-controller-v1",
+    "established": "recorded_in_the_capture",
+    "basis": "the capture's own identity.code block, written by the parent from the child responses"
+   },
+   {
+    "role": "child",
+    "model": "challenger",
+    "execution_id": "7261",
+    "execution_url": "https://silver17.app.n8n.cloud/execution/7261",
+    "captured_at": "2026-11-24T06:43:03Z",
+    "bundle_version": "usd-l1-cloud-runtime-v3",
+    "bundle_sha256": "9c722a0efc8554212f5b5eae98fcd539b16c33c6b91b6f3c1e5b37092b6ad7e1",
+    "controller_version": "usd-l1-backtest-controller-v1",
+    "established": "recorded_by_the_parent",
+    "basis": "the parent's identity.code block, which the combine node assembles from the child responses; the child response is not stored separately, so this is the build the pair recorded"
+   },
+   {
+    "role": "child",
+    "model": "challenger_v1",
+    "execution_id": "7262",
+    "execution_url": "https://silver17.app.n8n.cloud/execution/7262",
+    "captured_at": "2026-11-24T06:43:03Z",
+    "bundle_version": "usd-l1-cloud-runtime-v3",
+    "bundle_sha256": "9c722a0efc8554212f5b5eae98fcd539b16c33c6b91b6f3c1e5b37092b6ad7e1",
+    "controller_version": "usd-l1-backtest-controller-v1",
+    "established": "recorded_by_the_parent",
+    "basis": "the parent's identity.code block, which the combine node assembles from the child responses; the child response is not stored separately, so this is the build the pair recorded"
+   }
+  ],
+  "differs_from_local_build": true,
+  "note": "read from the capture, never from today's manifest: a historical execution keeps the identity it ran under."
+ },
+ "workflows": {
   "parent_workflow_id": "89uk5JnPbWPL5lGD",
   "parent_workflow_id_source": "the captured execution 7260",
   "parent_workflow_name": "USD Layer 1 - paired controller (Cloud)",
@@ -106,7 +202,7 @@
    "scoring_recomputed_from_outcomes": null,
    "prediction_fields_present": [],
    "bundle_version": "usd-l1-cloud-runtime-v3",
-   "bundle_sha256": "e858d15dece849e2e7a91a65782f4a91230d3718d9b0fd252c3ec8e5beeb731a"
+   "bundle_sha256": "70ec9b3acb2119e0607454b34c95123aac3281b0686c01b7e10a3e17c6df159b"
   },
   {
    "date": "2024-01-10",
@@ -140,7 +236,7 @@
    "scoring_recomputed_from_outcomes": null,
    "prediction_fields_present": [],
    "bundle_version": "usd-l1-cloud-runtime-v3",
-   "bundle_sha256": "e858d15dece849e2e7a91a65782f4a91230d3718d9b0fd252c3ec8e5beeb731a"
+   "bundle_sha256": "70ec9b3acb2119e0607454b34c95123aac3281b0686c01b7e10a3e17c6df159b"
   },
   {
    "date": "2024-01-10",
@@ -182,7 +278,7 @@
    "scoring_recomputed_from_outcomes": true,
    "prediction_fields_present": [],
    "bundle_version": "usd-l1-cloud-runtime-v3",
-   "bundle_sha256": "e858d15dece849e2e7a91a65782f4a91230d3718d9b0fd252c3ec8e5beeb731a"
+   "bundle_sha256": "70ec9b3acb2119e0607454b34c95123aac3281b0686c01b7e10a3e17c6df159b"
   },
   {
    "date": "2024-01-10",
@@ -224,7 +320,7 @@
    "scoring_recomputed_from_outcomes": true,
    "prediction_fields_present": [],
    "bundle_version": "usd-l1-cloud-runtime-v3",
-   "bundle_sha256": "e858d15dece849e2e7a91a65782f4a91230d3718d9b0fd252c3ec8e5beeb731a"
+   "bundle_sha256": "70ec9b3acb2119e0607454b34c95123aac3281b0686c01b7e10a3e17c6df159b"
   },
   {
    "date": "2024-03-26",
@@ -258,7 +354,7 @@
    "scoring_recomputed_from_outcomes": null,
    "prediction_fields_present": [],
    "bundle_version": "usd-l1-cloud-runtime-v3",
-   "bundle_sha256": "e858d15dece849e2e7a91a65782f4a91230d3718d9b0fd252c3ec8e5beeb731a"
+   "bundle_sha256": "70ec9b3acb2119e0607454b34c95123aac3281b0686c01b7e10a3e17c6df159b"
   },
   {
    "date": "2024-03-26",
@@ -292,7 +388,7 @@
    "scoring_recomputed_from_outcomes": null,
    "prediction_fields_present": [],
    "bundle_version": "usd-l1-cloud-runtime-v3",
-   "bundle_sha256": "e858d15dece849e2e7a91a65782f4a91230d3718d9b0fd252c3ec8e5beeb731a"
+   "bundle_sha256": "70ec9b3acb2119e0607454b34c95123aac3281b0686c01b7e10a3e17c6df159b"
   },
   {
    "date": "2024-03-26",
@@ -334,7 +430,7 @@
    "scoring_recomputed_from_outcomes": true,
    "prediction_fields_present": [],
    "bundle_version": "usd-l1-cloud-runtime-v3",
-   "bundle_sha256": "e858d15dece849e2e7a91a65782f4a91230d3718d9b0fd252c3ec8e5beeb731a"
+   "bundle_sha256": "70ec9b3acb2119e0607454b34c95123aac3281b0686c01b7e10a3e17c6df159b"
   },
   {
    "date": "2024-03-26",
@@ -376,7 +472,7 @@
    "scoring_recomputed_from_outcomes": true,
    "prediction_fields_present": [],
    "bundle_version": "usd-l1-cloud-runtime-v3",
-   "bundle_sha256": "e858d15dece849e2e7a91a65782f4a91230d3718d9b0fd252c3ec8e5beeb731a"
+   "bundle_sha256": "70ec9b3acb2119e0607454b34c95123aac3281b0686c01b7e10a3e17c6df159b"
   }
  ],
  "payload_inspection": [

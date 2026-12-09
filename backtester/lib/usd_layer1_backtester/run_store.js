@@ -132,6 +132,12 @@ function refusalProblems({ dataset, adapter, backtest = null, validationMode = "
     return ["no dataset object was supplied"];
   }
   if (!Array.isArray(dataset.sessions)) problems.push("the dataset carries no sessions array");
+  // What the call is scored against is part of the pairing, not a detail of execution: a second currency that declares
+  // no matrix would otherwise be scored against the committed USD markets without anything saying so. The same holds
+  // for the session it is cut off in - a currency whose mornings were resolved by the London contract would be a
+  // different run from the one its dataset describes.
+  for (const problem of controller.datasetMarketProblems(dataset)) problems.push(problem);
+  for (const problem of controller.datasetSessionProblems(dataset)) problems.push(problem);
   const declaredBacktest = dataset.backtest && dataset.backtest.id ? String(dataset.backtest.id) : null;
   if (!declaredBacktest) {
     problems.push("the dataset declares no backtest id, so a run cannot name the backtest it belongs to");
@@ -196,6 +202,18 @@ function buildIdentity({
   const datasetBacktest = dataset.backtest || {};
   const datasetRequirements = dataset.requirements || {};
   const modules = controller.resolveTestModules(testModules);
+  const configuration = {
+    validation_mode: validationMode,
+    test_modules: modules.map((module) => module.id),
+    scoring: { claim, published: false }
+  };
+  // A declared session contract is bound into the identity, so two runs cut off at different local times cannot share
+  // a run id even when they read the same mornings. A dataset that declares none keeps the committed 05:00 London
+  // contract, and its identity is byte-identical to what it was before this field existed.
+  const sessionDeclaration = controller.sessionContractFor(dataset);
+  if (sessionDeclaration.declared) {
+    configuration.session_contract = controller.sessionContractRecord(sessionDeclaration.contract);
+  }
   return {
     schema_version: RUN_IDENTITY_VERSION,
     asset: dataset.asset || datasetBacktest.asset || null,
@@ -231,11 +249,7 @@ function buildIdentity({
       sessions: Array.isArray(dataset.sessions) ? dataset.sessions.length : 0
     },
     period: periodOf(dates),
-    configuration: {
-      validation_mode: validationMode,
-      test_modules: modules.map((module) => module.id),
-      scoring: { claim, published: false }
-    },
+    configuration,
     code: {
       controller_version: controller.CONTROLLER_VERSION,
       registry_version: registry.REGISTRY_VERSION
@@ -324,7 +338,8 @@ function executeRun({
         test_configuration: single.test_configuration
       };
       // The controller's own scoring claim travels with the report it was computed for. The store assembles the
-      // saved result from the bound identity, so a claim dropped here would describe a proxy run as unscored.
+      // saved result from the bound identity, so a claim dropped here would describe a proxy run as unscored. It is
+      // kept once, on the result; the binding is the controller's own report and does not restate it.
       scoring = single.scoring;
     }
     const decision = single.decisions[0];

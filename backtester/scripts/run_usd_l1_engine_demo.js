@@ -14,6 +14,11 @@
  * A refusal exits 1 and a bad argument exits 2. Nothing here reads the network, collects a value, writes a feed,
  * touches live trading or publishes a result: the dataset is the labelled synthetic fixture, the model is the
  * test fixture registered beside it, and every record says both.
+ *
+ * The argument handling, the dataset read, the record save and the reopen below belong to the engine, not to USD:
+ * `backtester/scripts/run_chf_l1_engine_demo.js` requires this file and supplies its own adapter and default dataset.
+ * `--tests` exists for that reason - a second currency's fixture may want a different test selection - and it defaults
+ * to the controller's own default, so this command behaves exactly as before.
  */
 
 const fs = require("node:fs");
@@ -26,7 +31,7 @@ const store = require("../lib/usd_layer1_backtester/run_store");
 const ROOT = path.resolve(__dirname, "..", "..");
 const DEFAULT_DATASET = "backtester/fixtures/engine-demo/synthetic-dataset-v1.json";
 
-const VALUE_FLAGS = ["dataset", "backtest", "from", "to", "dates", "validation", "reopen", "abort-after", "run-dir", "save"];
+const VALUE_FLAGS = ["dataset", "backtest", "from", "to", "dates", "validation", "reopen", "abort-after", "run-dir", "save", "tests"];
 
 function parseArgs(argv) {
   const args = {};
@@ -60,14 +65,15 @@ function readDataset(relativeOrAbsolute) {
   return { filePath, dataset: JSON.parse(fs.readFileSync(filePath, "utf8").replace(/^\uFEFF/, "")) };
 }
 
-function usage() {
+function usage(script = "backtester/scripts/run_usd_l1_engine_demo.js") {
   return [
-    "Usage: node backtester/scripts/run_usd_l1_engine_demo.js [options]",
+    "Usage: node " + script + " [options]",
     "",
     "  --dataset <path>       synthetic dataset (default " + DEFAULT_DATASET + ")",
     "  --from / --to          inclusive trading-day range over the dataset's sessions",
     "  --dates <a,b>          explicit trading days",
     "  --validation <mode>    structural (default) | receipted",
+    "  --tests <ids>          comma-separated test modules (default all four)",
     "  --backtest <id>        name the backtest a run or a reopen must belong to",
     "  --abort-after <n>      cancel the run after n trading days and report the cancelled state",
     "  --repeat               run twice and report whether the substantive results are identical",
@@ -164,7 +170,7 @@ function reopen(args, { dataset, datasetPath }) {
   };
 }
 
-function runOnce(args, { dataset, datasetPath }) {
+function runOnce(args, { dataset, datasetPath, adapter = demo.adapter }) {
   const abort = args["abort-after"] ? new AbortController() : null;
   const limit = args["abort-after"] ? Number.parseInt(args["abort-after"], 10) : null;
   if (args["abort-after"] && (!Number.isInteger(limit) || limit < 0)) {
@@ -174,11 +180,12 @@ function runOnce(args, { dataset, datasetPath }) {
     dataset,
     datasetPath,
     backtest: args.backtest || null,
-    adapter: demo.adapter,
+    adapter,
     dates: args.dates ? String(args.dates).split(",").map((entry) => entry.trim()).filter(Boolean) : null,
     from: args.from || null,
     to: args.to || null,
     validationMode: args.validation || "structural",
+    testModules: args.tests ? String(args.tests) : null,
     onProgress: (event) => {
       if (abort && event.completed >= limit) abort.abort();
     },
@@ -187,14 +194,14 @@ function runOnce(args, { dataset, datasetPath }) {
   return record;
 }
 
-function main(argv = process.argv) {
-  const args = parseArgs(argv);
-  if (args.help) {
-    console.log(JSON.stringify({ usage: usage() }, null, 2));
-    return 0;
-  }
-  const { filePath, dataset } = readDataset(args.dataset || DEFAULT_DATASET);
-  const datasetPath = displayPath(filePath);
+/**
+ * Everything a command line does once its arguments and dataset are in hand.
+ *
+ * The adapter and the test selection are arguments rather than constants, so a second currency's script supplies its
+ * own and reuses the save, reopen, repeat and refusal behaviour unchanged.
+ */
+function runCli(args, { dataset, datasetPath, adapter = demo.adapter, tests = null }) {
+  const runArgs = tests && !args.tests ? Object.assign({}, args, { tests }) : args;
 
   if (args.reopen) {
     console.log(JSON.stringify(reopen(args, { dataset, datasetPath }), null, 2));
@@ -202,8 +209,8 @@ function main(argv = process.argv) {
   }
 
   if (args.repeat) {
-    const first = runOnce(args, { dataset, datasetPath });
-    const second = runOnce(args, { dataset, datasetPath });
+    const first = runOnce(runArgs, { dataset, datasetPath, adapter });
+    const second = runOnce(runArgs, { dataset, datasetPath, adapter });
     const comparable = (record) => JSON.stringify({ decisions: record.decisions, result: record.result });
     const repeatable = comparable(first) === comparable(second);
     console.log(JSON.stringify({
@@ -217,7 +224,7 @@ function main(argv = process.argv) {
     return repeatable ? 0 : 1;
   }
 
-  const record = runOnce(args, { dataset, datasetPath });
+  const record = runOnce(runArgs, { dataset, datasetPath, adapter });
   const report = summaryOfRun(record);
   if (args.save) {
     report.saved = store.saveRunRecord(record, {
@@ -230,20 +237,40 @@ function main(argv = process.argv) {
   return 0;
 }
 
+function main(argv = process.argv) {
+  const args = parseArgs(argv);
+  if (args.help) {
+    console.log(JSON.stringify({ usage: usage() }, null, 2));
+    return 0;
+  }
+  const { filePath, dataset } = readDataset(args.dataset || DEFAULT_DATASET);
+  return runCli(args, { dataset, datasetPath: displayPath(filePath) });
+}
+
+/**
+ * One refusal or crash as the single JSON document the command line prints.
+ *
+ * Shared so a second currency's script reports a refusal exactly as this one does, instead of growing its own copy of
+ * the exit codes.
+ */
+function reportFailure(error) {
+  const refused = error instanceof store.RunRefused;
+  console.log(JSON.stringify({
+    ok: false,
+    refused,
+    code: refused ? error.code : "error",
+    stage: refused ? error.stage : null,
+    problems: refused ? error.problems : [],
+    error: error.message
+  }, null, 2));
+  return refused ? 1 : 2;
+}
+
 if (require.main === module) {
   try {
     process.exitCode = main(process.argv);
   } catch (error) {
-    const refused = error instanceof store.RunRefused;
-    console.log(JSON.stringify({
-      ok: false,
-      refused,
-      code: refused ? error.code : "error",
-      stage: refused ? error.stage : null,
-      problems: refused ? error.problems : [],
-      error: error.message
-    }, null, 2));
-    process.exitCode = refused ? 1 : 2;
+    process.exitCode = reportFailure(error);
   }
 }
 
@@ -251,10 +278,13 @@ module.exports = {
   ROOT,
   DEFAULT_DATASET,
   parseArgs,
+  displayPath,
   readDataset,
   runOnce,
+  runCli,
   summaryOfRun,
   reopen,
+  reportFailure,
   usage,
   main
 };

@@ -3,7 +3,7 @@
   "generated_at": "2026-11-23T22:10:00.000Z",
   "research_only": true,
   "repository": {
-    "head": "8c97d442f4105ef8b2e19268eda332a25f993347",
+    "head": "8e10c29c4fdd61429a67034133a299c363987a9c",
     "manifest": "automation/n8n/usd-l1-cloud-workflows.manifest.json"
   },
   "instance": {
@@ -14,12 +14,12 @@
     "schema_version": "usd-l1-cloud-workflows-v2",
     "bundle_version": "usd-l1-cloud-runtime-v3",
     "bundle_path": "automation/n8n/usd-l1-cloud-runtime.js",
-    "bundle_sha256": "e858d15dece849e2e7a91a65782f4a91230d3718d9b0fd252c3ec8e5beeb731a",
-    "bundle_bytes": 193875,
+    "bundle_sha256": "70ec9b3acb2119e0607454b34c95123aac3281b0686c01b7e10a3e17c6df159b",
+    "bundle_bytes": 214086,
     "source_files": [
       {
         "path": "backtester/lib/usd_layer1_backtester/backtest_controller.js",
-        "sha256": "43456c30b0594e935d288f93c6cf87e022179985c37aa935ef77392cf42c51e8",
+        "sha256": "b2c94a514a1368f918b1f8b472d361cebbbcb71ce136d74d93f081cec9d25b45",
         "stub": false
       },
       {
@@ -69,7 +69,7 @@
       },
       {
         "path": "backtester/lib/usd_session_engine_interface.js",
-        "sha256": "73ba4fc1d1812db7c4df5006214d80024c5a08ec5003664fd3ff00b15a23c808",
+        "sha256": "7ef1e2a632ba5e1e9660c13d6cdd9c9c8ca51fa86594ec8469c17b37c0328cad",
         "stub": false
       },
       {
@@ -629,6 +629,66 @@
       "A registered fixture is a test double, is labelled a fixture in every artefact, and is never pooled with a research model.",
       "USD-L1-25F-H1-v0.1.0 is not one of these adapters and is never substituted for one."
     ]
+  },
+  "build_identities": {
+    "local_build": {
+      "role": "current_local_build",
+      "bundle_version": "usd-l1-cloud-runtime-v3",
+      "bundle_sha256": "70ec9b3acb2119e0607454b34c95123aac3281b0686c01b7e10a3e17c6df159b",
+      "bundle_bytes": 214086,
+      "built_from": "automation/n8n/usd-l1-cloud-runtime.js and the sources the manifest pins",
+      "note": "the checkout's build. Nothing in this document shows Cloud serving it."
+    },
+    "observed_deployment": {
+      "role": "observed_deployed_build",
+      "bundle_version": "usd-l1-cloud-runtime-v3",
+      "bundle_sha256": "e858d15dece849e2e7a91a65782f4a91230d3718d9b0fd252c3ec8e5beeb731a",
+      "bundle_bytes": 193875,
+      "observed_at": "2026-12-08T13:40:41.379Z",
+      "observed_at_source": "data/usd-layer1-backtester/n8n/test-selection-verification-20261208.json#uploaded[0].updated_at",
+      "basis": "the upload record (each workflow's updated_at) plus the deployment verification's HTTP-200 posts. Its recorded response bodies are truncated, so the running bundle's own constant is not re-read from them.",
+      "differs_from_local_build": true
+    },
+    "execution_builds": [
+      {
+        "execution_id": "7260",
+        "captured_at": "2026-11-24T06:43:03Z",
+        "bundle_version": "usd-l1-cloud-runtime-v3",
+        "bundle_sha256": "9c722a0efc8554212f5b5eae98fcd539b16c33c6b91b6f3c1e5b37092b6ad7e1",
+        "controller_version": "usd-l1-backtest-controller-v1",
+        "established": "recorded_in_the_capture",
+        "basis": "the capture's own identity.code block. This is the execution the fresh-call proof compares against, and it ran a different build from both the checkout and the later deployment."
+      },
+      {
+        "execution_id": null,
+        "case": "structural",
+        "bundle_sha256": "unknown",
+        "established": "unknown",
+        "basis": "the stored execution keeps the decision, not the bundle's own constant, so its build is unknown rather than inferred from today's manifest"
+      },
+      {
+        "execution_id": null,
+        "case": "receipted",
+        "bundle_sha256": "unknown",
+        "established": "unknown",
+        "basis": "the stored execution keeps the decision, not the bundle's own constant, so its build is unknown rather than inferred from today's manifest"
+      },
+      {
+        "execution_id": null,
+        "case": "missing-date",
+        "bundle_sha256": "unknown",
+        "established": "unknown",
+        "basis": "the stored execution keeps the decision, not the bundle's own constant, so its build is unknown rather than inferred from today's manifest"
+      },
+      {
+        "execution_id": null,
+        "case": "missing-inputs",
+        "bundle_sha256": "unknown",
+        "established": "unknown",
+        "basis": "the stored execution keeps the decision, not the bundle's own constant, so its build is unknown rather than inferred from today's manifest"
+      }
+    ],
+    "rule": "these are recorded separately on purpose. A replay is reported with the build it replayed under; a capture is reported with the build it recorded; and a deployment is reported with the instant it was observed."
   },
   "identities": {
     "selected": [
@@ -38014,11 +38074,13 @@
       "result_mismatches": 0,
       "note": "Reproduction of the stored calls only. These figures are not accuracy and not an edge claim."
     },
-    "cloud_bundle": {
-      "bundle_sha256": "e858d15dece849e2e7a91a65782f4a91230d3718d9b0fd252c3ec8e5beeb731a",
+    "replay_build": {
       "checked_decisions": 1450,
       "mismatches": 0,
-      "note": "The generated Cloud bundle reproduced the Node controller for both challengers over all 725 mornings."
+      "bundle_sha256": "70ec9b3acb2119e0607454b34c95123aac3281b0686c01b7e10a3e17c6df159b",
+      "bundle_bytes": 214086,
+      "execution_build": "unknown",
+      "note": "The generated Cloud bundle, executed locally, reproduced the Node controller for both challengers over all 725 mornings. This is a replay under the checkout's build; it is not a capture, and the build Cloud served during any historical execution is recorded in build_identities, never inferred from this one."
     }
   },
   "performance": {

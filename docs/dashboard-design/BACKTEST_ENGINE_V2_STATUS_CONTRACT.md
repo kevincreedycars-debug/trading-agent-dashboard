@@ -50,7 +50,7 @@ guessed.
 | The model logic behind it | `evidence.claims.model_logic.status eq not_established` | `pending` (research) |
 | Published readiness has blocked cells | `readiness.published.counts.blocked gt 0` | `pending` (data) |
 | Live parity | `parity.ok eq true` / `parity.decision_mismatches gt 0` | unchanged |
-| The parent that ran is the one deployed | `freshcall.deployed_identity.parent_workflow_id exists` | `complete` (deployed) |
+| The parent that ran is the one deployed | `freshcall.workflows.parent_workflow_id exists` | `complete` (deployed) |
 | The pinned bundle answered | `freshcall.live_call.execution.id exists` | `complete` (deployed) |
 | Challenger v0 answered in Cloud | `freshcall.live_call.child_executions[model=challenger].execution_id exists` | `complete` (deployed) |
 | Challenger v1 answered in Cloud | `freshcall.live_call.child_executions[model=challenger_v1].execution_id exists` | `complete` (deployed) |
