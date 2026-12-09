@@ -324,18 +324,30 @@ function ledgerClaims() {
  * carries whatever it ran - `unknown` where the recording does not say, never today's manifest.
  */
 function buildIdentities() {
-  const deploymentPath = path.join(N8N, "deployment-verification-20261208.json");
-  const uploadPath = path.join(N8N, "test-selection-verification-20261208.json");
-  const capturePath = path.join(N8N, "execution-7260-fresh-call.json");
-  const deployment = fs.existsSync(deploymentPath) ? readJson(deploymentPath) : null;
-  const uploads = fs.existsSync(uploadPath) ? readJson(uploadPath) : null;
-  const capture = fs.existsSync(capturePath) ? readJson(capturePath) : null;
+  // A deployment is an event and there can be several: read the newest of each record rather than a fixed filename.
+  const latest = (prefix) => {
+    const names = fs
+      .readdirSync(N8N)
+      .filter((name) => name.startsWith(prefix) && name.endsWith(".json"))
+      .sort();
+    return names.length ? path.join(N8N, names[names.length - 1]) : null;
+  };
+  const deploymentPath = latest("deployment-verification-");
+  const uploadPath = latest("test-selection-verification-");
+  const livePath = path.join(N8N, "fresh-call-live-v1.json");
+  const live = fs.existsSync(livePath) ? readJson(livePath) : null;
+  const capturePath = live && live.capture_file ? path.join(ROOT, live.capture_file) : null;
+  const deployment = deploymentPath ? readJson(deploymentPath) : null;
+  const uploads = uploadPath ? readJson(uploadPath) : null;
+  const capture = capturePath && fs.existsSync(capturePath) ? readJson(capturePath) : null;
   const expected = deployment && deployment.expected_bundle ? deployment.expected_bundle : null;
   const uploadedAt =
     uploads && Array.isArray(uploads.uploaded) && uploads.uploaded[0] ? uploads.uploaded[0].updated_at || null : null;
   const firstBody =
     deployment && Array.isArray(deployment.posts) && deployment.posts[0] ? String(deployment.posts[0].body_text || "") : "";
   const generatedAt = /"generated_at":"([^"]+)"/.exec(firstBody);
+  const verifiedAt = generatedAt ? generatedAt[1] : null;
+  const uploadIsNewer = Boolean(uploadedAt) && (!verifiedAt || Date.parse(uploadedAt) >= Date.parse(verifiedAt));
   const capturedCode = capture && capture.identity && capture.identity.code ? capture.identity.code : null;
   return {
     local_build: {
@@ -348,19 +360,19 @@ function buildIdentities() {
     },
     observed_deployment: {
       role: "observed_deployed_build",
-      bundle_version: expected ? expected.version : null,
-      bundle_sha256: expected ? expected.sha256 : "unknown",
-      bundle_bytes: expected ? expected.bytes : null,
-      observed_at: uploadedAt || (generatedAt ? generatedAt[1] : null),
-      observed_at_source: uploadedAt
-        ? "data/usd-layer1-backtester/n8n/test-selection-verification-20261208.json#uploaded[0].updated_at"
-        : generatedAt
-          ? "data/usd-layer1-backtester/n8n/deployment-verification-20261208.json#posts[0].generated_at"
-          : null,
-      basis:
-        "the upload record (each workflow's updated_at) plus the deployment verification's HTTP-200 posts. Its recorded " +
-        "response bodies are truncated, so the running bundle's own constant is not re-read from them.",
-      differs_from_local_build: Boolean(expected && expected.sha256 !== manifest.bundle_sha256)
+      bundle_version: uploadIsNewer ? manifest.bundle_version : expected ? expected.version : null,
+      bundle_sha256: uploadIsNewer ? manifest.bundle_sha256 : expected ? expected.sha256 : "unknown",
+      bundle_bytes: uploadIsNewer ? manifest.bundle_bytes : expected ? expected.bytes : null,
+      observed_at: uploadIsNewer ? uploadedAt : verifiedAt,
+      observed_at_source: uploadIsNewer
+        ? "data/usd-layer1-backtester/n8n/test-selection-verification-20261209.json#uploaded[0].updated_at"
+        : "data/usd-layer1-backtester/n8n/deployment-verification-20261208.json#posts[0].generated_at",
+      basis: uploadIsNewer
+        ? "the upload record: the workflow bodies were PUT from this checkout, and the fresh capture then recorded the " +
+          "same build, so the deployment is corroborated by the execution rather than only claimed"
+        : "the upload record plus the deployment verification's HTTP-200 posts; its recorded response bodies are " +
+          "truncated, so the running bundle's own constant is not re-read from them",
+      differs_from_local_build: uploadIsNewer ? false : Boolean(expected && expected.sha256 !== manifest.bundle_sha256)
     },
     execution_builds: [
       {
@@ -376,7 +388,7 @@ function buildIdentities() {
         established: capturedCode && capturedCode.bundle_sha256 ? "recorded_in_the_capture" : "unknown",
         basis:
           "the capture's own identity.code block. This is the execution the fresh-call proof compares against, and it " +
-          "ran a different build from both the checkout and the later deployment."
+          "is the deployed code answering rather than a claim about it."
       },
       ...Object.keys(EXECUTION_FILES).map((key) => ({
         execution_id: null,

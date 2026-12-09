@@ -44,20 +44,23 @@ const TEMPLATE_DIR = path.join(ROOT, "automation", "n8n", "templates");
 const MANIFEST_PATH = path.join(ROOT, "automation", "n8n", "usd-l1-cloud-workflows.manifest.json");
 const BUNDLE_PATH = path.join(ROOT, "automation", "n8n", "usd-l1-cloud-runtime.js");
 const LIVE_PATH = path.join(ROOT, "data", "usd-layer1-backtester", "n8n", "fresh-call-live-v1.json");
-const DEPLOYMENT_VERIFICATION_PATH = path.join(
-  ROOT,
-  "data",
-  "usd-layer1-backtester",
-  "n8n",
-  "deployment-verification-20261208.json"
-);
-const TEST_SELECTION_VERIFICATION_PATH = path.join(
-  ROOT,
-  "data",
-  "usd-layer1-backtester",
-  "n8n",
-  "test-selection-verification-20261208.json"
-);
+const DEPLOYMENT_VERIFICATION_DIR = path.join(ROOT, "data", "usd-layer1-backtester", "n8n");
+
+/**
+ * The newest committed artefact with a given prefix.
+ *
+ * A deployment is an event, so there can be several: the dated files are the history, and the newest one is the
+ * observation that counts. Reading a fixed filename would keep reporting an older deployment after a newer one was
+ * verified - which is the same mistake as relabelling a capture with today's manifest, one step removed.
+ */
+function latestVerification(prefix) {
+  if (!fs.existsSync(DEPLOYMENT_VERIFICATION_DIR)) return null;
+  const names = fs
+    .readdirSync(DEPLOYMENT_VERIFICATION_DIR)
+    .filter((name) => name.startsWith(prefix) && name.endsWith(".json"))
+    .sort();
+  return names.length ? path.join(DEPLOYMENT_VERIFICATION_DIR, names[names.length - 1]) : null;
+}
 
 const DEFAULT_DATES = Object.freeze(["2024-01-10", "2024-03-26"]);
 
@@ -355,46 +358,74 @@ function localBuild(manifest) {
 /**
  * What was deployed, when it was observed, and how.
  *
- * The upload record supplies the observation instant (each child's `updated_at`) and the executions the verification
- * spent; the deployment verification supplies the bundle the uploader deployed and its HTTP-200 posts. The recorded
- * response bodies are truncated at 1200 characters, so the running bundle's own constant is not re-read from them -
- * that limitation is recorded rather than papered over.
+ * A deployment is an event, and there can be more than one. Two kinds of record can observe it: the upload record
+ * (`test-selection-verification-*.json`), which PUT the generated workflow bodies and then spent bounded executions,
+ * and the deployment verification (`deployment-verification-*.json`), which posts to the webhook and names the bundle
+ * it expected to find. The newest observation wins, the record says which one it used, keeps the other one, and says
+ * whether a captured execution corroborates it - an execution that recorded its own build is the strongest evidence,
+ * because it is the deployed code answering rather than a claim about it.
  */
-function deployedBuild(manifest) {
-  if (!fs.existsSync(DEPLOYMENT_VERIFICATION_PATH)) {
+function deployedBuild(manifest, executionBlock) {
+  const uploadPath = latestVerification("test-selection-verification-");
+  const verificationPath = latestVerification("deployment-verification-");
+  if (!uploadPath && !verificationPath) {
     return {
       role: "observed_deployed_build",
       status: "unknown",
-      note: "no deployment verification is committed, so the deployed build is unknown"
+      note: "no deployment record is committed, so the deployed build is unknown"
     };
   }
-  const verification = readJson(DEPLOYMENT_VERIFICATION_PATH);
-  const expected = verification.expected_bundle || {};
-  const uploads = fs.existsSync(TEST_SELECTION_VERIFICATION_PATH)
-    ? readJson(TEST_SELECTION_VERIFICATION_PATH)
-    : null;
-  const firstPost = Array.isArray(verification.posts) && verification.posts[0] ? verification.posts[0] : null;
+  const uploads = uploadPath ? readJson(uploadPath) : null;
+  const verification = verificationPath ? readJson(verificationPath) : null;
+  const expected = verification && verification.expected_bundle ? verification.expected_bundle : null;
+  const firstPost =
+    verification && Array.isArray(verification.posts) && verification.posts[0] ? verification.posts[0] : null;
   const bodyText = firstPost ? String(firstPost.body_text || "") : "";
   const generatedAt = /"generated_at":"([^"]+)"/.exec(bodyText);
+  const verifiedAt = generatedAt ? generatedAt[1] : null;
   const uploadedAt =
     uploads && Array.isArray(uploads.uploaded) && uploads.uploaded[0] ? uploads.uploaded[0].updated_at || null : null;
-  const observedAt = uploadedAt || (generatedAt ? generatedAt[1] : null);
-  const observedAtSource = uploadedAt
-    ? `${rel(TEST_SELECTION_VERIFICATION_PATH)}#uploaded[0].updated_at`
-    : generatedAt
-      ? `${rel(DEPLOYMENT_VERIFICATION_PATH)}#posts[0].generated_at`
-      : null;
+
+  // An upload made after the last verification is the later deployment.
+  const uploadIsNewer = Boolean(uploadedAt) && (!verifiedAt || Date.parse(uploadedAt) >= Date.parse(verifiedAt));
+  const observedAt = uploadIsNewer ? uploadedAt : verifiedAt;
+  const observedAtSource = uploadIsNewer
+    ? `${rel(uploadPath)}#uploaded[0].updated_at`
+    : `${rel(verificationPath)}#posts[0].generated_at`;
+  // An upload PUTs the workflow bodies this checkout generated, so the deployed bundle is this checkout's build. A
+  // deployment verification instead names the bundle it expected to find.
+  const bundle = uploadIsNewer
+    ? { version: manifest.bundle_version, sha256: manifest.bundle_sha256, bytes: manifest.bundle_bytes }
+    : {
+        version: expected ? expected.version : null,
+        sha256: expected ? expected.sha256 : "unknown",
+        bytes: expected ? expected.bytes : null
+      };
+
+  const executions = executionBlock && Array.isArray(executionBlock.executions) ? executionBlock.executions : [];
+  const corroborating = executions.find(
+    (entry) => entry.bundle_sha256 && entry.bundle_sha256 !== "unknown" && entry.bundle_sha256 === bundle.sha256
+  );
+
   return {
     role: "observed_deployed_build",
-    status: expected.sha256 ? "observed" : "unknown",
-    bundle_version: expected.version || null,
-    bundle_sha256: expected.sha256 || "unknown",
-    bundle_bytes: expected.bytes === undefined ? null : expected.bytes,
+    status: bundle.sha256 && bundle.sha256 !== "unknown" ? "observed" : "unknown",
+    bundle_version: bundle.version || null,
+    bundle_sha256: bundle.sha256 || "unknown",
+    bundle_bytes: bundle.bytes === undefined ? null : bundle.bytes,
     observed_at: observedAt,
     observed_at_source: observedAtSource,
-    executed_at: generatedAt ? generatedAt[1] : null,
-    executed_at_source: generatedAt ? `${rel(DEPLOYMENT_VERIFICATION_PATH)}#posts[0].generated_at` : null,
-    parent_workflow_id: verification.parent_workflow_id || null,
+    observed_by: uploadIsNewer
+      ? "the upload record (workflow PUT plus bounded executions)"
+      : "the deployment verification (webhook posts)",
+    corroborated_by_execution: corroborating ? corroborating.execution_id : null,
+    observations: [
+      verifiedAt
+        ? { kind: "verification", observed_at: verifiedAt, bundle_sha256: expected ? expected.sha256 || null : null }
+        : null,
+      uploadedAt ? { kind: "upload", observed_at: uploadedAt, bundle_sha256: uploadIsNewer ? bundle.sha256 : null } : null
+    ].filter(Boolean),
+    parent_workflow_id: (verification && verification.parent_workflow_id) || null,
     child_workflows: manifest.children.map((child) => ({
       model: child.model,
       workflow_id: child.workflow_id,
@@ -410,11 +441,12 @@ function deployedBuild(manifest) {
         : [],
     response_body_recorded_characters: bodyText.length,
     response_body_complete: false,
-    basis:
-      "the build the verification uploaded and then executed; the recorded response bodies are truncated, so the " +
-      "running bundle's own BUNDLE_SHA256 constant is not re-read from them and the observation rests on the upload " +
-      "record plus the accepted posts",
-    differs_from_local_build: (expected.sha256 || null) !== manifest.bundle_sha256
+    basis: uploadIsNewer
+      ? "the upload record: these workflow bodies were PUT from this checkout, whose generated bundle is the one named " +
+        "here, and the capture then recorded that same build"
+      : "the deployment verification: the bundle the uploader expected to find, with its recorded response bodies " +
+        "truncated so the running constant is not re-read from them",
+    differs_from_local_build: (bundle.sha256 || null) !== manifest.bundle_sha256
   };
 }
 
@@ -599,6 +631,7 @@ function assemble({ run, createdAt, manifest, parentWorkflow, cases, sensitivity
   const moved = probes.filter((probe) => probe.changed);
   const callMovedWithInputs = moved.length > 0;
   const liveCall = liveBlock({ live, cases });
+  const executionIdentities = executionBuilds({ live, manifest });
   const liveAgrees = liveCall.status === "captured" ? liveCall.agrees_with_recomputation : null;
   const blocking = [];
   if (!everyCallMatches) blocking.push("a recomputed call disagreed with the published record");
@@ -640,8 +673,8 @@ function assemble({ run, createdAt, manifest, parentWorkflow, cases, sensitivity
     // Three identities, never one: the checkout's build, the deployment the verification observed, and the build each
     // captured execution actually ran. A historical capture is never relabelled with today's manifest hash.
     local_build: localBuild(manifest),
-    deployed_build: deployedBuild(manifest),
-    execution_builds: executionBuilds({ live, manifest }),
+    deployed_build: deployedBuild(manifest, executionIdentities),
+    execution_builds: executionIdentities,
     workflows: {
       parent_workflow_id: parentWorkflow.id || (live && live.workflow ? live.workflow.id : null),
       parent_workflow_id_source: parentWorkflow.id

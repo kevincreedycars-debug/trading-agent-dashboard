@@ -78,29 +78,29 @@ test("a build, a deployment and a captured execution are three identities, and n
   assert.equal(RECORD.local_build.bundle_bytes, manifest.bundle_bytes);
   assert.match(RECORD.local_build.note, /not an observation/);
 
-  // 2. The deployment, with the instant it was observed and the record that observed it.
-  const verification = readJson("data/usd-layer1-backtester/n8n/deployment-verification-20261208.json");
-  const uploads = readJson("data/usd-layer1-backtester/n8n/test-selection-verification-20261208.json");
+  // 2. The deployment, with the instant it was observed, the record that observed it, and the execution that
+  //    corroborates it. The observation is whichever record is newest, so this does not go stale on the next upload.
+  const observedSource = RECORD.deployed_build.observed_at_source.split("#")[0];
+  const observedRecord = readJson(observedSource);
+  assert.match(observedSource, /test-selection-verification-\d{8}\.json$/, observedSource);
   assert.equal(RECORD.deployed_build.role, "observed_deployed_build");
   assert.equal(RECORD.deployed_build.status, "observed");
-  assert.equal(RECORD.deployed_build.bundle_sha256, verification.expected_bundle.sha256);
-  assert.equal(RECORD.deployed_build.bundle_bytes, verification.expected_bundle.bytes);
-  assert.equal(RECORD.deployed_build.observed_at, uploads.uploaded[0].updated_at);
-  assert.match(RECORD.deployed_build.observed_at_source, /test-selection-verification-20261208\.json/);
+  assert.equal(RECORD.deployed_build.observed_at, observedRecord.uploaded[0].updated_at);
+  assert.match(RECORD.deployed_build.observed_by, /upload record/);
+  assert.equal(
+    RECORD.deployed_build.differs_from_local_build,
+    RECORD.deployed_build.bundle_sha256 !== manifest.bundle_sha256,
+    "the deployment and the checkout disagree and the record must say whether they do"
+  );
+  // The observations are kept rather than overwritten: the deployment verification and the upload are both named.
+  assert.ok(RECORD.deployed_build.observations.some((entry) => entry.kind === "upload"));
   assert.equal(RECORD.deployed_build.parent_workflow_id, "89uk5JnPbWPL5lGD");
   assert.deepEqual(
     RECORD.deployed_build.child_workflows.map((entry) => entry.workflow_id),
     manifest.children.map((entry) => entry.workflow_id)
   );
-  // The recorded response bodies are truncated, so the observation rests on the upload record and the accepted
-  // posts. The record says so instead of implying it re-read the running bundle's constant.
   assert.equal(RECORD.deployed_build.response_body_complete, false);
   assert.ok(RECORD.deployed_build.response_body_recorded_characters > 0);
-  assert.equal(
-    RECORD.deployed_build.differs_from_local_build,
-    verification.expected_bundle.sha256 !== manifest.bundle_sha256,
-    "the deployment and the checkout disagree and the record must say whether they do"
-  );
 
   // 3. The captured execution, read from the capture itself rather than from today's manifest.
   const live = RECORD.live_call;
@@ -111,17 +111,19 @@ test("a build, a deployment and a captured execution are three identities, and n
   assert.equal(parentBuild.execution_id, live.execution.id);
   assert.equal(parentBuild.bundle_sha256, capture.identity.code.bundle_sha256);
   assert.equal(parentBuild.established, "recorded_in_the_capture");
-  assert.notEqual(
-    parentBuild.bundle_sha256,
-    manifest.bundle_sha256,
-    "the captured execution ran a different build and must not be relabelled with the checkout's"
-  );
   assert.equal(childBuilds.length, live.child_executions.length);
   for (const entry of childBuilds) {
     assert.equal(entry.role, "child");
     assert.match(entry.basis, /parent's identity\.code block/);
   }
-  assert.equal(RECORD.execution_builds.differs_from_local_build, true);
+  // The deployed build is corroborated by an execution that recorded its own build - the deployed code answering,
+  // rather than a claim about it. That is the strongest statement this record can make, and it is checked.
+  assert.ok(RECORD.deployed_build.corroborated_by_execution, "no captured execution corroborates the deployment");
+  const corroborating = RECORD.execution_builds.executions.find(
+    (entry) => entry.execution_id === RECORD.deployed_build.corroborated_by_execution
+  );
+  assert.ok(corroborating, "the corroborating execution is not in the record");
+  assert.equal(corroborating.bundle_sha256, RECORD.deployed_build.bundle_sha256);
 
   // The workflow identities stay facts about the pair, not about a build.
   assert.equal(RECORD.workflows.parent_workflow_id, live.workflow.id);
