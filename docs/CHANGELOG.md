@@ -1,4 +1,70 @@
 # Changelog
+## 2026-12-09 (the second-currency work is integrated on main, and build, deployment and execution are separated)
+
+- **CHF runs the unchanged controller, by adapter, registration and one declaration.**
+  `backtester/lib/layer1_chf/chf_demo_model.js` is a fixture adapter beside its own runner - absent from
+  `model_registry.js`, so no published selection can name it - and `backtester/scripts/run_chf_l1_engine_demo.js`
+  supplies three things: that adapter, a labelled synthetic dataset and the `four_markets` selection. Argument
+  handling, the identity digest, both gates, market scoring, the Wilson interval, the refusal, the save and the reopen
+  are the shared path. The staged work was never committed on any branch or reflog, so it was re-applied here from its
+  index: the same 19 paths, `+3199/-61` against `3f4b5bc88`.
+- **A session is a declaration, not a default.** `usd_session_engine_interface.js` gained `resolveSessionInContract`
+  and a declared `Europe/Zurich` transition table; `backtest_controller.js` gained `sessionContractFor`,
+  `datasetSessionProblems` and a `sessionContract` argument threaded through `decideMorning`/`validateSnapshot`. A
+  dataset that declares nothing keeps the committed 05:00 Europe/London contract, so every published USD artefact
+  resolves exactly as before; a dataset that names another asset and declares no contract is refused, and so is a
+  contract that cannot be resolved (a malformed `HH:MM`, an unknown zone, no declared transition for the year, an
+  endpoint in another zone, a window that is not one local day). The CHF fixture now declares `08:00 Europe/Zurich`,
+  so its cutoffs are `07:00Z` (CET) rather than `05:00Z`, and the declared contract is bound into the run identity
+  (`identity.configuration.session_contract`) so two decision times cannot share a run id.
+- **The default that made a second currency a USD run is gone.** `datasetMarketProblems` refuses a dataset that names
+  an asset other than USD but carries no `market_matrix` (previously scored against the committed
+  `EURUSD`/`XAUUSD`/`NAS100`/`BTCUSD`), a matrix entry whose `usd_bullish_predicts` is not `UP` or `DOWN` (previously
+  every morning recorded as a miss), a matrix with no scored market, a market with no key, and - new here - a market
+  whose declared `quote_direction` is missing or contradicts its declared sign, or whose `outcome_units` are
+  undeclared. `run_store.js` adds the same problems to `refusalProblems`, so the refusal is decided before any
+  progress event, and `runBacktest` refuses again at the execution entry. `usd_bullish_predicts` keeps its name on
+  purpose and the dataset records why; what changed is that it is never defaulted.
+- **A proxy refusal now says whose claim it is refusing.** `scoringGate` takes the run's asset, so a CHF run's refusal
+  reads "that candidate is a USD book and this run's asset is CHF, so the run can neither support nor borrow its
+  claim". The scoring claim is kept twice and only twice: the configuration in `identity.configuration.scoring` and
+  the controller's claim in `result.scoring` (the fix `17dc95c4c` put on main). The extra copy the staged branch had
+  added to `binding` was dropped after checking its consumers and the reopen path - nothing reads it, `result` already
+  carries the claim, and the committed USD record stays byte-identical to the one on main as a result.
+- **The CHF records are committed and reproduce.** `run-record-chf-v1.json` (eight January sessions, five calls,
+  three abstentions, pooled 10 hit / 8 miss / 1 flat / 1 missing outcome over 18 scored, 0.5556, Wilson lower 95%
+  0.3372, participation 0.625) was regenerated for the declared contract: same numbers, new cutoffs, new digest, new
+  run id `eee618cd679843d9`. The receipted mode stays selective: only `2026-01-12` carries full instants, seven
+  mornings are blocked as `receipted_incomplete`, and the survivor is scored on its own.
+- **Portability is tested, not asserted.** `backtester/tests/chf_l1_portability.test.js` 5/5, through the controller
+  and the save/reopen path: a declared decision time two hours and one zone away from the committed one (and the
+  refusal of a morning that disagrees with it, naming `09:00 Europe/Zurich` rather than London); both 2026 EU
+  daylight-saving boundaries, on a new `second-currency-dst-dataset-v1.json` whose eight sessions resolve to
+  `07:00Z`/`06:00Z` for spring and `06:00Z`/`07:00Z` for autumn while the declared wall clock stays at 08:00; declared
+  units and quote directions, with four contradictions refused; six missing or incompatible session declarations
+  refused at all three entry points with no progress event; and the saved DST run reopening with its per-morning
+  explanations across both boundaries. Live-trading boundary tests are a separate surface and were not used as a
+  substitute.
+- **Build, deployment and execution are three identities now.** `prove_usd_l1_fresh_call.js` no longer derives
+  `deployed_identity` from the local manifest: the record carries `local_build` (this checkout, `70ec9b3a…`,
+  214,086 bytes), `deployed_build` (`e858d15d…`, 193,875 bytes, observed `2026-12-08T13:40:41.379Z` from the upload
+  record, and saying that the recorded response bodies are truncated) and `execution_builds` (7260/7261/7262 ran
+  `9c722a0e…`, read from the capture's own `identity.code`). `n8n-execution-evidence-v1.json` gained the same
+  `build_identities` block, and its `reproduction.cloud_bundle` - the 1,450-decision replay wearing today's hash - is
+  now `reproduction.replay_build` with `execution_build: "unknown"`. The four stored case executions record `unknown`
+  rather than borrowing the manifest's hash, and the dashboard card that read the old key reads the replay now.
+- **Generated artefacts rebuilt, and the USD numbers did not move.** `build:usd-l1-n8n` regenerated the bundle
+  (`70ec9b3a…`, 214,086 bytes) and the workflow hashes; `prove:usd-l1-fresh-call --write` and `evidence:usd-l1-n8n`
+  regenerated their records; `input:reconciliation` rebuilt `input-reconciliation-v1.json`, which resolves the
+  `sources`/`components` mismatch that made `input:reconciliation:check` fail before this change.
+  `docs/research/usd-session/v1/layer1_backtest_report.md` reproduces unchanged (`97d04591…`).
+- **Not claimed.** The 55.56% pooled figure counts a synthetic fixture's own calls against synthetic outcomes; it is
+  not a CHF model's accuracy, not the USD candidate's and not a historical performance claim. No CHF rule set, receipt
+  clock or collected value was supplied, nothing here changes USD readiness, and the intended candidate still has no
+  approved rule. The evidence record's captured execution is still one morning, and the deployment it names is the one
+  observed on 2026-12-08, not this checkout. Records:
+  `docs/dashboard-design/ENGINE_DEMO_SECOND_CURRENCY_20261208.md` (demonstration, portability and the candidate's own
+  dependencies) and `docs/dashboard-design/ENGINE_DEMO_SYNTHETIC_RUN_20261207.md` section 5 (onboarding).
 ## 2026-12-08 (one controller behind the checkout and the deployed Cloud pair, and a refusal that is a refusal)
 
 - **The receipted refusal is decided before the adapter, and the deployed workflow now runs that same source.**

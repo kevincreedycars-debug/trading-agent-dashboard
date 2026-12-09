@@ -63,3 +63,44 @@ Connected here, and only here:
   engine treats an unclocked morning honestly (the receipted run blocks all eight); it does not supply a receipt.
 - The 5R and 3R trade-path modules stay blocked on a 5-minute tape and a pre-setup level ladder, exactly as the
   committed panel records. The demo does not fabricate either.
+
+## 5. Carrying a second currency
+
+The demonstration is USD-shaped in its defaults, not in its engine. A second currency adds an adapter and a dataset and
+delegates; `docs/dashboard-design/ENGINE_DEMO_SECOND_CURRENCY_20261208.md` is the worked example (CHF, eight sessions),
+and this is the whole checklist:
+
+| Piece | What it has to be |
+| --- | --- |
+| the model | a pure `evaluate({ values })` returning direction, conviction and the inputs it read - no I/O, no clock, no store. Register it beside its own runner, **not** in `model_registry.js`, so no published selection can name it |
+| the dataset | declares its own `asset`, its own `session_contract`, its own `market_matrix` and its own `labels`; omitting the matrix is a refusal rather than a silent fall back to `EURUSD`/`XAUUSD`/`NAS100`/`BTCUSD`, and omitting the session contract is a refusal rather than a silent fall back to 05:00 London |
+| `session_contract` | the decision time, zone, endpoint, weekday rule and daylight-saving statement the dataset is cut off under. Every session's `cutoff_at_utc` must be the instant that declaration resolves to - the resolver throws on a malformed time, an unknown zone or a missing transition year, and the run is refused rather than defaulted |
+| `market_matrix.call_asset` and `primary_market` | state whose call it is and which market is the call lane (excluded from scoring) |
+| `markets[].usd_bullish_predicts` | `UP` or `DOWN`, read verbatim, never defaulted - an undeclared sign refuses the run instead of recording every morning as a miss |
+| `markets[].quote_direction`, `outcome_units` | what the price is quoted in and what the outcome is measured in. A direction that contradicts the declared sign, a missing direction or a missing unit refuses the run |
+| the selection | one whose name is not USD-specific: `four_markets` (the other three name USD markets in their titles) |
+| the runner | a thin script that calls `run_usd_l1_engine_demo.js`'s exported `runCli` with its own `adapter`, `dataset` and `tests`; `backtester/scripts/run_chf_l1_engine_demo.js` is 75 lines because the identity digest, both gates, market scoring, the Wilson interval, refusals, save and reopen are the shared path |
+
+`--dataset` and `--tests` are the two flags that make the shared runner reusable; every other flag (`--repeat`,
+`--save`, `--reopen`, `--abort-after`, `--validation`, `--backtest`, `--help`) behaves identically for any currency.
+`--dataset` is also how the daylight-saving fixture is run: it is the same backtest and the same model over sessions
+that straddle both 2026 EU changes, so the resolver moves the UTC instant and holds the declared wall clock.
+
+```
+node backtester/scripts/run_chf_l1_engine_demo.js --save backtester/fixtures/engine-demo/run-record-chf-v1.json
+node backtester/scripts/run_chf_l1_engine_demo.js --dataset backtester/fixtures/engine-demo/second-currency-dst-dataset-v1.json
+node --test backtester/tests/chf_l1_engine_demo.test.js backtester/tests/chf_l1_portability.test.js # 8/8 + 5/5
+node --test backtester/tests/usd_l1_engine_demo.test.js backtester/tests/usd_l1_backtest_controller.test.js `
+  backtester/tests/scoring_entry_gate.test.js backtester/tests/usd_l1_market_matrix.test.js `
+  backtester/tests/usd_session_engine_interface.test.js                                             # 64/64, unchanged
+```
+
+The receipted gate is per-dataset, which is worth seeing once: the USD fixture has no receipt instants, so its receipted
+run blocks all eight mornings, while the CHF fixture carries full instants on one of its eight and that morning is
+scored on its own.
+
+`chf_l1_portability.test.js` is the checklist's proof rather than its promise: it drives a declared decision time two
+hours and one zone away from the committed one, both daylight-saving boundaries, the declared units and quote
+directions, six missing or incompatible session declarations, and the save/reopen round trip over the DST dataset -
+all through `runBacktest` and `saveRunRecord`/`openRunRecord`, which is why a live-trading boundary test is not a
+substitute for it.

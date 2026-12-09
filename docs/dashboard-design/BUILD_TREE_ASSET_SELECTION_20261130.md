@@ -48,7 +48,7 @@ to **In progress**; `blocked`, `unknown` and anything unrecognised to **Element 
 | Historical data | `evidence.source_dataset.sessions`, `source_dataset.cutoff_contract.cutoff_local`, `historical_validity.receipted_complete`; the gatherer deployment, the gatherer dataset |
 | Validate inputs | `evidence.sweep.summary.records`; `input-retrieval-v1.json` `statement`; `evidence.claims.historical_availability.status` |
 | Blocked | `evidence.sweep.summary.by_validation_mode.structural.failed_verification`; `readiness.published.counts.blocked` |
-| Generate call | `n8n/fresh-call-v1.json` `deployed_identity.parent_workflow_id`, `live_call.child_executions[model=challenger].execution_id`, `verdict.status` |
+| Generate call | `n8n/fresh-call-v1.json` `workflows.parent_workflow_id`, `live_call.child_executions[model=challenger].execution_id`, `verdict.status` |
 | Market x test matrix | `usd_layer1_market_matrix.json` `tests`; `readiness.published.counts.scored`, `measured_tick_replay`, `blocked` |
 | Outcomes data | `readiness.published.markets`; `m5-archive-status.json` `coverage.instruments_with_bid_ask`; `level-snapshots/index.json` `snapshots[0].generated_at_utc` |
 | Compare with baseline | `parity-v1.json` `ok`, `checked`; `model-comparison-v1.json` `models` |

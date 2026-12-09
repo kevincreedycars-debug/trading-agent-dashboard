@@ -315,6 +315,85 @@ function ledgerClaims() {
 }
 
 
+/**
+ * The three build identities, kept apart.
+ *
+ * This evidence document used to pin one hash - the checkout's - and let a replay and a historical capture both appear
+ * to have run under it. They did not: the capture of 2026-11-24 ran its own build, and the deployment of 2026-12-08
+ * was a third. A build is a fact about this checkout, a deployment is an observation with an instant, and an execution
+ * carries whatever it ran - `unknown` where the recording does not say, never today's manifest.
+ */
+function buildIdentities() {
+  const deploymentPath = path.join(N8N, "deployment-verification-20261208.json");
+  const uploadPath = path.join(N8N, "test-selection-verification-20261208.json");
+  const capturePath = path.join(N8N, "execution-7260-fresh-call.json");
+  const deployment = fs.existsSync(deploymentPath) ? readJson(deploymentPath) : null;
+  const uploads = fs.existsSync(uploadPath) ? readJson(uploadPath) : null;
+  const capture = fs.existsSync(capturePath) ? readJson(capturePath) : null;
+  const expected = deployment && deployment.expected_bundle ? deployment.expected_bundle : null;
+  const uploadedAt =
+    uploads && Array.isArray(uploads.uploaded) && uploads.uploaded[0] ? uploads.uploaded[0].updated_at || null : null;
+  const firstBody =
+    deployment && Array.isArray(deployment.posts) && deployment.posts[0] ? String(deployment.posts[0].body_text || "") : "";
+  const generatedAt = /"generated_at":"([^"]+)"/.exec(firstBody);
+  const capturedCode = capture && capture.identity && capture.identity.code ? capture.identity.code : null;
+  return {
+    local_build: {
+      role: "current_local_build",
+      bundle_version: manifest.bundle_version,
+      bundle_sha256: manifest.bundle_sha256,
+      bundle_bytes: manifest.bundle_bytes,
+      built_from: "automation/n8n/usd-l1-cloud-runtime.js and the sources the manifest pins",
+      note: "the checkout's build. Nothing in this document shows Cloud serving it."
+    },
+    observed_deployment: {
+      role: "observed_deployed_build",
+      bundle_version: expected ? expected.version : null,
+      bundle_sha256: expected ? expected.sha256 : "unknown",
+      bundle_bytes: expected ? expected.bytes : null,
+      observed_at: uploadedAt || (generatedAt ? generatedAt[1] : null),
+      observed_at_source: uploadedAt
+        ? "data/usd-layer1-backtester/n8n/test-selection-verification-20261208.json#uploaded[0].updated_at"
+        : generatedAt
+          ? "data/usd-layer1-backtester/n8n/deployment-verification-20261208.json#posts[0].generated_at"
+          : null,
+      basis:
+        "the upload record (each workflow's updated_at) plus the deployment verification's HTTP-200 posts. Its recorded " +
+        "response bodies are truncated, so the running bundle's own constant is not re-read from them.",
+      differs_from_local_build: Boolean(expected && expected.sha256 !== manifest.bundle_sha256)
+    },
+    execution_builds: [
+      {
+        execution_id: capture && capture.n8n ? String(capture.n8n.execution_id) : "7260",
+        captured_at:
+          fs.existsSync(path.join(N8N, "fresh-call-live-v1.json")) &&
+          readJson(path.join(N8N, "fresh-call-live-v1.json")).captured_at
+            ? readJson(path.join(N8N, "fresh-call-live-v1.json")).captured_at
+            : null,
+        bundle_version: capturedCode ? capturedCode.bundle_version || null : null,
+        bundle_sha256: capturedCode ? capturedCode.bundle_sha256 || null : "unknown",
+        controller_version: capturedCode ? capturedCode.controller_version || null : null,
+        established: capturedCode && capturedCode.bundle_sha256 ? "recorded_in_the_capture" : "unknown",
+        basis:
+          "the capture's own identity.code block. This is the execution the fresh-call proof compares against, and it " +
+          "ran a different build from both the checkout and the later deployment."
+      },
+      ...Object.keys(EXECUTION_FILES).map((key) => ({
+        execution_id: null,
+        case: key,
+        bundle_sha256: "unknown",
+        established: "unknown",
+        basis:
+          "the stored execution keeps the decision, not the bundle's own constant, so its build is unknown rather " +
+          "than inferred from today's manifest"
+      }))
+    ],
+    rule:
+      "these are recorded separately on purpose. A replay is reported with the build it replayed under; a capture is " +
+      "reported with the build it recorded; and a deployment is reported with the instant it was observed."
+  };
+}
+
 const evidence = {
   schema_version: "usd-l1-n8n-execution-evidence-v1",
   generated_at: generatedAtOf({ screen, run, parity }),
@@ -325,6 +404,7 @@ const evidence = {
   },
   instance: { base_url: BASE_URL, project_url: PROJECT_URL },
   bundle: manifest,
+  build_identities: buildIdentities(),
   identities: {
     selected: selectedIdentities(),
     not_invoked: [
@@ -433,11 +513,18 @@ const evidence = {
       result_mismatches: parity.result_mismatches,
       note: "Reproduction of the stored calls only. These figures are not accuracy and not an edge claim."
     },
-    cloud_bundle: {
-      bundle_sha256: manifest.bundle_sha256,
+    // The replay ran against this checkout's bundle. That is the build the replay is reported under, and it is not a
+    // statement about what Cloud was serving: the replay spent no Cloud execution, so no execution build is claimed.
+    replay_build: {
       checked_decisions: 1450,
       mismatches: 0,
-      note: "The generated Cloud bundle reproduced the Node controller for both challengers over all 725 mornings."
+      bundle_sha256: manifest.bundle_sha256,
+      bundle_bytes: manifest.bundle_bytes,
+      execution_build: "unknown",
+      note:
+        "The generated Cloud bundle, executed locally, reproduced the Node controller for both challengers over all 725 " +
+        "mornings. This is a replay under the checkout's build; it is not a capture, and the build Cloud served during " +
+        "any historical execution is recorded in build_identities, never inferred from this one."
     }
   },
   performance: {

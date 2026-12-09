@@ -277,11 +277,11 @@
         },
         "deployed": {
           "rules": [
-            { "if": { "path": "freshcall.deployed_identity.parent_workflow_id", "op": "exists" }, "state": "complete" },
+            { "if": { "path": "freshcall.workflows.parent_workflow_id", "op": "exists" }, "state": "complete" },
             { "if": { "path": "evidence.workflows.parent.id", "op": "exists" }, "state": "pending" },
             { "state": "unknown" }
           ],
-          "note": "The captured execution {{freshcall.live_call.execution.id}} names this parent ({{freshcall.deployed_identity.parent_workflow_id}}, {{freshcall.deployed_identity.parent_workflow_name}}) and the children it called, running the recorded bundle {{freshcall.deployed_identity.bundle_version}}.",
+          "note": "The captured execution {{freshcall.live_call.execution.id}} names this parent ({{freshcall.workflows.parent_workflow_id}}, {{freshcall.workflows.parent_workflow_name}}) and the children it called. The build that execution ran is recorded beside it under execution_builds, separately from the build in this checkout.",
           "quote": { "path": "freshcall.live_call.workflow.name", "from": "freshcall" }
         },
         "data": {
@@ -585,8 +585,8 @@
         { "label": "Decision mismatches", "value": "{{parity.decision_mismatches}}", "format": "count" },
         { "label": "Results checked", "value": "{{parity.results_checked}}", "format": "count" },
         { "label": "Result mismatches", "value": "{{parity.result_mismatches}}", "format": "count" },
-        { "label": "Cloud bundle decisions", "value": "{{evidence.reproduction.cloud_bundle.checked_decisions}}", "format": "count" },
-        { "label": "Cloud bundle mismatches", "value": "{{evidence.reproduction.cloud_bundle.mismatches}}", "format": "count" }
+        { "label": "Bundle replay decisions", "value": "{{evidence.reproduction.replay_build.checked_decisions}}", "format": "count" },
+        { "label": "Bundle replay mismatches", "value": "{{evidence.reproduction.replay_build.mismatches}}", "format": "count" }
       ],
       "links": [
         { "label": "Parity artefact", "href": "data/usd-layer1-backtester/parity-v1.json", "kind": "artefact" },
@@ -651,7 +651,7 @@
               "state": "unknown"
             }
           ],
-          "note": "Captured as Cloud execution {{freshcall.live_call.execution.id}} on {{freshcall.live_call.captured_at|datetime}}: the parent ran the pinned bundle {{freshcall.deployed_identity.bundle_version}} and its child returned the same call the rehearsal derives. The rehearsal itself spends no Cloud execution.",
+          "note": "Captured as Cloud execution {{freshcall.live_call.execution.id}} on {{freshcall.live_call.captured_at|datetime}}: the parent ran the build its own capture records (see execution_builds, which is not this checkout's build) and its child returned the same call the rehearsal derives. The rehearsal itself spends no Cloud execution.",
           "quote": {
             "path": "freshcall.live_call.workflow.name",
             "from": "freshcall"
@@ -1388,13 +1388,13 @@
                     "label": "Paired controller deployed in Cloud",
                     "short": "Controller",
                     "source": "freshcall",
-                    "path": "deployed_identity.parent_workflow_id",
+                    "path": "workflows.parent_workflow_id",
                     "stamp": "created_at",
                     "rules": [
-                      { "if": { "path": "freshcall.deployed_identity.parent_workflow_id", "op": "exists" }, "state": "complete" },
+                      { "if": { "path": "freshcall.workflows.parent_workflow_id", "op": "exists" }, "state": "complete" },
                       { "state": "unknown" }
                     ],
-                    "available": "The captured execution names the parent that ran ({{freshcall.deployed_identity.parent_workflow_id}}) and the bundle it pinned ({{freshcall.deployed_identity.bundle_version}}).",
+                    "available": "The captured execution names the parent that ran ({{freshcall.workflows.parent_workflow_id}}). Its build is recorded beside the execution under execution_builds ({{freshcall.execution_builds.status}}) and is not borrowed from this checkout.",
                     "building": "A parent is recorded but no execution yet names it.",
                     "missing": "No deployed parent identity is recorded, so the call step is not shown to run in Cloud."
                   },

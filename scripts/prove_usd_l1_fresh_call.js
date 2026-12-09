@@ -44,6 +44,20 @@ const TEMPLATE_DIR = path.join(ROOT, "automation", "n8n", "templates");
 const MANIFEST_PATH = path.join(ROOT, "automation", "n8n", "usd-l1-cloud-workflows.manifest.json");
 const BUNDLE_PATH = path.join(ROOT, "automation", "n8n", "usd-l1-cloud-runtime.js");
 const LIVE_PATH = path.join(ROOT, "data", "usd-layer1-backtester", "n8n", "fresh-call-live-v1.json");
+const DEPLOYMENT_VERIFICATION_PATH = path.join(
+  ROOT,
+  "data",
+  "usd-layer1-backtester",
+  "n8n",
+  "deployment-verification-20261208.json"
+);
+const TEST_SELECTION_VERIFICATION_PATH = path.join(
+  ROOT,
+  "data",
+  "usd-layer1-backtester",
+  "n8n",
+  "test-selection-verification-20261208.json"
+);
 
 const DEFAULT_DATES = Object.freeze(["2024-01-10", "2024-03-26"]);
 
@@ -313,6 +327,161 @@ function liveBlock({ live, cases }) {
     agrees_with_recomputation: calls.length > 0 && calls.every((entry) => entry.agrees)
   };
 }
+/**
+ * The three identities, kept apart.
+ *
+ * A build, a deployment and an execution are three different facts, and collapsing them is how a historical capture
+ * ends up wearing today's hash:
+ *   - `local_build` is the bundle this checkout generated, with the sources the manifest pins;
+ *   - `deployed_build` is what was deployed, with the instant and the record that observed it;
+ *   - `execution_builds` is the build each captured execution ran, read from the capture itself. Where the capture does
+ *     not carry it, the identity is `unknown` - never today's manifest, and never inferred from it.
+ */
+function localBuild(manifest) {
+  return {
+    role: "current_local_build",
+    bundle_version: manifest.bundle_version,
+    bundle_sha256: manifest.bundle_sha256,
+    bundle_bytes: manifest.bundle_bytes,
+    source_files: manifest.source_files.map((entry) => entry.path || entry),
+    built_from: rel(MANIFEST_PATH),
+    built_at: null,
+    note:
+      "the checkout's generated bundle and the sources the manifest pins. A build is not an observation: nothing here " +
+      "says Cloud serves this file, and no captured execution is relabelled with it."
+  };
+}
+
+/**
+ * What was deployed, when it was observed, and how.
+ *
+ * The upload record supplies the observation instant (each child's `updated_at`) and the executions the verification
+ * spent; the deployment verification supplies the bundle the uploader deployed and its HTTP-200 posts. The recorded
+ * response bodies are truncated at 1200 characters, so the running bundle's own constant is not re-read from them -
+ * that limitation is recorded rather than papered over.
+ */
+function deployedBuild(manifest) {
+  if (!fs.existsSync(DEPLOYMENT_VERIFICATION_PATH)) {
+    return {
+      role: "observed_deployed_build",
+      status: "unknown",
+      note: "no deployment verification is committed, so the deployed build is unknown"
+    };
+  }
+  const verification = readJson(DEPLOYMENT_VERIFICATION_PATH);
+  const expected = verification.expected_bundle || {};
+  const uploads = fs.existsSync(TEST_SELECTION_VERIFICATION_PATH)
+    ? readJson(TEST_SELECTION_VERIFICATION_PATH)
+    : null;
+  const firstPost = Array.isArray(verification.posts) && verification.posts[0] ? verification.posts[0] : null;
+  const bodyText = firstPost ? String(firstPost.body_text || "") : "";
+  const generatedAt = /"generated_at":"([^"]+)"/.exec(bodyText);
+  const uploadedAt =
+    uploads && Array.isArray(uploads.uploaded) && uploads.uploaded[0] ? uploads.uploaded[0].updated_at || null : null;
+  const observedAt = uploadedAt || (generatedAt ? generatedAt[1] : null);
+  const observedAtSource = uploadedAt
+    ? `${rel(TEST_SELECTION_VERIFICATION_PATH)}#uploaded[0].updated_at`
+    : generatedAt
+      ? `${rel(DEPLOYMENT_VERIFICATION_PATH)}#posts[0].generated_at`
+      : null;
+  return {
+    role: "observed_deployed_build",
+    status: expected.sha256 ? "observed" : "unknown",
+    bundle_version: expected.version || null,
+    bundle_sha256: expected.sha256 || "unknown",
+    bundle_bytes: expected.bytes === undefined ? null : expected.bytes,
+    observed_at: observedAt,
+    observed_at_source: observedAtSource,
+    executed_at: generatedAt ? generatedAt[1] : null,
+    executed_at_source: generatedAt ? `${rel(DEPLOYMENT_VERIFICATION_PATH)}#posts[0].generated_at` : null,
+    parent_workflow_id: verification.parent_workflow_id || null,
+    child_workflows: manifest.children.map((child) => ({
+      model: child.model,
+      workflow_id: child.workflow_id,
+      name: child.name
+    })),
+    verified_executions:
+      uploads && Array.isArray(uploads.runs)
+        ? uploads.runs.map((entry) => ({
+            date: entry.date,
+            parent_execution: entry.parent_execution || null,
+            child_execution: entry.child_execution || null
+          }))
+        : [],
+    response_body_recorded_characters: bodyText.length,
+    response_body_complete: false,
+    basis:
+      "the build the verification uploaded and then executed; the recorded response bodies are truncated, so the " +
+      "running bundle's own BUNDLE_SHA256 constant is not re-read from them and the observation rests on the upload " +
+      "record plus the accepted posts",
+    differs_from_local_build: (expected.sha256 || null) !== manifest.bundle_sha256
+  };
+}
+
+/** The build each captured execution ran, read from the capture rather than from the manifest. */
+function executionBuilds({ live, manifest }) {
+  if (!live) {
+    return {
+      status: "no_execution_recorded",
+      executions: [],
+      note: "no Cloud execution is captured, so no execution build is established"
+    };
+  }
+  let code = null;
+  const capturePath = live.capture_file ? path.join(ROOT, live.capture_file) : null;
+  if (capturePath && fs.existsSync(capturePath)) {
+    const capture = readJson(capturePath);
+    code = capture && capture.identity && capture.identity.code ? capture.identity.code : null;
+  }
+  const recorded = Boolean(code && code.bundle_sha256);
+  const hash = recorded ? code.bundle_sha256 : "unknown";
+  const executions = [
+    {
+      role: "parent",
+      model: null,
+      execution_id: live.execution.id,
+      execution_url: live.execution.url,
+      captured_at: live.captured_at,
+      bundle_version: recorded ? code.bundle_version || null : null,
+      bundle_sha256: hash,
+      controller_version: recorded ? code.controller_version || null : null,
+      established: recorded ? "recorded_in_the_capture" : "unknown",
+      basis: recorded
+        ? "the capture's own identity.code block, written by the parent from the child responses"
+        : "the capture records no identity.code block"
+    }
+  ];
+  for (const entry of live.calls || []) {
+    executions.push({
+      role: "child",
+      model: entry.model,
+      execution_id: entry.child_execution_id,
+      execution_url: entry.child_execution_url,
+      captured_at: live.captured_at,
+      bundle_version: recorded ? code.bundle_version || null : null,
+      bundle_sha256: hash,
+      controller_version: recorded ? code.controller_version || null : null,
+      established: recorded ? "recorded_by_the_parent" : "unknown",
+      basis: recorded
+        ? "the parent's identity.code block, which the combine node assembles from the child responses; the child " +
+          "response is not stored separately, so this is the build the pair recorded"
+        : "the capture records no identity.code block for this execution"
+    });
+  }
+  return {
+    status: recorded ? "established_from_the_capture" : "unknown",
+    capture_file: live.capture_file || null,
+    capture_sha256: live.capture_sha256 || null,
+    executions,
+    differs_from_local_build: executions.some(
+      (entry) => entry.bundle_sha256 !== "unknown" && entry.bundle_sha256 !== manifest.bundle_sha256
+    ),
+    note: "read from the capture, never from today's manifest: a historical execution keeps the identity it ran under."
+  };
+}
+
+
+
 
 function buildRecord({ run, dates, createdAt }) {
   const registryDoc = builder.registryDocument();
@@ -468,11 +637,12 @@ function assemble({ run, createdAt, manifest, parentWorkflow, cases, sensitivity
       market_matrix_fingerprint: run.run.market_matrix_fingerprint || null,
       sessions_in_dataset: (run.sessions || []).length
     },
-    deployed_identity: {
-      bundle_version: manifest.bundle_version,
-      bundle_sha256: manifest.bundle_sha256,
-      bundle_bytes: manifest.bundle_bytes,
-      source_files: manifest.source_files.map((entry) => entry.path || entry),
+    // Three identities, never one: the checkout's build, the deployment the verification observed, and the build each
+    // captured execution actually ran. A historical capture is never relabelled with today's manifest hash.
+    local_build: localBuild(manifest),
+    deployed_build: deployedBuild(manifest),
+    execution_builds: executionBuilds({ live, manifest }),
+    workflows: {
       parent_workflow_id: parentWorkflow.id || (live && live.workflow ? live.workflow.id : null),
       parent_workflow_id_source: parentWorkflow.id
         ? "the committed workflow file"

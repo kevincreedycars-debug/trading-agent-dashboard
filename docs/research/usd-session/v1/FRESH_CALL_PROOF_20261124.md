@@ -70,9 +70,15 @@ blocking reason in `verdict.blocking`, not a footnote, and the record would then
 | Field | Value |
 | --- | --- |
 | Bundle | `usd-l1-cloud-runtime-v3`, 124,084 bytes, sha256 `9c722a0efc8554212f5b5eae98fcd539b16c33c6b91b6f3c1e5b37092b6ad7e1` |
-| Sources | the 16 files in `deployed_identity.source_files`, from `contracts.js` to the child wrapper |
-| Parent id | `deployed_identity.parent_workflow_id: 89uk5JnPbWPL5lGD`, with `parent_workflow_id_source: "the captured execution 7260"` - the committed parent workflow file carries no `id`, so the record names where the id came from instead of leaving it unattributed |
+| Sources | the 16 files in `local_build.source_files`, from `contracts.js` to the child wrapper |
+| Parent id | `workflows.parent_workflow_id: 89uk5JnPbWPL5lGD`, with `workflows.parent_workflow_id_source: "the captured execution 7260"` - the committed parent workflow file carries no `id`, so the record names where the id came from instead of leaving it unattributed |
 | Children | challenger `giGJKNQw5WLh1xbX`, challenger_v1 `42sxXHScRvE3qSTX`, fixture `kaWqy2iYIz8UzPRS` (registered, not a research model) |
+
+The bundle above is the one this execution ran, and it is what the record says on 2026-12-09: `local_build` is the
+checkout's build (a different hash), `deployed_build` is the deployment the verification observed with the instant it
+observed it, and `execution_builds` carries `9c722a0e…` for executions 7260/7261/7262 from the capture's own
+`identity.code`. Before that split the record pinned one hash and a reader could take a 2026-11-24 capture for a build
+of today's checkout; that reading was wrong and is no longer possible.
 
 ## What this does not claim
 

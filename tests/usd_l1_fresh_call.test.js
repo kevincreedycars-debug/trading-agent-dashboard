@@ -68,18 +68,70 @@ test("every child input the rehearsal built was free of a prediction field", () 
   }
 });
 
-test("the identity the record pins is the bundle the manifest pins", () => {
+test("a build, a deployment and a captured execution are three identities, and none borrows another", () => {
   const manifest = readJson("automation/n8n/usd-l1-cloud-workflows.manifest.json");
-  assert.equal(RECORD.deployed_identity.bundle_sha256, manifest.bundle_sha256);
-  assert.equal(RECORD.deployed_identity.bundle_version, manifest.bundle_version);
-  assert.equal(RECORD.deployed_identity.parent_workflow_name, manifest.parent.name);
-  assert.equal(RECORD.deployed_identity.parent_webhook_path, manifest.parent.webhook_path);
-  assert.equal(RECORD.deployed_identity.parent_workflow_id, RECORD.live_call.workflow.id,
-    "the parent id in the record is not the workflow the capture called");
+
+  // 1. The checkout's build. A build is not an observation.
+  assert.equal(RECORD.local_build.role, "current_local_build");
+  assert.equal(RECORD.local_build.bundle_sha256, manifest.bundle_sha256);
+  assert.equal(RECORD.local_build.bundle_version, manifest.bundle_version);
+  assert.equal(RECORD.local_build.bundle_bytes, manifest.bundle_bytes);
+  assert.match(RECORD.local_build.note, /not an observation/);
+
+  // 2. The deployment, with the instant it was observed and the record that observed it.
+  const verification = readJson("data/usd-layer1-backtester/n8n/deployment-verification-20261208.json");
+  const uploads = readJson("data/usd-layer1-backtester/n8n/test-selection-verification-20261208.json");
+  assert.equal(RECORD.deployed_build.role, "observed_deployed_build");
+  assert.equal(RECORD.deployed_build.status, "observed");
+  assert.equal(RECORD.deployed_build.bundle_sha256, verification.expected_bundle.sha256);
+  assert.equal(RECORD.deployed_build.bundle_bytes, verification.expected_bundle.bytes);
+  assert.equal(RECORD.deployed_build.observed_at, uploads.uploaded[0].updated_at);
+  assert.match(RECORD.deployed_build.observed_at_source, /test-selection-verification-20261208\.json/);
+  assert.equal(RECORD.deployed_build.parent_workflow_id, "89uk5JnPbWPL5lGD");
   assert.deepEqual(
-    RECORD.deployed_identity.child_workflows.map((entry) => entry.workflow_id),
+    RECORD.deployed_build.child_workflows.map((entry) => entry.workflow_id),
     manifest.children.map((entry) => entry.workflow_id)
   );
+  // The recorded response bodies are truncated, so the observation rests on the upload record and the accepted
+  // posts. The record says so instead of implying it re-read the running bundle's constant.
+  assert.equal(RECORD.deployed_build.response_body_complete, false);
+  assert.ok(RECORD.deployed_build.response_body_recorded_characters > 0);
+  assert.equal(
+    RECORD.deployed_build.differs_from_local_build,
+    verification.expected_bundle.sha256 !== manifest.bundle_sha256,
+    "the deployment and the checkout disagree and the record must say whether they do"
+  );
+
+  // 3. The captured execution, read from the capture itself rather than from today's manifest.
+  const live = RECORD.live_call;
+  const capture = readJson(live.capture_file);
+  assert.equal(RECORD.execution_builds.status, "established_from_the_capture");
+  const [parentBuild, ...childBuilds] = RECORD.execution_builds.executions;
+  assert.equal(parentBuild.role, "parent");
+  assert.equal(parentBuild.execution_id, live.execution.id);
+  assert.equal(parentBuild.bundle_sha256, capture.identity.code.bundle_sha256);
+  assert.equal(parentBuild.established, "recorded_in_the_capture");
+  assert.notEqual(
+    parentBuild.bundle_sha256,
+    manifest.bundle_sha256,
+    "the captured execution ran a different build and must not be relabelled with the checkout's"
+  );
+  assert.equal(childBuilds.length, live.child_executions.length);
+  for (const entry of childBuilds) {
+    assert.equal(entry.role, "child");
+    assert.match(entry.basis, /parent's identity\.code block/);
+  }
+  assert.equal(RECORD.execution_builds.differs_from_local_build, true);
+
+  // The workflow identities stay facts about the pair, not about a build.
+  assert.equal(RECORD.workflows.parent_workflow_id, live.workflow.id);
+  assert.equal(RECORD.workflows.parent_workflow_name, manifest.parent.name);
+  assert.equal(RECORD.workflows.parent_webhook_path, manifest.parent.webhook_path);
+  assert.deepEqual(
+    RECORD.workflows.child_workflows.map((entry) => entry.workflow_id),
+    manifest.children.map((entry) => entry.workflow_id)
+  );
+  // A replayed case is a local rehearsal, so its own build is the local build - the one identity that is not historical.
   for (const entry of RECORD.cases) assert.equal(entry.bundle_sha256, manifest.bundle_sha256);
 });
 
