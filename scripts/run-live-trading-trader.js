@@ -4559,10 +4559,12 @@ function decide({ readings, state, live, options, nowMs, cycles = new Map(), cal
     };
     // This session's own set-up for the pair, and the instrument lock it arms (owner, 2026-12-09). Both are settled
     // here, before the row is judged, because both are facts about the session rather than about this tick: a lock
-    // outlives the run that wrote it, and a selection is not re-made because a later tick reads a different price.
+    // outlives the run that wrote it, and a selection is not re-made because a later tick reads a different price. The
+    // rows this run establishes are kept in their own list rather than appended to the state's, because `runOnce` is the
+    // one place that writes them down - a row pushed onto both lists is a row the file would carry twice.
     const setup = options.sessionSelection === true
       ? sessionSetupFor({
-        stored: frozenSelection({ state: { selection: selectionRows }, symbol: reading.symbol, session: sessionKey }),
+        stored: frozenSelection({ state: { selection: selectionRows.concat(selectionsWritten) }, symbol: reading.symbol, session: sessionKey }),
         cycle,
         reading,
         symbol: reading.symbol,
@@ -4573,14 +4575,13 @@ function decide({ readings, state, live, options, nowMs, cycles = new Map(), cal
       })
       : null;
     if (setup && setup.fresh) {
-      selectionRows.push(setup.row);
       selectionsWritten.push(setup.row);
     }
     // The instrument lock, asked before anything else about the pair: a target this session's set-up has already
     // reached answers the instrument for the rest of the session, whatever line, side, set-up identifier or restart
     // the row would otherwise be priced from. Nothing is closed, nothing is loosened and no other pair is affected.
     if (options.instrumentLock === true && sessionKey) {
-      const known = instrumentLock({ state: { locks: lockRows }, symbol: reading.symbol, session: sessionKey });
+      const known = instrumentLock({ state: { locks: lockRows.concat(locksWritten) }, symbol: reading.symbol, session: sessionKey });
       if (known) {
         return {
           ...base,
@@ -4609,7 +4610,6 @@ function decide({ readings, state, live, options, nowMs, cycles = new Map(), cal
             touch,
             nowMs
           });
-          lockRows.push(written);
           locksWritten.push(written);
           return {
             ...base,

@@ -260,6 +260,7 @@ test("the same pair is priced at the line this session's candles select, not at 
   assert.equal(after.selection.written[0].level, 3600);
   assert.equal(after.selection.written[0].basis, "confirmation");
   assert.equal(after.selection.written[0].session, SESSION_KEY);
+  assert.equal(Object.prototype.hasOwnProperty.call(state, "selection"), false, "the decision states the row; the run is what writes it, once");
 });
 
 // --- A2. the session's selection is frozen ------------------------------------------------------------
@@ -309,12 +310,14 @@ const BARS_TOUCHED_EARLY = [
 ];
 
 test("a target reached before the entry filled locks the instrument for the session", () => {
-  const state = { selection: [selectionRow({ level: 3600, target: 3640 })] };
+  const locks = [];
+  const state = { selection: [selectionRow({ level: 3600, target: 3640 })], locks };
   const locked = decideWith({ state, rows: [instrument(BARS_TOUCHED_EARLY)] });
   assert.equal(locked.rows[0].decision, "skip");
   assert.equal(locked.rows[0].instrument_locked, true);
   assert.equal(locked.candidates.length, 0, "the confirmed set-up at 3600 is not priced");
   assert.equal(locked.locks.written.length, 1);
+  assert.equal(locks.length, 0, "the decision states the lock; the run is what writes it, once");
   const written = locked.locks.written[0];
   assert.equal(written.symbol, "XAUUSD");
   assert.equal(written.session, SESSION_KEY);
