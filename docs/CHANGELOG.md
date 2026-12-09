@@ -1,4 +1,25 @@
 # Changelog
+## 2026-12-09 (the merged controller is deployed, and a fresh execution records its own build)
+
+- **Bounded deployment of the merged source, verified and corroborated.** With PR #82 merged (`a2da93fe2`),
+  `node scripts/verify_usd_l1_test_selection.js --upload` PUT the three child workflows and the parent from that tree,
+  spent two bounded runs (`four_markets` 7754/7756, the path selection 7758/7760), deactivated the webhook and wrote
+  `data/usd-layer1-backtester/n8n/test-selection-verification-20261209.json` (`verdict: pass`). The parent is left
+  **inactive** (`active: false`).
+- **A fresh execution was captured and it names its own build.** `capture:usd-l1-fresh-call --date 2024-01-10` spent
+  execution **7762** (children 7763/7764); both children returned the call and the per-market results the local
+  recomputation derives, and the capture's `identity.code` records `70ec9b3a…` - the merged bundle. The fresh-call
+  proof and the execution evidence were regenerated, so `deployed_build` is now observed from the upload record at
+  `2026-12-09T19:47:06.778Z`, corroborated by that execution, with the 2026-12-08 deployment (`e858d15d…`) kept in
+  `observations` rather than overwritten.
+- **The evidence builders no longer read a fixed filename.** A deployment is an event, so both builders now take the
+  newest `test-selection-verification-*.json` and `deployment-verification-*.json` and follow the capture named by
+  `fresh-call-live-v1.json`. The earlier fixed paths would have kept reporting the 2026-12-08 deployment after this one
+  was verified - the same mislabelling, one step removed.
+- **Candidate still refused, by its own register.** `scoringGate({ claim: "candidate" })` still throws
+  `ScoringRefused` before a decision exists ("a candidate claim requires an adapter registered as
+  USD-L1-LONDON-PIT-CONDITIONAL with is_the_candidate: true"; X-06 and TGT-01 unresolved). No rule was supplied, and
+  the deployment does not change that.
 ## 2026-12-09 (the second-currency work is integrated on main, and build, deployment and execution are separated)
 
 - **CHF runs the unchanged controller, by adapter, registration and one declaration.**

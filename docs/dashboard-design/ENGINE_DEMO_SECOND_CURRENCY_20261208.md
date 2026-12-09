@@ -102,13 +102,18 @@ regenerated their records. `input:reconciliation` was rebuilt as well, which is 
 the eight proof cases and the 1,450 replayed decisions are unchanged and still agree with captured execution 7260.
 
 **There are now three identities, and they are recorded apart.** `local_build` is this checkout (`70ec9b3a…`);
-`deployed_build` is what the deployment verification observed on 2026-12-08 (`e858d15d…`, 193,875 bytes, observed
-`13:40:41Z`, with the truncation of the recorded response bodies stated); `execution_builds` is what each captured
-execution ran - 7260/7261/7262 ran `9c722a0e…`, read from the capture's own `identity.code`. Before this change the
-proof artefact derived a single "deployed identity" from the local manifest, which relabelled a 2026-11-24 capture and
-a 1,450-decision replay with a build that was never served; the replay is now `reproduction.replay_build` with
-`execution_build: "unknown"`. This branch changes the checkout and does not claim a deployment: uploading
-`70ec9b3a…` is a separate, bounded step, and until it is taken the instance serves `e858d15d…`.
+`deployed_build` is what the deployment observed - `70ec9b3a…` (214,086 bytes) from the upload record at
+`2026-12-09T19:47:06.778Z`, corroborated by captured execution 7762, which recorded that same build in its own
+`identity.code`; and `execution_builds` is what each captured execution ran. Before this change the proof artefact
+derived a single "deployed identity" from the local manifest, which relabelled a 2026-11-24 capture (that one ran
+`9c722a0e…`) and a 1,450-decision replay with a build that was never served. The replay is now
+`reproduction.replay_build` with `execution_build: "unknown"`, and the earlier deployment (`e858d15d…`, 193,875 bytes,
+observed 2026-12-08) is kept in `deployed_build.observations` rather than overwritten.
+
+The deployment was taken through the established bounded procedure - `node scripts/verify_usd_l1_test_selection.js
+--upload` PUT the three child workflows and the parent from this checkout, spent two bounded runs (7754/7756 and
+7758/7760), and deactivated the webhook - and a fresh execution was then captured (7762/7763/7764). The parent is left
+inactive (`active: false`).
 
 ## 3. The fields a second currency must declare
 
