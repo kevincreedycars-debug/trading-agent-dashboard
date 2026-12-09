@@ -21168,12 +21168,13 @@ const LIVE_TRADE_LOGIC_SOP = {
   // The next draft, beside the approved copy rather than in place of it: version 1.9 is still what is approved, and
   // this one records the owner's instruction of 8 December 2026 - FTMO 1 keeps the level a stop-out leaves standing,
   // FTMO 2 may reset only inside the morning range it froze at the 05:00 London open, and the blind lane re-selects its
-  // own. It is a draft until the owner approves it, and the card says so.
-  next_href: "docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261208.pdf",
-  next_label: "Open the 8 December draft, version 1.10 (PDF, 35 pages, draft for approval)",
-  next_tag: "Draft 8 December 2026",
+  // own - and his two corrections of 9 December 2026 to FTMO 1's session rule. It is a draft until he approves it, and
+  // the card says so.
+  next_href: "docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261209.pdf",
+  next_label: "Open the 9 December draft, version 1.10 (PDF, 36 pages, draft for approval)",
+  next_tag: "Draft 9 December 2026",
   detail: "The whole rule written out model by model - the three accounts, the entry, the stop's two rungs and their floor, the endings, the gates, the session boundary and the sign-off checklist - with the charts that show each one.",
-  status: "Approved by the owner on 7 December 2026, and it says so on its cover: the thresholds are settled (floor at 2R, trail from 3R on the full-size accounts; 1R and 1.5R on the half-size one), decision A is 1.5R of FTMO 2's own risk, and decisions B and C are answered too - no order times out and no lane caps its entries in a day. The draft of the same version is kept beside it as the record of what was reviewed, and the comparison of these rules against the three lanes and the copier found them already in force. Version 1.10 adds decision E: what each model does once the market has left a level. It is a draft - nothing in it is approved yet, and the three lanes already run what it describes."
+  status: "Approved by the owner on 7 December 2026, and it says so on its cover: the thresholds are settled (floor at 2R, trail from 3R on the full-size accounts; 1R and 1.5R on the half-size one), decision A is 1.5R of FTMO 2's own risk, and decisions B and C are answered too - no order times out and no lane caps its entries in a day. The draft of the same version is kept beside it as the record of what was reviewed, and the comparison of these rules against the three lanes and the copier found them already in force. Version 1.10 adds decision E - what each model does once the market has left a level - and, since 9 December 2026, the two corrections to FTMO 1 alone: each session selects its own set-up at the 05:00 London boundary and keeps it, and a reached target locks the instrument for the rest of the session. It is a draft - nothing in it is approved yet, and the three lanes already run what it describes."
 };
 function liveTradeLogicRows(rows) {
   return rows.map(row => `

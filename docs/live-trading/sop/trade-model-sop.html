@@ -97,19 +97,19 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   <div class="cover-badges">
     <span class="badge b-decision"><span class="ic">&#9873;</span>Trading Model SOP | Draft for approval</span>
     <span class="badge b-reok"><span class="ic">&#9633;</span>Version 1.10 (draft)</span>
-    <span class="badge b-reok"><span class="ic">&#9633;</span>8 December 2026</span>
+    <span class="badge b-reok"><span class="ic">&#9633;</span>9 December 2026</span>
   </div>
   <dl class="meta">
     <dt>Status</dt><dd>Draft for approval. Not approved. It changes nothing on any account.</dd>
-    <dt>This version</dt><dd>1.10, revised on 8 December 2026, one change: <strong>what a level holds once the market has left it</strong>, stated for each of the three models. FTMO 1 keeps the level a stop-out leaves standing, and the session's own stop is its target. FTMO 2's reservation is not indefinite: a fully qualifying set-up inside one full spacing either side of the main line nearest the 05:00 London opening price takes the pair, with that line and its spacing frozen for the session. The blind lane re-selects its own levels. 1.9 recorded decisions B and C, 1.8 decision A at 1.5R of FTMO 2's own R, 1.7 separated activation from the trail's distance, 1.6 corrected the blind model's direction, and 1.5 moved the session to <strong>05:00 to 05:00 in London</strong>.</dd>
+    <dt>This version</dt><dd>1.10, revised 9 December 2026. <strong>What a level holds once the market has left it</strong>, per model: FTMO 1 keeps the level a stop-out leaves and the session's stop is its target; FTMO 2's reservation is not indefinite, so a set-up inside one full spacing of the main line nearest the 05:00 London open takes the pair, that line frozen for the session; the blind lane re-selects its own. And two corrections to FTMO 1 alone (page 22): an earlier session's placement <strong>no longer owns the instrument</strong> - each session selects its own set-up and keeps it - and a reached target <strong>locks the instrument</strong> for the session rather than one set-up. Neither closes a position or moves a stop. 1.9 recorded decisions B and C, 1.8 decision A, 1.7 separated activation from the trail's distance, and 1.6 corrected the blind model's direction.</dd>
     <dt>Written for</dt><dd>The account owner, and anyone new to these models</dd>
     <dt>Covers</dt><dd>FTMO1 (directional L2L), FTMO2 (half L2L), FTMO3 (blind L2L), and the cTrader copier</dd>
-    <dt>Evidence used</dt><dd>The trade-model reference in <em>docs/live-trading/TRADE_MODEL_SOP.md</em>, the trader and strategy code it names, the lane configuration, and your dated instructions recorded there</dd>
+    <dt>Evidence used</dt><dd>The trade-model reference in <em>docs/live-trading/TRADE_MODEL_SOP.md</em>, the code it names, the lane configuration, and your dated instructions recorded there</dd>
     <dt>Charts</dt><dd>Every chart is drawn from the rule's own numbers. All are illustrative; none is a real trade.</dd>
   </dl>
   <div class="note">
     <p style="margin-bottom:1.4mm"><strong>What this document is.</strong> A teaching copy of the rulebook: what each model waits for, when it sends an order, when that order fills, where the stop and target go, when the stop moves, and when another trade is allowed.</p>
-    <p style="margin-bottom:0"><strong>What it is not.</strong> It is not an approval of any change, and reading it does not alter live trading. Where the code and the written instruction can be read two ways, the page says so and marks it <span class="badge b-decision"><span class="ic">&#9873;</span>Decision required</span> rather than choosing for you.</p>
+    <p style="margin-bottom:0"><strong>What it is not.</strong> Not an approval of any change, and reading it alters nothing live. Where the code and the instruction read two ways, the page marks it <span class="badge b-decision"><span class="ic">&#9873;</span>Decision required</span> rather than choosing for you.</p>
   </div>
   <h2 style="margin-top:6mm">Contents</h2>
   <div class="toc">
@@ -117,9 +117,9 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <div><span><b>2.</b> Basic concepts: buys, sells, levels, candles, risk and stops</span><span class="muted">6&ndash;10</span></div>
     <div><span><b>3.</b> Each model, step by step</span><span class="muted">11&ndash;15</span></div>
     <div><span><b>4.</b> Visual examples of valid and invalid entries</span><span class="muted">16&ndash;19</span></div>
-    <div><span><b>5.</b> Re-entry examples</span><span class="muted">20&ndash;27</span></div>
-    <div><span><b>6.</b> Stop-movement examples</span><span class="muted">28&ndash;32</span></div>
-    <div><span><b>7.</b> Approval checklist and your decisions on it</span><span class="muted">33&ndash;35</span></div>
+    <div><span><b>5.</b> Re-entry examples</span><span class="muted">20&ndash;28</span></div>
+    <div><span><b>6.</b> Stop-movement examples</span><span class="muted">29&ndash;33</span></div>
+    <div><span><b>7.</b> Approval checklist and your decisions on it</span><span class="muted">34&ndash;36</span></div>
   </div>
 </section>
 <!-- ============================== 2. HOW TO READ ============================== -->
@@ -616,6 +616,29 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <p style="margin-bottom:0"><strong>Frozen, and never shifted.</strong> That line and that spacing are fixed for the whole session, including across a restart, and the range is not moved towards the market. A set-up outside it does not take the pair &mdash; and it does not close an open position, and it does not lock the day out. The standing level simply keeps the pair.</p>
   </div>
   <p class="small muted">Why the line rather than the price: from the price the same range would have been 3703.75 to 3846.71, and a set-up at 3854.59 would sit inside one reading and outside the other. The line is the reference, and the record of each session states the bar it was read from, the line, the spacing and both ends.</p>
+  <p class="small muted">One correction follows on the next page: whose level each pair is standing on once the session rolls, and what a reached target does to the instrument rather than to one set-up. Both are FTMO 1's, and neither loosens anything here.</p>
+</section>
+
+<!-- ============================== 19c. SECTION 5A3 ============================== -->
+<section class="page">
+  <p class="kicker">Section 5 &middot; Re-entry</p>
+  <h2>An earlier session's level is not today's</h2>
+  <p class="lead">The page before this one says what each model holds while a level is still live. It did not say whose level it is once the clock passes 05:00 London, and the live account answered that it was still yesterday's. Two corrections of 9 December 2026 fix that on FTMO 1 alone: the pair's set-up is chosen for the session it is trading, and a reached target closes the instrument for the rest of that session.</p>
+  <table class="tbl compact">
+    <thead><tr><th style="width:22%">Question</th><th style="width:36%">What the account was doing</th><th>What it does now, on FTMO 1</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Whose level is it?</td><td>The newest order's, whichever morning that order was placed in</td><td><strong>This session's.</strong> At 05:00 London the pair is read again by the same three-leg method, and the selection is fixed for the session</td></tr>
+      <tr><td class="k">Can the same price be chosen twice?</td><td>It simply stayed where it was</td><td>Yes &mdash; but because this session's own candles choose it again, not because an old order still sits on it</td></tr>
+      <tr><td class="k">Does price move the choice?</td><td>No</td><td>No. A line the market crosses later in the same session does not replace the one the session chose</td></tr>
+      <tr><td class="k">What ends the pair's turn?</td><td>The set-up's own target</td><td>The <em>instrument's</em> target: once this session's set-up has reached its target &mdash; before the order filled or after it &mdash; that instrument takes no further entry until the next 05:00</td></tr>
+      <tr><td class="k">What about an open position?</td><td>Left alone</td><td><strong>Left alone.</strong> No forced close, no reset R, no loosened stop, no moved target: the one-trade-per-instrument rule simply answers first</td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <p style="margin-bottom:1.4mm"><strong>Worked on the live account, 9 December 2026.</strong> Four pairs were still standing on levels chosen on 3, 4 and 6 December &mdash; EURUSD at 1.08098, XAUUSD at 3640.15, BTCUSD at 43832.17 and US100.cash at 26377.49 &mdash; and each was what that pair would have gone back to. Those levels are now history: at the 05:00 boundary they stopped owning their instrument, and each pair waits for a set-up this session's own candles select.</p>
+    <p style="margin-bottom:0"><strong>And the target.</strong> On the gold example of page 21 the session's set-up sits at 3783.11 and aims at 3711.63. Under the old reading, 3711.63 being reached retired that one set-up and left the instrument free for another line. Under this correction it retires the day: the other pairs stay eligible, this one does not, and an order, a refreshed call or a restart does not reopen it.</p>
+  </div>
+  <p class="small muted">This is FTMO 1's rule and no other account's. FTMO 2 keeps its morning range and may reset inside it; FTMO 3 keeps re-selecting its own two lines; and a blind run refuses these two switches by name rather than accepting a rule it does not read.</p>
 </section>
 
 <!-- ============================== 20. SECTION 5B ============================== -->
@@ -751,7 +774,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <p style="margin-bottom:1.4mm"><strong>Your decision, dated.</strong> 5 December 2026, at review of version 1.0: <em>&ldquo;FTMO 2 must use the same entry and re-entry logic as FTMO 1&hellip; There must not be a separate crossing-after-exit restriction or different sequence window for FTMO2.&rdquo;</em> The question this page used to ask is withdrawn.</p>
     <p style="margin-bottom:0"><strong>What is deployed today is not yet that.</strong> The code on FTMO 2 still opens its fresh path at the later of the previous exit and the call's publication. Nothing has been changed on the account: the rule is approved in this draft and becomes live only when it is reconciled and deployed, which is a separate, reviewed change.</p>
   </div>
-  <p class="small muted">The single-use rule is unchanged: the 10:05 candle authorises one order, and a second order needs a new confirming close (page 21).</p>
+  <p class="small muted">The single-use rule is unchanged: the 10:05 candle authorises one order, and a second order needs a new confirming close (page 23).</p>
 </section>
 <!-- ============================== 25. SECTION 6A ============================== -->
 <section class="page">
@@ -908,7 +931,7 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
 <section class="page">
   <p class="kicker">Section 7 &middot; Approval checklist</p>
   <h2>What you are being asked to approve, model by model</h2>
-  <p class="lead">Tick a line when the rule as written is what you want. A line you cannot tick, or would write differently, is something to raise before you sign page 34.</p>
+  <p class="lead">Tick a line when the rule as written is what you want. A line you cannot tick, or would write differently, is something to raise before you sign page 36.</p>
   <h4>FTMO 1 &mdash; directional L2L</h4>
   <ul class="chk">
     <li><strong>Entry:</strong> three-leg pattern on five-minute closes, inside one trading day, in the direction of the live call, with the reclaiming close being the newest close and made after the call was published.</li>
@@ -918,6 +941,8 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
     <li><strong>Stop movement:</strong> small-profit floor at twice the risk; trail from three times the risk, 3R behind the best price, never backwards.</li>
     <li><strong>Ends:</strong> the target, a turned call, an ended call, a hand close. A stop does not end the level.</li>
     <li><strong>Limits:</strong> one trade per pair, one order per confirming candle, no daily cap.</li>
+    <li><strong>Whose level, each morning (corrected 9 December 2026, page 22):</strong> the session the account is in selects its own set-up at the 05:00 London boundary and keeps it for that session &mdash; an earlier session's order no longer owns the pair, and price moving away does not move the choice.</li>
+    <li><strong>A reached target (same correction):</strong> once the session's set-up has reached its target, before or after the order filled, that instrument takes no further entry for the rest of the session. Not a forced close, and not a reset of anything already open.</li>
   </ul>
   <h4>FTMO 2 &mdash; half L2L</h4>
   <ul class="chk">
@@ -946,29 +971,26 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
 <section class="page">
   <p class="kicker">Section 7 &middot; Approval checklist</p>
   <h2>Implemented today, and your decisions on it</h2>
-  <p class="lead">Kept apart on purpose: what runs today and what your review has settled. Nothing below is presented as approved, and no rule here has been changed to match the document. FTMO 1 is the reference model; the other two are read against it.</p>
+  <p class="lead">What runs today, and what your review has settled - kept apart on purpose. Nothing below is presented as approved, and no rule here was changed to match this document. FTMO 1 is the reference model.</p>
   <table class="tbl compact">
     <thead><tr><th style="width:27%">Item</th><th style="width:38%">Currently implemented</th><th>Status of the intent</th></tr></thead>
     <tbody>
-      <tr><td class="k">Re-entry window, called lanes</td><td>One rule on both called lanes: the whole trading day, three legs complete before the ticket</td><td><strong>Settled; deployed 6 December 2026</strong> (page 26). Lane 2's task carries the sequence gate and its ticks read <em>sequence</em>.</td></tr>
-      <tr><td class="k">FTMO 2's stop steps</td><td>Floor at 1R, trail from 1.5R of its own R; the distance runs at 1.5R</td><td><strong>Settled and deployed</strong> (pages 28&ndash;29); <strong>distance answered 7 December 2026</strong> &mdash; decision A, closed. Ticks read 1 / 1.5 / 1.5.</td></tr>
-      <tr><td class="k">Where a stop's rungs are measured</td><td>From the actual fill only: pre-fill prices are not counted and the fill candle is excluded</td><td><strong>Settled 5 December 2026; deployed on all three lanes 6 December 2026</strong> (pages 9, 27&ndash;28).</td></tr>
-      <tr><td class="k">A target already reached in the session</td><td>The set-up retires for the session, and a fill that beats the cancellation is closed at the market</td><td><strong>Settled 5 and 6 December 2026; deployed on all three lanes 6 December 2026</strong> (page 23). No such fill yet.</td></tr>
+      <tr><td class="k">Re-entry window, called lanes</td><td>One rule on both called lanes: the whole trading day, three legs complete before the ticket</td><td><strong>Settled; deployed 6 December 2026</strong> (page 28). Lane 2's task carries the sequence gate.</td></tr>
+      <tr><td class="k">FTMO 2's stop steps</td><td>Floor at 1R, trail from 1.5R of its own R; the distance runs at 1.5R</td><td><strong>Settled and deployed</strong> (pages 30&ndash;31); <strong>distance answered 7 December 2026</strong> &mdash; decision A. Ticks read 1 / 1.5 / 1.5.</td></tr>
+      <tr><td class="k">Where a stop's rungs are measured</td><td>From the actual fill only: pre-fill prices are not counted and the fill candle is excluded</td><td><strong>Settled 5 December 2026; deployed on all three lanes 6 December 2026</strong> (pages 9, 29&ndash;31).</td></tr>
+      <tr><td class="k">A target already reached in the session</td><td>The set-up retires; a fill that beats the cancellation is closed at the market; on FTMO 1 the instrument is locked</td><td><strong>Settled 5&ndash;6 December 2026; lock corrected 9 December 2026</strong> (pages 25 and 22). No such fill yet.</td></tr>
       <tr><td class="k">Does a stop-out end a level?</td><td>No on FTMO 1; on FTMO 2 until the morning range releases it; yes on FTMO 3</td><td><strong>Settled 5 and 8 December 2026</strong> (page 20).</td></tr>
-      <tr><td class="k">Order expiry and daily cap</td><td>No timed expiry and no daily cap on any lane; the count printed each tick is a record, not a gate</td><td><strong>Answered 7 December 2026</strong> &mdash; the 30-minute setup record and the four-a-day count stay superseded (decisions B and C, closed).</td></tr>
+      <tr><td class="k">Whose level is it, the morning after?</td><td>Each session selects its own set-up at the 05:00 boundary and keeps it; an earlier order no longer owns the pair</td><td><strong>Corrected 9 December 2026</strong> on FTMO 1 (page 22) &mdash; a fix to the session rule in force, not a new decision.</td></tr>
+      <tr><td class="k">Order expiry and daily cap</td><td>No timed expiry and no daily cap on any lane; the count printed each tick is a record, not a gate</td><td><strong>Answered 7 December 2026</strong> &mdash; the 30-minute setup record and the four-a-day count stay superseded (decisions B and C).</td></tr>
     </tbody>
   </table>
-  <div class="note">
-    <p style="margin-bottom:0"><strong>Recorded from your review of 5 December 2026.</strong> A stop tracks from the actual fill only, R is the fill against the original stop, and a set-up whose target the session has reached is retired for that session, across a restart. The first live fill that exercises each rule is the evidence still owed.</p>
-  </div>
   <div class="decision">
     <p style="margin-bottom:1.4mm"><strong>A. FTMO 2's trailing distance &mdash; answered 7 December 2026: 1.5R of its own R (0.00063).</strong> The <em>activation</em> (1.5R) was already yours; this settles the distance, so the trail can act inside the last 0.00012 before the target.</p>
-    <p style="margin-bottom:1.4mm"><strong>B. Order expiry &mdash; answered 7 December 2026: no timed expiry, on any lane.</strong> An order rests until it fills, its target is reached without it, or the call ends. The 30-minute lifetime in the setup record of 5 October 2026 is superseded; an invalid order is still cancelled.</p>
-    <p style="margin-bottom:1.4mm"><strong>C. Daily cap &mdash; answered 7 December 2026: none, on any lane.</strong> FTMO 2's four-placed-trades count went on 14 November 2026 and stays gone; the count each tick prints is a record, not a gate.</p>
-    <p style="margin-bottom:0"><strong>D. A fill between a target-check and its cancel &mdash; answered.</strong> The position is closed at the market when the target was reached before the fill. A target reached after a valid fill is an ordinary win; an order whose event order cannot be established is reported, not closed.</p>
-    <p style="margin-bottom:0"><strong>E. What a level holds &mdash; 8 December 2026.</strong> FTMO 1 keeps the level, and the session's stop is its target; FTMO 2 is released inside one full spacing of the main line nearest the 05:00 open, frozen for the session; the blind lane re-selects its own (page 20).</p>
+    <p style="margin-bottom:1.4mm"><strong>B and C. Order expiry and the daily cap &mdash; answered 7 December 2026: no timed expiry and no daily cap, on any lane.</strong> An order rests until it fills, its target is reached without it, or the call ends; the 30-minute lifetime is superseded, and an invalid order is still cancelled. FTMO 2's four-placed-trades count went on 14 November 2026 and stays gone.</p>
+    <p style="margin-bottom:1.4mm"><strong>D. A fill between a target-check and its cancel &mdash; answered.</strong> Closed at the market when the target was reached before the fill; a target reached after a valid fill is an ordinary win; an order whose event order cannot be established is reported, not closed.</p>
+    <p style="margin-bottom:0"><strong>E. What a level holds &mdash; 8 December 2026.</strong> FTMO 1 keeps the level and the session's stop is its target; FTMO 2 is released inside one spacing of the main line nearest the 05:00 open, frozen for the session; the blind lane re-selects its own (page 21). <strong>Corrected 9 December 2026</strong>, FTMO 1 only: the session selects and keeps its own set-up, and a reached target locks the instrument rather than one set-up (page 22).</p>
   </div>
-  <p class="small muted">No decision is open: A, B, C and D are answered, and none of them changed a running rule. Page 34 needs only your signature.</p>
+  <p class="small muted">No decision is open: A to D are answered and E is recorded. Page 36 needs only your signature.</p>
 </section>
 <!-- ============================== 32. SIGN-OFF ============================== -->
 <section class="page">
@@ -978,11 +1000,11 @@ figcaption { font-size: 8.2pt; color: #5d6b7a; padding: 1.4mm 1.6mm 1mm; line-he
   <table class="tbl">
     <tbody>
       <tr><td class="k">Document</td><td>Trading Model SOP | Draft for approval</td></tr>
-      <tr><td class="k">Version</td><td>1.9 (draft), revised after your instructions of 5, 6 and 7 December 2026, after the deployment of 6 December 2026, and to record decisions A, B and C (sections 6 and 7)</td></tr>
-      <tr><td class="k">Date</td><td>7 December 2026</td></tr>
+      <tr><td class="k">Version</td><td>1.10 (draft), revised after your instructions of 5, 6, 7 and 8 December 2026, the deployments of 6 and 9 December 2026, the two corrections of 9 December 2026 to FTMO 1's session rule, and to record decisions A, B and C (sections 6 and 7)</td></tr>
+      <tr><td class="k">Date</td><td>9 December 2026</td></tr>
       <tr><td class="k">Approved by</td><td style="height:9mm">&nbsp;</td></tr>
       <tr><td class="k">Date approved</td><td style="height:9mm">&nbsp;</td></tr>
-      <tr><td class="k">Decisions</td><td>A and D answered (D 6 December 2026, A 7 December 2026); B and C answered 7 December 2026 &mdash; no timed expiry and no daily cap, each already the rule in force (section 7)</td></tr>
+      <tr><td class="k">Decisions</td><td>A&ndash;D answered (D 6 December 2026, A 7 December 2026, B and C 7 December 2026); E recorded 8 December 2026 and corrected on FTMO 1 on 9 December 2026 &mdash; the session's own selection, and the instrument its reached target locks (section 7)</td></tr>
       <tr><td class="k">Notes</td><td style="height:14mm">&nbsp;</td></tr>
     </tbody>
   </table>

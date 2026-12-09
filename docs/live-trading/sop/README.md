@@ -5,8 +5,9 @@ copy, and the build that turns one into the other.
 
 | file | what it is |
 | --- | --- |
-| `trade-model-sop.html` | **The editable source of the draft.** Text, page layout and every chart's numbers live here. It now carries version 1.10 (8 December 2026), the draft for the next approval. |
-| `Trading_Model_SOP_Draft_for_Approval_v1.10_20261208.pdf` | **The 8 December draft.** 35 pages, 33 charts, 4,059,393 bytes, sha256 `5ff630852b781a9d0bfbe8a78ad44e6655453b2b36402256b8569379bb331bfd`, built from `trade-model-sop.html` with the build below. It adds one page (page 20, *What a level holds, once the market has left it*), the row for that question on page 34, and decision E; nothing else in the rule, the charts or the page order changed. **It is a draft: the approved copy of 1.9 is still what is approved.** |
+| `trade-model-sop.html` | **The editable source of the draft.** Text, page layout and every chart's numbers live here. It now carries version 1.10 (draft, revised 9 December 2026). |
+| `Trading_Model_SOP_Draft_for_Approval_v1.10_20261209.pdf` | **The 9 December draft.** 36 pages, 33 charts, 4,067,380 bytes, sha256 `2835009ac8525b98504905b53a7e9b533cd1cc2a86c831a3a80f3b86085d90f1`, built from `trade-model-sop.html` with the build below. It keeps the 8 December page (*What a level holds, once the market has left it*, now page 21) and adds one page — **page 22, *An earlier session's level is not today's*** — for the owner's two corrections of 9 December 2026 to FTMO 1, plus the rows and cross-references those corrections need. **It is a draft: the approved copy of 1.9 is still what is approved.** |
+| `Trading_Model_SOP_Draft_for_Approval_v1.10_20261208.pdf` | The 8 December draft, kept unchanged as the record of what was shown before the two corrections: 35 pages, 33 charts, 4,059,393 bytes, sha256 `5ff630852b781a9d0bfbe8a78ad44e6655453b2b36402256b8569379bb331bfd`. |
 | `trade-model-sop-approved-v1.9.html` | **The approved copy's source.** The same document with only its approval and status wording changed (see *What changed for the approval*); every rule, chart and page position is identical to the draft's. |
 | `Trading_Model_SOP_Approved_v1.9_20261207.pdf` | **The approved deliverable.** Approved by the owner on 7 December 2026. 34 pages, 33 charts, 4,049,258 bytes. |
 | `Trading_Model_SOP_Draft_for_Approval_v1.9_20261207.pdf` | The draft that was reviewed and approved, kept byte for byte as the record of what was shown. 34 pages, 4,051,005 bytes, sha256 `007c14c84ae96747d3d6f9d9cb61ac1b9918734ba34cc276d768e0830380fb02`. |
@@ -23,10 +24,46 @@ copy, and the build that turns one into the other.
 
 Both PDFs are committed, so they are served by GitHub Pages from this repository like any other
 file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf`
-(the approved copy) and `…/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261208.pdf`
-(the 8 December draft).
+(the approved copy) and `…/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261209.pdf`
+(the 9 December draft).
 
-## What changed for version 1.10, and why
+## What changed for the draft of 9 December 2026, and why
+
+The owner reviewed the deployed 2026-12-08 rules on 9 December 2026 and named two mismatches in his own instructions -
+both corrections rather than new decisions, and both on FTMO 1 alone. **An earlier session's placement must not own the
+instrument in a new session**: at the 05:00 London boundary the pair's set-up is established by the lane's existing
+three-leg method and frozen for the session, not moved as price moves, and the same numeric level may be selected again
+only when this session's own evidence selects it. And **a reached target locks the instrument, not one set-up**, before
+or after the entry filled, whatever line, side, identifier, refreshed call or restart follows. Nothing is force-closed,
+no R is reset and no protection is loosened. The code, the lane row and the tests carry it (`../TRADE_MODEL_SOP.md`
+§4.14); this draft records it. Four edits, and no others:
+
+1. **Cover.** Version 1.10 (draft), 9 December 2026, and the *This version* line naming both changes.
+2. **Page 22, new.** *An earlier session's level is not today's* - the five questions a reader asks (whose level it is,
+   whether the same price can be chosen twice, whether price moves it, what ends the pair's turn, what happens to an open
+   position), the four live levels the correction retired (EURUSD 1.08098, XAUUSD 3640.15, BTCUSD 43832.17, US100.cash
+   26377.49), and the gold example of page 21 carried forward.
+3. **Page 35.** A row for the morning-after question and one for the instrument lock, the target row restated, decision E
+   extended with the correction, and the old *Recorded from your review of 5 December 2026* note folded away so the page
+   still fits. The table and the decision block are otherwise the ones that were there.
+4. **Every reference and footer.** `version 1.10 · 9 December 2026`; the contents list, the page-21 pointer, the
+   checklist's two new lines, and every "see page N" past the new page renumbered by one.
+
+```bash
+node scripts/build-trade-model-sop-pdf.js \
+  --source docs/live-trading/sop/trade-model-sop.html \
+  --out docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261209.pdf
+```
+
+The build's own guards passed with no problems: 36 pages, 33 charts, every page with a footer, nothing overflowing
+sideways or downwards, and nothing running into a footer. The approved copy of 1.9 and its draft are untouched, and the
+8 December draft is kept beside this one rather than rebuilt over.
+
+The dashboard's **Live Trade Logic** tab links the **approved** file under the heading *The written rulebook, as a PDF*
+(`LIVE_TRADE_LOGIC_SOP` in `script.js`), and the 9 December draft beside it, labelled as a draft. The card's tag still
+reads *Approved 7 December 2026*.
+
+## What changed for version 1.10 on 8 December, and why
 
 The owner's instruction of **8 December 2026** settled what a level does to its pair once the market has left it, and
 drew the three models apart: FTMO 1 keeps the level a stop-out leaves standing and the session's own stop is its target;

@@ -182,15 +182,16 @@ test("the System section carries the live rule, and the tab renders the walkthro
     // The rulebook is linked rather than copied into the page, and it is labelled as approved: the approved PDF first,
     // the PDF committed beside its own source, and a card that says the owner approved it on 7 December 2026. Version
     // 1.9 has no question left on page 33 - decision A closed at 1.5R of FTMO 2's own risk, and decisions B and C (no
-    // timed expiry, no daily cap) closed on 7 December 2026. The second anchor is the owner's next instruction: the
-    // 8 December draft (1.10) that records what each model does once the market has left a level, which is a draft
-    // rather than a second approval - the approved copy is not replaced by it.
+    // timed expiry, no daily cap) closed on 7 December 2026. The second anchor is the owner's next instructions: the
+    // 9 December draft (1.10), which records what each model does once the market has left a level and the two
+    // corrections of 9 December to FTMO 1's session rule. It is a draft rather than a second approval - the approved
+    // copy is not replaced by it - and the 8 December draft it follows is kept beside both as the record of itself.
     assert.deepEqual(logic.links.map(link => link.href), [
       "docs/live-trading/sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf",
-      "docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261208.pdf"
+      "docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261209.pdf"
     ]);
     assert.match(logic.links[0].text, /Open the approved SOP, version 1\.9 \(PDF, 34 pages, 7 December 2026\)/);
-    assert.match(logic.links[1].text, /Open the 8 December draft, version 1\.10 \(PDF, 35 pages, draft for approval\)/);
+    assert.match(logic.links[1].text, /Open the 9 December draft, version 1\.10 \(PDF, 36 pages, draft for approval\)/);
     assert.ok(logic.tags.includes("Approved 7 December 2026"));
     assert.match(logic.sop, /Approved by the owner on 7 December 2026/);
     assert.match(logic.sop, /decisions B and C are answered too/);
@@ -408,12 +409,12 @@ test("the tab is read-only: no control in the view, one link to the approved PDF
 
     assert.equal(logic.controls, 0, "the walkthrough carries no button, field or editable region");
     // The anchors are the rulebook's own PDFs - files in this repository, opened by the reader, that no code here
-    // touches: the approved 1.9 copy, and the 8 December 1.10 draft beside it. Both are asserted by href rather than by
+    // touches: the approved 1.9 copy, and the 9 December 1.10 draft beside it. Both are asserted by href rather than by
     // presence alone, so a link to somewhere else, an order-path target, or a draft silently replacing the approved
     // copy would each fail here.
     assert.deepEqual(logic.links.map(link => link.href), [
       "docs/live-trading/sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf",
-      "docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261208.pdf"
+      "docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261209.pdf"
     ]);
     assert.deepEqual(
       requested.filter(entry => entry.method !== "GET"),

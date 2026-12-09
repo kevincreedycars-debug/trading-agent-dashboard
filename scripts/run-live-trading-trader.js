@@ -389,6 +389,19 @@ const USAGE = [
   "                             session, restarts included, and never shift to follow price; a level outside the",
   "                             boundary closes nothing and refuses nothing for the day - the standing level simply",
   "                             keeps the pair",
+  "  --session-selection        select each pair's set-up for the London session the run is in and freeze it for that",
+  "                             session, including across restarts (lane 1's row states it, owner, 2026-12-09). A",
+  "                             placement from an earlier session does not own the pair in this one: the level is",
+  "                             selected by the lane's own three-leg deviation, not inherited from a ticket the day",
+  "                             before. Price moving away from the selection does not move the selection towards",
+  "                             price, and the same numeric level may be selected again when this session's own",
+  "                             candles select it",
+  "  --instrument-lock          lock the instrument for the rest of the London session once that session's set-up has",
+  "                             had its target reached - before an entry filled or after it (lane 1's row states it,",
+  "                             owner, 2026-12-09). Another line, another set-up identifier, a refreshed call and a",
+  "                             restart all reach the same lock, which is this lane's, this instrument's and this",
+  "                             session's: the other pairs stay eligible, nothing open is closed, and no stop, target",
+  "                             or rung is loosened by it",
   "  --reentry-crossing         put a ticket back at the level a standing trade was triggered on only after a",
   "                             closed M5 candle has finished beyond that level since the previous attempt on it",
   "                             ended. Lane 2's rule, added 2026-11-11: the levels are re-armed by a candle",
@@ -554,6 +567,18 @@ function checkLaneCommandLine(options, record) {
       `--lane ${options.lane} trades the ${declaredStanding} level rule in ${LANES_RELATIVE}, but this run would price with --standing ${options.standing}: pass --standing ${declaredStanding}. Nothing is sent.`
     );
   }
+  // The owner's correction of 2026-12-09: the pair's set-up is selected per London session and frozen for it, and a
+  // reached target locks the instrument on the lane that states so. Both are the lane's own reading in the same way
+  // `standing` is - a run that would price another lane's session rule sends nothing.
+  [["sessionSelection", "session_selection", "session selection"], ["instrumentLock", "instrument_lock", "instrument lock"]]
+    .forEach(([key, rowKey, words]) => {
+      if (options[key] === null || options[key] === undefined) return;
+      const declared = record?.strategy?.[rowKey] === true;
+      if ((options[key] === true) === declared) return;
+      throw new UsageError(
+        `--lane ${options.lane} ${declared ? "trades" : "does not trade"} the ${words} rule its row states in ${LANES_RELATIVE} (strategy.${rowKey}), and this run would price it ${declared ? "off" : "on"}: ${declared ? "pass" : "drop"} ${key === "sessionSelection" ? "--session-selection" : "--instrument-lock"}. Nothing is sent.`
+      );
+    });
   // The rule itself, not only its numbers: the blind lane reads no Layer 1 call, so a run that keeps the called
   // lane's reading would place tickets its own row does not describe, and a run that reads blind against a called
   // lane's row would ignore the call that lane exists to follow. Both are refusals at the command line.
@@ -652,6 +677,13 @@ function parseArgs(argv) {
     // What a level does to its pair once the market has left it: `held` is the reference model and the default, so a
     // command line that says nothing keeps meaning what it has always meant.
     standing: DEFAULT_STANDING,
+    // The owner's correction of 2026-12-09, stated on the lane that trades it rather than as a new default: the pair's
+    // set-up is selected for the London session the run is in and frozen for it (`session_selection`), and the
+    // instrument takes no further entry once that set-up's target is reached (`instrument_lock`). Both are `null` until
+    // either the command line or the lane's own row states one, so a run that names neither - and lane 2 and lane 3,
+    // whose rows state neither - behaves exactly as it did before the correction.
+    sessionSelection: null,
+    instrumentLock: null,
     // Whether a ticket put back at a standing trade's level waits for a fresh crossing of that level. Lane 1
     // answers no - the level is its entry level until the call or the take-profit ends the trade - and lane 2
     // answers yes since 2026-11-11, which is why this is a flag rather than a value.
@@ -761,6 +793,12 @@ function parseArgs(argv) {
         options.standing = standing;
         break;
       }
+      case "--session-selection":
+        options.sessionSelection = true;
+        break;
+      case "--instrument-lock":
+        options.instrumentLock = true;
+        break;
       case "--magic":
         options.magic = positiveInteger(token, next());
         break;
@@ -862,7 +900,14 @@ function parseArgs(argv) {
     // The lane's own rungs, resolved here so a row this file cannot read refuses the run before the lock, before the
     // artifacts are read and before the terminal is touched, the way every other lane mismatch does.
     options.rungs = laneRungs(lane, options.lane);
+    // And the two rules the owner corrected on 2026-12-09, read the same way: the lane's row states them, a command
+    // line that names them has to agree with it, and a run that names neither inherits the row's answer rather than
+    // this file's default. Lane 1's registered task therefore carries them without being re-registered.
+    options.sessionSelection = lane?.strategy?.session_selection === true;
+    options.instrumentLock = lane?.strategy?.instrument_lock === true;
   }
+  if (options.sessionSelection === null) options.sessionSelection = false;
+  if (options.instrumentLock === null) options.instrumentLock = false;
   // A lane with an ownership number of its own is a second account, and a second account is exactly the case the
   // identity gate exists for: the wrong terminal is one flag away and nothing else on this machine notices. So the
   // file is required rather than merely honoured, and a run that would trade another account refuses to start.
@@ -886,6 +931,12 @@ function parseArgs(argv) {
     }
     if (options.standing !== DEFAULT_STANDING) {
       throw new UsageError("--blind re-selects its own two lines after every exit and prices nothing at a retained level, so --standing states a rule this lane does not read: pass --blind alone.");
+    }
+    if (options.sessionSelection === true) {
+      throw new UsageError("--blind re-selects its own two lines after every exit, so a morning selection frozen for the session states a rule this lane does not read: pass --blind alone.");
+    }
+    if (options.instrumentLock === true) {
+      throw new UsageError("--blind takes the next three-leg deviation on either line until its own stop or target answers it, so an instrument locked for the session states a rule this lane does not read: pass --blind alone.");
     }
     options.requireDeviation = true;
     // The blind lane's own approved rule also states that a reading does not carry across the day it was made in.
@@ -2791,11 +2842,17 @@ function readState(statePath) {
       // nearest the session's opening price and the spacing around it, written down the first time each could be
       // read (owner, 2026-12-08). A restart reads the same line and the same spacing back, so a later tick cannot
       // move a reference the morning fixed. The two called lanes that hold their level write none.
-      boundaries: Array.isArray(parsed?.boundaries) ? parsed.boundaries : []
+      boundaries: Array.isArray(parsed?.boundaries) ? parsed.boundaries : [],
+      // The set-up this lane selected for each London session, and the instruments its reached targets locked for the
+      // rest of that session (owner, 2026-12-09). Both are state rather than readings for the same reason the morning
+      // range is: a selection has to survive a restart and hold under a working limit, and a lock has to outlive the
+      // tick that wrote it. A lane whose row states neither rule writes neither block.
+      selection: Array.isArray(parsed?.selection) ? parsed.selection : [],
+      locks: Array.isArray(parsed?.locks) ? parsed.locks : []
     };
   } catch {
     // No readable state is an empty state: a fresh machine's first run is not a reason to refuse.
-    return { placements: [], cancellations: [], closes: [], moves: [], close_requests: [], blind: {}, fills: {}, retired: [], invalidation: [], boundaries: [] };
+    return { placements: [], cancellations: [], closes: [], moves: [], close_requests: [], blind: {}, fills: {}, retired: [], invalidation: [], boundaries: [], selection: [], locks: [] };
   }
 }
 
@@ -2838,6 +2895,13 @@ function writeState(statePath, state) {
   // block, and a row states the session it belongs to so a later session's own reading is not read as this one's.
   const boundaries = (state.boundaries || []).slice(-STATE_HISTORY);
   if (boundaries.length) payload.boundaries = boundaries;
+  // The session's own selection of each pair and the locks its reached targets armed (owner, 2026-12-09), written
+  // whenever the lane has one: a row states the session it belongs to, so a later session's own reading is not read as
+  // this one's, and a lane whose row states neither rule never grows the block.
+  const selection = (state.selection || []).slice(-STATE_HISTORY);
+  if (selection.length) payload.selection = selection;
+  const locks = (state.locks || []).slice(-STATE_HISTORY);
+  if (locks.length) payload.locks = locks;
   fs.writeFileSync(resolved, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
   return resolved;
 }
@@ -4112,6 +4176,161 @@ function applyInvalidationRows(state, rows = []) {
   return state.invalidation;
 }
 
+// ---- FTMO 1's morning selection, and the instrument its target locks ------------------------------------
+// The owner's correction of 2026-12-09, in two parts, both scoped to the lane that states them
+// (`strategy.session_selection` and `strategy.instrument_lock` on lane 1's row):
+//
+//   1. **An earlier session's placement does not own the instrument in the new one.** The 05:00 London boundary is
+//      where the pair's set-up is established for the session the run is in, by the same level-selection method the
+//      lane has always used - the three-leg M5 deviation in the Layer 1 call's direction. Once this session has a
+//      selection it is frozen for the whole session, including across restarts, and price moving away from it is not
+//      a reason to move it towards price. The same numeric level may be selected again, but only because this
+//      session's own evidence selects it rather than because a ticket from yesterday sits on it.
+//   2. **A reached target locks the instrument, not only that set-up.** When the morning set-up's target is reached -
+//      before an entry filled or after it - the instrument takes no further entry on this lane for the rest of the
+//      London session. Another line, another set-up identifier, a refreshed call or a restart does not bypass it.
+//      The lock is per lane, per instrument and per session: the other pairs stay eligible, nothing already open is
+//      closed, and no stop, target or rung is loosened by it.
+//
+// Neither reading invents a rule. The selection source is the lane's own approved method, the freeze is what the
+// owner asked for in his own words, and the lock only widens the retirement the lane already made from one set-up
+// identity (`retiredSetup`) to the instrument it belongs to. Selection is a statement about the *set-up* rather than
+// about exposure: a pair can carry yesterday's working limit or open position, be selected freshly for today, and
+// still take no second ticket while the one-trade-per-instrument rule holds.
+
+// Whether a placement was written inside the session the run is in. An instant that cannot be read is not this
+// session's: a placement nobody can date cannot be proved to be today's, and treating it as today's is exactly the
+// inheritance the owner removed.
+function placedInSession(row, sessionWindow = null) {
+  const start = Number(sessionWindow?.start_ms);
+  const end = Number(sessionWindow?.end_ms);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return false;
+  const placedAt = instantMs(row?.placed_at_utc ?? row?.placedAtUtc ?? row);
+  if (placedAt === null) return false;
+  return placedAt >= start && placedAt < end;
+}
+
+// This session's own selection of a pair, read back from the state file: the newest row a previous tick of the same
+// session wrote, and nothing from a session that has rolled. The newest row wins because a call that turned inside the
+// session supersedes the side the earlier row was selected under, and both rows stay in the file as history.
+function frozenSelection({ state, symbol, session } = {}) {
+  const rows = Array.isArray(state?.selection) ? state.selection : [];
+  if (!session) return null;
+  const mine = rows.filter(row => row
+    && row.symbol === symbol
+    && String(row.session ?? "") === String(session)
+    && row.session_basis === strategy.SESSION_BASIS);
+  return mine.length ? mine[mine.length - 1] : null;
+}
+
+// The lock an instrument carries for one London session, read back the same way. It is deliberately keyed on the
+// instrument and the session rather than on a set-up identity: that is what makes a different level, a different side
+// or a refreshed call unable to bypass it.
+function instrumentLock({ state, symbol, session } = {}) {
+  const rows = Array.isArray(state?.locks) ? state.locks : [];
+  if (!session) return null;
+  return rows.find(row => row
+    && row.symbol === symbol
+    && String(row.session ?? "") === String(session)
+    && row.session_basis === strategy.SESSION_BASIS) || null;
+}
+
+// The pair's set-up for the session the run is in - the selection the freeze and the lock are both read from. Three
+// sources, in the order the rule itself answers them: the row this session already wrote (frozen, and the only reason
+// a restart changes nothing), the pair's own placement when that placement was made inside this session, and the
+// set-up this run's candles confirm. A placement from an earlier session is not a source at all.
+//
+// A call that has turned is the one thing that supersedes a frozen row: the turned call is one of the endings the SOP
+// already states, so the new side selects its own line rather than trading the old level against a direction it was
+// never chosen for. The replacement is written as a new row that names the row it replaces, so the file keeps both.
+function sessionSetupFor({ stored = null, cycle = null, reading = null, symbol = null, lane = null, session = null, sessionWindow = null, nowMs = null } = {}) {
+  if (!session) return null;
+  const at = new Date(Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now()).toISOString();
+  const callSide = reading?.stage === "no-call" || !reading?.side ? null : String(reading.side);
+  const turned = stored && callSide && String(stored.side ?? "") !== callSide
+    ? { level: stored.level ?? null, side: stored.side ?? null, ticket: stored.ticket ?? null, selected_at_utc: stored.selected_at_utc ?? null }
+    : null;
+  if (stored && !turned) return { row: stored, fresh: false, basis: String(stored.basis ?? "state") };
+  const replaces = turned
+    ? ` It replaces the ${turned.side} selection at ${turned.level ?? "an unstated level"} made at ${turned.selected_at_utc ?? "an instant this file cannot read"}, because the call this pair is read under has turned to ${callSide} and a turned call is one of the endings the rule already states.`
+    : "";
+  // The pair's own placement, when this session wrote it: the set-up the lane selected when it placed that ticket.
+  if (cycle && placedInSession({ placed_at_utc: cycle.placed_at_utc }, sessionWindow) && (!callSide || String(cycle.side ?? "") === callSide)) {
+    const row = {
+      symbol,
+      side: cycle.side ?? null,
+      level: cycle.trigger_level ?? null,
+      target: cycle.target ?? null,
+      ticket: cycle.order_ticket ?? null,
+      session,
+      session_basis: strategy.SESSION_BASIS,
+      session_start_utc: sessionWindow?.start_utc ?? null,
+      session_end_utc: sessionWindow?.end_utc ?? null,
+      basis: "placement",
+      lane: lane ?? null,
+      placed_at_utc: cycle.placed_at_utc ?? null,
+      selected_at_utc: at,
+      reason: `this session's set-up for ${symbol} is the ${cycle.side} entry at ${cycle.trigger_level ?? "an unstated level"} aiming at ${cycle.target ?? "an unstated target"}: the ticket ${cycle.order_ticket ?? "this pair carries"} was placed at ${cycle.placed_at_utc} inside the session that opened at ${sessionWindow?.start_utc ?? "its first instant"}, so the line the lane selected when it placed it is the line it holds for the rest of the session.${replaces}`
+    };
+    if (turned) row.replaces = turned;
+    return { row, fresh: true, basis: "placement" };
+  }
+  // The set-up this run's own candles confirm: the lane's approved method, read once the session has rolled.
+  if (reading?.stage === "confirmed" && reading?.plan) {
+    const side = reading.side ?? reading.plan.side ?? null;
+    const level = reading.level?.price ?? reading.plan.entry ?? null;
+    const row = {
+      symbol,
+      side,
+      level,
+      target: reading.plan.target ?? null,
+      ticket: null,
+      session,
+      session_basis: strategy.SESSION_BASIS,
+      session_start_utc: sessionWindow?.start_utc ?? null,
+      session_end_utc: sessionWindow?.end_utc ?? null,
+      basis: "confirmation",
+      lane: lane ?? null,
+      confirmation_time_utc: reading.confirmation?.time_utc ?? null,
+      selected_at_utc: at,
+      reason: `this session's set-up for ${symbol} is the ${side} entry at ${level} aiming at ${reading.plan.target}: the ${reading.confirmation?.time_utc ?? "newest closed"} candle completed the three legs at that line under the call now published, so that line is what the session selected and it is fixed for the rest of the session.${replaces}`
+    };
+    if (turned) row.replaces = turned;
+    return { row, fresh: true, basis: "confirmation" };
+  }
+  return null;
+}
+
+// Whether a row and a reading name the same line, to the tolerance `standingReplacement` already uses to tell one
+// ladder price from another: a selection is about the level, not about how a number survived two modules.
+function sameSessionLevel(row, level) {
+  const left = Number(row?.level);
+  const right = Number(level);
+  return Number.isFinite(left) && Number.isFinite(right) && Math.abs(left - right) < 1e-9;
+}
+
+// One row of the instrument lock: the session's set-up, the target that was reached and the bar that reached it. It is
+// written the first time the session's own candles answer the target, so a later run - or a restart - reads the lock
+// back rather than re-deciding it against a snapshot that may have rolled.
+function instrumentLockRow({ symbol, lane = null, session, sessionWindow = null, setup = null, touch = null, nowMs = null } = {}) {
+  const at = new Date(Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now()).toISOString();
+  return {
+    symbol,
+    lane: lane ?? null,
+    session,
+    session_basis: strategy.SESSION_BASIS,
+    session_start_utc: sessionWindow?.start_utc ?? null,
+    session_end_utc: sessionWindow?.end_utc ?? null,
+    side: setup?.side ?? null,
+    level: setup?.level ?? null,
+    target: setup?.target ?? null,
+    ticket: setup?.ticket ?? null,
+    first_touch_utc: touch?.first_utc ?? null,
+    locked_at_utc: at,
+    bars_read: touch?.bars ?? null,
+    reason: `the ${setup?.side ?? "session"} set-up at ${setup?.level ?? "an unstated level"} had its target ${setup?.target ?? "unstated"} reached at ${touch?.first_utc ?? "an instant this run could not date"}, so ${symbol} takes no further entry on this lane for the rest of the session that opened at ${sessionWindow?.start_utc ?? "its first instant"}: the move the set-up was left for has been made, and another line, another set-up, a refreshed call or a restart does not reopen it. The lock is this lane's, this instrument's and this session's.`
+  };
+}
 
 // One reading per pair, and for a confirmed row one decision. The module's stages come back unchanged -
 // `blocked` is its one-trade-per-pair, `no-call` a call with no live direction, `waiting` a live reading that
@@ -4147,6 +4366,14 @@ function decide({ readings, state, live, options, nowMs, cycles = new Map(), cal
   const knownRetired = Array.isArray(state?.retired) ? state.retired : [];
   const retirements = [];
   const retiredAt = instantMs(nowMs);
+  // The session's own selection of each pair, and the instrument locks that selection has armed (owner, 2026-12-09).
+  // Both are the state file's rows for this session, both are read back before anything is decided, and both are only
+  // asked for on a lane whose own row states them - which is why the two lanes that state neither are untouched here.
+  const selectionRows = Array.isArray(state?.selection) ? state.selection : [];
+  const lockRows = Array.isArray(state?.locks) ? state.locks : [];
+  const selectionsWritten = [];
+  const locksWritten = [];
+  const carryForward = [];
   const instrumentBySymbol = new Map((Array.isArray(instruments) ? instruments : [])
     .filter(instrument => instrument?.symbol)
     .map(instrument => [instrument.symbol, instrument]));
@@ -4280,7 +4507,27 @@ function decide({ readings, state, live, options, nowMs, cycles = new Map(), cal
 
   const rows = readings.map(reading => {
     const cycle = cycles instanceof Map ? cycles.get(reading.symbol) || null : null;
-    const trade = cycle && !cycle.ended ? cycle : null;
+    const instrument = instrumentBySymbol.get(reading.symbol) || null;
+    // The pair's standing trade - unless the placement behind it was written in an earlier session. The owner's
+    // correction of 2026-12-09: an earlier session's placement does not automatically own the instrument in the new
+    // one, so what it was triggered at is not this pair's entry level today. Nothing about the trade itself changes:
+    // a position is still reviewed and keeps its stop, its target and its R, a working limit is still reviewed on its
+    // own readings and against the account, and the one-trade-per-instrument rule still holds - only the put-back at
+    // its level stops being this run's answer for the pair.
+    let trade = cycle && !cycle.ended ? cycle : null;
+    if (trade && options.sessionSelection === true && !placedInSession({ placed_at_utc: trade.placed_at_utc }, sessionWindow)) {
+      carryForward.push({
+        symbol: reading.symbol,
+        side: trade.side ?? null,
+        level: trade.trigger_level ?? null,
+        target: trade.target ?? null,
+        ticket: trade.order_ticket ?? null,
+        placed_at_utc: trade.placed_at_utc ?? null,
+        session: sessionKey,
+        reason: `the ${trade.side} ticket ${trade.order_ticket ?? "this pair carries"} was placed at ${trade.placed_at_utc ?? "an instant this file cannot read"}, before this session opened at ${sessionWindow?.start_utc ?? "its first instant"}: a placement from an earlier session does not own ${reading.symbol} in this one, so the level it was triggered at, ${trade.trigger_level ?? "unstated"}, is not this session's entry level and is not put back as one.`
+      });
+      trade = null;
+    }
     const ticket = trade ? trade.ticket : reading.stage === "confirmed" ? reading.plan : null;
     // The candle a put-back is made on is the re-arming one rather than the bar that opened the trade: it is what
     // the owner reads in front of a ticket, and it is the bar this loop writes down as spent, so one confirming bar
@@ -4310,6 +4557,70 @@ function decide({ readings, state, live, options, nowMs, cycles = new Map(), cal
       decision: "none",
       reason: reading.reason
     };
+    // This session's own set-up for the pair, and the instrument lock it arms (owner, 2026-12-09). Both are settled
+    // here, before the row is judged, because both are facts about the session rather than about this tick: a lock
+    // outlives the run that wrote it, and a selection is not re-made because a later tick reads a different price.
+    const setup = options.sessionSelection === true
+      ? sessionSetupFor({
+        stored: frozenSelection({ state: { selection: selectionRows }, symbol: reading.symbol, session: sessionKey }),
+        cycle,
+        reading,
+        symbol: reading.symbol,
+        lane: options.lane ?? null,
+        session: sessionKey,
+        sessionWindow,
+        nowMs
+      })
+      : null;
+    if (setup && setup.fresh) {
+      selectionRows.push(setup.row);
+      selectionsWritten.push(setup.row);
+    }
+    // The instrument lock, asked before anything else about the pair: a target this session's set-up has already
+    // reached answers the instrument for the rest of the session, whatever line, side, set-up identifier or restart
+    // the row would otherwise be priced from. Nothing is closed, nothing is loosened and no other pair is affected.
+    if (options.instrumentLock === true && sessionKey) {
+      const known = instrumentLock({ state: { locks: lockRows }, symbol: reading.symbol, session: sessionKey });
+      if (known) {
+        return {
+          ...base,
+          decision: "skip",
+          instrument_locked: true,
+          lock: known,
+          reason: `${reading.symbol} takes no entry on this lane for the rest of session ${sessionKey}: ${known.reason} A different line, a changed set-up identifier, a refreshed call and a restart are all the same instrument in the same session, so none of them reopens it, and the pairing the row was about - ${base.level ?? "no level"} - is not priced here.`
+        };
+      }
+      const lockTarget = setup?.row?.target ?? null;
+      if (lockTarget !== null && Number.isFinite(Number(lockTarget))) {
+        const touch = targetTouchedInSession({
+          side: setup?.row?.side ?? null,
+          target: lockTarget,
+          instrument,
+          sessionStartMs,
+          nowMs
+        });
+        if (touch.touched === true) {
+          const written = instrumentLockRow({
+            symbol: reading.symbol,
+            lane: options.lane ?? null,
+            session: sessionKey,
+            sessionWindow,
+            setup: setup.row,
+            touch,
+            nowMs
+          });
+          lockRows.push(written);
+          locksWritten.push(written);
+          return {
+            ...base,
+            decision: "skip",
+            instrument_locked: true,
+            lock: written,
+            reason: `${reading.symbol} takes no further entry on this lane for the rest of session ${sessionKey}: ${written.reason}`
+          };
+        }
+      }
+    }
     // The trade this pair is in, put back at the level it was triggered on - or, on a lane that prices inside the
     // morning range, the row in which the reading the candles have just confirmed takes the pair instead
     // (owner, 2026-12-08). `swap` is that second reading and it is the only way past this block: everything the
@@ -4407,6 +4718,21 @@ function decide({ readings, state, live, options, nowMs, cycles = new Map(), cal
         }
       : base;
     if (!plan) return fresh;
+    // The session's selection is frozen (owner, 2026-12-09): once this session has a set-up for the pair, a line the
+    // market crosses later in the same session does not take it, and price moving away from the selection is not a
+    // reason to move the selection towards price. Only a call that has turned supersedes one, and that is
+    // `sessionSetupFor`'s own reading - the row would be this run's fresh one, with the new side, if it had.
+    if (setup && setup.fresh === false
+      && String(setup.row?.side ?? "") === String(fresh.side ?? "")
+      && !sameSessionLevel(setup.row, fresh.level)) {
+      return {
+        ...fresh,
+        decision: "skip",
+        selection_frozen: true,
+        selection: setup.row,
+        reason: `this session's set-up for ${reading.symbol} is the ${setup.row.side} entry at ${setup.row.level}, selected at ${setup.row.selected_at_utc ?? setup.row.placed_at_utc ?? "the session's own first reading"} and fixed for the session: the ${fresh.side} set-up at ${fresh.level} the candles have since confirmed does not take the pair, because the selection is not moved as price moves.`
+      };
+    }
     // The fresh path's half of the owner's ruling of 2026-11-12: a crossing belongs to the call that was standing
     // when it closed. A call is sealed between two closes often - the 06:11Z pair of the day before was exactly
     // that, a new call read eleven minutes after the newest candle had finished - so a confirming candle that
@@ -4516,6 +4842,23 @@ function decide({ readings, state, live, options, nowMs, cycles = new Map(), cal
     // reading has to be visible as one on the page, or a hole in the history would read as a quiet session.
     target_coverage: targetHoles,
     session: sessionKey,
+    // The session's own selection of each pair and the instrument locks it has armed, on the lanes whose rows state
+    // them (owner, 2026-12-09). `written` is what this run added to the state file and `rows` is everything in force
+    // for the session, so a reader of the record can see both the fact and the act. `carry_forward` is the correction
+    // stated rather than implied: the placements from an earlier session that were not allowed to own their pair.
+    selection: {
+      session: sessionKey,
+      asked: options.sessionSelection === true,
+      rows: selectionRows.filter(row => row && String(row.session ?? "") === String(sessionKey)),
+      written: selectionsWritten,
+      carry_forward: carryForward
+    },
+    locks: {
+      session: sessionKey,
+      asked: options.instrumentLock === true,
+      rows: lockRows.filter(row => row && String(row.session ?? "") === String(sessionKey)),
+      written: locksWritten
+    },
     ours: (live?.ours || []).map(row => ({ ticket: row?.ticket ?? null, symbol: row?.symbol ?? null, type: row?.type ?? null }))
   };
 }
@@ -5392,6 +5735,13 @@ function runOnce(options, deps = {}) {
       // target-touch question open, and the set-up is skipped as unknown rather than retired as reached. Stated here so
       // a hole in the history reads as a hole rather than as a quiet session with nothing to do.
       target_coverage: decision.target_coverage,
+      // The two rules the owner corrected on 2026-12-09, stated on the run's own record: the set-up this session
+      // selected for each pair (frozen until the session rolls), the placements from an earlier session that were not
+      // allowed to own their pair, and the instruments a reached target has locked for the rest of the session. On a
+      // lane whose row states neither, both blocks are empty rather than absent, so a reader can tell "asked and none"
+      // from "not asked".
+      selection: decision.selection,
+      locks: decision.locks,
       ours: decision.ours,
       rows: decision.rows
     };
@@ -5581,7 +5931,19 @@ function runOnce(options, deps = {}) {
     if (newRetirements.length) {
       state.retired = (state.retired || []).concat(newRetirements);
     }
-    if (attempted.length || sentCancellations.length || sentCloses.length || landedMoves.length || observedFills.length || writtenSightings.length || newRetirements.length) {
+    // The session's own selection of each pair, and the locks its reached targets armed (owner, 2026-12-09). Both are
+    // written on the same rule as a retirement: they are readings about the market this run has taken, not requests,
+    // so a run that sent nothing still writes them - a restart has to read the same selection and the same lock back,
+    // and a plan-only run writes neither.
+    const newSelections = options.confirmLive && Array.isArray(decision.selection?.written) ? decision.selection.written : [];
+    const newLocks = options.confirmLive && Array.isArray(decision.locks?.written) ? decision.locks.written : [];
+    if (newSelections.length) {
+      state.selection = (state.selection || []).concat(newSelections);
+    }
+    if (newLocks.length) {
+      state.locks = (state.locks || []).concat(newLocks);
+    }
+    if (attempted.length || sentCancellations.length || sentCloses.length || landedMoves.length || observedFills.length || writtenSightings.length || newRetirements.length || newSelections.length || newLocks.length) {
       state.placements = state.placements.concat(attempted);
       state.cancellations = (state.cancellations || []).concat(sentCancellations);
       state.closes = (state.closes || []).concat(sentCloses);
@@ -5592,6 +5954,7 @@ function runOnce(options, deps = {}) {
       path: relativePath(statePath),
       written: attempted.length > 0 || sentCancellations.length > 0 || sentCloses.length > 0 || landedMoves.length > 0
         || observedFills.length > 0 || writtenSightings.length > 0 || newRetirements.length > 0
+        || newSelections.length > 0 || newLocks.length > 0
         || invalidation.reviewed > 0,
       held: state.placements.length,
       cancellations_held: (state.cancellations || []).length,
@@ -5599,12 +5962,16 @@ function runOnce(options, deps = {}) {
       moves_held: (state.moves || []).length,
       fills_held: Object.keys(state.fills || {}).length,
       retired_held: (state.retired || []).length,
+      selection_held: (state.selection || []).length,
+      locks_held: (state.locks || []).length,
       invalidations_held: (state.invalidation || []).length,
       invalidations_open: openInvalidations(state).length
     };
     record.fills = observedFills;
     record.sightings = writtenSightings;
     record.retired = newRetirements;
+    record.selection_written = newSelections;
+    record.locks_written = newLocks;
     record.placements = placements;
 
     const sent = attempted.filter(row => row.sent);
@@ -5813,6 +6180,12 @@ module.exports = {
   fillReading,
   setupIdentity,
   retiredSetup,
+  placedInSession,
+  frozenSelection,
+  instrumentLock,
+  sessionSetupFor,
+  sameSessionLevel,
+  instrumentLockRow,
   targetTouchedInSession,
   windowSilence,
   targetOrdering,

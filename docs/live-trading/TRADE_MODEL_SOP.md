@@ -146,7 +146,7 @@ again one amendment per position per run.
 **Instruction of 2026-12-08: what a retained level holds, on each of the three models (settled, implemented, deployed).** The "after a stop" row above states one half of what a stop-out does. The other half, which that row did not say and which the code has always done, is that a stop does not release the pair from the level it was stopped on. The owner ruled on 8 December 2026 that this is his intention, and drew the three models apart rather than leaving one rule to cover them:
 
 - **FTMO 1, the reference model, keeps the level.** After a stop-out the lane retains the previous set-up's level, and while that set-up remains active a qualifying set-up at another level cannot replace it, **even when no position is open**. Nothing was loosened on lane 1 by the instruction: an unrestricted replacement is explicitly not what lane 1 trades.
-- **The session's own stop is the target, not the stop-out.** A target the session has reached retires that level, direction and target for the rest of the session, whether or not a ticket was ever taken on it (§4.7); a stop-out retires nothing. The 05:00 London boundary releases nothing either - it is the window the retirement and the entry crossing are measured in, not an ending.
+- **The session's own stop is the target, not the stop-out.** A target the session has reached retires that level, direction and target for the rest of the session, whether or not a ticket was ever taken on it (§4.7); a stop-out retires nothing. The 05:00 London boundary releases nothing either - it is the window the retirement and the entry crossing are measured in, not an ending. On FTMO 1 the boundary now also ends an earlier session's *ownership* of the pair, and a reached target locks the instrument for the rest of the session rather than one set-up: both are the owner's correction of 2026-12-09 and are stated in full in §4.14.
 - **FTMO 2 must not reserve a pair indefinitely.** On the same file and the same `decide()`, a pair whose level the market has left, with nothing of that trade on the account, is released to a fully qualifying set-up the candles have just confirmed - but only inside the range the owner fixed on 8 December 2026: one full main-line spacing either side of the main L2L line nearest the 05:00 London opening price, **both boundary levels included**, that line and its spacing frozen for the session and across restarts. The reference is never shifted towards price, a set-up outside the range closes nothing, and it locks nothing out for the day (§4.13).
 - **The blind lane re-selects its own pair** and does none of this: it holds no retained level, its two watched lines are re-selected on its own endings (`stopExit`, `entryGone`, the account's own target), and an invalidated set-up stays dead (§2.7, §2.9).
 
@@ -232,6 +232,8 @@ The four questions asked of every rule, kept apart on purpose.
 | I11 | **FTMO 1 keeps the level**: after a stop-out the retained set-up's level holds the pair, and a qualifying set-up at another level cannot replace it even when no position is open. The session's own stop is the **target**, not the stop-out | 2026-12-08 |
 | I12 | **FTMO 2's reservation is not indefinite**: a pair whose level the market has left, with nothing of that trade on the account, is released to a fully qualifying set-up the candles confirm at another line - only inside one full main-line spacing either side of the main L2L line nearest the 05:00 London opening price, **both boundary levels included**, with that line and its spacing frozen for the session across restarts and never shifted to follow price. The range closes nothing and locks nothing out for the day | 2026-12-08 |
 | I13 | **the blind lane re-selects its own levels**: it retains nothing, its pair is re-selected on its own endings, and an invalidated set-up stays dead | 2026-12-08 |
+| I14 | **FTMO 1's morning selection is the session's** (correction of a mismatch, not a new decision): an earlier session's placement does not own the instrument in the new one - the pair's set-up is established at the 05:00 London boundary by the lane's existing three-leg method, frozen for the session including across restarts, and not moved as price moves. The same numeric level may be selected again only when this session's own evidence selects it | 2026-12-09 (§4.14) |
+| I15 | **a reached target locks the instrument on FTMO 1**, not one set-up identity: before or after the entry filled, and whatever line, side, set-up identifier, refreshed call or restart follows. Scoped lane + instrument + London session; the other pairs stay eligible, nothing open is closed and no stop, target or rung is loosened | 2026-12-09 (§4.14) |
 
 ### 4.2 Implemented (the code, today)
 
@@ -248,6 +250,7 @@ The four questions asked of every rule, kept apart on purpose.
 | the reconciliation of an invalidated set-up that filled: cancel, read the account, close the exact ticket, verify | `reconcileInvalidations`, `targetOrdering`, `invalidationRow`, `applyInvalidationRows` |
 | the blind pair | `blindWatchPairs` |
 | the level rule of 2026-12-08: what a level holds on each lane, the morning range and the replacement | `standingReplacement`, `morningBoundary`, `frozenBoundaries`, `sessionOpeningBar`, and the swap in `decide` (asked only where `--standing bounded`) |
+| the correction of 2026-12-09 on FTMO 1: the session's own selection, and the instrument a reached target locks | `placedInSession`, `sessionSetupFor`, `frozenSelection`, `instrumentLock`, `instrumentLockRow`, and the two readings in `decide` (asked only where `strategy.session_selection` / `strategy.instrument_lock` state them) |
 | the day and the caps | `placementsToday`, `tradeDayKey`, `takenSignals` |
 
 The lane's choice is stated twice on purpose: `strategy.standing` in `config/live-trading-lanes.json` (`held` on
@@ -484,7 +487,7 @@ the bridge, and a relay stop amendment caused by a lane-1 trail step (the copier
 
 **The proposed wording** is quoted verbatim in §2.8. It says what the code does: after a stop-out the called lanes keep the previous set-up's level, and while that set-up stands no qualifying set-up at another level can take the pair, **even with no position open**. It is marked proposed because the retention itself is the code's reading of the owner's 2026-10-05 correction (re-enter at the trigger level until the price crosses the next level), and that correction says nothing about holding a pair against a later, fully qualifying set-up at a different level. That both kinds of line are eligible, and that both have been entered live, is not evidence about how long an old level should hold the slot.
 
-**What releases it** - the endings in §2.7 and nothing else: the call ends, expires or turns (`endedBy: "call"`, and a limit withdrawn because its call ended); the account's own record shows the target taken (`"target-fill"`); the market reaches the target while the entry is still only a working limit (`"target-touched"`); or a hand closes it, by the account's record or by this lane's own close and cancellation rows (`"hand-close"`). A stop is not one of them on a called lane, and the blind lane's two extra endings are blind-only. **The 05:00 London boundary releases nothing**: nothing in the ending table reads the session, and the pair's trade is read from the state file's placements with no date or session comparison at all. The window appears in three other places only - the fresh crossing window, the target-already-hit retirement, and the daily placement counter - none of which frees a pair.
+**What releases it** - the endings in §2.7 and nothing else: the call ends, expires or turns (`endedBy: "call"`, and a limit withdrawn because its call ended); the account's own record shows the target taken (`"target-fill"`); the market reaches the target while the entry is still only a working limit (`"target-touched"`); or a hand closes it, by the account's record or by this lane's own close and cancellation rows (`"hand-close"`). A stop is not one of them on a called lane, and the blind lane's two extra endings are blind-only. **The 05:00 London boundary releases nothing**: nothing in the ending table reads the session, and the pair's trade is read from the state file's placements with no date or session comparison at all. The window appears in three other places only - the fresh crossing window, the target-already-hit retirement, and the daily placement counter - none of which frees a pair. **Superseded on FTMO 1 on 2026-12-09** (§4.14): the boundary no longer releases a *level*, it now ends an earlier session's *ownership* of the instrument - the pair's set-up is selected for the session the run is in and frozen for it - and a reached target locks the instrument rather than one set-up. The two lanes that hold their levels otherwise read exactly as this paragraph states.
 
 **FTMO 1 behaves identically.** It is the same file, the same `decide()`, and the same endings; the two lanes differ only in grid, multiple and rungs (`config/live-trading-lanes.json`: `ftmo-1` full/5, `ftmo-2` half/3, both `reentry: sequence`). The blind-only endings are excluded on both, so a stop leaves the level standing on either account.
 
@@ -538,6 +541,65 @@ the duplicate-order guard are all proven by tests and by the lane's own state fi
 still owed. The same is true of the pair of words this instruction did **not** touch: the retention on FTMO 1 is
 unchanged, and lane 1's rows must keep reading exactly as they read before it.
 
+### 4.14 Correction of 2026-12-09: FTMO 1's morning selection is the session's, and a reached target locks the instrument
+
+**The instruction.** The owner reviewed the deployed 2026-12-08 rules and named two mismatches in his own instructions,
+not two new decisions: *"An earlier session's placement must not automatically own the instrument in the new session. At
+the 05:00 Europe/London boundary, establish the new session's morning setup using FTMO 1's existing approved
+level-selection method. Freeze that selection for the session. Do not switch ranges as price moves. The same numeric
+level may be selected again legitimately, but it must qualify as the new session's selection rather than being inherited
+solely from an old placement."* And: *"When the morning setup's target is reached, lock that instrument on FTMO 1 against
+all further entries for the remainder of the session. This applies even if the target was reached before an entry
+filled. A different level, changed setup identifier, refreshed call or restart must not bypass the lock. Scope the lock
+to lane + instrument + London session."*
+
+**What was wrong, stated as the two findings.** The deployed code read a pair's trade from the state file's newest
+placement with no session comparison at all (§4.12 says so in as many words: *"the 05:00 London boundary releases
+nothing"*), so a level selected on 3, 4 or 6 December still owned its pair on the 9th and was what the put-back priced.
+Live examples read from `C:\live-trading\runtime` on 2026-12-09: EURUSD at 1.08098 from 3 December, XAUUSD at 3640.15
+from the 4th, BTCUSD at 43832.17 from the 6th and US100.cash at 26377.49 from that same morning. Second, the session's
+own stop retired one *set-up identity* (`symbol|side|level|target`), so a target reached at 3783.11 retired
+`XAUUSD|long|3783.11|3711.63` while the pair stayed eligible for a set-up at 3711.63 aiming at 3640.15.
+
+**What the correction is, in the rulebook's own terms.**
+
+| item | before | after (2026-12-09) |
+| --- | --- | --- |
+| which level owns the pair | the level of the newest placement, whatever session it was written in | this London session's own selection, established by the lane's existing method: a placement made inside the session, or the three-leg M5 deviation this session's candles confirm |
+| what selects the set-up | a fresh crossing, or the put-back at the standing trade's level | the same, but the state file's `state.selection` row is the session's answer and is frozen once written |
+| price moving away | nothing changed; the level held | nothing changes the selection either: a line crossed later in the session does not replace it |
+| a call that turns | the trade ends and a fresh crossing selects a new line | unchanged - a turned call is one of §2.7's endings, so the new side selects its own line and the row names the selection it replaced |
+| the same numeric level in a new session | inherited | selected again, only if this session's own evidence selects it |
+| a reached target | retired that one set-up identity | locks the instrument for the rest of the session: a `state.locks` row, keyed lane + instrument + session |
+| a target reached before the entry filled | the set-up was retired and the pair stayed eligible at another line | the lock applies exactly the same way |
+| open positions and working limits | read from the account | unchanged: no forced close, no reset R, no loosened stop, and the one-trade-per-instrument rule answers before any new order |
+| FTMO 2, FTMO 3 | their own rules | unchanged; both rows state neither switch, and a blind run refuses both flags by name |
+
+**Where the reading lives.** `sessionSetupFor` builds the session's selection from the three sources in the order the
+rule answers them (the row this session already wrote; the pair's own placement when this session made it; the set-up
+this run's candles confirm), `frozenSelection` reads it back, `placedInSession` is the boundary test, `instrumentLock` and
+`instrumentLockRow` are the lock, and `decide()` asks both before it prices anything on a pair. The two switches are
+`strategy.session_selection` and `strategy.instrument_lock` on `ftmo-1`'s row - no task re-registration, because the
+wrapper already names the lane and the row is what the run is checked against. Both blocks are written to the lane's own
+state file (`state.selection`, `state.locks`), so a restart reads the same selection and the same lock back, and a
+plan-only run writes neither.
+
+**What it deliberately does not do.** It does not close a position, reset its R, loosen its protection, move a stop, a
+target or a rung, or touch the relay. It does not add a session-expiry gate to lane 1's readings: whether a *reading*
+expires with its session is the separate decision §4.3 records as still open for the called lanes, and this correction
+does not settle it. It does not cancel a working limit merely because the session rolled: the account's own ticket holds
+the instrument's one-trade slot, `reviewPendings` removes it on its own three readings, and this run prices nothing on
+the pair until it is gone - which is the reconciliation the owner asked for, stated rather than implied. And it leaves
+`retiredSetup` exactly as it was, for the lanes whose session stop is still per set-up.
+
+**Still owed, found while writing the tests for this correction.** `standingReplacement` asks the *plan* for its stage
+(`plan.stage !== "confirmed"`), and a plan built by `lib/l2l_strategy.js` carries no `stage` field - its readings carry
+one, its plans do not. The FTMO 2 replacement therefore passes its tests, which hand it a plan carrying `stage`, and
+cannot fire from a reading a live run builds. That is FTMO 2's approved 2026-12-08 rule not being reachable in
+production, and it is recorded here rather than changed silently: the correction above is lane 1's, and fixing lane 2's
+guard is a separate change for the owner to approve. `tests/live_trading_lane1_session.test.js` states the gap as an
+assertion so it cannot drift unnoticed.
+
 ## 5. Evidence: tests, records, and how to read them
 
 - **Trader suite** (`node --test tests/live_trading_trader.test.js`): 98 tests, 98 passing, including "a trade the
@@ -557,6 +619,19 @@ unchanged, and lane 1's rows must keep reading exactly as they read before it.
 - **Post-fill and session retirement** (`tests/live_trading_post_fill.test.js`): 20 passing, including "a stop the
   terminal already holds past the trail's level is left where it stands" and "the trail never walks a stop back,
   whatever price this run reads" (long and short, held stops and prices crossed).
+- **FTMO 1's session selection and instrument lock** (`tests/live_trading_lane1_session.test.js`): 12 passing, added for
+  §4.14 - "A previous session's placement does not own the instrument, and this session's own set-up does" (with the
+  pre-correction row asserted beside it), "the same pair is priced at the line this session's candles select, not at the
+  one it inherited", "the session's selection holds for the session: a later line does not take the pair", "the same
+  numeric level may be selected again, when this session's own candles select it", "a target reached before the entry
+  filled locks the instrument for the session", "a target taken after the entry filled locks the instrument just the
+  same" (including the restart that reads the lock and the selection back instead of rewriting them), "another line,
+  another side and a refreshed call all meet the same instrument lock", "the boundary is read from the calendar, so a
+  late run and a summer morning both land in one session" (winter 05:00Z against summer 04:00Z, one second either side of
+  the open, and an instant nobody can read), "an open position and a working limit from another session are reconciled,
+  not closed or doubled", "the two lanes that state neither rule are untouched by it" (which also states the FTMO 2
+  `plan.stage` gap as an assertion), "the lane's own row states the two rules, and a command line that disagrees is
+  refused", and "the state file reads the session's selection and its locks back".
 - **Lane rungs** (`tests/live_trading_lane_rungs.test.js`): 7 passing — the row's own numbers, absent keys taking the
   default, and a stated value that is not a rung being refused.
 - **Lane parity at registration** (`tests/live_trading_task_registration.test.js`): 7 passing, including lane 2 writing
@@ -604,7 +679,8 @@ unchanged, and lane 1's rows must keep reading exactly as they read before it.
 | `POST_FILL_AND_SESSION_TARGET_AUDIT_20261205.md` | the audit behind §4.6 and §4.7: the BTCUSD case, the session boundary and what was wrong on all three lanes |
 | `INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md` | the deployment of §4.6, §4.7, §4.9 and §4.10 to all three lanes: per-lane hashes, lane 2's re-registered task, the fault in the first copy, and what the ticks read afterwards |
 | `LEVEL_RULES_DEPLOY_20261208.md` | the deployment of §4.13 to all three lanes on 2026-12-09: the eleven-file closure and its hashes, lane 2's task re-registered with `--standing bounded`, the unarmed probe on each lane (including the four morning ranges lane 2 read), the first armed ticks, and what is still unproved |
-| `sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261208.pdf` | **the 8 December draft** (35 pages, 33 charts, sha256 `5ff63085…`): v1.9 plus decision E, the new page 20 and the restated checklist row. Kept beside the approved copy rather than over it; nothing in it is approved yet, and the three lanes already run what it describes |
+| `sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261209.pdf` | **the 9 December draft** (36 pages, 33 charts, sha256 `2835009a…`): the 8 December draft plus page 22 (*An earlier session's level is not today's*), the two corrected rows on page 35 and decision E extended - the correction of §4.14, on FTMO 1 alone. Kept beside the approved copy; nothing in it is approved, and FTMO 1 already runs what it describes |
+| `sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261208.pdf` | **the 8 December draft** (35 pages, 33 charts, sha256 `5ff63085…`): v1.9 plus decision E, the new page 21 and the restated checklist row. Kept unchanged as the record of what was shown before the two corrections |
 | `sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf` | **the approved rulebook**, approved by the owner on 2026-12-07 (34 pages, `sop/README.md` has the committed file's own record). The same document as the reviewed draft, with only approval and status wording changed (§4.11); page 33 records decisions A-D as answered and page 34 carries the approval |
 | `sop/Trading_Model_SOP_Draft_for_Approval_v1.9_20261207.pdf` | the draft that was reviewed and approved, kept unchanged as the record of what was shown; v1.8 and earlier are kept the same way |
 | `LIVE_LANES_AND_RELAY_VERIFY_20261207.md` | the read-only conformance check behind R2c's "what ships is what was approved": the three lanes' rungs, session window, code identity and held positions, the copier's own eight verification rows, the ticket that closed lane 3's BTCUSD short, and §7's four-trader table |
