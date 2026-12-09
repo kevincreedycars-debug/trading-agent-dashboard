@@ -167,5 +167,8 @@ test("drafts contain no real credential material and use environment references"
   assert.ok(text.includes("$env.FRED_API_KEY"));
   assert.ok(text.includes("$env.FINNHUB_API_KEY"));
   assert.ok(text.includes("$env.ALPHA_VANTAGE_API_KEY"));
-  assert.doesNotMatch(text, /2IN3KKFU7553XNYS|09f21c24ed25f7a25791b32e1cee3138|d808mnpr01qq9ln30cd0/);
+  // The three values this guard used to spell out are compared by digest instead, so the exposed credentials
+  // are still detected exactly while the values themselves stay out of the repository.
+  const found = require("../../helpers/leaked-secret-digests").leakedTokens(text);
+  assert.deepEqual(found.map((hit) => hit.digest), [], `a reported leaked credential is embedded at ${found.map((hit) => hit.at).join(", ")}`);
 });

@@ -1,0 +1,1267 @@
+/**
+ * Build the USD 25-factor collection and access feed the Backtest Engine v2 card reads.
+ *
+ * Usage:
+ *   node scripts/build_usd_25f_collection_feed.js
+ *   node scripts/build_usd_25f_collection_feed.js --check
+ *
+ * One artefact, one selection. The feed is bound to the backtest it describes (`USD` /
+ * `usd-25-factor-research`) and to the assignment version that names the 25 chains, so a page cannot show
+ * these states under another model's name.
+ *
+ * Four things are kept apart here, because earlier records ran them together:
+ *
+ *   access          the subscription or entitlement answers, and whether it was checked at all;
+ *   storage         sessions the gatherer actually stored inside a sealed dataset version;
+ *   export          the private engine-input bundle derived from that dataset;
+ *   engine          whether a run of the selected model loaded and consumed it.
+ *
+ * A verified access route is not a collection. A sealed dataset is not an engine input. A prepared export
+ * is not a run. Nothing here adds one denominator to another: routes, factors, requirements and sessions
+ * are counted separately and each count says what it counts.
+ *
+ * Facts are read from committed evidence, never re-typed: the provider audit of 2026-12-07, the central
+ * inventory's own collection_progress block, the requirements register, the source-research register, and
+ * the gatherer's own status export and dataset seal. The hand-written part is the route table below, which
+ * names the audit field each verdict is read from - and refuses to build if the audit stops carrying it.
+ *
+ * Research only. Writes only data/usd-layer1-inputs/usd-25f-collection-feed-v1.json.
+ */
+"use strict";
+
+const fs = require("node:fs");
+const path = require("node:path");
+
+const ROOT = path.resolve(__dirname, "..");
+const ASSIGNMENT = "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2";
+const AUDIT = `${ASSIGNMENT}/acquisition/samples/provider-subscription-audit-20261207.json`;
+const INVENTORY = `${ASSIGNMENT}/inventory/usd-25f-central-inventory.json`;
+const REGISTER = `${ASSIGNMENT}/requirements.register.json`;
+const SOURCE_RESEARCH = `${ASSIGNMENT}/inventory/usd-25f-source-research-20261207.json`;
+const HANDOFF = `${ASSIGNMENT}/inventory/usd-25f-handoff-20261206.json`;
+const STATUS_EXPORT = "automation/n8n/data-gatherer-dgs2-status-export.v1.json";
+const SEAL = "datasets/front.v6.seal.json";
+const V3_SEAL = "data/usd-layer1-backtester/gatherer/front.v3.seal.json";
+const PANEL_STATUS = "data/usd-layer1-inputs/gatherer-status-v2.json";
+const GERMAN_SAMPLE = `${ASSIGNMENT}/acquisition/samples/bundesbank-german-2y-convention-sample.json`;
+const GERMAN_COLLECTION = `${ASSIGNMENT}/acquisition/samples/bundesbank-german-2y-collection-record-20261207.json`;
+const TARGET = "data/usd-layer1-inputs/usd-25f-collection-feed-v1.json";
+const SCHEMA_VERSION = "usd-l1-usd-25f-collection-feed-v1";
+
+/**
+ * The one route whose series a sealed dataset version stores.
+ *
+ * Dataset version 6 packages the `us_2y_yield` component. The identity map ties that component to FRED DGS2,
+ * and FRED DGS2 is the route S1's own subject, so S1 is the only route a sealed dataset stands behind. The
+ * build refuses if the export stops naming that component, so this list cannot outlive the evidence it rests on.
+ */
+const SEALED_DATASET_ROUTES = Object.freeze(["S1"]);
+const SEALED_DATASET_COMPONENT = "us_2y_yield";
+
+function readJson(relative) {
+  return JSON.parse(fs.readFileSync(path.join(ROOT, relative), "utf8"));
+}
+
+/** A count with its thousands separators, so a sentence reads the way the rest of the feed does. */
+function count(value) {
+  return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+function parseArgs(argv) {
+  const args = { check: false };
+  for (const value of argv) {
+    if (value === "--check") args.check = true;
+    else if (value === "--help" || value === "-h") args.help = true;
+    else throw new Error(`unknown argument ${value}`);
+  }
+  return args;
+}
+
+function usage() {
+  return [
+    "node scripts/build_usd_25f_collection_feed.js",
+    "node scripts/build_usd_25f_collection_feed.js --check",
+    "",
+    `writes ${TARGET}`,
+    `reads ${AUDIT}`,
+    `reads ${INVENTORY}, ${REGISTER}, ${SOURCE_RESEARCH}, ${HANDOFF}`,
+    `reads ${STATUS_EXPORT} and ${SEAL}`,
+  ].join("\n");
+}
+
+// --- The stage vocabulary the page paints -------------------------------------------------
+// Four colours, each with its own word, because a colour alone is not a state a reader can quote.
+const STAGE = {
+  not_started: { rag: "grey", word: "Not started" },
+  source_candidate_found: { rag: "amber", word: "Source candidate found" },
+  checking_access: { rag: "amber", word: "Checking access" },
+  access_verified: { rag: "green", word: "Access tested" },
+  access_verified_identity_pending: { rag: "amber", word: "Access tested, instrument not accepted" },
+  access_verified_convention_unverified: { rag: "amber", word: "Access tested, convention not settled" },
+  access_verified_clock_unverified: { rag: "amber", word: "Access tested, publication clock unverified" },
+  access_verified_schedule_unverified: { rag: "amber", word: "Access tested, schedule not verified" },
+  access_verified_consensus_unverified: { rag: "amber", word: "Access tested, pre-release consensus not verified" },
+  access_verified_calendar_unverified: { rag: "amber", word: "Access tested, calendar and consensus not verified" },
+  access_partial_history: { rag: "amber", word: "Access tested for part of the window only" },
+  collecting: { rag: "amber", word: "Collecting" },
+  partial: { rag: "amber", word: "Partially collected" },
+  collected: { rag: "green", word: "Collected" },
+  route_rejected: { rag: "red", word: "Route rejected on evidence" },
+  access_not_established: { rag: "red", word: "Access not established" },
+  identity_unresolved: { rag: "red", word: "Identity unresolved" },
+};
+
+function stage(id, words) {
+  const entry = STAGE[id];
+  if (!entry) throw new Error(`unknown stage ${JSON.stringify(id)}`);
+  return { state: id, rag: entry.rag, word: entry.word, words };
+}
+
+/**
+ * Whether an endpoint was actually called, and what came back.
+ *
+ * "Access tested" is exactly this and nothing more: the endpoint answered and returned the requested sample.
+ * A working key is not a storage right, and a sample that arrived is not a licence, so no route here is a
+ * "source accepted" route: that word is reserved for a route whose suitability *and* permissions are both
+ * established. The distinction is carried as its own fields rather than folded into the stage, so a reader can
+ * count the four routes that answered without reading that count as four accepted sources.
+ *
+ * Every entry names an audited route: the build refuses a route that claims a test without naming the audit
+ * field that records it, so an access test cannot be asserted from memory. The words name the sample returned.
+ */
+const ACCESS_TEST = {
+  S1: {
+    tested: true,
+    answered: true,
+    requested_sample_returned: true,
+    evidence: "the 2026-12-06 bounded probe returned one DGS2 observation and DGS2 vintage dates",
+  },
+  S5: {
+    tested: true,
+    answered: true,
+    requested_sample_returned: true,
+    evidence:
+      "the 2026-12-07 probes returned both BBSIS 2.0-year series (ZST and ZAR) on two bounded ranges, then the approved ZAR series' whole history in one response: HTTP 200, 233,850 bytes, sha256 13cf454c..., 7,447 dated observations from 1997-08-07 to 2026-12-07, 2-decimal percent values",
+  },
+  S6: {
+    tested: true,
+    answered: true,
+    requested_sample_returned: true,
+    evidence: "XAU_USD answered as a METAL instrument and daily, hourly and five-minute history reached the window start",
+  },
+  S6b: {
+    tested: false,
+    answered: true,
+    requested_sample_returned: false,
+    evidence: "TIME_SERIES_DAILY returned 100 raw rows only and TIME_SERIES_DAILY_ADJUSTED returned a premium notice with no rows",
+  },
+  S10: {
+    tested: true,
+    answered: true,
+    requested_sample_returned: true,
+    evidence: "US HIGH event rows returned at the window start, on NFP day and at the window end",
+  },
+  S11: {
+    tested: true,
+    answered: true,
+    requested_sample_returned: true,
+    evidence: "the same economic-calendar product returned event rows carrying consensus, actual and revised values",
+  },
+};
+
+/**
+ * Why no route is a source-accepted route yet.
+ *
+ * "Source accepted" needs suitability and permissions. Suitability fails where the instrument is not the one
+ * the register names (a broker METAL quote, a discount rate renamed, a proxy index); permissions fail wherever
+ * no storage, derived-reuse or redistribution term is recorded. An access test answers neither question.
+ */
+const NOT_ACCEPTED = {
+  S1: "the FRED storage and derived-reuse terms are not recorded, and a working key is not a redistribution right",
+  S2: "no access check has been run on the direct-download route",
+  S3: "the calculation convention is not approved, so neither DTB3 nor DGS3MO is the instrument the factor names",
+  S4: "one matched close is not whole-history equivalence, and the Cboe storage terms are not recorded",
+  S5: "D6 is decided - the ZAR derived yield is the German leg - but a decided series is not an accepted source: DGS2 is a semi-annual par constant maturity while ZST is a zero-coupon spot and ZAR is an annual-coupon derived yield, and no Bundesbank series is a semi-annual par benchmark; the publication clock is declared rather than measured, and the Bundesbank storage, derived-reuse and redistribution terms are not recorded",
+  S6: "a broker METAL quote is not the LBMA/IBA auction and not an official index",
+  S6b: "the tested endpoints return 100 raw rows only and the adjusted endpoint is premium on this key",
+  S7: "no entitlement to the official ICE DXY cash index is held and no enquiry is authorised",
+  S8: "the model's own role for the term premium is open, so the series cannot be checked",
+  S9: "the identity is checked but no storage or derived-reuse right is held - ICE's public terms describe internal-use-only data and condition database storage on prior written permission - and the tested route returned zero bytes from this host, which is a route failure rather than an unavailable series",
+  S10: "the event record carries no schedule-vintage or reschedule record",
+  S11: "there is no pre-release consensus field and the row stamp is not a publication clock",
+  S12: "the reading rule that would turn the archive into a factor is not frozen",
+  S13: "no access check was run and the release clock is not recorded",
+};
+
+/**
+ * Which route has a specific candidate identity in hand, and what touches it.
+ *
+ * A factor is not "identified" because work is under way on it, and it is not unidentified because no final
+ * identity has been accepted. Those are different states and this table keeps them apart, per route:
+ *
+ *   evidenced_candidate  a specific identity is named *and* something on record touches it - a returned
+ *                        sample, a reconciled print, a stored observation or a committed capture;
+ *   named_candidate      a specific identity is named by the register or the research record, and no
+ *                        receipt, print or stored row touches it yet;
+ *   (absent)             no candidate identity is on record at all, which is the only genuinely
+ *                        unidentified case and the only one the page may paint grey.
+ *
+ * The words are evidence sentences, not progress claims: neither state says a value was collected, that the
+ * terms allow storage, or that the instrument has been accepted. A route whose factor-level candidate differs
+ * from its sibling's names its own - the gold and QQQ halves of S6/S6b are one audit row and two instruments.
+ */
+const INVESTIGATION = {
+  S1: {
+    state: "evidenced_candidate",
+    candidate: "the FRED/ALFRED series the register names, DGS2 first",
+    evidence:
+      "a DGS2 observation and its vintage dates were returned on 2026-12-06, and DGS2 is stored for 521 of 521 requested sessions inside dataset version 6",
+  },
+  S2: {
+    state: "evidenced_candidate",
+    candidate: "the Federal Reserve H.15 and Treasury direct CSVs for the five stored yield keys",
+    evidence:
+      "five keys hold 498 stored dates each after the 2026-12-08 direct import, with 0 value differences on 458 shared dates",
+  },
+  S3: {
+    state: "named_candidate",
+    candidate: "FRED DTB3 on a discount basis or DGS3MO as a constant maturity - the register's F18 does not yet say which",
+    evidence:
+      "both identifiers are named by the register's own convention question and neither has been sampled, so the blocker is the convention rather than the route",
+  },
+  S4: {
+    state: "evidenced_candidate",
+    candidate: "Cboe VIXCLS, the official daily close",
+    evidence:
+      "ten named closes reconcile to the stored series, 1,031 observations are stored, and 35 sessions of the panel are accounted for as a stale tail rather than a publisher non-print",
+  },
+  S5: {
+    state: "evidenced_candidate",
+    candidate: "Bundesbank BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A (the D6 decision)",
+    evidence:
+      "the endpoint served the whole requested window - 764 rows, 530 of 546 weekdays - and its per-observation publication instant is what stays missing",
+  },
+  S6: {
+    state: "evidenced_candidate",
+    candidate: "OANDA XAU_USD as a broker METAL quote, against the LBMA/IBA benchmark and the CME contract as competing instruments",
+    evidence:
+      "XAU_USD answered as a METAL instrument with history to the window start, and ten LBMA sessions were attempted and filed as attempts with zero priced values",
+  },
+  S6b: {
+    state: "evidenced_candidate",
+    candidate: "QQQ official close (Invesco NAV/close) as against the Nasdaq-100 index - two identities on record",
+    evidence:
+      "the tested Alpha Vantage endpoints were exercised and rejected on evidence (100 raw rows, adjusted endpoints premium), so the route is answered while the instrument question is not",
+  },
+  S8: {
+    state: "evidenced_candidate",
+    candidate: "the NY Fed ACM term-premium series",
+    evidence:
+      "498 ACM observations sit inside 2024-12-02..2026-11-30 plus 23 warm-up rows, read from the published artifacts",
+  },
+  S9: {
+    state: "evidenced_candidate",
+    candidate: "FRED BAMLH0A0HYM2, the ICE BofA US High Yield Index Option-Adjusted Spread",
+    evidence:
+      "the identity is established to the level the factor needs and five prints are held; the four zero-byte GETs are a route failure at this host, not an absent series",
+  },
+  S10: {
+    state: "evidenced_candidate",
+    candidate: "the RapidAPI economic-calendar product's US event rows, and the official BLS/BEA/Census schedule archive where one exists",
+    evidence:
+      "the product answers with historical US events back to the window start, and 605 dated schedule rows over 147 series were captured on 2026-12-08 with a per-row point-in-time verdict",
+  },
+  S11: {
+    state: "evidenced_candidate",
+    candidate: "the same calendar product read for its consensus, actual and revised fields",
+    evidence:
+      "consensus fields are present on the event row and the dated capture records them, while no consensus-as-of field, publication clock or schedule vintage exists",
+  },
+  S12: {
+    state: "evidenced_candidate",
+    candidate: "the Federal Reserve Board's own document pages, statements first and minutes second",
+    evidence:
+      "300 catalogue rows across eight document types are committed with two release instants read from the pages themselves; the document bodies are what the factor would consume and are not yet read",
+  },
+  S13: {
+    state: "named_candidate",
+    candidate: "the CFTC Commitments of Traders weekly currency-futures download",
+    evidence:
+      "the dated calendar capture carried five positioning and flow notices that name the release, and none of them carries a holdings value, a tenor or a vintage",
+  },
+};
+
+
+/**
+ * Factor-level overrides, where the route's own candidate is not the factor's.
+ *
+ * F5 is the case: its declared label is the official ICE DXY cash index, and the route that carries it also
+ * collects yields. The Board's broad dollar package is a dollar series in hand, but it is its own instrument,
+ * so it may be named as a candidate under its own identity and may never be presented as the DXY label. The
+ * substitute is held to the same rule as everywhere else: it is reported as itself.
+ */
+const FACTOR_INVESTIGATION = {
+  F5: {
+    state: "named_candidate",
+    candidate:
+      "the Board's H.10 broad dollar index, as its own instrument - explicitly not the ICE DXY cash index",
+    evidence:
+      "the full window is captured (546 weekdays, 522 valued, 105 distinct observation dates readable at a 05:00 cutoff) and the register excludes a broad index as a substitute for this label, so the captured series does not make F5 identified",
+  },
+};
+
+
+/**
+ * Model decisions that block a factor, published on the factor's own row.
+ *
+ * A route can answer while the instrument question stays open: D6 asked which Bundesbank 2.0-year
+ * series is the German leg. It was answered by the owner on 2026-12-07, so the decision is published as
+ * decided with its record and with what it does not settle; only a decision whose answer still changes
+ * what may be collected keeps `open_model_decision` true.
+ */
+const MODEL_DECISIONS = {
+  D6: {
+    id: "D6",
+    status: "decided",
+    owner: ["astra", "model"],
+    answered_by: "owner",
+    decided_on: "2026-12-07",
+    attributed_as: "OWNER_INSTRUCTION",
+    question:
+      "Which Bundesbank 2.0-year series is the German leg of the US-DE 2Y spread: the ZAR derived yield (annual coupon, par-type), the ZST Svensson zero-coupon spot, or a Schatz ISIN yield?",
+    options: [
+      "ZAR: yield derived from the term structure for a bond with annual coupon payments, 2.0 years residual maturity - par against DGS2's par, but annual coupon and model-derived",
+      "ZST: Svensson zero-coupon spot at 2.0 years residual maturity - a different curve type from DGS2's par constant maturity",
+      "a Schatz ISIN yield (BBSSY, security class A610) - an individual bond, not a constant maturity",
+    ],
+    recommendation: "ZAR",
+    decision: "ZAR",
+    decided_series: "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A",
+    decision_record: GERMAN_COLLECTION,
+    convention_preserved:
+      "annual-coupon, model-derived par-type yield, exactly as published: not converted, not re-based and not described as a perfect match for DGS2's semi-annual par constant maturity",
+    why_it_matters:
+      "the answer fixes which series is collected, so it decides the sign and size of every spread the factor publishes: on the 30 aligned sample dates the two candidate series differ by up to 1 bp in either direction and the difference is not a constant offset, so neither can be substituted for the other after the fact",
+    does_not_settle: [
+      "the publication clock: whether an observation dated D was available before 05:00 London on D is unverified, so the registered T-1 join is what the leg is measured with",
+      "the storage, derived-reuse and redistribution terms, which keep the route short of source acceptance",
+      "any spread value, sign, threshold or weight beyond the registered rule",
+      "the contract and the central inventory, which still record the pre-decision identity",
+    ],
+  },
+};
+
+/**
+ * The route table: one row per source route the register names, with the verdict the audit recorded.
+ *
+ * `audit` names the field of the audit the verdict is read from, so a verdict cannot drift away from the
+ * evidence that produced it; `asserts` lists strings that must still appear there or the build refuses.
+ */
+const ROUTES = [
+  {
+    id: "S1",
+    title: "Existing FRED/ALFRED route",
+    provider: "Federal Reserve Bank of St. Louis (FRED values, ALFRED vintages)",
+    audit: "fred_alfred.verdict",
+    asserts: ["ACCESS_ACTIVE"],
+    stage: "access_verified",
+    words:
+      "The existing FRED/ALFRED key answers: the 2026-12-06 bounded probe returned a DGS2 observation and DGS2 vintage dates, and no new request was made on 2026-12-07 because the entitlement was already established. A working key is not a storage or redistribution right.",
+    collection: "partial",
+    collectionWords:
+      "DGS2 is stored for 521 of 521 requested sessions inside dataset version 6; every other FRED series the register names is still uncollected, and the stored macro tables end 2026-09-30.",
+    engineWords: "The DGS2 export is prepared privately; no run has loaded it.",
+    next: "Decide the storage and derived-reuse terms, then authorise collection for the remaining FRED series.",
+  },
+  {
+    id: "S2",
+    title: "Federal Reserve and Treasury direct",
+    provider: "Federal Reserve H.15/H.10 and Treasury direct downloads",
+    audit: null,
+    stage: "collecting",
+    words:
+      "The audit never probed a Treasury or direct-download endpoint, so the route has no access-test row. It was exercised anyway on 2026-12-08, when the nominal and real lanes read the publisher's own CSVs directly and the rows entered storage through the treasury importer rather than through FRED, whose storage right is still UNRESOLVED while US Treasury data is recorded as PUBLIC_GOVERNMENT_DATA.",
+    collection: "partial",
+    collectionWords:
+      "Five yield keys now hold 498 stored dates each: us_5y_yield and us_5y_real_yield were introduced by that import, and us_10y_yield, us_2y_yield and us_10y_real_yield were topped up by 40 rows each only after 458 shared dates agreed with the stored FRED rows at the publishers' two-decimal resolution. Read back from storage rather than from the importer's report: manifest 1116 rows, 498 dates per key, no duplicate date, every captured date present, 0 value differences, and a re-run of the dry plan prints Nothing to write. That is storage; it is not a sealed dataset version and not an engine input. The bill leg and every other H.15 series on this route remain uncollected. The H.10 broad dollar package was captured on the same day and not stored: one undated full-history file serves 546 weekdays and 522 valued business days over the window, and because the Board publishes at 16:15 New York with past releases never revised, only 105 distinct observation dates are ever readable by a 05:00 London session, roughly one observation per week.",
+    engineWords: "No dataset version packages these five keys, so a run has nothing from this route to load.",
+    next: "Decide whether the five stored yield keys are sealed into a dataset version, and settle the three-month convention (K-3M-CONVENTION) before any bill series is collected.",
+  },
+  {
+    id: "S3",
+    title: "Three-month bill: discount basis versus constant maturity",
+    provider: "Federal Reserve H.15 (secondary market rates)",
+    audit: null,
+    stage: "source_candidate_found",
+    words:
+      "The convention question is a model decision before it is an access question: a discount-basis bill rate is not a constant-maturity yield, and the register's F18 does not yet say which it reads.",
+    collection: "not_started",
+    collectionWords: "No session of this route is stored.",
+    engineWords: "Nothing is ready to export.",
+    next: "Settle the convention (K-3M-CONVENTION), then check access for the chosen series.",
+  },
+  {
+    id: "S4",
+    title: "Cboe VIX official daily close",
+    provider: "Cboe",
+    audit: null,
+    stage: "partial",
+    words:
+      "A bounded Cboe sample is committed and ten named closes reconcile to the stored series, so the stored VIXCLS values are the right numbers on the publisher's prints; the 16:15 New York closing print is a different stamp from the 05:00 London cutoff reading, which makes a close an alignment question rather than a copy. The publisher's terms permit internal retention. One matched sample is still not whole-history equivalence, and the change lookback stays a model decision.",
+    collection: "partial",
+    collectionWords:
+      "1,031 stored VIXCLS observations, 472 of them inside the window: values are present on part of the period, and the change lookback stays a model decision.",
+    engineWords: "No dataset version packages this series, so there is nothing for a run to load.",
+    next: "Correct the stored session clock before any cutoff or as-of arithmetic uses it: the 725-row weekday list on file counts 27 US holidays as sessions and carries only 718 distinct publisher dates. Then decide the change lookback.",
+  },
+  {
+    id: "S5",
+    title: "Bundesbank two-year derived yield",
+    provider: "Deutsche Bundesbank (BBSIS daily yield curve)",
+    audit: "decision.status",
+    audit_doc: "collection",
+    evidence_file: GERMAN_COLLECTION,
+    asserts: ["DECIDED_ZAR"],
+    stage: "access_verified_clock_unverified",
+    words:
+      "The Bundesbank statistics API answered on 2026-12-07 and the owner answered D6 the same day: the ZAR 2.0-year derived yield (annual coupon) is the German leg, and its whole history came back in one response - 7,447 dated observations from 1997-08-07, two-decimal percent values, and the publisher's own title naming the annual-coupon convention. On 2026-12-08 the same endpoint served the requested window in full: 764 rows, 530 of the 546 weekdays (97.07 per cent) and no weekend, with the 16 missing weekdays listed as the publisher's own non-calculating days rather than gaps, and every warm-up weekday among them. The clock is what stays open: the API serves the current revision only, with no vintage archive and no per-observation publication instant, the file-level last-update stamp is unzoned and equals the capture date, so a same-date join would be look-ahead on the 505 sessions that carry their own-date print and the leg is joined at T-1 (smallest observed margin about 16 hours) with no row claiming a verified arrival.",
+    collection: "collected",
+    collectionWords: (context) => {
+      const leg = context && context.germanLeg ? context.germanLeg : null;
+      if (!leg || !leg.measured) {
+        return "The stored German rows are not recorded in the evidence this build reads.";
+      }
+      const join = leg.join;
+      return (
+        `${count(leg.stored.rows)} German rows are stored under the key, ${count(leg.measured.current_rows)} of them current on ` +
+        `${count(leg.stored.distinct_dates)} distinct dates, and they cover ${count(join.sessions_usable_within_five_business_days)} of ` +
+        `${count(join.sessions)} requested session starts under the registered T-1 join ` +
+        `(${count(leg.stored.inside_window)} prints inside the window plus ${count(leg.measured.in_warmup_2024_10_28_to_2024_12_01)} in the warm-up, ` +
+        `${count(join.remaining_gaps)} sessions missing and ${count(join.sessions_expired_by_the_age_rule)} beyond the five-business-day ceiling). ` +
+        `${count(leg.measured.superseded_rows)} January 2024 placeholder rows are kept and marked superseded, so no date carries two current readings.`
+      );
+    },
+    engineWords: "The leg is staged privately for the engine's own de_2y module; no dataset version packages it and no run has loaded it.",
+    next: "Astra answers F3-CLOCK: whether the registered T-1 join is sufficient availability evidence, or whether a per-release publication instant must be obtained before the leg may be read at the 05:00 London cutoff.",
+  },
+  {
+    id: "S6",
+    title: "OANDA XAU_USD (the proposed gold instrument)",
+    provider: "OANDA v20 REST",
+    audit: "oanda.verdict",
+    asserts: ["ACCESS_ACTIVE", "IDENTITY_MISMATCH"],
+    stage: "access_verified_identity_pending",
+    words:
+      "Historical access is verified: XAU_USD answers as a METAL instrument (precision 3, margin 0.05), daily, hourly and five-minute history all reach the window start, and the 05:00 Europe/London instant is observable. The instrument itself is not accepted - a broker METAL quote is not the LBMA/IBA auction and not an official index - so instrument acceptance is pending. The competing instrument was also named and tested on 2026-12-08: the LBMA gold benchmark is an administered two-auction price under IBA oversight while the CME gold contract is an exchange contract with its own expiry, tick, margin and settlement, so the contract specification is not evidence about the benchmark's publication, and the specification fields were left unread after the publisher's anti-scraping response. The licence is the wall: ICE's public terms condition retention and redistribution on written permission, so ten sampled sessions were filed as attempts with zero priced values rather than as values, and no licence request, account, trial or enquiry was opened.",
+    collection: "not_started",
+    collectionWords: "Full collection has not started: no session of any dataset version carries a gold price, and the ten sampled LBMA sessions that were attempted carry no priced value.",
+    engineWords: "Nothing is ready to export.",
+    next: "Decide whether the book accepts a broker METAL quote or needs the LBMA/IBA auction, then collect on the accepted instrument.",
+  },
+  {
+    id: "S6b",
+    title: "Alpha Vantage QQQ through the tested endpoints",
+    provider: "Alpha Vantage",
+    audit: "alpha_vantage.verdict",
+    asserts: ["NOT_SUFFICIENT"],
+    stage: "route_rejected",
+    words:
+      "This route cannot supply the required history: the tested endpoints return 100 raw rows only, outputsize=full is a premium feature on this key, and the adjusted endpoint is premium, so corporate-action treatment cannot be established. QQQ itself is not unavailable - this route is - and an alternative route is needed.",
+    collection: "not_started",
+    collectionWords: "No session of this route is stored, and none can be collected from it over the requested window.",
+    engineWords: "Nothing is ready to export.",
+    next: "Identify and check an alternative QQQ route (a licensed official-close archive); do not substitute another index for the instrument the register names.",
+  },
+  {
+    id: "S7",
+    title: "Official ICE US Dollar Index cash",
+    provider: "ICE",
+    audit: "stage_summary.not_started_no_entitlement",
+    asserts: ["ICE DXY cash"],
+    stage: "access_not_established",
+    words:
+      "Access is not established: no entitlement to the official ICE DXY cash index is held, no enquiry is authorised, and the stored dollar measures are substitutes the register excludes.",
+    collection: "not_started",
+    collectionWords: "No session of the named index is stored.",
+    engineWords: "Nothing is ready to export.",
+    next: "Owner decision: authorise an ICE enquiry or accept that the label is unavailable.",
+  },
+  {
+    id: "S8",
+    title: "NY Fed ACM term premium",
+    provider: "Federal Reserve Bank of New York",
+    audit: null,
+    stage: "access_verified_clock_unverified",
+    words:
+      "The model's own role for the term premium (K-ACM-ROLE) is still open. The published artifacts were read anyway, and they answer: 498 ACM observations sit inside 2024-12-02..2026-11-30 with 23 warm-up rows in 2024-10-28..2024-11-29, and a session is served by the most recent observation strictly earlier than the session date, never the same-date row, which had not been published at the 05:00 cutoff. The vintage clock is therefore inferred from the as-of rule rather than measured.",
+    collection: "not_started",
+    collectionWords: "No session of this route is stored: the reading is a bounded sample, not a collected series.",
+    engineWords: "Nothing is ready to export.",
+    next: "Settle the ACM role in the model, then decide whether the as-of reading is the published clock before anything is stored.",
+  },
+  {
+    id: "S9",
+    title: "ICE BofA US high yield OAS",
+    provider: "ICE BofA indices (via FRED where published)",
+    audit: null,
+    stage: "access_not_established",
+    words:
+      "The identity is now checked and the route is not. The register's F22 candidate is FRED BAMLH0A0HYM2, the ICE BofA US High Yield Index Option-Adjusted Spread, named to the level the factor needs (rating universe, maturity band, weighting, percent unit, basis and exact title) on 2026-12-08. Four permitted GETs to fred.stlouisfed.org returned zero bytes to four different clients from this host while indices.ice.com answered 200 to the same host in the same minutes, so the failure is a route at this host, not an absence of the series: nothing establishes that the history cannot be obtained, only that this route did not deliver it. ICE's public terms describe the data as internal-use-only and condition database storage on prior written permission, so no storage right is held either.",
+    collection: "not_started",
+    collectionWords:
+      "No session of this route is stored. Five held prints (2026-11-23..2026-11-27) are recorded as an unlicensed sample of five of the ten the assignment asked for, and no 2023, 2024 or 2025 observation exists in the checkout.",
+    engineWords: "Nothing is ready to export.",
+    next: "Astra answers F22-ROUTE: an alternative route for the same FRED identifier (a different host or an approved API with a key) or a licensed ICE end-of-day route, with the storage permission D5 decided by the owner either way.",
+  },
+  {
+    id: "S10",
+    title: "BLS and BEA scheduled actuals",
+    provider: "Bureau of Labor Statistics and Bureau of Economic Analysis",
+    audit: "rapidapi_products.0.verdict",
+    asserts: ["ACCESS_ACTIVE"],
+    stage: "access_verified_schedule_unverified",
+    words:
+      "The existing RapidAPI economic-calendar product authenticates and answers with historical US event records back to the window start, carrying the event instant, the period, importance and actual/previous/revised values. The schedule knowledge the model needs is a different question and remains unverified: there is no schedule-vintage or reschedule record.",
+    collection: "not_started",
+    collectionWords: "No dated schedule capture is stored for the window.",
+    engineWords: "Nothing is ready to export.",
+    next: "Capture and archive the published schedule at a dated instant, then record the capture against CH-F23.",
+  },
+  {
+    id: "S11",
+    title: "Consensus archive and publication calendars",
+    provider: "The same RapidAPI economic-calendar product, read for consensus fields",
+    audit: "rapidapi_products.0.not_established",
+    asserts: ["no consensus_as_of or pre-release vintage field"],
+    stage: "access_verified_calendar_unverified",
+    words:
+      "Consensus fields are available on the event record, so the value a surprise is measured against can be read. Two things remain unverified. Pre-release consensus and first-print history: there is no consensus-as-of field, no publication clock (lastUpdated on a 2024-12-06 row stamps 2026, so it is a row-edit stamp), and units are not uniform per event. And the calendar itself: there is no schedule-vintage or reschedule record, so the dated event universe and its scheduled instants are still a dated capture the repository does not hold.",
+    collection: "not_started",
+    collectionWords: "No event row inside the window is stored with a pre-release consensus.",
+    engineWords: "Nothing is ready to export.",
+    next: "Obtain a pre-release consensus archive with a publication clock, or decide that the surprise is unmeasurable.",
+  },
+  {
+    id: "S12",
+    title: "Federal Reserve text archive for sentiment",
+    provider: "Federal Reserve Board",
+    audit: null,
+    stage: "partial",
+    words:
+      "A text archive is reachable, and on 2026-12-08 it was catalogued rather than read: 300 catalogue rows across eight document types inside the window, each dated twice (the date the document is about, the publisher's publication date, and a release instant where one was read), with no machine-readable index on any fetched page - no RSS, Atom, JSON-LD, time datetime attribute or API path - so the human listing pages are the index. Two document pages only were fetched inside a 12-request budget, so exactly two rows carry a release instant quoted from their own page, and none of the 300 is a downloaded document body. The scoring rule that would turn any of it into a factor is still not frozen.",
+    collection: "partial",
+    collectionWords:
+      "No numeric series and no document body is stored: what is committed is an index of 300 catalogued documents with two verified release instants, not 300 documents.",
+    engineWords: "Nothing is ready to export.",
+    next: "Read the bodies the factor would consume - the 17 in-window FOMC statements first, then one minutes page to close the 14:00 Eastern minutes clock - and freeze the reading rule before any of it can become a factor.",
+  },
+  {
+    id: "S13",
+    title: "CFTC Commitments of Traders",
+    provider: "Commodity Futures Trading Commission",
+    audit: null,
+    stage: "source_candidate_found",
+    words: "A named weekly release exists; no access check was run and the release clock (Friday publication for Tuesday positions) is not recorded.",
+    collection: "not_started",
+    collectionWords: "No session of this route is stored.",
+    engineWords: "Nothing is ready to export.",
+    next: "Check the download route and record the publication clock against the session clock.",
+  },
+];
+
+// Which factors each route serves. Read from the source-research register's own map, kept here so a
+// factor's row names a route rather than a provider sentence.
+const ROUTE_FACTORS = {
+  S1: ["F1", "F2", "F3", "F4", "F5", "F14", "F18", "F20", "F21", "F22"],
+  S2: ["F2", "F3", "F4", "F5", "F18", "F20", "F21"],
+  S3: ["F18"],
+  S4: ["F1", "F9", "F14", "F15"],
+  S5: ["F3", "F19"],
+  S6: ["F6"],
+  S6b: ["F10"],
+  S7: ["F11", "F12", "F13"],
+  S8: ["F21"],
+  S9: ["F9", "F15", "F22"],
+  S10: ["F7", "F25"],
+  S11: ["F7", "F23", "F24", "F25"],
+  S12: ["F8"],
+  S13: ["F16"],
+};
+
+function lookup(document, dotted) {
+  if (!dotted) return undefined;
+  return dotted.split(".").reduce((cursor, part) => {
+    if (cursor === null || cursor === undefined) return undefined;
+    if (Array.isArray(cursor) && /^\d+$/.test(part)) return cursor[Number(part)];
+    return cursor[part];
+  }, document);
+}
+
+function auditText(value) {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.join("; ");
+  return JSON.stringify(value);
+}
+
+/**
+ * A route's access state is read from the audit where the audit has a verdict, and from the register's own
+ * research stage where it has none. A verdict the audit no longer carries refuses the build.
+ *
+ * `documents` holds each evidence document by name, so a route can name one bounded sample rather than the
+ * provider audit when that sample is what recorded its access test. The field path is still asserted, so a
+ * test cannot outlive the evidence that carries it.
+ */
+function accessOf(route, documents) {
+  const document = documents[(route.audit_doc || "audit")];
+  if (route.audit && !document) {
+    throw new Error(`route ${route.id}: names evidence document ${JSON.stringify(route.audit_doc)} which was not read`);
+  }
+  const verdict = route.audit ? lookup(document, route.audit) : undefined;
+  if (route.audit) {
+    if (verdict === undefined) {
+      throw new Error(`route ${route.id}: the audit publishes nothing at ${route.audit}`);
+    }
+    const flattened = auditText(verdict);
+    for (const needle of route.asserts || []) {
+      if (!flattened.includes(needle)) {
+        throw new Error(`route ${route.id}: the audit no longer carries ${JSON.stringify(needle)} at ${route.audit}`);
+      }
+    }
+  }
+  const test = ACCESS_TEST[route.id] || {
+    tested: false,
+    answered: false,
+    requested_sample_returned: false,
+    evidence: null,
+  };
+  if ((test.tested || test.answered) && !route.audit) {
+    throw new Error(`route ${route.id}: an access test is claimed but the route names no audit field recording it`);
+  }
+  if (!NOT_ACCEPTED[route.id]) {
+    throw new Error(`route ${route.id}: no reason is recorded for why the source is not accepted`);
+  }
+  return {
+    checked: Boolean(route.audit),
+    verdict: route.audit ? auditText(verdict) : "not checked",
+    evidence: route.audit ? `${route.evidence_file || AUDIT}#${route.audit}` : null,
+    // "Access tested" is a test, not an acceptance: these two are counted apart and never merged.
+    tested: test.tested,
+    answered: test.answered,
+    requested_sample_returned: test.requested_sample_returned,
+    test_evidence: test.evidence,
+    source_accepted: false,
+    source_words:
+      "Not a source-accepted route: suitability and permissions are not both established - " +
+      `${NOT_ACCEPTED[route.id]}.`,
+    stage: stage(route.stage, route.words),
+  };
+}
+
+/**
+ * The order a factor's routes are reduced in: the worst state first, so a red route on one leg is never
+ * averaged away by a green one on another.
+ */
+const ACCESS_RANK = [
+  "access_not_established",
+  "route_rejected",
+  "identity_unresolved",
+  "not_started",
+  "source_candidate_found",
+  "checking_access",
+  "access_partial_history",
+  "access_verified_identity_pending",
+  "access_verified_consensus_unverified",
+  "access_verified_calendar_unverified",
+  "access_verified_clock_unverified",
+  "access_verified_schedule_unverified",
+  "collecting",
+  "partial",
+  "access_verified",
+  "collected",
+];
+
+function worstStage(states) {
+  for (const candidate of ACCESS_RANK) {
+    if (states.indexOf(candidate) !== -1) return candidate;
+  }
+  return "not_started";
+}
+
+/**
+ * Per-factor collection coverage.
+ *
+ * The count is the largest number of observations the storage snapshot holds inside the window for any
+ * series the factor declares. It counts stored values, never ready mornings: the denominator is the
+ * requested session-starts and the two are never merged.
+ */
+function storedSessionsFor(factor) {
+  let best = 0;
+  let source = null;
+  for (const link of factor.linked_series || []) {
+    const stored = link.stored || {};
+    const inside = typeof stored.inside_window === "number" ? stored.inside_window : 0;
+    if (inside > best) {
+      best = inside;
+      source = link.series_key;
+    }
+  }
+  return { sessions: best, series: source };
+}
+
+/**
+ * The stored German leg, read from the measured collection record and kept beside the inventory's own read.
+ *
+ * One series key (`de_2y_yield`) holds two vendor symbols: a Bundesbank ZAR identifier and
+ * `DE2Y_PLACEHOLDER`. The 2026-12-07 collection record measured the table after the import and the recorded
+ * supersession, and it publishes rows, current rows, distinct dates, duplicated dates and the count inside the
+ * window; the inventory's earlier read (2,134 rows, ending 2026-04-30) is carried beside it rather than
+ * overwritten, because its generator is not in this repository.
+ */
+function germanLegOf(inventory, record) {
+  const factor = ((inventory && inventory.factors) || []).find((entry) => entry.code === "F3") || {};
+  const link = (factor.linked_series || []).find((entry) => entry.series_key === "de_2y_yield") || null;
+  if (!link) return null;
+  const earlier = link.stored || {};
+  const measured = record && record.leg_position ? record.leg_position : null;
+  const requestedSessions = record && record.coverage && record.coverage.requested ? record.coverage.requested.session_starts : undefined;
+  const join = Object.assign(
+    { sessions: requestedSessions },
+    (record && record.coverage && record.coverage.session_join) || {}
+  );
+  return {
+    series_key: link.series_key,
+    relationship: link.relationship,
+    note: measured ? measured.note : link.note || null,
+    stored: measured
+      ? {
+          rows: measured.rows_under_the_key,
+          distinct_dates: measured.distinct_dates,
+          duplicate_dates: measured.dates_with_a_superseded_placeholder_beside_the_reading,
+          first: measured.first,
+          last: measured.last,
+          inside_window: measured.inside_window_2024_12_02_to_2026_11_30,
+        }
+      : earlier,
+    measured,
+    join,
+    earlier_inventory_read: earlier,
+    stored_source: measured
+      ? `measured from historical_macro_series on ${String(measured.read_at_utc).slice(0, 10)} and published in ${GERMAN_COLLECTION}; the inventory's earlier read (${count(earlier.rows || 0)} rows, ending ${earlier.last || "unknown"}) is kept beside it`
+      : "the inventory's own linked-series record",
+  };
+}
+
+function factorRows(inventory, progress, routesById, requested, packaged, germanLeg, germanRecord) {
+  const byCode = {};
+  ((progress && progress.factors) || []).forEach((row) => { byCode[row.code] = row; });
+  const rows = (inventory.factors || []).map((factor) => {
+    const stored = storedSessionsFor(factor);
+    const recorded = byCode[factor.code] || {};
+    // A route serves the factors its own row names: the register groups gold and QQQ under one route id,
+    // and the audit split their verdicts, so the QQQ factor reads the QQQ half and never the gold half.
+    let routeIds = (recorded.source_route_ids || []).filter((id) => {
+      const served = ROUTE_FACTORS[id];
+      return !served || served.indexOf(factor.code) !== -1;
+    });
+    if ((recorded.source_route_ids || []).indexOf("S6") !== -1 && ROUTE_FACTORS.S6b.indexOf(factor.code) !== -1) {
+      routeIds = routeIds.filter((id) => id !== "S6").concat(["S6b"]);
+    }
+    const bound = routeIds.map((id) => routesById[id]).filter(Boolean);
+    const worst = bound.length ? worstStage(bound.map((entry) => entry.access.stage.state)) : "not_started";
+    const carrier = bound.find((entry) => entry.access.stage.state === worst) || bound[0] || null;
+    // The gatherer packages one component, not every series: a packaged session count is named only when every
+    // series the factor declares is the component the dataset version carries. A factor with one leg packaged
+    // and another missing is partial, and says which leg is which.
+    const seriesList = (factor.linked_series || []).map((link) => link.series_key);
+    const carriesAll = seriesList.length > 0 && seriesList.every((key) => packaged.carried.indexOf(key) !== -1);
+    const packagedSessions = stored.series && packaged.carried.indexOf(stored.series) !== -1 ? packaged.sessions : null;
+    const packagedComplete = carriesAll && packagedSessions !== null && packagedSessions >= requested;
+    // A factor's legs are its linked series, not its routes: each one carries what is stored for it, whether
+    // the sealed dataset packages it, and the inventory's own note about how clean that series is. The German
+    // leg's numbers come from the 2026-12-07 collection record, which measured the table after the import.
+    const legs = (factor.linked_series || []).map((link) => {
+      const supersedes = germanLeg && link.series_key === germanLeg.series_key;
+      return {
+        series_key: link.series_key,
+        relationship: link.relationship || (supersedes ? germanLeg.relationship : null) || null,
+        stored: supersedes ? germanLeg.stored : link.stored || null,
+        stored_source: supersedes ? germanLeg.stored_source : "the inventory's own linked-series record",
+        packaged: packaged.carried.indexOf(link.series_key) !== -1,
+        note: supersedes ? germanLeg.note : link.note || null,
+      };
+    });
+    // The decided identity replaces the inventory's pre-decision label on the factor's own row; the inventory
+    // itself is not rewritten, so the substitution is named rather than hidden.
+    const requiredInput = (factor.required_variables || []).slice();
+    let requiredInputSubstitution = null;
+    if (germanLeg && germanLeg.measured) {
+      const index = requiredInput.findIndex((entry) => /unresolved instrument/i.test(entry));
+      if (index !== -1) {
+        requiredInputSubstitution = {
+          replaced: requiredInput[index],
+          with:
+            "German 2Y series: Bundesbank BBSIS ZAR 2.0-year derived yield, annual coupon (decided by D6 on 2026-12-07)",
+          why:
+            "the inventory records the label from before the decision; the decided identity and its record are the current evidence, and the inventory is left unrewritten because its generator is not in this repository",
+        };
+        requiredInput[index] = requiredInputSubstitution.with;
+      }
+    }
+    // A factor blocked by a named model decision carries that decision, with its owner and its options, so
+    // the choice is visible where the collection stops rather than in a separate sheet.
+    const decisionIds = (factor.gating_decisions || []).filter((id) => MODEL_DECISIONS[id]);
+    const decision = decisionIds.length ? Object.assign({}, MODEL_DECISIONS[decisionIds[0]]) : null;
+    const decisionOpen = decision ? decision.status === "open" : false;
+    // The German leg is the one series this feed publishes a duplicate reconciliation for: it is named in
+    // the legs above from the inventory, so the route's own count and the factor's legs cannot disagree.
+    if (decision && germanLeg && seriesList.indexOf(germanLeg.series_key) !== -1) {
+      decision.subject_leg = germanLeg;
+    }
+    // Where a factor stops on a named decision about one leg, the row must say what each leg's route answered:
+    // otherwise the worst route's sentence reads as if nothing on the factor had been tested.
+    const legWords =
+      decision && bound.length > 1
+        ? " The factor's legs are not in the same state: " +
+          bound.map((entry) => `${entry.id} ${entry.provider} reads "${entry.access.stage.word}"`).join("; ") +
+          "."
+        : "";
+    // The candidate comes from the route that carries the factor: the worst-access route decides the row, so
+    // the words about what is in hand have to come from that same route and not from a better-scoring sibling.
+    // A factor whose declared label is not the route's instrument overrides it, so a substitute is never named
+    // as if it were the thing the factor asks for.
+    const candidate = FACTOR_INVESTIGATION[factor.code] || (carrier ? INVESTIGATION[carrier.id] || null : null);
+    // One sentence, used twice: as the row's next action and as the blocker printed under an amber source word.
+    const nextAction = decision
+      ? decisionOpen
+        ? `Open model decision ${decision.id} (${decision.owner.join(" and ")}): ${decision.question} Recommendation: ${decision.recommendation}. The inventory's own blocking action stays recorded: ${recorded.blocking_action || "none"}`
+        : germanRecord && germanRecord.next_blocker
+          ? `${germanRecord.next_blocker.question_for === "astra" ? "Astra answers" : "The owner answers"} ${germanRecord.next_blocker.id}: ${germanRecord.next_blocker.question}` +
+            " The source decision is recorded, so this is no longer a question about which series to collect." +
+            (recorded.blocking_action ? ` The inventory's own recorded action stays beside it: ${recorded.blocking_action}` : "")
+          : recorded.blocking_action || `Model decision ${decision.id} is recorded; no next action is recorded.`
+      : recorded.blocking_action || "No action is recorded for this factor.";
+    return {
+      code: factor.code,
+      name: factor.name,
+      required_input: requiredInput,
+      required_input_source: requiredInputSubstitution,
+      // Whether a specific candidate identity is in hand, and what touches it. The blocker is the row's own
+      // next action rather than a second sentence, so the amber word and the reason under it cannot disagree.
+      investigation: {
+        state: candidate ? candidate.state : "none",
+        candidate: candidate ? candidate.candidate : null,
+        evidence: candidate ? candidate.evidence : null,
+        routes: routeIds.filter((id) => INVESTIGATION[id]).slice(),
+        blocker: candidate ? nextAction : null,
+      },
+      declared_source: {
+        label: carrier ? carrier.provider : "no route named",
+        routes: routeIds,
+        confirmed: Boolean(carrier && carrier.access.rag === "green"),
+      },
+      access: carrier
+        ? Object.assign({}, carrier.access.stage, { words: (carrier.access.stage.words || "") + legWords })
+        : stage("not_started", "No source route is named for this factor."),
+      access_routes: routeIds,
+      collection: {
+        stored_observations: stored.sessions,
+        packaged_sessions: packagedSessions,
+        requested_sessions: requested,
+        series: stored.series,
+        dataset_version: packagedSessions === null ? null : packaged.version,
+        state: stored.sessions > 0 || packagedSessions !== null ? "partial" : "not_started",
+        component_packaged: packagedSessions !== null,
+        words:
+          packagedComplete
+            ? `The DGS2 component is packaged for ${packagedSessions} of ${requested} requested sessions in dataset version ${packaged.version}; the factor still declares ${(factor.required_variables || []).length} variable(s) and a packaged component does not satisfy it.`
+            : packagedSessions !== null
+              ? `The DGS2 component is packaged for ${packagedSessions} of ${requested} requested sessions in dataset version ${packaged.version}, and this factor's other declared series (${seriesList.filter((key) => packaged.carried.indexOf(key) === -1).join(", ") || "none listed"}) is not packaged. A packaged component does not satisfy the factor.`
+              : stored.sessions > 0
+              ? factor.storage_state === "stored_substitute_only"
+                ? `${stored.sessions} stored substitute observations inside the window on ${stored.series} - a stand-in the register excludes, not the instrument this route needs, and no dataset version packages it.`
+                : `${stored.sessions} stored observations inside the window on ${stored.series}, and no dataset version packages this factor: a stored value is not a packaged morning.`
+              : "No value of this factor is stored inside the window.",
+      },
+      storage_state: factor.storage_state,
+      legs,
+      decision,
+      research_stage: recorded.research_stage || null,
+      engine_input: {
+        state: "not_loaded",
+        rag: "grey",
+        word: "Not loaded by the engine",
+        words:
+          packagedSessions !== null
+            ? "The packages are stored and an export is prepared privately; no run of this model has loaded it."
+            : "No dataset version packages this factor, so there is nothing for a run to load.",
+      },
+      owner: recorded.next_step_owner || ["data-gatherer"],
+      next_action: nextAction,
+      open_model_decision: decision
+        ? decisionOpen
+        : recorded.model_decision_open === true || factor.model_decision_open === true,
+      evidence: {
+        storage_state: factor.storage_state,
+        requirement_status: factor.requirement_status,
+        open_question: factor.open_question || null,
+        gating_decisions: factor.gating_decisions || [],
+        inventory_factor: factor.id,
+        inventory_requirements: factor.requirement_ids || [],
+        research_stage: recorded.research_stage || null,
+        source_routes: routeIds,
+      },
+    };
+  });
+  rows.sort((a, b) => Number(a.code.slice(1)) - Number(b.code.slice(1)));
+  return rows;
+}
+
+function summaryOf(rows, routes, register) {
+  const tested = routes.filter((route) => route.access.tested);
+  const answered = routes.filter((route) => route.access.answered);
+  return {
+    routes: {
+      total: routes.length,
+      // What answered, what was accepted, and what a sealed dataset stores are three different counts.
+      access_tested: tested.length,
+      access_tested_ids: tested.map((route) => route.id),
+      access_tested_products: [...new Set(tested.map((route) => route.provider))],
+      answered_not_the_requested_sample: routes.filter(
+        (route) => route.access.answered && !route.access.requested_sample_returned
+      ).length,
+      no_access_test_recorded: routes.filter((route) => !route.access.answered).length,
+      source_accepted: routes.filter((route) => route.access.source_accepted).length,
+      source_accepted_ids: routes.filter((route) => route.access.source_accepted).map((route) => route.id),
+      carries_a_sealed_dataset: SEALED_DATASET_ROUTES.length,
+      carries_a_sealed_dataset_ids: SEALED_DATASET_ROUTES.slice(),
+      checking_or_partial: routes.filter((route) => route.access.stage.rag === "amber").length,
+      rejected_or_unresolved: routes.filter((route) => route.access.stage.rag === "red").length,
+      note:
+        "a count of source routes: not a count of factors and not a count of requirements. 'Access tested' means " +
+        "the endpoint returned the requested sample. 'Source accepted' means suitability and permissions are both " +
+        "established, and no route reaches that yet. 'Carries a sealed dataset' counts the routes whose series a " +
+        "sealed dataset version stores, which is not the same as a tested route",
+    },
+    factors: {
+      total: rows.length,
+      with_any_stored_series: rows.filter((row) => row.collection.stored_observations > 0 || row.collection.packaged_sessions !== null).length,
+      with_packaged_component: rows.filter((row) => row.collection.packaged_sessions !== null).length,
+      collected: 0,
+      ready: 0,
+      note: "one component is packaged for a handful of factors; no factor is collected and none is ready, because a packaged component is not a satisfied factor",
+    },
+    requirements: {
+      total: ((register && register.requirements) || []).length,
+      ready: 0,
+      note: "requirements are counted from the register, a different denominator from factors and routes",
+    },
+    sessions: {
+      requested: rows.length ? rows[0].collection.requested_sessions : null,
+      stored: null,
+      engine_loaded: 0,
+      note: "sessions are counted inside the storage and export stages; they are not a count of rows, routes or factors",
+    },
+    denominators:
+      "Routes, factors, requirements and sessions are different denominators. They are never added together and no total is offered here.",
+  };
+}
+
+function collect() {
+  const audit = readJson(AUDIT);
+  const inventory = readJson(INVENTORY);
+  const register = readJson(REGISTER);
+  const research = readJson(SOURCE_RESEARCH);
+  const handoff = readJson(HANDOFF);
+  const statusExport = readJson(STATUS_EXPORT);
+  const seal = readJson(SEAL);
+  const panel = readJson(PANEL_STATUS);
+  const v3seal = readJson(V3_SEAL);
+  const german = readJson(GERMAN_SAMPLE);
+  const germanRecord = readJson(GERMAN_COLLECTION);
+  const selected = handoff.selected_backtest;
+  const documents = { audit, german, collection: germanRecord };
+  // The German leg's stored position is the 2026-12-07 collection record's own measurement, taken from the
+  // table after the import and the recorded supersession. The inventory's earlier read is carried beside it.
+  const germanLeg = germanLegOf(inventory, germanRecord);
+
+  const routes = ROUTES.map((route) => {
+    const access = accessOf(route, documents);
+    const registered = ((research.routes || []).find((entry) => entry.id === route.id)) || null;
+    const collectionWords =
+      typeof route.collectionWords === "function" ? route.collectionWords({ germanLeg }) : route.collectionWords;
+    return {
+      id: route.id,
+      title: route.title,
+      provider: route.provider,
+      factors: ROUTE_FACTORS[route.id] || [],
+      requirements: registered && Array.isArray(registered.requirements) ? registered.requirements : [],
+      access,
+      research_stage: registered ? registered.stage : null,
+      collection: { state: route.collection, words: collectionWords },
+      engine_input: { state: "not_loaded", words: route.engineWords },
+      owner: ["data-gatherer", "owner"],
+      next_action: route.next,
+    };
+  });
+  const routesById = {};
+  routes.forEach((route) => { routesById[route.id] = route; });
+
+  const sessions = Array.isArray(statusExport.sessions) ? statusExport.sessions : [];
+  const current = sessions.filter((row) => row.source_status === "PUBLISHED_CURRENT").length;
+  const carried = sessions.filter((row) => row.source_status === "PREVIOUS_RELEASE_STILL_CURRENT").length;
+  const clockVerified = sessions.filter((row) => row.clock_verified === true).length;
+  const dataset = statusExport.dataset || {};
+  const stages = (audit.engine_handoff && audit.engine_handoff.stages) || {};
+  const rows = factorRows(inventory, inventory.collection_progress, routesById, selected.window.session_starts, {
+    version: dataset.version,
+    sessions: sessions.length,
+    carried: [String(dataset.manifest && dataset.manifest.component_id ? dataset.manifest.component_id : ""), "us_2y_yield"].filter(Boolean),
+  }, germanLeg, germanRecord);
+  const summary = summaryOf(rows, routes, register);
+  summary.sessions.stored = sessions.length;
+  return { audit, register, selected, routes, rows, summary, sessions, current, carried, clockVerified, dataset, stages, panel, seal, v3seal, component: statusExport.component || null };
+}
+
+function build() {
+  const parts = collect();
+  const { audit, register, selected, routes, rows, summary, sessions, dataset, stages, panel, seal, v3seal, component, current, carried, clockVerified } = parts;
+  // The sealed component is what SEALED_DATASET_ROUTES rests on. Read it rather than remember it.
+  if (!component || component.id !== SEALED_DATASET_COMPONENT) {
+    throw new Error(
+      `dataset version ${dataset.version} packages ${JSON.stringify(component && component.id)}, not ${SEALED_DATASET_COMPONENT}; ` +
+        "the route that carries a sealed dataset has to be re-read before it is named"
+    );
+  }
+  const panelDatasetVersion = panel.identity && panel.identity.dataset ? panel.identity.dataset.version : null;
+  const panelPackaged = panel.progress && panel.progress.have ? panel.progress.have.sessions_packaged : null;
+  return {
+    schema_version: SCHEMA_VERSION,
+    research_only: true,
+    generated_at: readJson(STATUS_EXPORT).exported_at_utc || null,
+    publisher: "historical data gatherer (agent/historical-data-gatherer), from committed evidence",
+    purpose:
+      "What the USD 25-factor backtest has actually secured: which source route answered, what is stored, what was exported, and whether the engine has loaded it. Every answer keeps its own denominator.",
+    backtest: {
+      asset: "USD",
+      id: "usd-25-factor-research",
+      label: selected.user_facing_name,
+      assignment: { id: selected.assignment_id, version: selected.assignment_version },
+      candidate: selected.candidate,
+      model: selected.model,
+      window: {
+        start: selected.window.start,
+        end: selected.window.end,
+        first_session: selected.window.first_eligible_session,
+        sessions: selected.window.session_starts,
+      },
+      factors: rows.length,
+      requirements: (register.requirements || []).length,
+    },
+    stages: {
+      storage: {
+        state: "stored_and_sealed",
+        rag: "green",
+        word: "Stored and sealed",
+        words: `${sessions.length} of ${selected.window.session_starts} requested session starts are stored in dataset version ${dataset.version}, sealed at ${dataset.sealed_at_utc}.`,
+        dataset: {
+          version: dataset.version,
+          packages: dataset.package_count,
+          identity_sha256: dataset.identity_sha256,
+          manifest_sha256: dataset.manifest_sha256,
+          seal_file: dataset.seal_file,
+          seal_id: seal.seal_id,
+          sealed_at_utc: dataset.sealed_at_utc,
+          run_key: dataset.manifest ? dataset.manifest.run_key : null,
+        },
+        sessions: {
+          requested: selected.window.session_starts,
+          stored: sessions.length,
+          first: sessions.length ? sessions[0].session_date : null,
+          last: sessions.length ? sessions[sessions.length - 1].session_date : null,
+          source_status: { PUBLISHED_CURRENT: current, PREVIOUS_RELEASE_STILL_CURRENT: carried },
+          clock_verified: clockVerified,
+        },
+        not_verified: [
+          `${clockVerified} of ${sessions.length} stored sessions carry clock_verified true, so presence is not proof of arrival before the 05:00 London cutoff`,
+          "the two yield fields the book derives from DGS2 need a change over five completed observation intervals, and a stored level is not that change",
+        ],
+        panel_status: {
+          dataset_version: panelDatasetVersion,
+          sessions_packaged: panelPackaged,
+          artefact: PANEL_STATUS,
+          reading: "historical",
+          note:
+            "the panel's own gatherer status still publishes its earlier dataset version 3 read. It is kept as " +
+            "historical evidence and is superseded by this sealed version 6: no current-status line reports six " +
+            "stored sessions",
+        },
+      },
+      export: {
+        state: "export_prepared",
+        rag: "green",
+        word: "Export prepared (private)",
+        words: `${audit.engine_handoff.export_bytes} bytes, sha256 ${String(audit.engine_handoff.export_sha256).slice(0, 12)}..., ${audit.engine_handoff.records} records, written to a gitignored path because the bundle carries source values.`,
+        path: audit.engine_handoff.export_path,
+        committed: false,
+        bytes: audit.engine_handoff.export_bytes,
+        sha256: audit.engine_handoff.export_sha256,
+        records: audit.engine_handoff.records,
+        check: audit.engine_handoff.check_result,
+      },
+      engine: {
+        state: stages.selected_engine_loaded_it === true ? "loaded" : "not_loaded",
+        rag: stages.selected_engine_loaded_it === true ? "green" : "grey",
+        word: stages.selected_engine_loaded_it === true ? "Loaded by the engine" : "Not loaded by the engine",
+        words:
+          "No run of the selected model has loaded the export, so no factor is engine-input ready on that evidence. The panel's own input path still names the earlier dataset version it selected, and the two statements are kept apart rather than added up.",
+        loaded_export: stages.selected_engine_loaded_it === true,
+        model_ready_to_generate_calls: stages.model_ready_to_generate_calls === true,
+        panel_path: {
+          dataset_version: panelDatasetVersion,
+          sessions_packaged: panelPackaged,
+          reading: "earlier",
+          note:
+            "the panel's own input path selected dataset version 3 in its last recorded read. That is not a run of " +
+            "this model, and it is not the current storage position",
+        },
+      },
+    },
+    // The current storage position and the earlier one it supersedes, side by side and never summed. Version 3
+    // is kept because it is what the panel's own status and input path still cite; it is labelled, not deleted.
+    dataset: {
+      current: {
+        version: dataset.version,
+        packages: dataset.package_count,
+        requested: selected.window.session_starts,
+        sealed_at_utc: dataset.sealed_at_utc,
+        seal_file: dataset.seal_file,
+        seal_id: seal.seal_id,
+        identity_sha256: dataset.identity_sha256,
+        manifest_sha256: dataset.manifest_sha256,
+        clock_verified: clockVerified,
+        reading: "current",
+      },
+      history: [
+        {
+          version: Number(v3seal.dataset_version),
+          packages: v3seal.storage.packages,
+          requested: selected.window.session_starts,
+          sealed_on: v3seal.storage.read_at_utc,
+          seal_file: V3_SEAL,
+          status_artefact: PANEL_STATUS,
+          reading: "historical",
+          superseded_by: dataset.version,
+          what_it_records:
+            `dataset version ${v3seal.dataset_version} held ${v3seal.storage.packages} DGS2 packages of ` +
+            `${selected.window.session_starts} requested sessions. The panel's own status still publishes that read`,
+          rule: "kept as the record of what version 3 held; never quoted as the current storage position",
+        },
+      ],
+      rule:
+        "the current position is quoted by version number and seal, and an earlier version is quoted beside it as " +
+        "historical evidence. No surface may report an earlier package count as the current one",
+    },
+    // The four words this feed uses, each with its own test. They are not interchangeable and are never added up.
+    vocabulary: {
+      access_tested: {
+        means: "the endpoint returned the requested sample",
+        does_not_mean: "a licence, a storage right, a redistribution right or an accepted source",
+      },
+      source_accepted: {
+        means: "the source's suitability for the named instrument and its permissions are both established",
+        does_not_mean: "that anything was collected",
+      },
+      collected: {
+        means: "every declared input of a factor is present and packaged on every requested session",
+        does_not_mean: "that the engine has read it, or that a morning is ready",
+      },
+      engine_ready: {
+        means: "the selected model's engine has loaded the export and recorded a run that consumed it",
+        does_not_mean: "that the model has an edge, or that any backtest result exists",
+      },
+      // The two states between "nobody has a candidate" and "an identity is accepted". A factor can be under
+      // active investigation without being identified, and neither word may be rounded up into the other.
+      investigated_candidate: {
+        means:
+          "a specific candidate identity is in hand for the factor's own route: evidenced where a returned sample, " +
+          "a reconciled print, a stored observation or a committed capture touches it, named where only the " +
+          "register or the research record names it",
+        does_not_mean:
+          "that the identity is accepted, that the terms allow storage, that the instrument was chosen, or that any " +
+          "value of the factor was collected",
+        states: ["evidenced_candidate", "named_candidate"],
+      },
+      rule: "each word has one meaning, a count names its denominator, and no two counts are added together",
+    },
+    // What the page's own status artefact records, and how the page must label it now that a later seal exists.
+    reconciliation: {
+      current_position: `dataset version ${dataset.version}: ${sessions.length} of ${selected.window.session_starts} requested sessions stored and sealed`,
+      earlier_positions: [
+        {
+          version: Number(v3seal.dataset_version),
+          sessions: v3seal.storage.packages,
+          artefact: PANEL_STATUS,
+          label: "historical evidence, superseded by dataset version " + dataset.version,
+        },
+      ],
+      rule:
+        "a surface that reads the panel's own status must label it as the earlier read. The current storage " +
+        "position is the sealed version " + dataset.version,
+      not_left_standing:
+        "a current-status sentence that only six sessions are stored: that was dataset version 3, and it is " +
+        "preserved as history rather than published as the present state",
+    },
+    routes,
+    factors: rows,
+    summary,
+    not_claimed: [
+      "a licence, storage right or redistribution right for any route tested",
+      "collection approval for any factor, and no new purchase, subscription or provider enquiry",
+      "that a stored value was knowable at 05:00 London, or that a stored value is a ready morning",
+      "that the engine has loaded the export, or that any model call can be generated",
+      "that one collected component satisfies a factor or a requirement",
+    ],
+  };
+}
+
+function main(argv) {
+  const args = parseArgs(argv);
+  if (args.help) {
+    process.stdout.write(`${usage()}\n`);
+    return 0;
+  }
+  const feed = build();
+  const textOut = `${JSON.stringify(feed, null, 2)}\n`;
+  const target = path.join(ROOT, TARGET);
+  if (args.check) {
+    if (!fs.existsSync(target)) {
+      process.stderr.write(`missing ${TARGET}\n`);
+      return 1;
+    }
+    if (fs.readFileSync(target, "utf8").replace(/\r\n/g, "\n") !== textOut) {
+      process.stderr.write(`${TARGET} differs from a fresh build; rerun npm run build:usd-25f-collection-feed\n`);
+      return 1;
+    }
+    return 0;
+  }
+  fs.writeFileSync(target, textOut, "utf8");
+  process.stdout.write(
+    `${TARGET} written: ${feed.factors.length} factors, ${feed.routes.length} routes, ` +
+      `${feed.stages.storage.sessions.stored} of ${feed.stages.storage.sessions.requested} sessions stored, ` +
+      `engine loaded ${feed.stages.engine.loaded_export}\n`
+  );
+  return 0;
+}
+
+module.exports = {
+  SCHEMA_VERSION,
+  TARGET,
+  ROUTES,
+  STAGE,
+  build,
+  main,
+};
+
+if (require.main === module) {
+  process.exitCode = main(process.argv.slice(2));
+}

@@ -71,12 +71,19 @@ for(const width of [1440,390]){
       assert.equal(await page.locator('[data-node="strategy"] .cr-dep').count(),8);
       assert.equal(await page.locator('[data-node="strategy"] .cr-dep[data-status="missing"]').count(),1);
 
-      // 3. The summary keeps software, dataset and completed backtest apart.
-      assert.deepEqual(await page.$$eval(".cr-summary-row",rows=>rows.map(row=>[row.dataset.summary,row.dataset.status])),
+      // 3. The summary keeps software, dataset and completed backtest apart. It is evidence about the whole
+      // backtest, so it sits in a step's own drawer rather than over the drawing.
+      await page.locator('[data-node="history"]').click();
+      await page.locator("text=Open this step's evidence").click();
+      assert.deepEqual(await page.$$eval("#crInspectorBody .cr-summary-row",rows=>rows.map(row=>[row.dataset.summary,row.dataset.status])),
         [["software","available"],["dataset","in_progress"],["backtest","missing"]]);
-      assert.match(await page.textContent('.cr-summary-row[data-summary="backtest"]'),/Ready: 0/);
+      assert.match(await page.textContent('#crInspectorBody .cr-summary-row[data-summary="backtest"]'),/Ready: 0/);
 
-      // 4. Hovering explains the status and what is missing.
+      // 4. Hovering explains the status and what is missing. Both the evidence drawer and the requirements area
+      // are put away first, so the hover is measured on the drawing alone.
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
+      assert.equal(await page.locator("#crProgress").isVisible(), false);
       await page.locator('[data-node="history"]').hover();
       const tip=page.locator("#crTip");
       await tip.waitFor({state:"visible"});
@@ -85,8 +92,11 @@ for(const width of [1440,390]){
       const tipBox=await tip.boundingBox();
       assert.ok(tipBox.x>=0&&tipBox.x+tipBox.width<=width+1,`the ${width}px hover card must stay on screen`);
 
-      // 5. Clicking opens the same detail in the inspector.
+      // 5. Clicking opens that card's requirements above the drawing, and its own evidence is one press further.
       await page.locator('[data-node="history"]').click();
+      assert.equal(await page.locator(".cr-progress-title").innerText(),"Historical data");
+      assert.equal(await page.locator("#crProgress").isVisible(),true);
+      await page.locator("text=Open this step's evidence").click();
       assert.equal(await page.locator("#crInspectorTitle").innerText(),"Historical data");
       assert.match(await page.textContent("#crInspectorBody"),/0 of 725 mornings are receipted/);
       // Both gatherer dependencies are reported separately against the same published status: the
@@ -104,7 +114,8 @@ for(const width of [1440,390]){
       assert.equal(await page.getAttribute('[data-node="matrix"]',"aria-describedby"),"crNodeNote-matrix");
       assert.match(await page.textContent("#crNodeNote-matrix"),/Element missing/);
       await page.keyboard.press("Enter");
-      assert.equal(await page.locator("#crInspectorTitle").innerText(),"Market × test matrix");
+      assert.equal(await page.locator(".cr-progress-title").innerText(),"Market × test matrix");
+      assert.equal(await page.locator("#crProgress").isVisible(),true);
       await page.keyboard.press("Escape");
 
       // 7. An asset with no registered backtest inherits nothing.
@@ -114,7 +125,7 @@ for(const width of [1440,390]){
       assert.equal(await page.locator("#crBacktest").isDisabled(),true);
       assert.match(await page.textContent("#crBacktest"),/No backtest registered/);
       assert.match(await page.textContent(".cr-unregistered"),/Nothing is inherited from the USD build/);
-      assert.equal(await page.locator("#crBuildSummary").isVisible(),false);
+      assert.equal(await page.locator("#crProgress").isVisible(),false);
       const goldTree=await page.textContent("#crBands");
       assert.doesNotMatch(goldTree,/725|receipted|Fresh-call|USD 25-factor/,`the ${width}px Gold tree must not borrow USD evidence`);
       assert.match(await page.textContent("#crSelectNote"),/no research backtest is registered/);
@@ -158,12 +169,13 @@ test("unreadable evidence is named and never reads as available", async () => {
     assert.equal(await page.textContent('[data-node="matrix"] .cr-status-word'), "Element missing");
 
     await page.locator('[data-node="baseline"]').click();
+    await page.locator("text=Open this step's evidence").click();
     assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="parity"]'),
       /unavailable - the page could not read it/);
     assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="parity"] .cr-status-word'),
       /Element missing/);
     // The summary keeps its own reading of the artefacts it names: the software check does not read parity.
-    assert.deepEqual(await page.$$eval(".cr-summary-row", items => items.map(item => [item.dataset.summary, item.dataset.status])),
+    assert.deepEqual(await page.$$eval("#crInspectorBody .cr-summary-row", items => items.map(item => [item.dataset.summary, item.dataset.status])),
       [["software", "available"], ["dataset", "in_progress"], ["backtest", "missing"]]);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); server.close(); }
@@ -197,6 +209,7 @@ test("a published gatherer status is read, and deployment and dataset are judged
     assert.equal(await row("gatherer").getAttribute("data-status"), "in_progress");
     assert.equal(await row("gatherer-data").getAttribute("data-status"), "in_progress");
     await page.locator('[data-node="history"]').click();
+    await page.locator("text=Open this step's evidence").click();
     assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer"]'),
       /explicitly reports the gatherer as building/);
     assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer"] .cr-dep-evidence'),
@@ -217,6 +230,7 @@ test("a published gatherer status is read, and deployment and dataset are judged
     // The element above them is still missing for its own reason: a green dependency does not lift the card.
     assert.equal(await page.textContent('[data-node="history"] .cr-status-word'), "Element missing");
     await page.locator('[data-node="history"]').click();
+    await page.locator("text=Open this step's evidence").click();
     assert.match(await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer-data"]'),
       /missing required source series fred:DGS2/);
 
@@ -232,6 +246,7 @@ test("a published gatherer status is read, and deployment and dataset are judged
     // The session record is shown in its four independent fields; completeness never rewrites a call or
     // a label.
     await page.locator('[data-node="history"]').click();
+    await page.locator("text=Open this step's evidence").click();
     const datasetRow = await page.textContent('#crInspectorBody .cr-dep-row[data-dependency="gatherer-data"]');
     assert.match(datasetRow, /input completeness COMPLETE/);
     assert.match(datasetRow, /input verification VERIFIED/);

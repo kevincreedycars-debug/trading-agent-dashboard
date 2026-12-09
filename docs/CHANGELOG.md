@@ -31,9 +31,14 @@
   `test:usd-l1-platform` 61/62 with only the pre-existing readiness-provenance failure.
 - **Not claimed.** The sandbox proves the bundle runs where the deployed workflow runs; the byte comparison and live
   executions prove the instance serves it. Neither proves a full 725-morning Cloud batch, and no edge is claimed.
-- **Recorded separately, not fixed here.** `market-readiness-v1.json` is stale at HEAD (`check:usd-l1-market-readiness`
-  fails in a clean worktree of `6390c024`, and its drift is confined to `provenance.screen_sha256`/`screen_bytes`,
-  which follow `script.js`). Left untouched.
+- **The readiness provenance now follows the screen it describes.** `46a99141` regenerated
+  `data/usd-layer1-backtester/backtesting-screen-v1.json` (its source list gained
+  `lib/layer1_backtesting/scoring_eligibility.js`) without re-running
+  `npm run build:usd-l1-market-readiness`, so the committed provenance still named the previous screen:
+  `check:usd-l1-market-readiness` failed in a clean worktree of `6390c024`, and the platform suite inherited the
+  same failure (61/62) once this branch reached `main`. Rebuilding changes the provenance only - `screen_sha256`,
+  `screen_bytes` and `readiness_sha256` - and the check, `screen:backtesting:check` and `test:usd-l1-platform`
+  (62/62) reproduce.
 ## 2026-12-07 (third pass: a requirement blocks by its scope, and the gate sits in the scoring entry point)
 
 - **A requirement blocks by the scope the register declares, not because its status is open.**
@@ -144,6 +149,87 @@
   `challenger-input-consumption-v1.json` is byte-identical after `check:consume-gatherer-dataset`, the version-6
   acceptance probe still fails closed (`verdict: not accepted`; `scoring_gate` passes; record untouched), and
   `X-06`, `X-07`, `X-11` and `TGT-03` remain unresolved.
+## 2026-12-07 (one end-to-end engine demonstration: a labelled synthetic dataset, a separately registered test model, and a saved run that reopens)
+
+- **The engine now has one demonstrated run, end to end.** A labelled synthetic dataset
+  (`backtester/fixtures/engine-demo/synthetic-dataset-v1.json`, eight trading days, 05:00 London cuts resolved through
+  the committed session contract rather than typed) runs through a separately registered test model
+  (`backtester/lib/usd_layer1_backtester/demo_model.js`) on the existing controller, and the result is saved with the
+  identity it was run under and reopened later. Nothing in the controller, the registry or the dashboard was
+  redesigned: the demonstration is the missing connections, not a second engine
+  (`backtester/lib/usd_layer1_backtester/run_store.js`, `backtester/scripts/run_usd_l1_engine_demo.js`).
+- **The test model is registered beside the runner, not in the registry.** A registry entry would put a fixture
+  inside every published selection list and every evidence artefact that iterates the registry, so it stays out:
+  `registry.MODEL_IDS`, `DEFAULT_SELECTION` and `CLOUD_SELECTION` do not include it and a test asserts that. Its
+  contract is explicit and small: a five-day broad-dollar signal outside a declared +/-0.20% dead band, a 20-day
+  warm-up input whose absence abstains, a missing signal input that abstains, and a Monday-to-Friday boundary the
+  controller refuses before the model is called. A missing input abstains rather than blocks because the data gate
+  owns presence and the model owns its opinion about the values it did receive.
+- **A run binds its identity before anything computes.** `run_id` is a digest of the asset, backtest, model and
+  version, requirement set and version, dataset digest, period, validation mode and test modules. The dataset
+  digest covers the selected mornings' values, cutoffs, outcomes and input metadata, so a rebuilt file under the
+  same name is a different run. The run holds its adapter and dataset, so a dashboard selection that moves mid-run
+  changes nothing, and reopening a saved result under another backtest is refused rather than relabelled.
+- **Progress and cancellation are recorded, not estimated.** Each trading day is one controller call, and its
+  event carries the index, date, status and direction; a cancelled run keeps the mornings that ran, publishes no
+  summary, and says so in its note, its `state`, its `progress.cancelled` and after a reopen.
+- **The refusals happen before execution.** A fixture may not run on a dataset that is not labelled synthetic, a
+  research model may not score the synthetic dataset, the dataset may not be run under another backtest, the claim
+  may not be anything but `proxy`, and an unknown validation mode is refused. No refusal emits a progress event and
+  none produces a decision.
+- **Nothing here is evidence.** The record's `labels.synthetic` is true, `labels.excluded_from` names production
+  readiness, collection coverage and historical performance, and the run's own scoring declaration is
+  `{ claim: "proxy", published: false }` with no argument that turns publication on. The committed record
+  (`backtester/fixtures/engine-demo/run-record-v1.json`) belongs to `usd-l1-engine-demo-synthetic`; a test fails if
+  it mentions `usd-25-factor-research` at all, so the 88.89% pooled figure cannot be read as the USD model's result.
+- **The record is reproducible.** It carries no timestamp and no elapsed time, so the same declaration produces the
+  same record, and `usd_l1_engine_demo.test.js` re-runs the engine and fails if the committed record stops
+  reproducing - which is what keeps a saved result honest after the code moves.
+- **Tests.** `usd_l1_engine_demo.test.js` 12/12: identity, the run's report equal to the controller's own report
+  field for field, progress, cancellation, the boundary/warm-up/missing-input/dead-band contract and the receipted
+  refusal, save and reopen with per-day explanations, repeatability, mid-run retarget and reopen-under-another-
+  backtest refusal, five pre-execution refusals, the committed record, and the command line. The whole
+  `backtester/tests` suite 269/275 with only the pre-existing `evaluation_pipeline` SQL case failing, which needs a
+  warehouse-linked checkout (`Cannot find project ref. Have you run supabase link?`) and reads none of these files; `tests/backtesting_n8n_run_ledger.test.js` and `tests/test_modules.test.js`
+  19/19.
+## 2026-12-07 (one requirements area above the drawing: press a card, press a requirement, and read the three answers)
+
+- **Every card now opens the same thing, in the same place.** Pressing any card on the Backtest Engine v2 drawing
+  opens that card's requirements directly above the diagram - one area, hidden until asked for, replaced when another
+  card is pressed, closed by its own button, by Escape or by pressing the card again. The right-hand detail drawer is
+  no longer opened by a card at all: it is one more press, from the card's *Open this step's evidence* button, so the
+  step's artefacts stay available without standing in the way (`backtester/assets/backtest-engine-v2.js`).
+- **One requirement is one press.** The component-requirements panel is now a list, not a three-column table: each
+  item is its short name and an evidence-backed status word, and pressing it opens *what is missing*, *the next
+  action* and *who handles it* - the register's own sentence, the register's own owner. The readings per row and the
+  register's rules sit behind one closed *Technical details* disclosure
+  (`backtester/assets/component-requirements.js`, `component-requirements.register.json`). Owner labels are the
+  familiar ones: Data gathering agent, Astra, Coordinator, Owner.
+- **The Required inputs card keeps its 25 factor rows and nothing else.** Four columns - Factor name | Source |
+  Engine input | Responsible agent - with three source words (Identified, In progress, Not identified) and two engine
+  words (Ready, Not ready). "In progress" is the gatherer's own progress record, matched by factor code, not a guess
+  from an id; a factor no artefact reports reads "Not yet reported" rather than as a negative measurement, and no
+  source word claims a value was collected, permitted, verified or loaded. Pressing a row gives *Missing* and *Next
+  action*, with the declared series, the register requirement behind it and the artefacts it was read from behind one
+  closed *Technical details* (`backtester/assets/required-inputs-checklist.js`,
+  `backtester/assets/backtest-engine-v2.manifest.json#build.assets[USD].backtests[usd-25-factor-research].requirements`).
+- **The clutter is gone from the open card, not from the record.** The three summary cards, the duplicate
+  requirements table, the source-route list, the storage/export/loading sentences, the coverage layers, the loader
+  finding and every repeated count now sit inside that one closed disclosure; the build's own three parts (engine
+  software, complete dataset, completed backtest) moved into the evidence drawer. No new page, registry or status
+  system was added.
+- **Time is stated in trading days.** The page defines the day once - *Each trading day runs from 05:00 London to
+  05:00 the following day* - and the sentences that count them say trading days. The stored field names, the calendar
+  eligibility and the 521-trading-day denominator are unchanged.
+- **Nothing new is read by opening a card.** `component_requirements.browser.test.js` still records every request an
+  opened panel causes and fails on anything but a GET on this page's own origin; opening, expanding and copying start
+  no collection, queue no run and compute no score.
+- **Tests.** `backtest_engine_v2.browser.test.js` 17/17, `component_requirements.browser.test.js` 6/6,
+  `backtest_engine_v2.build_tree.browser.test.js` 5/5, `component_requirements.test.js` 15/15,
+  `required_inputs_identity.test.js` and `required_inputs_dataset_reconciliation.test.js` 6/6 and 7/7,
+  `backtest_engine_v2.presentation.test.js`, `backtest_engine_v2.build_tree.test.js`; the whole `backtester/tests`
+  suite 257/263 with only the pre-existing `evaluation_pipeline` SQL case failing, which fails identically on the
+  unmodified checkout.
 ## 2026-12-07 (the delivered dataset is dated and kept out of the engine's input, and the acceptance step that decides when it may stop being kept out)
 
 - **The delivery figures left the page and became a record.** `usd-l1-conditional-status.html` no longer types the

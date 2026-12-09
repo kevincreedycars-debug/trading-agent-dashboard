@@ -1,0 +1,792 @@
+{
+  "schema_version": "usd-25f-source-research-v1",
+  "assignment_id": "usd-l1-london-pit-conditional",
+  "assignment_version": "v0.1.2",
+  "research_date": "2026-12-07",
+  "recorded_at_utc": "2026-12-07T10:20:00Z",
+  "received_via": "owner manual return of the Astra source-review document; the file was copied into acquisition/astra/ without a character changed",
+  "source_return": {
+    "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/astra/USD_25_FACTOR_SOURCE_RETURN_20261207.md",
+    "sha256": "45b58fdcfa007996cb222529e4994c84f4dd67a2b3110eca2e605b2d55e752cd",
+    "bytes": 47357,
+    "lines": 349,
+    "received_from": "Astra (source research), delivered by the owner",
+    "return_status": "SOURCE_RECOMMENDATIONS_NOT_COLLECTION_APPROVAL",
+    "manifest": "acquisition/astra/return-manifest-20261207.json"
+  },
+  "approval_state": "NOT_APPROVED",
+  "approval_statement": "Nothing in this record is a source approval. A research return names routes, evidence and the test that would settle each one; it grants no collection, no spend, no licence acceptance and no redistribution right. The model, the assignment configuration, the gate flags and the requirements register are unchanged by it, and the retained engine-ready rule is unchanged.",
+  "reading_rules": [
+    "A route in this record is a research finding, not permission. Its stage describes how far the evidence goes, not how far the data goes.",
+    "The stage vocabulary is the one the research return asked the dashboard to paint: not_started, source_candidate_found, checking_access, collecting, partial. A confirmed collection stage exists only for a sealed component, and no factor reaches it.",
+    "Amber means an evidenced task is active or partial. It never means the factor is ready, and a document proposal alone never greens an engine-input tick.",
+    "Stored rows are reused only after identity and point-in-time checks; nothing stored before this return is relabelled as collected research.",
+    "No purchase, subscription, trial, API-credit spend or provider enquiry was made, and none is authorised by this record."
+  ],
+  "stage_vocabulary": {
+    "not_started": {
+      "rag": "grey",
+      "meaning": "no candidate route and no evidence recorded for the factor"
+    },
+    "source_candidate_found": {
+      "rag": "amber",
+      "meaning": "a named publisher and series or instrument is identified for the factor, and the evidence needed to accept it is named but not obtained"
+    },
+    "checking_access": {
+      "rag": "amber",
+      "meaning": "the route exists and the exact access, entitlement or permission check it needs is named; the check has not been completed"
+    },
+    "collecting": {
+      "rag": "amber",
+      "meaning": "collection for a declared component is running or finished for that component, which is not the whole factor"
+    },
+    "partial": {
+      "rag": "amber",
+      "meaning": "some of the factor's evidence is in place - stored observations, a public sample or a staged archive - and at least one declared variable, clock or permission is still missing"
+    },
+    "confirmed": {
+      "rag": "green",
+      "meaning": "every variable the factor declares is collected and verified for the requested window; no factor reaches this stage"
+    }
+  },
+  "routes": [
+    {
+      "id": "S1",
+      "title": "Existing FRED/ALFRED route",
+      "factors": ["F1", "F2", "F4", "F5", "F14", "F18", "F20", "F21", "F22"],
+      "stage": "checking_access",
+      "spends_credits": false,
+      "needs_owner_permission": true,
+      "evidence": "The package reports successful DGS2 and vintage probes and a sealed DGS2 component. An ALFRED vintage date is documented as an archive date, not an intraday publication timestamp.",
+      "blocking_action": "Record the applicable FRED API terms and any existing written permission against the storage lane before any new API acquisition; do not infer permission from a working key, a personal-use FAQ or an attribution label.",
+      "checklist_rows": ["P1 FRED/ALFRED rates", "P1 real yield", "P1 ICE BofA via FRED", "P2 H.10 broad dollar"],
+      "links": [
+        "https://fred.stlouisfed.org/docs/api/fred/series_observations.html",
+        "https://fred.stlouisfed.org/docs/api/fred/series_vintagedates.html",
+        "https://fred.stlouisfed.org/legal/"
+      ]
+    },
+    {
+      "id": "S2",
+      "title": "Federal Reserve and Treasury direct",
+      "factors": ["F2", "F3", "F4", "F5", "F18", "F20", "F21"],
+      "stage": "source_candidate_found",
+      "spends_credits": false,
+      "needs_owner_permission": false,
+      "evidence": "H.15 publishes nominal and inflation-indexed constant-maturity yields on a business-day 16:15 schedule; H.10 publishes the nominal broad dollar index weekly, normally Monday 16:15, for the preceding business week. The H.15 page read was dated 2026-12-04 with observations through 2026-12-03, so an observation date cannot stand in for a release date.",
+      "blocking_action": "Build a direct-source identity mapping and sample the 2024 warm-up, 2025 and 2026 windows per row before any coverage claim; verify publication dates per row rather than an observation-date-plus-clock rule.",
+      "checklist_rows": ["P1 FRED/ALFRED rates", "P1 real yield", "P2 H.10 broad dollar"],
+      "links": [
+        "https://www.federalreserve.gov/releases/h15/",
+        "https://www.federalreserve.gov/releases/h10/",
+        "https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics",
+        "https://www.federalreserve.gov/disclaimer.htm"
+      ]
+    },
+    {
+      "id": "S3",
+      "title": "Three-month bill: discount basis versus a constant-maturity choice",
+      "factors": ["F18"],
+      "stage": "source_candidate_found",
+      "spends_credits": false,
+      "needs_owner_permission": false,
+      "evidence": "DTB3 is a discount-basis bill rate and is not investment-basis; DGS3MO is a different, constant-maturity series. Neither is a rename of the other.",
+      "blocking_action": "The calculation convention must be approved before either series is renamed, converted or substituted, and ten observations and units must be tested against the exact series chosen.",
+      "checklist_rows": ["P1 FRED/ALFRED rates"],
+      "links": ["https://fred.stlouisfed.org/series/DTB3"]
+    },
+    {
+      "id": "S4",
+      "title": "Cboe VIX official daily close",
+      "factors": ["F1", "F9", "F14", "F15"],
+      "stage": "partial",
+      "spends_credits": false,
+      "needs_owner_permission": false,
+      "evidence": "Cboe's VIX_History.csv is a public download from its official historical-data page and provides daily history from 1990; a bounded sample is committed under acquisition/samples. One close matched against FRED does not establish whole-history equivalence.",
+      "blocking_action": "Compare the selected close field across at least ten dates including a holiday or early-close period, record when each close became available, and record the Cboe terms for private automated storage and derived reuse; the change lookback K stays a configuration decision.",
+      "checklist_rows": ["P1 Cboe VIX"],
+      "links": [
+        "https://www.cboe.com/tradable-products/vix/vix-historical-data",
+        "https://cdn.cboe.com/resources/vix/VIX_Methodology.pdf"
+      ]
+    },
+    {
+      "id": "S5",
+      "title": "Bundesbank two-year derived yield",
+      "factors": ["F3", "F19"],
+      "stage": "partial",
+      "spends_credits": false,
+      "needs_owner_permission": false,
+      "evidence": "A nine-row ZST spot sample is committed under acquisition/samples and the ZAR derived-yield series is named. The return reports that stored German rows carry 21 duplicate dates and DE2Y_PLACEHOLDER rows that do not prove membership in the proposed ZAR series.",
+      "blocking_action": "Fetch metadata and ten bounded ZAR rows, reconcile the duplicate dates and placeholder rows without deleting originals, and determine the publication timezone and revision treatment; the ZAR-versus-ZST pairing stays a model decision.",
+      "checklist_rows": ["P1 German 2Y"],
+      "links": [
+        "https://statistiken.bundesbank.de/statistiken-en/timeseries/BBSIS/D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A",
+        "https://www.bundesbank.de/en/homepage/user-information/terms-of-use-642972"
+      ]
+    },
+    {
+      "id": "S6",
+      "title": "Existing OANDA gold and Alpha Vantage QQQ access",
+      "factors": ["F6", "F9", "F10", "F15"],
+      "stage": "checking_access",
+      "spends_credits": false,
+      "needs_owner_permission": true,
+      "evidence": "An OANDA account-list probe and a bounded Alpha Vantage response are recorded under acquisition/samples. Neither proves XAU/USD historical candles nor full QQQ history for this account, and a compact sample is not proof that the provider holds only that many rows.",
+      "blocking_action": "Test the exact XAU_USD instrument and its historical candles, and the TIME_SERIES_DAILY or DAILY_ADJUSTED QQQ endpoint, inside the existing allowance, recording instrument class, units, price convention, timezone and history depth; no new credits, overage or subscription.",
+      "checklist_rows": ["P1 gold", "P1 QQQ"],
+      "links": [
+        "https://developer.oanda.com/rest-live-v20/pricing-ep/",
+        "https://www.alphavantage.co/documentation/",
+        "https://www.alphavantage.co/terms_of_service/"
+      ]
+    },
+    {
+      "id": "S7",
+      "title": "Official ICE US Dollar Index cash",
+      "factors": ["F11", "F12", "F13"],
+      "stage": "checking_access",
+      "spends_credits": false,
+      "needs_owner_permission": true,
+      "evidence": "The indexed methodology describes one-second publication, and a 2021 notice links DXY and NYICDX and records Friday 17:00 Eastern cessation and Christmas/New Year closures. No historical sample, entitlement, quote precision or correction record exists.",
+      "blocking_action": "Inspect existing entitlements for official cash distribution first; the enquiry for a ten-session sample, precision, corrections, methodology versions and storage rights is unsent and needs separate owner authorisation, and that authorisation is an instruction to enquire rather than a permission in itself. A Friday session whose Saturday endpoint follows the Friday cessation keeps an unavailable label and is never substituted, and no substitute carries the DXY label under its own name: a broad index, a broker quote or a pair is recorded and reported as itself.",
+      "checklist_rows": ["P0-1 ICE DXY cash"],
+      "links": [
+        "https://www.theice.com/publicdocs/data/ICE_FX_Indexes_Methodology.pdf",
+        "https://www.ice.com/publicdocs/equity_indices/notices/DXY_ICE_FX_Indices_Methodology_Updates_20210311.pdf"
+      ]
+    },
+    {
+      "id": "S8",
+      "title": "NY Fed ACM term premium",
+      "factors": ["F21"],
+      "stage": "checking_access",
+      "spends_credits": false,
+      "needs_owner_permission": false,
+      "evidence": "The public ACM term-premium series page and methodology are reachable and describe the model and its updates; no ACM observation has been read or compared with any stored row.",
+      "blocking_action": "Match the ACM series to the stored ten-year nominal leg by identity and date, decide whether the term premium is a component of the F21 factor or of the slope calculation, and record the model-update rule.",
+      "checklist_rows": ["P2 term premium"],
+      "links": [
+        "https://www.newyorkfed.org/research/data_indicators/term-premia-tabs",
+        "https://www.newyorkfed.org/medialibrary/media/research/data_indicators/ACMTermPremium.pdf"
+      ]
+    },
+    {
+      "id": "S9",
+      "title": "ICE BofA US high yield OAS",
+      "factors": ["F9", "F15", "F22"],
+      "stage": "checking_access",
+      "spends_credits": false,
+      "needs_owner_permission": true,
+      "evidence": "The ICE BofA US High Yield Index option-adjusted spread is published on the ICE indices page and also mirrored as BAMLH0A0HYM2 through the FRED route; the two mirrors are not interchangeable evidence and neither permission is established.",
+      "blocking_action": "Read the ICE indices terms and the FRED-mirror terms, record which mirror a licence would permit for private storage and derived use, and avoid double counting the spread both as a factor and as a risk ratio input.",
+      "checklist_rows": ["P1 ICE BofA via FRED", "P2 credit"],
+      "links": [
+        "https://indices.ice.com/",
+        "https://fred.stlouisfed.org/series/BAMLH0A0HYM2"
+      ]
+    },
+    {
+      "id": "S10",
+      "title": "BLS and BEA scheduled actuals",
+      "factors": ["F7", "F25"],
+      "stage": "checking_access",
+      "spends_credits": false,
+      "needs_owner_permission": true,
+      "evidence": "BLS publishes release schedules and BEA publishes its release schedule and data API documentation; both are public and neither has been probed with key material from this package.",
+      "blocking_action": "Register the exact BLS and BEA series, their reference period and their release clock, and confirm whether an existing key is held; a scheduled actual is not the same ledger as a consensus expectation.",
+      "checklist_rows": ["P1 BLS/BEA actuals"],
+      "links": [
+        "https://www.bls.gov/schedule/news_release/",
+        "https://apps.bea.gov/API/signup/index.cfm",
+        "https://www.bea.gov/news/schedule"
+      ]
+    },
+    {
+      "id": "S11",
+      "title": "Consensus archive and publication calendars",
+      "factors": ["F7", "F23", "F24", "F25"],
+      "stage": "source_candidate_found",
+      "spends_credits": false,
+      "needs_owner_permission": true,
+      "evidence": "Trading Economics, Investing.com and similar aggregators publish calendars and consensus series; the return treats each as unevidenced for point-in-time consensus, and every one needs a licence before a stored copy could be used.",
+      "blocking_action": "Choose whether a licensed consensus archive is bought at all, or whether F7 is restated as scheduled-actuals-only; until that decision, calendars are readable but not storable as evidence. A scheduled-actuals-only restatement is a change to the requirement, not its satisfaction: an actual series does not record what was known about the schedule before the cutoff, so F7 stays unmet under the shipped wording.",
+      "checklist_rows": ["P1 consensus archive", "P1 event calendar"],
+      "links": [
+        "https://tradingeconomics.com/api/",
+        "https://www.investing.com/economic-calendar/"
+      ]
+    },
+    {
+      "id": "S12",
+      "title": "Federal Reserve text archive for sentiment",
+      "factors": ["F8"],
+      "stage": "partial",
+      "spends_credits": false,
+      "needs_owner_permission": false,
+      "evidence": "A bounded archive of official Federal Reserve material is staged in the package and frozen at 2026-11-14; it is not wired to any factor and its coverage stops before the collection window ends.",
+      "blocking_action": "Keep the staged archive staged, record its exact scope and freeze date, and do not present it as a current sentiment series; any wiring needs a scoring definition first.",
+      "checklist_rows": ["P2 Fed text"],
+      "links": ["https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"]
+    },
+    {
+      "id": "S13",
+      "title": "CFTC Commitments of Traders",
+      "factors": ["F16"],
+      "stage": "source_candidate_found",
+      "spends_credits": false,
+      "needs_owner_permission": false,
+      "evidence": "The CFTC publishes weekly Commitments of Traders reports for currency futures as public downloads with a documented publication lag; no report has been read into this package.",
+      "blocking_action": "Decide whether the currency-futures positioning report is the intended F16 variable, then sample two releases and record the Friday publication clock and the revision practice before any storage.",
+      "checklist_rows": ["P2 positioning"],
+      "links": [
+        "https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm",
+        "https://www.cftc.gov/MarketReports/CommitmentsofTraders/HistoricalCompressed/index.htm"
+      ]
+    }
+  ],
+  "factors": [
+    {
+      "code": "F1",
+      "name": "VIX level and risk regime",
+      "stage": "partial",
+      "route_ids": ["S4", "S1"],
+      "evidence": "The stored VIX series carries an identity match and a bounded Cboe sample is committed; the return treats one matched close as insufficient for whole-history equivalence.",
+      "blocking_action": "Compare ten closes including a holiday and an early close, record when each close became available, and record the Cboe storage and derived-reuse terms; the change lookback stays a model decision.",
+      "next_step_owner": ["data-gatherer", "owner"],
+      "model_decision_open": true
+    },
+    {
+      "code": "F14",
+      "name": "VIX level and change at the cutoff",
+      "stage": "partial",
+      "route_ids": ["S4", "S1"],
+      "evidence": "Shares the F1 series; neither the change lookback nor the availability time of the level at the cutoff is recorded.",
+      "blocking_action": "Define the lookback and the cutoff-aggregation rule, and produce an availability record before any change is computed from the Cboe close.",
+      "next_step_owner": ["model", "data-gatherer"],
+      "model_decision_open": true
+    },
+    {
+      "code": "F2",
+      "name": "US 2Y yield delta",
+      "stage": "collecting",
+      "route_ids": ["S1", "S2"],
+      "evidence": "The 2Y component is sealed as dataset version 6 with 521 of 521 sessions computed; a sealed component is one declared input, not the whole factor, and the vintage date stays an archive date rather than a release time.",
+      "blocking_action": "Record the H.15 and ALFRED publication evidence the seam still needs before any other variable of this factor is read as collected.",
+      "next_step_owner": ["data-gatherer"],
+      "model_decision_open": false
+    },
+    {
+      "code": "F3",
+      "name": "US-DE 2Y spread delta",
+      "stage": "partial",
+      "route_ids": ["S5", "S2", "S1"],
+      "evidence": "The US leg is sealed; the German leg's series is decided and its window was captured in full on 2026-12-08 (764 rows, 530 of 546 weekdays, 16 publisher non-calculating weekdays listed, warm-up complete), so the duplicate dates and placeholder rows are a storage reconciliation, not an identity question.",
+      "blocking_action": "Astra answers whether the registered T-1 join is sufficient publication evidence for the German leg (the publisher states no clock, serves the current revision only and carries no per-observation instant); D6 is decided on 2026-12-07 (ZAR derived yield), and the duplicate-date and placeholder reconciliation must happen at import without deleting originals.",
+      "next_step_owner": ["data-gatherer", "model"],
+      "model_decision_open": false
+    },
+    {
+      "code": "F4",
+      "name": "US 10Y real yield delta",
+      "stage": "partial",
+      "route_ids": ["S1", "S2"],
+      "evidence": "A ten-year real-yield series is stored partially and no inflation-indexed publication clock is recorded for it.",
+      "blocking_action": "Confirm the exact inflation-indexed series identity and its publication evidence, then extend coverage to the window end.",
+      "next_step_owner": ["data-gatherer", "owner"],
+      "model_decision_open": false
+    },
+    {
+      "code": "F20",
+      "name": "Real yield delta (10Y and 5Y)",
+      "stage": "partial",
+      "route_ids": ["S2", "S1"],
+      "evidence": "The ten-year leg exists partially and a five-year real-yield series is named but not stored; neither leg is verified for the window.",
+      "blocking_action": "Resolve the five-year series identity, then test ten observations of both legs before they are combined into one delta.",
+      "next_step_owner": ["data-gatherer"],
+      "model_decision_open": false
+    },
+    {
+      "code": "F18",
+      "name": "US front-end delta (2Y and 3M)",
+      "stage": "partial",
+      "route_ids": ["S3", "S2", "S1"],
+      "evidence": "The 2Y leg is sealed; the three-month leg is undefined because a discount-basis bill rate is not a constant-maturity yield and the two are not interchangeable.",
+      "blocking_action": "The three-month convention must be approved before any series is renamed, converted or substituted.",
+      "next_step_owner": ["model", "owner"],
+      "model_decision_open": true
+    },
+    {
+      "code": "F19",
+      "name": "Relative front-end delta",
+      "stage": "partial",
+      "route_ids": ["S5"],
+      "evidence": "Only the German front end is partial, so the relative measure has no verified pair to stand on.",
+      "blocking_action": "Complete the German identity and revision check before any relative front-end delta is computed.",
+      "next_step_owner": ["data-gatherer"],
+      "model_decision_open": false
+    },
+    {
+      "code": "F21",
+      "name": "Term premium and curve",
+      "stage": "partial",
+      "route_ids": ["S8", "S1", "S2"],
+      "evidence": "Nominal legs are stored partially and the ACM term premium is reachable on a public page but has not been read or compared with any stored row.",
+      "blocking_action": "Read ten ACM observations, match them to the stored legs by identity, and decide whether the premium is a factor component or an input to the slope.",
+      "next_step_owner": ["data-gatherer", "model"],
+      "model_decision_open": true
+    },
+    {
+      "code": "F22",
+      "name": "Credit spread delta",
+      "stage": "checking_access",
+      "route_ids": ["S1", "S9"],
+      "evidence": "The candidate is named to the level the factor needs (ICE BofA US High Yield Index Option-Adjusted Spread, percent, OAS basis) with the licensor's public terms quoted. Four permitted FRED GETs returned zero bytes from this host while indices.ice.com answered 200 in the same minutes, which establishes a route failure rather than an unavailable series.",
+      "blocking_action": "Astra answers F22-ROUTE: an alternative route for the same identifier (FRED BAMLH0A0HYM2) or a licensed ICE end-of-day route, and the owner records under D5 whether this book proceeds under whatever terms that route states. An owner's approval is not the provider's permission: it can accept a recorded risk, and it cannot create a storage right that ICE's terms do not grant. The identity itself is established and no longer part of the question.",
+      "next_step_owner": ["astra","owner"],
+      "model_decision_open": false
+    },
+    {
+      "code": "F5",
+      "name": "DXY / broad dollar delta",
+      "stage": "partial",
+      "route_ids": ["S2", "S1"],
+      "evidence": "Broad-dollar rows are stored from the existing route; on 2026-12-08 the H.10 package was captured from one undated full-history file and the release clock was anchored at 16:15 America/New_York by a receipt. Publication delay is an observation-age measurement, not a finding that the data is expired.",
+      "blocking_action": "Read the captured H.10 window against F5's own expiry rule - the newest print at or before the cutoff, expiring only when the carried print is older than four business days - and state per session how many carry a print inside that age and how many expire; the window is captured (546 weekdays, 522 valued, 105 distinct observation dates readable at a 05:00 London cutoff).",
+      "next_step_owner": ["data-gatherer"],
+      "model_decision_open": false
+    },
+    {
+      "code": "F6",
+      "name": "Gold delta",
+      "stage": "checking_access",
+      "route_ids": ["S6"],
+      "evidence": "The benchmark and the contract were named as different instruments on 2026-12-08; ten sampled LBMA sessions carry zero priced values because retention is conditioned on written permission, and the CME specification fields were left unread after an anti-scraping response rather than filled from memory.",
+      "blocking_action": "Owner decision D7: which instrument F6 consumes (the LBMA/IBA benchmark or an exchange contract) and whether the redistribution licence is obtainable. Contract documentation does not approve an instrument swap, no further specification material changes the question, and an owner's decision cannot grant a licence the provider does not offer: it records whether the book accepts the terms on offer or declines the factor, and nothing here records that a licence would be free.",
+      "next_step_owner": ["owner", "data-gatherer"],
+      "model_decision_open": true
+    },
+    {
+      "code": "F9",
+      "name": "Dollar smile regime",
+      "stage": "source_candidate_found",
+      "route_ids": ["S4", "S6", "S9"],
+      "evidence": "The factor has no series of its own; the return proposes that it be composed from instruments already named elsewhere in the register.",
+      "blocking_action": "The model must declare which instruments form the smile and in what order; nothing is collected until that membership is written down.",
+      "next_step_owner": ["model"],
+      "model_decision_open": true
+    },
+    {
+      "code": "F10",
+      "name": "Equity versus USD",
+      "stage": "partial",
+      "route_ids": ["S6"],
+      "evidence": "Equity rows exist but the return reports an identity mismatch with the intended instrument, and the Alpha Vantage route is untested for this account.",
+      "blocking_action": "Resolve the instrument identity (ticker, adjustment, exchange) and test the exact endpoint inside the existing allowance.",
+      "next_step_owner": ["data-gatherer", "owner"],
+      "model_decision_open": false
+    },
+    {
+      "code": "F7",
+      "name": "US economic surprise",
+      "stage": "checking_access",
+      "route_ids": ["S10", "S11"],
+      "evidence": "No expectation series is stored; scheduled BLS and BEA releases are public, and consensus archives are unevidenced for point-in-time use.",
+      "blocking_action": "Decide between a licensed consensus archive and a scheduled-actuals-only restatement, then register the exact series and their clocks; a restatement changes what F25 measures and does not complete the consensus requirement, which stays unmet until a pre-release consensus is captured.",
+      "next_step_owner": ["owner", "model"],
+      "model_decision_open": true
+    },
+    {
+      "code": "F8",
+      "name": "Fed bias text",
+      "stage": "partial",
+      "route_ids": ["S12"],
+      "evidence": "A 300-row catalogue across eight document types is committed with every row dated twice, but only two per-document pages were fetched, so exactly two rows carry a release instant quoted from their own page and no document body is held. A catalogue row is not a document body, and the scoring rule is still not frozen.",
+      "blocking_action": "Read the document bodies the factor would consume - the 17 in-window FOMC statements first, then one minutes page to close the 14:00 Eastern minutes clock - and freeze the reading rule before any of it becomes a factor.",
+      "next_step_owner": ["model", "data-gatherer"],
+      "model_decision_open": true
+    },
+    {
+      "code": "F25",
+      "name": "Release surprise at first print",
+      "stage": "checking_access",
+      "route_ids": ["S10", "S11"],
+      "evidence": "No first-print series is stored; the scheduled actual is described but the first-print versus revised distinction is untested.",
+      "blocking_action": "Record the first-print rule and a vintage or archive check for each release before any actual is stored as a surprise input.",
+      "next_step_owner": ["data-gatherer", "owner"],
+      "model_decision_open": true
+    },
+    {
+      "code": "F11",
+      "name": "USD session momentum",
+      "stage": "checking_access",
+      "route_ids": ["S7"],
+      "evidence": "The USD label is a stored substitute only; official cash has a documented one-second publication and no entitlement.",
+      "blocking_action": "Check existing entitlements for official cash before any request; a Friday session that ends after the 17:00 cessation keeps an unavailable label.",
+      "next_step_owner": ["owner"],
+      "model_decision_open": false
+    },
+    {
+      "code": "F12",
+      "name": "USD overnight range position",
+      "stage": "checking_access",
+      "route_ids": ["S7"],
+      "evidence": "Shares the F11 label problem, and no official intraday range source is held.",
+      "blocking_action": "Complete the entitlement check and record the session boundary definition before any range is measured.",
+      "next_step_owner": ["owner", "model"],
+      "model_decision_open": true
+    },
+    {
+      "code": "F13",
+      "name": "USD session volatility regime",
+      "stage": "checking_access",
+      "route_ids": ["S7"],
+      "evidence": "Shares the F11 label problem, and no official intraday volatility source is held.",
+      "blocking_action": "Complete the entitlement check and define the volatility estimator before any measure is computed.",
+      "next_step_owner": ["owner", "model"],
+      "model_decision_open": true
+    },
+    {
+      "code": "F16",
+      "name": "USD safe-haven demand",
+      "stage": "source_candidate_found",
+      "route_ids": ["S13"],
+      "evidence": "The CFTC publishes weekly currency-futures positioning as a public download; no report is stored and the factor may not need it.",
+      "blocking_action": "Decide whether the positioning report is the intended variable, then sample two releases and record the lag and revision practice.",
+      "next_step_owner": ["model", "data-gatherer"],
+      "model_decision_open": true
+    },
+    {
+      "code": "F15",
+      "name": "Risk-on/off cross-asset state",
+      "stage": "partial",
+      "route_ids": ["S4", "S6", "S9"],
+      "evidence": "Several components exist only in part - a VIX sample, a gold substitute and no stored credit spread - and none is verified as a set.",
+      "blocking_action": "Define the state set and its thresholds before the components are stored; a cross-asset state is a model construction, not a series.",
+      "next_step_owner": ["model", "owner"],
+      "model_decision_open": true
+    },
+    {
+      "code": "F23",
+      "name": "Known releases inside the window",
+      "stage": "partial",
+      "route_ids": ["S11", "S10"],
+      "evidence": "Calendar rows are staged without a record of when each release became known to the market.",
+      "blocking_action": "Capture the release schedule at a dated instant so each staged calendar row carries a known-from time; the economic-calendar product answers with historical events but has no schedule-vintage or reschedule record, and a calendar date alone is not a point-in-time event.",
+      "next_step_owner": ["data-gatherer"],
+      "model_decision_open": false
+    },
+    {
+      "code": "F24",
+      "name": "Distance from high-impact events",
+      "stage": "partial",
+      "route_ids": ["S11", "S10"],
+      "evidence": "Shares the staged calendar rows and their missing known-from record.",
+      "blocking_action": "Define distance in minutes, sessions or both, and only then compute it over rows that carry a known-from time; the staged calendar rows still lack that record.",
+      "next_step_owner": ["model", "data-gatherer"],
+      "model_decision_open": true
+    },
+    {
+      "code": "F17",
+      "name": "Data quality gate for abstention",
+      "stage": "partial",
+      "route_ids": [],
+      "internal_source": true,
+      "evidence": "The quality ledger exists because the package builder enforces four session fields on every acquisition record; no external series is involved.",
+      "blocking_action": "The model must declare which critical fields, when absent, force an abstention; until then the gate is a ledger without a threshold.",
+      "next_step_owner": ["model"],
+      "model_decision_open": true
+    }
+  ],
+  "clocks": [
+    {
+      "id": "K-VIX-LOOKBACK",
+      "factor": "F14",
+      "question": "Which lookback defines the VIX change at the cutoff?",
+      "state": "open"
+    },
+    {
+      "id": "K-3M-CONVENTION",
+      "factor": "F18",
+      "question": "Is the three-month leg a discount-basis bill rate or a constant-maturity yield?",
+      "state": "open"
+    },
+    {
+      "id": "K-ACM-ROLE",
+      "factor": "F21",
+      "question": "Is the term premium a component of the factor or an input to the slope?",
+      "state": "open"
+    },
+    {
+      "id": "K-SMILE-MEMBERSHIP",
+      "factor": "F9",
+      "question": "Which instruments form the dollar smile, and in what order?",
+      "state": "open"
+    },
+    {
+      "id": "K-DXY-SESSION",
+      "factor": "F12",
+      "question": "Which session boundary defines the USD label when the official cash publication stops at Friday 17:00 Eastern?",
+      "state": "open"
+    },
+    {
+      "id": "K-EVENT-DISTANCE",
+      "factor": "F24",
+      "question": "Is distance measured in minutes, sessions, or both?",
+      "state": "open"
+    },
+    {
+      "id": "K-ABSTENTION-FIELDS",
+      "factor": "F17",
+      "question": "Which missing critical fields force an abstention?",
+      "state": "open"
+    }
+  ],
+  "clocks_note": "Every clock above is a model decision. None is a data decision and none blocks a source test; each blocks only the calculation that would consume it.",
+  "corrections": [
+    {
+      "id": "C1",
+      "item": "H.15 real yields",
+      "correction": "H.15 carries inflation-indexed constant-maturity yields including 5-year and 10-year, so a statement that it holds no real-yield column is wrong; originating publisher, release publisher and distributor must be recorded as three separate fields.",
+      "effect_on_this_package": "The 05 checklist's statement about real yields is superseded; the real-yield rows stay partial until the exact series and its release evidence are recorded.",
+      "disposition": "accepted, applied to the checklist wording only"
+    },
+    {
+      "id": "C2",
+      "item": "Three-month bill",
+      "correction": "A discount-basis bill rate must not be called investment-basis nor silently treated as a constant-maturity three-month yield.",
+      "effect_on_this_package": "No series is renamed or converted; the three-month convention becomes an open model decision.",
+      "disposition": "accepted, recorded as a clock"
+    },
+    {
+      "id": "C3",
+      "item": "Gold",
+      "correction": "The requirement allows a declared XAU/USD stream or a separately declared contract or auction; a proposal is not an exclusive requirement, and a broker contract is not automatically physical bullion.",
+      "effect_on_this_package": "The existing paid access is the first route to test; the stored gold series stays a substitute, not a fit.",
+      "disposition": "accepted, recorded in S6"
+    },
+    {
+      "id": "C4",
+      "item": "QQQ",
+      "correction": "The requirement asks for a verified ETF payload with a frozen return convention; a requirement for fund NAV specifically has not been established, and market close and NAV are different things.",
+      "effect_on_this_package": "The stored equity rows keep their identity mismatch until the ticker, adjustment and exchange are resolved.",
+      "disposition": "accepted, recorded in F10"
+    },
+    {
+      "id": "C5",
+      "item": "Alpha Vantage",
+      "correction": "A compact hundred-row sample is not proof that the provider holds only a hundred historical rows, and raw and adjusted endpoints differ.",
+      "effect_on_this_package": "Nothing is concluded about history depth; the account test is the evidence.",
+      "disposition": "accepted, recorded in S6"
+    },
+    {
+      "id": "C6",
+      "item": "OANDA probe",
+      "correction": "An account-list response proves the route works and proves neither XAU/USD historical access nor the existence of any particular synthetic dollar symbol.",
+      "effect_on_this_package": "The probe stays evidence of connectivity only.",
+      "disposition": "accepted, recorded in S6"
+    },
+    {
+      "id": "C7",
+      "item": "Credit history",
+      "correction": "The published credit series describes a rolling history window rather than a permanently fixed start date, so the oldest available observation must be measured.",
+      "effect_on_this_package": "No start date is asserted for the credit series; it stays uncollected.",
+      "disposition": "accepted, recorded in S9"
+    },
+    {
+      "id": "C8",
+      "item": "Official dollar clock",
+      "correction": "The cash-index methodology, not the futures settlement specification, governs the target; it documents intraday publication, and Friday-to-Saturday endpoints remain a genuine closed-market problem.",
+      "effect_on_this_package": "A Friday session whose Saturday endpoint follows the cessation keeps an unavailable label; no substitution is allowed.",
+      "disposition": "accepted, recorded in S7"
+    },
+    {
+      "id": "C9",
+      "item": "Historical calendars",
+      "correction": "That a complete archive has not been verified is supported; that no complete archive exists is not established.",
+      "effect_on_this_package": "Calendar rows stay staged and unusable without a known-from time.",
+      "disposition": "accepted, wording corrected"
+    },
+    {
+      "id": "C10",
+      "item": "FRED rights",
+      "correction": "Public-domain underlying observations and permission to use a particular distribution API are different questions, and private storage must not be treated as automatically cleared.",
+      "effect_on_this_package": "See the forward_readings entry for FRED below; the conclusion matches, the stated reason does not.",
+      "disposition": "accepted as to the conclusion, corrected as to the terms"
+    },
+    {
+      "id": "C11",
+      "item": "Denominators",
+      "correction": "The stray wording about other declared inputs must be removed from this model's status; this return covers the 25 registered chains, not an inherited nine-input denominator.",
+      "effect_on_this_package": "The handoff and the reconciliation note describe one of 25 chains and one of 62 requirements, never a nine-input denominator.",
+      "disposition": "accepted, applied in the new handoff"
+    },
+    {
+      "id": "C12",
+      "item": "Requirement population",
+      "correction": "The identity block states 25 factor chains and 62 requirements, including 37 cross-cutting requirements, against the supplied requirements hash.",
+      "effect_on_this_package": "Recorded as the research scope; the register itself is unchanged by this return.",
+      "disposition": "recorded, not verified here"
+    },
+    {
+      "id": "C13",
+      "item": "German leg wording (D6)",
+      "correction": "D6 was decided by the owner on 2026-12-07 - the Bundesbank ZAR 2.0-year derived yield is the German leg - so every record still saying the instrument is unresolved repeats stale wording.",
+      "effect_on_this_package": "CH-F3's field label and note are corrected, and F3's blocking action names the publication clock and the import-time reconciliation instead of the identity.",
+      "disposition": "applied; the decision sheet governs and the convention difference is preserved"
+    },
+    {
+      "id": "C14",
+      "item": "Credit spread availability",
+      "correction": "A route that returns no HTTP response does not establish that a series or its history is unavailable. The four FRED receipts carry the sha256 of zero bytes, which is an empty body, not a hidden payload.",
+      "effect_on_this_package": "F22 is recorded as candidate named with the route unestablished, and the 2023-2025 prints as not attempted by this lane rather than unavailable.",
+      "disposition": "applied; the storage permission remains D5 and open"
+    },
+    {
+      "id": "C15",
+      "item": "Gold sampling quota",
+      "correction": "A date quota may not be met by repeating an attempt the licence forbids; a recorded shortfall is the correct outcome where the wall is contractual.",
+      "effect_on_this_package": "The gold submission is accepted with its shortfall recorded as a limitation of the instrument under the licence, and F6 carries an open model decision (D7).",
+      "disposition": "applied"
+    },
+    {
+      "id": "C16",
+      "item": "Fed text count",
+      "correction": "300 catalogue entries are not 300 downloaded document bodies, and two verified release instants are not a publication clock for the archive.",
+      "effect_on_this_package": "F8's blocking action asks for the bodies and the reading rule; the catalogue is described as an index.",
+      "disposition": "applied"
+    },
+    {
+      "id": "C17",
+      "item": "Broad-dollar delay",
+      "correction": "A publication delay is not automatically invalid or expired data. F5's expiry test is whether the carried print is older than four business days, which is a per-session age measurement.",
+      "effect_on_this_package": "F5's blocking action asks for the per-session age against that rule rather than for a stale-or-valid verdict on all 521 sessions.",
+      "disposition": "applied"
+    },
+    {
+      "id": "C18",
+      "item": "Calendar boundaries",
+      "correction": "The calendar factors are bounded by the selected requirement's event set, not by every event a provider lists, and a schedule instant is required before a row can be called known.",
+      "effect_on_this_package": "F23 and F24 name a dated capture as the next action.",
+      "disposition": "applied"
+    }
+  ],
+  "permissions": {
+    "fred_api": {
+      "question": "Do the FRED API terms permit the owner to store FRED-retrieved observations in a private Supabase and use them as engine inputs?",
+      "state": "PARTLY_RESOLVED_COMMERCIAL_USE_NOT_ESTABLISHED",
+      "read_at_utc": "2026-12-07T10:35:00Z",
+      "documents_read": [
+        "https://fred.stlouisfed.org/docs/api/terms_of_use.html",
+        "https://fred.stlouisfed.org/legal/"
+      ],
+      "verbatim_clauses": [
+        "The Terms of Use define your download and use of the FRED(R) API ... and your use of the FRED(R) API to develop, reproduce and distribute applications that interoperate with the FRED(R) API. (API terms, opening paragraph)",
+        "Data series available through the FRED(R) API, may be owned by third parties and subject to copyright restrictions. ... You are solely responsible for complying with any requirements or restrictions imposed on usage of the data series by their respective owners. (API terms, property rights)",
+        "Before using data series owned by third parties for anything other than your own personal use, you must contact the data owner to obtain permission. (API terms, property rights)",
+        "The Federal Reserve Bank of St. Louis cannot give you such permission and making the data series available through the FRED(R) API does not constitute such permission. (API terms, property rights)",
+        "Place the following notice prominently on your application: \"This product uses the FRED(R) API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.\" (API terms, restrictions list)",
+        "You can do a lot of things with FRED data ... for your own personal, non-commercial use ... Just be sure to mention FRED as the service from which you retrieved the data and keep any copyright notices that appear with the data on FRED. (legal page FAQ)",
+        "Don't do any data mining, scraping or extraction of FRED data. (legal page FAQ)",
+        "Series with a copyright notice are owned by third parties and have special restrictions. Before using data with a copyright notice for anything other than your own personal use, you must contact the data owner to obtain permission. (legal page FAQ)"
+      ],
+      "what_is_established": [
+        "No clause in the API terms forbids storing retrieved observations, and no clause names artificial intelligence, machine learning or model training. The return's claim of an explicit storage or AI restriction is not reproduced by the terms as published on 2026-12-07.",
+        "The API terms do license use of the API to develop and distribute interoperating applications, and they require the St. Louis Fed notice to be displayed prominently.",
+        "The legal page FAQ scopes the free use to personal, non-commercial use with attribution, and expressly forbids data mining, scraping and extraction.",
+        "Series carrying a copyright notice are owned by third parties; neither the Bank's hosting nor the API grants permission for anything beyond personal use, and the Bank says it cannot grant it."
+      ],
+      "what_is_not_established": [
+        "That a systematic, repeated extraction of many series into a private database for a trading product is permitted. The FAQ's personal, non-commercial limitation and its no-extraction sentence cut against it, and the API terms do not clear it.",
+        "That any copyright-noted series, such as a credit spread mirror, may be stored and derived from without the owner's permission.",
+        "That the existing DGS2 dataset is unlawful. Nothing here withdraws evidence or declares past collection invalid, and the return says the same."
+      ],
+      "consequences_applied": [
+        "No new FRED or ALFRED acquisition is authorised by this record.",
+        "Any future FRED-sourced surface must carry the St. Louis Fed notice and attribution per series, with a copyright flag recorded for each.",
+        "The direct Federal Reserve and Treasury routes are pursued as primary publishers, not as a way around the terms.",
+        "Commercial use of FRED-retrieved values needs a written position from the Bank first; that is an owner action, not a gatherer action."
+      ],
+      "what_would_settle_it": [
+        "A written answer from the St. Louis Fed (stlsFRED@stls.frb.org) covering methodical API retrieval into a private database and its use in a trading product.",
+        "Written permission from each third-party owner for any copyright-noted series retained.",
+        "Or a decision to source each series from its primary publisher, which removes FRED from that chain."
+      ],
+      "no_legal_advice": "This is a reading of two published pages with quotations, recorded so the owner can decide. It is not legal advice and it is not a permission."
+    },
+    "other_routes": [
+      {
+        "route": "S6 OANDA and Alpha Vantage",
+        "state": "EXISTING_PAID_ACCESS_TO_TEST",
+        "note": "Both are already paid for. Testing them spends no new money and needs the owner's confirmation that a historical pull is inside the existing plan's limits."
+      },
+      {
+        "route": "S7 ICE official dollar cash",
+        "state": "NO_ENTITLEMENT_KNOWN",
+        "note": "An enquiry to ICE is a provider contact and stays unsent until the owner authorises it."
+      },
+      {
+        "route": "S11 consensus archive",
+        "state": "PURCHASE_DECISION",
+        "note": "Any aggregator licence is a new purchase and is not authorised."
+      }
+    ]
+  },
+  "decisions_requested": [
+    {
+      "id": "Q1",
+      "decision": "Approve or decline a written FRED position on methodical extraction into private storage for a trading product.",
+      "owner_action": "Send the question to the St. Louis Fed, or decide that every series moves to a primary publisher.",
+      "blocks": "S1 and every factor that reads a FRED mirror: F1, F2, F4, F5, F14, F18, F20, F21, F22"
+    },
+    {
+      "id": "Q2",
+      "decision": "Confirm that testing XAU/USD history on the existing OANDA plan and QQQ history on the existing Alpha Vantage plan is inside those plans and authorised.",
+      "owner_action": "Say yes or no; the test spends no new money but consumes plan allowance.",
+      "blocks": "F6, F10, F15 and part of F9"
+    },
+    {
+      "id": "Q3",
+      "decision": "Approve or decline a licensed consensus archive, or redefine F7 as scheduled actuals only.",
+      "owner_action": "Choose one; the second needs no purchase.",
+      "blocks": "F7, F25 and part of F23, F24"
+    },
+    {
+      "id": "Q4",
+      "decision": "Authorise or decline a provider enquiry to ICE for official cash history, precision, corrections and storage rights.",
+      "owner_action": "Authorise the enquiry, or check existing entitlements first.",
+      "blocks": "F11, F12, F13 and the target label"
+    },
+    {
+      "id": "Q5",
+      "decision": "Settle the model clocks: the VIX lookback, the three-month convention, the ACM role, the smile membership, the dollar session boundary, the event-distance definition and the abstention fields.",
+      "owner_action": "Decide, or delegate each clock to the model owner with a written record.",
+      "blocks": "the calculations of F9, F14, F17, F18, F21, F24 and the label factors; none blocks a source test"
+    }
+  ],
+  "four_part_answer": {
+    "confirmed_sources": [
+      "None. No route in this record is approved, licensed or sampled end to end, and the return itself is a recommendation set."
+    ],
+    "collection_underway": [
+      "DGS2 stays the only collected component, sealed as version 6 with 521 of 521 sessions; it is not re-collected for this report.",
+      "Research, not collection, is underway on thirteen routes: three at partial, six at checking_access and four at source_candidate_found."
+    ],
+    "data_ready_for_engine_testing": [
+      "Nothing new. No factor becomes ready because a route was named, and the retained engine inputs are unchanged."
+    ],
+    "owner_decisions_needed": [
+      "Q1 the FRED written position",
+      "Q2 authority to test the existing OANDA and Alpha Vantage allowances",
+      "Q3 consensus archive versus scheduled-actuals-only for F7",
+      "Q4 authority for an ICE enquiry or an entitlement check",
+      "Q5 the seven model clocks"
+    ]
+  },
+  "not_done": [
+    "no provider contacted, no subscription bought, no trial started, no API credit spent",
+    "no new series collected and no stored row relabelled",
+    "no change to the requirements register, the assignment configuration, the gate flags or any owner decision",
+    "no dataset resealed and no readiness claimed"
+  ]
+}

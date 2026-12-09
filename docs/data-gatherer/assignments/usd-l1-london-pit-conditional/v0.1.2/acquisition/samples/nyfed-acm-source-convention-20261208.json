@@ -1,0 +1,290 @@
+{
+  "schema_version": "nyfed-acm-source-convention-v1",
+  "purpose": "F21 (rates.term-premium-and-curve) source test, assignment usd-25f-acm-002: what the New York Fed publishes for the ACM term premium, in what form, how often, and what an observation's availability actually is. Recorded so the update convention and the absence of a per-release record can be audited without repeating the requests.",
+  "publisher": "Federal Reserve Bank of New York",
+  "host": "www.newyorkfed.org",
+  "access_used": "public pages and public files only; no API key, no account, no trial, no purchase, no FRED/ALFRED call",
+  "read_window": {
+    "first_request_at_utc": "2026-12-08T12:48:13.355Z",
+    "last_request_at_utc": "2026-12-08T12:55:13.992Z"
+  },
+  "request_count": {
+    "used": 5,
+    "budget": 6,
+    "all_methods": [
+      "GET",
+      "GET",
+      "GET",
+      "GET",
+      "GET"
+    ],
+    "note": "five GETs, four to the series file or its neighbours and one to the page; every request is listed below with its own UTC timestamps, status and byte count"
+  },
+  "requests": [
+    {
+      "seq": 1,
+      "method": "GET",
+      "url": "https://www.newyorkfed.org/research/data_indicators/term-premia-tabs",
+      "requested_at_utc": "2026-12-08T12:48:13.355Z",
+      "received_at_utc": "2026-12-08T12:48:14.137Z",
+      "http_status": 200,
+      "final_url": "https://www.newyorkfed.org/research/data_indicators/term-premia-tabs",
+      "redirected": false,
+      "content_type": "text/html; charset=utf-8",
+      "content_length_header": "17720",
+      "bytes_written": 100772,
+      "sha256": "78b1891cadc0c0d440363f2d4f51f909c63f672eae28ceff02bf0916f67b8023",
+      "stored_path": ".local/staging/usd-25f-acm/term-premia-tabs.html",
+      "response_headers": {},
+      "role": "the interactive page named in source route S8; its server-rendered HTML carries site chrome only and no series data"
+    },
+    {
+      "seq": 2,
+      "method": "GET",
+      "url": "https://www.newyorkfed.org/medialibrary/research/interactives/term-premia/js/main-es2015.js",
+      "requested_at_utc": "2026-12-08T12:50:33.644Z",
+      "received_at_utc": "2026-12-08T12:50:34.647Z",
+      "http_status": 200,
+      "final_url": "https://www.newyorkfed.org/medialibrary/research/interactives/term-premia/js/main-es2015.js",
+      "redirected": false,
+      "content_type": "application/x-javascript",
+      "content_length_header": null,
+      "bytes_written": 954861,
+      "sha256": "16781b6e26fe749d3240865aaa9d47705013087cd99534c1308df07eb07ff622",
+      "stored_path": ".local/staging/usd-25f-acm/term-premia-main-es2015.js",
+      "response_headers": {},
+      "role": "the page's own script bundle, which names the download URLs and carries the publisher's prose; read because guessing a download path is worse than reading the publisher's link"
+    },
+    {
+      "seq": 3,
+      "method": "GET",
+      "url": "https://www.newyorkfed.org/medialibrary/media/research/data_indicators/ACMTermPremium.xls",
+      "requested_at_utc": "2026-12-08T12:50:50.743Z",
+      "received_at_utc": "2026-12-08T12:50:53.383Z",
+      "http_status": 200,
+      "final_url": "https://www.newyorkfed.org/medialibrary/media/research/data_indicators/ACMTermPremium.xls",
+      "redirected": false,
+      "content_type": "application/vnd.ms-excel",
+      "content_length_header": "10181632",
+      "bytes_written": 10181632,
+      "sha256": "9c64d614ce4baa31a3992a44685868744bcc36e154800c4a45b21fb5ff65144e",
+      "stored_path": ".local/staging/usd-25f-acm/ACMTermPremium.xls",
+      "response_headers": {},
+      "role": "the published spreadsheet: the series file itself"
+    },
+    {
+      "seq": 4,
+      "method": "GET",
+      "url": "https://www.newyorkfed.org/medialibrary/media/research/data_indicators/ACMTermPremium.xls",
+      "requested_at_utc": "2026-12-08T12:54:58.713Z",
+      "received_at_utc": "2026-12-08T12:55:01.505Z",
+      "http_status": 200,
+      "final_url": "https://www.newyorkfed.org/medialibrary/media/research/data_indicators/ACMTermPremium.xls",
+      "redirected": false,
+      "content_type": "application/vnd.ms-excel",
+      "content_length_header": "10181632",
+      "bytes_written": 10181632,
+      "sha256": "9c64d614ce4baa31a3992a44685868744bcc36e154800c4a45b21fb5ff65144e",
+      "stored_path": ".local/staging/usd-25f-acm/ACMTermPremium-freshness-headers.bytes=0-0",
+      "response_headers": {
+        "date": "Tue, 08 Dec 2026 12:54:59 GMT",
+        "cache-control": "no-cache, no-store"
+      },
+      "role": "a second read of the same file, made to test whether the host exposes any per-release freshness metadata; the read was meant to be a one-byte Range probe but the range argument was not passed to the fetch script, so it re-read the whole file — which turned out to be useful, because the second full read returned byte-identical content"
+    },
+    {
+      "seq": 5,
+      "method": "GET",
+      "url": "https://www.newyorkfed.org/medialibrary/media/research/data_indicators/acmPlot_data.csv",
+      "requested_at_utc": "2026-12-08T12:55:13.992Z",
+      "received_at_utc": "2026-12-08T12:55:16.150Z",
+      "http_status": 200,
+      "final_url": "https://www.newyorkfed.org/medialibrary/media/research/data_indicators/acmPlot_data.csv",
+      "redirected": false,
+      "content_type": "text/csv",
+      "content_length_header": "28710",
+      "bytes_written": 49764,
+      "sha256": "336d635009267f07c90c902a5389ef7f0bd0318871bdfbda243b8b8d04609029",
+      "stored_path": ".local/staging/usd-25f-acm/acmPlot_data.csv",
+      "response_headers": {
+        "date": "Tue, 08 Dec 2026 12:55:16 GMT",
+        "cache-control": "no-cache, no-store"
+      },
+      "role": "the chart data file the same page links, used as an independent second representation of the same series"
+    }
+  ],
+  "series_identity": {
+    "series_name": "Ten-year nominal Treasury term premium from the Adrian, Crump and Moench (ACM) model",
+    "code_in_file": "ACMTP10",
+    "code_read": "ACMTP10",
+    "maturity": "10 years, annualised, percentage points",
+    "file": "ACMTermPremium.xls",
+    "sheets": {
+      "ACM Daily": {
+        "rows_excluding_header": 16333,
+        "coverage": "1961-06-14..2026-12-04",
+        "semantics": "one row per bond-market business day"
+      },
+      "ACM Monthly": {
+        "rows_excluding_header": 786,
+        "coverage": "1961-06-30..2026-11-30",
+        "semantics": "end-of-month observations"
+      }
+    },
+    "columns_per_sheet": [
+      "DATE",
+      "ACMY01",
+      "ACMY02",
+      "ACMY03",
+      "ACMY04",
+      "ACMY05",
+      "ACMY06",
+      "ACMY07",
+      "ACMY08",
+      "ACMY09",
+      "ACMY10",
+      "ACMTP01",
+      "ACMTP02",
+      "ACMTP03",
+      "ACMTP04",
+      "ACMTP05",
+      "ACMTP06",
+      "ACMTP07",
+      "ACMTP08",
+      "ACMTP09",
+      "ACMTP10",
+      "ACMRNY01",
+      "ACMRNY02",
+      "ACMRNY03",
+      "ACMRNY04",
+      "ACMRNY05",
+      "ACMRNY06",
+      "ACMRNY07",
+      "ACMRNY08",
+      "ACMRNY09",
+      "ACMRNY10"
+    ],
+    "column_blocks": "DATE, then three blocks of ten: ACMY01..ACMY10 fitted yields, ACMTP01..ACMTP10 term premia, ACMRNY01..ACMRNY10 risk-neutral (expected average short rate) yields, each block ordered 1 to 10 years",
+    "format_actually_served": "a real OLE2 compound file whose Workbook stream is BIFF8 — first eight bytes d0cf11e0a1b11ae1, Content-Type application/vnd.ms-excel, 10,181,632 bytes, no compression and no CSV or JSON variant for the daily history",
+    "urls_read": [
+      "https://www.newyorkfed.org/research/data_indicators/term-premia-tabs",
+      "https://www.newyorkfed.org/medialibrary/research/interactives/term-premia/js/main-es2015.js",
+      "https://www.newyorkfed.org/medialibrary/media/research/data_indicators/ACMTermPremium.xls",
+      "https://www.newyorkfed.org/medialibrary/media/research/data_indicators/ACMTermPremium.xls",
+      "https://www.newyorkfed.org/medialibrary/media/research/data_indicators/acmPlot_data.csv"
+    ],
+    "other_files_on_the_same_host": {
+      "acmPlot_data.csv": {
+        "url": "https://www.newyorkfed.org/medialibrary/media/research/data_indicators/acmPlot_data.csv",
+        "bytes_written": 49764,
+        "content_length_header": "28710",
+        "transfer_note": "Content-Length says 28,710 bytes while 49,764 bytes were written, so the response was compressed in transfer and decoded by the client; a content-encoding header was not among the recorded headers",
+        "sha256": "336d635009267f07c90c902a5389ef7f0bd0318871bdfbda243b8b8d04609029",
+        "columns": [
+          "RunDates",
+          "TERMYld",
+          "ACMFITYld",
+          "GSWYld"
+        ],
+        "rows": 786,
+        "coverage": "1961-06-30..2026-11-30",
+        "semantics": "monthly chart data only; TERMYld is the same ACMTP10 series at month ends"
+      }
+    }
+  },
+  "publisher_statements": [
+    {
+      "id": "S1",
+      "text": "We employ the ACM model to derive and share Treasury term premia estimates for maturities from one to ten years from 1961 to the present. Data are available at daily and monthly frequencies, the latter being end-of-month observations.",
+      "topic": "frequency",
+      "source_url": "https://www.newyorkfed.org/medialibrary/research/interactives/term-premia/js/main-es2015.js",
+      "where_found": "verbatim in the page's own script bundle; the page URL /research/data_indicators/term-premia-tabs serves no prose in its HTML, so the bundle is the only place these sentences exist"
+    },
+    {
+      "id": "S2",
+      "text": "Fitting the full sample of yields enables estimation of the term premium on a daily basis going back to June 1961. Data are available for download.",
+      "topic": "frequency, history depth, download",
+      "source_url": "https://www.newyorkfed.org/medialibrary/research/interactives/term-premia/js/main-es2015.js",
+      "where_found": "verbatim in the page's own script bundle; the page URL /research/data_indicators/term-premia-tabs serves no prose in its HTML, so the bundle is the only place these sentences exist"
+    },
+    {
+      "id": "S3",
+      "text": "ACM fitted yield and ACM term premia are obtained from the model described in Adrian, Crump, and Moench (2013). The ACM model is re-estimated once a month. This may result in minor changes to the historical decompositions of Treasury yields.",
+      "topic": "revision",
+      "source_url": "https://www.newyorkfed.org/medialibrary/research/interactives/term-premia/js/main-es2015.js",
+      "where_found": "verbatim in the page's own script bundle; the page URL /research/data_indicators/term-premia-tabs serves no prose in its HTML, so the bundle is the only place these sentences exist"
+    },
+    {
+      "id": "S4",
+      "text": "Downloadable data include estimates of the term premium for yearly Treasury maturities from one to ten years, as well as fitted yields and the expected average level of short-term interest rates.",
+      "topic": "content of the download",
+      "source_url": "https://www.newyorkfed.org/medialibrary/research/interactives/term-premia/js/main-es2015.js",
+      "where_found": "verbatim in the page's own script bundle; the page URL /research/data_indicators/term-premia-tabs serves no prose in its HTML, so the bundle is the only place these sentences exist"
+    },
+    {
+      "id": "S5",
+      "text": "The data do not represent official estimates of the Federal Reserve Bank of New York, its President, the Federal Reserve System, or the Federal Open Market Committee.",
+      "topic": "publisher disclaimer",
+      "source_url": "https://www.newyorkfed.org/medialibrary/research/interactives/term-premia/js/main-es2015.js",
+      "where_found": "verbatim in the page's own script bundle; the page URL /research/data_indicators/term-premia-tabs serves no prose in its HTML, so the bundle is the only place these sentences exist"
+    }
+  ],
+  "update_convention": {
+    "stated_frequency": "daily, plus monthly as end-of-month observations (S1, S2)",
+    "stated_history_depth": "daily estimates back to June 1961 (S2)",
+    "stated_revision_behaviour": "the model is re-estimated once a month and that may change historical values (S3), so a value read today is a current-vintage value and not necessarily the value published on the observation date",
+    "stated_clock_time": null,
+    "stated_time_zone": null,
+    "stated_release_day": null,
+    "utc_conversion": {
+      "converted_published_at_utc": null,
+      "why": "the publisher states a frequency and a re-estimation cadence, not a clock time, a time zone or a release day; converting a statement that carries no clock to UTC would invent the clock",
+      "what_can_be_said_in_utc": "the only UTC instants that belong to this series are the fetch receipts, which are the instants the file was readable to this reader",
+      "clock_rule_of_the_stored_legs_for_contrast": "data/usd-layer1-backtester/h1-v1/vix.json declares clock_policy.basis 'publisher_stated_release_time' and states 'A reconstructed clock is not a receipt', and its report records receipts: 0; the same discipline is applied here rather than inventing a publication clock for the premium"
+    },
+    "per_release_record": false,
+    "per_release_record_evidence": [
+      "the same URL was read twice, at 2026-12-08T12:50:53.383Z and 2026-12-08T12:55:01.505Z, and both reads returned byte-identical content (sha256 9c64d614ce4baa31a3992a44685868744bcc36e154800c4a45b21fb5ff65144e, 10181632 bytes each), so the resource carries no per-read variation to hang a release record on",
+      "the response headers that were recorded for the second file read are date, cache-control and nothing else: no Last-Modified, no ETag and no Content-Range, so the host states neither a last change time nor a version tag",
+      "the workbook has no SummaryInformation stream, so it carries no last-saved timestamp of its own; its OLE2 directory holds only Root Entry and a Workbook stream of 10,099,906 bytes",
+      "one undated spreadsheet serves the whole history and both frequencies, and the host exposes no metadata endpoint, no release calendar and no vintage archive for it"
+    ],
+    "what_this_means_for_a_captured_value": "per_release_record is false on every observation: the value is receipted as readable at the fetch instant, and its original publication instant is unknown at this host. It is not reconstructed."
+  },
+  "observed_availability": {
+    "fetch_receipt_used": "2026-12-08T12:50:53.383Z",
+    "fetch_receipt_kind": "HTTP response receipt for the file read that produced the observations",
+    "observations_receipted_by_that_read": 521,
+    "latest_observation_in_the_file_at_that_read": "2026-12-04",
+    "observation_range_used": {
+      "start": "2024-10-28",
+      "end": "2026-11-30",
+      "observations": 521
+    },
+    "lag_between_latest_observation_and_read": "the file carried 2026-12-04, a Friday, while being read on 2026-12-08, a Tuesday, so the newest published observation was already two business days old at the read instant; the file is not a real-time feed and its refresh cadence is not observable within a single session",
+    "monthly_equivalent_read": {
+      "sheet": "ACM Monthly",
+      "column": "ACMTP10",
+      "coverage": "1961-06-30..2026-11-30",
+      "rows": 786,
+      "last_value_date": "2026-11-30",
+      "semantics": "end-of-month observation, matching S1"
+    }
+  },
+  "cross_checks": {
+    "acm_tp10_equals_acmy10_minus_acmrny10": "holds for every captured daily row within 1e-9, so the column labelled ACMTP10 is the published ten-year premium and not a lookalike column",
+    "monthly_is_the_month_end_slice_of_daily": "ACM Monthly ACMTP10 equals ACM Daily ACMTP10 on all 786 month-end dates, largest absolute difference 1.7763568394002505e-14",
+    "second_representation_agrees": "acmPlot_data.csv TERMYld equals ACM Monthly ACMTP10 on all 786 rows, largest absolute difference 5.329070518200751e-15"
+  },
+  "not_done": {
+    "factor_or_model_work": "no factor, delta, slope, premium change or carry/roll decomposition is computed; the assignment asks for the published series and its convention, and whether the premium is a factor component or an input to the slope is the model owner's open decision under Q5",
+    "storage_writes": "nothing was imported into storage, no gate flag moved and no other assignment state was touched",
+    "vintage_route": "FRED/ALFRED would answer the revision question but is blocked by owner question Q1, so it was not called"
+  },
+  "limits": [
+    "No per-release record exists at this host, so no observation can be shown to have been readable on its own publication day; all 521 share one receipt, taken at the fetch instant.",
+    "Because the file is a current-vintage snapshot and the publisher re-estimates monthly, a value read today may differ from the value as first published for that date, and that difference cannot be measured from this host.",
+    "The five GETs are a bounded sample, not a harvest; the read window is minutes wide, so the refresh cadence of the file was not observed, only the fact that the newest value was two business days old when read.",
+    "The fourth request was intended as a one-byte Range probe but the range argument landed in the extension slot of the fetch script, so it went out as a plain full GET and re-read all 10,181,632 bytes; the staging filename carries the stray \"bytes=0-0\" suffix and the log records request_range_header null, and it is disclosed here rather than described as a probe. The mistake cost bytes, not correctness: the second read is what proves the two reads return identical content. One GET of the six remains unspent."
+  ]
+}

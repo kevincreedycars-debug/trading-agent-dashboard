@@ -1,0 +1,1074 @@
+{
+  "schema_version": "us-nominal-yield-identity-v1",
+  "artifact": "us-nominal-yield-identity",
+  "artifact_date": "2026-12-08",
+  "written_at_utc": "2026-12-08T13:25:01.773Z",
+  "assignment": {
+    "assignment_id": "usd-25f-nominal-001",
+    "assignment_file": "docs/orchestration/assignments/usd-25f-nominal.md",
+    "id": "usd-l1-london-pit-conditional",
+    "version": "v0.1.2",
+    "worker_id": "usd-25f-nominal",
+    "worktree": "D:/trading-agent-data-gatherer.wt/usd-25f-nominal",
+    "branch": "workers/usd-25f-nominal-20261208",
+    "base_commit": "ba86b9f8c3c96cd71eb41965bd33d15a300c007f",
+    "published": "2026-12-08"
+  },
+  "worker": "usd-25f-nominal",
+  "git": {
+    "base_commit": "ba86b9f8c3c96cd71eb41965bd33d15a300c007f",
+    "head_commit": "ba86b9f8c3c96cd71eb41965bd33d15a300c007f",
+    "branch": "workers/usd-25f-nominal-20261208"
+  },
+  "gate_position": {
+    "bulk_collection_authorised_in_config": false,
+    "source_confirmation_required_before_collection_in_config": true,
+    "this_run": "bounded sampling under the owner’s 2026-12-08 dispatch instruction",
+    "gate_flag_moved": false,
+    "factor_readiness_claimed": false,
+    "owner_decision_changed": false
+  },
+  "evidence_rule": "A captured row is an object carrying observation date, value, units, publisher, the request receipt and per_release_record with its evidence, so each row is self-describing. A group repeats the same facts once more at the level of the served file (staged path, byte count, SHA-256, published column label, receipt) so a reader can check the rows against the file without opening 521 objects; the two levels are generated from the same receipt and file record and cannot diverge.",
+  "question": "which published fields do the register’s names DGS10, DGS5, DGS2 and \"named 3M bill series\" actually denote, and do the two primary publishers agree",
+  "scope_statement": "a mapping is a statement about names; this artifact renames nothing, converts nothing, and computes no slope, spread, inversion flag, term premium or factor value",
+  "register_variables_mapped": [
+    "DGS10",
+    "DGS5",
+    "DGS2",
+    "DGS3MO",
+    "DTB3",
+    "the coupon-equivalent counterpart of DTB3"
+  ],
+  "publishers": {
+    "treasury": {
+      "publisher": "U.S. Department of the Treasury",
+      "host": "home.treasury.gov",
+      "evidence_receipts": [
+        "R8",
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6"
+      ],
+      "releases": [
+        {
+          "name": "Daily Treasury Par Yield Curve Rates",
+          "served_file": "daily-treasury-rates.csv?type=daily_treasury_yield_curve (one file per calendar year)",
+          "stated_description": "This par yield curve, which relates the par yield on a security to its time to maturity, is based on the closing market bid prices on the most recently auctioned Treasury securities in the over-the-counter market. The par yields are derived from input market prices, which are indicative quotations obtained by the Federal Reserve Bank of New York at approximately 3:30 PM each business day. For information on how the Treasury’s yield curve is derived, visit our Treasury Yield Curve Methodology page.",
+          "establishes": [
+            "the par yield is an over-the-counter closing-market-bid quotation set, not a trade or an execution price",
+            "the quotation instant is approximately 3:30 PM on the labelled business day, in the New York session",
+            "the value is interpolated to a fixed maturity by the Treasury, so it is a curve reading rather than one security"
+          ]
+        },
+        {
+          "name": "Daily Treasury Bill Rates",
+          "served_file": "daily-treasury-rates.csv?type=daily_treasury_bill_rates (one file per calendar year)",
+          "stated_description": "These rates are indicative closing market bid quotations on the most recently auctioned Treasury Bills in the over-the-counter market as obtained by the Federal Reserve Bank of New York at approximately 3:30 PM each business day.",
+          "establishes": [
+            "the bill numbers are quotations on the most recently auctioned bill at each tenor, not constant-maturity readings",
+            "the quotation instant is approximately 3:30 PM on the labelled business day",
+            "the file publishes the same tenor under two calculation labels, \"BANK DISCOUNT\" and \"COUPON EQUIVALENT\", in its own header row"
+          ]
+        }
+      ],
+      "stated_units": "not stated as a sentence on this page; the served CSV carries a bare numeric header row and no unit row",
+      "stated_publication_clock": "not stated: the page states when the quotations are taken (approximately 3:30 PM each business day), not when the file becomes available",
+      "convention_statement_for_bills": "not stated on this page; the two conventions are named only by the served CSV column labels \"BANK DISCOUNT\" and \"COUPON EQUIVALENT\", and are defined by the Federal Reserve H.15 footnotes (receipt R7) that republish the same Treasury figures"
+    },
+    "federal_reserve": {
+      "publisher": "Board of Governors of the Federal Reserve System",
+      "host": "www.federalreserve.gov",
+      "evidence_receipts": [
+        "R7"
+      ],
+      "release": "H.15 Selected Interest Rates",
+      "release_date_on_page": "December 7, 2026",
+      "stated_release_clock": "The release is posted daily Monday through Friday at 4:15pm. The release is not posted on holidays or in the event that the Board is closed.",
+      "stated_units": "Selected Interest Rates Yields in percent per annum",
+      "observation_dates_on_page": [
+        "2026 Nov 30",
+        "2026 Dec 1",
+        "2026 Dec 2",
+        "2026 Dec 3",
+        "2026 Dec 4"
+      ],
+      "rows_used": [
+        "U.S. government securities / Treasury bills (secondary market) / 3-month, footnoted 3 and 4",
+        "Treasury constant maturities / Nominal / 1-month, 3-month, 6-month, 1-year, 2-year, 3-year, 5-year, 7-year, 10-year, 20-year, 30-year, footnoted 9"
+      ],
+      "footnotes": {
+        "3": "Annualized using a 360-day year or bank interest.",
+        "4": "On a discount basis.",
+        "9": "Yields on actively traded non-inflation-indexed issues adjusted to constant maturities. Source: U.S. Treasury."
+      },
+      "constant_maturity_description": "Yields on Treasury nominal securities at “constant maturity” are interpolated by the U.S. Treasury from the daily yield curve for non-inflation-indexed Treasury securities. This curve, which relates the yield on a security to its time to maturity, is based on the closing market bid yields on actively traded Treasury securities in the over-the-counter market. These market yields are calculated from composites of quotations obtained by the Federal Reserve Bank of New York. The constant maturity yield values are read from the yield curve at fixed maturities, currently 1, 3, and 6 months and 1, 2, 3, 5, 7, 10, 20, and 30 years.",
+      "attribution_note": "H.15 footnote 9 ends \"Source: U.S. Treasury.\" The Board republishes the Treasury constant-maturity curve, so agreement between the two publishers on these rows is attribution, not independent corroboration."
+    }
+  },
+  "units_evidence": {
+    "par_and_bill_series": {
+      "units": "percent per annum",
+      "stated_on_the_treasury_page": false,
+      "stated_on_the_fed_page": true,
+      "fed_statement": "Selected Interest Rates Yields in percent per annum",
+      "why_it_transfers": "the Board republishes the Treasury constant-maturity curve (H.15 footnote 9, \"Source: U.S. Treasury\") and the 2026-11-30 column agrees with the Treasury par file to the published cent on all eleven constant-maturity tenors, so the two are the same quantity in the same units",
+      "bill_units_evidence": "H.15 footnotes 3 and 4 state the annualisation (\"Annualized using a 360-day year or bank interest\") and the discount basis (\"On a discount basis\") for the bill rows, and the 4-week/3-month/6-month/1-year bill rows agree with the Treasury bill file to the cent on 2026-11-30",
+      "caveat": "units are therefore established by attribution and value identity, not by a sentence on the Treasury page"
+    }
+  },
+  "identity_mapping": [
+    {
+      "series_key": "par_10y",
+      "register_name": "DGS10",
+      "factor_links": [
+        "F21 rates.term-premium-and-curve",
+        "F18 rates.us-front-end-delta"
+      ],
+      "factor_role": "F21 curve leg",
+      "instrument": "nominal U.S. Treasury 10-year constant-maturity par yield",
+      "tenor": "10 years",
+      "owner": "this assignment",
+      "publisher": "U.S. Department of the Treasury",
+      "host": "home.treasury.gov",
+      "release": "Daily Treasury Par Yield Curve Rates",
+      "served_file": "daily-treasury-rates.csv?type=daily_treasury_yield_curve (one file per calendar year)",
+      "published_column": "10 Yr",
+      "column_selected_by": "published label, never by column position (the par file gains \"1.5 Month\" from 2025 and the bill file gains \"6 WEEKS\" from 2025)",
+      "units": "percent per annum",
+      "units_evidence": "the Board republishes the Treasury constant-maturity curve (H.15 footnote 9, \"Source: U.S. Treasury\") and the 2026-11-30 column agrees with the Treasury par file to the published cent on all eleven constant-maturity tenors, so the two are the same quantity in the same units",
+      "frequency": "one row per business day on which the publisher serves the series",
+      "quoting_convention": "constant-maturity par yield, interpolated by the Treasury from the closing market bid quotations taken at approximately 3:30 PM New York time; the Board’s own restatement of the construction is quoted in publishers.federal_reserve.constant_maturity_description",
+      "derivation": "direct read of a published column; no interpolation, no scaling, no averaging, no model, no conversion",
+      "per_release_record": false,
+      "per_release_record_evidence": "the served artifact is one CSV per calendar year carrying every date of that year, so no per-date document was in hand; within the 8-GET budget no per-date release could be retrieved, and the publisher states a quotation time but not a per-row posting time. The only dated release document that contains one of these dates is the H.15 release of 2026-12-07, which prints the 2026-11-30 column",
+      "rows_in_window": 521,
+      "rows_warmup": 23,
+      "rows_scored": 498,
+      "first_observation_date": "2024-10-28",
+      "last_observation_date": "2026-11-30",
+      "observations_absent_in_window": [],
+      "capture_status": "captured in full for 2024-10-28..2026-11-30",
+      "groups": [
+        {
+          "receipt": "R1",
+          "staged_file": "R1-treasury-par-yield-curve-2024.csv",
+          "staged_file_bytes": 19098,
+          "staged_file_sha256": "6775840b76cd7fd41121f61d6f6c60184eca6b2ba49954ec7372c463cbeef34d",
+          "published_column": "10 Yr",
+          "publisher": "U.S. Department of the Treasury",
+          "units": "percent per annum",
+          "per_release_record": false,
+          "row_count": 44,
+          "rows_carried_here": false,
+          "rows_carried_in": "us-nominal-yield-coverage-20261208.json"
+        },
+        {
+          "receipt": "R2",
+          "staged_file": "R2-treasury-par-yield-curve-2025.csv",
+          "staged_file_bytes": 20155,
+          "staged_file_sha256": "cf2fa3da7f160384b63d2ead698532b1d76cd9f789ce4911e2304db85b14e6d5",
+          "published_column": "10 Yr",
+          "publisher": "U.S. Department of the Treasury",
+          "units": "percent per annum",
+          "per_release_record": false,
+          "row_count": 249,
+          "rows_carried_here": false,
+          "rows_carried_in": "us-nominal-yield-coverage-20261208.json"
+        },
+        {
+          "receipt": "R3",
+          "staged_file": "R3-treasury-par-yield-curve-2026.csv",
+          "staged_file_bytes": 18983,
+          "staged_file_sha256": "796323761f9ff3511cd01e649268a8930ac9d7b6bc503b9fbdb228b2db20480d",
+          "published_column": "10 Yr",
+          "publisher": "U.S. Department of the Treasury",
+          "units": "percent per annum",
+          "per_release_record": false,
+          "row_count": 228,
+          "rows_carried_here": false,
+          "rows_carried_in": "us-nominal-yield-coverage-20261208.json"
+        }
+      ]
+    },
+    {
+      "series_key": "par_5y",
+      "register_name": "DGS5",
+      "factor_links": [
+        "F21 rates.term-premium-and-curve",
+        "F18 rates.us-front-end-delta"
+      ],
+      "factor_role": "the 5-year match F4/F20 need",
+      "instrument": "nominal U.S. Treasury 5-year constant-maturity par yield",
+      "tenor": "5 years",
+      "owner": "this assignment",
+      "publisher": "U.S. Department of the Treasury",
+      "host": "home.treasury.gov",
+      "release": "Daily Treasury Par Yield Curve Rates",
+      "served_file": "daily-treasury-rates.csv?type=daily_treasury_yield_curve (one file per calendar year)",
+      "published_column": "5 Yr",
+      "column_selected_by": "published label, never by column position (the par file gains \"1.5 Month\" from 2025 and the bill file gains \"6 WEEKS\" from 2025)",
+      "units": "percent per annum",
+      "units_evidence": "the Board republishes the Treasury constant-maturity curve (H.15 footnote 9, \"Source: U.S. Treasury\") and the 2026-11-30 column agrees with the Treasury par file to the published cent on all eleven constant-maturity tenors, so the two are the same quantity in the same units",
+      "frequency": "one row per business day on which the publisher serves the series",
+      "quoting_convention": "constant-maturity par yield, interpolated by the Treasury from the closing market bid quotations taken at approximately 3:30 PM New York time; the Board’s own restatement of the construction is quoted in publishers.federal_reserve.constant_maturity_description",
+      "derivation": "direct read of a published column; no interpolation, no scaling, no averaging, no model, no conversion",
+      "per_release_record": false,
+      "per_release_record_evidence": "the served artifact is one CSV per calendar year carrying every date of that year, so no per-date document was in hand; within the 8-GET budget no per-date release could be retrieved, and the publisher states a quotation time but not a per-row posting time. The only dated release document that contains one of these dates is the H.15 release of 2026-12-07, which prints the 2026-11-30 column",
+      "rows_in_window": 521,
+      "rows_warmup": 23,
+      "rows_scored": 498,
+      "first_observation_date": "2024-10-28",
+      "last_observation_date": "2026-11-30",
+      "observations_absent_in_window": [],
+      "capture_status": "captured in full for 2024-10-28..2026-11-30",
+      "groups": [
+        {
+          "receipt": "R1",
+          "staged_file": "R1-treasury-par-yield-curve-2024.csv",
+          "staged_file_bytes": 19098,
+          "staged_file_sha256": "6775840b76cd7fd41121f61d6f6c60184eca6b2ba49954ec7372c463cbeef34d",
+          "published_column": "5 Yr",
+          "publisher": "U.S. Department of the Treasury",
+          "units": "percent per annum",
+          "per_release_record": false,
+          "row_count": 44,
+          "rows_carried_here": false,
+          "rows_carried_in": "us-nominal-yield-coverage-20261208.json"
+        },
+        {
+          "receipt": "R2",
+          "staged_file": "R2-treasury-par-yield-curve-2025.csv",
+          "staged_file_bytes": 20155,
+          "staged_file_sha256": "cf2fa3da7f160384b63d2ead698532b1d76cd9f789ce4911e2304db85b14e6d5",
+          "published_column": "5 Yr",
+          "publisher": "U.S. Department of the Treasury",
+          "units": "percent per annum",
+          "per_release_record": false,
+          "row_count": 249,
+          "rows_carried_here": false,
+          "rows_carried_in": "us-nominal-yield-coverage-20261208.json"
+        },
+        {
+          "receipt": "R3",
+          "staged_file": "R3-treasury-par-yield-curve-2026.csv",
+          "staged_file_bytes": 18983,
+          "staged_file_sha256": "796323761f9ff3511cd01e649268a8930ac9d7b6bc503b9fbdb228b2db20480d",
+          "published_column": "5 Yr",
+          "publisher": "U.S. Department of the Treasury",
+          "units": "percent per annum",
+          "per_release_record": false,
+          "row_count": 228,
+          "rows_carried_here": false,
+          "rows_carried_in": "us-nominal-yield-coverage-20261208.json"
+        }
+      ]
+    },
+    {
+      "series_key": "par_2y_identity_check_only",
+      "register_name": "DGS2",
+      "factor_links": [
+        "F18 rates.us-front-end-delta",
+        "F21 rates.term-premium-and-curve"
+      ],
+      "factor_role": "cross-check against the sealed front-v6 slice only",
+      "instrument": "nominal U.S. Treasury 2-year constant-maturity par yield",
+      "tenor": "2 years",
+      "owner": "sealed owner: datasets/front.v6.seal.json; this assignment holds six identity_check_only rows",
+      "publisher": "U.S. Department of the Treasury",
+      "host": "home.treasury.gov",
+      "release": "Daily Treasury Par Yield Curve Rates",
+      "served_file": "daily-treasury-rates.csv?type=daily_treasury_yield_curve (one file per calendar year)",
+      "published_column": "2 Yr",
+      "column_selected_by": "published label, never by column position (the par file gains \"1.5 Month\" from 2025 and the bill file gains \"6 WEEKS\" from 2025)",
+      "units": "percent per annum",
+      "units_evidence": "the Board republishes the Treasury constant-maturity curve (H.15 footnote 9, \"Source: U.S. Treasury\") and the 2026-11-30 column agrees with the Treasury par file to the published cent on all eleven constant-maturity tenors, so the two are the same quantity in the same units",
+      "frequency": "one row per business day on which the publisher serves the series",
+      "quoting_convention": "constant-maturity par yield, interpolated by the Treasury from the closing market bid quotations taken at approximately 3:30 PM New York time; the Board’s own restatement of the construction is quoted in publishers.federal_reserve.constant_maturity_description",
+      "derivation": "direct read of a published column; no interpolation, no scaling, no averaging, no model, no conversion",
+      "per_release_record": false,
+      "per_release_record_evidence": "the served artifact is one CSV per calendar year carrying every date of that year, so no per-date document was in hand; within the 8-GET budget no per-date release could be retrieved, and the publisher states a quotation time but not a per-row posting time. The only dated release document that contains one of these dates is the H.15 release of 2026-12-07, which prints the 2026-11-30 column",
+      "rows_in_window": 521,
+      "rows_warmup": 23,
+      "rows_scored": 498,
+      "first_observation_date": "2024-10-28",
+      "last_observation_date": "2026-11-30",
+      "observations_absent_in_window": [],
+      "capture_status": "deliberately not captured as a series: the full 2 Yr column was read to resolve as-of decisions and to check six identity rows, and no value beyond those six is written into any artifact, so no competing 2Y dataset is created",
+      "groups": [
+        {
+          "receipt": "R1",
+          "staged_file": "R1-treasury-par-yield-curve-2024.csv",
+          "staged_file_bytes": 19098,
+          "staged_file_sha256": "6775840b76cd7fd41121f61d6f6c60184eca6b2ba49954ec7372c463cbeef34d",
+          "published_column": "2 Yr",
+          "publisher": "U.S. Department of the Treasury",
+          "units": "percent per annum",
+          "per_release_record": false,
+          "row_count": 44,
+          "rows_carried_here": false,
+          "rows_carried_in": null
+        },
+        {
+          "receipt": "R2",
+          "staged_file": "R2-treasury-par-yield-curve-2025.csv",
+          "staged_file_bytes": 20155,
+          "staged_file_sha256": "cf2fa3da7f160384b63d2ead698532b1d76cd9f789ce4911e2304db85b14e6d5",
+          "published_column": "2 Yr",
+          "publisher": "U.S. Department of the Treasury",
+          "units": "percent per annum",
+          "per_release_record": false,
+          "row_count": 249,
+          "rows_carried_here": false,
+          "rows_carried_in": null
+        },
+        {
+          "receipt": "R3",
+          "staged_file": "R3-treasury-par-yield-curve-2026.csv",
+          "staged_file_bytes": 18983,
+          "staged_file_sha256": "796323761f9ff3511cd01e649268a8930ac9d7b6bc503b9fbdb228b2db20480d",
+          "published_column": "2 Yr",
+          "publisher": "U.S. Department of the Treasury",
+          "units": "percent per annum",
+          "per_release_record": false,
+          "row_count": 228,
+          "rows_carried_here": false,
+          "rows_carried_in": null
+        }
+      ]
+    },
+    {
+      "series_key": "par_3mo_constant_maturity",
+      "register_name": "DGS3MO (the register’s \"constant-maturity choice\" candidate)",
+      "factor_links": [
+        "F18 rates.us-front-end-delta"
+      ],
+      "factor_role": "candidate A of the S3 3-month decision",
+      "instrument": "nominal U.S. Treasury 3-month constant-maturity par yield",
+      "tenor": "3 months",
+      "owner": "this assignment, as evidence only",
+      "publisher": "U.S. Department of the Treasury",
+      "host": "home.treasury.gov",
+      "release": "Daily Treasury Par Yield Curve Rates",
+      "served_file": "daily-treasury-rates.csv?type=daily_treasury_yield_curve (one file per calendar year)",
+      "published_column": "3 Mo",
+      "column_selected_by": "published label, never by column position (the par file gains \"1.5 Month\" from 2025 and the bill file gains \"6 WEEKS\" from 2025)",
+      "units": "percent per annum",
+      "units_evidence": "the Board republishes the Treasury constant-maturity curve (H.15 footnote 9, \"Source: U.S. Treasury\") and the 2026-11-30 column agrees with the Treasury par file to the published cent on all eleven constant-maturity tenors, so the two are the same quantity in the same units",
+      "frequency": "one row per business day on which the publisher serves the series",
+      "quoting_convention": "constant-maturity par yield, interpolated by the Treasury from the closing market bid quotations taken at approximately 3:30 PM New York time; the Board’s own restatement of the construction is quoted in publishers.federal_reserve.constant_maturity_description",
+      "derivation": "direct read of a published column; no interpolation, no scaling, no averaging, no model, no conversion",
+      "per_release_record": false,
+      "per_release_record_evidence": "the served artifact is one CSV per calendar year carrying every date of that year, so no per-date document was in hand; within the 8-GET budget no per-date release could be retrieved, and the publisher states a quotation time but not a per-row posting time. The only dated release document that contains one of these dates is the H.15 release of 2026-12-07, which prints the 2026-11-30 column",
+      "rows_in_window": 521,
+      "rows_warmup": 23,
+      "rows_scored": 498,
+      "first_observation_date": "2024-10-28",
+      "last_observation_date": "2026-11-30",
+      "observations_absent_in_window": [],
+      "capture_status": "captured in full for 2024-10-28..2026-11-30",
+      "groups": [
+        {
+          "receipt": "R1",
+          "staged_file": "R1-treasury-par-yield-curve-2024.csv",
+          "staged_file_bytes": 19098,
+          "staged_file_sha256": "6775840b76cd7fd41121f61d6f6c60184eca6b2ba49954ec7372c463cbeef34d",
+          "published_column": "3 Mo",
+          "publisher": "U.S. Department of the Treasury",
+          "units": "percent per annum",
+          "per_release_record": false,
+          "row_count": 44,
+          "rows_carried_here": false,
+          "rows_carried_in": "us-bill-3m-convention-20261208.json"
+        },
+        {
+          "receipt": "R2",
+          "staged_file": "R2-treasury-par-yield-curve-2025.csv",
+          "staged_file_bytes": 20155,
+          "staged_file_sha256": "cf2fa3da7f160384b63d2ead698532b1d76cd9f789ce4911e2304db85b14e6d5",
+          "published_column": "3 Mo",
+          "publisher": "U.S. Department of the Treasury",
+          "units": "percent per annum",
+          "per_release_record": false,
+          "row_count": 249,
+          "rows_carried_here": false,
+          "rows_carried_in": "us-bill-3m-convention-20261208.json"
+        },
+        {
+          "receipt": "R3",
+          "staged_file": "R3-treasury-par-yield-curve-2026.csv",
+          "staged_file_bytes": 18983,
+          "staged_file_sha256": "796323761f9ff3511cd01e649268a8930ac9d7b6bc503b9fbdb228b2db20480d",
+          "published_column": "3 Mo",
+          "publisher": "U.S. Department of the Treasury",
+          "units": "percent per annum",
+          "per_release_record": false,
+          "row_count": 228,
+          "rows_carried_here": false,
+          "rows_carried_in": "us-bill-3m-convention-20261208.json"
+        }
+      ]
+    },
+    {
+      "series_key": "bill_13w_bank_discount",
+      "register_name": "DTB3 (discount basis)",
+      "factor_links": [
+        "F18 rates.us-front-end-delta"
+      ],
+      "factor_role": "candidate B of the S3 3-month decision, one of the two conventions",
+      "instrument": "13-week Treasury bill, secondary-market closing bid, bank-discount basis",
+      "tenor": "13 weeks",
+      "owner": "this assignment, as evidence only",
+      "publisher": "U.S. Department of the Treasury",
+      "host": "home.treasury.gov",
+      "release": "Daily Treasury Bill Rates",
+      "served_file": "daily-treasury-rates.csv?type=daily_treasury_bill_rates (one file per calendar year)",
+      "published_column": "13 WEEKS BANK DISCOUNT",
+      "column_selected_by": "published label, never by column position (the par file gains \"1.5 Month\" from 2025 and the bill file gains \"6 WEEKS\" from 2025)",
+      "units": "percent per annum",
+      "units_evidence": "H.15 footnotes 3 and 4 state the annualisation (\"Annualized using a 360-day year or bank interest\") and the discount basis (\"On a discount basis\") for the bill rows, and the 4-week/3-month/6-month/1-year bill rows agree with the Treasury bill file to the cent on 2026-11-30",
+      "frequency": "one row per business day on which the publisher serves the series",
+      "quoting_convention": "bank-discount basis, annualised on a 360-day year, as named by the served column label \"13 WEEKS BANK DISCOUNT\" and defined by H.15 footnote 4 (\"On a discount basis\") with footnote 3 (\"Annualized using a 360-day year or bank interest\")",
+      "derivation": "direct read of a published column; no interpolation, no scaling, no averaging, no model, no conversion",
+      "per_release_record": false,
+      "per_release_record_evidence": "the served artifact is one CSV per calendar year carrying every date of that year, so no per-date document was in hand; within the 8-GET budget no per-date release could be retrieved, and the publisher states a quotation time but not a per-row posting time. The only dated release document that contains one of these dates is the H.15 release of 2026-12-07, which prints the 2026-11-30 column",
+      "rows_in_window": 521,
+      "rows_warmup": 23,
+      "rows_scored": 498,
+      "first_observation_date": "2024-10-28",
+      "last_observation_date": "2026-11-30",
+      "observations_absent_in_window": [],
+      "capture_status": "captured in full for 2024-10-28..2026-11-30",
+      "groups": [
+        {
+          "receipt": "R4",
+          "staged_file": "R4-treasury-bill-rates-2024.csv",
+          "staged_file_bytes": 18074,
+          "staged_file_sha256": "47cc8985d9474bbdaea37266ac5658f6b1b276d3310c54c7efd70358e80bc37b",
+          "published_column": "13 WEEKS BANK DISCOUNT",
+          "publisher": "U.S. Department of the Treasury",
+          "units": "percent per annum",
+          "per_release_record": false,
+          "row_count": 44,
+          "rows_carried_here": false,
+          "rows_carried_in": "us-bill-3m-convention-20261208.json"
+        },
+        {
+          "receipt": "R5",
+          "staged_file": "R5-treasury-bill-rates-2025.csv",
+          "staged_file_bytes": 20297,
+          "staged_file_sha256": "aa024dfde7700a971b287d7cc8284fd8c34f4dd6c66cb009cf39f501be33b562",
+          "published_column": "13 WEEKS BANK DISCOUNT",
+          "publisher": "U.S. Department of the Treasury",
+          "units": "percent per annum",
+          "per_release_record": false,
+          "row_count": 249,
+          "rows_carried_here": false,
+          "rows_carried_in": "us-bill-3m-convention-20261208.json"
+        },
+        {
+          "receipt": "R6",
+          "staged_file": "R6-treasury-bill-rates-2026.csv",
+          "staged_file_bytes": 19249,
+          "staged_file_sha256": "d141e614703f82130a235ba5a00949f42564ce4ffd0d987d4cfb5b9932205c86",
+          "published_column": "13 WEEKS BANK DISCOUNT",
+          "publisher": "U.S. Department of the Treasury",
+          "units": "percent per annum",
+          "per_release_record": false,
+          "row_count": 228,
+          "rows_carried_here": false,
+          "rows_carried_in": "us-bill-3m-convention-20261208.json"
+        }
+      ]
+    },
+    {
+      "series_key": "bill_13w_coupon_equivalent",
+      "register_name": "the same bills on a coupon-equivalent basis, published as its own column",
+      "factor_links": [
+        "F18 rates.us-front-end-delta"
+      ],
+      "factor_role": "the second convention of candidate B, captured so the pair is visible",
+      "instrument": "13-week Treasury bill, secondary-market closing bid, coupon-equivalent basis",
+      "tenor": "13 weeks",
+      "owner": "this assignment, as evidence only",
+      "publisher": "U.S. Department of the Treasury",
+      "host": "home.treasury.gov",
+      "release": "Daily Treasury Bill Rates",
+      "served_file": "daily-treasury-rates.csv?type=daily_treasury_bill_rates (one file per calendar year)",
+      "published_column": "13 WEEKS COUPON EQUIVALENT",
+      "column_selected_by": "published label, never by column position (the par file gains \"1.5 Month\" from 2025 and the bill file gains \"6 WEEKS\" from 2025)",
+      "units": "percent per annum",
+      "units_evidence": "H.15 footnotes 3 and 4 state the annualisation (\"Annualized using a 360-day year or bank interest\") and the discount basis (\"On a discount basis\") for the bill rows, and the 4-week/3-month/6-month/1-year bill rows agree with the Treasury bill file to the cent on 2026-11-30",
+      "frequency": "one row per business day on which the publisher serves the series",
+      "quoting_convention": "coupon-equivalent basis, as named by the served column label \"13 WEEKS COUPON EQUIVALENT\"; the Treasury page states no definition for this label and the Board publishes no coupon-equivalent bill row, so the definition stays with the publisher label and is not reconstructed here",
+      "derivation": "direct read of a published column; no interpolation, no scaling, no averaging, no model, no conversion",
+      "per_release_record": false,
+      "per_release_record_evidence": "the served artifact is one CSV per calendar year carrying every date of that year, so no per-date document was in hand; within the 8-GET budget no per-date release could be retrieved, and the publisher states a quotation time but not a per-row posting time. The only dated release document that contains one of these dates is the H.15 release of 2026-12-07, which prints the 2026-11-30 column",
+      "rows_in_window": 521,
+      "rows_warmup": 23,
+      "rows_scored": 498,
+      "first_observation_date": "2024-10-28",
+      "last_observation_date": "2026-11-30",
+      "observations_absent_in_window": [],
+      "capture_status": "captured in full for 2024-10-28..2026-11-30",
+      "groups": [
+        {
+          "receipt": "R4",
+          "staged_file": "R4-treasury-bill-rates-2024.csv",
+          "staged_file_bytes": 18074,
+          "staged_file_sha256": "47cc8985d9474bbdaea37266ac5658f6b1b276d3310c54c7efd70358e80bc37b",
+          "published_column": "13 WEEKS COUPON EQUIVALENT",
+          "publisher": "U.S. Department of the Treasury",
+          "units": "percent per annum",
+          "per_release_record": false,
+          "row_count": 44,
+          "rows_carried_here": false,
+          "rows_carried_in": "us-bill-3m-convention-20261208.json"
+        },
+        {
+          "receipt": "R5",
+          "staged_file": "R5-treasury-bill-rates-2025.csv",
+          "staged_file_bytes": 20297,
+          "staged_file_sha256": "aa024dfde7700a971b287d7cc8284fd8c34f4dd6c66cb009cf39f501be33b562",
+          "published_column": "13 WEEKS COUPON EQUIVALENT",
+          "publisher": "U.S. Department of the Treasury",
+          "units": "percent per annum",
+          "per_release_record": false,
+          "row_count": 249,
+          "rows_carried_here": false,
+          "rows_carried_in": "us-bill-3m-convention-20261208.json"
+        },
+        {
+          "receipt": "R6",
+          "staged_file": "R6-treasury-bill-rates-2026.csv",
+          "staged_file_bytes": 19249,
+          "staged_file_sha256": "d141e614703f82130a235ba5a00949f42564ce4ffd0d987d4cfb5b9932205c86",
+          "published_column": "13 WEEKS COUPON EQUIVALENT",
+          "publisher": "U.S. Department of the Treasury",
+          "units": "percent per annum",
+          "per_release_record": false,
+          "row_count": 228,
+          "rows_carried_here": false,
+          "rows_carried_in": "us-bill-3m-convention-20261208.json"
+        }
+      ]
+    }
+  ],
+  "cross_publisher_check_2026_11_30": {
+    "observation_date": "2026-11-30",
+    "fed_release": "H.15 Selected Interest Rates, release dated 2026-12-07",
+    "fed_release_is_dated_after_the_observation_date": true,
+    "fed_column_position": 0,
+    "fed_column_dates": [
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04"
+    ],
+    "fed_units": "Selected Interest Rates Yields in percent per annum",
+    "constant_maturity_rows": [
+      {
+        "fed_row_label": "Treasury constant maturities / Nominal / 1-month",
+        "fed_value_percent": 4.28,
+        "treasury_release": "Daily Treasury Par Yield Curve Rates",
+        "treasury_published_column": "1 Mo",
+        "treasury_value_percent": 4.28,
+        "agree": true
+      },
+      {
+        "fed_row_label": "Treasury constant maturities / Nominal / 3-month",
+        "fed_value_percent": 4.32,
+        "treasury_release": "Daily Treasury Par Yield Curve Rates",
+        "treasury_published_column": "3 Mo",
+        "treasury_value_percent": 4.32,
+        "agree": true
+      },
+      {
+        "fed_row_label": "Treasury constant maturities / Nominal / 6-month",
+        "fed_value_percent": 4.5,
+        "treasury_release": "Daily Treasury Par Yield Curve Rates",
+        "treasury_published_column": "6 Mo",
+        "treasury_value_percent": 4.5,
+        "agree": true
+      },
+      {
+        "fed_row_label": "Treasury constant maturities / Nominal / 1-year",
+        "fed_value_percent": 4.64,
+        "treasury_release": "Daily Treasury Par Yield Curve Rates",
+        "treasury_published_column": "1 Yr",
+        "treasury_value_percent": 4.64,
+        "agree": true
+      },
+      {
+        "fed_row_label": "Treasury constant maturities / Nominal / 2-year",
+        "fed_value_percent": 4.74,
+        "treasury_release": "Daily Treasury Par Yield Curve Rates",
+        "treasury_published_column": "2 Yr",
+        "treasury_value_percent": 4.74,
+        "agree": true
+      },
+      {
+        "fed_row_label": "Treasury constant maturities / Nominal / 3-year",
+        "fed_value_percent": 4.74,
+        "treasury_release": "Daily Treasury Par Yield Curve Rates",
+        "treasury_published_column": "3 Yr",
+        "treasury_value_percent": 4.74,
+        "agree": true
+      },
+      {
+        "fed_row_label": "Treasury constant maturities / Nominal / 5-year",
+        "fed_value_percent": 4.76,
+        "treasury_release": "Daily Treasury Par Yield Curve Rates",
+        "treasury_published_column": "5 Yr",
+        "treasury_value_percent": 4.76,
+        "agree": true
+      },
+      {
+        "fed_row_label": "Treasury constant maturities / Nominal / 7-year",
+        "fed_value_percent": 4.83,
+        "treasury_release": "Daily Treasury Par Yield Curve Rates",
+        "treasury_published_column": "7 Yr",
+        "treasury_value_percent": 4.83,
+        "agree": true
+      },
+      {
+        "fed_row_label": "Treasury constant maturities / Nominal / 10-year",
+        "fed_value_percent": 4.93,
+        "treasury_release": "Daily Treasury Par Yield Curve Rates",
+        "treasury_published_column": "10 Yr",
+        "treasury_value_percent": 4.93,
+        "agree": true
+      },
+      {
+        "fed_row_label": "Treasury constant maturities / Nominal / 20-year",
+        "fed_value_percent": 5.35,
+        "treasury_release": "Daily Treasury Par Yield Curve Rates",
+        "treasury_published_column": "20 Yr",
+        "treasury_value_percent": 5.35,
+        "agree": true
+      },
+      {
+        "fed_row_label": "Treasury constant maturities / Nominal / 30-year",
+        "fed_value_percent": 5.31,
+        "treasury_release": "Daily Treasury Par Yield Curve Rates",
+        "treasury_published_column": "30 Yr",
+        "treasury_value_percent": 5.31,
+        "agree": true
+      }
+    ],
+    "bill_rows": [
+      {
+        "fed_row_label": "U.S. government securities / Treasury bills (secondary market) / 4-week",
+        "fed_value_percent": 4.12,
+        "treasury_release": "Daily Treasury Bill Rates",
+        "treasury_published_column": "4 WEEKS BANK DISCOUNT",
+        "treasury_value_percent": 4.12,
+        "agree": true
+      },
+      {
+        "fed_row_label": "U.S. government securities / Treasury bills (secondary market) / 3-month",
+        "fed_value_percent": 4.21,
+        "treasury_release": "Daily Treasury Bill Rates",
+        "treasury_published_column": "13 WEEKS BANK DISCOUNT",
+        "treasury_value_percent": 4.21,
+        "agree": true
+      },
+      {
+        "fed_row_label": "U.S. government securities / Treasury bills (secondary market) / 6-month",
+        "fed_value_percent": 4.36,
+        "treasury_release": "Daily Treasury Bill Rates",
+        "treasury_published_column": "26 WEEKS BANK DISCOUNT",
+        "treasury_value_percent": 4.36,
+        "agree": true
+      },
+      {
+        "fed_row_label": "U.S. government securities / Treasury bills (secondary market) / 1-year",
+        "fed_value_percent": 4.42,
+        "treasury_release": "Daily Treasury Bill Rates",
+        "treasury_published_column": "52 WEEKS BANK DISCOUNT",
+        "treasury_value_percent": 4.42,
+        "agree": true
+      }
+    ],
+    "all_constant_maturity_rows_agree": true,
+    "all_bill_rows_agree": true,
+    "coupon_equivalent_row_on_fed_page": false,
+    "coupon_equivalent_note": "the Board publishes the 3-month bill on a discount basis only; the coupon-equivalent 3-month figure appears on that date only in the Treasury bill file, as \"13 WEEKS COUPON EQUIVALENT\" = 4.31 percent, against \"13 WEEKS BANK DISCOUNT\" = 4.21 percent",
+    "fed_nominal_3m_equals_treasury_par_3mo": true,
+    "explanation": "H.15 does not publish a second 3-month bill convention, so a reader who takes \"the 3M rate\" from H.15 is taking the bank-discount quotation; the constant-maturity 3-month row on the same page is a different construction and equals the Treasury par curve 3 Mo column, not the bill file"
+  },
+  "sealed_2y_slice": {
+    "path": "datasets/front.v6.seal.json",
+    "read_mode": "read-only; opened, parsed and hashed, never written",
+    "file_sha256_expected": "41dbd65cdc21e363cf0ba8423ece473b06084ba7f02536bb78e7ff9d8bfc6a18",
+    "file_sha256_before_work": "41dbd65cdc21e363cf0ba8423ece473b06084ba7f02536bb78e7ff9d8bfc6a18",
+    "file_sha256_after_work": "41dbd65cdc21e363cf0ba8423ece473b06084ba7f02536bb78e7ff9d8bfc6a18",
+    "file_sha256_unchanged": true,
+    "file_bytes": 271890,
+    "seal_id": "front-v6",
+    "sealed_at_utc": "2026-12-06T21:25:35.830Z",
+    "sealed_by": "scripts/seal_dataset_version.js",
+    "component_id": "us_2y_yield",
+    "dataset_version": 6,
+    "series_key": "DGS2",
+    "source_vendor": "Federal Reserve Bank of St. Louis (FRED), H.15 release 18",
+    "retrieval_mode": "ALFRED_VINTAGE_SWEEP",
+    "packages_written": 521,
+    "sessions_expected": 521,
+    "sessions_stored": 521,
+    "missing_sessions": 0,
+    "duplicate_sessions": 0,
+    "identity_sha256_recorded": "a0ec861869adcbe6f8b05ecbbb514b8e5fbedfea9d15fabcec0fc7781ebc6658",
+    "identity_sha256_recomputed": null,
+    "identity_sha256_recomputation_note": "quoted as recorded. The sealer this file names (scripts/seal_dataset_version.js) is not present in this worktree, so its identity construction is not re-implemented here and no claim is made about it; the two digests whose construction is reproducible here were recomputed and matched",
+    "manifest_sha256_recorded": "4b988fb80e725d2e5e483723d2f399d764444dfbcfae7e711508e766809d1a8f",
+    "manifest_sha256_recomputed": "4b988fb80e725d2e5e483723d2f399d764444dfbcfae7e711508e766809d1a8f",
+    "manifest_sha256_recomputed_matches": true,
+    "manifest_recomputation_rule": "sha256 over the stable-stringified identity.manifest array",
+    "session_set_sha256_recorded": "96894af31910ebadaeac2884792df48ad7bf6e1773a8442e461ad436968cb08c",
+    "session_set_sha256_recomputed": "96894af31910ebadaeac2884792df48ad7bf6e1773a8442e461ad436968cb08c",
+    "session_set_sha256_recomputed_matches": true,
+    "session_set_recomputation_rule": "sha256 over the JSON of the 521 session_date values in identity.manifest",
+    "this_run_scored_session_sha256": "96894af31910ebadaeac2884792df48ad7bf6e1773a8442e461ad436968cb08c",
+    "this_run_scored_sessions_equal_the_sealed_session_set": true,
+    "manifest_and_packages_agree_on_all_521_entries": true,
+    "package_count_field_matches_rows": true,
+    "first_manifest_row": {
+      "session_date": "2024-12-02",
+      "package_id": "us_2y_yield-fc1e1346a2d903d0",
+      "content_sha256": "fc1e1346a2d903d03f95cb5e3a7bc2f79fb2e719a8ab0873eff4b61a58e6a098"
+    },
+    "last_manifest_row": {
+      "session_date": "2026-11-30",
+      "package_id": "us_2y_yield-b326747c928e8d1f",
+      "content_sha256": "b326747c928e8d1f3216ed18b80c8728920b07702551317745fb79259855b135"
+    },
+    "untouched_statement": "nothing in this assignment replaces, refreshes, re-versions, re-writes or re-seals the front-v6 slice, its storage table or its package versions; the six rows below are a comparison only"
+  },
+  "identity_check_only": {
+    "row_limit": 10,
+    "rows_used": 6,
+    "within_limit": true,
+    "rows_tagged": true,
+    "all_values_agree": true,
+    "agreement_count": 6,
+    "how_the_seal_side_was_read": "through scripts/export_engine_input_dataset.js --check, the worktree’s own read path, which re-reads the stored packages and reproduces each content hash; its output was written under gitignored staging and only the six rows above are quoted",
+    "export_read_via": "supabase:data_gatherer_current_session_packages",
+    "export_read_at_utc": "2026-12-08T13:02:17.664Z",
+    "export_window": {
+      "start": "2026-11-23",
+      "end": "2026-11-30",
+      "sessions": 6
+    },
+    "export_hashes_reproduced": 6,
+    "export_packages_read": 6,
+    "seal_as_of_behaviour_observed": "in these six sessions the seal resolves to the previous business day’s observation, except the 2026-11-26 session, which reuses the 2026-11-24 observation, one business day older than the previous business day. The seal records clock_verified: false and anchors availability to ALFRED first-vintage boundaries, a stricter rule than the publisher clock; the difference is recorded here and not corrected, because the seal is out of scope",
+    "no_replacement_statement": "these rows are an identity cross-check. They are not a capture of the 2Y, not a refresh, and they do not create a second 2Y dataset",
+    "rows": [
+      {
+        "row_kind": "identity_check_only",
+        "session_date": "2026-11-23",
+        "session_cutoff_utc": "2026-11-23T05:00:00Z",
+        "seal_package_id": "us_2y_yield-9cadc85f377c123c",
+        "seal_content_sha256": "9cadc85f377c123c7cbee0c0751aee5f51e7e3b238215c92ec45e8623222238b",
+        "seal_content_sha256_reproduced_by_export": true,
+        "seal_treasury_observation_date": "2026-11-20",
+        "seal_treasury_value_percent": 4.63,
+        "seal_vintage": "first-publication:2026-11-20",
+        "seal_source_status": "PUBLISHED_CURRENT",
+        "seal_clock_verified": false,
+        "treasury_par_2y_observation_date": "2026-11-20",
+        "treasury_par_2y_value_percent": 4.63,
+        "treasury_receipt": "R3",
+        "treasury_published_column": "2 Yr",
+        "values_agree": true,
+        "publisher_is_independent_of_seal_vendor": false,
+        "note": "the seal records a FRED/ALFRED DGS2 vintage; DGS2 is the H.15 2-year constant-maturity series, which the Board sources from the Treasury, so agreement is an attribution check on the same curve and not two independent publishers"
+      },
+      {
+        "row_kind": "identity_check_only",
+        "session_date": "2026-11-24",
+        "session_cutoff_utc": "2026-11-24T05:00:00Z",
+        "seal_package_id": "us_2y_yield-34e1fe7d0a3291e8",
+        "seal_content_sha256": "34e1fe7d0a3291e8167aea396d0864ae95a21099c8a3c67de4ce2a5392b06baf",
+        "seal_content_sha256_reproduced_by_export": true,
+        "seal_treasury_observation_date": "2026-11-23",
+        "seal_treasury_value_percent": 4.63,
+        "seal_vintage": "first-publication:2026-11-23",
+        "seal_source_status": "PUBLISHED_CURRENT",
+        "seal_clock_verified": false,
+        "treasury_par_2y_observation_date": "2026-11-23",
+        "treasury_par_2y_value_percent": 4.63,
+        "treasury_receipt": "R3",
+        "treasury_published_column": "2 Yr",
+        "values_agree": true,
+        "publisher_is_independent_of_seal_vendor": false,
+        "note": "the seal records a FRED/ALFRED DGS2 vintage; DGS2 is the H.15 2-year constant-maturity series, which the Board sources from the Treasury, so agreement is an attribution check on the same curve and not two independent publishers"
+      },
+      {
+        "row_kind": "identity_check_only",
+        "session_date": "2026-11-25",
+        "session_cutoff_utc": "2026-11-25T05:00:00Z",
+        "seal_package_id": "us_2y_yield-4f5477ed6242e1b3",
+        "seal_content_sha256": "4f5477ed6242e1b3bd6d528201a1088083669d910e8b888b831aa8d9bbcd6f2b",
+        "seal_content_sha256_reproduced_by_export": true,
+        "seal_treasury_observation_date": "2026-11-24",
+        "seal_treasury_value_percent": 4.63,
+        "seal_vintage": "first-publication:2026-11-24",
+        "seal_source_status": "PUBLISHED_CURRENT",
+        "seal_clock_verified": false,
+        "treasury_par_2y_observation_date": "2026-11-24",
+        "treasury_par_2y_value_percent": 4.63,
+        "treasury_receipt": "R3",
+        "treasury_published_column": "2 Yr",
+        "values_agree": true,
+        "publisher_is_independent_of_seal_vendor": false,
+        "note": "the seal records a FRED/ALFRED DGS2 vintage; DGS2 is the H.15 2-year constant-maturity series, which the Board sources from the Treasury, so agreement is an attribution check on the same curve and not two independent publishers"
+      },
+      {
+        "row_kind": "identity_check_only",
+        "session_date": "2026-11-26",
+        "session_cutoff_utc": "2026-11-26T05:00:00Z",
+        "seal_package_id": "us_2y_yield-05427ef02f02a825",
+        "seal_content_sha256": "05427ef02f02a825558fd3ece2c98dda932959aebddce7bcfb7040e429b2f8cc",
+        "seal_content_sha256_reproduced_by_export": true,
+        "seal_treasury_observation_date": "2026-11-24",
+        "seal_treasury_value_percent": 4.63,
+        "seal_vintage": "first-publication:2026-11-24",
+        "seal_source_status": "PREVIOUS_RELEASE_STILL_CURRENT",
+        "seal_clock_verified": false,
+        "treasury_par_2y_observation_date": "2026-11-24",
+        "treasury_par_2y_value_percent": 4.63,
+        "treasury_receipt": "R3",
+        "treasury_published_column": "2 Yr",
+        "values_agree": true,
+        "publisher_is_independent_of_seal_vendor": false,
+        "note": "the seal records a FRED/ALFRED DGS2 vintage; DGS2 is the H.15 2-year constant-maturity series, which the Board sources from the Treasury, so agreement is an attribution check on the same curve and not two independent publishers"
+      },
+      {
+        "row_kind": "identity_check_only",
+        "session_date": "2026-11-27",
+        "session_cutoff_utc": "2026-11-27T05:00:00Z",
+        "seal_package_id": "us_2y_yield-ec7b2c7fc2211fc2",
+        "seal_content_sha256": "ec7b2c7fc2211fc25c733871280cf88da3dc9d25c04e78a930b68d6bbb88ef69",
+        "seal_content_sha256_reproduced_by_export": true,
+        "seal_treasury_observation_date": "2026-11-25",
+        "seal_treasury_value_percent": 4.61,
+        "seal_vintage": "first-publication:2026-11-25",
+        "seal_source_status": "PREVIOUS_RELEASE_STILL_CURRENT",
+        "seal_clock_verified": false,
+        "treasury_par_2y_observation_date": "2026-11-25",
+        "treasury_par_2y_value_percent": 4.61,
+        "treasury_receipt": "R3",
+        "treasury_published_column": "2 Yr",
+        "values_agree": true,
+        "publisher_is_independent_of_seal_vendor": false,
+        "note": "the seal records a FRED/ALFRED DGS2 vintage; DGS2 is the H.15 2-year constant-maturity series, which the Board sources from the Treasury, so agreement is an attribution check on the same curve and not two independent publishers"
+      },
+      {
+        "row_kind": "identity_check_only",
+        "session_date": "2026-11-30",
+        "session_cutoff_utc": "2026-11-30T05:00:00Z",
+        "seal_package_id": "us_2y_yield-b326747c928e8d1f",
+        "seal_content_sha256": "b326747c928e8d1f3216ed18b80c8728920b07702551317745fb79259855b135",
+        "seal_content_sha256_reproduced_by_export": true,
+        "seal_treasury_observation_date": "2026-11-27",
+        "seal_treasury_value_percent": 4.69,
+        "seal_vintage": "first-publication:2026-11-27",
+        "seal_source_status": "PUBLISHED_CURRENT",
+        "seal_clock_verified": false,
+        "treasury_par_2y_observation_date": "2026-11-27",
+        "treasury_par_2y_value_percent": 4.69,
+        "treasury_receipt": "R3",
+        "treasury_published_column": "2 Yr",
+        "values_agree": true,
+        "publisher_is_independent_of_seal_vendor": false,
+        "note": "the seal records a FRED/ALFRED DGS2 vintage; DGS2 is the H.15 2-year constant-maturity series, which the Board sources from the Treasury, so agreement is an attribution check on the same curve and not two independent publishers"
+      }
+    ]
+  },
+  "capture_summary": {
+    "weekdays_in_range": 546,
+    "warmup_weekdays": 25,
+    "scored_weekdays": 521,
+    "weekday_arithmetic": "inclusive of both 2024-10-28 and 2026-11-30",
+    "requests_issued": 8,
+    "request_budget": 8,
+    "request_budget_unspent": 0,
+    "rows_captured_by_series": {
+      "par_10y": 521,
+      "par_5y": 521,
+      "par_2y_identity_check_only": 521,
+      "par_3mo_constant_maturity": 521,
+      "bill_13w_bank_discount": 521,
+      "bill_13w_coupon_equivalent": 521
+    },
+    "rows_captured_by_series_warmup": {
+      "par_10y": 23,
+      "par_5y": 23,
+      "par_2y_identity_check_only": 23,
+      "par_3mo_constant_maturity": 23,
+      "bill_13w_bank_discount": 23,
+      "bill_13w_coupon_equivalent": 23
+    },
+    "rows_captured_by_series_scored": {
+      "par_10y": 498,
+      "par_5y": 498,
+      "par_2y_identity_check_only": 498,
+      "par_3mo_constant_maturity": 498,
+      "bill_13w_bank_discount": 498,
+      "bill_13w_coupon_equivalent": 498
+    },
+    "closed_weekdays": 25,
+    "weekdays_served_by_both_releases": 521
+  },
+  "requests": {
+    "budget_total": 8,
+    "requests_issued": 8,
+    "within_budget": true,
+    "all_http_200": true,
+    "all_non_zero_bytes": true,
+    "all_sha256_recorded": true,
+    "hosts_contacted": [
+      "home.treasury.gov",
+      "www.federalreserve.gov"
+    ],
+    "api_key_used": false,
+    "fred_or_alfred_called": false,
+    "storage_written": false,
+    "credential_used": false,
+    "purchase_made": false,
+    "raw_bytes_location": ".local/staging/usd-25f-nominal/ (gitignored)",
+    "raw_bytes_committed": false,
+    "receipts": [
+      {
+        "request_id": "R1",
+        "purpose": "U.S. Treasury Daily Treasury Par Yield Curve Rates, calendar year 2024 (capture 2024-10-28..2024-12-31)",
+        "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2024/all?type=daily_treasury_yield_curve&field_tdr_date_value=2024&page=1&_format=csv",
+        "requested_at_utc": "2026-12-08T12:56:16.282Z",
+        "completed_at_utc": "2026-12-08T12:56:16.775Z",
+        "http_status": 200,
+        "content_type": "text/csv",
+        "response_bytes": 19098,
+        "response_sha256": "6775840b76cd7fd41121f61d6f6c60184eca6b2ba49954ec7372c463cbeef34d",
+        "stored_path": ".local/staging/usd-25f-nominal/R1-treasury-par-yield-curve-2024.csv",
+        "duration_ms": 492
+      },
+      {
+        "request_id": "R2",
+        "purpose": "U.S. Treasury Daily Treasury Par Yield Curve Rates, calendar year 2025",
+        "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2025/all?type=daily_treasury_yield_curve&field_tdr_date_value=2025&page=1&_format=csv",
+        "requested_at_utc": "2026-12-08T12:56:18.284Z",
+        "completed_at_utc": "2026-12-08T12:56:18.635Z",
+        "http_status": 200,
+        "content_type": "text/csv",
+        "response_bytes": 20155,
+        "response_sha256": "cf2fa3da7f160384b63d2ead698532b1d76cd9f789ce4911e2304db85b14e6d5",
+        "stored_path": ".local/staging/usd-25f-nominal/R2-treasury-par-yield-curve-2025.csv",
+        "duration_ms": 351
+      },
+      {
+        "request_id": "R3",
+        "purpose": "U.S. Treasury Daily Treasury Par Yield Curve Rates, calendar year 2026 (capture 2026-01-01..2026-11-30)",
+        "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&field_tdr_date_value=2026&page=1&_format=csv",
+        "requested_at_utc": "2026-12-08T12:56:20.142Z",
+        "completed_at_utc": "2026-12-08T12:56:20.432Z",
+        "http_status": 200,
+        "content_type": "text/csv",
+        "response_bytes": 18983,
+        "response_sha256": "796323761f9ff3511cd01e649268a8930ac9d7b6bc503b9fbdb228b2db20480d",
+        "stored_path": ".local/staging/usd-25f-nominal/R3-treasury-par-yield-curve-2026.csv",
+        "duration_ms": 290
+      },
+      {
+        "request_id": "R4",
+        "purpose": "U.S. Treasury Daily Treasury Bill Rates, calendar year 2024 (capture 2024-10-28..2024-12-31)",
+        "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2024/all?type=daily_treasury_bill_rates&field_tdr_date_value=2024&page=1&_format=csv",
+        "requested_at_utc": "2026-12-08T12:56:21.946Z",
+        "completed_at_utc": "2026-12-08T12:56:22.254Z",
+        "http_status": 200,
+        "content_type": "text/csv",
+        "response_bytes": 18074,
+        "response_sha256": "47cc8985d9474bbdaea37266ac5658f6b1b276d3310c54c7efd70358e80bc37b",
+        "stored_path": ".local/staging/usd-25f-nominal/R4-treasury-bill-rates-2024.csv",
+        "duration_ms": 308
+      },
+      {
+        "request_id": "R5",
+        "purpose": "U.S. Treasury Daily Treasury Bill Rates, calendar year 2025",
+        "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2025/all?type=daily_treasury_bill_rates&field_tdr_date_value=2025&page=1&_format=csv",
+        "requested_at_utc": "2026-12-08T12:56:23.770Z",
+        "completed_at_utc": "2026-12-08T12:56:24.069Z",
+        "http_status": 200,
+        "content_type": "text/csv",
+        "response_bytes": 20297,
+        "response_sha256": "aa024dfde7700a971b287d7cc8284fd8c34f4dd6c66cb009cf39f501be33b562",
+        "stored_path": ".local/staging/usd-25f-nominal/R5-treasury-bill-rates-2025.csv",
+        "duration_ms": 299
+      },
+      {
+        "request_id": "R6",
+        "purpose": "U.S. Treasury Daily Treasury Bill Rates, calendar year 2026 (capture 2026-01-01..2026-11-30)",
+        "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_bill_rates&field_tdr_date_value=2026&page=1&_format=csv",
+        "requested_at_utc": "2026-12-08T12:56:25.582Z",
+        "completed_at_utc": "2026-12-08T12:56:25.918Z",
+        "http_status": 200,
+        "content_type": "text/csv",
+        "response_bytes": 19249,
+        "response_sha256": "d141e614703f82130a235ba5a00949f42564ce4ffd0d987d4cfb5b9932205c86",
+        "stored_path": ".local/staging/usd-25f-nominal/R6-treasury-bill-rates-2026.csv",
+        "duration_ms": 336
+      },
+      {
+        "request_id": "R7",
+        "purpose": "Federal Reserve H.15 Selected Interest Rates, current release: the nominal constant-maturity row names, the secondary-market bill row names, units and the stated release clock",
+        "url": "https://www.federalreserve.gov/releases/h15/",
+        "requested_at_utc": "2026-12-08T12:56:50.482Z",
+        "completed_at_utc": "2026-12-08T12:56:50.744Z",
+        "http_status": 200,
+        "content_type": "text/html",
+        "response_bytes": 108734,
+        "response_sha256": "be6fa385510ba425cb09154558150ca101de5b9aa00e11b0b77c9167d5a4fb96",
+        "stored_path": ".local/staging/usd-25f-nominal/R7-federalreserve-h15.html",
+        "duration_ms": 260
+      },
+      {
+        "request_id": "R8",
+        "purpose": "U.S. Treasury Interest Rate Statistics page: the published description of each daily rate dataset, which states the quoting convention of the par yield curve and of the bill rates",
+        "url": "https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics",
+        "requested_at_utc": "2026-12-08T12:56:52.246Z",
+        "completed_at_utc": "2026-12-08T12:56:52.324Z",
+        "http_status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "response_bytes": 71855,
+        "response_sha256": "07429393cbe23ddc4f50ec9066edac0464729251560783f805f0945f85786ae4",
+        "stored_path": ".local/staging/usd-25f-nominal/R8-treasury-interest-rate-statistics.html",
+        "duration_ms": 78
+      }
+    ]
+  },
+  "no_real_leg_and_no_derivation": [
+    "no real (inflation-indexed) leg was fetched: TIPS and par real yields belong to worker usd-25f-real, and the par real curve was not requested",
+    "no nominal-to-real join was performed and none is proposed here",
+    "no conversion between the two 3-month bill conventions was applied, and neither series is renamed",
+    "no annualisation was applied: the published percent-per-annum figures are recorded as served",
+    "no slope, spread, inversion flag, term-premium estimate, factor value or model input was computed"
+  ],
+  "disagreements_between_publishers": [
+    "no value disagreement was found on 2026-11-30: all eleven constant-maturity rows and all four bill rows agree to the published cent",
+    "a coverage disagreement runs the other way: the Treasury par file prints fourteen tenor columns in 2026 (1 Mo, 1.5 Month, 2 Mo, 3 Mo, 4 Mo, 6 Mo, 1 Yr, 2 Yr, 3 Yr, 5 Yr, 7 Yr, 10 Yr, 20 Yr, 30 Yr) while the Board prints eleven nominal constant-maturity rows (1, 3 and 6 months and 1, 2, 3, 5, 7, 10, 20 and 30 years), so the 1.5 Month, 2 Mo and 4 Mo columns have no Board counterpart and map to no register name",
+    "the convention difference is a name-level fact rather than a value disagreement: the Board publishes the 3-month bill on a discount basis only and prints no coupon-equivalent row, so \"the 3M bill rate\" means the discount quotation to a reader of H.15 and two different published numbers to a reader of the Treasury file"
+  ],
+  "blockers": [
+    {
+      "id": "per-row-publication-clock-not-established",
+      "statement": "S2’s blocking action asks for publication dates verified per row rather than an observation-date-plus-clock rule. Only one dated release document containing a captured date was obtainable inside the 8-GET budget (H.15, 2026-12-07, carrying 2026-11-30), so per-row publication evidence is established for one date and not for the other 545. This is the same gap the seal records as clock_verified: false",
+      "status": "open",
+      "owner_decision_needed": false,
+      "would_need": "a separate bounded retrieval of dated release documents, or the FRED/ALFRED vintage route that D1/D5 keep shut"
+    }
+  ]
+}

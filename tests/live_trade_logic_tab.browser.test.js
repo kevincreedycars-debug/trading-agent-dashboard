@@ -9,10 +9,11 @@
 // released ahead of the loop, so on a tree that carries no loop yet the page is held to the rule's own published
 // numbers instead; the lane, which carries the loop, always takes the strict branch. The two honesty cards are
 // asserted by name: the walkthrough has to keep
-// saying that a filled ticket is not evidence the rule makes money, and it has to keep naming the one machine
-// fact that does not match the rule - the task registered before the per-pair hold, which still passes the older
-// `--max-open 1`. The last case holds the tab to being read-only: nothing inside the view is a control, its one anchor
-// is the draft rulebook's PDF rather than anything on an order path, and opening the tab asks the network for nothing.
+// saying that a filled ticket is not evidence the rule makes money, and it has to keep the record of the one machine
+// fact it used to state as a mismatch - the task registered before the per-pair hold, which was re-registered without
+// `--max-open 1` on 2026-11-22, so no cap across markets is in force. The last case holds the tab to being read-only:
+// nothing inside the view is a control, its one anchor is the approved rulebook's PDF rather than anything on an order
+// path, and opening the tab asks the network for nothing.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -109,7 +110,7 @@ function logicReadout() {
     })),
     files: rows("Where this lives"),
     sop: text(card("The written rulebook, as a PDF")),
-    note: text(card("One thing is out of step on this machine")),
+    note: text(card("The hand cap this machine used to carry")),
     caution: text(card("What this page does not claim")),
     // The tab's one anchor: the draft SOP's PDF, stated as an href rather than followed. Everything else that could be
     // pressed is counted beside it, so the read-only case can hold the page to "no control, and one document link".
@@ -164,7 +165,7 @@ test("the System section carries the live rule, and the tab renders the walkthro
       "The account's own limits",
       "Where this lives",
       "The written rulebook, as a PDF",
-      "One thing is out of step on this machine",
+      "The hand cap this machine used to carry",
       "What this page does not claim"
     ]);
     // The steps are the rule's own order, so the walkthrough is asserted as a sequence rather than as a bag of
@@ -178,19 +179,24 @@ test("the System section carries the live rule, and the tab renders the walkthro
     // The tags are the short answers a reader scans for, and each card opens on the fact it carries.
     assert.ok(logic.tags.includes("One trade per market"));
     assert.ok(logic.tags.includes("Not a signal"));
-    // The rulebook is linked rather than copied into the page, and it is labelled as the draft it still is: one anchor,
-    // the PDF committed beside its own source, and a card that says so because the owner has not signed it. Version
-    // 1.8 closed decision A - the trailing distance is agreed at 1.5R of FTMO 2's own risk - so the card must say that
-    // rather than repeating the open question, and it must not claim the document is approved.
+    // The rulebook is linked rather than copied into the page, and it is labelled as approved: one anchor, the PDF
+    // committed beside its own source, and a card that says the owner approved it on 7 December 2026. Version 1.9 has
+    // no question left on page 33 - decision A closed at 1.5R of FTMO 2's own risk, and decisions B and C (no timed
+    // expiry, no daily cap) closed on 7 December 2026 - so the card states them and points at the signed copy, while
+    // the draft of the same version stays committed beside it as the record of what was reviewed.
     assert.deepEqual(logic.links.map(link => link.href), [
-      "docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.8_20261207.pdf"
+      "docs/live-trading/sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf"
     ]);
-    assert.match(logic.links[0].text, /Open the draft SOP, version 1\.8 \(PDF, 34 pages, 7 December 2026\)/);
-    assert.ok(logic.tags.includes("Draft, not approved"));
-    assert.match(logic.sop, /decision A on page 33 is closed/);
+    assert.match(logic.links[0].text, /Open the approved SOP, version 1\.9 \(PDF, 34 pages, 7 December 2026\)/);
+    assert.ok(logic.tags.includes("Approved 7 December 2026"));
+    assert.match(logic.sop, /Approved by the owner on 7 December 2026/);
+    assert.match(logic.sop, /decisions B and C are answered too/);
+    assert.match(logic.sop, /no order times out/);
+    assert.match(logic.sop, /no lane caps its entries in a day/);
     assert.match(logic.sop, /1\.5R of FTMO 2's own risk/);
-    assert.match(logic.sop, /answered on 7 December 2026/);
-    assert.doesNotMatch(logic.sop, /in force at 1\.5R of its own risk without being approved/);
+    assert.doesNotMatch(logic.sop, /decisions B and C, neither of which this document answers/);
+    assert.doesNotMatch(logic.sop, /Confirm that no lane should limit/);
+    assert.doesNotMatch(logic.sop, /Still a draft/);
 
     // The view travels with the rail the way the other views do: opening another tab closes it, and coming back
     // renders the same walkthrough rather than an empty panel.
@@ -328,7 +334,7 @@ test("the walkthrough states the rule's own numbers, and the module, the loop an
 });
 
 
-test("the walkthrough keeps both honesty cards: no edge claimed, and the machine fact that is out of step", async () => {
+test("the walkthrough keeps both honesty cards: no edge claimed, and the hand cap that no longer stands", async () => {
   const server = await startServer();
   const browser = await chromium.launch({ headless: true });
   try {
@@ -350,22 +356,28 @@ test("the walkthrough keeps both honesty cards: no edge claimed, and the machine
 
     // The hand cap is named as a hand cap rather than as the rule.
     assert.match(logic.gatesText, /A cap across all markets exists only for a run that passes one/);
-    // And the one place this machine's task and the rule disagree is on the page, with the command that fixes
-    // it: the task registered before the per-pair hold still carries the older cap.
+    // And the card that used to say this machine was out of step now states the record instead: the task registered
+    // before the per-pair hold carried the older cap, lane 1 was re-registered without it on 2026-11-22, and every
+    // tick since reports `max_open null`. The approved rule - one trade per market - is what runs, so the card must
+    // not still claim a cap across all four markets is in force.
     assert.match(logic.note, /2026-10-05/);
     assert.match(logic.note, /--max-open 1/);
+    assert.match(logic.note, /re-registered without it on 2026-11-22/);
+    assert.match(logic.note, /max_open null/);
+    assert.match(logic.note, /the cap no longer stands/);
+    assert.doesNotMatch(logic.note, /while it stands/);
     assert.match(logic.note, /scripts\/register-live-trading-trader-task\.ps1 -Arm/);
-    assert.match(logic.note, /one working ticket across all four markets/);
+    assert.match(logic.note, /one working ticket across all four markets instead of one per market/);
     assert.ok(logic.tags.includes("Machine state, not the rule"), "and it is tagged as machine state");
     // The claim is not the page's word alone where the tree carries the script it names: that script defaults to no
-    // cap and to the daily count the rule states, so re-running it is what moves the task onto the per-pair hold. A
+    // cap and to the daily count the rule states, which is what keeps a re-registered task on the per-pair hold. A
     // tree released without the live loop keeps the page's own words as the record instead.
     if (fs.existsSync(registerPath)) {
       const register = fs.readFileSync(registerPath, "utf8");
       assert.match(register, /\[int\] \$MaxOpen = 0,/);
       assert.match(register, /one ticket per pair, no cap across pairs/);
     } else {
-      assert.match(logic.note, /takes the current rule/);
+      assert.match(logic.note, /keeps it that way/);
     }
   } finally {
     await browser.close();
@@ -373,7 +385,7 @@ test("the walkthrough keeps both honesty cards: no edge claimed, and the machine
   }
 });
 
-test("the tab is read-only: no control in the view, one link to the draft PDF, and opening it sends nothing", async () => {
+test("the tab is read-only: no control in the view, one link to the approved PDF, and opening it sends nothing", async () => {
   const server = await startServer();
   const browser = await chromium.launch({ headless: true });
   try {
@@ -390,11 +402,11 @@ test("the tab is read-only: no control in the view, one link to the draft PDF, a
     const logic = await page.evaluate(logicReadout);
 
     assert.equal(logic.controls, 0, "the walkthrough carries no button, field or editable region");
-    // The one anchor is the draft rulebook's PDF - a file in this repository, opened by the reader, that no code here
-    // touches. It is asserted by its href rather than by its presence alone, so a second link to somewhere else, or a
-    // link swapped for something on the order path, would fail here.
+    // The one anchor is the approved rulebook's PDF - a file in this repository, opened by the reader, that no code
+    // here touches. It is asserted by its href rather than by its presence alone, so a second link to somewhere else,
+    // or a link swapped for something on the order path, would fail here.
     assert.deepEqual(logic.links.map(link => link.href), [
-      "docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.8_20261207.pdf"
+      "docs/live-trading/sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf"
     ]);
     assert.deepEqual(
       requested.filter(entry => entry.method !== "GET"),

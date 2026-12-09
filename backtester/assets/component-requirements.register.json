@@ -3,8 +3,9 @@
   "asset": "USD",
   "backtest": "usd-25-factor-research",
   "title": "Component tasks for this step",
-  "intro": "What is missing on this step, what happens next and who handles it. These are the step's own tasks: the Required inputs table above is the 25-chain factor checklist, and this panel never draws a second list of factors beside it. Every status is read from the same published evidence as the card, so the table cannot claim more than the card does. Last validated engine input: the dataset version the card names, with the packages the loader reproduced and joined - and the gatherer publishes a different set of ids under that same version number, so the version names a run and not a set of packages. A full-window read of the gatherer's current-session view returns no rows at that version, which says none is current rather than none retained. A newer delivery than that version is recorded in the dated delivery note data/usd-layer1-inputs/gatherer-delivery-note-v1.json: it is sealed and measured, but its identities are not republished through the status this panel reads, so no row here counts a package from it and no figure on this panel is typed from it.",
+  "intro": "What is missing on this step, what happens next and who handles it. Each status is read from the same published evidence as the card behind this list, so it cannot claim more than the card does, and an open requirement names the evidence it stands on under Technical details.",
   "columns": ["What is missing", "Next action", "Who handles it"],
+  "technical": "Last validated engine input: the dataset version the card names, with the packages the loader reproduced and joined - and the gatherer publishes a different set of ids under that same version number, so the version names a run and not a set of packages. A newer delivery than that version is recorded in the dated delivery note data/usd-layer1-inputs/gatherer-delivery-note-v1.json: it is sealed and measured, but its identities are not republished through the status this panel reads, so no row here counts a package from it and no figure here is typed from it.",
   "identity": {
     "asset": "USD",
     "backtest": "usd-25-factor-research",
@@ -27,11 +28,11 @@
     { "key": "unchecked", "label": "Not yet checked", "word": "not yet checked", "meaning": "No published evidence answers this requirement, so it is drawn unchecked rather than guessed." }
   ],
   "owners": {
-    "astra": { "label": "Astra", "role": "model definition and research" },
-    "coordinator": { "label": "Coordinator VSC", "role": "n8n Cloud execution and the parity pair" },
-    "data": { "label": "Data gathering agent", "role": "data collection and packaging" },
-    "designer": { "label": "Designer VSC", "role": "dashboard design and handoffs" },
-    "user": { "label": "User", "role": "scope and go/no-go decisions" }
+    "astra": { "label": "Astra", "role": "research and model design" },
+    "coordinator": { "label": "Coordinator", "role": "engine implementation and integration" },
+    "data": { "label": "Data gathering agent", "role": "source and data work" },
+    "designer": { "label": "Designer", "role": "dashboard design and handoffs" },
+    "user": { "label": "Owner", "role": "an owner decision" }
   },
   "evidence": {
     "label": "Historical data panel and the requirements register",
@@ -42,8 +43,10 @@
   "summary": {
     "line": "{ready} of {total} ready",
     "open": "Open here: {open}.",
-    "all_ready": "Every requirement this component registers is ready.",
-    "unchecked": "No row is drawn from a guess: {count} of these requirements have no published evidence to read."
+    "all_ready": "Nothing is missing on this card: every requirement it registers is ready.",
+    "unchecked": "No row is drawn from a guess: {count} of these requirements have no published evidence to read.",
+    "row_ready": "Nothing is missing: the evidence this panel reads is published and current for this requirement.",
+    "row_done": "No action: this requirement is met."
   },
   "copy": {
     "label": "Copy task brief",

@@ -36,8 +36,17 @@
 | ISM | ISM Manufacturing and Services PMI | Current reports public; historical access and fee unresolved | Three events with first print and revision, release timestamps and terms |
 | ICE BofA HY OAS | FRED `BAMLH0A0HYM2` or direct ICE BofA | FRED observations start 2023-12-01 and cover the two-year window plus warm-up; ICE permission still required for storage/publication | Rights, index composition/version and terms; direct history only if needed for a longer window |
 
-Rights are tracked in four lanes: retrieval/private research, Supabase storage, public raw redistribution and
-public derived results. Public raw redistribution is not a blanket prerequisite for private collection.
+Rights are tracked in four lanes: retrieval/private research, private storage, public raw redistribution and
+public derived results. They are answered per route, because one lane's answer says nothing about another's.
+
+- Missing public redistribution rights alone do not block a permitted private use: a route that may be read and
+  kept privately can still feed a private engine input even though its raw values may never be published.
+- That is not a blanket rule. Private storage and engine-use permissions must themselves be established for the
+  route and recorded, separately from the public-redistribution question. Until they are, a stored copy or an
+  engine-input export is not authorised on the strength of "private use" alone.
+- What this repository publishes is therefore evidence about the data (counts, digests, seals, status rows), not
+  the values. The one engine-input bundle that exists is written to a gitignored private path for exactly this
+  reason, and no claim here rests on it having been loaded.
 
 
 ## How to use this checklist

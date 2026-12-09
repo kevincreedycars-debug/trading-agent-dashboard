@@ -863,10 +863,10 @@
          "absent_requirements": "This backtest registers no requirement set, so no row is drawn. The page does not borrow another model's requirement list to fill the space.",
          "loading": "Reading the requirement set and the evidence this backtest declares...",
          "empty": "The register publishes no chain, so this page shows none rather than an empty checklist.",
-         "close": "Close required inputs",
-         "toggle_open": "Show checklist",
-         "toggle_close": "Hide checklist",
-         "announce_open": "Required inputs opened: the checklist this backtest registers, read from its own requirement set and evidence.",
+         "close": "Close requirements",
+         "toggle_open": "Show requirements",
+         "toggle_close": "Hide requirements",
+         "announce_open": "Required inputs opened: the 25 factor rows this backtest registers, read from its own requirement set and evidence.",
          "announce_close": "Required inputs closed.",
          "detail": "Win rates and the legacy book's evidence",
          "results": "Win rate - verified {verified}, unverified {unverified}, combined {combined}; scored {scored}, no-call {no_call}, unavailable {unavailable}.",
@@ -880,6 +880,7 @@
        }
     },
     "fallback": "The published evidence does not state this in a form this page can read.",
+    "days_note": "Each trading day runs from 05:00 London to 05:00 the following day.",
     "phrases": {
       "available": "All {count} dependencies are available.",
       "unavailable": "{status} - {dependency}: {sentence}",
@@ -1669,13 +1670,48 @@
             "why": "No requirement set is registered for the selected backtest, so no row is drawn.",
             "owner": "Model definition: the requirement set has to be registered before a collector can be pointed at it.",
             "namedBy": "gatherer-status-v2.json#identity binds candidate USD-L1-LONDON-PIT-CONDITIONAL and executable model usd-layer1-challenger-v1, which is the model this backtest's specification names.",
-            "summary_note": "Every count here is read from the artefacts this backtest declares. A row is ready only when every declared input is packaged on every requested session and a run of this model selected that dataset version. A tick on the source is an identity, not a collection: values measured, values packaged and a run that consumed them are counted apart.",
+            "summary_note": "Every count here is read from the artefacts this backtest declares. A row is ready only when every declared input is packaged on every requested trading day and a run of this model selected that dataset version. A tick on the source is an identity, not a collection: values measured, values packaged and a run that consumed them are counted apart.",
             "columns": [
-              "Required input",
-              "Source identified",
-              "Engine input ready",
+              "Factor name",
+              "Source",
+              "Engine input",
               "Responsible agent"
             ],
+            "source_words": {
+              "identified": "Identified",
+              "in_progress": "In progress",
+              "not_identified": "Not identified",
+              "unreported": "Not yet reported",
+              "in_progress_states": [
+                "partial",
+                "source_candidate_found",
+                "checking_access",
+                "collecting",
+                "access_verified",
+                "access_verified_identity_pending",
+                "access_verified_convention_unverified",
+                "access_verified_clock_unverified",
+                "access_verified_schedule_unverified",
+                "access_verified_consensus_unverified",
+                "access_verified_calendar_unverified",
+                "access_partial_history"
+              ],
+              "means": {
+                "identified": "An artefact names the exact source identity for every series the factor declares. It does not mean the values were collected, that the terms allow them, that they were verified or that the engine has read them.",
+                "in_progress": "Work is under way on this factor's own source route and a specific candidate identity is in hand - evidenced where a returned sample, a reconciled print, a stored observation or a committed capture touches it, named where only the register or the research record names it. The blocker is printed under the word. It does not mean an identity is accepted, that the terms allow storage, or that a value was collected.",
+                "not_identified": "The evidence records that no candidate identity is on record for this factor, so no collector can be pointed at it.",
+                "unreported": "No artefact reports this factor at all, so the page states that rather than a negative measurement."
+              }
+            },
+            "engine_words": {
+              "ready": "Ready",
+              "not_ready": "Not ready",
+              "unreported": "Not yet reported",
+              "means": {
+                "ready": "Every declared input is packaged on every requested trading day and a run of this model selected that dataset version.",
+                "not_ready": "No run of this model has loaded the packaged input, so nothing on the source side can make this row ready."
+              }
+            },
             "expected": {
               "sessions": 521,
               "start": "2024-12-01",
@@ -1689,7 +1725,26 @@
               "model": { "id": "usd-layer1-challenger-v1", "version": "usd-layer1-challenger-v1" },
               "assignment": { "id": "usd-l1-london-pit-conditional", "version": "v0.1.2" },
               "requirements": { "version": "v0.1.2", "chains": 25, "requirements": 62 },
-              "dataset": { "id": "dgs2-session-package-v1", "version": "3" }
+              "dataset": { "id": "dgs2-session-package-v1", "version": "3" },
+              "storage": {
+                "current": {
+                  "version": "6",
+                  "packages": 521,
+                  "requested": 521,
+                  "sealed_at_utc": "2026-12-06T21:25:35.830Z",
+                  "seal_file": "datasets/front.v6.seal.json",
+                  "clock_verified": 0
+                },
+                "history": [
+                  {
+                    "version": "3",
+                    "packages": 6,
+                    "sealed_on": "2026-12-03T20:42:24.988Z",
+                    "reading": "historical"
+                  }
+                ],
+                "note": "the dataset binding above is the identity the published status and the loader name, so it stays version 3 until that status artefact is re-certified; the sealed storage position is version 6, and the collection feed quotes it. Version 3's six packages are preserved as historical evidence and are never quoted as the current storage position."
+              }
             },
             "artefacts": {
               "requirements": {
@@ -1711,23 +1766,51 @@
               "inputPath": {
                 "path": "data/usd-layer1-inputs/gatherer-input-path-v1.json",
                 "label": "Engine input path"
+              },
+              "collection": {
+                "path": "data/usd-layer1-inputs/usd-25f-collection-feed-v1.json",
+                "label": "Collection, export and engine-consumption feed"
+              }
+            },
+            "collection": {
+              "title": "What is stored, exported and loaded",
+              "stages": {
+                "storage": "Storage",
+                "export": "Export to the engine",
+                "engine": "Engine consumption"
+              },
+              "columns": [
+                "Factor",
+                "Access",
+                "Collection",
+                "Engine input",
+                "Owner",
+                "Next action"
+              ],
+              "note": "Storage, export and engine consumption are drawn as three stages of their own. 'Access tested' means the endpoint returned the requested sample; 'source accepted' needs suitability and permissions, and no route reaches it yet; 'collected' needs every declared input packaged on every requested session. A tested route is not an accepted source, a verified access route is not a collection, a sealed dataset is not an engine input, and a prepared export is not a run: none of them may turn a row or this card green.",
+              "storage_note": "The storage stage quotes the sealed dataset version the collection feed names. Where the panel's own status still cites dataset version 3, it is labelled as the earlier read and kept as historical evidence.",
+              "vocabulary": {
+                "access_tested": "The endpoint returned the requested sample. No licence, storage right or redistribution right is implied.",
+                "source_accepted": "The source's suitability for the named instrument and its permissions are both established.",
+                "collected": "Every declared input of a factor is present and packaged on every requested session.",
+                "engine_ready": "The selected model's engine has loaded the export and recorded a run that consumed it."
               }
             },
             "owners": {
               "gatherer": {
-                "label": "Data collection",
-                "rule": "The requirement and the source identity are frozen; the sessions are not all collected or packaged."
+                "label": "Data gathering agent",
+                "rule": "The requirement and the source identity are frozen; the trading days are not all collected or packaged."
               },
               "model": {
-                "label": "Model definition",
+                "label": "Astra",
                 "rule": "The source identity behind a declared dependency is not frozen, or no requirement set is registered for the model, so no collector can be pointed at it."
               },
               "controller": {
-                "label": "Backtest controller",
-                "rule": "Every declared input is present on every requested session and packaged; the engine has not recorded a run of this model that consumed it."
+                "label": "Coordinator",
+                "rule": "Every declared input is present on every requested trading day and packaged; the engine has not recorded a run of this model that consumed it."
               },
               "none": {
-                "label": "Nobody",
+                "label": "No agent",
                 "rule": "The book excludes the factor, so it asks for nothing."
               }
             },
@@ -1746,7 +1829,7 @@
                 "identified": true,
                 "statusId": "h15_dgs2",
                 "coverageKey": "fred|DGS2",
-                "basis": "The one published identity map matches: gatherer component us_2y_yield = contract series h15_dgs2 = H1 input front. Six packages are stored against 521 requested sessions."
+                "basis": "The one published identity map matches: gatherer component us_2y_yield = contract series h15_dgs2 = H1 input front. 521 of 521 requested sessions are stored in dataset version 6, sealed at 2026-12-06T21:25:35.830Z, with clock_verified false on every one of them; the published status's binding still names dataset version 3, whose six packages are kept as historical evidence rather than quoted as the current position."
               },
               "treasury_real_yield_10y": {
                 "identity": "fred / DFII10",
