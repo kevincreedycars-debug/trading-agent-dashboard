@@ -600,6 +600,16 @@ production, and it is recorded here rather than changed silently: the correction
 guard is a separate change for the owner to approve. `tests/live_trading_lane1_session.test.js` states the gap as an
 assertion so it cannot drift unnoticed.
 
+**Status: implemented, tested and deployed to all three lanes on 2026-12-09.** Both rules are read from `ftmo-1`'s row,
+so no task was re-registered and lane 1's command line is unchanged; the eleven-file runtime closure was written into each
+lane's checkout from `origin/main` (`F970C99B…` trader, 387,289 B, `CE48AF79…` config, 7,382 B, `diff --quiet` empty and
+`node --check` 0 on all three), and an unarmed probe then an armed tick on each lane read the rules back: lane 1 records
+`selection_asked`/`lock_asked` true, its session's selection at US100.cash, the three stale placements of 3, 4 and 6
+December carried forward rather than owning their pairs, and a lock on BTCUSD whose target the opening bar had already
+reached; lanes 2 and 3 record both switches false and their own rules unchanged. The deployment, the hashes, the probe and
+tick records, and the two things still owed are in
+[`SESSION_SELECTION_DEPLOY_20261209.md`](SESSION_SELECTION_DEPLOY_20261209.md).
+
 ## 5. Evidence: tests, records, and how to read them
 
 - **Trader suite** (`node --test tests/live_trading_trader.test.js`): 98 tests, 98 passing, including "a trade the
@@ -679,6 +689,7 @@ assertion so it cannot drift unnoticed.
 | `POST_FILL_AND_SESSION_TARGET_AUDIT_20261205.md` | the audit behind §4.6 and §4.7: the BTCUSD case, the session boundary and what was wrong on all three lanes |
 | `INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md` | the deployment of §4.6, §4.7, §4.9 and §4.10 to all three lanes: per-lane hashes, lane 2's re-registered task, the fault in the first copy, and what the ticks read afterwards |
 | `LEVEL_RULES_DEPLOY_20261208.md` | the deployment of §4.13 to all three lanes on 2026-12-09: the eleven-file closure and its hashes, lane 2's task re-registered with `--standing bounded`, the unarmed probe on each lane (including the four morning ranges lane 2 read), the first armed ticks, and what is still unproved |
+| `SESSION_SELECTION_DEPLOY_20261209.md` | the deployment of §4.14 to all three lanes on 2026-12-09: the two commits and the closure's hashes (`F970C99B…` trader, `CE48AF79…` config), no task re-registered, the unarmed probes and the armed ticks that carried the three stale placements forward and locked BTCUSD, the write-once fix of `33ae8c612`, the FTMO 2 `plan.stage` gap found while testing, and what is still unproved |
 | `sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261209.pdf` | **the 9 December draft** (36 pages, 33 charts, sha256 `2835009a…`): the 8 December draft plus page 22 (*An earlier session's level is not today's*), the two corrected rows on page 35 and decision E extended - the correction of §4.14, on FTMO 1 alone. Kept beside the approved copy; nothing in it is approved, and FTMO 1 already runs what it describes |
 | `sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261208.pdf` | **the 8 December draft** (35 pages, 33 charts, sha256 `5ff63085…`): v1.9 plus decision E, the new page 21 and the restated checklist row. Kept unchanged as the record of what was shown before the two corrections |
 | `sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf` | **the approved rulebook**, approved by the owner on 2026-12-07 (34 pages, `sop/README.md` has the committed file's own record). The same document as the reviewed draft, with only approval and status wording changed (§4.11); page 33 records decisions A-D as answered and page 34 carries the approval |
