@@ -5,7 +5,8 @@ copy, and the build that turns one into the other.
 
 | file | what it is |
 | --- | --- |
-| `trade-model-sop.html` | **The editable source of the draft.** Text, page layout and every chart's numbers live here. |
+| `trade-model-sop.html` | **The editable source of the draft.** Text, page layout and every chart's numbers live here. It now carries version 1.10 (8 December 2026), the draft for the next approval. |
+| `Trading_Model_SOP_Draft_for_Approval_v1.10_20261208.pdf` | **The 8 December draft.** 35 pages, 33 charts, 4,059,393 bytes, sha256 `5ff630852b781a9d0bfbe8a78ad44e6655453b2b36402256b8569379bb331bfd`, built from `trade-model-sop.html` with the build below. It adds one page (page 20, *What a level holds, once the market has left it*), the row for that question on page 34, and decision E; nothing else in the rule, the charts or the page order changed. **It is a draft: the approved copy of 1.9 is still what is approved.** |
 | `trade-model-sop-approved-v1.9.html` | **The approved copy's source.** The same document with only its approval and status wording changed (see *What changed for the approval*); every rule, chart and page position is identical to the draft's. |
 | `Trading_Model_SOP_Approved_v1.9_20261207.pdf` | **The approved deliverable.** Approved by the owner on 7 December 2026. 34 pages, 33 charts, 4,049,258 bytes. |
 | `Trading_Model_SOP_Draft_for_Approval_v1.9_20261207.pdf` | The draft that was reviewed and approved, kept byte for byte as the record of what was shown. 34 pages, 4,051,005 bytes, sha256 `007c14c84ae96747d3d6f9d9cb61ac1b9918734ba34cc276d768e0830380fb02`. |
@@ -22,16 +23,44 @@ copy, and the build that turns one into the other.
 
 Both PDFs are committed, so they are served by GitHub Pages from this repository like any other
 file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf`
-(the approved copy) and `…/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.9_20261207.pdf`
-(the draft it was approved from).
+(the approved copy) and `…/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261208.pdf`
+(the 8 December draft).
+
+## What changed for version 1.10, and why
+
+The owner's instruction of **8 December 2026** settled what a level does to its pair once the market has left it, and
+drew the three models apart: FTMO 1 keeps the level a stop-out leaves standing and the session's own stop is its target;
+FTMO 2's reservation is not indefinite, and a fully qualifying set-up inside one full spacing either side of the main
+line nearest the 05:00 London opening price takes the pair, with that line and its spacing frozen for the session, the
+boundary levels included, no forced close and no daily lockout; the blind lane re-selects its own levels. The rule in the
+code, the lane rows and lane 2's task landed the same day (`../LEVEL_RULES_DEPLOY_20261208.md`), so this draft records
+what the lanes already run. Four edits, and no others:
+
+1. **Cover.** Version 1.10 (draft), 8 December 2026, and a *This version* line naming the one change.
+2. **Page 20, new.** *What a level holds, once the market has left it* - the three models in a table, the gold example
+   (05:00 open 3775.23, main line 3783.11, spacing 71.48, range 3711.63 to 3854.59, both ends included), and the two
+   negatives in the owner's own words: no forced close, no permanent daily lockout.
+3. **Page 34.** The *Does a stop-out end a level?* row restated per model, the expiry and cap rows merged into one line,
+   and decision **E** added beside A-D. The page had to lose two lines to make room, which is why those two rows are one.
+4. **Every footer.** `version 1.10 · 8 December 2026`, and the contents list renumbered past the new page.
+
+```bash
+node scripts/build-trade-model-sop-pdf.js \
+  --source docs/live-trading/sop/trade-model-sop.html \
+  --out docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261208.pdf
+```
+
+The build's own guards passed with no problems: 35 pages, 33 charts, every page with a footer, nothing overflowing
+sideways or downwards, and nothing running into a footer. The approved copy of 1.9 and its draft are untouched, and the
+build that made them is unchanged - version preservation is by keeping both files, not by rebuilding one over the other.
 
 The dashboard's **Live Trade Logic** tab links the **approved** file under the heading *The written rulebook, as a PDF*
-(`LIVE_TRADE_LOGIC_SOP` in `script.js`). The card's tag reads *Approved 7 December 2026*, and the footnote names all
-four answers: A at 1.5R of FTMO 2's own risk, B and C as no timed expiry and no daily cap, and D as the invalid fill
-closed at the market - A, B and C answered on 7 December 2026. It also says what the same day's comparison found: the
-approved rules were already the rules the three lanes and the copier run
-([`../LIVE_LANES_AND_RELAY_VERIFY_20261207.md`](../LIVE_LANES_AND_RELAY_VERIFY_20261207.md) §8). Like the rest of that
-tab it is copy and a link to a file in this repository: it reaches no order path and cannot trade.
+(`LIVE_TRADE_LOGIC_SOP` in `script.js`), and - since 8 December 2026 - the 1.10 draft beside it, labelled as a draft.
+The card's tag reads *Approved 7 December 2026*, and the footnote names all four answers: A at 1.5R of FTMO 2's own risk,
+B and C as no timed expiry and no daily cap, and D as the invalid fill closed at the market - A, B and C answered on 7
+December 2026 - then points at the 8 December draft for decision E, saying in as many words that nothing in it is
+approved yet and that the lanes already run what it describes. Like the rest of that tab it is copy and a link to a file
+in this repository: it reaches no order path and cannot trade.
 
 ## What changed for the approval, and why
 

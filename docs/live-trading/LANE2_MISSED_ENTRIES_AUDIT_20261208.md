@@ -525,3 +525,11 @@ unchanged; and the operational observation in section 16 is still untouched. Wha
 wording in `TRADE_MODEL_SOP.md` section 2.8, its open-question row (section 4.4 D5) and its working (section 4.12) -
 documentation, awaiting the owner's word.
 
+**Answered on 8 December 2026, after this section was written.** The owner ruled: FTMO 1 keeps the retention exactly as
+§17.3 found it; FTMO 2 is released inside a range fixed at the morning - the main L2L line nearest the 05:00 London
+opening price, one full spacing either side, both ends included, frozen for the session and never shifted towards price,
+with no forced close and no daily lockout; the blind lane re-selects its own levels. The rule, its tests and the
+deployment to all three lanes are recorded in `TRADE_MODEL_SOP.md` §4.13 and `LEVEL_RULES_DEPLOY_20261208.md`, and the
+draft of the illustrated rulebook is version 1.10 of 8 December 2026. The one-spacing threshold this section ruled out
+never appeared: the range is one spacing either side of a *line*, not a distance from price.
+

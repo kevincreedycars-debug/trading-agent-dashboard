@@ -264,9 +264,11 @@ morning); the second deployed the 05:00-to-05:00 London session (same day, eveni
 | ftmo-1 | `C:\live-trading\runtime`, HEAD `411d141a` | `c7c62987…`, 337,315 B (was `50b4ee61…`, 328,565 B) | `node --check` exit 0 on both deployed files, and the 19:11:30Z tick's heartbeat `code.sha256 = c7c62987…` with `status: nothing_to_place`, `caps.trade_day_timezone: "Europe/London"`, `trade_day_start_hour: 5`, `trade_day_basis: "london-05:00"`, `trade_day_window 05:00Z..05:00Z`, and `session: "2026-12-06"`. Earlier the same day: `rungs 2/3/3` from its own row and `reentry: sequence` |
 | ftmo-2 | `C:\ftmo2`, HEAD `e3406286` | `c7c62987…`, 337,315 B | the same, at 19:11:31Z, plus `rungs 1/1.5/1.5` from its own row and `reentry: sequence` on the re-registered wrapper |
 | ftmo-3 | `C:\ftmo3`, HEAD `e3406286` | `c7c62987…`, 337,315 B | the same, at 19:16:30Z, plus its two open positions read `keep` with `fill_at_utc` unchanged (XAUUSD `206998898` 2026-12-04T19:44:37Z, BTCUSD `207120766` 2026-12-06T13:05:34Z), `rule.retired: 0`, `rule.target_coverage: 0`, `invalidations.reviewed: 0`, `closes: []`, `outcomes: {}` |
+| all three, 2026-12-09 | same roots and HEADs | `ECB789EB…`, 361,757 B, and `config/live-trading-lanes.json` `5D80D46D…`, 6,544 B, identical on all three | `git diff --quiet origin/main` empty on all eleven runtime paths on every lane, `node --check` exit 0, rollback copies under `tmp\rollback\`, an unarmed probe on each lane reading `standing` **held / bounded / held** and its own rungs, lane 2's wrapper re-registered with `--standing bounded`, and the first armed ticks reading `rule.standing` **held / bounded / held**, lane 2's four `boundaries.events` all `kept`, and lane 3's own stop still being managed (`stop_moved`) with its two positions untouched (§4.13, `LEVEL_RULES_DEPLOY_20261208.md`) |
 
-Deployment records: `INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md` (both builds, lane by lane). Each lane keeps the
-file it replaced in `tmp\pre-london-session-20261206\`. Inside a lane the trader and strategy files are written directly
+Deployment records: `INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md` (both builds, lane by lane) and
+`LEVEL_RULES_DEPLOY_20261208.md` (the 2026-12-08 level rules, lane by lane). Each lane keeps the
+file it replaced in `tmp\pre-london-session-20261206\` and, for the later build, in `tmp\rollback\`. Inside a lane the trader and strategy files are written directly
 rather than through `git pull`, so `git status` there shows them as modified against the lane's own HEAD - the hash is
 the record, not the checkout. What "verified" means, and what it does not: the bytes on disk and the bytes the running
 code reports are the same, and the ticks read them. **No invalid late fill has yet been closed on an account and no stop
@@ -575,13 +577,12 @@ unchanged, and lane 1's rows must keep reading exactly as they read before it.
 - **Live Trade Logic page** (`tests/live_trade_logic_tab.browser.test.js`): 5 passing; it asserts the walkthrough's
   own numbers, that the words "20-point" are gone from it, and that the loop no longer names
   `BREAKEVEN_SLIPPAGE_POINTS`.
-- **The full local suite** (`npm test`) reads 1,785 tests: **1,735 pass, 45 fail, 5 skipped, 0 cancelled, 0 todo**
-  (1,735 + 45 + 5 = 1,785). The five skips are the four confidence-calibration checker tests (corpora frozen off the
-  tree) and one saved-feed test (evidence absent on a bare checkout). **None of the 45 is attributable to this branch's
-  change**: they are the known stale-fixture and page set (`l2l_strategy`, `l2l_half_grid`, the lane 2 and
-  deviation-sequence suites, and the page, data and artefact tests that fail on the commit before this one as well), and
-  none of them is in the trader, post-fill, lane-rungs, invalidation-race, effective-config, registration, lane-isolation
-  or Live Trade Logic suites.
+- **The full local suite** (`npm test`) reads 1,971 tests: **1,926 pass, 41 fail, 4 skipped, 0 cancelled, 0 todo**
+  (1,926 + 41 + 4 = 1,971). **None of the 41 is attributable to this branch's change**: every one of them fails on the
+  commit before it as well - the stale `l2l_strategy`, `l2l_half_grid`, lane-2 and deviation-sequence fixtures, and the
+  page, data and artefact tests that fail there too; the same run on that commit reads 49 failures, the difference being
+  browser tests that passed in this one. None is in the trader, post-fill, lane-rungs, invalidation-race,
+  effective-config, registration, lane-isolation, deviation-sequence or Live Trade Logic suites.
 - **The deployment of 2026-12-06** (`INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md`): the merged commit's eleven runtime
   files copied into each lane from that checkout's own object store, `git diff --quiet origin/main` empty on every path on
   every lane, and each lane's next scheduled tick carrying `code.sha256 = 50b4ee61…` with its own rung set in the log.
@@ -602,6 +603,8 @@ unchanged, and lane 1's rows must keep reading exactly as they read before it.
 | `REENTRY_AFTER_STOP_AUDIT_20261205.md` | the audit behind §2.8, with the seven cases that looked like missed entries |
 | `POST_FILL_AND_SESSION_TARGET_AUDIT_20261205.md` | the audit behind §4.6 and §4.7: the BTCUSD case, the session boundary and what was wrong on all three lanes |
 | `INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md` | the deployment of §4.6, §4.7, §4.9 and §4.10 to all three lanes: per-lane hashes, lane 2's re-registered task, the fault in the first copy, and what the ticks read afterwards |
+| `LEVEL_RULES_DEPLOY_20261208.md` | the deployment of §4.13 to all three lanes on 2026-12-09: the eleven-file closure and its hashes, lane 2's task re-registered with `--standing bounded`, the unarmed probe on each lane (including the four morning ranges lane 2 read), the first armed ticks, and what is still unproved |
+| `sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261208.pdf` | **the 8 December draft** (35 pages, 33 charts, sha256 `5ff63085…`): v1.9 plus decision E, the new page 20 and the restated checklist row. Kept beside the approved copy rather than over it; nothing in it is approved yet, and the three lanes already run what it describes |
 | `sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf` | **the approved rulebook**, approved by the owner on 2026-12-07 (34 pages, `sop/README.md` has the committed file's own record). The same document as the reviewed draft, with only approval and status wording changed (§4.11); page 33 records decisions A-D as answered and page 34 carries the approval |
 | `sop/Trading_Model_SOP_Draft_for_Approval_v1.9_20261207.pdf` | the draft that was reviewed and approved, kept unchanged as the record of what was shown; v1.8 and earlier are kept the same way |
 | `LIVE_LANES_AND_RELAY_VERIFY_20261207.md` | the read-only conformance check behind R2c's "what ships is what was approved": the three lanes' rungs, session window, code identity and held positions, the copier's own eight verification rows, the ticket that closed lane 3's BTCUSD short, and §7's four-trader table |

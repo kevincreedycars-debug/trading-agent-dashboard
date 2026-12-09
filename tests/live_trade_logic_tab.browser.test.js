@@ -179,21 +179,26 @@ test("the System section carries the live rule, and the tab renders the walkthro
     // The tags are the short answers a reader scans for, and each card opens on the fact it carries.
     assert.ok(logic.tags.includes("One trade per market"));
     assert.ok(logic.tags.includes("Not a signal"));
-    // The rulebook is linked rather than copied into the page, and it is labelled as approved: one anchor, the PDF
-    // committed beside its own source, and a card that says the owner approved it on 7 December 2026. Version 1.9 has
-    // no question left on page 33 - decision A closed at 1.5R of FTMO 2's own risk, and decisions B and C (no timed
-    // expiry, no daily cap) closed on 7 December 2026 - so the card states them and points at the signed copy, while
-    // the draft of the same version stays committed beside it as the record of what was reviewed.
+    // The rulebook is linked rather than copied into the page, and it is labelled as approved: the approved PDF first,
+    // the PDF committed beside its own source, and a card that says the owner approved it on 7 December 2026. Version
+    // 1.9 has no question left on page 33 - decision A closed at 1.5R of FTMO 2's own risk, and decisions B and C (no
+    // timed expiry, no daily cap) closed on 7 December 2026. The second anchor is the owner's next instruction: the
+    // 8 December draft (1.10) that records what each model does once the market has left a level, which is a draft
+    // rather than a second approval - the approved copy is not replaced by it.
     assert.deepEqual(logic.links.map(link => link.href), [
-      "docs/live-trading/sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf"
+      "docs/live-trading/sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf",
+      "docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261208.pdf"
     ]);
     assert.match(logic.links[0].text, /Open the approved SOP, version 1\.9 \(PDF, 34 pages, 7 December 2026\)/);
+    assert.match(logic.links[1].text, /Open the 8 December draft, version 1\.10 \(PDF, 35 pages, draft for approval\)/);
     assert.ok(logic.tags.includes("Approved 7 December 2026"));
     assert.match(logic.sop, /Approved by the owner on 7 December 2026/);
     assert.match(logic.sop, /decisions B and C are answered too/);
     assert.match(logic.sop, /no order times out/);
     assert.match(logic.sop, /no lane caps its entries in a day/);
     assert.match(logic.sop, /1\.5R of FTMO 2's own risk/);
+    assert.match(logic.sop, /Version 1\.10 adds decision E/);
+    assert.match(logic.sop, /nothing in it is approved yet/);
     assert.doesNotMatch(logic.sop, /decisions B and C, neither of which this document answers/);
     assert.doesNotMatch(logic.sop, /Confirm that no lane should limit/);
     assert.doesNotMatch(logic.sop, /Still a draft/);
@@ -402,11 +407,13 @@ test("the tab is read-only: no control in the view, one link to the approved PDF
     const logic = await page.evaluate(logicReadout);
 
     assert.equal(logic.controls, 0, "the walkthrough carries no button, field or editable region");
-    // The one anchor is the approved rulebook's PDF - a file in this repository, opened by the reader, that no code
-    // here touches. It is asserted by its href rather than by its presence alone, so a second link to somewhere else,
-    // or a link swapped for something on the order path, would fail here.
+    // The anchors are the rulebook's own PDFs - files in this repository, opened by the reader, that no code here
+    // touches: the approved 1.9 copy, and the 8 December 1.10 draft beside it. Both are asserted by href rather than by
+    // presence alone, so a link to somewhere else, an order-path target, or a draft silently replacing the approved
+    // copy would each fail here.
     assert.deepEqual(logic.links.map(link => link.href), [
-      "docs/live-trading/sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf"
+      "docs/live-trading/sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf",
+      "docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261208.pdf"
     ]);
     assert.deepEqual(
       requested.filter(entry => entry.method !== "GET"),
