@@ -267,7 +267,10 @@ function latestCapture() {
 
 function main(argv = process.argv) {
   const args = parseArgs(argv);
-  const datasetPath = path.join(ROOT, DATASET);
+  // Root-relative, because the run's identity carries this string: an absolute checkout path would make the same
+  // capture produce a different run id on another machine. `dataset` is already loaded above; the store only records
+  // the path.
+  const datasetPath = DATASET;
   const panelPath = path.join(ROOT, PANEL);
   const dataset = JSON.parse(fs.readFileSync(datasetPath, "utf8"));
   const panel = JSON.parse(fs.readFileSync(panelPath, "utf8").replace(/^\uFEFF/, ""));

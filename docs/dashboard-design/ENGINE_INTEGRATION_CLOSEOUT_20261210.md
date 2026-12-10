@@ -58,7 +58,7 @@ The run binds three identities separately, because one string would lose one of 
 | Execution | `decision.call.transport`, per morning | parent `7834`, child `7837`, child stopped-at `2026-12-10T15:55:49.873Z` |
 | Input join | `decision.call.transport.input_identity`, `identity.dataset.digest` | the workflow's declared join above; the engine's own dataset digest covers its values |
 
-Replaying the committed capture through the engine gives run **`42b2b22db84c9e10`**, `completed`, one decision, and a
+Replaying the committed capture through the engine gives run **`0b1619d595313e59`**, `completed`, one decision, and a
 reopen whose identity reproduces. The run is saved into a temporary run directory; it is not published and no
 published artefact changed. The transport contract - not the execution ids - is bound into the run id, so two
 executions of the same request are two facts a reader can open rather than two different runs.
@@ -262,7 +262,7 @@ lane; neither blocks the documented-reclaim acceptance fixture, and neither is c
 | Command | Result |
 | --- | --- |
 | `node backtester/scripts/run_engine_n8n_probe.js --fetch` | one controlled call, HTTP 200, parent 7834 / child 7837, webhook closed; capture committed |
-| `node backtester/scripts/run_engine_n8n_probe.js` | replay binds the capture; run `42b2b22db84c9e10`, completed, reopen reproduces; deployed bundle named |
+| `node backtester/scripts/run_engine_n8n_probe.js` | replay binds the capture; run `0b1619d595313e59`, completed, reopen reproduces; deployed bundle named |
 | `node backtester/scripts/run_engine_n8n_probe.js --claim candidate` | refused at transport (`claim_refused`) and engine (`run_refused`); no output directory |
 | `node --test backtester/tests/engine_n8n_integration.test.js` | 8/8 |
 | `node --test backtester/tests/layer1_engine_documented_l2l.test.js` | 9/9 |
