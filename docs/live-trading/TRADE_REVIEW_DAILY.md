@@ -1786,3 +1786,70 @@ day; and the delivered folder's 9 December files are exactly as the 21:01 run le
 `node --test tests/trade_review_pdf.test.js tests/trade_review_periods.test.js tests/recover_trade_history.test.js` reads
 **121 pass, 0 fail**.
 
+
+## The 9 December pages, drawn with every lane's own state (2026-12-10T11:44Z)
+
+`rebuild-r2` left one thing stated against the wrong record. The wrapper passed a single `-State`, this checkout's own
+lane, so `ftmo-2`'s page called its placement unrecorded and its stop's silence unproven, and `ftmo-3`'s said the same
+fourteen times - while the files that evidence both sat on the host unread, at `<lane-root>/<root>/tmp/live-trading-trader-state.json`,
+one per lane. The wrapper now resolves them itself, and the build in this chapter is
+`reports/trade-review/2026-12-09/rebuild-r3`: 25 pages, 48 charts, 660,806 bytes, built 2026-12-10T11:44:46Z by builder
+`49dfa5f5cae7422b…` (609,619 bytes) from commit `8eb97d5aaeb8`, which the builder itself states as
+`matches_repository_head: true`. Nothing was sent, and no delivered file, marker or `deliveries.jsonl` line was touched.
+
+### The wrapper reads each lane's own file
+
+```powershell
+if (-not $Feed) {
+  $lanesBase = if ($LaneRoot) { $LaneRoot } else { Split-Path -Parent (Split-Path -Parent $lanesPath) }
+  foreach ($laneDef in @((Get-Content -LiteralPath $lanesPath -Raw | ConvertFrom-Json).lanes)) {
+    if (-not $laneDef.id -or -not $laneDef.root) { continue }
+    # This checkout's own lane is the bare path passed above; naming it twice would only restate the same file.
+    if ([string]$laneDef.root -eq '.') { continue }
+    $laneState = Join-Path ([System.IO.Path]::GetFullPath((Join-Path $lanesBase ([string]$laneDef.root)))) 'tmp\live-trading-trader-state.json'
+    if (-not (Test-Path -LiteralPath $laneState)) {
+      Write-Log ('trader state: ' + $laneDef.id + ' has none at ' + $laneState + ', so its placements and its stop amendments are stated as not recorded')
+      continue
+    }
+    $arguments += @('--state', ([string]$laneDef.id + '=' + $laneState))
+    Write-Log ('trader state: ' + $laneDef.id + ' read from ' + $laneState)
+  }
+}
+```
+
+A lane whose file is absent is passed nothing and its log line says so; a lane left without a file states the gap on its
+own pages instead of borrowing another account's numbers. Proved on a throwaway tree laid out the way the host is - a
+lanes file whose roots are `../ftmo2` and `../ftmo3`, each holding `tmp\live-trading-trader-state.json`, and the bare
+`-State` pointing at a path that does not exist:
+
+```
+trader state: ftmo-2 read from D:\…\wrapper-state-check\ftmo2\tmp\live-trading-trader-state.json
+trader state: ftmo-3 read from D:\…\wrapper-state-check\ftmo3\tmp\live-trading-trader-state.json
+run: node … --lanes … --lane-root … --levels … --state ftmo-2=… --state ftmo-3=… --out …
+  builder: scripts/build-trade-review-pdf.js · sha256 49dfa5f5cae7… · repository head 8eb97d5aaeb8 · bytes match that commit
+```
+
+and the `ftmo-1` page then reads `no trader state for ftmo-1 was among the files this review was built from, so whether
+its orders rested before the sequence completed is not stated` - a stated gap, which is what a missing file must
+produce, rather than another account's figures standing in for it.
+
+### The sentence a chart prints for more than one unclassified fill
+
+`ftmo-3`'s 13 later fills sit in 8 charts. With the state in hand each of those fills can be asked why it is not a
+re-entry, and the answer is per fill, not per chart: it is the placement row that became that fill that fails to mark it.
+A chart holding one such fill said so correctly; a chart holding two or three listed them and then gave one reason behind
+them all, which read as though a single row spoke for every fill on the chart. The sentence now names each fill with its
+own reason in its own brackets and closes on `none of them is marked`:
+
+```
+3 later fills inside this chart carry no R - a fill at 2026-12-09 19:23Z on ticket 208415165 at 49651.65 (the placement
+row that became this fill does not mark it a re-entry), a fill at 2026-12-09 19:47Z on ticket 208432293 at 49648.19 (…),
+a fill at 2026-12-09 20:32Z on ticket 208460488 at 49650.64 (…) - and none of them is marked: a fill is not a re-entry,
+so nothing is drawn; the chart's silence on them is this sentence, not an absence.
+```
+
+The single-fill sentence is unchanged, and both are pinned by `a chart holding two unclassified fills keeps each fill's
+own reason with that fill` in `tests/trade_review_pdf.test.js`. The same change fixed a formatting bug beside it: a fill
+whose price was absent printed `at 0.00`, because `Number(null)` is `0`, so the price is now printed only when the
+snapshot states a finite one.
+
