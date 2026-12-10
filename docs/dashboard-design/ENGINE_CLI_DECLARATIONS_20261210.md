@@ -272,7 +272,7 @@ node scripts/publish_engine_run.js --asset usd-tape-demo --check
 - **Eligibility is enforced before a document is written.** A record is published only when the engine labels the run
   and its dataset synthetic, the dataset is a committed fixture under `backtester/fixtures/`, the record withholds
   publication (`scoring.published === false`), it carries no candle series, and the output directory is the published
-  one or a temporary one. A refusal prints `code: "publication_refused"` with every reason in `problems[]` and exits
+  one or a temporary one outside the checkout. A refusal prints `code: "publication_refused"` with every reason in `problems[]` and exits
   `2`. `--record <saved.json> [--out <dir>] [--check]` runs the same gate over a record that already exists, so a
   locally saved run can be published - or refused - without a dispatch.
 - The page's *Published runs* block reads that index and links each run's three documents. It recomputes nothing and
