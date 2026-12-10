@@ -6,6 +6,7 @@
  *
  *   node scripts/publish_engine_run.js --asset usd-tape-demo
  *   node scripts/publish_engine_run.js --asset usd-engine-demo --tests four_markets --check
+ *   node scripts/publish_engine_run.js --asset usd-documented-l2l --arming first_per_pair
  *
  * The published page is served by GitHub Pages, which runs no Node and answers no `/api/engine`, so the page
  * cannot execute a run itself. What it can do is read what an authenticated execution left behind. This script
@@ -47,6 +48,9 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
+const reclaim = require("../lib/layer1_backtesting/l2l_reclaim");
+const registry = require("../backtester/lib/layer1_engine/registry");
+
 const ROOT = path.resolve(__dirname, "..");
 const CLI = path.join(ROOT, "backtester", "scripts", "run_l1_engine.js");
 const DEFAULT_OUT = path.join("data", "usd-layer1-backtester", "engine-runs");
@@ -58,9 +62,21 @@ const FILES = { record: "record.json", reopen: "reopen.json", analysis: "analysi
 /** The workflow that runs this script on a dispatch, so an index entry can name the execution that made it. */
 const WORKFLOW_FILE = ".github/workflows/engine-run.yml";
 
-const VALUE_FLAGS = new Set(["asset", "dataset", "tests", "validation", "dates", "from", "to", "abort-after", "out", "record"]);
+const VALUE_FLAGS = new Set([
+  "asset",
+  "dataset",
+  "tests",
+  "validation",
+  "arming",
+  "dates",
+  "from",
+  "to",
+  "abort-after",
+  "out",
+  "record"
+]);
 /** Flags that select a run; they cannot be combined with `--record`, which names a run that already happened. */
-const RUN_FLAGS = ["dataset", "tests", "validation", "dates", "from", "to", "abortAfter"];
+const RUN_FLAGS = ["dataset", "tests", "validation", "arming", "dates", "from", "to", "abortAfter"];
 
 class BadArgument extends Error {}
 
@@ -78,6 +94,7 @@ function parseArgs(argv) {
     dataset: null,
     tests: null,
     validation: null,
+    arming: null,
     dates: null,
     from: null,
     to: null,
@@ -107,6 +124,15 @@ function parseArgs(argv) {
   }
   if (!options.help && !options.asset && !options.record) {
     throw new BadArgument("--asset is required; nothing is defaulted to a guess (or --record to publish a saved one)");
+  }
+  // An unrecognised scope is a bad argument, answered here with the scopes the documented rule knows. The engine
+  // repeats the check for callers that reach it directly; this route is the dispatch's, so it refuses before the
+  // engine is spawned and before a saved record could be labelled with a scope it never used.
+  if (options.arming !== null && !reclaim.ARMING_MODES.includes(String(options.arming))) {
+    throw new BadArgument(
+      `--arming ${JSON.stringify(String(options.arming))} is not a scope the documented rule knows; expected one of ` +
+        reclaim.ARMING_MODES.join(", ")
+    );
   }
   if (options.record) {
     const conflicting = RUN_FLAGS.filter((name) => options[name]);
@@ -144,6 +170,7 @@ function cliArgs(options) {
   if (options.dataset) args.push("--dataset", options.dataset);
   if (options.tests) args.push("--tests", options.tests);
   if (options.validation) args.push("--validation", options.validation);
+  if (options.arming) args.push("--arming", options.arming);
   if (options.dates) args.push("--dates", options.dates);
   if (options.from) args.push("--from", options.from);
   if (options.to) args.push("--to", options.to);
@@ -319,13 +346,19 @@ function accountSummary(record) {
 function entryFor({ record, reopen, analysis, files, outDir, assetKey }) {
   const relative = (file) => path.relative(outDir, file).split(path.sep).join("/");
   const configuration = record.identity.configuration || {};
-  return {
+  const entry = {
     run_id: record.run_id,
     asset: record.identity.asset,
     asset_key: assetKey || null,
     backtest: record.identity.backtest,
     model: record.identity.model,
-    dataset: { key: record.identity.dataset.path, digest: record.identity.dataset.digest },
+    dataset: {
+      key: record.identity.dataset.path,
+      digest: record.identity.dataset.digest,
+      // Present only when the fixture carries a tape, a ladder or a setup declaration: the digest of what the run
+      // executed over, not only of what the model was fed.
+      execution_digest: record.identity.dataset.execution_digest || null
+    },
     tests: configuration.test_modules || [],
     validation: configuration.validation_mode || null,
     scoring: configuration.scoring || null,
@@ -345,6 +378,45 @@ function entryFor({ record, reopen, analysis, files, outDir, assetKey }) {
       ? { reconciliation_matches: analysis.reconciliation.matches, sessions_recorded: analysis.sessions.recorded }
       : null
   };
+  // A run that names its own arming scope is a different run from the dataset's declaration, so the scope is carried
+  // into the index where a reader selects a run. A run that names none adds no key, which keeps every committed entry
+  // byte-identical.
+  if (configuration.arming) entry.arming = String(configuration.arming);
+  return entry;
+}
+
+/**
+ * The asset key that registers a dataset path.
+ *
+ * `--record` publishing has no `--asset` to go on, but the record's identity names the dataset it read: matching that
+ * path back to a registration is what lets the reopen compare the digests instead of skipping the comparison.
+ */
+function assetKeyFor(datasetPath) {
+  if (!datasetPath) return null;
+  for (const entry of registry.listAssets()) {
+    if ((entry.datasets || []).some((dataset) => dataset.path === datasetPath)) return entry.key;
+  }
+  return null;
+}
+
+/**
+ * The dataset key the record was run from.
+ *
+ * The reopen resolves a dataset from the registration, and an asset may register more than one (the CHF fixture does).
+ * Matching the record's own path back to the registration means the comparison is made against the declaration the run
+ * used, never against whatever the asset happens to default to.
+ */
+function datasetKeyFor(assetKey, datasetPath) {
+  if (!assetKey) return null;
+  let entry = null;
+  try {
+    entry = registry.getAsset(String(assetKey));
+  } catch (error) {
+    return null;
+  }
+  if (!entry) return null;
+  const match = (entry.datasets || []).find((dataset) => dataset.path === datasetPath);
+  return match ? match.key : null;
 }
 
 /** Publish, or recompute and compare when `options.check`. */
@@ -371,7 +443,28 @@ function publish(options) {
     // Before a single document is written, and before the reopen and the analysis are asked for.
     const problems = publicationProblems(record, { out: outDir, publishedDir });
     if (problems.length) throw new PublicationRefused(problems);
-    const reopen = runCli(["--open", recordFile]);
+    // The reopen is given the asset and the dataset key the record names, so it compares this checkout's fixture
+    // against the record's own digests. Without them `dataset_digest_matches` is null - "not checked" - and a null is
+    // not a match: the publisher would be reporting a verification it never performed.
+    const assetKey =
+      report.asset_key || options.asset || assetKeyFor(record.identity.dataset && record.identity.dataset.path) || null;
+    const datasetKey = datasetKeyFor(assetKey, record.identity.dataset.path);
+    const reopenArgs = ["--open", recordFile];
+    if (assetKey) reopenArgs.push("--asset", String(assetKey));
+    if (datasetKey) reopenArgs.push("--dataset", datasetKey);
+    const reopen = runCli(reopenArgs);
+    // A digest that does not match means the fixture changed under the record: publishing it would publish a
+    // provenance that no longer holds, so it is refused rather than written with a warning.
+    const mismatched = [];
+    if (reopen.reopen.dataset_digest_matches === false) mismatched.push("the dataset digest");
+    if (reopen.reopen.execution_digest_matches === false) mismatched.push("the execution-input digest");
+    if (mismatched.length) {
+      throw new PublicationRefused([
+        `the reopen reports that ${mismatched.join(" and ")} no longer match the record; ` +
+          `${record.run_id} was produced from a different fixture than this checkout registers, and a published ` +
+          "record must name the inputs it actually read"
+      ]);
+    }
     const analysis = runCli(["--analyse", recordFile]);
     const pairs = machinePaths(tmp);
     const published = {
@@ -392,7 +485,8 @@ function publish(options) {
       eligible: true,
       basis: "a labelled synthetic run of a committed fixture, with publication withheld by the record itself",
       dataset_path: published.record.identity.dataset.path,
-      dataset_digest: published.record.identity.dataset.digest
+      dataset_digest: published.record.identity.dataset.digest,
+      execution_digest: published.record.identity.dataset.execution_digest || null
     };
     if (options.check) return check({ entry, published, files, outDir, eligibility });
     fs.mkdirSync(runDir, { recursive: true });
@@ -466,6 +560,21 @@ function check({ entry, published, files, outDir, eligibility = null }) {
     problems.push(`the analysis does not reconcile: ${JSON.stringify(published.analysis.reconciliation.mismatches)}`);
   }
   if (!published.reopen.reopen.identity_reproduces) problems.push("the reopen does not reproduce the record's identity");
+  // A digest nobody compared is not a match. The reopen is always given the asset here, so these are either a real
+  // confirmation or a problem to report - never a null quietly counted as success.
+  if (published.reopen.reopen.dataset_digest_matches !== true) {
+    problems.push(
+      `the reopen did not confirm the dataset digest (` +
+        `${JSON.stringify(published.reopen.reopen.dataset_digest_matches)}); a digest that was not compared is not a match`
+    );
+  }
+  if (published.record.identity.dataset.execution_digest && published.reopen.reopen.execution_digest_matches !== true) {
+    problems.push(
+      `the reopen did not confirm the execution-input digest (` +
+        `${JSON.stringify(published.reopen.reopen.execution_digest_matches)}); it is the tape, ladder and setup the run ` +
+        "executed over, and the record binds it"
+    );
+  }
   return {
     ok: problems.length === 0,
     checked: true,
@@ -486,6 +595,9 @@ function usage() {
     "  --dataset <key|path>   a dataset the asset registers",
     "  --tests <ids>          comma-separated test modules the asset declares",
     "  --validation <mode>    structural (default) | receipted",
+    "  --arming <scope>       the documented L2L arming scope the run names; the engine binds it into the record's",
+    "                         identity, so it is a different run from the dataset's own declaration and not an edit",
+    "                         to the dataset. Omitted, the dataset's declaration is used",
     "  --dates <a,b>          explicit trading days",
     "  --from / --to          an inclusive trading-day range",
     "  --abort-after <n>      cancel after n mornings, as the CLI does",

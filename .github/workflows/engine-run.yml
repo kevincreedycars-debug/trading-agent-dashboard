@@ -97,6 +97,15 @@ on:
         options:
           - structural
           - receipted
+      arming:
+        description: "Documented L2L arming scope: the dataset's declaration, or a run-level choice the identity binds"
+        type: choice
+        required: true
+        default: "dataset default"
+        options:
+          - "dataset default"
+          - per_line
+          - first_per_pair
       abort_after:
         description: "Cooperative stop after this many mornings; the engine saves the partial record as cancelled (blank runs the whole period)"
         type: string
@@ -166,6 +175,7 @@ jobs:
           DATASET: ${{ inputs.dataset }}
           TESTS: ${{ inputs.tests }}
           VALIDATION: ${{ inputs.validation }}
+          ARMING: ${{ inputs.arming }}
           ABORT_AFTER: ${{ inputs.abort_after }}
           PUBLISH: ${{ inputs.publish }}
         run: |
@@ -173,6 +183,12 @@ jobs:
           args=("--asset" "$ASSET" "--dataset" "$DATASET" "--validation" "$VALIDATION")
           if [ "$TESTS" != "asset default" ]; then
             args+=("--tests" "$TESTS")
+          fi
+          # The scope is the dispatcher's choice and is passed as the engine's own flag. "dataset default" omits it, so
+          # the dataset's declaration is used and the run keeps its published identity; a named scope is bound into the
+          # identity, which is why the two scopes are two runs rather than one run relabelled.
+          if [ "$ARMING" != "dataset default" ]; then
+            args+=("--arming" "$ARMING")
           fi
           if [ -n "${ABORT_AFTER:-}" ]; then
             args+=("--abort-after" "$ABORT_AFTER")
@@ -188,7 +204,7 @@ jobs:
             echo "### Engine run"
             echo ""
             echo '```json'
-            node -e "const d=require('./published.json');console.log(JSON.stringify({run_id:d.run_id,checked:d.checked,out:d.out,published_runs:d.published_runs,eligibility:d.eligibility,entry:d.entry&&{asset_key:d.entry.asset_key,tests:d.entry.tests,state:d.entry.state,labels:d.entry.labels,accounting:d.entry.accounting}},null,2))"
+            node -e "const d=require('./published.json');console.log(JSON.stringify({run_id:d.run_id,checked:d.checked,out:d.out,published_runs:d.published_runs,eligibility:d.eligibility,entry:d.entry&&{asset_key:d.entry.asset_key,tests:d.entry.tests,arming:d.entry.arming,state:d.entry.state,labels:d.entry.labels,accounting:d.entry.accounting}},null,2))"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 

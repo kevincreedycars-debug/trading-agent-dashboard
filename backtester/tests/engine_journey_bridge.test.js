@@ -50,24 +50,40 @@ test("a declaration maps to the exact dispatch command and local URL", () => {
     tests: "l2l_documented_reclaim",
     validation: "structural"
   });
+  // The selection runs the documented rule, so the arming scope is part of the handoff: it is offered, and required.
   assert.deepEqual(selection, {
     asset: "usd-documented-l2l",
     asset_label: "Documented L2L reclaim acceptance fixture (held, left, reclaimed)",
     dataset: "standard",
     tests: "l2l_documented_reclaim",
-    validation: "structural"
+    validation: "structural",
+    arming: null,
+    arming_scopes: ["per_line", "first_per_pair"],
+    arming_required: true
+  });
+  // Withheld until the scope is named: `dataset default` is a real scope, so handing it over silently would settle a
+  // choice that is not settled.
+  assert.equal(journey.dispatchCommand(committed, selection), "");
+
+  const named = journey.selectionFor(committed, {
+    asset: "usd-documented-l2l",
+    dataset: "standard",
+    tests: "l2l_documented_reclaim",
+    validation: "structural",
+    arming: "first_per_pair"
   });
   assert.equal(
-    journey.dispatchCommand(committed, selection),
+    journey.dispatchCommand(committed, named),
     'gh workflow run engine-run.yml -f asset="usd-documented-l2l" -f dataset="standard" -f ' +
-      'tests="l2l_documented_reclaim" -f validation="structural" -f publish=true'
+      'tests="l2l_documented_reclaim" -f validation="structural" -f arming="first_per_pair" -f publish=true'
   );
-  const url = new URL(journey.localUrl(committed, selection));
+  const url = new URL(journey.localUrl(committed, named));
   assert.equal(url.origin + url.pathname, "http://127.0.0.1:4174/backtest-engine-v2.html");
   assert.equal(url.searchParams.get("asset"), "usd-documented-l2l");
   assert.equal(url.searchParams.get("dataset"), "standard");
   assert.equal(url.searchParams.get("tests"), "l2l_documented_reclaim");
   assert.equal(url.searchParams.get("validation"), "structural");
+  assert.equal(url.searchParams.get("arming"), "first_per_pair");
 
   // "asset default" is the dispatch's own choice, so the command carries the modules the asset defaults to.
   const defaulted = journey.selectionFor(committed, {
@@ -77,6 +93,25 @@ test("a declaration maps to the exact dispatch command and local URL", () => {
     validation: "structural"
   });
   assert.equal(defaulted.tests, "l2l_documented_reclaim,l2l_documented_half");
+  // A scope chosen for one selection does not survive into an asset that has no documented rule: the argument is
+  // omitted rather than handed over as a value that would change nothing.
+  const tape = journey.selectionFor(committed, {
+    asset: "usd-tape-demo",
+    dataset: "standard",
+    tests: "asset default",
+    validation: "structural",
+    arming: "per_line"
+  });
+  assert.deepEqual(
+    { arming: tape.arming, scopes: tape.arming_scopes, required: tape.arming_required },
+    { arming: null, scopes: [], required: false }
+  );
+  assert.equal(
+    journey.dispatchCommand(committed, tape),
+    'gh workflow run engine-run.yml -f asset="usd-tape-demo" -f dataset="standard" -f ' +
+      'tests="l2l_full_5r,l2l_half_3r" -f validation="structural" -f publish=true'
+  );
+  assert.equal(new URL(journey.localUrl(committed, tape)).searchParams.get("arming"), null);
 });
 
 test("an undeclared dataset falls back to the asset's default, and an undeclared asset yields no handoff", () => {

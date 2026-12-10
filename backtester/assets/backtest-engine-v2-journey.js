@@ -32,28 +32,66 @@
     return String(choice);
   }
 
+  /**
+   * What the arming scope means for one test selection.
+   *
+   * The scope reaches only the documented reclaim rule, so it is offered when the *selection* runs one - not merely
+   * when the asset declares one. An asset that declares no documented module returns `scopes: []`, and the handoff
+   * omits the argument rather than offering a choice that would change nothing.
+   */
+  function armingOptions(asset, tests) {
+    const declared = (asset && asset.arming) || { scopes: [], tests: [] };
+    const chosen = String(tests || "")
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean);
+    const relevant = chosen.some((id) => (declared.tests || []).includes(id));
+    return {
+      required: relevant,
+      scopes: relevant ? (declared.scopes || []).slice() : [],
+      // The selections a scope would reach, so the panel can say why the choice appeared.
+      tests: (declared.tests || []).slice()
+    };
+  }
+
   function selectionFor(document, state) {
     const asset = assetOf(document, state.asset);
     if (!asset) return null;
     const dataset = (asset.datasets || []).some((entry) => entry.key === state.dataset)
       ? state.dataset
       : asset.default_dataset;
+    const tests = testsFor(asset, state.tests);
+    const arming = armingOptions(asset, tests);
     return {
       asset: asset.key,
       asset_label: asset.label,
       dataset,
-      tests: testsFor(asset, state.tests),
-      validation: state.validation === "receipted" ? "receipted" : "structural"
+      tests,
+      validation: state.validation === "receipted" ? "receipted" : "structural",
+      // A scope the rule does not know, or one chosen for an asset that has no documented rule, is not carried: the
+      // page hands off what the registry and the rule accept, and says nothing else.
+      arming: arming.required && arming.scopes.includes(state.arming) ? state.arming : null,
+      arming_scopes: arming.scopes,
+      arming_required: arming.required
     };
   }
 
+  /**
+   * The exact dispatch command, or nothing at all.
+   *
+   * A selection that runs the documented rule must name its scope: the command is withheld until it does, because
+   * `dataset default` is a real scope and silently handing one over would make the choice look settled.
+   */
   function dispatchCommand(document, selection) {
     if (!selection) return "";
+    if (selection.arming_required && !selection.arming) return "";
+    const fragment = selection.arming ? ` -f arming="${selection.arming}"` : "";
     return String(document.routes.dispatch.command_template)
       .replace("{asset}", selection.asset)
       .replace("{dataset}", selection.dataset)
       .replace("{tests}", selection.tests)
-      .replace("{validation}", selection.validation);
+      .replace("{validation}", selection.validation)
+      .replace("{arming}", fragment);
   }
 
   function localUrl(document, selection) {
@@ -63,6 +101,9 @@
     url.searchParams.set("dataset", selection.dataset);
     url.searchParams.set("tests", selection.tests);
     url.searchParams.set("validation", selection.validation);
+    // Only a scope the run actually names travels in the link: a link that carried an unusable value would look like
+    // a choice the local control room had made.
+    if (selection.arming) url.searchParams.set("arming", selection.arming);
     return url.toString();
   }
 
@@ -77,7 +118,7 @@
   }
 
   if (typeof document === "undefined") {
-    return { SOURCE, selectionFor, dispatchCommand, localUrl, testChoices, testsFor };
+    return { SOURCE, selectionFor, dispatchCommand, localUrl, testChoices, testsFor, armingOptions };
   }
 
   const nodes = {};
@@ -88,6 +129,8 @@
     "journeyDataset",
     "journeyTests",
     "journeyValidation",
+    "journeyArming",
+    "journeyArmingNote",
     "journeyCommand",
     "journeyLocal",
     "journeyCopy",
@@ -95,9 +138,11 @@
   ]) {
     nodes[id] = document.getElementById(id);
   }
-  if (!nodes.journeyPanel) return { SOURCE, selectionFor, dispatchCommand, localUrl, testChoices, testsFor };
+  if (!nodes.journeyPanel) {
+    return { SOURCE, selectionFor, dispatchCommand, localUrl, testChoices, testsFor, armingOptions };
+  }
 
-  const state = { document: null, asset: null, tests: "asset default" };
+  const state = { document: null, asset: null, tests: "asset default", arming: null, armingSignature: null };
 
   function status(text, tone) {
     if (!nodes.journeyStatus) return;
@@ -147,15 +192,81 @@
       asset: state.asset,
       dataset: nodes.journeyDataset ? nodes.journeyDataset.value : null,
       tests: state.tests,
-      validation: nodes.journeyValidation ? nodes.journeyValidation.value : "structural"
+      validation: nodes.journeyValidation ? nodes.journeyValidation.value : "structural",
+      arming: state.arming
     });
   }
 
+  /**
+   * The arming select, rebuilt only when the choice it offers actually changes.
+   *
+   * A scope chosen for one selection must not silently carry to another, so the select is rebuilt - and the choice
+   * cleared - whenever the asset or the selected modules change. When the selection runs no documented rule the
+   * control is disabled and says so, because an argument that changes nothing is noise, not a setting.
+   */
+  function syncArming() {
+    const select = nodes.journeyArming;
+    if (!select) return;
+    const asset = assetOf(state.document, state.asset);
+    if (!asset) return;
+    const options = armingOptions(asset, testsFor(asset, state.tests));
+    const signature = `${state.asset}|${options.required ? options.scopes.join(",") : ""}`;
+    if (signature === state.armingSignature) return;
+    state.armingSignature = signature;
+    state.arming = null;
+    select.textContent = "";
+    if (!options.required) {
+      select.disabled = true;
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = "not applicable \u00b7 no documented L2L rule in this selection";
+      select.append(option);
+      if (nodes.journeyArmingNote) {
+        nodes.journeyArmingNote.textContent =
+          "This selection runs no documented L2L reclaim rule, so the command carries no arming argument: there is " +
+          "no setup arming for it to scope.";
+      }
+      return;
+    }
+    select.disabled = false;
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Choose an arming scope";
+    select.append(placeholder);
+    for (const scope of options.scopes) {
+      const option = document.createElement("option");
+      option.value = scope;
+      option.textContent = scope;
+      select.append(option);
+    }
+    select.value = "";
+    if (nodes.journeyArmingNote) {
+      nodes.journeyArmingNote.textContent =
+        `${options.tests.join(", ")} runs the documented reclaim rule, whose arming scope is not settled ` +
+        `(${options.scopes.join(" | ")}). Choose the scope this run names; it is bound into the run's identity, and ` +
+        "the dataset's own declaration is left untouched.";
+    }
+  }
+
   function render() {
+    syncArming();
     const selection = currentSelection();
     if (!selection) return;
-    if (nodes.journeyCommand) nodes.journeyCommand.textContent = dispatchCommand(state.document, selection);
-    if (nodes.journeyLocal) nodes.journeyLocal.href = localUrl(state.document, selection);
+    const withheld = selection.arming_required && !selection.arming;
+    if (nodes.journeyCommand) {
+      nodes.journeyCommand.textContent = withheld ? "" : dispatchCommand(state.document, selection);
+      nodes.journeyCommand.setAttribute("data-withheld", withheld ? "arming" : "");
+    }
+    if (nodes.journeyLocal) {
+      if (withheld) {
+        nodes.journeyLocal.removeAttribute("href");
+        nodes.journeyLocal.setAttribute("aria-disabled", "true");
+      } else {
+        nodes.journeyLocal.href = localUrl(state.document, selection);
+        nodes.journeyLocal.removeAttribute("aria-disabled");
+      }
+    }
+    if (nodes.journeyCopy) nodes.journeyCopy.disabled = withheld;
   }
 
   function applySelection() {
@@ -213,6 +324,12 @@
     render();
   });
   if (nodes.journeyValidation) nodes.journeyValidation.addEventListener("change", render);
+  if (nodes.journeyArming) {
+    nodes.journeyArming.addEventListener("change", () => {
+      state.arming = nodes.journeyArming.value || null;
+      render();
+    });
+  }
   if (nodes.journeyCopy) {
     nodes.journeyCopy.addEventListener("click", async () => {
       const command = nodes.journeyCommand ? nodes.journeyCommand.textContent : "";

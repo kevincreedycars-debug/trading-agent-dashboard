@@ -16,6 +16,8 @@ const path = require("node:path");
 
 const reclaim = require("../../lib/layer1_backtesting/l2l_reclaim");
 const testModules = require("../../lib/layer1_backtesting/test_modules");
+const tradePathRun = require("../lib/layer1_engine/trade_path_run");
+const contracts = require("../lib/usd_layer1_backtester/contracts");
 const cli = require("../scripts/run_l1_engine");
 
 const ROOT = path.resolve(__dirname, "..", "..");
@@ -310,3 +312,121 @@ test("the frozen mechanics fixture is labelled as generic, not as the documented
   assert.ok(tape.backtest.note.includes("not the documented L2L strategy"));
   assert.ok(tape.labels.mechanics_only.includes("NOT THE DOCUMENTED STRATEGY"));
 });
+
+/**
+ * The coordinator's own seam: a run names its arming scope, and the scope travels from the run through the session
+ * runner into the rule. The two-reclaim tape is constructed here, so this is a different question from the fixture's
+ * one-setup morning: it asks whether the run's choice actually reaches the rule that arms setups.
+ */
+test("a run's arming scope reaches the documented rule through the session runner", () => {
+  const twoReclaims = [
+    bar("2026-05-01T04:00:00Z", 102),
+    bar("2026-05-01T04:05:00Z", 99),
+    bar("2026-05-01T04:10:00Z", 101),
+    // The limit at 100 fills on the touch, and the next bar reaches the next marked line at 101.
+    bar("2026-05-01T04:15:00Z", 100, 100.5, 100),
+    bar("2026-05-01T04:20:00Z", 108, 110, 108),
+    // A second held/left/reclaimed sequence the same morning: a second setup on the line under `per_line`, and
+    // nothing under `first_per_pair`, which has already armed this pair.
+    bar("2026-05-01T04:25:00Z", 99),
+    bar("2026-05-01T04:30:00Z", 101)
+  ];
+  const session = {
+    date: "2026-05-01",
+    cutoff_at_utc: "2026-05-01T04:00:00Z",
+    endpoint_at_utc: "2026-05-02T04:00:00Z",
+    trade_paths: {
+      markets: ["EURUSD"],
+      EURUSD: { candles: twoReclaims, levels: [100, 110], point: 1, arming: "per_line", reclaim_lines: [100] }
+    }
+  };
+  const modules = testModules.resolveModules("l2l_documented_reclaim");
+  const run = (arming) =>
+    tradePathRun.runSessionTradePaths({
+      modules,
+      session,
+      marketDefinitions: contracts.MARKETS,
+      callDirection: "BEARISH",
+      arming
+    }).modules[0];
+
+  const declared = run(null);
+  assert.equal(declared.documented[0].events.length, 2);
+  assert.equal(declared.documented[0].taken, 2);
+  // Two independent setups on the line: the first reaches the next marked line, the second never fills.
+  assert.deepEqual(declared.paths.map((path) => path.outcome), ["target", "no_fill"]);
+  assert.equal(declared.paths[0].r_gross, 5);
+  assert.equal(declared.documented[0].arming, "per_line");
+  assert.equal(declared.documented[0].arming_source, "dataset");
+  assert.equal(declared.documented[0].declared_arming, "per_line");
+
+  const firstPerPair = run("first_per_pair");
+  assert.equal(firstPerPair.documented[0].events.length, 2);
+  assert.equal(firstPerPair.documented[0].taken, 1);
+  assert.deepEqual(firstPerPair.paths.map((path) => path.outcome), ["target"]);
+  assert.equal(firstPerPair.paths[0].r_gross, 5);
+  assert.equal(firstPerPair.documented[0].arming, "first_per_pair");
+  assert.equal(firstPerPair.documented[0].arming_source, "run");
+  // The dataset's own declaration is reported unchanged beside the scope the run used: the run is configuration,
+  // never an edit to the fixture.
+  assert.equal(firstPerPair.documented[0].declared_arming, "per_line");
+  assert.equal(session.trade_paths.EURUSD.arming, "per_line");
+
+  const unknown = run("second_per_hour");
+  assert.equal(unknown.paths.length, 0);
+  assert.equal(unknown.refusals[0].code, "arming_unknown");
+  assert.ok(unknown.refusals[0].problem.includes("per_line, first_per_pair"));
+});
+
+test("a named arming scope is bound into the run identity and never into the dataset", () => {
+  const perLineDeclaration = cli.resolve({ asset: "usd-documented-l2l" });
+  const perLine = cli.execute(perLineDeclaration, {});
+  const chosenPerLine = cli.execute(perLineDeclaration, { arming: "per_line" });
+  const firstPerPair = cli.execute(perLineDeclaration, { arming: "first_per_pair" });
+
+  // The run that names nothing keeps the dataset's declaration and adds no identity field, so every committed
+  // record's id is unchanged.
+  assert.equal("arming" in perLine.identity.configuration, false);
+  assert.equal(perLine.decisions[0].tests.trade_paths.modules[0].documented[0].arming_source, "dataset");
+
+  assert.equal(chosenPerLine.identity.configuration.arming, "per_line");
+  assert.equal(firstPerPair.identity.configuration.arming, "first_per_pair");
+  assert.notEqual(chosenPerLine.run_id, firstPerPair.run_id);
+  assert.notEqual(chosenPerLine.run_id, perLine.run_id);
+  assert.equal(firstPerPair.decisions[0].tests.trade_paths.modules[0].documented[0].arming, "first_per_pair");
+
+  // Both scoped runs are still the labelled synthetic fixture, and the fixture on disk still declares `per_line`.
+  assert.equal(chosenPerLine.labels.synthetic, true);
+  assert.equal(firstPerPair.labels.synthetic, true);
+  assert.equal(chosenPerLine.result.scoring.published, false);
+  assert.equal(JSON.parse(fs.readFileSync(FIXTURE, "utf8")).sessions[0].trade_paths.EURUSD.arming, "per_line");
+});
+
+test("an arming scope is refused before execution when it is unknown or would change nothing", () => {
+  const documented = cli.resolve({ asset: "usd-documented-l2l" });
+  assert.throws(
+    () => cli.execute(documented, { arming: "second_per_hour" }),
+    /unknown arming scope .* expected one of per_line, first_per_pair/
+  );
+  assert.throws(() => cli.resolve({ asset: "usd-documented-l2l", arming: "second_per_hour" }), /--arming/);
+  // The unknown scope is refused as an *argument* - its own code, at the arguments stage, with the reason in
+  // `problems` - so a caller can tell "that is not a scope" from "that run is not allowed".
+  let refused = null;
+  try {
+    cli.resolve({ asset: "usd-documented-l2l", arming: "second_per_hour" });
+  } catch (error) {
+    refused = error;
+  }
+  assert.equal(refused && refused.code, "arming_unknown");
+  assert.equal(refused && refused.stage, "arguments");
+  assert.match(refused.problems[0], /expected one of per_line, first_per_pair/);
+
+  // The frozen mechanics fixture's default selection runs no documented rule, so a scope would arm nothing: the run
+  // is refused rather than labelled with a scope it did not use.
+  const mechanics = cli.resolve({ asset: "usd-tape-demo" });
+  assert.throws(
+    () => cli.execute(mechanics, { arming: "first_per_pair" }),
+    /runs no documented L2L rule; "first_per_pair" would change nothing/
+  );
+});
+

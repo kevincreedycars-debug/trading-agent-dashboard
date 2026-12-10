@@ -43,10 +43,11 @@ measurement of a market.
 | A14 | **Both committed demonstration records still reproduce byte for byte** after the accounting and identity changes, because a dataset that declares no accounting policy adds no key | `run_store.datasetDigest`, `buildIdentity` (both conditional) | `layer1_engine_registry.test.js` 5/5: `e6fb57611ce722c0` (USD) and `eee618cd679843d9` (CHF) rebuild from their declarations unchanged |
 | A15 | **A published page can run the engine without a local process.** The route is a dispatch of `.github/workflows/engine-run.yml`: GitHub requires write access to the repository, the job needs no secret, and every dispatch leaves a log. It runs `run_l1_engine.js`, saves, reopens and analyses through `scripts/publish_engine_run.js`, commits the three documents plus one index entry, and GitHub Pages publishes `main` - so the page reads runs rather than pretending to compute them | `.github/workflows/engine-run.yml`; `scripts/publish_engine_run.js`; the published-runs block in `backtest-engine-v2.html` and `backtest-engine-v2-run.js` | `tests/engine_publish.test.js` **11/11**: the committed run is what the checkout reproduces, no machine path reaches a published file, a republication keeps one index entry, a mutated index fails `--check`, the workflow is dispatch-only with `contents: write` and no secret, the page reads the register, a research record is refused before anything is written, each eligibility rule refuses on its own, a saved record republished through the gate is the committed run, and the CLI's refusal is exit `2` with its reasons listed; `backtest_engine_v2.run.browser.test.js` case 3 renders one row per published run and compares the balance with the record's own |
 | A16 | **What the deployed route does *not* compute is a boundary, not an assumption.** The Cloud pair answers the call, the conviction and each module's state; it cannot walk a tape, convert a currency or carry a balance, because `trade_path_run.js` and `execution_accounting.js` are not in the bundle. Asked over a morning that carries a tape, the deployed source returns the state and no execution | `backtester/lib/usd_layer1_backtester/backtest_controller.js` (borrows the runner, and survives its absence); the bundle's module list in `build_usd_l1_n8n_cloud_workflows.js` | `scripts/verify_usd_l1_changed_paths.js`, 45 checks: the checkout walks both rules, converts at each morning's declared rate and carries the balance (every figure re-derived from prices, lots and rates), while the deployed runtime reports `state: scored` with no `trade_paths`, no `closing_equity` and no `account_currency` anywhere in its answer; evidence `data/usd-layer1-backtester/n8n/cloud-changed-paths-20261210.json` |
-| A17 | **The documented L2L reclaim executes**, not the mechanics test: closed-M5 held/left/reclaimed, a limit only after the arming close, the next marked line as target, the stop at reward/5 (reward/3 on the half grid), one 05:00-to-05:00 London session, and a target touched before the fill cancels the entry | `lib/layer1_backtesting/l2l_reclaim.js` (`l2l-reclaim-backtest-v1`), `backtester/lib/layer1_engine/documented_l2l_run.js`, fixture `documented-l2l-dataset-v1.json`, asset `usd-documented-l2l` | `layer1_engine_documented_l2l.test.js` 9/9: the 5R ticket is `1.10000 / 1.10421 / 1.099158`, the 3R ticket targets `1.102105` and stops at `1.099298`, the arming bar cannot fill, the wick/first-approach/on-line cases arm nothing, both arming modes run, the engine run reports one target and one stop, and the generic fixture is labelled `mechanics_only` |
+| A17 | **The documented L2L reclaim executes**, not the mechanics test: closed-M5 held/left/reclaimed, a limit only after the arming close, the next marked line as target, the stop at reward/5 (reward/3 on the half grid), one 05:00-to-05:00 London session, and a target touched before the fill cancels the entry | `lib/layer1_backtesting/l2l_reclaim.js` (`l2l-reclaim-backtest-v1`), `backtester/lib/layer1_engine/documented_l2l_run.js`, fixture `documented-l2l-dataset-v1.json`, asset `usd-documented-l2l` | `layer1_engine_documented_l2l.test.js` 12/12: the 5R ticket is `1.10000 / 1.10421 / 1.099158`, the 3R ticket targets `1.102105` and stops at `1.099298`, the arming bar cannot fill, the wick/first-approach/on-line cases arm nothing, both arming modes run, the engine run reports one target and one stop, the generic fixture is labelled `mechanics_only`, a run-level scope reaches the rule through the session runner, a named scope is bound into the run identity and never into the dataset, and an unknown or irrelevant scope is refused before execution (`arming_unknown` at the arguments stage; `run_refused` at the run gate) |
 | A18 | **The controller consumes a deployed n8n decision.** One bounded controlled call to the paired controller (parent 7834, child 7837, `fixture_constant`, 2024-01-10) is bound to an engine run that names the deployed model `usd-layer1-fixture-constant-v0`, its bundle `4488ec74…`, the decision instant, the input join and both executions; the webhook was deactivated afterwards | `n8n_layer1_client.js`, `n8n_fixture_adapter.js`, `run_engine_n8n_probe.js`, capture `engine-controller-integration-20261210T155550Z.json` | `engine_n8n_integration.test.js` 8/8: the committed capture is a real 200, activation ends `false`, the transport order is activate -> post -> read executions -> deactivate (and deactivates on failure), a tampered model/version/date/panel/schema is refused, the answers bind to the session cutoff, the run/reopen preserve the identities, and a candidate claim is refused at both ends with no output directory |
-| A19 | **The published page hands a declaration to an authorised route** without an execution endpoint: a registry-derived journey document, the exact `gh workflow run engine-run.yml ...` command, a local deep link that preselects the declaration, and a re-read of the published register | `scripts/build_engine_journey.js`, `data/usd-layer1-backtester/engine-runs/journey.json`, `backtest-engine-v2-journey.js`, `backtest-engine-v2-run.js` (`applyQuery`) | `engine_journey_bridge.test.js` 4/4, `build_engine_journey.js --check` reproduces, `backtest_engine_v2.run.browser.test.js` 4/4: the static page shows the command and the deep link while its engine controls stay disabled, and the link preselects and runs the documented declaration |
+| A19 | **The published page hands a declaration to an authorised route** without an execution endpoint: a registry-derived journey document, the exact `gh workflow run engine-run.yml ...` command, a required arming scope for a selection that runs the documented rule, a local deep link that preselects the declaration (and the scope, when one is named), and a re-read of the published register | `scripts/build_engine_journey.js`, `data/usd-layer1-backtester/engine-runs/journey.json`, `backtest-engine-v2-journey.js`, `backtest-engine-v2-run.js` (`applyQuery`), `registry.armingScope`, `serve_engine_control_room.js` (`/runs` accepts `arming`) | `engine_journey_bridge.test.js` 4/4, `build_engine_journey.js --check` reproduces, `backtest_engine_v2.run.browser.test.js` 5/5: the static page shows the command and the deep link while its engine controls stay disabled; a selection that runs the documented rule states **no** command until a scope is chosen; the choice does not carry across assets; the argument is omitted for every asset that declares no documented module; and the deep link - with and without a scope - preselects the local form and runs exactly the id the command line produces |
 | A20 | **The tape, ladder and setup interfaces are declared and checked**, and the reconstruction question is measured: the rungs are deterministic from the seed pair and step set, a step count is not enough because the published ladder has removed rungs, and the seed pair itself is not derivable | `backtester/lib/layer1_engine/evidence_interfaces.js`; fixture provenance in `documented-l2l-dataset-v1.json` | `engine_evidence_interfaces.test.js` 4/4: all four published instruments reproduce from their steps, EURUSD's missing steps `[-25,-23,-21,-19,-12]` are named, a late `available_at_utc` is refused, a mislabelled bid/ask tape is refused, and the documented path carries its leg instants and both digests |
+| A21 | **A run's identity covers what it executed over, and the publish route compares digests instead of assuming them.** `datasetDigest` covers the model's feed (cutoffs, saved inputs, outcomes, input metadata, the accounting policy); it deliberately does not cover the tape a path rule walks, the ladder it arms at, the grid point or the setup declaration, so the identity now binds a second digest - `dataset.execution_digest` - over exactly those, for exactly the run's mornings. A fixture that carries none adds no field and keeps its published id (so both committed demonstration records and every earlier published run still reproduce). The publisher's reopen is given the asset and the dataset key, so `dataset_digest_matches` is a comparison rather than `null`, and `execution_digest_matches` sits beside it; a `false` refuses publication, and `--check` reports "not compared" as a problem instead of counting it as a match | `run_store.executionInputs/executionDigest`, `buildIdentity`, `openRunRecord`, `scripts/publish_engine_run.js` (`assetKeyFor`, `datasetKeyFor`, the two gates) | `engine_identity_execution_inputs.test.js` 3/3: a tape candle, a ladder level, the grid point, the fixture's own arming declaration and a conversion rate each change the run id (the first four leave `datasetDigest` untouched, which is why the second digest exists), a model input moves `datasetDigest` and not the execution digest, reopening a record against a re-taped fixture reports `execution_digest_matches: false` while `dataset_digest_matches` stays `true`, and a dataset with no tape reports `null` ("not checked") and adds no identity field. Published evidence: `81173c1f3181935f` (`per_line`) and `cb5d77ee3174cb9e` (`first_per_pair`), both `dataset_digest_matches: true` / `execution_digest_matches: true`, `--check` `ok: true`; `npm run check:engine-run` `ok: true` |
 
 ## B. Remaining engine defects
 
@@ -112,9 +113,16 @@ with an acceptance fixture, and the third is the one genuine research decision:
    derives it from the reclaim sequence and records `legs.held_at_utc`, `legs.left_at_utc`, `arms at` the reclaim
    close, `fill_at_utc` and `exit_at_utc`. The arming bar can never fill the limit; a target touched before the fill
    cancels the entry. `evidence_interfaces.js` validates the setup evidence and both digests.
-3. **One line or every line - still a research decision.** The backtest supports both
-   (`ARMING_MODES = ["per_line", "first_per_pair"]`); the fixture declares `per_line`; no result is published as the
-   strategy's distribution until the owner chooses. This is the only strategy-semantics question left open.
+3. **One line or every line - a research decision, with both scopes now runnable per run.** The backtest supports
+   both (`ARMING_MODES = ["per_line", "first_per_pair"]`); the fixture declares `per_line`; no result is published as
+   the strategy's distribution until the owner chooses. Since 2026-12-10 the scope is also a **run** choice rather
+   than only a fixture line: `--arming` (engine CLI, publisher, and the `engine-run` dispatch input) names it, the
+   store binds it into `identity.configuration.arming` only when named, and each record reports `arming_source`
+   (`run` or `dataset`) next to `arming` and `declared_arming`. The dataset is never edited to select a scope, so a
+   scoped run is a different run - a different record id - from the same fixture's declared run, and older records
+   keep byte-identical ids. A scope that is unknown, or named against a selection that runs no documented rule, is
+   refused before execution rather than silently ignored. The production answer (which scope the live strategy takes)
+   is still the owner's to give.
 
 The full record is `docs/dashboard-design/ENGINE_INTEGRATION_CLOSEOUT_20261210.md` §3.
 
@@ -140,7 +148,9 @@ multiple, not the ladder, sets the target. The **documented reclaim** modules (`
 `l2l_documented_half`, both declared extensions and never defaulted) derive the setup from the held/left/reclaimed
 sequence, the next ladder line and the reward/5 (or reward/3) stop, and carry the leg instants and both digests as
 evidence. `usd-documented-l2l` is the acceptance asset; `usd-tape-demo` remains the mechanics test. The one thing a
-research run must still supply is the arming-scope answer (per line or one setup per pair). Affected tests:
+research run must still supply is the arming-scope answer (per line or one setup per pair); until it is given, a run
+may name either scope, and its record says which one armed the setups and whether the run or the dataset named it.
+Affected tests:
 `layer1_engine_trade_paths.test.js` (the mechanics paths), `layer1_engine_documented_l2l.test.js` (the documented
 paths and the independent expectation), `engine_evidence_interfaces.test.js` (the fields and reconstruction), and every
 screen cell that reads a `blocked_on_history` state.
@@ -160,6 +170,25 @@ XAG/USD, WTI/USD and GBP/USD appear only in the broader configured matrix (`run-
 entries). The module executes every configured market, so those three are recorded as the *broader selection* and
 never pooled with the agreed four - recorded in `test-selection-verification-20261210.json`, where
 `broader_markets_are_recorded_apart` passes. Their cells are unanswered; the selected tests are not waiting on them.
+
+### C4. The model dependency, checked against the current authority rather than against a comment
+
+The engine's asset registry (`backtester/lib/layer1_engine/registry.js`) holds four fixtures and no research asset, and
+says so in a comment. A comment is not evidence, so the same question was asked of the merged authority on 2026-12-10:
+
+| Question | Answer from the merged tree |
+| --- | --- |
+| Does an approved *executable* model exist? | **Yes, since #103.** `backtester/lib/usd_layer1_backtester/model_registry.js` registers `usd_l1_25f_h1` (`USD-L1-25F-H1-v0.1.0`) against `backtester/packages/USD-L1-25F-H1-v0.1.0/models.js`, with a presence gate in `twenty_five_factor_h1.js`, deliberately outside every default selection, and it has run: `data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json`, 521 sessions, 455 fully fed, 229 directional calls, 607 scored market-mornings, pooled 0.5107 / Wilson lower 0.4710 |
+| Is it registered where the engine can run it? | **No.** That entry is a research model in the model registry, not an engine asset: the engine needs a registered dataset (`sessions[]` with cutoffs, saved inputs, outcomes) and an adapter declaring its input contract. The 25-factor model's inputs are the gatherer's imported H1 evidence, not an engine dataset, so registering it is an integration (an adapter bridge and a dataset export), not a line in a list |
+| Does any morning carry trade authority? | **No.** `28_SELECTED_MODEL_RUN_AND_RULE_GAPS_20261210.md`: the declared-model call is refused on all 521 mornings because the calendar gate is unsatisfied, and every row says `trade: false` |
+| Which rule artefacts are actually missing? | From the same note: **F11** `fx.usd-session-momentum` (definition exists only as a draft), **F12** `fx.usd-overnight-range-position` (thresholds live in the ledger, nothing wired), **F7/F25** `macro.release-surprise-at-first-print` (not recoverable from this checkout), **F13** inactive (no decision needed), **F8** calculation exists but is not staged |
+| Is there a source or proxy approval that would count as a directional one? | **No.** The gatherer's approvals are source-side: the gold proxy binding raised readiness 3,245 -> 3,759 of 4,689 input-mornings, and its own note states one market out of four clearing a 5% lower bound is what four tests produce by chance about one time in five. That is a source approval, not an approved directional rule |
+
+So the earlier statement - "no executable model exists" - was wrong for the research registry and right for the engine's
+asset registry. What is missing is not a model artefact but a *rule* set (F11, F12, F7/F25), the calendar gate that would
+give a morning trade authority, and the engine-side adapter/dataset that would let this model run through
+`run_l1_engine.js` at all. None of those is invented here.
+
 
 ## D. Missing real data - separated, because they are separate things
 
@@ -200,6 +229,31 @@ archived before the cutoff; if none was, that session's ladder cannot be reconst
 prospectively. "Every historical ladder needs a snapshot" is not required; "a seed-pair + step-set archive per
 session" is. The required fields are in `backtester/lib/layer1_engine/evidence_interfaces.js` and the request is
 recorded in the existing data-gatherer handoff (`v0.1.2/22_ASTRA_SOURCE_HANDOFF_20261210.md`).
+
+**Earlier *snapshots* being absent does not mean the ladder was never recorded (checked 2026-12-10).** The snapshot
+archive holds one file, but the ladder itself is a committed artefact with its own history: `data/l2l-levels.json` has
+20 commits, and each one is a dated state of the same document the rule reads. Read from `git show`:
+
+| Commit | State it records | What it could price |
+| --- | --- | --- |
+| `e209bc6d2` (2026-10-01) | four instruments, **zero levels** | nothing: an unmarked ladder is not a ladder |
+| `4a9925899` (2026-10-03T20:58Z) | BTCUSD only, 22 levels, marked 20:57Z | BTCUSD sessions after 20:57Z on 2026-10-03 - a weekend, so none in the 05:00 London series |
+| `5262f8d28` (2026-10-04T16:14Z) | all four, 22 levels each; EURUSD/XAUUSD/US100 marked 15:26-15:28Z, BTCUSD still 2026-10-03 | the London session of **2026-10-05** onward - the same first session the snapshot names |
+
+A *faithful* reconstruction is therefore possible for a session at or after the 2026-10-05 05:00 London cutoff, by
+replaying the committed ladder state that existed before that cutoff - not by rebuilding today's ladder backwards, which
+would invent the seed prices the owner marked by hand. Before 2026-10-03T20:57Z nothing was recorded for any
+instrument, and no arithmetic recovers a seed pair that was never marked.
+
+Three marking rules are still unresolved, and none is a bug in the engine:
+
+- **Removal is invisible.** The file is last-write-wins with no event log, so a rung deleted between two commits cannot
+  be told from one that was never marked. EURUSD's missing steps `-25, -23, -21, -19, -12` are exactly that ambiguity.
+- **`available_at_utc` starts 2026-11-21.** Generated lines before that commit carry `marked_at_utc` only, so
+  availability must be read from the mark instant, and a re-mark at the same price overwrites the earlier instant.
+- **Extending is not historical.** `scripts/ensure-l2l-coverage.js` extends each side from its own anchors and never
+  moves or removes a line, so a reconstructed ladder is only as good as the state it started from.
+
 
 ### D3. The 42-session DXY gap - arithmetic, not a purchase
 
@@ -289,6 +343,25 @@ controller and contracts changed and the committed bundle was therefore stale.
 No timestamp was written into either artefact: adding a field the producer does not emit would break the contract
 the page reads, and writing a value into a field that does not exist is not a receipt. The evidence lives beside
 them, at the three paths above, and is referenced here.
+
+**E3. The deployed pair is behind the merged repository again, and that is reported rather than repaired.** The
+procedure in E1 shipped the bundle that pinned the controller as it stood at 09:22Z. Two merges changed that controller
+afterwards (#100/#101, the arming scope among them), and this pass changes it again, so three different bundles are now
+in play:
+
+| Bundle | Value | Where it comes from |
+| --- | --- | --- |
+| Observed deployed | `4488ec74…` | `n8n/cloud-deployed-source-20261210.json` (captured 2026-12-10T09:22:25Z, children `giGJKNQw5WLh1xbX`, `42sxXHScRvE3qSTX`, `kaWqy2iYIz8UzPRS`); the same hash is the bundle the 15:55Z engine-controller probe ran against |
+| Merged at `main` before this pass | `96049572…` | `automation/n8n/usd-l1-cloud-workflows.manifest.json` at #101 and then #103 |
+| Rebuilt with this pass | `b81c7088…` | `node scripts/build_usd_l1_n8n_cloud_workflows.js`, which is deterministic and whose output `tests/usd_l1_n8n_cloud_workflows.test.js` now checks (11/11). The controller is a bundle source, so the manifest has to move with it |
+
+Nothing was deployed in this pass. `automation/n8n` having a clean working tree is not evidence of a deployment - the
+tree is clean precisely because the bundle was rebuilt and committed, not uploaded. Closing the gap is one command,
+`node scripts/verify_usd_l1_test_selection.js --upload`, which reads `N8N_BASE_URL`/`N8N_API_KEY` from the local
+encrypted store and writes a fresh capture; it was left to the owner because it would ship a controller this pass
+changed to the live research pair, and the deployment record (E1) is the owner's artefact, not a side effect of an
+engine merge. The parity statements above stay scoped to `4488ec74…` until that runs.
+
 
 ## F. Merge and delivery identity
 
@@ -482,7 +555,8 @@ earlier version read as one.
 | Statement | Verdict | The exact remaining gap |
 | --- | --- | --- |
 | **Engine functionality** (the controller, the trade path, the currencies, the carry, the record, the reopen, the analysis) | **yes, ready** | none in this lane: A1-A20 hold; the only stated limits are the labelled fixture cost schedule, the refusal of money without a declared conversion, and the documented rule running on a fixture rather than on real history |
-| **User-accessible visual execution** | **yes, as a handoff, not a remote control panel** | the published page reads the register and now states the exact dispatch command for the chosen declaration, deep-links the local panel with that declaration in the query, and re-reads the register after a dispatch (`journey.json`, `build_engine_journey.js`, `backtest-engine-v2-journey.js`). Starting a run is the `engine-run` dispatch (GitHub Actions, Node 22); the panel's own *live* progress stays local and needs `npm run preview:engine`. There is no unsecured execution endpoint, and the page says so |
+| **User-accessible visual execution** | **yes, as a handoff, not a remote control panel** | the published page reads the register and now states the exact dispatch command for the chosen declaration - including the arming scope, which it requires for a selection that runs the documented rule rather than defaulting - deep-links the local panel with that declaration (and scope) in the query, and re-reads the register after a dispatch (`journey.json`, `build_engine_journey.js`, `backtest-engine-v2-journey.js`). Starting a run is the `engine-run` dispatch (GitHub Actions, Node 22); the panel's own *live* progress stays local and needs `npm run preview:engine`. There is no unsecured execution endpoint, and the page says so |
+| **Integrated control from the hosted page** (choose, press, watch progress, cancel, read the result - on the published host) | **no, and still open** | the hosted page generates a command and a local deep link; it cannot start, cancel or watch a run itself, because GitHub Pages is static and the repository deliberately holds no execution endpoint. The arming selector closes the *parameter* half of the gap - the handoff can now name a scope and the local room runs it - and it does not close the control half. Closing that needs an authenticated execution surface with a kill switch and an audit trail, which is a deployment decision, not a page change |
 | **The documented L2L reclaim executes** | **yes, on a labelled acceptance fixture** | `l2l_reclaim.js` version `l2l-reclaim-backtest-v1`, asset `usd-documented-l2l`: held/left/reclaimed on closed M5, limit only after the arming close, next line as target, reward/5 (reward/3 on the half grid) stop, session bound, cancel-before-fill. Nine tests compute the expectation independently. It is a fixture proof, not a distribution or edge claim |
 | **A synthetic demonstration, executable in public** | **yes, demonstrated** | none: dispatch **48531526875** ran green and committed **`dd74a978d`** (run `370be61a7351234a`), the live page then read two runs with `0` page errors, and `usd-tape-demo` executes both frozen path mechanics on its committed tape fixture |
 | **A real USD candidate runnable** | **no, and not claimed** | a `candidate` claim stays refused until the research owner supplies the approved rule (`C2`). A real documented-reclaim run is blocked by **D1** (an M5 bid/ask tape) and **D2** (a ladder archived before the session); the one strategy-semantics choice still open is the arming scope (`C1`: per line or one setup per pair). XAG/WTI/GBP (`C3`), the 42-session DXY gap (`D3`), the H.10 tail (`D4`) and stamped prints (`D6`) do **not** block the selected USD tests |

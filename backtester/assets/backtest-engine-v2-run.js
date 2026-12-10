@@ -27,6 +27,8 @@
     "crRunDataset",
     "crRunTests",
     "crRunValidation",
+    "crRunArming",
+    "crRunArmingNote",
     "crRunCancelAfter",
     "crRunStart",
     "crRunCancel",
@@ -144,6 +146,54 @@
     }
     nodes.crRunDataset.value = entry.default_dataset;
     fillTests();
+    fillArming();
+  }
+
+  /** The arming scopes the attached registry says a run on this asset can name, and the modules a scope reaches. */
+  function armingScope() {
+    const entry = asset();
+    const arming = (entry && entry.arming) || { scopes: [], tests: [] };
+    return { scopes: (arming.scopes || []).slice(), tests: (arming.tests || []).slice() };
+  }
+
+  /**
+   * The scope select. It is built from the registry's own answer, not from a list typed into this file, and it is
+   * disabled for an asset that declares no documented L2L module - where a scope would change nothing.
+   */
+  function fillArming() {
+    const select = nodes.crRunArming;
+    const entry = asset();
+    if (!select || !entry) return;
+    const scope = armingScope();
+    select.textContent = "";
+    const declared = document.createElement("option");
+    declared.value = "";
+    declared.textContent = "dataset declaration";
+    select.append(declared);
+    for (const name of scope.scopes) {
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      select.append(option);
+    }
+    select.value = "";
+    select.disabled = scope.scopes.length === 0;
+    if (nodes.crRunArmingNote) {
+      nodes.crRunArmingNote.textContent = scope.scopes.length === 0
+        ? `${entry.key} declares no documented L2L module, so this run sends no arming argument: there is no setup ` +
+          "arming for it to scope."
+        : `${scope.tests.join(", ")} arm setups under the documented rule. "dataset declaration" runs the fixture's ` +
+          "own scope; naming one binds it into the run's identity and leaves the fixture untouched. The engine refuses " +
+          "a named scope on a selection that runs no documented rule.";
+    }
+  }
+
+  /** The scope this request names, or null when it runs the dataset's declaration. */
+  function requestedArming() {
+    const select = nodes.crRunArming;
+    if (!select || select.disabled || !select.value) return null;
+    const scope = armingScope();
+    return scope.scopes.includes(select.value) ? select.value : null;
   }
 
   function fillTests() {
@@ -241,7 +291,18 @@
       ["State", "state", state.view.state],
       ["Mornings", "mornings", `${state.view.progress.completed} of ${state.view.progress.expected}`],
       ["Test selection", "tests", state.view.declaration.tests.join(", ")],
-      ["Validation", "validation", state.view.declaration.validation]
+      ["Validation", "validation", state.view.declaration.validation],
+      // Which scope armed the setups, and where the answer came from: a run that named one and a run that kept the
+      // fixture's declaration are different runs, so the page states which it just executed.
+      [
+        "Arming scope",
+        "arming",
+        armingScope().scopes.length === 0
+          ? "not applicable"
+          : state.view.record_arming
+            ? `${state.view.record_arming} (named by the run)`
+            : "dataset declaration"
+      ]
     ];
     for (const module of (state.view.accounting && state.view.accounting.modules) || []) {
       facts.push([
@@ -272,6 +333,8 @@
       dataset: nodes.crRunDataset ? nodes.crRunDataset.value : null,
       tests,
       validation: nodes.crRunValidation ? nodes.crRunValidation.value : "structural",
+      // Omitted entirely when the run keeps the dataset's declaration, so the request says what it means.
+      arming: requestedArming(),
       cancel_after: Number.isInteger(cancelAfter) && cancelAfter > 0 ? cancelAfter : null
     });
     if (answer.status !== 202 && answer.status !== 200) {
@@ -371,7 +434,7 @@
     setPanelState("detached");
     status(message, "warn");
     for (const action of ["crRunStart", "crRunCancel", "crRunSave", "crRunOpen", "crRunAnalyse"]) disable(action, true);
-    for (const control of ["crRunAsset", "crRunDataset", "crRunValidation", "crRunCancelAfter"]) {
+    for (const control of ["crRunAsset", "crRunDataset", "crRunValidation", "crRunArming", "crRunCancelAfter"]) {
       if (nodes[control]) nodes[control].disabled = true;
     }
   }
@@ -398,6 +461,9 @@
     };
     fact("Dataset", run.dataset ? run.dataset.key : null, "dataset");
     fact("Tests", Array.isArray(run.tests) ? run.tests.join(", ") : null, "tests");
+    // A run may name an arming scope of its own, which the engine binds into its identity; a run that names none
+    // ran the dataset's own declaration. The page states which, because the two are different runs, not a setting.
+    fact("Arming", run.arming ? `${run.arming} (named by the run)` : "dataset declaration", "arming");
     fact("Period", run.period ? `${run.period.from} to ${run.period.to} (${run.period.trading_days} mornings)` : null, "period");
     fact("State", run.state, "state");
     fact("Validation", run.validation, "validation");
@@ -525,7 +591,18 @@
     if (validation && nodes.crRunValidation && ["structural", "receipted"].includes(validation)) {
       nodes.crRunValidation.value = validation;
     }
-    status(`declaration preselected from the link: ${entry.key}${tests ? ` \u00b7 ${tests}` : ""}`, "info");
+    // A scope only travels from the link when this asset's documented rule knows it: the select was rebuilt for the
+    // asset above, so a link cannot set a value the control does not offer.
+    const arming = params.get("arming");
+    if (arming && nodes.crRunArming && !nodes.crRunArming.disabled && armingScope().scopes.includes(arming)) {
+      nodes.crRunArming.value = arming;
+    }
+    const named = requestedArming();
+    status(
+      `declaration preselected from the link: ${entry.key}${tests ? ` \u00b7 ${tests}` : ""}` +
+        (named ? ` \u00b7 arming ${named}` : ""),
+      "info"
+    );
   }
 
   async function init() {

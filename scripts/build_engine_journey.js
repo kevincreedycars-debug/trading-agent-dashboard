@@ -41,7 +41,12 @@ function document() {
         url: DISPATCH_URL,
         command_template:
           'gh workflow run engine-run.yml -f asset="{asset}" -f dataset="{dataset}" -f tests="{tests}" -f ' +
-          'validation="{validation}" -f publish=true',
+          'validation="{validation}"{arming} -f publish=true',
+        command_template_note:
+          "`{arming}` is the whole flag fragment, not a value: it expands to ` -f arming=\"<scope>\"` when the " +
+          "selection runs the documented L2L rule and the reader has named a scope, and to nothing when it does not. " +
+          "The workflow's own `arming` default is `dataset default`, which omits the flag and runs the dataset's " +
+          "declaration, so leaving it out is the same as asking for the declaration.",
         requires: "write access to this repository; no secret is stored in the page",
         note:
           "An authenticated human decision, auditable in the Actions run list. The dispatch runs the engine's own " +
@@ -65,6 +70,10 @@ function document() {
       default_dataset: entry.default_dataset,
       tests: entry.tests.slice(),
       default_tests: entry.default_tests.slice(),
+      // Which selections a run-level arming scope can change on this asset, and the scopes the documented rule
+      // knows. Empty for an asset that declares no documented L2L module, because the choice would change nothing
+      // there and the handoff must not offer it.
+      arming: registry.armingScope(entry),
       labels: Object.assign({}, entry.labels)
     })),
     note:

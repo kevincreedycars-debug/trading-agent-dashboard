@@ -770,7 +770,10 @@ function decideMorning(session, modelId = "current", options = {}) {
           // The account this morning opens with, and the conversion policy the dataset declared. Both are the
           // run's, not this morning's: a morning never restarts the balance and never invents a rate.
           openingAccounts: options.accounts || null,
-          accounting: options.accounting || null
+          accounting: options.accounting || null,
+          // The run's own arming scope, when it names one. The documented runner reports which scope armed the
+          // setups and whether it came from the run or the dataset.
+          arming: options.arming || null
         })
       : null;
     if (tradePaths) base.tests.trade_paths = tradePaths;
@@ -1118,7 +1121,8 @@ function runBacktest({
   testModules: requestedTests = null,
   includeDecisions = true,
   scoring = null,
-  accounts = null
+  accounts = null,
+  arming = null
 } = {}) {
   if (!VALIDATION_MODES.includes(validationMode)) {
     throw new Error(`unknown validation mode "${validationMode}"; expected one of ${VALIDATION_MODES.join(", ")}`);
@@ -1157,7 +1161,8 @@ function runBacktest({
       validationMode,
       sessionContract: sessionDeclaration.contract,
       accounts: carry,
-      accounting: accountingDeclaration
+      accounting: accountingDeclaration,
+      arming
     });
     const after = decision && decision.tests && decision.tests.trade_paths ? decision.tests.trade_paths.accounts : null;
     if (after) carry = after;
@@ -1180,6 +1185,9 @@ function runBacktest({
         }
       : null
   };
+  // A run-level arming scope is bound here and in the run identity, and reported only when the run names one: a
+  // record from before this existed reports exactly the fields it reported then.
+  if (arming !== undefined && arming !== null && arming !== "") testConfiguration.arming = String(arming);
   // The declared session contract is a fact of the run's declaration, not of the controller's report: it is bound into
   // the run identity once (see run_store.buildIdentity), so the saved result does not restate it. A USD dataset
   // declares none and keeps the committed London contract by name.

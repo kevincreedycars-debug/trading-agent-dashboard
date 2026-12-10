@@ -334,6 +334,9 @@ test("the command line analyses and compares saved runs, and never exits zero on
     file: USD_RECORD,
     identity_reproduces: true,
     dataset_digest_matches: null,
+    // The record carries no execution digest (it executes over no tape), so there is nothing to compare and the
+    // reopen says "not checked" rather than reporting a match it did not make.
+    execution_digest_matches: null,
     complete: true
   });
   const chf = runCli(["--analyse", CHF_RECORD]);

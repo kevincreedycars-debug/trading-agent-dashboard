@@ -4,6 +4,458 @@
   "note": "Each entry is one run the engine executed and saved through backtester/scripts/run_l1_engine.js. The page reads these files; it recomputes nothing. Every asset here is a labelled synthetic fixture and no run is a published selection or an accuracy claim.",
   "runs": [
     {
+      "run_id": "49f2091ab175fa29",
+      "asset": "USD",
+      "asset_key": "usd-tape-demo",
+      "backtest": {
+        "id": "usd-l1-tape-demo-synthetic",
+        "label": "Synthetic end-to-end demonstration of the two frozen path rules",
+        "synthetic": true,
+        "production": false
+      },
+      "model": {
+        "id": "usd-l1-tape-demo-model",
+        "identity": "usd-l1-tape-demo-model@usd-l1-tape-demo-model-v1",
+        "label": "Synthetic tape demonstration model - broad-dollar momentum (not a research model)",
+        "version": "usd-l1-tape-demo-model-v1",
+        "role": "fixture",
+        "kind": "fixture",
+        "fixture": true,
+        "source": "backtester/lib/layer1_engine/tape_demo_model.js"
+      },
+      "dataset": {
+        "key": "backtester/fixtures/engine-demo/trade-path-dataset-v1.json",
+        "digest": "85a88e32861107aa334b3722b18594a7c533abcca5ca381a4f82b5bf7ed23a34",
+        "execution_digest": "57b10b1d6405beef7972c37da99dab4b7c99c6a2743c1e757efb74de711184ef"
+      },
+      "tests": [
+        "l2l_full_5r",
+        "l2l_half_3r"
+      ],
+      "validation": "structural",
+      "scoring": {
+        "claim": "proxy",
+        "published": false
+      },
+      "period": {
+        "from": "2026-03-30",
+        "to": "2026-03-31",
+        "trading_days": 2,
+        "dates": [
+          "2026-03-30",
+          "2026-03-31"
+        ]
+      },
+      "state": "completed",
+      "progress": {
+        "expected": 2,
+        "completed": 2,
+        "events": [
+          {
+            "index": 0,
+            "date": "2026-03-30",
+            "status": "allowed",
+            "direction": "BULLISH",
+            "completed": 1,
+            "expected": 2
+          },
+          {
+            "index": 1,
+            "date": "2026-03-31",
+            "status": "allowed",
+            "direction": "BEARISH",
+            "completed": 2,
+            "expected": 2
+          }
+        ],
+        "cancelled": null
+      },
+      "labels": {
+        "synthetic": true,
+        "research_only": true,
+        "statement": "SYNTHETIC DEMONSTRATION - this result was produced from a labelled synthetic dataset by a registered test fixture. It illustrates that the engine runs end to end; it is not evidence about the USD model and is excluded from production readiness, collection coverage and every historical performance claim.",
+        "excluded_from": [
+          "production_readiness",
+          "collection_coverage",
+          "historical_performance"
+        ]
+      },
+      "summary": {
+        "sessions": 2,
+        "statuses": {
+          "blocked": 0,
+          "allowed": 2,
+          "abstained": 0
+        },
+        "validation": {
+          "structural_accepted": 2,
+          "structural_blocked": 0,
+          "receipted_complete": 2,
+          "receipted_incomplete": 0
+        },
+        "blocked_reasons": {},
+        "markets": {},
+        "pooled": {
+          "hit": 0,
+          "miss": 0,
+          "flat": 0,
+          "no_outcome": 0,
+          "no_call": 0,
+          "scored": 0,
+          "accuracy": null,
+          "wilson_lower_95": null
+        },
+        "participation": 1,
+        "scored_markets": []
+      },
+      "accounting": {
+        "currency": "GBP",
+        "cost_model": "fixture_costs",
+        "modules": [
+          {
+            "module": "l2l_full_5r",
+            "closing_equity": 103583.72,
+            "monetary_refused": false
+          },
+          {
+            "module": "l2l_half_3r",
+            "closing_equity": 105718.09,
+            "monetary_refused": false
+          }
+        ]
+      },
+      "artifacts": {
+        "record": "49f2091ab175fa29/record.json",
+        "reopen": "49f2091ab175fa29/reopen.json",
+        "analysis": "49f2091ab175fa29/analysis.json"
+      },
+      "reopen": {
+        "identity_reproduces": true,
+        "backtest": "usd-l1-tape-demo-synthetic",
+        "model": "usd-l1-tape-demo-model",
+        "dataset_digest_matches": true,
+        "execution_digest_matches": true,
+        "complete": true
+      },
+      "analysis": {
+        "reconciliation_matches": true,
+        "sessions_recorded": 2
+      },
+      "source": {
+        "kind": "local",
+        "note": "produced by a person running scripts/publish_engine_run.js; no hosted execution is claimed"
+      },
+      "declaration": {
+        "tests_resolved": [
+          "l2l_full_5r",
+          "l2l_half_3r"
+        ]
+      },
+      "published_at_utc": "2026-12-10T20:52:06.090Z"
+    },
+    {
+      "run_id": "cb5d77ee3174cb9e",
+      "asset": "USD",
+      "asset_key": "usd-documented-l2l",
+      "backtest": {
+        "id": "usd-l1-documented-l2l-synthetic",
+        "label": "Documented L2L reclaim acceptance fixture (synthetic, two mornings)",
+        "synthetic": true,
+        "production": false
+      },
+      "model": {
+        "id": "usd-l1-documented-l2l-model",
+        "identity": "usd-l1-documented-l2l-model@usd-l1-documented-l2l-model-v1",
+        "label": "Synthetic documented-L2L acceptance model - broad-dollar call, reclaim walked over a declared tape",
+        "version": "usd-l1-documented-l2l-model-v1",
+        "role": "fixture",
+        "kind": "fixture",
+        "fixture": true,
+        "source": "backtester/lib/layer1_engine/documented_l2l_model.js"
+      },
+      "dataset": {
+        "key": "backtester/fixtures/engine-demo/documented-l2l-dataset-v1.json",
+        "digest": "5440a44e52975914577b27b2c9d3dd3ee4381b58948bde239cc5cabfbca3bcb9",
+        "execution_digest": "62dae5beb65776797733f1373200e1a5b0c23ed98efcfb3095f2006a6a88a3df"
+      },
+      "tests": [
+        "l2l_documented_reclaim",
+        "l2l_documented_half"
+      ],
+      "validation": "structural",
+      "scoring": {
+        "claim": "proxy",
+        "published": false
+      },
+      "period": {
+        "from": "2026-03-30",
+        "to": "2026-03-31",
+        "trading_days": 2,
+        "dates": [
+          "2026-03-30",
+          "2026-03-31"
+        ]
+      },
+      "state": "completed",
+      "progress": {
+        "expected": 2,
+        "completed": 2,
+        "events": [
+          {
+            "index": 0,
+            "date": "2026-03-30",
+            "status": "allowed",
+            "direction": "BEARISH",
+            "completed": 1,
+            "expected": 2
+          },
+          {
+            "index": 1,
+            "date": "2026-03-31",
+            "status": "allowed",
+            "direction": "BULLISH",
+            "completed": 2,
+            "expected": 2
+          }
+        ],
+        "cancelled": null
+      },
+      "labels": {
+        "synthetic": true,
+        "research_only": true,
+        "statement": "SYNTHETIC DEMONSTRATION - this result was produced from a labelled synthetic dataset by a registered test fixture. It illustrates that the engine runs end to end; it is not evidence about the USD model and is excluded from production readiness, collection coverage and every historical performance claim.",
+        "excluded_from": [
+          "production_readiness",
+          "collection_coverage",
+          "historical_performance"
+        ]
+      },
+      "summary": {
+        "sessions": 2,
+        "statuses": {
+          "blocked": 0,
+          "allowed": 2,
+          "abstained": 0
+        },
+        "validation": {
+          "structural_accepted": 2,
+          "structural_blocked": 0,
+          "receipted_complete": 2,
+          "receipted_incomplete": 0
+        },
+        "blocked_reasons": {},
+        "markets": {},
+        "pooled": {
+          "hit": 0,
+          "miss": 0,
+          "flat": 0,
+          "no_outcome": 0,
+          "no_call": 0,
+          "scored": 0,
+          "accuracy": null,
+          "wilson_lower_95": null
+        },
+        "participation": 1,
+        "scored_markets": []
+      },
+      "accounting": {
+        "currency": "GBP",
+        "cost_model": "fixture_costs",
+        "modules": [
+          {
+            "module": "l2l_documented_reclaim",
+            "closing_equity": 103513.21,
+            "monetary_refused": false
+          },
+          {
+            "module": "l2l_documented_half",
+            "closing_equity": 101450.77,
+            "monetary_refused": false
+          }
+        ]
+      },
+      "artifacts": {
+        "record": "cb5d77ee3174cb9e/record.json",
+        "reopen": "cb5d77ee3174cb9e/reopen.json",
+        "analysis": "cb5d77ee3174cb9e/analysis.json"
+      },
+      "reopen": {
+        "identity_reproduces": true,
+        "backtest": "usd-l1-documented-l2l-synthetic",
+        "model": "usd-l1-documented-l2l-model",
+        "dataset_digest_matches": true,
+        "execution_digest_matches": true,
+        "complete": true
+      },
+      "analysis": {
+        "reconciliation_matches": true,
+        "sessions_recorded": 2
+      },
+      "arming": "first_per_pair",
+      "source": {
+        "kind": "local",
+        "note": "produced by a person running scripts/publish_engine_run.js; no hosted execution is claimed"
+      },
+      "declaration": {
+        "tests_resolved": [
+          "l2l_documented_reclaim",
+          "l2l_documented_half"
+        ]
+      },
+      "published_at_utc": "2026-12-10T20:52:05.630Z"
+    },
+    {
+      "run_id": "81173c1f3181935f",
+      "asset": "USD",
+      "asset_key": "usd-documented-l2l",
+      "backtest": {
+        "id": "usd-l1-documented-l2l-synthetic",
+        "label": "Documented L2L reclaim acceptance fixture (synthetic, two mornings)",
+        "synthetic": true,
+        "production": false
+      },
+      "model": {
+        "id": "usd-l1-documented-l2l-model",
+        "identity": "usd-l1-documented-l2l-model@usd-l1-documented-l2l-model-v1",
+        "label": "Synthetic documented-L2L acceptance model - broad-dollar call, reclaim walked over a declared tape",
+        "version": "usd-l1-documented-l2l-model-v1",
+        "role": "fixture",
+        "kind": "fixture",
+        "fixture": true,
+        "source": "backtester/lib/layer1_engine/documented_l2l_model.js"
+      },
+      "dataset": {
+        "key": "backtester/fixtures/engine-demo/documented-l2l-dataset-v1.json",
+        "digest": "5440a44e52975914577b27b2c9d3dd3ee4381b58948bde239cc5cabfbca3bcb9",
+        "execution_digest": "62dae5beb65776797733f1373200e1a5b0c23ed98efcfb3095f2006a6a88a3df"
+      },
+      "tests": [
+        "l2l_documented_reclaim",
+        "l2l_documented_half"
+      ],
+      "validation": "structural",
+      "scoring": {
+        "claim": "proxy",
+        "published": false
+      },
+      "period": {
+        "from": "2026-03-30",
+        "to": "2026-03-31",
+        "trading_days": 2,
+        "dates": [
+          "2026-03-30",
+          "2026-03-31"
+        ]
+      },
+      "state": "completed",
+      "progress": {
+        "expected": 2,
+        "completed": 2,
+        "events": [
+          {
+            "index": 0,
+            "date": "2026-03-30",
+            "status": "allowed",
+            "direction": "BEARISH",
+            "completed": 1,
+            "expected": 2
+          },
+          {
+            "index": 1,
+            "date": "2026-03-31",
+            "status": "allowed",
+            "direction": "BULLISH",
+            "completed": 2,
+            "expected": 2
+          }
+        ],
+        "cancelled": null
+      },
+      "labels": {
+        "synthetic": true,
+        "research_only": true,
+        "statement": "SYNTHETIC DEMONSTRATION - this result was produced from a labelled synthetic dataset by a registered test fixture. It illustrates that the engine runs end to end; it is not evidence about the USD model and is excluded from production readiness, collection coverage and every historical performance claim.",
+        "excluded_from": [
+          "production_readiness",
+          "collection_coverage",
+          "historical_performance"
+        ]
+      },
+      "summary": {
+        "sessions": 2,
+        "statuses": {
+          "blocked": 0,
+          "allowed": 2,
+          "abstained": 0
+        },
+        "validation": {
+          "structural_accepted": 2,
+          "structural_blocked": 0,
+          "receipted_complete": 2,
+          "receipted_incomplete": 0
+        },
+        "blocked_reasons": {},
+        "markets": {},
+        "pooled": {
+          "hit": 0,
+          "miss": 0,
+          "flat": 0,
+          "no_outcome": 0,
+          "no_call": 0,
+          "scored": 0,
+          "accuracy": null,
+          "wilson_lower_95": null
+        },
+        "participation": 1,
+        "scored_markets": []
+      },
+      "accounting": {
+        "currency": "GBP",
+        "cost_model": "fixture_costs",
+        "modules": [
+          {
+            "module": "l2l_documented_reclaim",
+            "closing_equity": 103513.21,
+            "monetary_refused": false
+          },
+          {
+            "module": "l2l_documented_half",
+            "closing_equity": 101450.77,
+            "monetary_refused": false
+          }
+        ]
+      },
+      "artifacts": {
+        "record": "81173c1f3181935f/record.json",
+        "reopen": "81173c1f3181935f/reopen.json",
+        "analysis": "81173c1f3181935f/analysis.json"
+      },
+      "reopen": {
+        "identity_reproduces": true,
+        "backtest": "usd-l1-documented-l2l-synthetic",
+        "model": "usd-l1-documented-l2l-model",
+        "dataset_digest_matches": true,
+        "execution_digest_matches": true,
+        "complete": true
+      },
+      "analysis": {
+        "reconciliation_matches": true,
+        "sessions_recorded": 2
+      },
+      "arming": "per_line",
+      "source": {
+        "kind": "local",
+        "note": "produced by a person running scripts/publish_engine_run.js; no hosted execution is claimed"
+      },
+      "declaration": {
+        "tests_resolved": [
+          "l2l_documented_reclaim",
+          "l2l_documented_half"
+        ]
+      },
+      "published_at_utc": "2026-12-10T20:51:55.625Z"
+    },
+    {
       "run_id": "09607b8bc293f308",
       "asset": "USD",
       "asset_key": "usd-tape-demo",
