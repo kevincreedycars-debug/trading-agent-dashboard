@@ -1864,11 +1864,13 @@ report are exactly where they were.
 
 ### The branch, and what is not on main
 
-`agent/daily-trade-reports` is at `7cb2c13cc` - *trade-review: the 9 December chapter names the build
-that committed it, and the sentence each fill carries* - and `git ls-remote origin
+`agent/daily-trade-reports` is at `a6c528c99` - *trade-review: the 9 December close-out names what each account
+retains, which bytes drew the page, and where the proof now lives* - and `git ls-remote origin
 refs/heads/agent/daily-trade-reports` returns that same object: the remote head **is** the local
-reporting history, not behind it and not ahead. `main` is `56c82b6c8` and does not carry any of this;
-the branch is pushed and deliberately not merged. Behind that head sit the day's builds and their
+reporting history, not behind it and not ahead. `main` does not carry any of it: `git merge-base
+--is-ancestor` says neither this head nor `7cb2c13cc` is on `origin/main`, and the commits `main` took
+while this was being written were the publisher's own snapshot commits (`a01a4cfb8`, `b211d2296`). The
+reporting branch is pushed and deliberately not merged. Behind that head sit the day's builds and their
 corrections - `8eb97d5aa` (the sentence each fill carries), `8a3a7af01` (the open figure's own instant
 and each lane's own state), `c62081ea0` (the stop's own path and the risk guides), `5f5bb6c1b` (a
 relay's gap belongs to the period the copy closed in), `f767ec404` (a label on its own vertical
