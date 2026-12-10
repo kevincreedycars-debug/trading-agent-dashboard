@@ -1,0 +1,2704 @@
+{
+  "schema_version": "usd-l1-backtest-run-record-v1",
+  "run_id": "cb5d77ee3174cb9e",
+  "identity": {
+    "schema_version": "usd-l1-backtest-run-identity-v1",
+    "asset": "USD",
+    "backtest": {
+      "id": "usd-l1-documented-l2l-synthetic",
+      "label": "Documented L2L reclaim acceptance fixture (synthetic, two mornings)",
+      "synthetic": true,
+      "production": false
+    },
+    "model": {
+      "id": "usd-l1-documented-l2l-model",
+      "identity": "usd-l1-documented-l2l-model@usd-l1-documented-l2l-model-v1",
+      "label": "Synthetic documented-L2L acceptance model - broad-dollar call, reclaim walked over a declared tape",
+      "version": "usd-l1-documented-l2l-model-v1",
+      "role": "fixture",
+      "kind": "fixture",
+      "fixture": true,
+      "source": "backtester/lib/layer1_engine/documented_l2l_model.js"
+    },
+    "requirements": {
+      "id": "usd-l1-documented-l2l-inputs",
+      "version": "v1",
+      "contract_version": "usd-l1-documented-l2l-input-contract-v1",
+      "input_keys": [
+        "broad_dollar_d5_pct",
+        "broad_dollar_d20_pct"
+      ]
+    },
+    "dataset": {
+      "path": "backtester/fixtures/engine-demo/documented-l2l-dataset-v1.json",
+      "digest": "5440a44e52975914577b27b2c9d3dd3ee4381b58948bde239cc5cabfbca3bcb9",
+      "synthetic": true,
+      "schema_version": "usd-l1-documented-l2l-dataset-v1",
+      "run_version": "usd-l1-documented-l2l-r1",
+      "generated_at": null,
+      "sessions": 2,
+      "execution_digest": "62dae5beb65776797733f1373200e1a5b0c23ed98efcfb3095f2006a6a88a3df"
+    },
+    "period": {
+      "from": "2026-03-30",
+      "to": "2026-03-31",
+      "trading_days": 2,
+      "dates": [
+        "2026-03-30",
+        "2026-03-31"
+      ]
+    },
+    "configuration": {
+      "validation_mode": "structural",
+      "test_modules": [
+        "l2l_documented_reclaim",
+        "l2l_documented_half"
+      ],
+      "scoring": {
+        "claim": "proxy",
+        "published": false
+      },
+      "accounting": {
+        "account_currency": "GBP",
+        "declared_by": "dataset.accounting - the run's own accounting declaration, bound into the dataset digest",
+        "labels": {
+          "synthetic": "SYNTHETIC CONVERSION - both rates below were typed in to demonstrate that a trade's dollars are converted into the account's pounds at a declared, dated rate. Neither is a market quote."
+        },
+        "conversions": [
+          {
+            "pair": "GBPUSD",
+            "base": "GBP",
+            "quote": "USD",
+            "rate": 1.25,
+            "as_of": "2026-03-30T04:00:00Z",
+            "source": "synthetic fixture rate for 2026-03-30, typed in for this acceptance fixture"
+          },
+          {
+            "pair": "GBPUSD",
+            "base": "GBP",
+            "quote": "USD",
+            "rate": 1.3,
+            "as_of": "2026-03-31T04:00:00Z",
+            "source": "synthetic fixture rate for 2026-03-31, typed in for this acceptance fixture"
+          }
+        ]
+      },
+      "arming": "first_per_pair"
+    },
+    "code": {
+      "controller_version": "usd-l1-backtest-controller-v1",
+      "registry_version": "usd-l1-model-registry-v1"
+    },
+    "labels": {
+      "synthetic": true,
+      "research_only": true,
+      "excluded_from": [
+        "production_readiness",
+        "collection_coverage",
+        "historical_performance"
+      ]
+    }
+  },
+  "labels": {
+    "synthetic": true,
+    "research_only": true,
+    "statement": "SYNTHETIC DEMONSTRATION - this result was produced from a labelled synthetic dataset by a registered test fixture. It illustrates that the engine runs end to end; it is not evidence about the USD model and is excluded from production readiness, collection coverage and every historical performance claim.",
+    "excluded_from": [
+      "production_readiness",
+      "collection_coverage",
+      "historical_performance"
+    ]
+  },
+  "state": "completed",
+  "progress": {
+    "expected": 2,
+    "completed": 2,
+    "events": [
+      {
+        "index": 0,
+        "date": "2026-03-30",
+        "status": "allowed",
+        "direction": "BEARISH",
+        "completed": 1,
+        "expected": 2
+      },
+      {
+        "index": 1,
+        "date": "2026-03-31",
+        "status": "allowed",
+        "direction": "BULLISH",
+        "completed": 2,
+        "expected": 2
+      }
+    ],
+    "cancelled": null
+  },
+  "binding": {
+    "controller_version": "usd-l1-backtest-controller-v1",
+    "dataset": {
+      "path": "backtester/fixtures/engine-demo/documented-l2l-dataset-v1.json",
+      "schema_version": "usd-l1-documented-l2l-dataset-v1",
+      "run_version": "usd-l1-documented-l2l-r1",
+      "generated_at": null,
+      "sessions": 2
+    },
+    "layer1": {
+      "id": "usd-l1-documented-l2l-model",
+      "identity": "usd-l1-documented-l2l-model@usd-l1-documented-l2l-model-v1",
+      "label": "Synthetic documented-L2L acceptance model - broad-dollar call, reclaim walked over a declared tape",
+      "version": "usd-l1-documented-l2l-model-v1",
+      "role": "fixture",
+      "kind": "fixture",
+      "fixture": true,
+      "source": "backtester/lib/layer1_engine/documented_l2l_model.js",
+      "minimum_inputs": 1,
+      "input_contract": {
+        "contract_version": "usd-l1-documented-l2l-input-contract-v1",
+        "rule_source": "backtester/lib/usd_layer1_backtester/demo_model.js (the same typed-in rule, re-declared)",
+        "documented_rule": {
+          "module": "lib/layer1_backtesting/l2l_reclaim.js",
+          "version": "l2l-reclaim-backtest-v1",
+          "sources": [
+            "docs/live-trading/STRATEGY_LIVE.md#10",
+            "docs/live-trading/STRATEGY_LIVE.md#40",
+            "docs/live-trading/STRATEGY_LIVE.md#41",
+            "docs/live-trading/STRATEGY_LIVE.md#42",
+            "docs/live-trading/STRATEGY_LIVE.md#43",
+            "docs/live-trading/STRATEGY_LIVE.md#46",
+            "docs/live-trading/STRATEGY_LIVE.md#49",
+            "docs/live-trading/LIVE_L2L_BLIND_RULESET.md#4",
+            "docs/live-trading/LIVE_L2L_BLIND_RULESET.md#5",
+            "docs/live-trading/LIVE_L2L_BLIND_RULESET.md#7",
+            "docs/live-trading/L2L_DEVIATION_AUDIT_20261113.md#1",
+            "docs/live-trading/L2L_DEVIATION_AUDIT_20261113.md#2",
+            "docs/live-trading/TRADE_MODEL_SOP.md#4.8"
+          ],
+          "unresolved": "whether the backtest scores every line independently (a distribution over lines) or only the single setup the live pair would have taken (one active setup per instrument). Both are implemented as ARMING_MODES; the fixture declares one, and no result may be published as the strategy's distribution until the owner chooses."
+        },
+        "source": "backtester/fixtures/engine-demo/documented-l2l-dataset-v1.json (synthetic values, not a collected feed)",
+        "retrieval": "synthetic_values_declared_in_the_documented_l2l_dataset",
+        "missing_input_policy": "abstain",
+        "fill_policy": "the controller never fills a missing value and this model never estimates one",
+        "keys": [
+          {
+            "key": "broad_dollar_d5_pct",
+            "factor": "S1",
+            "rule": "the sign of the five-day broad-dollar change, read only when it is outside the declared dead band",
+            "threshold": "|broad_dollar_d5_pct| >= 0.2%"
+          },
+          {
+            "key": "broad_dollar_d20_pct",
+            "factor": null,
+            "rule": "warm-up only: proves 20 prior trading days are present in the same saved snapshot",
+            "threshold": null
+          }
+        ],
+        "not_an_input": {
+          "level_ladder": "pre-setup data the reclaim reads; a line is never an input to the call",
+          "tape": "pre-setup data the reclaim reads; a candle is never an input to the call",
+          "grid_point": "the instrument's declared tick size, read by the rule's one-point legs and stop floor"
+        }
+      }
+    },
+    "validation_mode": "structural",
+    "test_configuration": {
+      "modules": [
+        "l2l_documented_reclaim",
+        "l2l_documented_half"
+      ],
+      "defaulted": false,
+      "scored_markets": [],
+      "simulations": [
+        "documented_reclaim_5r",
+        "documented_reclaim_3r"
+      ],
+      "market_matrix": {
+        "id": "usd-l1-documented-l2l-matrix-v1",
+        "fingerprint": null,
+        "primary_market": "DXY",
+        "additional_markets": [
+          "EURUSD"
+        ],
+        "combination_count": 1,
+        "tests": [
+          "direction"
+        ],
+        "source": "dataset.market_matrix (the artefact the run fetched)"
+      },
+      "arming": "first_per_pair"
+    }
+  },
+  "result": {
+    "controller_version": "usd-l1-backtest-controller-v1",
+    "dataset": {
+      "path": "backtester/fixtures/engine-demo/documented-l2l-dataset-v1.json",
+      "schema_version": "usd-l1-documented-l2l-dataset-v1",
+      "run_version": "usd-l1-documented-l2l-r1",
+      "generated_at": null,
+      "sessions": 2
+    },
+    "layer1": {
+      "id": "usd-l1-documented-l2l-model",
+      "identity": "usd-l1-documented-l2l-model@usd-l1-documented-l2l-model-v1",
+      "label": "Synthetic documented-L2L acceptance model - broad-dollar call, reclaim walked over a declared tape",
+      "version": "usd-l1-documented-l2l-model-v1",
+      "role": "fixture",
+      "kind": "fixture",
+      "fixture": true,
+      "source": "backtester/lib/layer1_engine/documented_l2l_model.js",
+      "minimum_inputs": 1,
+      "input_contract": {
+        "contract_version": "usd-l1-documented-l2l-input-contract-v1",
+        "rule_source": "backtester/lib/usd_layer1_backtester/demo_model.js (the same typed-in rule, re-declared)",
+        "documented_rule": {
+          "module": "lib/layer1_backtesting/l2l_reclaim.js",
+          "version": "l2l-reclaim-backtest-v1",
+          "sources": [
+            "docs/live-trading/STRATEGY_LIVE.md#10",
+            "docs/live-trading/STRATEGY_LIVE.md#40",
+            "docs/live-trading/STRATEGY_LIVE.md#41",
+            "docs/live-trading/STRATEGY_LIVE.md#42",
+            "docs/live-trading/STRATEGY_LIVE.md#43",
+            "docs/live-trading/STRATEGY_LIVE.md#46",
+            "docs/live-trading/STRATEGY_LIVE.md#49",
+            "docs/live-trading/LIVE_L2L_BLIND_RULESET.md#4",
+            "docs/live-trading/LIVE_L2L_BLIND_RULESET.md#5",
+            "docs/live-trading/LIVE_L2L_BLIND_RULESET.md#7",
+            "docs/live-trading/L2L_DEVIATION_AUDIT_20261113.md#1",
+            "docs/live-trading/L2L_DEVIATION_AUDIT_20261113.md#2",
+            "docs/live-trading/TRADE_MODEL_SOP.md#4.8"
+          ],
+          "unresolved": "whether the backtest scores every line independently (a distribution over lines) or only the single setup the live pair would have taken (one active setup per instrument). Both are implemented as ARMING_MODES; the fixture declares one, and no result may be published as the strategy's distribution until the owner chooses."
+        },
+        "source": "backtester/fixtures/engine-demo/documented-l2l-dataset-v1.json (synthetic values, not a collected feed)",
+        "retrieval": "synthetic_values_declared_in_the_documented_l2l_dataset",
+        "missing_input_policy": "abstain",
+        "fill_policy": "the controller never fills a missing value and this model never estimates one",
+        "keys": [
+          {
+            "key": "broad_dollar_d5_pct",
+            "factor": "S1",
+            "rule": "the sign of the five-day broad-dollar change, read only when it is outside the declared dead band",
+            "threshold": "|broad_dollar_d5_pct| >= 0.2%"
+          },
+          {
+            "key": "broad_dollar_d20_pct",
+            "factor": null,
+            "rule": "warm-up only: proves 20 prior trading days are present in the same saved snapshot",
+            "threshold": null
+          }
+        ],
+        "not_an_input": {
+          "level_ladder": "pre-setup data the reclaim reads; a line is never an input to the call",
+          "tape": "pre-setup data the reclaim reads; a candle is never an input to the call",
+          "grid_point": "the instrument's declared tick size, read by the rule's one-point legs and stop floor"
+        }
+      }
+    },
+    "validation_mode": "structural",
+    "test_configuration": {
+      "modules": [
+        "l2l_documented_reclaim",
+        "l2l_documented_half"
+      ],
+      "defaulted": false,
+      "scored_markets": [],
+      "simulations": [
+        "documented_reclaim_5r",
+        "documented_reclaim_3r"
+      ],
+      "market_matrix": {
+        "id": "usd-l1-documented-l2l-matrix-v1",
+        "fingerprint": null,
+        "primary_market": "DXY",
+        "additional_markets": [
+          "EURUSD"
+        ],
+        "combination_count": 1,
+        "tests": [
+          "direction"
+        ],
+        "source": "dataset.market_matrix (the artefact the run fetched)"
+      },
+      "arming": "first_per_pair"
+    },
+    "scoring": {
+      "claim": "proxy",
+      "allowed": false,
+      "published": false,
+      "candidate": "USD-L1-LONDON-PIT-CONDITIONAL",
+      "reason": "a proxy measurement is not a score: the registered books run, their accuracy is reported as a proxy, and no number from them is published as USD-L1-LONDON-PIT-CONDITIONAL's result"
+    },
+    "window": {
+      "from": "2026-03-30",
+      "to": "2026-03-31",
+      "requested_dates": 2
+    },
+    "summary": {
+      "sessions": 2,
+      "statuses": {
+        "blocked": 0,
+        "allowed": 2,
+        "abstained": 0
+      },
+      "validation": {
+        "structural_accepted": 2,
+        "structural_blocked": 0,
+        "receipted_complete": 2,
+        "receipted_incomplete": 0
+      },
+      "blocked_reasons": {},
+      "markets": {},
+      "pooled": {
+        "hit": 0,
+        "miss": 0,
+        "flat": 0,
+        "no_outcome": 0,
+        "no_call": 0,
+        "scored": 0,
+        "accuracy": null,
+        "wilson_lower_95": null
+      },
+      "participation": 1,
+      "scored_markets": []
+    },
+    "accounting": {
+      "policy": {
+        "version": "usd-l1-execution-accounting-v1",
+        "account_currency_source": "contracts.ACCOUNT.currency (backtester/lib/usd_layer1_backtester/contracts.js)",
+        "pnl_currency_source": "the market's own declaration: market_matrix.markets[].pnl_currency, or contracts.MARKETS[].pnl_currency for the committed four",
+        "sizing_rule": "1% of the running balance converted into the market's PnL currency at the fill, never of the starting balance",
+        "conversion_rule": "one declared quote `{ pair, base, quote, rate }` means 1 base = rate quote, so an amount in `quote` becomes `amount / rate` base and an amount in `base` becomes `amount * rate` quote",
+        "same_currency_rule": "when a market's PnL currency is the account currency nothing is converted and the row says `same_currency`; it never quotes a 1:1 rate",
+        "refusal_rule": "a required conversion that is absent, malformed or undated refuses the monetary result for the whole account; every row keeps its R and its PnL-currency arithmetic, and no 1:1 rate is ever substituted"
+      },
+      "currency": "GBP",
+      "cost_model": {
+        "id": "fixture_costs",
+        "label": "Labelled fixture cost schedule",
+        "label_statement": "a fixture used to demonstrate cost, sizing and drawdown; it is not a broker schedule and no performance figure may quote it as one"
+      },
+      "modules": [
+        {
+          "module": "l2l_documented_reclaim",
+          "simulation": "documented_reclaim_5r",
+          "mornings": 2,
+          "opening_balance": 100000,
+          "closing_equity": 103513.21,
+          "closing": {
+            "starting_balance": 100000,
+            "equity": 103513.21,
+            "peak": 104784.42,
+            "max_drawdown": 1271.21,
+            "max_drawdown_pct": 1.213,
+            "gross_total": 3950.7935384613193,
+            "cost_total": 437.58830769230775,
+            "commission_total": 97.24184615384615,
+            "risked_total": 2046.94,
+            "wins": 1,
+            "losses": 1,
+            "taken": 2,
+            "trades": 2,
+            "rows_offset": 2,
+            "mornings": 2,
+            "monetary_refused_ever": false,
+            "pnl_totals": {
+              "USD": {
+                "gross": 4886.125999999725,
+                "cost": 558.1800000000001,
+                "commission": 124.04,
+                "net": 4327.945999999725
+              }
+            },
+            "equity_curve": [
+              {
+                "index": 0,
+                "equity": 100000,
+                "drawdown_pct": 0
+              },
+              {
+                "index": 1,
+                "id": "EURUSD-1",
+                "equity": 104784.42,
+                "drawdown_pct": 0
+              },
+              {
+                "index": 2,
+                "id": "EURUSD-1",
+                "equity": 103513.21,
+                "drawdown_pct": 1.213
+              }
+            ]
+          },
+          "monetary": {
+            "status": "stated",
+            "currency": "GBP",
+            "conversions": [
+              {
+                "key": "GBPUSD@2026-03-30T04:00:00Z",
+                "pair": "GBPUSD",
+                "rate": 1.25,
+                "factor": 0.8,
+                "as_of": "2026-03-30T04:00:00Z",
+                "source": "synthetic fixture rate for 2026-03-30, typed in for this acceptance fixture",
+                "from": "USD",
+                "to": "GBP"
+              },
+              {
+                "key": "GBPUSD@2026-03-31T04:00:00Z",
+                "pair": "GBPUSD",
+                "rate": 1.3,
+                "factor": 0.7692307692,
+                "as_of": "2026-03-31T04:00:00Z",
+                "source": "synthetic fixture rate for 2026-03-31, typed in for this acceptance fixture",
+                "from": "USD",
+                "to": "GBP"
+              }
+            ],
+            "reasons": []
+          },
+          "segments": [
+            {
+              "date": "2026-03-30",
+              "opening_equity": 100000,
+              "closing_equity": 104784.42,
+              "monetary": "stated",
+              "conversions": [
+                {
+                  "key": "GBPUSD@2026-03-30T04:00:00Z",
+                  "pair": "GBPUSD",
+                  "rate": 1.25,
+                  "factor": 0.8,
+                  "as_of": "2026-03-30T04:00:00Z",
+                  "source": "synthetic fixture rate for 2026-03-30, typed in for this acceptance fixture",
+                  "from": "USD",
+                  "to": "GBP"
+                }
+              ],
+              "lots": [
+                14.84
+              ]
+            },
+            {
+              "date": "2026-03-31",
+              "opening_equity": 104784.42,
+              "closing_equity": 103513.21,
+              "monetary": "stated",
+              "conversions": [
+                {
+                  "key": "GBPUSD@2026-03-31T04:00:00Z",
+                  "pair": "GBPUSD",
+                  "rate": 1.3,
+                  "factor": 0.7692307692,
+                  "as_of": "2026-03-31T04:00:00Z",
+                  "source": "synthetic fixture rate for 2026-03-31, typed in for this acceptance fixture",
+                  "from": "USD",
+                  "to": "GBP"
+                }
+              ],
+              "lots": [
+                16.17
+              ]
+            }
+          ]
+        },
+        {
+          "module": "l2l_documented_half",
+          "simulation": "documented_reclaim_3r",
+          "mornings": 2,
+          "opening_balance": 100000,
+          "closing_equity": 101450.77,
+          "closing": {
+            "starting_balance": 100000,
+            "equity": 101450.77,
+            "peak": 102741.2,
+            "max_drawdown": 1290.43,
+            "max_drawdown_pct": 1.256,
+            "gross_total": 1970.4399999997468,
+            "cost_total": 519.6738461538462,
+            "commission_total": 115.48307692307692,
+            "risked_total": 2026.73,
+            "wins": 1,
+            "losses": 1,
+            "taken": 2,
+            "trades": 2,
+            "rows_offset": 2,
+            "mornings": 2,
+            "monetary_refused_ever": false,
+            "pnl_totals": {
+              "USD": {
+                "gross": 2411.6959999996843,
+                "cost": 662.76,
+                "commission": 147.28,
+                "net": 1748.9359999996846
+              }
+            },
+            "equity_curve": [
+              {
+                "index": 0,
+                "equity": 100000,
+                "drawdown_pct": 0
+              },
+              {
+                "index": 1,
+                "id": "EURUSD-1",
+                "equity": 102741.2,
+                "drawdown_pct": 0
+              },
+              {
+                "index": 2,
+                "id": "EURUSD-1",
+                "equity": 101450.77,
+                "drawdown_pct": 1.256
+              }
+            ]
+          },
+          "monetary": {
+            "status": "stated",
+            "currency": "GBP",
+            "conversions": [
+              {
+                "key": "GBPUSD@2026-03-30T04:00:00Z",
+                "pair": "GBPUSD",
+                "rate": 1.25,
+                "factor": 0.8,
+                "as_of": "2026-03-30T04:00:00Z",
+                "source": "synthetic fixture rate for 2026-03-30, typed in for this acceptance fixture",
+                "from": "USD",
+                "to": "GBP"
+              },
+              {
+                "key": "GBPUSD@2026-03-31T04:00:00Z",
+                "pair": "GBPUSD",
+                "rate": 1.3,
+                "factor": 0.7692307692,
+                "as_of": "2026-03-31T04:00:00Z",
+                "source": "synthetic fixture rate for 2026-03-31, typed in for this acceptance fixture",
+                "from": "USD",
+                "to": "GBP"
+              }
+            ],
+            "reasons": []
+          },
+          "segments": [
+            {
+              "date": "2026-03-30",
+              "opening_equity": 100000,
+              "closing_equity": 102741.2,
+              "monetary": "stated",
+              "conversions": [
+                {
+                  "key": "GBPUSD@2026-03-30T04:00:00Z",
+                  "pair": "GBPUSD",
+                  "rate": 1.25,
+                  "factor": 0.8,
+                  "as_of": "2026-03-30T04:00:00Z",
+                  "source": "synthetic fixture rate for 2026-03-30, typed in for this acceptance fixture",
+                  "from": "USD",
+                  "to": "GBP"
+                }
+              ],
+              "lots": [
+                17.8
+              ]
+            },
+            {
+              "date": "2026-03-31",
+              "opening_equity": 102741.2,
+              "closing_equity": 101450.77,
+              "monetary": "stated",
+              "conversions": [
+                {
+                  "key": "GBPUSD@2026-03-31T04:00:00Z",
+                  "pair": "GBPUSD",
+                  "rate": 1.3,
+                  "factor": 0.7692307692,
+                  "as_of": "2026-03-31T04:00:00Z",
+                  "source": "synthetic fixture rate for 2026-03-31, typed in for this acceptance fixture",
+                  "from": "USD",
+                  "to": "GBP"
+                }
+              ],
+              "lots": [
+                19.02
+              ]
+            }
+          ]
+        }
+      ],
+      "statement": "One account per selected test module, carried from the run's first morning to its last: sizing is 1% of the running balance, the drawdown is measured from that balance's own peak, and every trade's money is converted into the account's currency at the rate declared for it. Two modules never share a balance."
+    }
+  },
+  "decisions": [
+    {
+      "date": "2026-03-30",
+      "model": "usd-l1-documented-l2l-model",
+      "model_label": "Synthetic documented-L2L acceptance model - broad-dollar call, reclaim walked over a declared tape",
+      "model_version": "usd-l1-documented-l2l-model-v1",
+      "status": "allowed",
+      "call": {
+        "direction": "BEARISH",
+        "direction_label": "Bearish USD (synthetic test model)",
+        "conviction": 2,
+        "raw_score": -0.55,
+        "score_basis": "raw_score (synthetic test score, per cent of the five-day broad-dollar change)",
+        "raw_score_detail": null,
+        "factors_live": null,
+        "usable_mechanisms": 1,
+        "agreement": null,
+        "participation": null,
+        "missing_inputs": [],
+        "reason": "synthetic_demo_model: broad_dollar_d5_pct -0.55% is outside the declared +/-0.2% dead band and the broad_dollar_d20_pct warm-up input is present, so the model calls BEARISH at conviction 2",
+        "model": "usd-l1-documented-l2l-model",
+        "version": "usd-l1-documented-l2l-model-v1"
+      },
+      "validation": {
+        "mode": "structural",
+        "accepted": true,
+        "structural_accepted": true,
+        "reasons": [],
+        "warnings": [],
+        "cutoff_at_utc": "2026-03-30T04:00:00.000Z",
+        "contract_cutoff_at_utc": "2026-03-30T04:00:00.000Z",
+        "inputs": {
+          "declared": 2,
+          "present": 2,
+          "missing": 0,
+          "missing_keys": [],
+          "stamped_before_cutoff": 2
+        },
+        "receipted": {
+          "complete": true,
+          "complete_inputs": 2,
+          "required_inputs": 2,
+          "unclocked_keys": []
+        }
+      },
+      "tests": {
+        "modules": [
+          "l2l_documented_reclaim",
+          "l2l_documented_half"
+        ],
+        "scored_markets": [],
+        "states": [
+          {
+            "id": "l2l_documented_reclaim",
+            "ordinal": null,
+            "state": "scored",
+            "simulation": "documented_reclaim_5r",
+            "markets": [
+              "EURUSD"
+            ],
+            "reason": null
+          },
+          {
+            "id": "l2l_documented_half",
+            "ordinal": null,
+            "state": "scored",
+            "simulation": "documented_reclaim_3r",
+            "markets": [
+              "EURUSD"
+            ],
+            "reason": null
+          }
+        ],
+        "trade_paths": {
+          "schema_version": "layer1-engine-trade-paths-v1",
+          "date": "2026-03-30",
+          "session": {
+            "cutoff_at_utc": "2026-03-30T04:00:00.000Z",
+            "endpoint_at_utc": "2026-03-31T04:00:00.000Z",
+            "window_hours": 24
+          },
+          "call_direction": "BEARISH",
+          "cost_model": {
+            "id": "fixture_costs",
+            "label": "Labelled fixture cost schedule",
+            "label_statement": "a fixture used to demonstrate cost, sizing and drawdown; it is not a broker schedule and no performance figure may quote it as one"
+          },
+          "modules": [
+            {
+              "id": "l2l_documented_reclaim",
+              "ordinal": null,
+              "simulation": "documented_reclaim_5r",
+              "rule": {
+                "target_r": 5,
+                "stop_r": 1,
+                "ladder": "original_levels",
+                "rule_version": "l2l-reclaim-backtest-v1",
+                "sequence": "documented_reclaim"
+              },
+              "setups_declared": 1,
+              "markets": [
+                "EURUSD"
+              ],
+              "ladders": [
+                {
+                  "market": "EURUSD",
+                  "ladder": [
+                    1.09579,
+                    1.1,
+                    1.10421,
+                    1.10842
+                  ]
+                }
+              ],
+              "summary": {
+                "paths": 1,
+                "target": 1,
+                "stop": 0,
+                "open": 0,
+                "no_fill": 0,
+                "resolved": 1,
+                "hit_rate": 1,
+                "note": "Only filled paths that reached a target or a stop enter the hit rate; no_fill and open are reported beside it, never inside it."
+              },
+              "paths": [
+                {
+                  "rule": "documented_reclaim_5r",
+                  "direction": "long",
+                  "entry": 1.1,
+                  "stop": 1.099158,
+                  "target": 1.10421,
+                  "risk": 0.000842,
+                  "reward": 0.00421,
+                  "r_multiple": 5,
+                  "armed_at_utc": "2026-03-30T04:15:00Z",
+                  "armed_index": 3,
+                  "reclaim": {
+                    "line": 1.1,
+                    "held_at_utc": "2026-03-30T04:05:00Z",
+                    "left_at_utc": "2026-03-30T04:10:00Z",
+                    "reclaimed_at_utc": "2026-03-30T04:15:00Z"
+                  },
+                  "outcome": "target",
+                  "filled": true,
+                  "exit": 1.10421,
+                  "exit_index": 6,
+                  "exit_at_utc": "2026-03-30T04:30:00Z",
+                  "fill_index": 4,
+                  "fill_at_utc": "2026-03-30T04:20:00Z",
+                  "candles_held": 3,
+                  "r_gross": 5,
+                  "r_net": 5,
+                  "first_event": "target",
+                  "cancelled": null,
+                  "rule_version": "l2l-reclaim-backtest-v1",
+                  "line": 1.1,
+                  "ladder": "original_levels",
+                  "ladder_prices": [
+                    1.09579,
+                    1.1,
+                    1.10421,
+                    1.10842
+                  ],
+                  "target_level": 1.10421,
+                  "evidence": {
+                    "line": 1.1,
+                    "side": "long",
+                    "legs": {
+                      "held_at_utc": "2026-03-30T04:05:00Z",
+                      "left_at_utc": "2026-03-30T04:10:00Z",
+                      "reclaimed_at_utc": "2026-03-30T04:15:00Z"
+                    },
+                    "armed_at_utc": "2026-03-30T04:15:00Z",
+                    "fill_at_utc": "2026-03-30T04:20:00Z",
+                    "exit_at_utc": "2026-03-30T04:30:00Z",
+                    "entry": 1.1,
+                    "stop": 1.099158,
+                    "target": 1.10421,
+                    "risk": 0.000842,
+                    "reward": 0.00421,
+                    "r_multiple": 5,
+                    "outcome": "target",
+                    "r_gross": 5,
+                    "cancel": null,
+                    "provenance": {
+                      "rule_version": "l2l-reclaim-backtest-v1",
+                      "tape_digest": "ddd0ed1d001c7c0c46ff5ac3c607c1b7a0f8d1be4400632bf6c5dc93e2a3f6ea",
+                      "ladder_digest": "636448ead82271beed642f3c547a07f774697d828176dde3e46bfefb96526498",
+                      "session": {
+                        "date": "2026-03-30",
+                        "cutoff_at_utc": "2026-03-30T04:00:00.000Z",
+                        "endpoint_at_utc": "2026-03-31T04:00:00.000Z"
+                      }
+                    }
+                  }
+                }
+              ],
+              "refusals": [],
+              "undeclared_pnl_currency": [],
+              "account": {
+                "version": "usd-l1-execution-accounting-v1",
+                "policy": {
+                  "version": "usd-l1-execution-accounting-v1",
+                  "account_currency_source": "contracts.ACCOUNT.currency (backtester/lib/usd_layer1_backtester/contracts.js)",
+                  "pnl_currency_source": "the market's own declaration: market_matrix.markets[].pnl_currency, or contracts.MARKETS[].pnl_currency for the committed four",
+                  "sizing_rule": "1% of the running balance converted into the market's PnL currency at the fill, never of the starting balance",
+                  "conversion_rule": "one declared quote `{ pair, base, quote, rate }` means 1 base = rate quote, so an amount in `quote` becomes `amount / rate` base and an amount in `base` becomes `amount * rate` quote",
+                  "same_currency_rule": "when a market's PnL currency is the account currency nothing is converted and the row says `same_currency`; it never quotes a 1:1 rate",
+                  "refusal_rule": "a required conversion that is absent, malformed or undated refuses the monetary result for the whole account; every row keeps its R and its PnL-currency arithmetic, and no 1:1 rate is ever substituted"
+                },
+                "currency": "GBP",
+                "sizing": {
+                  "starting_balance": 100000,
+                  "risk_per_trade_pct": 1,
+                  "lot_step": 0.01,
+                  "minimum_lot": 0.01,
+                  "maximum_lot": 100,
+                  "rule": "1% of the running simulated balance at the moment the order fills, never of the starting balance"
+                },
+                "cost_model": {
+                  "id": "fixture_costs",
+                  "label": "Labelled fixture cost schedule",
+                  "label_statement": "a fixture used to demonstrate cost, sizing and drawdown; it is not a broker schedule and no performance figure may quote it as one"
+                },
+                "opening": {
+                  "equity": 100000,
+                  "peak": 100000,
+                  "max_drawdown": 0,
+                  "mornings_already_run": 0,
+                  "trades_already_taken": 0,
+                  "carried": false
+                },
+                "monetary": {
+                  "status": "stated",
+                  "currency": "GBP",
+                  "reasons": [],
+                  "missing": [],
+                  "conversions": [
+                    {
+                      "key": "GBPUSD@2026-03-30T04:00:00Z",
+                      "pair": "GBPUSD",
+                      "rate": 1.25,
+                      "factor": 0.8,
+                      "as_of": "2026-03-30T04:00:00Z",
+                      "source": "synthetic fixture rate for 2026-03-30, typed in for this acceptance fixture",
+                      "from": "USD",
+                      "to": "GBP"
+                    }
+                  ],
+                  "statement": "every filled trade was converted into the account's currency at a declared rate, with the instant that rate was read."
+                },
+                "starting_balance": 100000,
+                "final_equity": 104784.42,
+                "return_pct": 4.78,
+                "peak_equity": 104784.42,
+                "max_drawdown": 0,
+                "max_drawdown_pct": 0,
+                "blown": false,
+                "trades": 1,
+                "taken": 1,
+                "skipped": 0,
+                "wins": 1,
+                "losses": 0,
+                "win_rate": 100,
+                "gross_total": 4998.11,
+                "cost_total": 213.7,
+                "commission_total": 47.49,
+                "net_total": 4784.42,
+                "cost_drag_pct": 4.28,
+                "risked_total": 999.62,
+                "expectancy_r": 4.7862,
+                "profit_factor": null,
+                "pnl_currency_totals": {
+                  "USD": {
+                    "gross": 6247.64,
+                    "cost": 267.12,
+                    "commission": 59.36,
+                    "net": 5980.52
+                  }
+                },
+                "rows": [
+                  {
+                    "index": 0,
+                    "id": "EURUSD-1",
+                    "market": "EURUSD",
+                    "direction": "long",
+                    "pnl_currency": "USD",
+                    "account_currency": "GBP",
+                    "lots": 14.84,
+                    "raw_lots": 14.8456,
+                    "clamp": null,
+                    "stop_distance": 0.000842,
+                    "risk_per_lot": 84.2,
+                    "risk_amount": 999.62,
+                    "risk_amount_pnl": 1249.53,
+                    "entry": 1.1,
+                    "stop": 1.099158,
+                    "exit": 1.10421,
+                    "gross": 6247.64,
+                    "spread_cost": 207.76,
+                    "commission": 59.36,
+                    "cost": 267.12,
+                    "net": 5980.52,
+                    "fx": {
+                      "basis": "declared_conversion",
+                      "from": "USD",
+                      "to": "GBP",
+                      "pair": "GBPUSD",
+                      "rate": 1.25,
+                      "factor": 0.8,
+                      "as_of": "2026-03-30T04:00:00Z",
+                      "converted_at": "2026-03-30T04:00:00.000Z",
+                      "source": "synthetic fixture rate for 2026-03-30, typed in for this acceptance fixture",
+                      "applied": true
+                    },
+                    "gross_account": 4998.11,
+                    "cost_account": 213.7,
+                    "net_account": 4784.42,
+                    "r_gross": 5,
+                    "r_net": 4.7862,
+                    "equity_after": 104784.42,
+                    "drawdown": 0,
+                    "drawdown_pct": 0,
+                    "monetary": "stated"
+                  }
+                ],
+                "equity_curve": [
+                  {
+                    "index": 0,
+                    "equity": 100000,
+                    "drawdown_pct": 0
+                  },
+                  {
+                    "index": 1,
+                    "id": "EURUSD-1",
+                    "equity": 104784.42,
+                    "drawdown_pct": 0
+                  }
+                ],
+                "closed": {
+                  "starting_balance": 100000,
+                  "equity": 104784.42,
+                  "peak": 104784.42,
+                  "max_drawdown": 0,
+                  "max_drawdown_pct": 0,
+                  "gross_total": 4998.111999999793,
+                  "cost_total": 213.69600000000003,
+                  "commission_total": 47.488,
+                  "risked_total": 999.62,
+                  "wins": 1,
+                  "losses": 0,
+                  "taken": 1,
+                  "trades": 1,
+                  "rows_offset": 1,
+                  "mornings": 1,
+                  "monetary_refused_ever": false,
+                  "pnl_totals": {
+                    "USD": {
+                      "gross": 6247.63999999974,
+                      "cost": 267.12,
+                      "commission": 59.36,
+                      "net": 5980.51999999974
+                    }
+                  },
+                  "equity_curve": [
+                    {
+                      "index": 0,
+                      "equity": 100000,
+                      "drawdown_pct": 0
+                    },
+                    {
+                      "index": 1,
+                      "id": "EURUSD-1",
+                      "equity": 104784.42,
+                      "drawdown_pct": 0
+                    }
+                  ]
+                },
+                "statement": "Equity moves after each filled trade in fill order; drawdown is measured from the running peak, and a trade the risk budget cannot size is skipped with its reason rather than forced to a minimum lot. A trade whose PnL currency has no declared conversion refuses the monetary result instead of being added to the balance at 1:1."
+              },
+              "note": null,
+              "documented": [
+                {
+                  "market": "EURUSD",
+                  "version": "layer1-engine-documented-l2l-v1",
+                  "rule": {
+                    "id": "documented_reclaim_5r",
+                    "version": "l2l-reclaim-backtest-v1",
+                    "label": "Documented L2L reclaim, full grid, target the next marked line, stop at reward/5",
+                    "ladder": "original_levels",
+                    "r_multiple": 5
+                  },
+                  "direction": "long",
+                  "arming": "first_per_pair",
+                  "arming_source": "run",
+                  "declared_arming": "per_line",
+                  "arming_modes": [
+                    "per_line",
+                    "first_per_pair"
+                  ],
+                  "unresolved": "whether the backtest scores every line independently (a distribution over lines) or only the single setup the live pair would have taken (one active setup per instrument). Both are implemented as ARMING_MODES; the fixture declares one, and no result may be published as the strategy's distribution until the owner chooses.",
+                  "watched": [
+                    1.09579,
+                    1.1,
+                    1.10421,
+                    1.10842
+                  ],
+                  "session_bound": {
+                    "candles_in_session": 7,
+                    "dropped_before_cutoff": 1,
+                    "dropped_at_or_after_endpoint": 1,
+                    "rule": "a bar at or after the following 05:00 London belongs to the next session and is never read"
+                  },
+                  "events": [
+                    {
+                      "side": "long",
+                      "line": 1.1,
+                      "held_at_utc": "2026-03-30T04:05:00Z",
+                      "left_at_utc": "2026-03-30T04:10:00Z",
+                      "reclaimed_at_utc": "2026-03-30T04:15:00Z",
+                      "armed_at_utc": "2026-03-30T04:15:00Z"
+                    }
+                  ],
+                  "taken": 1
+                }
+              ]
+            },
+            {
+              "id": "l2l_documented_half",
+              "ordinal": null,
+              "simulation": "documented_reclaim_3r",
+              "rule": {
+                "target_r": 3,
+                "stop_r": 1,
+                "ladder": "levels_plus_midpoints",
+                "rule_version": "l2l-reclaim-backtest-v1",
+                "sequence": "documented_reclaim"
+              },
+              "setups_declared": 1,
+              "markets": [
+                "EURUSD"
+              ],
+              "ladders": [
+                {
+                  "market": "EURUSD",
+                  "ladder": [
+                    1.09579,
+                    1.097895,
+                    1.1,
+                    1.102105,
+                    1.10421,
+                    1.106315,
+                    1.10842
+                  ]
+                }
+              ],
+              "summary": {
+                "paths": 1,
+                "target": 1,
+                "stop": 0,
+                "open": 0,
+                "no_fill": 0,
+                "resolved": 1,
+                "hit_rate": 1,
+                "note": "Only filled paths that reached a target or a stop enter the hit rate; no_fill and open are reported beside it, never inside it."
+              },
+              "paths": [
+                {
+                  "rule": "documented_reclaim_3r",
+                  "direction": "long",
+                  "entry": 1.1,
+                  "stop": 1.099298,
+                  "target": 1.102105,
+                  "risk": 0.000702,
+                  "reward": 0.002105,
+                  "r_multiple": 3,
+                  "armed_at_utc": "2026-03-30T04:15:00Z",
+                  "armed_index": 3,
+                  "reclaim": {
+                    "line": 1.1,
+                    "held_at_utc": "2026-03-30T04:05:00Z",
+                    "left_at_utc": "2026-03-30T04:10:00Z",
+                    "reclaimed_at_utc": "2026-03-30T04:15:00Z"
+                  },
+                  "outcome": "target",
+                  "filled": true,
+                  "exit": 1.102105,
+                  "exit_index": 5,
+                  "exit_at_utc": "2026-03-30T04:25:00Z",
+                  "fill_index": 4,
+                  "fill_at_utc": "2026-03-30T04:20:00Z",
+                  "candles_held": 2,
+                  "r_gross": 3,
+                  "r_net": 3,
+                  "first_event": "target",
+                  "cancelled": null,
+                  "rule_version": "l2l-reclaim-backtest-v1",
+                  "line": 1.1,
+                  "ladder": "levels_plus_midpoints",
+                  "ladder_prices": [
+                    1.09579,
+                    1.097895,
+                    1.1,
+                    1.102105,
+                    1.10421,
+                    1.106315,
+                    1.10842
+                  ],
+                  "target_level": 1.102105,
+                  "evidence": {
+                    "line": 1.1,
+                    "side": "long",
+                    "legs": {
+                      "held_at_utc": "2026-03-30T04:05:00Z",
+                      "left_at_utc": "2026-03-30T04:10:00Z",
+                      "reclaimed_at_utc": "2026-03-30T04:15:00Z"
+                    },
+                    "armed_at_utc": "2026-03-30T04:15:00Z",
+                    "fill_at_utc": "2026-03-30T04:20:00Z",
+                    "exit_at_utc": "2026-03-30T04:25:00Z",
+                    "entry": 1.1,
+                    "stop": 1.099298,
+                    "target": 1.102105,
+                    "risk": 0.000702,
+                    "reward": 0.002105,
+                    "r_multiple": 3,
+                    "outcome": "target",
+                    "r_gross": 3,
+                    "cancel": null,
+                    "provenance": {
+                      "rule_version": "l2l-reclaim-backtest-v1",
+                      "tape_digest": "ddd0ed1d001c7c0c46ff5ac3c607c1b7a0f8d1be4400632bf6c5dc93e2a3f6ea",
+                      "ladder_digest": "58b434636edc4cf51ce875031af0f199319b3a6fe37c053b6af2d305e054253d",
+                      "session": {
+                        "date": "2026-03-30",
+                        "cutoff_at_utc": "2026-03-30T04:00:00.000Z",
+                        "endpoint_at_utc": "2026-03-31T04:00:00.000Z"
+                      }
+                    }
+                  }
+                }
+              ],
+              "refusals": [],
+              "undeclared_pnl_currency": [],
+              "account": {
+                "version": "usd-l1-execution-accounting-v1",
+                "policy": {
+                  "version": "usd-l1-execution-accounting-v1",
+                  "account_currency_source": "contracts.ACCOUNT.currency (backtester/lib/usd_layer1_backtester/contracts.js)",
+                  "pnl_currency_source": "the market's own declaration: market_matrix.markets[].pnl_currency, or contracts.MARKETS[].pnl_currency for the committed four",
+                  "sizing_rule": "1% of the running balance converted into the market's PnL currency at the fill, never of the starting balance",
+                  "conversion_rule": "one declared quote `{ pair, base, quote, rate }` means 1 base = rate quote, so an amount in `quote` becomes `amount / rate` base and an amount in `base` becomes `amount * rate` quote",
+                  "same_currency_rule": "when a market's PnL currency is the account currency nothing is converted and the row says `same_currency`; it never quotes a 1:1 rate",
+                  "refusal_rule": "a required conversion that is absent, malformed or undated refuses the monetary result for the whole account; every row keeps its R and its PnL-currency arithmetic, and no 1:1 rate is ever substituted"
+                },
+                "currency": "GBP",
+                "sizing": {
+                  "starting_balance": 100000,
+                  "risk_per_trade_pct": 1,
+                  "lot_step": 0.01,
+                  "minimum_lot": 0.01,
+                  "maximum_lot": 100,
+                  "rule": "1% of the running simulated balance at the moment the order fills, never of the starting balance"
+                },
+                "cost_model": {
+                  "id": "fixture_costs",
+                  "label": "Labelled fixture cost schedule",
+                  "label_statement": "a fixture used to demonstrate cost, sizing and drawdown; it is not a broker schedule and no performance figure may quote it as one"
+                },
+                "opening": {
+                  "equity": 100000,
+                  "peak": 100000,
+                  "max_drawdown": 0,
+                  "mornings_already_run": 0,
+                  "trades_already_taken": 0,
+                  "carried": false
+                },
+                "monetary": {
+                  "status": "stated",
+                  "currency": "GBP",
+                  "reasons": [],
+                  "missing": [],
+                  "conversions": [
+                    {
+                      "key": "GBPUSD@2026-03-30T04:00:00Z",
+                      "pair": "GBPUSD",
+                      "rate": 1.25,
+                      "factor": 0.8,
+                      "as_of": "2026-03-30T04:00:00Z",
+                      "source": "synthetic fixture rate for 2026-03-30, typed in for this acceptance fixture",
+                      "from": "USD",
+                      "to": "GBP"
+                    }
+                  ],
+                  "statement": "every filled trade was converted into the account's currency at a declared rate, with the instant that rate was read."
+                },
+                "starting_balance": 100000,
+                "final_equity": 102741.2,
+                "return_pct": 2.74,
+                "peak_equity": 102741.2,
+                "max_drawdown": 0,
+                "max_drawdown_pct": 0,
+                "blown": false,
+                "trades": 1,
+                "taken": 1,
+                "skipped": 0,
+                "wins": 1,
+                "losses": 0,
+                "win_rate": 100,
+                "gross_total": 2997.52,
+                "cost_total": 256.32,
+                "commission_total": 56.96,
+                "net_total": 2741.2,
+                "cost_drag_pct": 8.55,
+                "risked_total": 999.65,
+                "expectancy_r": 2.7422,
+                "profit_factor": null,
+                "pnl_currency_totals": {
+                  "USD": {
+                    "gross": 3746.9,
+                    "cost": 320.4,
+                    "commission": 71.2,
+                    "net": 3426.5
+                  }
+                },
+                "rows": [
+                  {
+                    "index": 0,
+                    "id": "EURUSD-1",
+                    "market": "EURUSD",
+                    "direction": "long",
+                    "pnl_currency": "USD",
+                    "account_currency": "GBP",
+                    "lots": 17.8,
+                    "raw_lots": 17.8063,
+                    "clamp": null,
+                    "stop_distance": 0.000702,
+                    "risk_per_lot": 70.2,
+                    "risk_amount": 999.65,
+                    "risk_amount_pnl": 1249.56,
+                    "entry": 1.1,
+                    "stop": 1.099298,
+                    "exit": 1.102105,
+                    "gross": 3746.9,
+                    "spread_cost": 249.2,
+                    "commission": 71.2,
+                    "cost": 320.4,
+                    "net": 3426.5,
+                    "fx": {
+                      "basis": "declared_conversion",
+                      "from": "USD",
+                      "to": "GBP",
+                      "pair": "GBPUSD",
+                      "rate": 1.25,
+                      "factor": 0.8,
+                      "as_of": "2026-03-30T04:00:00Z",
+                      "converted_at": "2026-03-30T04:00:00.000Z",
+                      "source": "synthetic fixture rate for 2026-03-30, typed in for this acceptance fixture",
+                      "applied": true
+                    },
+                    "gross_account": 2997.52,
+                    "cost_account": 256.32,
+                    "net_account": 2741.2,
+                    "r_gross": 2.9986,
+                    "r_net": 2.7422,
+                    "equity_after": 102741.2,
+                    "drawdown": 0,
+                    "drawdown_pct": 0,
+                    "monetary": "stated"
+                  }
+                ],
+                "equity_curve": [
+                  {
+                    "index": 0,
+                    "equity": 100000,
+                    "drawdown_pct": 0
+                  },
+                  {
+                    "index": 1,
+                    "id": "EURUSD-1",
+                    "equity": 102741.2,
+                    "drawdown_pct": 0
+                  }
+                ],
+                "closed": {
+                  "starting_balance": 100000,
+                  "equity": 102741.2,
+                  "peak": 102741.2,
+                  "max_drawdown": 0,
+                  "max_drawdown_pct": 0,
+                  "gross_total": 2997.519999999718,
+                  "cost_total": 256.32000000000005,
+                  "commission_total": 56.96000000000001,
+                  "risked_total": 999.65,
+                  "wins": 1,
+                  "losses": 0,
+                  "taken": 1,
+                  "trades": 1,
+                  "rows_offset": 1,
+                  "mornings": 1,
+                  "monetary_refused_ever": false,
+                  "pnl_totals": {
+                    "USD": {
+                      "gross": 3746.899999999647,
+                      "cost": 320.40000000000003,
+                      "commission": 71.2,
+                      "net": 3426.499999999647
+                    }
+                  },
+                  "equity_curve": [
+                    {
+                      "index": 0,
+                      "equity": 100000,
+                      "drawdown_pct": 0
+                    },
+                    {
+                      "index": 1,
+                      "id": "EURUSD-1",
+                      "equity": 102741.2,
+                      "drawdown_pct": 0
+                    }
+                  ]
+                },
+                "statement": "Equity moves after each filled trade in fill order; drawdown is measured from the running peak, and a trade the risk budget cannot size is skipped with its reason rather than forced to a minimum lot. A trade whose PnL currency has no declared conversion refuses the monetary result instead of being added to the balance at 1:1."
+              },
+              "note": null,
+              "documented": [
+                {
+                  "market": "EURUSD",
+                  "version": "layer1-engine-documented-l2l-v1",
+                  "rule": {
+                    "id": "documented_reclaim_3r",
+                    "version": "l2l-reclaim-backtest-v1",
+                    "label": "Documented L2L reclaim, half grid, target the next half line, stop at reward/3",
+                    "ladder": "levels_plus_midpoints",
+                    "r_multiple": 3
+                  },
+                  "direction": "long",
+                  "arming": "first_per_pair",
+                  "arming_source": "run",
+                  "declared_arming": "per_line",
+                  "arming_modes": [
+                    "per_line",
+                    "first_per_pair"
+                  ],
+                  "unresolved": "whether the backtest scores every line independently (a distribution over lines) or only the single setup the live pair would have taken (one active setup per instrument). Both are implemented as ARMING_MODES; the fixture declares one, and no result may be published as the strategy's distribution until the owner chooses.",
+                  "watched": [
+                    1.09579,
+                    1.097895,
+                    1.1,
+                    1.102105,
+                    1.10421,
+                    1.106315,
+                    1.10842
+                  ],
+                  "session_bound": {
+                    "candles_in_session": 7,
+                    "dropped_before_cutoff": 1,
+                    "dropped_at_or_after_endpoint": 1,
+                    "rule": "a bar at or after the following 05:00 London belongs to the next session and is never read"
+                  },
+                  "events": [
+                    {
+                      "side": "long",
+                      "line": 1.1,
+                      "held_at_utc": "2026-03-30T04:05:00Z",
+                      "left_at_utc": "2026-03-30T04:10:00Z",
+                      "reclaimed_at_utc": "2026-03-30T04:15:00Z",
+                      "armed_at_utc": "2026-03-30T04:15:00Z"
+                    }
+                  ],
+                  "taken": 1
+                }
+              ]
+            }
+          ],
+          "paths": 2,
+          "accounts": {
+            "l2l_documented_reclaim": {
+              "starting_balance": 100000,
+              "equity": 104784.42,
+              "peak": 104784.42,
+              "max_drawdown": 0,
+              "max_drawdown_pct": 0,
+              "gross_total": 4998.111999999793,
+              "cost_total": 213.69600000000003,
+              "commission_total": 47.488,
+              "risked_total": 999.62,
+              "wins": 1,
+              "losses": 0,
+              "taken": 1,
+              "trades": 1,
+              "rows_offset": 1,
+              "mornings": 1,
+              "monetary_refused_ever": false,
+              "pnl_totals": {
+                "USD": {
+                  "gross": 6247.63999999974,
+                  "cost": 267.12,
+                  "commission": 59.36,
+                  "net": 5980.51999999974
+                }
+              },
+              "equity_curve": [
+                {
+                  "index": 0,
+                  "equity": 100000,
+                  "drawdown_pct": 0
+                },
+                {
+                  "index": 1,
+                  "id": "EURUSD-1",
+                  "equity": 104784.42,
+                  "drawdown_pct": 0
+                }
+              ]
+            },
+            "l2l_documented_half": {
+              "starting_balance": 100000,
+              "equity": 102741.2,
+              "peak": 102741.2,
+              "max_drawdown": 0,
+              "max_drawdown_pct": 0,
+              "gross_total": 2997.519999999718,
+              "cost_total": 256.32000000000005,
+              "commission_total": 56.96000000000001,
+              "risked_total": 999.65,
+              "wins": 1,
+              "losses": 0,
+              "taken": 1,
+              "trades": 1,
+              "rows_offset": 1,
+              "mornings": 1,
+              "monetary_refused_ever": false,
+              "pnl_totals": {
+                "USD": {
+                  "gross": 3746.899999999647,
+                  "cost": 320.40000000000003,
+                  "commission": 71.2,
+                  "net": 3426.499999999647
+                }
+              },
+              "equity_curve": [
+                {
+                  "index": 0,
+                  "equity": 100000,
+                  "drawdown_pct": 0
+                },
+                {
+                  "index": 1,
+                  "id": "EURUSD-1",
+                  "equity": 102741.2,
+                  "drawdown_pct": 0
+                }
+              ]
+            }
+          },
+          "account_policy": {
+            "account_currency": "GBP",
+            "opening": {
+              "l2l_documented_reclaim": {
+                "opening_equity": 100000,
+                "carried": false
+              },
+              "l2l_documented_half": {
+                "opening_equity": 100000,
+                "carried": false
+              }
+            },
+            "conversions_declared": 2
+          },
+          "note": "two frozen geometries over the declared levels and the declared tape. Levels, setups and candles are data: no level is chosen, no ladder is adjusted and no direction is guessed here. Costs are charged once, in the account, so r_gross is the rule's own geometry and r_net is what the account reports. The balance is carried in `accounts` for the next morning, and a market whose PnL currency has no declared conversion refuses the money rather than converting at 1:1."
+        }
+      },
+      "results": {},
+      "outcomes": {
+        "EURUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.4,
+          "flat_band_pct": 0.1
+        }
+      }
+    },
+    {
+      "date": "2026-03-31",
+      "model": "usd-l1-documented-l2l-model",
+      "model_label": "Synthetic documented-L2L acceptance model - broad-dollar call, reclaim walked over a declared tape",
+      "model_version": "usd-l1-documented-l2l-model-v1",
+      "status": "allowed",
+      "call": {
+        "direction": "BULLISH",
+        "direction_label": "Bullish USD (synthetic test model)",
+        "conviction": 3,
+        "raw_score": 0.65,
+        "score_basis": "raw_score (synthetic test score, per cent of the five-day broad-dollar change)",
+        "raw_score_detail": null,
+        "factors_live": null,
+        "usable_mechanisms": 1,
+        "agreement": null,
+        "participation": null,
+        "missing_inputs": [],
+        "reason": "synthetic_demo_model: broad_dollar_d5_pct +0.65% is outside the declared +/-0.2% dead band and the broad_dollar_d20_pct warm-up input is present, so the model calls BULLISH at conviction 3",
+        "model": "usd-l1-documented-l2l-model",
+        "version": "usd-l1-documented-l2l-model-v1"
+      },
+      "validation": {
+        "mode": "structural",
+        "accepted": true,
+        "structural_accepted": true,
+        "reasons": [],
+        "warnings": [],
+        "cutoff_at_utc": "2026-03-31T04:00:00.000Z",
+        "contract_cutoff_at_utc": "2026-03-31T04:00:00.000Z",
+        "inputs": {
+          "declared": 2,
+          "present": 2,
+          "missing": 0,
+          "missing_keys": [],
+          "stamped_before_cutoff": 2
+        },
+        "receipted": {
+          "complete": true,
+          "complete_inputs": 2,
+          "required_inputs": 2,
+          "unclocked_keys": []
+        }
+      },
+      "tests": {
+        "modules": [
+          "l2l_documented_reclaim",
+          "l2l_documented_half"
+        ],
+        "scored_markets": [],
+        "states": [
+          {
+            "id": "l2l_documented_reclaim",
+            "ordinal": null,
+            "state": "scored",
+            "simulation": "documented_reclaim_5r",
+            "markets": [
+              "EURUSD"
+            ],
+            "reason": null
+          },
+          {
+            "id": "l2l_documented_half",
+            "ordinal": null,
+            "state": "scored",
+            "simulation": "documented_reclaim_3r",
+            "markets": [
+              "EURUSD"
+            ],
+            "reason": null
+          }
+        ],
+        "trade_paths": {
+          "schema_version": "layer1-engine-trade-paths-v1",
+          "date": "2026-03-31",
+          "session": {
+            "cutoff_at_utc": "2026-03-31T04:00:00.000Z",
+            "endpoint_at_utc": "2026-04-01T04:00:00.000Z",
+            "window_hours": 24
+          },
+          "call_direction": "BULLISH",
+          "cost_model": {
+            "id": "fixture_costs",
+            "label": "Labelled fixture cost schedule",
+            "label_statement": "a fixture used to demonstrate cost, sizing and drawdown; it is not a broker schedule and no performance figure may quote it as one"
+          },
+          "modules": [
+            {
+              "id": "l2l_documented_reclaim",
+              "ordinal": null,
+              "simulation": "documented_reclaim_5r",
+              "rule": {
+                "target_r": 5,
+                "stop_r": 1,
+                "ladder": "original_levels",
+                "rule_version": "l2l-reclaim-backtest-v1",
+                "sequence": "documented_reclaim"
+              },
+              "setups_declared": 1,
+              "markets": [
+                "EURUSD"
+              ],
+              "ladders": [
+                {
+                  "market": "EURUSD",
+                  "ladder": [
+                    1.09579,
+                    1.1,
+                    1.10421,
+                    1.10842
+                  ]
+                }
+              ],
+              "summary": {
+                "paths": 1,
+                "target": 0,
+                "stop": 1,
+                "open": 0,
+                "no_fill": 0,
+                "resolved": 1,
+                "hit_rate": 0,
+                "note": "Only filled paths that reached a target or a stop enter the hit rate; no_fill and open are reported beside it, never inside it."
+              },
+              "paths": [
+                {
+                  "rule": "documented_reclaim_5r",
+                  "direction": "short",
+                  "entry": 1.10421,
+                  "stop": 1.105052,
+                  "target": 1.1,
+                  "risk": 0.000842,
+                  "reward": 0.00421,
+                  "r_multiple": 5,
+                  "armed_at_utc": "2026-03-31T04:15:00Z",
+                  "armed_index": 3,
+                  "reclaim": {
+                    "line": 1.10421,
+                    "held_at_utc": "2026-03-31T04:05:00Z",
+                    "left_at_utc": "2026-03-31T04:10:00Z",
+                    "reclaimed_at_utc": "2026-03-31T04:15:00Z"
+                  },
+                  "outcome": "stop",
+                  "filled": true,
+                  "exit": 1.105052,
+                  "exit_index": 5,
+                  "exit_at_utc": "2026-03-31T04:25:00Z",
+                  "fill_index": 4,
+                  "fill_at_utc": "2026-03-31T04:20:00Z",
+                  "candles_held": 2,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "first_event": "stop",
+                  "conservative": false,
+                  "cancelled": null,
+                  "rule_version": "l2l-reclaim-backtest-v1",
+                  "line": 1.10421,
+                  "ladder": "original_levels",
+                  "ladder_prices": [
+                    1.09579,
+                    1.1,
+                    1.10421,
+                    1.10842
+                  ],
+                  "target_level": 1.1,
+                  "evidence": {
+                    "line": 1.10421,
+                    "side": "short",
+                    "legs": {
+                      "held_at_utc": "2026-03-31T04:05:00Z",
+                      "left_at_utc": "2026-03-31T04:10:00Z",
+                      "reclaimed_at_utc": "2026-03-31T04:15:00Z"
+                    },
+                    "armed_at_utc": "2026-03-31T04:15:00Z",
+                    "fill_at_utc": "2026-03-31T04:20:00Z",
+                    "exit_at_utc": "2026-03-31T04:25:00Z",
+                    "entry": 1.10421,
+                    "stop": 1.105052,
+                    "target": 1.1,
+                    "risk": 0.000842,
+                    "reward": 0.00421,
+                    "r_multiple": 5,
+                    "outcome": "stop",
+                    "r_gross": -1,
+                    "cancel": null,
+                    "provenance": {
+                      "rule_version": "l2l-reclaim-backtest-v1",
+                      "tape_digest": "3b551d5e9d698c794a9eefe2383d1aea0b1aad42c26c7457c3c9d6749bc40a57",
+                      "ladder_digest": "636448ead82271beed642f3c547a07f774697d828176dde3e46bfefb96526498",
+                      "session": {
+                        "date": "2026-03-31",
+                        "cutoff_at_utc": "2026-03-31T04:00:00.000Z",
+                        "endpoint_at_utc": "2026-04-01T04:00:00.000Z"
+                      }
+                    }
+                  }
+                }
+              ],
+              "refusals": [],
+              "undeclared_pnl_currency": [],
+              "account": {
+                "version": "usd-l1-execution-accounting-v1",
+                "policy": {
+                  "version": "usd-l1-execution-accounting-v1",
+                  "account_currency_source": "contracts.ACCOUNT.currency (backtester/lib/usd_layer1_backtester/contracts.js)",
+                  "pnl_currency_source": "the market's own declaration: market_matrix.markets[].pnl_currency, or contracts.MARKETS[].pnl_currency for the committed four",
+                  "sizing_rule": "1% of the running balance converted into the market's PnL currency at the fill, never of the starting balance",
+                  "conversion_rule": "one declared quote `{ pair, base, quote, rate }` means 1 base = rate quote, so an amount in `quote` becomes `amount / rate` base and an amount in `base` becomes `amount * rate` quote",
+                  "same_currency_rule": "when a market's PnL currency is the account currency nothing is converted and the row says `same_currency`; it never quotes a 1:1 rate",
+                  "refusal_rule": "a required conversion that is absent, malformed or undated refuses the monetary result for the whole account; every row keeps its R and its PnL-currency arithmetic, and no 1:1 rate is ever substituted"
+                },
+                "currency": "GBP",
+                "sizing": {
+                  "starting_balance": 100000,
+                  "risk_per_trade_pct": 1,
+                  "lot_step": 0.01,
+                  "minimum_lot": 0.01,
+                  "maximum_lot": 100,
+                  "rule": "1% of the running simulated balance at the moment the order fills, never of the starting balance"
+                },
+                "cost_model": {
+                  "id": "fixture_costs",
+                  "label": "Labelled fixture cost schedule",
+                  "label_statement": "a fixture used to demonstrate cost, sizing and drawdown; it is not a broker schedule and no performance figure may quote it as one"
+                },
+                "opening": {
+                  "equity": 104784.42,
+                  "peak": 104784.42,
+                  "max_drawdown": 0,
+                  "mornings_already_run": 1,
+                  "trades_already_taken": 1,
+                  "carried": true
+                },
+                "monetary": {
+                  "status": "stated",
+                  "currency": "GBP",
+                  "reasons": [],
+                  "missing": [],
+                  "conversions": [
+                    {
+                      "key": "GBPUSD@2026-03-31T04:00:00Z",
+                      "pair": "GBPUSD",
+                      "rate": 1.3,
+                      "factor": 0.7692307692,
+                      "as_of": "2026-03-31T04:00:00Z",
+                      "source": "synthetic fixture rate for 2026-03-31, typed in for this acceptance fixture",
+                      "from": "USD",
+                      "to": "GBP"
+                    }
+                  ],
+                  "statement": "every filled trade was converted into the account's currency at a declared rate, with the instant that rate was read."
+                },
+                "starting_balance": 100000,
+                "final_equity": 103513.21,
+                "return_pct": 3.51,
+                "peak_equity": 104784.42,
+                "max_drawdown": 1271.21,
+                "max_drawdown_pct": 1.21,
+                "blown": false,
+                "trades": 1,
+                "taken": 1,
+                "skipped": 0,
+                "wins": 0,
+                "losses": 1,
+                "win_rate": 0,
+                "gross_total": 3950.79,
+                "cost_total": 437.59,
+                "commission_total": 97.24,
+                "net_total": 3513.21,
+                "cost_drag_pct": 11.08,
+                "risked_total": 2046.94,
+                "expectancy_r": -1.2138,
+                "profit_factor": 0,
+                "pnl_currency_totals": {
+                  "USD": {
+                    "gross": 4886.13,
+                    "cost": 558.18,
+                    "commission": 124.04,
+                    "net": 4327.95
+                  }
+                },
+                "rows": [
+                  {
+                    "index": 1,
+                    "id": "EURUSD-1",
+                    "market": "EURUSD",
+                    "direction": "short",
+                    "pnl_currency": "USD",
+                    "account_currency": "GBP",
+                    "lots": 16.17,
+                    "raw_lots": 16.1781,
+                    "clamp": null,
+                    "stop_distance": 0.000842,
+                    "risk_per_lot": 84.2,
+                    "risk_amount": 1047.32,
+                    "risk_amount_pnl": 1361.51,
+                    "entry": 1.10421,
+                    "stop": 1.105052,
+                    "exit": 1.105052,
+                    "gross": -1361.51,
+                    "spread_cost": 226.38,
+                    "commission": 64.68,
+                    "cost": 291.06,
+                    "net": -1652.57,
+                    "fx": {
+                      "basis": "declared_conversion",
+                      "from": "USD",
+                      "to": "GBP",
+                      "pair": "GBPUSD",
+                      "rate": 1.3,
+                      "factor": 0.7692307692,
+                      "as_of": "2026-03-31T04:00:00Z",
+                      "converted_at": "2026-03-31T04:00:00.000Z",
+                      "source": "synthetic fixture rate for 2026-03-31, typed in for this acceptance fixture",
+                      "applied": true
+                    },
+                    "gross_account": -1047.32,
+                    "cost_account": 223.89,
+                    "net_account": -1271.21,
+                    "r_gross": -1,
+                    "r_net": -1.2138,
+                    "equity_after": 103513.21,
+                    "drawdown": 1271.21,
+                    "drawdown_pct": 1.213,
+                    "monetary": "stated"
+                  }
+                ],
+                "equity_curve": [
+                  {
+                    "index": 0,
+                    "equity": 100000,
+                    "drawdown_pct": 0
+                  },
+                  {
+                    "index": 1,
+                    "id": "EURUSD-1",
+                    "equity": 104784.42,
+                    "drawdown_pct": 0
+                  },
+                  {
+                    "index": 2,
+                    "id": "EURUSD-1",
+                    "equity": 103513.21,
+                    "drawdown_pct": 1.213
+                  }
+                ],
+                "closed": {
+                  "starting_balance": 100000,
+                  "equity": 103513.21,
+                  "peak": 104784.42,
+                  "max_drawdown": 1271.21,
+                  "max_drawdown_pct": 1.213,
+                  "gross_total": 3950.7935384613193,
+                  "cost_total": 437.58830769230775,
+                  "commission_total": 97.24184615384615,
+                  "risked_total": 2046.94,
+                  "wins": 1,
+                  "losses": 1,
+                  "taken": 2,
+                  "trades": 2,
+                  "rows_offset": 2,
+                  "mornings": 2,
+                  "monetary_refused_ever": false,
+                  "pnl_totals": {
+                    "USD": {
+                      "gross": 4886.125999999725,
+                      "cost": 558.1800000000001,
+                      "commission": 124.04,
+                      "net": 4327.945999999725
+                    }
+                  },
+                  "equity_curve": [
+                    {
+                      "index": 0,
+                      "equity": 100000,
+                      "drawdown_pct": 0
+                    },
+                    {
+                      "index": 1,
+                      "id": "EURUSD-1",
+                      "equity": 104784.42,
+                      "drawdown_pct": 0
+                    },
+                    {
+                      "index": 2,
+                      "id": "EURUSD-1",
+                      "equity": 103513.21,
+                      "drawdown_pct": 1.213
+                    }
+                  ]
+                },
+                "statement": "Equity moves after each filled trade in fill order; drawdown is measured from the running peak, and a trade the risk budget cannot size is skipped with its reason rather than forced to a minimum lot. A trade whose PnL currency has no declared conversion refuses the monetary result instead of being added to the balance at 1:1."
+              },
+              "note": null,
+              "documented": [
+                {
+                  "market": "EURUSD",
+                  "version": "layer1-engine-documented-l2l-v1",
+                  "rule": {
+                    "id": "documented_reclaim_5r",
+                    "version": "l2l-reclaim-backtest-v1",
+                    "label": "Documented L2L reclaim, full grid, target the next marked line, stop at reward/5",
+                    "ladder": "original_levels",
+                    "r_multiple": 5
+                  },
+                  "direction": "short",
+                  "arming": "first_per_pair",
+                  "arming_source": "run",
+                  "declared_arming": "per_line",
+                  "arming_modes": [
+                    "per_line",
+                    "first_per_pair"
+                  ],
+                  "unresolved": "whether the backtest scores every line independently (a distribution over lines) or only the single setup the live pair would have taken (one active setup per instrument). Both are implemented as ARMING_MODES; the fixture declares one, and no result may be published as the strategy's distribution until the owner chooses.",
+                  "watched": [
+                    1.09579,
+                    1.1,
+                    1.10421,
+                    1.10842
+                  ],
+                  "session_bound": {
+                    "candles_in_session": 6,
+                    "dropped_before_cutoff": 0,
+                    "dropped_at_or_after_endpoint": 0,
+                    "rule": "a bar at or after the following 05:00 London belongs to the next session and is never read"
+                  },
+                  "events": [
+                    {
+                      "side": "short",
+                      "line": 1.10421,
+                      "held_at_utc": "2026-03-31T04:05:00Z",
+                      "left_at_utc": "2026-03-31T04:10:00Z",
+                      "reclaimed_at_utc": "2026-03-31T04:15:00Z",
+                      "armed_at_utc": "2026-03-31T04:15:00Z"
+                    }
+                  ],
+                  "taken": 1
+                }
+              ]
+            },
+            {
+              "id": "l2l_documented_half",
+              "ordinal": null,
+              "simulation": "documented_reclaim_3r",
+              "rule": {
+                "target_r": 3,
+                "stop_r": 1,
+                "ladder": "levels_plus_midpoints",
+                "rule_version": "l2l-reclaim-backtest-v1",
+                "sequence": "documented_reclaim"
+              },
+              "setups_declared": 1,
+              "markets": [
+                "EURUSD"
+              ],
+              "ladders": [
+                {
+                  "market": "EURUSD",
+                  "ladder": [
+                    1.09579,
+                    1.097895,
+                    1.1,
+                    1.102105,
+                    1.10421,
+                    1.106315,
+                    1.10842
+                  ]
+                }
+              ],
+              "summary": {
+                "paths": 1,
+                "target": 0,
+                "stop": 1,
+                "open": 0,
+                "no_fill": 0,
+                "resolved": 1,
+                "hit_rate": 0,
+                "note": "Only filled paths that reached a target or a stop enter the hit rate; no_fill and open are reported beside it, never inside it."
+              },
+              "paths": [
+                {
+                  "rule": "documented_reclaim_3r",
+                  "direction": "short",
+                  "entry": 1.10421,
+                  "stop": 1.104912,
+                  "target": 1.102105,
+                  "risk": 0.000702,
+                  "reward": 0.002105,
+                  "r_multiple": 3,
+                  "armed_at_utc": "2026-03-31T04:15:00Z",
+                  "armed_index": 3,
+                  "reclaim": {
+                    "line": 1.10421,
+                    "held_at_utc": "2026-03-31T04:05:00Z",
+                    "left_at_utc": "2026-03-31T04:10:00Z",
+                    "reclaimed_at_utc": "2026-03-31T04:15:00Z"
+                  },
+                  "outcome": "stop",
+                  "filled": true,
+                  "exit": 1.104912,
+                  "exit_index": 5,
+                  "exit_at_utc": "2026-03-31T04:25:00Z",
+                  "fill_index": 4,
+                  "fill_at_utc": "2026-03-31T04:20:00Z",
+                  "candles_held": 2,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "first_event": "stop",
+                  "conservative": false,
+                  "cancelled": null,
+                  "rule_version": "l2l-reclaim-backtest-v1",
+                  "line": 1.10421,
+                  "ladder": "levels_plus_midpoints",
+                  "ladder_prices": [
+                    1.09579,
+                    1.097895,
+                    1.1,
+                    1.102105,
+                    1.10421,
+                    1.106315,
+                    1.10842
+                  ],
+                  "target_level": 1.102105,
+                  "evidence": {
+                    "line": 1.10421,
+                    "side": "short",
+                    "legs": {
+                      "held_at_utc": "2026-03-31T04:05:00Z",
+                      "left_at_utc": "2026-03-31T04:10:00Z",
+                      "reclaimed_at_utc": "2026-03-31T04:15:00Z"
+                    },
+                    "armed_at_utc": "2026-03-31T04:15:00Z",
+                    "fill_at_utc": "2026-03-31T04:20:00Z",
+                    "exit_at_utc": "2026-03-31T04:25:00Z",
+                    "entry": 1.10421,
+                    "stop": 1.104912,
+                    "target": 1.102105,
+                    "risk": 0.000702,
+                    "reward": 0.002105,
+                    "r_multiple": 3,
+                    "outcome": "stop",
+                    "r_gross": -1,
+                    "cancel": null,
+                    "provenance": {
+                      "rule_version": "l2l-reclaim-backtest-v1",
+                      "tape_digest": "3b551d5e9d698c794a9eefe2383d1aea0b1aad42c26c7457c3c9d6749bc40a57",
+                      "ladder_digest": "58b434636edc4cf51ce875031af0f199319b3a6fe37c053b6af2d305e054253d",
+                      "session": {
+                        "date": "2026-03-31",
+                        "cutoff_at_utc": "2026-03-31T04:00:00.000Z",
+                        "endpoint_at_utc": "2026-04-01T04:00:00.000Z"
+                      }
+                    }
+                  }
+                }
+              ],
+              "refusals": [],
+              "undeclared_pnl_currency": [],
+              "account": {
+                "version": "usd-l1-execution-accounting-v1",
+                "policy": {
+                  "version": "usd-l1-execution-accounting-v1",
+                  "account_currency_source": "contracts.ACCOUNT.currency (backtester/lib/usd_layer1_backtester/contracts.js)",
+                  "pnl_currency_source": "the market's own declaration: market_matrix.markets[].pnl_currency, or contracts.MARKETS[].pnl_currency for the committed four",
+                  "sizing_rule": "1% of the running balance converted into the market's PnL currency at the fill, never of the starting balance",
+                  "conversion_rule": "one declared quote `{ pair, base, quote, rate }` means 1 base = rate quote, so an amount in `quote` becomes `amount / rate` base and an amount in `base` becomes `amount * rate` quote",
+                  "same_currency_rule": "when a market's PnL currency is the account currency nothing is converted and the row says `same_currency`; it never quotes a 1:1 rate",
+                  "refusal_rule": "a required conversion that is absent, malformed or undated refuses the monetary result for the whole account; every row keeps its R and its PnL-currency arithmetic, and no 1:1 rate is ever substituted"
+                },
+                "currency": "GBP",
+                "sizing": {
+                  "starting_balance": 100000,
+                  "risk_per_trade_pct": 1,
+                  "lot_step": 0.01,
+                  "minimum_lot": 0.01,
+                  "maximum_lot": 100,
+                  "rule": "1% of the running simulated balance at the moment the order fills, never of the starting balance"
+                },
+                "cost_model": {
+                  "id": "fixture_costs",
+                  "label": "Labelled fixture cost schedule",
+                  "label_statement": "a fixture used to demonstrate cost, sizing and drawdown; it is not a broker schedule and no performance figure may quote it as one"
+                },
+                "opening": {
+                  "equity": 102741.2,
+                  "peak": 102741.2,
+                  "max_drawdown": 0,
+                  "mornings_already_run": 1,
+                  "trades_already_taken": 1,
+                  "carried": true
+                },
+                "monetary": {
+                  "status": "stated",
+                  "currency": "GBP",
+                  "reasons": [],
+                  "missing": [],
+                  "conversions": [
+                    {
+                      "key": "GBPUSD@2026-03-31T04:00:00Z",
+                      "pair": "GBPUSD",
+                      "rate": 1.3,
+                      "factor": 0.7692307692,
+                      "as_of": "2026-03-31T04:00:00Z",
+                      "source": "synthetic fixture rate for 2026-03-31, typed in for this acceptance fixture",
+                      "from": "USD",
+                      "to": "GBP"
+                    }
+                  ],
+                  "statement": "every filled trade was converted into the account's currency at a declared rate, with the instant that rate was read."
+                },
+                "starting_balance": 100000,
+                "final_equity": 101450.77,
+                "return_pct": 1.45,
+                "peak_equity": 102741.2,
+                "max_drawdown": 1290.43,
+                "max_drawdown_pct": 1.26,
+                "blown": false,
+                "trades": 1,
+                "taken": 1,
+                "skipped": 0,
+                "wins": 0,
+                "losses": 1,
+                "win_rate": 0,
+                "gross_total": 1970.44,
+                "cost_total": 519.67,
+                "commission_total": 115.48,
+                "net_total": 1450.77,
+                "cost_drag_pct": 26.37,
+                "risked_total": 2026.73,
+                "expectancy_r": -1.2564,
+                "profit_factor": 0,
+                "pnl_currency_totals": {
+                  "USD": {
+                    "gross": 2411.7,
+                    "cost": 662.76,
+                    "commission": 147.28,
+                    "net": 1748.94
+                  }
+                },
+                "rows": [
+                  {
+                    "index": 1,
+                    "id": "EURUSD-1",
+                    "market": "EURUSD",
+                    "direction": "short",
+                    "pnl_currency": "USD",
+                    "account_currency": "GBP",
+                    "lots": 19.02,
+                    "raw_lots": 19.0261,
+                    "clamp": null,
+                    "stop_distance": 0.000702,
+                    "risk_per_lot": 70.2,
+                    "risk_amount": 1027.08,
+                    "risk_amount_pnl": 1335.2,
+                    "entry": 1.10421,
+                    "stop": 1.104912,
+                    "exit": 1.104912,
+                    "gross": -1335.2,
+                    "spread_cost": 266.28,
+                    "commission": 76.08,
+                    "cost": 342.36,
+                    "net": -1677.56,
+                    "fx": {
+                      "basis": "declared_conversion",
+                      "from": "USD",
+                      "to": "GBP",
+                      "pair": "GBPUSD",
+                      "rate": 1.3,
+                      "factor": 0.7692307692,
+                      "as_of": "2026-03-31T04:00:00Z",
+                      "converted_at": "2026-03-31T04:00:00.000Z",
+                      "source": "synthetic fixture rate for 2026-03-31, typed in for this acceptance fixture",
+                      "applied": true
+                    },
+                    "gross_account": -1027.08,
+                    "cost_account": 263.35,
+                    "net_account": -1290.43,
+                    "r_gross": -1,
+                    "r_net": -1.2564,
+                    "equity_after": 101450.77,
+                    "drawdown": 1290.43,
+                    "drawdown_pct": 1.256,
+                    "monetary": "stated"
+                  }
+                ],
+                "equity_curve": [
+                  {
+                    "index": 0,
+                    "equity": 100000,
+                    "drawdown_pct": 0
+                  },
+                  {
+                    "index": 1,
+                    "id": "EURUSD-1",
+                    "equity": 102741.2,
+                    "drawdown_pct": 0
+                  },
+                  {
+                    "index": 2,
+                    "id": "EURUSD-1",
+                    "equity": 101450.77,
+                    "drawdown_pct": 1.256
+                  }
+                ],
+                "closed": {
+                  "starting_balance": 100000,
+                  "equity": 101450.77,
+                  "peak": 102741.2,
+                  "max_drawdown": 1290.43,
+                  "max_drawdown_pct": 1.256,
+                  "gross_total": 1970.4399999997468,
+                  "cost_total": 519.6738461538462,
+                  "commission_total": 115.48307692307692,
+                  "risked_total": 2026.73,
+                  "wins": 1,
+                  "losses": 1,
+                  "taken": 2,
+                  "trades": 2,
+                  "rows_offset": 2,
+                  "mornings": 2,
+                  "monetary_refused_ever": false,
+                  "pnl_totals": {
+                    "USD": {
+                      "gross": 2411.6959999996843,
+                      "cost": 662.76,
+                      "commission": 147.28,
+                      "net": 1748.9359999996846
+                    }
+                  },
+                  "equity_curve": [
+                    {
+                      "index": 0,
+                      "equity": 100000,
+                      "drawdown_pct": 0
+                    },
+                    {
+                      "index": 1,
+                      "id": "EURUSD-1",
+                      "equity": 102741.2,
+                      "drawdown_pct": 0
+                    },
+                    {
+                      "index": 2,
+                      "id": "EURUSD-1",
+                      "equity": 101450.77,
+                      "drawdown_pct": 1.256
+                    }
+                  ]
+                },
+                "statement": "Equity moves after each filled trade in fill order; drawdown is measured from the running peak, and a trade the risk budget cannot size is skipped with its reason rather than forced to a minimum lot. A trade whose PnL currency has no declared conversion refuses the monetary result instead of being added to the balance at 1:1."
+              },
+              "note": null,
+              "documented": [
+                {
+                  "market": "EURUSD",
+                  "version": "layer1-engine-documented-l2l-v1",
+                  "rule": {
+                    "id": "documented_reclaim_3r",
+                    "version": "l2l-reclaim-backtest-v1",
+                    "label": "Documented L2L reclaim, half grid, target the next half line, stop at reward/3",
+                    "ladder": "levels_plus_midpoints",
+                    "r_multiple": 3
+                  },
+                  "direction": "short",
+                  "arming": "first_per_pair",
+                  "arming_source": "run",
+                  "declared_arming": "per_line",
+                  "arming_modes": [
+                    "per_line",
+                    "first_per_pair"
+                  ],
+                  "unresolved": "whether the backtest scores every line independently (a distribution over lines) or only the single setup the live pair would have taken (one active setup per instrument). Both are implemented as ARMING_MODES; the fixture declares one, and no result may be published as the strategy's distribution until the owner chooses.",
+                  "watched": [
+                    1.09579,
+                    1.097895,
+                    1.1,
+                    1.102105,
+                    1.10421,
+                    1.106315,
+                    1.10842
+                  ],
+                  "session_bound": {
+                    "candles_in_session": 6,
+                    "dropped_before_cutoff": 0,
+                    "dropped_at_or_after_endpoint": 0,
+                    "rule": "a bar at or after the following 05:00 London belongs to the next session and is never read"
+                  },
+                  "events": [
+                    {
+                      "side": "short",
+                      "line": 1.10421,
+                      "held_at_utc": "2026-03-31T04:05:00Z",
+                      "left_at_utc": "2026-03-31T04:10:00Z",
+                      "reclaimed_at_utc": "2026-03-31T04:15:00Z",
+                      "armed_at_utc": "2026-03-31T04:15:00Z"
+                    }
+                  ],
+                  "taken": 1
+                }
+              ]
+            }
+          ],
+          "paths": 2,
+          "accounts": {
+            "l2l_documented_reclaim": {
+              "starting_balance": 100000,
+              "equity": 103513.21,
+              "peak": 104784.42,
+              "max_drawdown": 1271.21,
+              "max_drawdown_pct": 1.213,
+              "gross_total": 3950.7935384613193,
+              "cost_total": 437.58830769230775,
+              "commission_total": 97.24184615384615,
+              "risked_total": 2046.94,
+              "wins": 1,
+              "losses": 1,
+              "taken": 2,
+              "trades": 2,
+              "rows_offset": 2,
+              "mornings": 2,
+              "monetary_refused_ever": false,
+              "pnl_totals": {
+                "USD": {
+                  "gross": 4886.125999999725,
+                  "cost": 558.1800000000001,
+                  "commission": 124.04,
+                  "net": 4327.945999999725
+                }
+              },
+              "equity_curve": [
+                {
+                  "index": 0,
+                  "equity": 100000,
+                  "drawdown_pct": 0
+                },
+                {
+                  "index": 1,
+                  "id": "EURUSD-1",
+                  "equity": 104784.42,
+                  "drawdown_pct": 0
+                },
+                {
+                  "index": 2,
+                  "id": "EURUSD-1",
+                  "equity": 103513.21,
+                  "drawdown_pct": 1.213
+                }
+              ]
+            },
+            "l2l_documented_half": {
+              "starting_balance": 100000,
+              "equity": 101450.77,
+              "peak": 102741.2,
+              "max_drawdown": 1290.43,
+              "max_drawdown_pct": 1.256,
+              "gross_total": 1970.4399999997468,
+              "cost_total": 519.6738461538462,
+              "commission_total": 115.48307692307692,
+              "risked_total": 2026.73,
+              "wins": 1,
+              "losses": 1,
+              "taken": 2,
+              "trades": 2,
+              "rows_offset": 2,
+              "mornings": 2,
+              "monetary_refused_ever": false,
+              "pnl_totals": {
+                "USD": {
+                  "gross": 2411.6959999996843,
+                  "cost": 662.76,
+                  "commission": 147.28,
+                  "net": 1748.9359999996846
+                }
+              },
+              "equity_curve": [
+                {
+                  "index": 0,
+                  "equity": 100000,
+                  "drawdown_pct": 0
+                },
+                {
+                  "index": 1,
+                  "id": "EURUSD-1",
+                  "equity": 102741.2,
+                  "drawdown_pct": 0
+                },
+                {
+                  "index": 2,
+                  "id": "EURUSD-1",
+                  "equity": 101450.77,
+                  "drawdown_pct": 1.256
+                }
+              ]
+            }
+          },
+          "account_policy": {
+            "account_currency": "GBP",
+            "opening": {
+              "l2l_documented_reclaim": {
+                "opening_equity": 104784.42,
+                "carried": true
+              },
+              "l2l_documented_half": {
+                "opening_equity": 102741.2,
+                "carried": true
+              }
+            },
+            "conversions_declared": 2
+          },
+          "note": "two frozen geometries over the declared levels and the declared tape. Levels, setups and candles are data: no level is chosen, no ladder is adjusted and no direction is guessed here. Costs are charged once, in the account, so r_gross is the rule's own geometry and r_net is what the account reports. The balance is carried in `accounts` for the next morning, and a market whose PnL currency has no declared conversion refuses the money rather than converting at 1:1."
+        }
+      },
+      "results": {},
+      "outcomes": {
+        "EURUSD": {
+          "direction": "DOWN",
+          "move_pct": -0.5,
+          "flat_band_pct": 0.1
+        }
+      }
+    }
+  ],
+  "decisions_complete": true,
+  "note": "the run completed 2 of 2 trading days",
+  "accounting": {
+    "policy": {
+      "version": "usd-l1-execution-accounting-v1",
+      "account_currency_source": "contracts.ACCOUNT.currency (backtester/lib/usd_layer1_backtester/contracts.js)",
+      "pnl_currency_source": "the market's own declaration: market_matrix.markets[].pnl_currency, or contracts.MARKETS[].pnl_currency for the committed four",
+      "sizing_rule": "1% of the running balance converted into the market's PnL currency at the fill, never of the starting balance",
+      "conversion_rule": "one declared quote `{ pair, base, quote, rate }` means 1 base = rate quote, so an amount in `quote` becomes `amount / rate` base and an amount in `base` becomes `amount * rate` quote",
+      "same_currency_rule": "when a market's PnL currency is the account currency nothing is converted and the row says `same_currency`; it never quotes a 1:1 rate",
+      "refusal_rule": "a required conversion that is absent, malformed or undated refuses the monetary result for the whole account; every row keeps its R and its PnL-currency arithmetic, and no 1:1 rate is ever substituted"
+    },
+    "currency": "GBP",
+    "cost_model": {
+      "id": "fixture_costs",
+      "label": "Labelled fixture cost schedule",
+      "label_statement": "a fixture used to demonstrate cost, sizing and drawdown; it is not a broker schedule and no performance figure may quote it as one"
+    },
+    "modules": [
+      {
+        "module": "l2l_documented_reclaim",
+        "simulation": "documented_reclaim_5r",
+        "mornings": 2,
+        "opening_balance": 100000,
+        "closing_equity": 103513.21,
+        "closing": {
+          "starting_balance": 100000,
+          "equity": 103513.21,
+          "peak": 104784.42,
+          "max_drawdown": 1271.21,
+          "max_drawdown_pct": 1.213,
+          "gross_total": 3950.7935384613193,
+          "cost_total": 437.58830769230775,
+          "commission_total": 97.24184615384615,
+          "risked_total": 2046.94,
+          "wins": 1,
+          "losses": 1,
+          "taken": 2,
+          "trades": 2,
+          "rows_offset": 2,
+          "mornings": 2,
+          "monetary_refused_ever": false,
+          "pnl_totals": {
+            "USD": {
+              "gross": 4886.125999999725,
+              "cost": 558.1800000000001,
+              "commission": 124.04,
+              "net": 4327.945999999725
+            }
+          },
+          "equity_curve": [
+            {
+              "index": 0,
+              "equity": 100000,
+              "drawdown_pct": 0
+            },
+            {
+              "index": 1,
+              "id": "EURUSD-1",
+              "equity": 104784.42,
+              "drawdown_pct": 0
+            },
+            {
+              "index": 2,
+              "id": "EURUSD-1",
+              "equity": 103513.21,
+              "drawdown_pct": 1.213
+            }
+          ]
+        },
+        "monetary": {
+          "status": "stated",
+          "currency": "GBP",
+          "conversions": [
+            {
+              "key": "GBPUSD@2026-03-30T04:00:00Z",
+              "pair": "GBPUSD",
+              "rate": 1.25,
+              "factor": 0.8,
+              "as_of": "2026-03-30T04:00:00Z",
+              "source": "synthetic fixture rate for 2026-03-30, typed in for this acceptance fixture",
+              "from": "USD",
+              "to": "GBP"
+            },
+            {
+              "key": "GBPUSD@2026-03-31T04:00:00Z",
+              "pair": "GBPUSD",
+              "rate": 1.3,
+              "factor": 0.7692307692,
+              "as_of": "2026-03-31T04:00:00Z",
+              "source": "synthetic fixture rate for 2026-03-31, typed in for this acceptance fixture",
+              "from": "USD",
+              "to": "GBP"
+            }
+          ],
+          "reasons": []
+        },
+        "segments": [
+          {
+            "date": "2026-03-30",
+            "opening_equity": 100000,
+            "closing_equity": 104784.42,
+            "monetary": "stated",
+            "conversions": [
+              {
+                "key": "GBPUSD@2026-03-30T04:00:00Z",
+                "pair": "GBPUSD",
+                "rate": 1.25,
+                "factor": 0.8,
+                "as_of": "2026-03-30T04:00:00Z",
+                "source": "synthetic fixture rate for 2026-03-30, typed in for this acceptance fixture",
+                "from": "USD",
+                "to": "GBP"
+              }
+            ],
+            "lots": [
+              14.84
+            ]
+          },
+          {
+            "date": "2026-03-31",
+            "opening_equity": 104784.42,
+            "closing_equity": 103513.21,
+            "monetary": "stated",
+            "conversions": [
+              {
+                "key": "GBPUSD@2026-03-31T04:00:00Z",
+                "pair": "GBPUSD",
+                "rate": 1.3,
+                "factor": 0.7692307692,
+                "as_of": "2026-03-31T04:00:00Z",
+                "source": "synthetic fixture rate for 2026-03-31, typed in for this acceptance fixture",
+                "from": "USD",
+                "to": "GBP"
+              }
+            ],
+            "lots": [
+              16.17
+            ]
+          }
+        ]
+      },
+      {
+        "module": "l2l_documented_half",
+        "simulation": "documented_reclaim_3r",
+        "mornings": 2,
+        "opening_balance": 100000,
+        "closing_equity": 101450.77,
+        "closing": {
+          "starting_balance": 100000,
+          "equity": 101450.77,
+          "peak": 102741.2,
+          "max_drawdown": 1290.43,
+          "max_drawdown_pct": 1.256,
+          "gross_total": 1970.4399999997468,
+          "cost_total": 519.6738461538462,
+          "commission_total": 115.48307692307692,
+          "risked_total": 2026.73,
+          "wins": 1,
+          "losses": 1,
+          "taken": 2,
+          "trades": 2,
+          "rows_offset": 2,
+          "mornings": 2,
+          "monetary_refused_ever": false,
+          "pnl_totals": {
+            "USD": {
+              "gross": 2411.6959999996843,
+              "cost": 662.76,
+              "commission": 147.28,
+              "net": 1748.9359999996846
+            }
+          },
+          "equity_curve": [
+            {
+              "index": 0,
+              "equity": 100000,
+              "drawdown_pct": 0
+            },
+            {
+              "index": 1,
+              "id": "EURUSD-1",
+              "equity": 102741.2,
+              "drawdown_pct": 0
+            },
+            {
+              "index": 2,
+              "id": "EURUSD-1",
+              "equity": 101450.77,
+              "drawdown_pct": 1.256
+            }
+          ]
+        },
+        "monetary": {
+          "status": "stated",
+          "currency": "GBP",
+          "conversions": [
+            {
+              "key": "GBPUSD@2026-03-30T04:00:00Z",
+              "pair": "GBPUSD",
+              "rate": 1.25,
+              "factor": 0.8,
+              "as_of": "2026-03-30T04:00:00Z",
+              "source": "synthetic fixture rate for 2026-03-30, typed in for this acceptance fixture",
+              "from": "USD",
+              "to": "GBP"
+            },
+            {
+              "key": "GBPUSD@2026-03-31T04:00:00Z",
+              "pair": "GBPUSD",
+              "rate": 1.3,
+              "factor": 0.7692307692,
+              "as_of": "2026-03-31T04:00:00Z",
+              "source": "synthetic fixture rate for 2026-03-31, typed in for this acceptance fixture",
+              "from": "USD",
+              "to": "GBP"
+            }
+          ],
+          "reasons": []
+        },
+        "segments": [
+          {
+            "date": "2026-03-30",
+            "opening_equity": 100000,
+            "closing_equity": 102741.2,
+            "monetary": "stated",
+            "conversions": [
+              {
+                "key": "GBPUSD@2026-03-30T04:00:00Z",
+                "pair": "GBPUSD",
+                "rate": 1.25,
+                "factor": 0.8,
+                "as_of": "2026-03-30T04:00:00Z",
+                "source": "synthetic fixture rate for 2026-03-30, typed in for this acceptance fixture",
+                "from": "USD",
+                "to": "GBP"
+              }
+            ],
+            "lots": [
+              17.8
+            ]
+          },
+          {
+            "date": "2026-03-31",
+            "opening_equity": 102741.2,
+            "closing_equity": 101450.77,
+            "monetary": "stated",
+            "conversions": [
+              {
+                "key": "GBPUSD@2026-03-31T04:00:00Z",
+                "pair": "GBPUSD",
+                "rate": 1.3,
+                "factor": 0.7692307692,
+                "as_of": "2026-03-31T04:00:00Z",
+                "source": "synthetic fixture rate for 2026-03-31, typed in for this acceptance fixture",
+                "from": "USD",
+                "to": "GBP"
+              }
+            ],
+            "lots": [
+              19.02
+            ]
+          }
+        ]
+      }
+    ],
+    "statement": "One account per selected test module, carried from the run's first morning to its last: sizing is 1% of the running balance, the drawdown is measured from that balance's own peak, and every trade's money is converted into the account's currency at the rate declared for it. Two modules never share a balance."
+  }
+}

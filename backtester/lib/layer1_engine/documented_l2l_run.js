@@ -12,8 +12,10 @@
  *     ladder; a line that is not on that ladder is refused, never snapped;
  *   - the grid point is the instrument's declared `point`; without it there is no "one point" and the market is
  *     refused rather than given a default;
- *   - the arming mode is the dataset's declaration, because the choice between one setup per pair and independent
- *     setups per line is not settled (see `l2l_reclaim.UNRESOLVED`).
+ *   - the arming mode is the dataset's declaration unless the run names one. The choice between one setup per pair
+ *     and independent setups per line is not settled (see `l2l_reclaim.UNRESOLVED`), so a run-level scope is bound
+ *     into the run's identity and reported with its source rather than edited into the fixture: the dataset keeps
+ *     saying what it declares, and the result says which scope actually armed the setups.
  *
  * The returned shape is the one `trade_path_run` already consumes (`paths`, `refused`, `setups_declared`, `ladder`),
  * plus the reclaim evidence: every armed event with its three leg instants, so a reader can check the sequence rather
@@ -44,9 +46,22 @@ function ruleFor(simulation) {
  *
  * @returns {{market, paths, refused, setups_declared, ladder, documented}}
  */
-function runDocumentedMarket({ market, declared = {}, rule, session, direction = null }) {
+function runDocumentedMarket({ market, declared = {}, rule, session, direction = null, arming = null }) {
   const refused = [];
   const paths = [];
+  // The scope a run names is configuration, not a dataset edit: an unrecognised value is refused with both sides
+  // reported, and the dataset's own declaration is left exactly as it was.
+  const requestedArming = arming === undefined || arming === null ? null : String(arming);
+  if (requestedArming !== null && !reclaim.ARMING_MODES.includes(requestedArming)) {
+    refused.push({
+      market,
+      code: "arming_unknown",
+      problem:
+        `unknown arming scope ${JSON.stringify(requestedArming)}; expected one of ` +
+        `${reclaim.ARMING_MODES.join(", ")}, and the run asks for it before a setup is armed`
+    });
+    return { market, paths, refused, setups_declared: 0, ladder: null, documented: null };
+  }
   if (!finite(declared.point) || declared.point <= 0) {
     refused.push({
       market,
@@ -72,6 +87,7 @@ function runDocumentedMarket({ market, declared = {}, rule, session, direction =
     return { market, paths, refused, setups_declared: 0, ladder: null, documented: null };
   }
   let result = null;
+  const declaredArming = declared.arming || "per_line";
   try {
     result = reclaim.simulateReclaims({
       session,
@@ -79,7 +95,7 @@ function runDocumentedMarket({ market, declared = {}, rule, session, direction =
       levels: declared.levels,
       point: declared.point,
       rule,
-      arming: declared.arming || "per_line",
+      arming: requestedArming || declaredArming,
       lines: Array.isArray(declared.reclaim_lines) ? declared.reclaim_lines : null,
       direction
     });
@@ -114,6 +130,8 @@ function runDocumentedMarket({ market, declared = {}, rule, session, direction =
       rule: result.rule,
       direction,
       arming: result.arming,
+      arming_source: requestedArming === null ? "dataset" : "run",
+      declared_arming: declaredArming,
       arming_modes: result.arming_modes,
       unresolved: result.unresolved,
       watched: result.watched,

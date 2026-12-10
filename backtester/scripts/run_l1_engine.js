@@ -30,12 +30,32 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const analysis = require("../lib/layer1_engine/analysis");
+const reclaim = require("../../lib/layer1_backtesting/l2l_reclaim");
 const registry = require("../lib/layer1_engine/registry");
 const store = require("../lib/usd_layer1_backtester/run_store");
 const runner = require("./run_usd_l1_engine_demo");
 
 const SCRIPT = "backtester/scripts/run_l1_engine.js";
 const ROOT = runner.ROOT;
+
+/**
+ * A request the command line itself will not accept - a scope the rule does not know, say - refused before anything is
+ * resolved or executed.
+ *
+ * It carries the same `code` / `stage` / `problems` shape as the registry's and the store's refusals so the printed
+ * document stays one envelope: a caller reads `arming_unknown` at stage `arguments` and knows no run was attempted,
+ * rather than parsing an error sentence to work that out.
+ */
+class ArgumentRefused extends Error {
+  constructor(problems, { code = "bad_argument", stage = "arguments" } = {}) {
+    const list = (Array.isArray(problems) ? problems : [problems]).filter(Boolean);
+    super(`bad argument: ${list[0] || "no reason given"}`);
+    this.name = "ArgumentRefused";
+    this.code = code;
+    this.stage = stage;
+    this.problems = list;
+  }
+}
 
 /** `--list`: the registry as a document, with or without executing each adapter. */
 function listReport(args) {
@@ -105,6 +125,7 @@ function analyseReport(reference, args) {
     file: opened.file,
     identity_reproduces: opened.reopen.identity_reproduces === true,
     dataset_digest_matches: opened.reopen.dataset_digest_matches,
+    execution_digest_matches: opened.reopen.execution_digest_matches,
     complete: opened.reopen.complete === true
   };
   return document;
@@ -154,6 +175,8 @@ function usage() {
     "  --from / --to          inclusive trading-day range over the dataset's sessions",
     "  --dates <a,b>          explicit trading days",
     "  --validation <mode>    structural (default) | receipted",
+    "  --arming <scope>       per_line (the dataset's declaration) | first_per_pair; a run-level choice the documented L2L",
+    "                         rule applies and the run identity binds, never an edit to the dataset",
     "  --backtest <id>        name the backtest a run or a reopen must belong to",
     "  --abort-after <n>      cancel the run after n trading days and report the cancelled state",
     "  --repeat               run the declaration twice and report whether the results are identical",
@@ -187,6 +210,7 @@ const VALUE_FLAGS = [
   "dates",
   "validation",
   "backtest",
+  "arming",
   "run-dir",
   "save",
   "open",
@@ -232,6 +256,19 @@ function resolve(args) {
           'produced this record" with a guess'
       ],
       { code: "asset_not_named", stage: "arguments" }
+    );
+  }
+  // An unrecognised scope is a bad argument rather than a run: it is answered here, before the registry resolves
+  // anything, and the run gate repeats the check for callers that reach the store directly. It is refused as an
+  // argument (`arming_unknown` / `arguments`) rather than a run, so a caller can tell "that is not a scope" from
+  // "that run is not allowed".
+  if (args.arming !== undefined && args.arming !== null && !reclaim.ARMING_MODES.includes(String(args.arming))) {
+    throw new ArgumentRefused(
+      [
+        `--arming ${JSON.stringify(String(args.arming))} is not a scope the documented rule knows; expected one of ` +
+          `${reclaim.ARMING_MODES.join(", ")}`
+      ],
+      { code: "arming_unknown", stage: "arguments" }
     );
   }
   return registry.resolveRun({
@@ -292,6 +329,9 @@ function execute(declaration, args) {
     to: args.to || null,
     validationMode: args.validation || "structural",
     testModules: declaration.run_tests,
+    // The scope the run names, if any. The store binds it into the identity and refuses an unknown or irrelevant one;
+    // a run that names none keeps the dataset's own declaration.
+    arming: args.arming ? String(args.arming) : null,
     onProgress: (event) => {
       if (abort && event.completed >= limit) abort.abort();
     },
@@ -305,7 +345,7 @@ function execute(declaration, args) {
  * The declaration is printed next to the record so a reader can see the two halves the registry joins: what was
  * declared (`declaration`) and what the dataset and the adapter turned it into (`identity`).
  */
-function runReport(declaration, record) {
+function runReport(declaration, record, args = {}) {
   return {
     ok: record.state === "completed",
     asset: record.identity.asset,
@@ -320,6 +360,9 @@ function runReport(declaration, record) {
       tests_requested: declaration.requested_tests,
       tests_resolved: declaration.tests.slice(),
       tests_defaulted: declaration.test_selection_defaulted,
+      arming_requested: args.arming ? String(args.arming) : null,
+      arming_resolved: record.identity.configuration.arming || null,
+      arming_source: args.arming ? "run" : "dataset",
       labels: declaration.labels
     },
     backtest: record.identity.backtest,
@@ -328,6 +371,8 @@ function runReport(declaration, record) {
     dataset: {
       path: record.identity.dataset.path,
       digest: record.identity.dataset.digest,
+      // What the run executed over, when the fixture carries it: the tape, the ladder and the setup geometry.
+      execution_digest: record.identity.dataset.execution_digest || null,
       synthetic: record.identity.dataset.synthetic,
       run_version: record.identity.dataset.run_version
     },
@@ -388,7 +433,7 @@ function main(argv = process.argv) {
     return report.ok ? 0 : 1;
   }
   const record = execute(declaration, args);
-  const report = runReport(declaration, record);
+  const report = runReport(declaration, record, args);
   if (args.save) report.saved = store.saveRunRecord(record, saveOptions(args));
   console.log(JSON.stringify(report, null, 2));
   return 0;
@@ -405,7 +450,8 @@ function reportFailure(error) {
   const refused =
     error instanceof store.RunRefused ||
     error instanceof registry.RegistryRefused ||
-    error instanceof analysis.AnalysisRefused;
+    error instanceof analysis.AnalysisRefused ||
+    error instanceof ArgumentRefused;
   console.log(JSON.stringify({
     ok: false,
     refused,
@@ -418,7 +464,9 @@ function reportFailure(error) {
     detail: refused && error.detail !== undefined ? error.detail : null,
     error: error.message
   }, null, 2));
-  return refused ? 1 : 2;
+  // A bad argument keeps the caller's exit code 2 even though it is printed as a refusal: the command line was wrong,
+  // and no run was attempted, which is a different outcome from a run that was attempted and refused.
+  return error instanceof ArgumentRefused ? 2 : refused ? 1 : 2;
 }
 
 if (require.main === module) {

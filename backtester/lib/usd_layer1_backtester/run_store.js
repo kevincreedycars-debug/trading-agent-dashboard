@@ -29,6 +29,7 @@ const controller = require("./backtest_controller");
 const contracts = require("./contracts");
 const registry = require("./model_registry");
 const { sha256, stableStringify } = require("../../../lib/layer1_backtesting/engine");
+const reclaim = require("../../../lib/layer1_backtesting/l2l_reclaim");
 
 const RUN_RECORD_VERSION = "usd-l1-backtest-run-record-v1";
 const RUN_IDENTITY_VERSION = "usd-l1-backtest-run-identity-v1";
@@ -125,12 +126,87 @@ function datasetDigest(dataset, dates) {
 
 
 /**
+ * The parts of a dataset a run *executes over* rather than reads as an outcome: the tape it walks, the ladder it
+ * arms at, the grid point, the setup declaration and the per-market arming scope.
+ *
+ * They are named here rather than hashed wholesale because a session also carries prose (`note`) and the run's identity
+ * should not change when a comment does. Any field a fixture adds under one of these names is covered automatically.
+ *
+ * `market_matrix` is deliberately not one of them: it names which markets a backtest *reports*, while the values each
+ * market's path is computed from are the tape, the ladder, the point and the setup declaration below. Binding the
+ * matrix would change the identity of every committed demonstration record without covering a single value a rule
+ * reads, and the record's own per-market results - which the reopen reconciles - are what a matrix change shows up in.
+ */
+const EXECUTION_INPUT_KEYS = Object.freeze([
+  "trade_paths",
+  "trade_path_levels",
+  "tape",
+  "tape_5m",
+  "levels",
+  "setup",
+  "arming",
+  "point",
+  "reclaim_lines"
+]);
+
+/** The execution inputs for exactly the run's mornings, or null when the dataset declares none. */
+function executionInputs(dataset, dates) {
+  const picked = (source) => {
+    if (!source || typeof source !== "object") return null;
+    const out = {};
+    let any = false;
+    for (const key of EXECUTION_INPUT_KEYS) {
+      if (source[key] !== undefined) {
+        out[key] = source[key];
+        any = true;
+      }
+    }
+    return any ? out : null;
+  };
+  const sessions = Array.isArray(dataset && dataset.sessions) ? dataset.sessions : [];
+  const byDate = new Map(sessions.map((session) => [session && session.date, session]));
+  const snapshot = (Array.isArray(dates) ? dates : []).map((date) => {
+    const session = byDate.get(date);
+    return { date, inputs: session ? picked(session) : null };
+  });
+  const top = picked(dataset);
+  if (!top && snapshot.every((entry) => entry.inputs === null)) return null;
+  return {
+    dataset: dataset && dataset.schema_version ? dataset.schema_version : null,
+    top,
+    snapshot
+  };
+}
+
+/**
+ * What a run *executed over*, digested.
+ *
+ * `datasetDigest` covers the mornings' cutoffs, saved inputs, outcomes and input metadata - everything the model is
+ * fed. It does not cover the tape a path rule walks, the ladder it arms at or the setup geometry it trades, because
+ * those are not inputs to the outcome score. A run whose tape changed underneath it is still a different run, so the
+ * execution inputs get their own digest and their own identity field. A dataset with none gets `null`, adds no field
+ * and keeps its published identity byte for byte.
+ */
+function executionDigest(dataset, dates) {
+  const inputs = executionInputs(dataset, dates);
+  return inputs === null ? null : sha256(stableStringify(inputs));
+}
+
+/**
  * Refuse a pair before anything is executed.
  *
  * Each line names the fact that failed, because the point of the gate is that a wrong pairing is never
  * discovered halfway through a run and then explained away in a caption.
  */
-function refusalProblems({ dataset, adapter, backtest = null, validationMode = "structural", claim = "proxy" } = {}) {
+function refusalProblems({
+  dataset,
+  adapter,
+  backtest = null,
+  validationMode = "structural",
+  claim = "proxy",
+  testModules: requestedTests = null,
+  arming = null
+} = {}) {
   const problems = [];
   if (!dataset || typeof dataset !== "object") {
     return ["no dataset object was supplied"];
@@ -189,6 +265,35 @@ function refusalProblems({ dataset, adapter, backtest = null, validationMode = "
       `unknown validation mode ${JSON.stringify(validationMode)}; expected one of ${controller.VALIDATION_MODES.join(", ")}`
     );
   }
+  // An arming scope is a run-level configuration choice, not a dataset edit, so it is refused here rather than
+  // defaulted or ignored: a scope the documented rule does not know, or one asked of a selection that runs no
+  // documented rule, would otherwise change nothing while looking like it had.
+  if (arming !== undefined && arming !== null && arming !== "") {
+    const scope = String(arming);
+    if (!reclaim.ARMING_MODES.includes(scope)) {
+      problems.push(
+        `unknown arming scope ${JSON.stringify(scope)}; expected one of ${reclaim.ARMING_MODES.join(", ")}`
+      );
+    } else {
+      let selection = null;
+      try {
+        selection = controller.resolveTestModules(requestedTests);
+      } catch (error) {
+        // An unselectable module set is the controller's own refusal, reported with its own words when the run asks
+        // to execute. This gate does not restate it, and does not claim to know which rules would have run.
+        selection = null;
+      }
+      const documented = selection
+        ? selection.some((module) => String(module.simulation || "").startsWith("documented_reclaim"))
+        : null;
+      if (documented === false) {
+        problems.push(
+          `an arming scope was named, but the selection runs no documented L2L rule; ${JSON.stringify(scope)} would ` +
+            "change nothing, so the run is refused rather than labelled with a scope it did not use"
+        );
+      }
+    }
+  }
   return problems;
 }
 
@@ -200,7 +305,8 @@ function buildIdentity({
   validationMode = "structural",
   testModules = null,
   claim = "proxy",
-  dates
+  dates,
+  arming = null
 } = {}) {
   const contract = adapter.input_contract || null;
   const datasetBacktest = dataset.backtest || {};
@@ -221,6 +327,10 @@ function buildIdentity({
   // A run that declares how its money is converted is a different run from one that does not, so the policy is
   // bound here too. A dataset that declares none adds no field and keeps its published identity.
   if (dataset && dataset.accounting) configuration.accounting = dataset.accounting;
+  // A run that names its arming scope is a different run from one that keeps the dataset's declaration, so the scope
+  // is bound into the identity. A dataset's own `arming` is already part of the dataset digest, so it is not restated
+  // here; a run that names none adds no field and keeps its published identity byte for byte.
+  if (arming !== undefined && arming !== null && arming !== "") configuration.arming = String(arming);
   const identity = {
     schema_version: RUN_IDENTITY_VERSION,
     asset: dataset.asset || datasetBacktest.asset || null,
@@ -267,6 +377,11 @@ function buildIdentity({
       excluded_from: EXCLUDED_FROM.slice()
     }
   };
+  // A run whose tape, ladder or setup geometry differs is a different run even when the model was fed identical
+  // outcomes, so those inputs are bound here. A dataset that declares none adds no field, which keeps every committed
+  // identity - and every published run id - unchanged.
+  const execution = executionDigest(dataset, dates);
+  if (execution) identity.dataset.execution_digest = execution;
   // A run whose decisions came over a transport binds the transport contract - not its execution ids - into its
   // identity: the same workflow, model and request are the same run, while two executions of it are two facts a
   // reader can open. An adapter with no transport adds no field, so every committed identity is unchanged.
@@ -312,14 +427,24 @@ function executeRun({
   testModules = null,
   claim = "proxy",
   onProgress = null,
-  signal = null
+  signal = null,
+  arming = null
 } = {}) {
-  const problems = refusalProblems({ dataset, adapter, backtest, validationMode, claim });
+  const problems = refusalProblems({ dataset, adapter, backtest, validationMode, claim, testModules, arming });
   const planned = runDates(dataset, { dates, from, to });
   if (problems.length === 0 && planned.length === 0) problems.push("the run selects no trading day");
   if (problems.length > 0) throw new RunRefused(problems);
 
-  const identity = buildIdentity({ dataset, datasetPath, adapter, validationMode, testModules, claim, dates: planned });
+  const identity = buildIdentity({
+    dataset,
+    datasetPath,
+    adapter,
+    validationMode,
+    testModules,
+    claim,
+    dates: planned,
+    arming
+  });
   const runId = runIdFor(identity);
   const decisions = [];
   const events = [];
@@ -345,7 +470,8 @@ function executeRun({
       validationMode,
       testModules,
       includeDecisions: true,
-      accounts
+      accounts,
+      arming
     });
     if (single.accounts_after) accounts = single.accounts_after;
     if (single.accounting) {
@@ -624,6 +750,12 @@ function openRunRecord({
   const digestMatches = dataset
     ? datasetDigest(dataset, record.identity.period.dates) === record.identity.dataset.digest
     : null;
+  // The execution inputs are checked the same way, against the digest the record bound. A record published before
+  // that field existed reports "not checked" (null) rather than a match it did not perform.
+  const executionMatches =
+    dataset && record.identity.dataset.execution_digest
+      ? executionDigest(dataset, record.identity.period.dates) === record.identity.dataset.execution_digest
+      : null;
   return {
     file: displayPath(target),
     run_id: record.run_id,
@@ -639,6 +771,7 @@ function openRunRecord({
       backtest: record.identity.backtest.id,
       model: record.identity.model.id,
       dataset_digest_matches: digestMatches,
+      execution_digest_matches: executionMatches,
       complete: record.state === "completed" && record.decisions_complete === true
     },
     explanationFor: (date) => explanationFor(record, date)
@@ -656,6 +789,8 @@ module.exports = {
   runDates,
   periodOf,
   datasetDigest,
+  executionDigest,
+  executionInputs,
   refusalProblems,
   buildIdentity,
   runIdFor,

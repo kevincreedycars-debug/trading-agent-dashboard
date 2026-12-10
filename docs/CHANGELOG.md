@@ -1,4 +1,40 @@
 # Changelog
+## 2026-12-10 (the handoff can name its arming scope, and a run's identity covers its tape)
+
+- **The hosted handoff names the arming scope, and refuses to guess it.** `engine-run.yml` already took `arming`,
+  and the CLI, the store, the controller and the record already carried it - but the published page could not say
+  which scope it wanted, so the journey's hand-off could only ever ask for the dataset's declaration. The journey
+  panel now has an *Arming scope* select, filled from the registry (`registry.armingScope`: the scopes reachable by
+  the asset's own declared documented modules, derived from `test_modules`, never typed into the page). A selection
+  that runs the documented L2L rule states **no** command and offers **no** deep link until a scope is chosen;
+  `{arming}` in the command template expands to ` -f arming="<scope>"` and to nothing for every other asset, so the
+  argument is omitted where it is irrelevant rather than sent as a no-op. The scope does not carry across assets, and
+  `datasetDigest`-style defaults are not invented for it. The local control room gained the same select and reads
+  `arming=` from the deep link, so the handed-off choice runs exactly the run the command line would produce.
+  `backtest_engine_v2.run.browser.test.js` 5/5 (both scope paths and the irrelevant-asset path, static and attached),
+  `engine_journey_bridge.test.js` 4/4. **The hosted control requirement is still open** and now says so: the page
+  hands a declaration to an authorised route; it does not start, cancel or watch a run on the published host.
+- **A run's identity now covers what it executed over, and the publish route compares digests instead of assuming
+  them.** `datasetDigest` covers the model's feed and the accounting policy, and is deliberately blind to the tape a
+  path rule walks, the ladder it arms at, the grid point and the setup declaration - so two runs over different tapes
+  could share an id, and `--check` reported `dataset_digest_matches: null` for every published run because the
+  reopen was never given the asset. Both are fixed: `dataset.execution_digest` is bound (only when the fixture carries
+  execution inputs, so every earlier published id and both committed demonstration records still reproduce), the
+  publisher passes `--asset`/`--dataset` to `--open`, a mismatch refuses publication, and `--check` treats "not
+  compared" as a problem instead of a match. `engine_identity_execution_inputs.test.js` 3/3 proves a tape candle, a
+  ladder level, the grid point, the fixture's arming declaration and a conversion rate each move the run id, that a
+  model input moves the dataset digest instead, and that reopening against a re-taped fixture reports
+  `execution_digest_matches: false` while the dataset digest still matches. Republished: `81173c1f3181935f`
+  (`per_line`), `cb5d77ee3174cb9e` (`first_per_pair`), `49f2091ab175fa29` (`usd-tape-demo`), all
+  `dataset_digest_matches: true` / `execution_digest_matches: true`, `--check` ok.
+- **Three status questions were answered from the merged tree rather than from a comment.** The pre-setup ladder is
+  recoverable for the 2026-10-05 London cutoff and nothing earlier, because `data/l2l-levels.json` is committed with
+  its own history (zero levels on 2026-10-01, BTCUSD only on 2026-10-03, all four on 2026-10-04) while removals and
+  pre-2026-11-21 availability are unrecoverable. The Cloud pair is **behind** the merged repository again: deployed
+  `4488ec74…` (09:22Z), merged `96049572…` (#103), rebuilt `b81c7088…` with this change - reported, not deployed. And an
+  approved executable research model now exists (`usd_l1_25f_h1`, #103) but is not an engine asset and carries no
+  trade authority; the missing artefacts are the F11/F12/F7-F25 rule definitions and the calendar gate.
+
 ## 2026-12-10 (the published page has a route, and the deployed paths have a boundary)
 
 - **A published page can run the engine without a local process.** `backtest-engine-v2.html` was detached on GitHub

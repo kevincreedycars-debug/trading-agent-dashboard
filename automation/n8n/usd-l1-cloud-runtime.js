@@ -8,11 +8,11 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
   const BUNDLE_VERSION = "usd-l1-cloud-runtime-v3";
-  const BUNDLE_SHA256 = "96049572b7fa8740e082713b2b8ef1f3fedb736c3d2925043e0669e83e380239";
+  const BUNDLE_SHA256 = "b81c7088febcfc3dfdb6f25cac12106ac0380bb1e847c1bf02f919732d19d205";
   const SOURCE_FILES = [
   {
     "path": "backtester/lib/usd_layer1_backtester/backtest_controller.js",
-    "sha256": "d1ca54d7844705d942dc23470024e754b926d7bf3cce45703168d832e504ef9f",
+    "sha256": "0d7cb025a02ee4a3fe98a26f6b916b9a5a461e5d3e7aceb5eadaf570b8735e0b",
     "stub": false
   },
   {
@@ -875,7 +875,10 @@
                 // The account this morning opens with, and the conversion policy the dataset declared. Both are the
                 // run's, not this morning's: a morning never restarts the balance and never invents a rate.
                 openingAccounts: options.accounts || null,
-                accounting: options.accounting || null
+                accounting: options.accounting || null,
+                // The run's own arming scope, when it names one. The documented runner reports which scope armed the
+                // setups and whether it came from the run or the dataset.
+                arming: options.arming || null
               })
             : null;
           if (tradePaths) base.tests.trade_paths = tradePaths;
@@ -1223,7 +1226,8 @@
         testModules: requestedTests = null,
         includeDecisions = true,
         scoring = null,
-        accounts = null
+        accounts = null,
+        arming = null
       } = {}) {
         if (!VALIDATION_MODES.includes(validationMode)) {
           throw new Error(`unknown validation mode "${validationMode}"; expected one of ${VALIDATION_MODES.join(", ")}`);
@@ -1262,7 +1266,8 @@
             validationMode,
             sessionContract: sessionDeclaration.contract,
             accounts: carry,
-            accounting: accountingDeclaration
+            accounting: accountingDeclaration,
+            arming
           });
           const after = decision && decision.tests && decision.tests.trade_paths ? decision.tests.trade_paths.accounts : null;
           if (after) carry = after;
@@ -1285,6 +1290,9 @@
               }
             : null
         };
+        // A run-level arming scope is bound here and in the run identity, and reported only when the run names one: a
+        // record from before this existed reports exactly the fields it reported then.
+        if (arming !== undefined && arming !== null && arming !== "") testConfiguration.arming = String(arming);
         // The declared session contract is a fact of the run's declaration, not of the controller's report: it is bound into
         // the run identity once (see run_store.buildIdentity), so the saved result does not restate it. A USD dataset
         // declares none and keeps the committed London contract by name.

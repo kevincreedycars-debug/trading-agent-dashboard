@@ -204,6 +204,7 @@ function marketPaths({ market, declared, rule, session, marketDefinition, callDi
  * @param {string|null} [input.callDirection] the call the session's levels were handed
  * @param {{cutoff_at_utc: string, endpoint_at_utc: string}|null} [input.window] the resolved session window
  * @param {string|object} [input.costModel] a declared cost schedule id or object
+ * @param {string|null} [input.arming] the run's requested arming scope for the documented rule, if it names one
  * @returns {object|null} null when no selected module asks for a tape, so a session without one adds nothing
  */
 function runSessionTradePaths({
@@ -214,7 +215,8 @@ function runSessionTradePaths({
   window = null,
   costModel = "fixture_costs",
   openingAccounts = null,
-  accounting: accountingDeclaration = null
+  accounting: accountingDeclaration = null,
+  arming = null
 } = {}) {
   const tradePaths = session && session.trade_paths && typeof session.trade_paths === "object" ? session.trade_paths : null;
   if (!tradePaths) return null;
@@ -256,7 +258,8 @@ function runSessionTradePaths({
             declared: tradePaths[market] || {},
             rule,
             session: { date: session.date || null, cutoff_at_utc: cutoff, endpoint_at_utc: endpoint },
-            direction: directionFor({ callDirection, market: definitions.get(market) || null })
+            direction: directionFor({ callDirection, market: definitions.get(market) || null }),
+            arming
           })
         : marketPaths({
             market,

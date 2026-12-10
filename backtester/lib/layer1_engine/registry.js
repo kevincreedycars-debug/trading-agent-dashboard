@@ -35,6 +35,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const testModules = require("../../../lib/layer1_backtesting/test_modules");
+const reclaim = require("../../../lib/layer1_backtesting/l2l_reclaim");
 const modelRegistry = require("../usd_layer1_backtester/model_registry");
 const runStore = require("../usd_layer1_backtester/run_store");
 
@@ -472,6 +473,31 @@ function describeAsset(entry, { resolveAdapter = false } = {}) {
   return described;
 }
 
+/**
+ * Which arming scopes a run-level choice can reach on one asset.
+ *
+ * The scope is a property of the documented reclaim rule, not of an asset, so it is derived from the declared test
+ * modules rather than typed next to the asset: `tests` names the selections the choice can change, and `scopes` is
+ * empty when none of them runs the documented rule - which is the honest way to say "this choice does not apply
+ * here". A handoff that offered the choice for any other asset would be offering a setting that changes nothing.
+ *
+ * @param {object} entry a registered asset
+ * @returns {{scopes: string[], tests: string[], default_source: string}}
+ */
+function armingScope(entry) {
+  const tests = ((entry && entry.tests) || []).filter((id) => {
+    const module = testModules.byId(id);
+    return module && /^documented_reclaim_/.test(String(module.simulation || ""));
+  });
+  return {
+    scopes: tests.length > 0 ? reclaim.ARMING_MODES.slice() : [],
+    tests,
+    // A run that names no scope runs the dataset's declaration; the engine reports that as the scope's source, so
+    // the handoff states it instead of inventing a default of its own.
+    default_source: "dataset"
+  };
+}
+
 /** The registry as a document: what may be run, under which backtest, over which dataset, with which tests. */
 function publicRegistry({ resolveAdapters = false } = {}) {
   return {
@@ -619,6 +645,7 @@ module.exports = {
   datasetRegistration,
   resolveTests,
   resolveRun,
+  armingScope,
   describeAsset,
   listAssets,
   publicRegistry

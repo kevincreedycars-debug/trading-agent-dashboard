@@ -301,6 +301,10 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
         </select>
       </div>
       <div class="cr-field">
+        <label class="cr-field-label" for="crRunArming">Arming scope</label>
+        <select class="cr-select" id="crRunArming" aria-describedby="crRunArmingNote"></select>
+      </div>
+      <div class="cr-field">
         <label class="cr-field-label" for="crRunCancelAfter">Cancel after</label>
         <input class="cr-select cr-run-number" id="crRunCancelAfter" type="number" min="0" step="1" value="0"
           inputmode="numeric" aria-describedby="crRunCancelNote">
@@ -319,6 +323,9 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
     <p class="cr-run-status" id="crRunStatus" role="status" data-tone="info">Reading the registered assets&hellip;</p>
     <p class="cr-run-note" id="crRunCancelNote">0 runs to the end. Any other number stops the run after that many
       mornings and keeps the partial record, exactly as <code>--abort-after</code> does.</p>
+    <p class="cr-run-note" id="crRunArmingNote">The arming scope applies only to a selection that runs the documented
+      L2L reclaim rule; for every other selection there is no setup arming to scope, so the control is disabled and no
+      argument is sent.</p>
     <div class="cr-run-out">
       <div class="cr-run-block">
         <h3>Progress</h3>
@@ -359,7 +366,10 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
     <p class="cr-run-note">This page runs nothing and holds no token. A declaration chosen here can be handed to either
       of the two authorised routes: the <code>engine-run</code> dispatch (write access to this repository, auditable in
       the Actions run list) or the local control room (<code>npm run preview:engine</code>, bound to 127.0.0.1). There
-      is deliberately no execution endpoint on this host.</p>
+      is deliberately no execution endpoint on this host. A selection that runs the documented L2L reclaim rule also
+      names its arming scope: the choice between one setup per pair and independent setups per line is not settled, so
+      it is stated rather than defaulted, and it is bound into the run's identity instead of edited into the
+      fixture.</p>
     <div class="cr-run-form">
       <div class="cr-field">
         <label class="cr-field-label" for="journeyAsset">Asset</label>
@@ -372,6 +382,12 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
       <div class="cr-field">
         <label class="cr-field-label" for="journeyTests">Tests</label>
         <select class="cr-select" id="journeyTests"></select>
+      </div>
+      <div class="cr-field">
+        <label class="cr-field-label" for="journeyArming">Arming scope</label>
+        <select class="cr-select" id="journeyArming" aria-describedby="journeyArmingNote"></select>
+        <p class="cr-run-note" id="journeyArmingNote">Reading which selections a run-level arming scope can
+          change&hellip;</p>
       </div>
       <div class="cr-field">
         <label class="cr-field-label" for="journeyValidation">Validation</label>
@@ -444,7 +460,7 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
 <script src="backtester/assets/required-inputs-checklist.js?v=20261210-panel-legend"></script>
 <script src="backtester/assets/component-requirements.js?v=20261207-card-requirements"></script>
 <script src="backtester/assets/backtest-engine-v2.js?v=20261210-panel-legend"></script>
-<script src="backtester/assets/backtest-engine-v2-run.js?v=20261210-published-runs"></script>
-<script src="backtester/assets/backtest-engine-v2-journey.js?v=20261210-journey"></script>
+<script src="backtester/assets/backtest-engine-v2-run.js?v=20261210-arming"></script>
+<script src="backtester/assets/backtest-engine-v2-journey.js?v=20261210-arming"></script>
 </body>
 </html>

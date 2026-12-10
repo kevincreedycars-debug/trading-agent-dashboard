@@ -128,6 +128,12 @@ function statusOf(code) {
 /** The registry as the page's selects need it: what may be run, over which dataset, with which tests. */
 function registryDocument() {
   const document = registry.publicRegistry({ resolveAdapters: true });
+  // One field the registry document does not carry: which of an asset's selections a run-level arming scope can
+  // change, and which scopes the documented rule knows. It is derived by the registry itself, so the page's select
+  // and the committed journey document cannot drift apart from each other.
+  document.assets = document.assets.map((entry) =>
+    Object.assign({}, entry, { arming: registry.armingScope(registry.getAsset(entry.key)) })
+  );
   return {
     ok: true,
     attached: true,
@@ -157,6 +163,11 @@ function sessionView(session) {
       tests: session.declaration ? session.declaration.tests.slice() : [],
       tests_defaulted: session.declaration ? session.declaration.test_selection_defaulted : null,
       validation: session.request.validation || "structural",
+      arming: session.request.arming || null,
+      arming_source: session.record && session.record.identity && session.record.identity.configuration &&
+        session.record.identity.configuration.arming
+        ? "run"
+        : "dataset",
       fixture: session.declaration ? session.declaration.fixture : null,
       labels: session.declaration ? session.declaration.labels : null
     },
@@ -167,6 +178,12 @@ function sessionView(session) {
       events: session.events.slice()
     },
     run_id: record ? record.run_id : null,
+    // The scope the record itself bound, read back from its own identity: the page states what the engine did, not
+    // what it was asked to do.
+    record_arming:
+      record && record.identity && record.identity.configuration
+        ? record.identity.configuration.arming || null
+        : null,
     record_state: record ? record.state : null,
     decisions_complete: record ? record.decisions_complete : null,
     labels: record ? record.labels : null,
@@ -183,6 +200,7 @@ function startRun(body) {
     dataset: body.dataset === undefined || body.dataset === null || body.dataset === "" ? null : String(body.dataset),
     tests: body.tests === undefined || body.tests === null || body.tests === "" ? null : body.tests,
     validation: body.validation === undefined ? "structural" : String(body.validation),
+    arming: body.arming === undefined || body.arming === null || body.arming === "" ? null : String(body.arming),
     cancel_after: body.cancel_after === undefined || body.cancel_after === null ? null : Number(body.cancel_after),
     run_dir: body.run_dir === undefined ? runtimeRunDir : String(body.run_dir)
   };
@@ -202,6 +220,24 @@ function startRun(body) {
     dataset: requested.dataset,
     tests: requested.tests === null ? null : String(requested.tests)
   });
+  // The scope is checked here, before the session exists, for the same reason the declaration is: a scope this asset
+  // cannot name is a bad argument, not a run that was attempted and refused. The engine's own pre-execution gate
+  // still refuses a scope asked of a selection that runs no documented rule.
+  if (requested.arming !== null) {
+    const offered = registry.armingScope(registry.requireAsset(requested.asset));
+    if (!offered.scopes.includes(requested.arming)) {
+      throw new registry.RegistryRefused(
+        [
+          `${JSON.stringify(requested.arming)} is not an arming scope ${requested.asset} can name; it offers ` +
+            `[${offered.scopes.join(", ")}]` +
+            (offered.scopes.length === 0
+              ? ", because it declares no documented L2L module and a scope would change nothing there"
+              : "")
+        ],
+        { code: "arming_unknown", stage: "arguments" }
+      );
+    }
+  }
   const session = {
     id: `session-${nextSession}`,
     request: requested,
@@ -227,6 +263,7 @@ function startRun(body) {
         adapter: declaration.adapter,
         validationMode: requested.validation,
         testModules: declaration.run_tests,
+        arming: requested.arming,
         onProgress: (event) => {
           session.events.push(event);
           session.expected = event.expected;
