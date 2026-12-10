@@ -29,8 +29,17 @@
  * test rather than being read as today's answer. Exit 0 on success, 1 on a stale comparison, 2 on a refusal or a
  * bad argument.
  *
- * Nothing here publishes a verdict: every record carries `labels.published: false` and every asset this script
- * can publish is a labelled synthetic fixture. It reads no network, no broker and no account.
+ * **Eligibility is enforced before anything is written** (`publicationProblems`). A record may be published only if
+ * the engine's own labels say the run and its dataset are synthetic, the dataset it read is a committed fixture
+ * under `backtester/fixtures/`, the record withholds publication (`scoring.published === false`), the record carries
+ * no candle series, and the write lands under this route's own directory or a temporary one. An eligible run is a
+ * *demonstration*; a research record - licensed data, a real tape, any dataset outside the fixtures - is refused
+ * here, not merely discouraged by a label. `--record <file>` re-runs the same gate over an already saved record, so
+ * the refusal is testable end to end rather than only in unit form.
+ *
+ * Nothing here publishes a verdict or a result: every record carries `labels.published: false`, every asset this
+ * script can publish is a labelled synthetic fixture, and a run of one is a demonstration of the machinery. It reads
+ * no network, no broker and no account.
  */
 
 const { execFileSync } = require("node:child_process");
@@ -41,15 +50,27 @@ const path = require("node:path");
 const ROOT = path.resolve(__dirname, "..");
 const CLI = path.join(ROOT, "backtester", "scripts", "run_l1_engine.js");
 const DEFAULT_OUT = path.join("data", "usd-layer1-backtester", "engine-runs");
+/** The only tree a publishable dataset may come from: committed fixtures, never a tape under `backtester/tmp/`. */
+const ELIGIBLE_DATASET_DIR = "backtester/fixtures";
 const INDEX_FILE = "index.json";
 const INDEX_VERSION = "layer1-engine-published-runs-v1";
 const FILES = { record: "record.json", reopen: "reopen.json", analysis: "analysis.json" };
 /** The workflow that runs this script on a dispatch, so an index entry can name the execution that made it. */
 const WORKFLOW_FILE = ".github/workflows/engine-run.yml";
 
-const VALUE_FLAGS = new Set(["asset", "dataset", "tests", "validation", "dates", "from", "to", "abort-after", "out"]);
+const VALUE_FLAGS = new Set(["asset", "dataset", "tests", "validation", "dates", "from", "to", "abort-after", "out", "record"]);
+/** Flags that select a run; they cannot be combined with `--record`, which names a run that already happened. */
+const RUN_FLAGS = ["dataset", "tests", "validation", "dates", "from", "to", "abortAfter"];
 
 class BadArgument extends Error {}
+
+/** A refusal to publish, carrying every reason rather than only the first one. */
+class PublicationRefused extends Error {
+  constructor(problems) {
+    super(problems.map((problem) => problem.problem).join("; "));
+    this.problems = problems;
+  }
+}
 
 function parseArgs(argv) {
   const options = {
@@ -62,6 +83,7 @@ function parseArgs(argv) {
     to: null,
     abortAfter: null,
     out: DEFAULT_OUT,
+    record: null,
     check: false
   };
   for (let index = 2; index < argv.length; index += 1) {
@@ -83,11 +105,20 @@ function parseArgs(argv) {
     if (name === "abort-after") options.abortAfter = value;
     else options[name] = value;
   }
-  if (!options.help && !options.asset) throw new BadArgument("--asset is required; nothing is defaulted to a guess");
+  if (!options.help && !options.asset && !options.record) {
+    throw new BadArgument("--asset is required; nothing is defaulted to a guess (or --record to publish a saved one)");
+  }
+  if (options.record) {
+    const conflicting = RUN_FLAGS.filter((name) => options[name]);
+    if (conflicting.length) {
+      throw new BadArgument(`--record publishes a run that already happened, so ${conflicting.map((name) => `--${name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`).join(", ")} cannot be combined with it`);
+    }
+    options.record = path.resolve(ROOT, options.record);
+  }
   options.out = path.resolve(ROOT, options.out);
+  options.publishedDir = path.resolve(ROOT, DEFAULT_OUT);
   return options;
 }
-
 
 /** One command line, its one JSON document. A refusal is rethrown with the engine's own words. */
 function runCli(args) {
@@ -149,6 +180,87 @@ function scrub(value, pairs) {
 
 function readJson(file) {
   return JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+}
+
+function isInside(parent, child) {
+  const relative = path.relative(parent, child);
+  return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
+}
+
+/** True when any array in the document is a candle series, which is tape rather than a summary. */
+function carriesCandles(value) {
+  if (Array.isArray(value)) {
+    if (value.length > 0 && value.every((entry) => entry && typeof entry === "object" && "open" in entry && "high" in entry && "low" in entry)) {
+      return true;
+    }
+    return value.some((entry) => carriesCandles(entry));
+  }
+  if (value && typeof value === "object") return Object.values(value).some((entry) => carriesCandles(entry));
+  return false;
+}
+
+/**
+ * Whether a record may be published at all, decided from the record's own declarations and nothing else.
+ *
+ * The published page is a public surface, so the test is deliberately about what the engine already states: the run
+ * and its dataset must be labelled synthetic, the dataset must be a committed fixture, the record must withhold
+ * publication itself, and the record must not carry a tape. A research record - licensed prices, a real ladder, any
+ * dataset under a tape directory - fails here whatever its labels say elsewhere.
+ *
+ * @returns {Array<{code: string, problem: string}>} every reason it may not be published; empty when it may.
+ */
+function publicationProblems(record, { out, publishedDir = path.resolve(ROOT, DEFAULT_OUT) } = {}) {
+  const problems = [];
+  const identity = (record && record.identity) || {};
+  const dataset = identity.dataset || {};
+  const backtest = identity.backtest || {};
+  const labels = (record && record.labels) || {};
+  const scoring = (identity.configuration && identity.configuration.scoring) || null;
+  const refuse = (code, problem) => problems.push({ code, problem });
+
+  if (labels.synthetic !== true) {
+    refuse("not_synthetic", "labels.synthetic is not true: only a run the engine labels synthetic may be published");
+  }
+  if (backtest.synthetic !== true || backtest.production === true) {
+    refuse(
+      "backtest_not_synthetic",
+      `the backtest is ${backtest.production === true ? "declared production" : "not declared synthetic"} ` +
+        `(backtest.synthetic=${JSON.stringify(backtest.synthetic)}, backtest.production=${JSON.stringify(backtest.production)})`
+    );
+  }
+  if (dataset.synthetic !== true) {
+    refuse("dataset_not_synthetic", `the dataset is not declared synthetic (dataset.synthetic=${JSON.stringify(dataset.synthetic)})`);
+  }
+  const declared = String(dataset.path || "");
+  const normalised = declared.split("\\").join("/");
+  if (!normalised || path.isAbsolute(declared) || !normalised.startsWith(`${ELIGIBLE_DATASET_DIR}/`)) {
+    refuse(
+      "dataset_not_a_committed_fixture",
+      `the dataset ${declared || "(none)"} is not under ${ELIGIBLE_DATASET_DIR}/: a tape, a licensed series or a file ` +
+        "outside the committed fixtures has no public publication"
+    );
+  }
+  if (!scoring || scoring.published !== false) {
+    refuse(
+      "publication_not_withheld",
+      `the record does not carry scoring.published === false (${scoring ? JSON.stringify(scoring.published) : "no scoring block"})`
+    );
+  }
+  if (carriesCandles(record)) {
+    refuse("record_carries_candles", "the record carries a candle series: a tape is not a published summary");
+  }
+  if (out !== undefined && out !== null) {
+    const target = path.resolve(out);
+    const tmp = path.resolve(os.tmpdir());
+    if (!isInside(publishedDir, target) && !isInside(tmp, target)) {
+      refuse(
+        "out_of_tree",
+        `${target} is neither under the published directory ${publishedDir} nor under a temporary directory: ` +
+          "this route writes only where GitHub Pages serves or where a run is thrown away"
+      );
+    }
+  }
+  return problems;
 }
 
 /** Where this publication came from, so a reader can open the execution rather than trust the claim. */
@@ -219,15 +331,27 @@ function entryFor({ record, reopen, analysis, files, outDir, assetKey }) {
 /** Publish, or recompute and compare when `options.check`. */
 function publish(options) {
   const outDir = options.out;
+  const publishedDir = options.publishedDir || path.resolve(ROOT, DEFAULT_OUT);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "engine-publish-"));
   try {
-    const report = runCli(cliArgs(options).concat(["--run-dir", tmp, "--save"]));
-    const saved = fs.readdirSync(tmp).filter((name) => name.endsWith(".json"));
-    if (saved.length !== 1) {
-      throw new Error(`expected one saved record, found ${saved.length ? saved.join(", ") : "none"}`);
+    const report = options.record
+      ? { asset_key: options.asset || null, declaration: null }
+      : runCli(cliArgs(options).concat(["--run-dir", tmp, "--save"]));
+    let recordFile;
+    if (options.record) {
+      if (!fs.existsSync(options.record)) throw new Error(`no saved record at ${options.record}`);
+      recordFile = options.record;
+    } else {
+      const saved = fs.readdirSync(tmp).filter((name) => name.endsWith(".json"));
+      if (saved.length !== 1) {
+        throw new Error(`expected one saved record, found ${saved.length ? saved.join(", ") : "none"}`);
+      }
+      recordFile = path.join(tmp, saved[0]);
     }
-    const recordFile = path.join(tmp, saved[0]);
     const record = readJson(recordFile);
+    // Before a single document is written, and before the reopen and the analysis are asked for.
+    const problems = publicationProblems(record, { out: outDir, publishedDir });
+    if (problems.length) throw new PublicationRefused(problems);
     const reopen = runCli(["--open", recordFile]);
     const analysis = runCli(["--analyse", recordFile]);
     const pairs = machinePaths(tmp);
@@ -245,7 +369,13 @@ function publish(options) {
     const entry = entryFor({ record: published.record, reopen: published.reopen, analysis: published.analysis, files, outDir, assetKey: report.asset_key || options.asset });
     entry.source = source();
     entry.declaration = report.declaration ? { tests_resolved: report.declaration.tests_resolved } : null;
-    if (options.check) return check({ entry, published, files, outDir });
+    const eligibility = {
+      eligible: true,
+      basis: "a labelled synthetic run of a committed fixture, with publication withheld by the record itself",
+      dataset_path: published.record.identity.dataset.path,
+      dataset_digest: published.record.identity.dataset.digest
+    };
+    if (options.check) return check({ entry, published, files, outDir, eligibility });
     fs.mkdirSync(runDir, { recursive: true });
     for (const [key, file] of Object.entries(files)) {
       fs.writeFileSync(file, JSON.stringify(published[key], null, 2) + "\n", "utf8");
@@ -265,6 +395,7 @@ function publish(options) {
       out: shown(outDir),
       files: Object.fromEntries(Object.entries(files).map(([key, file]) => [key, shown(file)])),
       entry,
+      eligibility,
       published_runs: runs.length
     };
   } finally {
@@ -295,7 +426,7 @@ function writeIndex(outDir, runs) {
 }
 
 /** `--check`: the committed files must be what this checkout reproduces, and the index must still describe them. */
-function check({ entry, published, files, outDir }) {
+function check({ entry, published, files, outDir, eligibility = null }) {
   const problems = [];
   for (const [key, file] of Object.entries(files)) {
     if (!fs.existsSync(file)) {
@@ -322,6 +453,7 @@ function check({ entry, published, files, outDir }) {
     run_id: entry.run_id,
     out: path.relative(ROOT, outDir).split(path.sep).join("/"),
     problems,
+    eligibility,
     entry: listed
   };
 }
@@ -329,6 +461,7 @@ function check({ entry, published, files, outDir }) {
 function usage() {
   return [
     "Usage: node scripts/publish_engine_run.js --asset <key> [options]",
+    "       node scripts/publish_engine_run.js --record <saved record.json> [--out <dir>] [--check]",
     "",
     "  --asset <key>          the registered asset to run (required; nothing is defaulted)",
     "  --dataset <key|path>   a dataset the asset registers",
@@ -337,11 +470,17 @@ function usage() {
     "  --dates <a,b>          explicit trading days",
     "  --from / --to          an inclusive trading-day range",
     "  --abort-after <n>      cancel after n mornings, as the CLI does",
+    "  --record <file>        publish a record that was already saved, through the same eligibility gate",
     "  --out <dir>            publish under this directory (default " + DEFAULT_OUT + ")",
     "  --check                recompute and compare with what is committed instead of writing",
     "",
     "The run, the save, the reopen and the analysis are backtester/scripts/run_l1_engine.js. This script writes the",
-    "three documents it produced into <out>/<run_id>/ and appends one entry to <out>/index.json."
+    "three documents it produced into <out>/<run_id>/ and appends one entry to <out>/index.json.",
+    "",
+    "Eligibility, enforced before anything is written: a record is published only when the engine labels the run and",
+    "its dataset synthetic, the dataset is a committed fixture under " + ELIGIBLE_DATASET_DIR + "/, the record carries",
+    "scoring.published === false, it holds no candle series, and <out> is the published directory or a temporary one.",
+    "A research or licensed record is refused with code publication_refused and every reason listed."
   ].join("\n");
 }
 
@@ -364,6 +503,16 @@ function main(argv) {
   try {
     result = publish(options);
   } catch (error) {
+    if (error instanceof PublicationRefused) {
+      console.error(
+        JSON.stringify(
+          { ok: false, code: "publication_refused", error: error.message, problems: error.problems },
+          null,
+          2
+        )
+      );
+      return 2;
+    }
     console.error(JSON.stringify({ ok: false, code: "publish_refused", error: error.message, cli: error.cli || null }, null, 2));
     return 2;
   }
@@ -380,15 +529,19 @@ module.exports = {
   cliArgs,
   scrub,
   machinePaths,
+  publicationProblems,
+  carriesCandles,
   readIndex,
   writeIndex,
   entryFor,
   accountSummary,
   source,
+  BadArgument,
+  PublicationRefused,
   INDEX_VERSION,
   INDEX_FILE,
   DEFAULT_OUT,
+  ELIGIBLE_DATASET_DIR,
   FILES,
   WORKFLOW_FILE
 };
-
