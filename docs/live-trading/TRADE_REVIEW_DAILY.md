@@ -2173,17 +2173,24 @@ did not exist yet. On this chart the dot was the stop's.
 The fix is in `chartFrame`: a guide's multiple is now queued and placed by `flush`, after every callout and every deferred stop
 label is on the chart, so the number is placed against the finished ledger of boxes and cannot cover a mark drawn later. Its
 candidates are every position along its own line inside the beige span, from either end, above the line first and under it only
-when the line has no room above; `inlineLabel` gained `leadersMayPass`, used only by the multiples, so one still stands on its
-own line where a leader may pass behind it (the approved look, marked masked). No mark moved, no label was dropped, the faint
-guides, the dashed stepped stop path, RP/RT at their own instants and the leaders are unchanged, and nothing in the fix names a
-chart, a ticket or a price. On the reprinted chart `1R` moved from `368.5,276.5` to `360.5,276.5`, the same row on its own line;
-`2R`-`5R` and `RP`/`RT` are identical in place.
+when the line has no room above; because a trade that lasted a candle or two shades a span narrower than the word itself, the
+multiple may also stand past either end of its own line, on the line's row, rather than be dropped. `inlineLabel` gained
+`leadersMayPass`, used only by the multiples, so one still stands where a leader may pass behind it (the approved look, marked
+masked). No mark moved, no label was lost, the faint guides, the dashed stepped stop path, RP/RT at their own instants and the
+leaders are unchanged, and nothing in the fix names a chart, a ticket or a price. On the reprinted chart `1R` moved from
+`368.5,276.5` to `360.5,276.5`, the same row on its own line; `2R`-`5R` and `RP`/`RT` are identical in place.
 
-`tests/trade_review_pdf.test.js` holds the case: a short trade whose beige span is four candles wide with its stop amended to
-just off the 1R guide, so the dot of that amendment's own label stands on the line the multiple is printed above. The test
-asserts the audit is clean, that all five multiples are printed, that a dot really does stand on the 1R guide inside the span
-(the failing case and not a merely crowded one), that no multiple is printed over any mark, and that each still stands on its own
-line inside the span.
+Measured over the whole day, label by label: against the builder that shipped before this change, the final drawing holds exactly
+the same set of labels - none lost, none added - with **29 guide multiples moved** and every callout, badge, re-entry mark, gutter
+price and leader in the same place. The day's 172 drawn guide lines carry **172 multiples**: nothing is dropped anywhere.
+
+`tests/trade_review_pdf.test.js` holds two cases. The first is the failure: a short trade whose beige span is four candles wide
+with its stop amended to just off the 1R guide, so the dot of that amendment's own label stands on the line the multiple is printed
+above - it asserts the audit is clean, all five multiples are printed, a dot really does stand on the 1R guide inside the span (the
+failing case and not a merely crowded one), that no multiple is printed over any mark, and that each still stands on its own line.
+The second is the narrow span: a trade that lasted one candle, whose span is narrower than the word, where all five multiples are
+printed on their own rows past the end of their lines and the audit is clean.
+
 
 | what | evidence |
 | --- | --- |
@@ -2195,36 +2202,42 @@ line inside the span.
 
 | file | before | now |
 | --- | --- | --- |
-| `C:\live-trading\runtime\scripts\build-trade-review-pdf.js` | `3057796CF649...` 624,170 B | `87435103C50E...` 626,973 B |
+| `C:\live-trading\runtime\scripts\build-trade-review-pdf.js` | `3057796CF649...` 624,170 B | `AF38F2E2D77A...` 627,591 B |
 
 The previous bytes are kept at `C:\live-trading\backups\trade-review-20261210T211406Z\scripts__build-trade-review-pdf.js`
 (624,170 bytes, `3057796CF649D5B762147D3A61B56CA2FE3AD1AFD7EAAA62056A41657F39B184`), beside the wrapper and the five libraries the
-review runs on. The deployed file's hash was read back from the host after the copy
-(`87435103C50E07D6237F34CF5C089BBA8D8E1B36AD67C1E31CFED7D16E148BE5`, 626,973 bytes) and `node --check` exits 0 on it. Nothing
+review runs on; the same folder holds that pre-fix file again under its digest,
+`scripts__build-trade-review-pdf.3057796C.js`. An intermediate revision of the fix (`87435103C50E...`, 626,973 B) was deployed for
+twenty minutes at 21:14Z and is the one that drew the delivered PDF (see below); it is commit `65a427269`'s builder (blob
+`b80cbc3e`) on this branch. The deployed file's hash was read back from the host after each copy
+(`AF38F2E2D77A74CD2D1C14699689F3FDFF51FFF9AEB844F45777C052714C654A`, 627,591 bytes) and `node --check` exits 0 on it. Nothing
 else was replaced: the wrapper, the retention and capture scripts and the two libraries are byte-identical to what the 21:01 run
 used.
 
 The host's code-preservation guard (`C:\live-trading\logs\build-host.ps1`) holds seven review files outside the tree across a
 `git checkout` of its pin and puts them back by hash; its own functions were exercised on the deployed builder without running the
 checkout - the file was deleted (as a checkout of the pin, whose tree has no builder, would leave it) and then replaced by the
-pre-fix bytes - and both round trips restored `87435103C50E`, with the guard's own line `review pipeline intact: builder
-87435103C50E, wrapper 15955647A89F` (`reports\trade-review\2026-12-10\evidence\preserve-guard.txt`).
+pre-fix bytes - and both round trips restored the deployed builder, with the guard's own line `review pipeline intact: builder
+<digest>, wrapper 15955647A89F` (`reports\trade-review\2026-12-10\evidence\preserve-guard.txt`).
 
 The scheduled route was then run as **SYSTEM**, with `TradeReviewDaily`'s own arguments, without `-Send` and without
-`-MailConfig`, into its own folder and under its own `-MailKey`, under a temporary task that was unregistered afterwards
-(`reports\trade-review\2026-12-10\evidence\system-verify.txt`):
+`-MailConfig`, into its own folder and under its own `-MailKey`, under a temporary task that was unregistered afterwards. It was
+run twice: once with the intermediate builder and once with the final one
+(`reports\trade-review\2026-12-10\evidence\system-verify.txt`).
 
-- it finished in 45 s with result 0, and its files are owned by `NT AUTHORITY\SYSTEM`;
-- it consumed each lane's own retained state from `C:\live-trading\trade-review-archive\<lane>\retained.json` (ftmo-2 and
+- each finished with result 0, and its files are owned by `NT AUTHORITY\SYSTEM`;
+- each consumed the three lanes' own retained state from `C:\live-trading\trade-review-archive\<lane>\retained.json` (ftmo-2 and
   ftmo-3's lane folders resolved at `C:\ftmo2` and `C:\ftmo3`) and the recovered history for all three lanes (131, 171 and 208
   closes over 34 sampled reads each, no hole between them), and gave the builder `--state` for each;
-- the builder printed `sha256 87435103c50e...`, **126 charts, 0 annotation problems**, exit 0;
+- the final run printed `sha256 af38f2e2d77a...`, **126 charts, 0 annotation problems**, exit 0, with 172 guide lines drawing
+  172 multiples and no label dropped;
 - nothing was mailed and nothing was recorded as delivered: no new `.delivered-` marker (the real one stayed at 21:16:56.359Z),
   `deliveries.jsonl` unchanged at its 10 lines, the delivered PDF unchanged, and no `.eml` anywhere under `C:\live-trading`.
 
+
 ### The evening's delivery
 
-The 21:00 catch-up fired at 21:16:02Z with the corrected builder in place and delivered the day. The record
+The 21:00 catch-up fired at 21:16:02Z and delivered the day. The record
 (`deliveries.jsonl`, 21:16:56.190Z) states one attempt, no duplicate, message id `1a261d0fdcc1f7d9` to `a17@live.co.uk`, and the
 workflow's own confirmation of the attachment's hash:
 
@@ -2237,6 +2250,28 @@ The day it reviews: 52 entered, 48 closed, 5 open at the cutoff across four acco
 Net R **+1.95** after costs (+4.62 before), 126 charts audited clean. `.delivered-2026-12-10` was written at 21:16:56.359Z, so
 the quarter-hourly catch-up will not send it again. The full record is in
 `reports\trade-review\2026-12-10\evidence\delivery.txt`.
+
+**The delivered PDF was drawn by the twenty-minute-older revision of the fix, and one thing in it is short.** It was rendered at
+21:16:43Z by `87435103C50E...`, before the narrow-span half of the fix existed, so on seven of its 126 charts (10, 37, 40, 43, 52,
+55 and 91) the faint original-risk lines are drawn without their multiples - 19 numbers the builder that shipped before tonight
+did print. Everything else on those pages, and every other page, is the record's own: no mark, callout, badge, re-entry, gutter
+price or leader moved, and the day's figures are untouched. It was not re-sent: the owner's rule is one report an evening and no
+duplicates, and a second mail twenty minutes after the first is a decision for him, not a side effect of a fix. If he wants the
+corrected pages, the documented correction route builds and posts them under their own name and slot without touching the day's
+delivered files:
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\live-trading\runtime\scripts\run-trade-review-daily.ps1 ^
+  -Date 2026-12-10 -Send -Revised -Note "correction: a guide's multiple was missing on seven charts" ^
+  -Name trade-review-2026-12-10-revised -MailKey 2026-12-10-revised ^
+  -Levels C:\live-trading\publisher\data\l2l-levels.json ^
+  -Lanes C:\live-trading\publisher\config\live-trading-lanes.json -LaneRoot C:\live-trading\publisher ^
+  -State C:\live-trading\runtime\tmp\live-trading-trader-state.json ^
+  -MailConfig C:\live-trading\secrets\trade-review-mail.json -BrowsersPath C:\live-trading\ms-playwright
+```
+
+Every night after this one is drawn by the deployed `AF38F2E2D77A...`, whose 172 guide lines carry 172 multiples.
+
 
 The 9 December revision (`rebuild-r4`) was not rebuilt, re-sent or touched: this change belongs to the 10 December night and to
 the builder that draws every night after it.

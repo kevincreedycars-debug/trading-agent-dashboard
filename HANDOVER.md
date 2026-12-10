@@ -400,8 +400,9 @@ things changed on 2026-12-10, and one earlier claim was withdrawn.
 | committed and pushed | `01743f4be` - *trade-review: capture the reporting rows every five minutes, and keep them outside the temporary tree* (6 files, +1,759/-3) | the deployed files are this commit's bytes (`654ED2322111`, `27E5D7BF3186`, `3E0BBE20FF5E`, `15955647A89F`); `git ls-remote origin agent/daily-trade-reports` read `01743f4becf0...`; this note is a later commit on the same branch |
 | where the corrected notes live | `reports/` is gitignored (`/reports/`), so `rebuild-r4`'s corrected README and its three new evidence files are in the folder, not in the repository | the folder's own `SHA256SUMS.txt` covers 28 files and every sum was re-verified; the repository carries the capture script, its wrapper, the retention change, the tests and this table |
 | nothing sent | no mail and no delivery marker from any run | `deliveries.jsonl`'s last line was still 2026-12-09T21:01:19Z at 19:31Z, no `.delivered-2026-12-10` existed, no new `.eml` |
-| committed and pushed (the chart fix) | `65a427269` - *trade-review: place a guide's multiple after every mark, so it cannot be printed over one* (4 files, +247/-43; the builder's blob is `b80cbc3e`) | the deployed builder is this commit's bytes: host sha256 `87435103C50E...`, 626,973 B, and the delivery record's own `working_blob` reads `b80cbc3e...`; `git ls-remote origin agent/daily-trade-reports` reads `65a4272698cd...` |
-| and then the evening delivered | the 21:16Z catch-up, running as SYSTEM with its own `-Send`, drew the day's 126 charts clean and posted it | PDF 1,384,735 B `382A6A587BFE...`, one attempt, message id `1a261d0fdcc1f7d9` to a17@live.co.uk, `.delivered-2026-12-10` at 21:16:56Z; the separate no-send SYSTEM proof run wrote only its own `.built-verify-chartfix-20261210` and no mail |
+| committed and pushed (the chart fix) | `65a427269` - *trade-review: place a guide's multiple after every mark, so it cannot be printed over one*, then `51da358b1` - *trade-review: a guide's multiple is never dropped for want of room in a short span* | the deployed builder is the second commit's bytes: host sha256 `AF38F2E2D77A...`, 627,591 B, `node --check` 0; `git ls-remote origin agent/daily-trade-reports` reads `51da358b1cdb...` |
+| and then the evening delivered | the 21:16Z catch-up, running as SYSTEM with its own `-Send`, drew the day's 126 charts clean and posted it | PDF 1,384,735 B `382A6A587BFE...`, one attempt, message id `1a261d0fdcc1f7d9` to a17@live.co.uk, `.delivered-2026-12-10` at 21:16:56Z; the no-send SYSTEM proof runs wrote only their own `.built-` markers and no mail |
+| what the delivered PDF is short of | 19 guide multiples on 7 of its 126 charts (10, 37, 40, 43, 52, 55, 91): it was rendered at 21:16:43Z by the intermediate `87435103C50E...`, before the narrow-span half of the fix | measured label by label against the refused build: the delivered document is missing exactly those 19 and nothing else; the deployed `AF38F2E2D77A...` draws 172 guide lines with 172 multiples, so no later night is short. It was **not** re-sent - one report an evening and no duplicates - and the documented `-Revised -Name ... -MailKey ...` route is written out in `docs/live-trading/TRADE_REVIEW_DAILY.md` for the owner to choose |
 
 **The defect found while verifying, fixed the same evening.** The 19:31Z build-only SYSTEM run resolved all three lanes from the
 new archive and read their retained state, then the builder's own chart audit refused today's window: `chart 94: "1R" is
@@ -409,11 +410,13 @@ printed over a mark at 443,295`, 123 charts, exit 1, no marker, no mail. The sam
 archive reproduced it (the 21:01Z catch-up failed again, at 376,278), so it was a pre-existing layout defect on a dense day and
 not a consequence of the retained rows: a guide's multiple was placed while its line was drawn, before the callouts that draw
 the dots it must not cover. It was fixed the same evening - the multiple is now queued and placed after every mark, along its
-own line inside the beige span - and the corrected builder `87435103C50E...` (626,973 B) was deployed at 21:14Z with the previous
+own line inside the beige span and, where the span is narrower than the word, past the end of that line - in two commits,
+`65a427269` and `51da358b1`, and the deployed builder is now `AF38F2E2D77A...` (627,591 B), with the pre-fix and intermediate
 bytes kept in `C:\live-trading\backups\trade-review-20261210T211406Z`. The 21:16Z catch-up then drew the day's 126 charts
-clean and delivered it (PDF `382A6A587BFE...`, 1,384,735 B, message id `1a261d0fdcc1f7d9`, `.delivered-2026-12-10` written), and a
-SYSTEM no-send run of the same route proved the build without writing a marker or mailing anything. The fix, the affected
-position and the before/after drawings are in `docs/live-trading/TRADE_REVIEW_DAILY.md` (*The 10 December failure*) and in
-`reports\trade-review\2026-12-10\evidence\` (`chart-94.txt`, `system-verify.txt`, `delivery.txt`, `preserve-guard.txt`, `shots\`).
-Nothing about `rebuild-r4` changes because of it.
+clean and delivered it (PDF `382A6A587BFE...`, 1,384,735 B, message id `1a261d0fdcc1f7d9`, `.delivered-2026-12-10` written), and
+two SYSTEM no-send runs of the same route proved the build without writing a delivery marker or mailing anything. The fix, the
+affected position, the before/after drawings and the one thing the delivered PDF is short of are in
+`docs/live-trading/TRADE_REVIEW_DAILY.md` (*The 10 December failure*) and in `reports\trade-review\2026-12-10\evidence\`
+(`chart-94.txt`, `system-verify.txt`, `delivery.txt`, `preserve-guard.txt`, `shots\`). Nothing about `rebuild-r4` changes because
+of it.
 
