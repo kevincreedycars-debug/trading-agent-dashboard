@@ -1,4 +1,40 @@
 # Changelog
+## 2026-12-10 (FTMO 2's replacement fix is deployed, and every lane reads it back)
+
+- **The copy is made, over the host's own SSH route, behind a blob gate.** `scripts/run-live-trading-trader.js` blob
+  `409592f236ea4f51130a03a59d851664c6a25d6c` (sha256 `980d3081525c2235e61bc7d1c11ed15355a393beabbc2869128c308b8398a29a`,
+  390,260 bytes) was written into `C:\live-trading\runtime`, `C:\ftmo2` and `C:\ftmo3` at 07:29:33Z as
+  `git checkout origin/main -- scripts/run-live-trading-trader.js`, after a `git fetch` that had to resolve
+  `origin/main:scripts/run-live-trading-trader.js` to that same blob. Each lane's previous file was kept first at
+  `tmp\rollback-20261210-072933\run-live-trading-trader.js` (387,289 bytes, sha256 `f970c99b…`), and after the copy each
+  lane was re-read: blob, sha256, size and `node --check` exit 0.
+- **The first attempt was refused, and it was the same mistake this change is about.** At 07:28:53Z the gate asked for
+  commit `a12fc546a` and all three lanes refused because `origin/main` was `b562f1c61`, the merge commit whose tree holds
+  that file. A commit label is not a version. The gate now compares the file's blob identity, which is the number every
+  checkout states the same way, and nothing in a lane other than that one file changes.
+- **Two ticks read the new version back out of the files the dashboard reads.** At 07:36:30Z and 07:46:30Z every lane's
+  `tmp\live-trading-trader-status.json`, and the three published copies `C:\live-trading\publisher\data\live-trading-trader.ftmo-{1,2,3}.json`,
+  state `code.git_blob` `409592f2…` and `code.sha256` `980d3081…`, `status` `nothing_to_place`, and the `strategy` blocks
+  unchanged (lane 1 `full`/5R/`rule` call/not blind/`session_expiry` false, lane 2 `half`/3R/`identity_checked` true, lane 3
+  `full`/5R/`rule` blind/`session_expiry` true). No state file was rewritten on
+  either tick - mtimes still 07:06:32Z, 05:01:33Z and 04:56:33Z - so no placement, cancellation, close, move, fill, lock
+  or selection row was written, and lane 1's duplicate `US100.cash | 2026-12-09 | short | 26377.49` row pair gained no
+  third row.
+- **FTMO 2's own ladder is now stated in tests, not assumed.** Three cases in `tests/live_trading_trader.test.js` call
+  `strategyReadings()` with the lane's own arguments (`grid: "half"`, `rMultiple: 3`, `requireDeviation: true`) instead of
+  handing `decide()` a reading built in the file: a midpoint takes the pair from a main line (84000, targeting the marked
+  84500, stop 83833.33 at 3R), a main line takes it back from a midpoint (83500, targeting 84000), a sequence the candles
+  never completed prices nothing, and a target retired in an earlier session retires nothing today. The file reads 106 of
+  106. No live replacement has been made - neither tick found a confirmed set-up - so the claim stays where §5 of
+  `docs/live-trading/STANDING_REPLACEMENT_FIX_20261210.md` puts it, with §7 carrying the digests and the read-back.
+- **Nothing else in a lane moved, and the local suite is reported as it ran.** Each lane's whole change set was read on
+  both sides of the copy - sixteen entries in `C:\live-trading\runtime`, six in each of `C:\ftmo2` and `C:\ftmo3`, the same
+  entries with the same staged states - and the only blob that moved is the trader's; `config/live-trading-lanes.json`
+  still reads `c331e693…` and `lib/l2l_strategy.js` `a4033e47…`. The whole local suite reads 1,972 passing, 47 failing, 4
+  skipped, and the two largest live-trading groups were measured against the pre-copy file (`93fd0f59…`) with the same
+  counts, so the fix and the copy move none of them.
+
+
 ## 2026-12-10 (both frozen path rules execute, and a partial run can no longer be saved over)
 
 - **The two L2L simulators now actually run.** They were implemented and unit-tested, and nothing in a run ever called
