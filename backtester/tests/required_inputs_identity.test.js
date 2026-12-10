@@ -19,7 +19,11 @@ const BASE = {
   contract: read("data/usd-layer1-inputs/contract-v1.json"),
   status: read("data/usd-layer1-inputs/gatherer-status-v2.json"),
   assignment: read("data/usd-layer1-inputs/gatherer-assignment-v1.json"),
-  inputPath: read("data/usd-layer1-inputs/gatherer-input-path-v1.json")
+  inputPath: read("data/usd-layer1-inputs/gatherer-input-path-v1.json"),
+  // The selection the page draws declares this feed, so the rows are built the way the page builds them. Without
+  // it a factor whose own requirement names an input no artefact identifies would read as identified from the
+  // legs the contract happens to carry, and this file would be testing a configuration the page never uses.
+  collection: read("data/usd-layer1-inputs/usd-25f-collection-feed-v1.json")
 };
 
 const copy = value => JSON.parse(JSON.stringify(value));
@@ -52,7 +56,7 @@ test("the real artefacts name that selection, so its own twenty-five chains are 
   );
   assert.equal(result.rows.filter(row => row.status === "ready").length, 0);
   assert.equal(MODEL.headline(result.sum),
-    "Summary: 0 of 25 ready \u00b7 8 identified, not ready \u00b7 17 without an established identity \u00b7 " +
+    "Summary: 0 of 25 ready \u00b7 7 identified, not ready \u00b7 18 without an established identity \u00b7 " +
     "evidence published 2026-12-02, as of 2026-12-03 \u00b7 5 shared requirements outstanding");
 });
 
@@ -156,6 +160,44 @@ test("an H1 input slot alone cannot identify one of this book's series", () => {
   assert.match(support.why, /another model/);
   assert.equal(support.ties.length, 0);
   assert.ok(support.corroboration.length > 0);
+});
+
+// Identification is asked of every input a factor's own requirement declares, not only of the series the contract
+// happens to list. One requirement still names a further input no artefact resolves to one identity, and the
+// collection feed publishes the gap on the factor's row, so the row is blocked and says which input is open -
+// instead of reading as identified from the legs it does carry. A second such input was resolved on 2026-12-09,
+// and its row is identified with its readiness blocker published beside the identity.
+test("a factor whose own requirement names an unidentified input is not Identified", () => {
+  const result = build();
+  const gaps = result.rows.filter(row => row.identityGap);
+  assert.deepEqual(gaps.map(row => row.numberLabel).sort(), ["F18"]);
+
+  const front = gaps.find(row => row.numberLabel === "F18");
+  assert.equal(front.identified, false);
+  assert.equal(front.status, "blocked");
+  assert.equal(front.identityGap.requirement, "CH-F18");
+  assert.equal(front.identityGap.declared_input, "named 3M bill series");
+  // The row's own sentence and next action are the gap's, not a sentence about the legs it does carry.
+  assert.equal(front.reason, front.identityGap.words);
+  assert.equal(front.nextAction, front.identityGap.next_action);
+  assert.match(front.reason, /two competing identities/);
+
+  // The resolved factor carries no gap, and the legs it declares still resolve on their own.
+  const real = result.rows.find(row => row.numberLabel === "F20");
+  assert.equal(real.identityGap, null);
+  assert.equal(real.identified, true);
+  assert.equal(real.status, "partial");
+  assert.equal(real.legs.every(leg => leg.identified), true);
+
+  // Without the feed the same artefacts are read and the remaining gap resolves, so the word F18 carries now
+  // comes from the published gap rather than from a change somewhere else in the book.
+  const withoutFeed = build({ collection: undefined });
+  assert.equal(withoutFeed.rows.filter(row => row.identityGap).length, 0);
+  assert.equal(withoutFeed.rows.find(row => row.numberLabel === "F18").identified, true, "F18 is not identified without the feed");
+  assert.equal(result.sum.identified, withoutFeed.sum.identified - 1);
+  assert.equal(result.sum.blocked, withoutFeed.sum.blocked + 1);
+  // Nothing is ready either way: an identity gap is not the only reason a row is held back.
+  assert.equal(result.sum.ready, 0);
 });
 
 test("this book's own contract still identifies a series, with the H1 slot as corroboration only", () => {

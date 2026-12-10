@@ -4,9 +4,10 @@
 //
 // The panel draws "Identified", "In progress" or "Not identified" from two artefacts: the row's own identity
 // evidence, and the collection feed's record of what is in hand for the factor's route. These tests keep the
-// three from collapsing: a candidate under investigation is progress (amber) and never "Identified", a factor
-// with no candidate on record keeps the negative word, and an artefact that reports nothing is not a negative
-// measurement. No DOM and no clock is needed: sourceState() takes plain objects.
+// three from collapsing: a factor that declares an input no artefact resolves keeps the negative word even when a
+// candidate is in hand for it, a candidate without such a gap is progress (amber) and never "Identified", and an
+// artefact that reports nothing is not a negative measurement. No DOM and no clock is needed: sourceState() takes
+// plain objects.
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -70,12 +71,20 @@ test("a feed factor with a candidate reads In progress in amber, with its own bl
   assert.ok(state.blocker.length > 20, "the blocker is a word, not a sentence");
 });
 
-test("a named candidate with no receipt yet is progress too, and says so in its evidence", () => {
-  const convention = FEED.factors.find((entry) => entry.code === "F18");
-  const state = checklist.sourceState(row("F18"), spec(), FEED);
-  assert.equal(state.label, "In progress");
-  assert.equal(state.tone, "part");
-  assert.equal(state.investigation, "named_candidate");
+test("a candidate in hand does not turn a declared input's gap into progress", () => {
+  // F18 is the hard case: DGS3MO and DTB3 are both on record for its 3M bill leg, so the feed has a named
+  // candidate for it, and CH-F18 is still UNRESOLVED. The word answers identity, so the row says "Not identified"
+  // and prints the declared input and the register's next action rather than claiming work has been done.
+  const front = FEED.factors.find((entry) => entry.code === "F18");
+  assert.equal(front.investigation.state, "named_candidate", "the feed no longer carries the candidate this holds");
+  const state = checklist.sourceState(row("F18", { identityGap: front.identity_gap }), spec(), FEED);
+  assert.equal(state.label, "Not identified");
+  assert.equal(state.tone, "none");
+  assert.equal(state.key, "not_identified");
+  assert.equal(state.identityGap, true);
+  assert.equal(state.investigation, null);
+  assert.equal(state.candidate, front.identity_gap.declared_input);
+  assert.equal(state.blocker, front.identity_gap.next_action);
 });
 
 test("a genuinely unidentified factor keeps the negative word, in grey", () => {
@@ -86,6 +95,22 @@ test("a genuinely unidentified factor keeps the negative word, in grey", () => {
     assert.equal(state.tone, "none", `${code} is painted as progress without a candidate`);
     assert.equal(state.blocker, undefined);
   }
+});
+
+test("a declared input with no identity on record keeps the negative word and prints the gap's own action", () => {
+  // F18 is the factor that still carries a gap, so it is the fixture here. A factor that carries one says which
+  // declared input is open and who moves next, rather than leaving a reader to infer it from a route stage.
+  const gap = FEED.factors.find((entry) => entry.code === "F18").identity_gap;
+  assert.ok(gap, "no factor publishes an identity gap any more");
+  const state = checklist.sourceState(row("F11", { identityGap: gap }), spec(), FEED);
+  assert.equal(state.label, "Not identified");
+  assert.equal(state.tone, "none");
+  assert.equal(state.key, "not_identified");
+  assert.equal(state.candidate, gap.declared_input);
+  assert.equal(state.blocker, gap.next_action);
+  // The row's own identity evidence still comes first: no gap is published against a factor the artefacts identify.
+  const identified = checklist.sourceState(row("F11", { identified: true, identityGap: gap }), spec(), FEED);
+  assert.equal(identified.label, "Identified");
 });
 
 test("an identity the artefacts establish is Identified, and a candidate cannot weaken or upgrade it", () => {

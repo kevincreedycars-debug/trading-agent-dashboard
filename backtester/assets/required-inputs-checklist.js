@@ -444,8 +444,9 @@
   }
 
   // A candidate identity in hand is not an identification. The feed says which factors have one and what
-  // touches it, and the row says "In progress" with the blocker - never "Identified", which stays reserved for
-  // evidence that names the exact source for every declared series.
+  // touches it, and such a row says "In progress" with the blocker - never "Identified", which stays reserved
+  // for evidence that names the exact source for every declared series. A factor that also declares an input no
+  // artefact resolves is not a candidate story at all: sourceState() answers the gap before it reaches here.
   function investigated(factor) {
     var found = factor && factor.investigation;
     if (!found || !found.state || found.state === "none") { return null; }
@@ -458,6 +459,22 @@
     if (row.identified) { return { label: words.identified, tone: "done", key: "identified" }; }
     var factor = feedFactor(feed, row);
     var state = factor && factor.access ? String(factor.access.state || "") : "";
+    // An identity gap is answered before a candidate, because the two are different questions and only the gap is
+    // about identity. A factor that declares an input no artefact resolves is not identified even when a candidate
+    // is in hand for it (F18 has DGS3MO and DTB3 on record and still leaves CH-F18 UNRESOLVED), so "In progress"
+    // would claim more than the artefacts support. The candidate is not lost: the gap block prints the identities
+    // on record and the register's own words, and this sentence names the declared input and who moves next.
+    if (row.identityGap) {
+      return {
+        label: words.not_identified,
+        tone: "none",
+        key: "not_identified",
+        identityGap: true,
+        investigation: null,
+        candidate: row.identityGap.declared_input,
+        blocker: row.identityGap.next_action
+      };
+    }
     var candidate = investigated(factor);
     if (candidate) {
       return {
@@ -508,7 +525,9 @@
     // next action, printed under the word and clamped to two lines with the whole of it on the title.
     if (state.blocker) {
       var blocker = el("span", "ri-word-blocker", state.blocker);
-      blocker.setAttribute("data-source-blocker", state.investigation || "stage");
+      // The attribution names where the sentence came from: the gap record, a candidate's investigation, or the
+      // row's route stage. A gap sentence is not a stage note, so it is marked apart rather than reported as one.
+      blocker.setAttribute("data-source-blocker", state.identityGap ? "gap" : (state.investigation || "stage"));
       blocker.title = (state.candidate ? state.candidate + " \u2014 " : "") + state.blocker;
       cell.append(blocker);
     }
@@ -618,6 +637,36 @@
     return wrap;
   }
 
+  // The one declared input a factor names and no artefact resolves. It is drawn apart from the legs because the
+  // legs are what the contract carries and this is what it does not: a reader who sees only the legs would ask why
+  // the row is not green, and this block is the answer, quoted from the register and the inventory behind it.
+  function identityGapBlock(gap) {
+    var wrap = block("Declared input with no identity on record");
+    var entry = el("div", "ri-leg");
+    entry.setAttribute("data-identity-gap", gap.declared_input);
+    var head = el("div", "ri-leg-head");
+    head.append(el("code", "ri-leg-id", gap.declared_input));
+    var state = el("span", "ri-verdict", gap.state === "two_identities_on_record"
+      ? "two identities on record"
+      : "no identity on record");
+    state.setAttribute("data-gap-state", gap.state);
+    head.append(state);
+    head.append(el("span", "ri-leg-short", gap.requirement + " \u00b7 " + gap.requirement_status));
+    entry.append(head);
+    entry.append(el("p", "ri-quote", gap.words));
+    if ((gap.identities_on_record || []).length) {
+      entry.append(kv(gap.identities_on_record.map(function (identity, index) {
+        return ["On record " + (index + 1), identity];
+      })));
+    }
+    if (gap.recorded_blocking_action) {
+      entry.append(el("p", "ri-quiet", "The inventory's blocking action: " + gap.recorded_blocking_action));
+    }
+    entry.append(el("p", "ri-quiet", "Read from " + gap.evidence + "."));
+    wrap.append(entry);
+    return wrap;
+  }
+
   // A row's readiness is also gated by the register's cross-cutting data requirements, and this is where a
   // reader sees which of them reach this row. They are not this row's declared series, so they are named
   // apart and never counted into its own dependencies.
@@ -694,6 +743,10 @@
         ? "No dependencies: the model excludes this requirement and it declares no inputs."
         : "No series is declared for this requirement, so there is no dependency to resolve."));
     }
+    // A declared input this factor's own requirement names and no artefact identifies sits beside the legs, because
+    // it is the reason the row is not green even when every leg the contract carries resolves cleanly. It is drawn
+    // from the feed's record of the gap, not re-derived here.
+    if (row.identityGap) { details.append(identityGapBlock(row.identityGap)); }
     if (row.requirements.length) { details.append(requirementBlock(row)); }
     if (row.sharedDeps && row.sharedDeps.length) { details.append(sharedDepsBlock(row)); }
     details.append(rowEvidence(row, spec));

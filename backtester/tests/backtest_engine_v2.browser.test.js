@@ -185,6 +185,18 @@ test("the required-inputs checklist opens from the drawing, closes, and resets o
     assert.equal(await unidentified.getAttribute("data-status"), "blocked");
     assert.match(await unidentified.innerText(), /In progress/);
     assert.match(await unidentified.innerText(), /Astra/);
+    // A factor whose own requirement names an input no artefact resolves is not identified, even when it carries
+    // legs that are: F18 has DGS2 collected and its 3M bill leg has two identities on record, so the word says
+    // what is still open and the sentence under it names the declared input and who moves next.
+    const frontEnd = page.locator('.ri-row[data-requirement="rates.us-front-end-delta"]');
+    assert.equal(await frontEnd.getAttribute("data-status"), "blocked");
+    assert.equal(await frontEnd.locator(".ri-cell-source .ri-word").innerText(), "Not identified");
+    assert.equal(await frontEnd.locator(".ri-cell-source .ri-word").getAttribute("data-source-state"), "not_identified");
+    assert.equal(await frontEnd.locator(".ri-cell-source .ri-word").getAttribute("data-tone"), "none");
+    const frontBlocker = frontEnd.locator(".ri-cell-source .ri-word-blocker");
+    assert.match(await frontBlocker.innerText(), /named 3M bill series/, "the blocker names the declared input");
+    assert.match(await frontBlocker.innerText(), /CH-F18/, "the blocker names the requirement it reads");
+    assert.equal(await frontBlocker.getAttribute("data-source-blocker"), "gap", "a gap sentence is not a stage note");
     // The three source words cover the whole list between them, and no row claims an engine input is ready.
     const sourceWords = await page.locator(".ri-cell-source .ri-word").allInnerTexts();
     const tally = sourceWords.reduce((seen, word) => { seen[word] = (seen[word] || 0) + 1; return seen; }, {});
@@ -223,8 +235,8 @@ test("the required-inputs checklist opens from the drawing, closes, and resets o
     await foot.locator("> summary").click();
     const evidence = await foot.innerText();
     assert.match(evidence, /Summary: 0 of 25 ready/);
-    assert.match(evidence, /8 identified, not ready/);
-    assert.match(evidence, /17 without an established identity/);
+    assert.match(evidence, /7 identified, not ready/);
+    assert.match(evidence, /18 without an established identity/);
     assert.match(evidence, /evidence published 2026-12-02/);
     assert.match(evidence, /5 shared requirements outstanding/);
     assert.match(evidence, /486 of 521 trading days carry a value on the longest measured series/);

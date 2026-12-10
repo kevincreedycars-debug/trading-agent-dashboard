@@ -295,20 +295,120 @@ const INVESTIGATION = {
 /**
  * Factor-level overrides, where the route's own candidate is not the factor's.
  *
- * F5 is the case: its declared label is the official ICE DXY cash index, and the route that carries it also
- * collects yields. The Board's broad dollar package is a dollar series in hand, but it is its own instrument,
- * so it may be named as a candidate under its own identity and may never be presented as the DXY label. The
- * substitute is held to the same rule as everywhere else: it is reported as itself.
+ * F5 is the case, and it is the one factor whose name and whose declared series disagree. The contract's F5
+ * declares h10_broad_dollar (H.10 / DTWEXBGS, memo row 1 BROAD), and the register's CH-F5 names DTWEXBGS as
+ * this factor's own series, explicitly not the ICE DXY cash index; the licensed ICE series is declared by no
+ * factor of this book. So the captured H.10 package is not a stand-in for this factor: it is the series the
+ * factor asks for, and the identity is settled. What the capture does not settle is the release clock, and,
+ * for the DXY label the row is named after, any entitlement to ICE's own index. The words say exactly that,
+ * because "not identified" here would be a claim about the identity that the artefacts refute.
  */
 const FACTOR_INVESTIGATION = {
   F5: {
-    state: "named_candidate",
+    state: "evidenced_candidate",
     candidate:
-      "the Board's H.10 broad dollar index, as its own instrument - explicitly not the ICE DXY cash index",
+      "the Board's H.10 broad dollar index (DTWEXBGS), the series the contract's F5 declares - explicitly not the ICE DXY cash index",
     evidence:
-      "the full window is captured (546 weekdays, 522 valued, 105 distinct observation dates readable at a 05:00 cutoff) and the register excludes a broad index as a substitute for this label, so the captured series does not make F5 identified",
+      "the capture holds the full window (546 weekdays, 522 valued, 105 distinct observation dates readable at a 05:00 cutoff) and the inventory records the stored series as an identity match, so the factor's declared series is the one captured. What stays open is the release clock - no stored session carries clock_verified true - and, for the ICE DXY label the factor is named after, an entitlement this book does not hold",
   },
 };
+
+/**
+ * Declared inputs that no artefact resolves to one identity.
+ *
+ * The page's green word means one thing: every input a requirement declares resolves to one exact provider and
+ * series identity in a published artefact, and no competing identity for the same instrument is on record. One
+ * factor is still in that state:
+ *
+ *   F18  DGS2 is identified; the 3M leg is not. CH-F18 records DGS3MO (constant-maturity yield) and DTB3
+ *        (discount basis) as candidates that are not convention-equivalent and leaves the requirement
+ *        UNRESOLVED, so two competing identities for the same leg are on record. The choice is model decision
+ *        K-3M-CONVENTION and is published on the row with one recommendation rather than applied here; both
+ *        bases, and the coupon-equivalent column between them, were captured unconverted on 2026-12-09.
+ *
+ * F20's DFII5 leg used to sit in this table. It is not a gap any more: the 2026-12-08 identity artefact records
+ * the five-year real constant maturity as one series under two publishers, and the 2026-12-09 capture re-read
+ * the same Treasury column. That record now lives in RESOLVED_INPUT_IDENTITIES, and the readiness blocker it
+ * carries is kept apart from the identity, because "the artefacts name this series" and "the book uses it" are
+ * different questions.
+ *
+ * `requirement`, `requirement_status` and `declared_input` are asserted against the register and the inventory
+ * at build time, so a published gap cannot outlive the record that states it.
+ */
+const DECLARED_INPUT_GAPS = {
+  F18: {
+    requirement: "CH-F18",
+    requirement_status: "UNRESOLVED",
+    declared_input: "named 3M bill series",
+    state: "two_identities_on_record",
+    identities_on_record: [
+      "FRED DGS3MO, a constant-maturity yield (Treasury par curve \"3 Mo\")",
+      "FRED DTB3, a discount-basis rate (Treasury bill file \"13 WEEKS BANK DISCOUNT\")",
+      "Treasury bill file \"13 WEEKS COUPON EQUIVALENT\", a third published basis the register does not name",
+    ],
+    decision: "K-3M-CONVENTION",
+    words:
+      "F18 declares DGS2, a named 3M bill series and that series' quote conventions. DGS2 resolves to one identity; the 3M leg does not. The register's CH-F18 records DGS3MO (a constant-maturity yield) and DTB3 (a discount-basis rate) as candidates that are not convention-equivalent and leaves the requirement UNRESOLVED, so two competing identities for the same instrument are on record and the factor is not identified.",
+  },
+};
+
+/**
+ * Declared inputs whose identity the artefacts do establish, and what still blocks them once it is established.
+ *
+ * The build reads the evidence rather than trusting this table: the register must still declare the input, the
+ * inventory must still list it for the factor, the identity artefact must still carry the mapping with its
+ * `same_series` verdict, and the capture artefact must still carry the same publisher column with observations in
+ * the window. Any of those drifting fails the build instead of leaving an identity published that no artefact
+ * supports - the same rule DECLARED_INPUT_GAPS is held to.
+ *
+ * A resolved identity is not readiness. What each entry names under `readiness_blockers` is published beside the
+ * identity, so the row cannot be read as finished from the green word alone.
+ */
+const RESOLVED_INPUT_IDENTITIES = {
+  F20: {
+    requirement: "CH-F20",
+    declared_input: "DFII5",
+    identity: {
+      register_name: "DFII5",
+      publisher: "U.S. Department of the Treasury",
+      dataset: "Daily Treasury Par Real Yield Curve Rates",
+      csv_type_parameter: "daily_treasury_real_yield_curve",
+      column: "5 YR",
+      board_equivalent: "H.15 RIFLGFCY05_XII_N.B (INSTRUMENT=TCMII, MATURITY=Y5)",
+      redistributor: "FRED DFII5, the same Treasury series redistributed",
+      units: "percent per annum",
+      frequency: "business day",
+      stored_series_key: "us_5y_real_yield",
+      verdict: "same_series",
+    },
+    identity_evidence: [
+      `${ASSIGNMENT}/acquisition/samples/us-real-yield-identity-20261208.json`,
+      `${ASSIGNMENT}/acquisition/samples/us-real-yield-coverage-20261208.json`,
+    ],
+    capture_evidence: `${ASSIGNMENT}/acquisition/samples/us-front-end-capture-20261209.json`,
+    capture_series_key: "treasury_real_5y_constant_maturity",
+    readiness_blockers: [
+      "the five-year shape is not in the book: CH-F20's disposition is OPEN, so whether the 5Y real yield is used at all is a coordinator decision and not an acquisition default",
+      "the contract carries only treasury_real_yield_10y for this factor, so no dataset version packages a 5Y leg",
+      "the stored position counts observations, not sessions: 498 stored dates against 521 requested sessions, and the 23 weekday closures inherit the prior print under the registered rule",
+    ],
+    words:
+      "F20 declares DFII5, DFII10 and matched nominal legs. DFII10 is the series F4 already carries and must not be counted twice, so the five-year leg is the only possible addition - and its identity is established: DFII5 is the Treasury's par real yield curve at the 5-year constant maturity, in the same file as the 10-year leg, republished by the Board as H.15 RIFLGFCY05_XII_N.B (TCMII, Y5). The 2026-12-08 identity record found the two publishers agree to the cent on every common date, and the 2026-12-09 capture read the same Treasury column over the window. The identity is not the readiness question: whether the 5Y shape is used is still open, and no dataset version packages it.",
+  },
+};
+
+/**
+ * Factors whose choice is a model decision the inventory does not yet gate on.
+ *
+ * F18's convention has been an open model question since the register was written (Q-04, and K-3M-CONVENTION in
+ * the 2026-12-08 Astra request), but the inventory's collection_progress does not carry it as a gating decision,
+ * so the row would otherwise publish a blocker without the choice it is waiting for. The build refuses a factor
+ * named here that does not also carry a published gap, so a decision cannot be attached to a settled row.
+ */
+const FACTOR_DECISIONS = {
+  F18: "K-3M-CONVENTION",
+};
+
 
 
 /**
@@ -347,6 +447,30 @@ const MODEL_DECISIONS = {
       "the storage, derived-reuse and redistribution terms, which keep the route short of source acceptance",
       "any spread value, sign, threshold or weight beyond the registered rule",
       "the contract and the central inventory, which still record the pre-decision identity",
+    ],
+  },
+  "K-3M-CONVENTION": {
+    id: "K-3M-CONVENTION",
+    status: "open",
+    owner: ["model", "owner"],
+    attributed_as: "MODEL_DECISION",
+    question:
+      "Which published series is F18's 3M leg: the 13-week bill on a bank-discount basis (FRED DTB3), the 13-week bill on a coupon-equivalent basis (no register name), or the 3-month par constant maturity (FRED DGS3MO)?",
+    options: [
+      "DGS3MO: the 3-month constant-maturity par yield, served by the Treasury par curve column \"3 Mo\" and republished by the Board as H.15 DGS3MO - the same basis and the same publication family as DGS2, and no conversion is needed to sit beside it",
+      "DTB3: the 13-week bill, bank-discount basis, served by the Treasury bill file column \"13 WEEKS BANK DISCOUNT\" and republished as H.15 DTB3 - the only candidate that is literally a bill quotation, but a price-based rate on face value, not a rate of return",
+      "the 13-week coupon-equivalent column of the same Treasury bill file: a bill return on an investment basis, with no Board counterpart and no publisher formula, so it cannot be registered as a source without inventing its definition",
+    ],
+    recommendation:
+      "DGS3MO, read from the Treasury par curve's \"3 Mo\" column. CH-F18's own rule is that a spread is taken only after harmonisation, and the register defines no conversion; a constant maturity paired with DGS2 needs none, while the discount quotation would need a formula the register has not authorised. The register also names DGS3MO as a candidate, so choosing it stays inside the requirement. Naming the series is the owner's or model owner's act, not this feed's.",
+    does_not_settle: [
+      "the publication clock: the Treasury CSV carries values and the page states a quotation time, not a posting instant, so a session uses the newest print dated before it and says so",
+      "whether the factor takes a spread at all, which is what would make the convention decisive rather than merely consistent",
+      "any conversion between the two bill bases, which no artefact here performs",
+    ],
+    evidence: [
+      "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/us-bill-3m-convention-20261208.json",
+      "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/us-front-end-capture-20261209.json",
     ],
   },
 };
@@ -751,7 +875,7 @@ function germanLegOf(inventory, record) {
   };
 }
 
-function factorRows(inventory, progress, routesById, requested, packaged, germanLeg, germanRecord) {
+function factorRows(inventory, progress, routesById, requested, packaged, germanLeg, germanRecord, register) {
   const byCode = {};
   ((progress && progress.factors) || []).forEach((row) => { byCode[row.code] = row; });
   const rows = (inventory.factors || []).map((factor) => {
@@ -831,7 +955,7 @@ function factorRows(inventory, progress, routesById, requested, packaged, german
     // as if it were the thing the factor asks for.
     const candidate = FACTOR_INVESTIGATION[factor.code] || (carrier ? INVESTIGATION[carrier.id] || null : null);
     // One sentence, used twice: as the row's next action and as the blocker printed under an amber source word.
-    const nextAction = decision
+    let nextAction = decision
       ? decisionOpen
         ? `Open model decision ${decision.id} (${decision.owner.join(" and ")}): ${decision.question} Recommendation: ${decision.recommendation}. The inventory's own blocking action stays recorded: ${recorded.blocking_action || "none"}`
         : germanRecord && germanRecord.next_blocker
@@ -840,11 +964,192 @@ function factorRows(inventory, progress, routesById, requested, packaged, german
             (recorded.blocking_action ? ` The inventory's own recorded action stays beside it: ${recorded.blocking_action}` : "")
           : recorded.blocking_action || `Model decision ${decision.id} is recorded; no next action is recorded.`
       : recorded.blocking_action || "No action is recorded for this factor.";
+    // A declared input with no identity on record, published on the row that declares it. The table above is
+    // asserted against the register and the inventory here, so the row cannot keep naming a missing input after
+    // the record has stopped saying it is missing.
+    const gapRecord = DECLARED_INPUT_GAPS[factor.code] || null;
+    const boundDecisionId = FACTOR_DECISIONS[factor.code] || null;
+    if (boundDecisionId && !gapRecord) {
+      throw new Error(
+        `${factor.code} is named in FACTOR_DECISIONS but publishes no identity gap; ` +
+          "a model decision is attached to a row that is still waiting on one"
+      );
+    }
+    const gapDecision = gapRecord && gapRecord.decision ? MODEL_DECISIONS[gapRecord.decision] : null;
+    if (gapRecord && gapRecord.decision && !gapDecision) {
+      throw new Error(`${factor.code}: ${gapRecord.decision} is not a model decision this feed carries`);
+    }
+    let identityGap = null;
+    if (gapRecord) {
+      const requirement = ((register && register.requirements) || []).find(
+        (entry) => entry.id === gapRecord.requirement
+      );
+      if (!requirement) {
+        throw new Error(`${factor.code} names ${gapRecord.requirement}, which the register does not carry`);
+      }
+      if ((requirement.fields || []).indexOf(gapRecord.declared_input) === -1) {
+        throw new Error(
+          `${factor.code}: ${gapRecord.requirement} no longer declares "${gapRecord.declared_input}" ` +
+            `(it declares ${JSON.stringify(requirement.fields || [])}); re-read the requirement before publishing a gap`
+        );
+      }
+      if (requirement.status !== gapRecord.requirement_status) {
+        throw new Error(
+          `${factor.code}: ${gapRecord.requirement} reads ${requirement.status}, not ${gapRecord.requirement_status}; ` +
+            "an identity question that has been answered changes the row's word"
+        );
+      }
+      if ((factor.required_variables || []).indexOf(gapRecord.declared_input) === -1) {
+        throw new Error(
+          `${factor.code}: the inventory no longer lists "${gapRecord.declared_input}" among this factor's variables`
+        );
+      }
+      identityGap = {
+        requirement: gapRecord.requirement,
+        requirement_status: gapRecord.requirement_status,
+        declared_input: gapRecord.declared_input,
+        state: gapRecord.state,
+        identities_on_record: gapRecord.identities_on_record.slice(),
+        words: gapRecord.words,
+        recorded_blocking_action: recorded.blocking_action || null,
+        owner: (recorded.next_step_owner || ["data-gatherer"]).slice(),
+        // The choice the row is waiting on, with its options and one recommendation. It is published here rather
+        // than applied, because which series the leg is belongs to the model owner, not to the collection feed.
+        decision: gapDecision
+          ? {
+              id: gapDecision.id,
+              status: gapDecision.status,
+              owner: gapDecision.owner.slice(),
+              question: gapDecision.question,
+              options: gapDecision.options.slice(),
+              recommendation: gapDecision.recommendation,
+              does_not_settle: gapDecision.does_not_settle.slice(),
+              evidence: gapDecision.evidence.slice(),
+            }
+          : null,
+        // One sentence, so the row's next action and the gap's blocking action are the same instruction. The
+        // owners are joined the way the feed's other sentences join them: the inventory names a list, not a role.
+        next_action:
+          `${recorded.blocking_action || "No action is recorded for this factor."} Naming the provider and the ` +
+          `series for what ${gapRecord.requirement} calls "${gapRecord.declared_input}" is what closes this row, ` +
+          `and the inventory names ${(recorded.next_step_owner || ["data-gatherer"]).join(" and ")} for the next step.` +
+          (gapDecision
+            ? ` The choice itself is model decision ${gapDecision.id}; this feed recommends ${gapDecision.recommendation}`
+            : ""),
+        evidence:
+          `${INVENTORY}#collection_progress.factors.${factor.code}.blocking_action and ` +
+          `${REGISTER}#requirements.${gapRecord.requirement}.fields`,
+      };
+    }
+    // A declared input whose identity the artefacts do establish. The evidence is read here rather than restated,
+    // so a published identity cannot outlive the record that supports it.
+    const resolvedRecord = RESOLVED_INPUT_IDENTITIES[factor.code] || null;
+    let identityEstablished = null;
+    if (resolvedRecord) {
+      const requirement = ((register && register.requirements) || []).find(
+        (entry) => entry.id === resolvedRecord.requirement
+      );
+      if (!requirement) {
+        throw new Error(`${factor.code} names ${resolvedRecord.requirement}, which the register does not carry`);
+      }
+      if ((requirement.fields || []).indexOf(resolvedRecord.declared_input) === -1) {
+        throw new Error(
+          `${factor.code}: ${resolvedRecord.requirement} no longer declares "${resolvedRecord.declared_input}"; ` +
+            "re-read the requirement before publishing the identity it was resolved to"
+        );
+      }
+      if ((factor.required_variables || []).indexOf(resolvedRecord.declared_input) === -1) {
+        throw new Error(
+          `${factor.code}: the inventory no longer lists "${resolvedRecord.declared_input}" among this factor's variables`
+        );
+      }
+      const identityArtefact = readJson(resolvedRecord.identity_evidence[0]);
+      const leg = (identityArtefact.legs || []).find(
+        (entry) => entry.register_name === resolvedRecord.identity.register_name
+      );
+      if (!leg) {
+        throw new Error(`${resolvedRecord.identity_evidence[0]} carries no ${resolvedRecord.identity.register_name} leg`);
+      }
+      const verdict = leg.identity ? leg.identity.verdict : null;
+      const mapping = ((leg.identity || {}).mapping || [])[0] || null;
+      if (verdict !== resolvedRecord.identity.verdict) {
+        throw new Error(
+          `${resolvedRecord.identity_evidence[0]} records ${resolvedRecord.identity.register_name} as ${verdict}, ` +
+            `not ${resolvedRecord.identity.verdict}`
+        );
+      }
+      if (!mapping || !mapping.home_treasury_gov || mapping.home_treasury_gov.column !== resolvedRecord.identity.column) {
+        throw new Error(
+          `${resolvedRecord.identity_evidence[0]} no longer maps ${resolvedRecord.identity.register_name} to the ` +
+            `Treasury column ${resolvedRecord.identity.column}`
+        );
+      }
+      const capture = readJson(resolvedRecord.capture_evidence);
+      const captureSeries = (capture.series || []).find(
+        (entry) => entry.series_key === resolvedRecord.capture_series_key
+      );
+      if (!captureSeries) {
+        throw new Error(`${resolvedRecord.capture_evidence} carries no ${resolvedRecord.capture_series_key}`);
+      }
+      if (captureSeries.published_column !== resolvedRecord.identity.column) {
+        throw new Error(
+          `${resolvedRecord.capture_evidence} reads column ${captureSeries.published_column}, not ` +
+            `${resolvedRecord.identity.column}`
+        );
+      }
+      if (!captureSeries.coverage || !(captureSeries.coverage.observations_in_window > 0)) {
+        throw new Error(`${resolvedRecord.capture_evidence} carries no in-window observations for the 5Y column`);
+      }
+      identityEstablished = {
+        requirement: resolvedRecord.requirement,
+        requirement_status: requirement.status,
+        declared_input: resolvedRecord.declared_input,
+        identity: Object.assign({}, resolvedRecord.identity),
+        words: resolvedRecord.words,
+        evidence: resolvedRecord.identity_evidence.concat([resolvedRecord.capture_evidence]),
+        captured_observations_in_window: captureSeries.coverage.observations_in_window,
+        session_dates_served: captureSeries.session_join ? captureSeries.session_join.sessions : null,
+        readiness_blockers: resolvedRecord.readiness_blockers.slice(),
+        owner: (recorded.next_step_owner || ["data-gatherer"]).slice(),
+        settled:
+          "the identity is established by the artefacts named here; what remains is the readiness blocker beside it, " +
+          "which is not an identity question",
+      };
+      if (!requiredInputSubstitution) {
+        requiredInputSubstitution = {
+          replaced: `${resolvedRecord.declared_input} (bare label, no series identity on record)`,
+          with:
+            `${resolvedRecord.identity.register_name} = ${resolvedRecord.identity.dataset} ` +
+            `"${resolvedRecord.identity.column}" = ${resolvedRecord.identity.board_equivalent}`,
+          why:
+            `${resolvedRecord.identity_evidence[0]} records the two publishers as ${resolvedRecord.identity.verdict}, ` +
+            "and the 2026-12-09 capture re-read the same publisher column; the readiness blocker stays separate",
+        };
+      }
+      // The inventory's blocking action asks for the identity to be resolved; that is done, so the row's next
+      // action has to state what is left instead of repeating a question the artefacts have answered.
+      nextAction =
+        `The five-year series identity is resolved: ${resolvedRecord.identity.register_name} is the Treasury ` +
+        `${resolvedRecord.identity.dataset} column "${resolvedRecord.identity.column}", republished by the Board as ` +
+        `${resolvedRecord.identity.board_equivalent}. What stays open is readiness, not identity: ` +
+        resolvedRecord.readiness_blockers.join("; ") + ".";
+    }
+    // The row's decision block: the inventory's gating decision where it names one, otherwise the choice the
+    // row's own identity gap is waiting on. One row, one decision, so a reader cannot be told two different things.
+    const publishedDecision = decision || (identityGap && identityGap.decision ? identityGap.decision : null);
     return {
       code: factor.code,
       name: factor.name,
       required_input: requiredInput,
+
+
       required_input_source: requiredInputSubstitution,
+      // The declared input that has no identity on record, named beside the legs the factor does carry. Null
+      // when every input the requirement declares resolves to one identity, which is the ordinary case.
+      identity_gap: identityGap,
+      // A declared input whose identity the artefacts do establish, with the readiness blockers that survive it.
+      // Null when no declared input was ever unresolved, which is the ordinary case.
+      identity_established: identityEstablished,
       // Whether a specific candidate identity is in hand, and what touches it. The blocker is the row's own
       // next action rather than a second sentence, so the amber word and the reason under it cannot disagree.
       investigation: {
@@ -884,7 +1189,7 @@ function factorRows(inventory, progress, routesById, requested, packaged, german
       },
       storage_state: factor.storage_state,
       legs,
-      decision,
+      decision: publishedDecision,
       research_stage: recorded.research_stage || null,
       engine_input: {
         state: "not_loaded",
@@ -897,8 +1202,8 @@ function factorRows(inventory, progress, routesById, requested, packaged, german
       },
       owner: recorded.next_step_owner || ["data-gatherer"],
       next_action: nextAction,
-      open_model_decision: decision
-        ? decisionOpen
+      open_model_decision: publishedDecision
+        ? publishedDecision.status === "open"
         : recorded.model_decision_open === true || factor.model_decision_open === true,
       evidence: {
         storage_state: factor.storage_state,
@@ -946,9 +1251,17 @@ function summaryOf(rows, routes, register) {
       total: rows.length,
       with_any_stored_series: rows.filter((row) => row.collection.stored_observations > 0 || row.collection.packaged_sessions !== null).length,
       with_packaged_component: rows.filter((row) => row.collection.packaged_sessions !== null).length,
+      // A factor that declares an input no artefact identifies. It is counted here because the page's green
+      // word is about identity, and a packaged component or a stored value elsewhere on the row does not settle it.
+      with_an_identity_gap: rows.filter((row) => row.identity_gap).length,
+      identity_gap_codes: rows.filter((row) => row.identity_gap).map((row) => row.code),
+      // A declared input that used to have no identity on record and now has one, published with the readiness
+      // blocker that survives it. The two counts answer different questions and are never netted off each other.
+      with_a_resolved_identity: rows.filter((row) => row.identity_established).length,
+      resolved_identity_codes: rows.filter((row) => row.identity_established).map((row) => row.code),
       collected: 0,
       ready: 0,
-      note: "one component is packaged for a handful of factors; no factor is collected and none is ready, because a packaged component is not a satisfied factor",
+      note: "one component is packaged for a handful of factors; no factor is collected and none is ready, because a packaged component is not a satisfied factor. One factor also declares an input that no artefact resolves to one identity, and it is named apart rather than counted as identified; one further factor's gap has been resolved to an exact series, and its readiness blocker is published beside the identity rather than folded into the green word",
     },
     requirements: {
       total: ((register && register.requirements) || []).length,
@@ -1016,7 +1329,7 @@ function collect() {
     version: dataset.version,
     sessions: sessions.length,
     carried: [String(dataset.manifest && dataset.manifest.component_id ? dataset.manifest.component_id : ""), "us_2y_yield"].filter(Boolean),
-  }, germanLeg, germanRecord);
+  }, germanLeg, germanRecord, register);
   const summary = summaryOf(rows, routes, register);
   summary.sessions.stored = sessions.length;
   return { audit, register, selected, routes, rows, summary, sessions, current, carried, clockVerified, dataset, stages, panel, seal, v3seal, component: statusExport.component || null };
@@ -1190,6 +1503,16 @@ function build() {
           "that the identity is accepted, that the terms allow storage, that the instrument was chosen, or that any " +
           "value of the factor was collected",
         states: ["evidenced_candidate", "named_candidate"],
+      },
+      // What the page's green word stands on, restated here because one factor still does not meet it.
+      declared_input_identified: {
+        means:
+          "every input the factor's requirement declares resolves to one exact provider and series identity in a " +
+          "published artefact, and no competing identity for the same instrument is on record",
+        does_not_mean:
+          "that a value was collected, that the terms allow storage, that a route answered, or that anything was read by an engine",
+        gaps_published: rows.filter((row) => row.identity_gap).map((row) => row.code),
+        resolutions_published: rows.filter((row) => row.identity_established).map((row) => row.code),
       },
       rule: "each word has one meaning, a count names its denominator, and no two counts are added together",
     },
