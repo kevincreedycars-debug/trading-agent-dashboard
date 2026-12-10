@@ -418,4 +418,3 @@ artefact was stale against the changed bundle and has been rebuilt from a new ca
 
 Full local unit suite at this commit: **1863 tests, 1843 pass, 16 fail, 4 skipped** - and all 16 are the pre-existing
 failures named above. Before this pass the same suite had 38.
-
