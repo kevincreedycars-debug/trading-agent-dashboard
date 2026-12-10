@@ -135,7 +135,7 @@ checkout, where Playwright is installed):
 | Check | Result |
 | --- | --- |
 | `npm run test:layer1-engine` (registry, analysis, trade paths, journey) | 19/19 pass, 0 fail |
-| `node --test tests/l2l_simulation.test.js tests/l2l_session_horizon.test.js tests/l2l_sizing.test.js tests/test_modules.test.js tests/execution_accounting.test.js` | 39/39 pass |
+| `node --test tests/l2l_simulation.test.js tests/l2l_session_horizon.test.js tests/l2l_sizing.test.js tests/test_modules.test.js tests/execution_accounting.test.js` | 34/34 pass |
 | `usd_l1_engine_demo` + `chf_l1_engine_demo` + `chf_l1_portability` | 25/25 pass, unchanged |
 | `usd_l1_n8n_cloud_workflows.test.js` (bundle determinism, candidate refusal at parent and child) | 11/11 pass, after regenerating the bundle from source |
 | `backtesting_screen.test.js`, `backtesting_native.test.js`, `backtesting_morning_trace.test.js`, `layer1_backtest_report.test.js`, `export_engine_input_dataset.test.js` | 61/61 pass |
