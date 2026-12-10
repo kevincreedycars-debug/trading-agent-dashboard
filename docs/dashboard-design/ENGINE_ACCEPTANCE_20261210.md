@@ -81,7 +81,7 @@ Documents read, and what each does and does not settle:
 | `docs/USD_L1_BACKTEST_CONTROLLER_V1.md`, `docs/backtester_master_logic.md` | the controller's order, the gates and the scoring | no level-arming rule at all |
 | `docs/strategy/BACKTEST_AUDIT.md`, `docs/strategy/BACKTEST_HANDOFF_FOR_COORDINATOR.md` | the artefacts and their denominators | no level-arming rule |
 | `docs/research/usd-session/v1/layer1_backtest_report.md` (line 544) | "No compounding, sizing or execution is modelled anywhere in this area; a trade flag is not a trade" | says the area never modelled execution, so it cannot have decided arming |
-| `docs/live-trading/LIVE_L2L_BLIND_RULESET.md` (§4-§5), `docs/live-trading/L2L_DEVIATION_AUDIT_20261113.md` | the **live** rule: a three-leg reclaim (held, left, reclaimed) at one of two watched rungs, limit back at the rung, target the next original line | **not imported**: it is a live-lane rule with its own watch list, its own session and its own order type. Importing it into tests 3/4 would make the backtest answer a question the research owner has not asked, and would silently turn a historical grid into a live watch list |
+| `docs/live-trading/LIVE_L2L_BLIND_RULESET.md` (Â§4-Â§5), `docs/live-trading/L2L_DEVIATION_AUDIT_20261113.md` | the **live** rule: a three-leg reclaim (held, left, reclaimed) at one of two watched rungs, limit back at the rung, target the next original line | **not imported**: it is a live-lane rule with its own watch list, its own session and its own order type. Importing it into tests 3/4 would make the backtest answer a question the research owner has not asked, and would silently turn a historical grid into a live watch list |
 
 What the engine does meanwhile, and why that is the honest answer: a dataset declares its `setups[]` (`{entry, stop}`
 per line, optionally with a direction); the engine walks exactly those and refuses a setup off the ladder, a setup
@@ -113,7 +113,7 @@ precondition for the engine to run test 1 as selected, and the engine does not n
 
 | Question | Answer, measured |
 | --- | --- |
-| Is there an official ICE cash DXY series here? | **No.** No ICE value is held anywhere in the repository or its cache. The `ice.json` file's own bytes say `provider: FTMO Global Markets Ltd`, `instrument: DXY.cash (spot CFD)`, `kind: broker_cfd`, `is_official_cash_dxy: false` - the name is the input-lane key, not provenance (`25_EXISTING_DXY_DATA_AUDIT_20261210.md` §1-§2) |
+| Is there an official ICE cash DXY series here? | **No.** No ICE value is held anywhere in the repository or its cache. The `ice.json` file's own bytes say `provider: FTMO Global Markets Ltd`, `instrument: DXY.cash (spot CFD)`, `kind: broker_cfd`, `is_official_cash_dxy: false` - the name is the input-lane key, not provenance (`25_EXISTING_DXY_DATA_AUDIT_20261210.md` Â§1-Â§2) |
 | Is a broker proxy permitted? | **Yes, as a labelled proxy test.** Test 1's selected outcome contract is `dxy_direction_broker_cfd` (amendment H1-A01): "Did the DXY.cash tape move in the direction called, from 05:00 London to 05:00 the next local calendar day?", marked `is_official_cash_dxy: false` |
 | Is that contract already computed? | **Yes.** `data/usd-layer1-backtester/h1-v1/candidate-dxy-cash.json`: 480 window sessions, **360 priced**, 284 directional (139 hits, 145 misses) = **48.94%**, 95% lower bound 43.18%, 70 flat inside the 0.086% band, 119 with no admissible price at a boundary. The tape it reads is present in this checkout at `backtester/tmp/ftmo_dxy_cash_h1.csv`, 770,380 bytes, sha256 `c68757cb...`, 10,052 bars - the digest and the count pinned inside `ice.json` |
 | What may not be claimed | No figure from that tape may be reported as test 1's **official** answer. The official ICE lane stays blocked (D2 in the data-gatherer's register) and stays unscored with its reason |
@@ -145,7 +145,7 @@ controller and contracts changed and the committed bundle was therefore stale.
 
 | Artefact | The contract | What is true |
 | --- | --- | --- |
-| `data/usd-layer1-backtester/parity-v1.json` | `BACKTEST_ENGINE_V2_STATUS_CONTRACT.md` §1: timestamp field "none published (`verified_at: null`)" | the artefact carries no `verified_at` field by design, so the page prints "read - no timestamp published", which is accurate. A **deployed read-back now exists** (E1, execution 7816, one morning, one model) and is committed beside the artefact. A stamp covering all 725 mornings and all three models is not claimed: that is a full deployed sweep, not this pass |
+| `data/usd-layer1-backtester/parity-v1.json` | `BACKTEST_ENGINE_V2_STATUS_CONTRACT.md` Â§1: timestamp field "none published (`verified_at: null`)" | the artefact carries no `verified_at` field by design, so the page prints "read - no timestamp published", which is accurate. A **deployed read-back now exists** (E1, execution 7816, one morning, one model) and is committed beside the artefact. A stamp covering all 725 mornings and all three models is not claimed: that is a full deployed sweep, not this pass |
 | `data/usd-layer1-backtester/model-comparison-v1.json` | same contract row | the artefact is committed and carries no timestamp field; it is a model-to-model comparison, and nothing in this pass changed any model, so there is nothing new to verify |
 
 No timestamp was written into either artefact: adding a field the producer does not emit would break the contract
@@ -178,25 +178,12 @@ Two things that landed with it, stated so a reader is not surprised: the branch 
 lane's own commits `5f754d654` and `679f85e3b` (the FTMO 2 replacement deploy record and its read-back), which are
 committed work by the same repository owner and were not changed by this pass.
 
-## J. What remains outside this lane
-
-| Deliverable | Owner | Where the engine receives it |
-| --- | --- | --- |
-| The level-arming rule for tests 3 and 4 (C1) | research owner | a dataset's `trade_paths[market].setups[]`, one `{entry, stop}` per armed line; the engine walks exactly those |
-| The candidate's own rule and approval (C2) | research owner | a registered rule artefact with an approval and a digest, read by the scoring gate; until then a `candidate` claim is refused |
-| The distribution decision for XAG / WTI / GBP (C3) | research owner | the market matrix's `outcome_units` and the screen's readiness cells |
-| A 5-minute bid/ask tape and a pre-setup level ladder (D1) | data lane | `session.trade_paths[market].candles` and `.levels`; until then both path modules report `blocked_on_history` |
-| The 42 missing sessions and the H.10 tail (D2) | data lane | the DXY series a run reads; no purchase needed |
-| Stamped prints for the `receipted` gate (D3) | data lane | `session.input_meta[][observed_at]`; the gate refuses a morning without one |
-| A full deployed parity sweep (E2) | ops / this lane, on request | `run-v1.json` versus the deployed pair; one morning is verified today (execution 7816) |
-
-
 ## G. The related test failures, resolved
 
 The 22 assertions that were failing at `HEAD` in `tests/l2l_strategy.test.js` (15) and `tests/l2l_half_grid.test.js`
 (7) - `tests/l2l_levels.test.js` was green, 50/50 - were **obsolete expectations, not defective code**. They were
 written for the pre-reclaim reading (a single close past a level confirms), while the module now implements the
-owner's three-leg reclaim, documented in `docs/live-trading/LIVE_L2L_BLIND_RULESET.md` §4-§5 and
+owner's three-leg reclaim, documented in `docs/live-trading/LIVE_L2L_BLIND_RULESET.md` Â§4-Â§5 and
 `L2L_DEVIATION_AUDIT_20261113.md`:
 
 > `99 -> 98 -> 101` at a line of 100 -> **nothing**. The line was only ever approached from the far side, so it was
@@ -249,7 +236,21 @@ failures named above. Before this pass the same suite had 38.
 ## I. Where the guide is
 
 - Onboarding, run guide, refusal ladder and the new page/API connection:
-  `docs/dashboard-design/ENGINE_CLI_DECLARATIONS_20261210.md` (§3 run guide and exit contract, §4 refusal ladder, §7
-  new-currency checklist, §10 adding a tape asset, §11 the page's engine panel and its endpoints).
+  `docs/dashboard-design/ENGINE_CLI_DECLARATIONS_20261210.md` (Â§3 run guide and exit contract, Â§4 refusal ladder, Â§7
+  new-currency checklist, Â§10 adding a tape asset, Â§11 the page's engine panel and its endpoints).
 - This table: `docs/dashboard-design/ENGINE_ACCEPTANCE_20261210.md`.
 - The page's own contract: `docs/dashboard-design/BACKTEST_ENGINE_V2_STATUS_CONTRACT.md`.
+
+## J. What remains outside this lane
+
+| Deliverable | Owner | Where the engine receives it |
+| --- | --- | --- |
+| The level-arming rule for tests 3 and 4 (C1) | research owner | a dataset's `trade_paths[market].setups[]`, one `{entry, stop}` per armed line; the engine walks exactly those |
+| The candidate's own rule and approval (C2) | research owner | a registered rule artefact with an approval and a digest, read by the scoring gate; until then a `candidate` claim is refused |
+| The distribution decision for XAG / WTI / GBP (C3) | research owner | the market matrix's `outcome_units` and the screen's readiness cells |
+| A 5-minute bid/ask tape and a pre-setup level ladder (D1) | data lane | `session.trade_paths[market].candles` and `.levels`; until then both path modules report `blocked_on_history` |
+| The 42 missing sessions and the H.10 tail (D2) | data lane | the DXY series a run reads; no purchase needed |
+| Stamped prints for the `receipted` gate (D3) | data lane | `session.input_meta[][observed_at]`; the gate refuses a morning without one |
+| A full deployed parity sweep (E2) | ops / this lane, on request | `run-v1.json` versus the deployed pair; one morning is verified today (execution 7816) |
+
+
