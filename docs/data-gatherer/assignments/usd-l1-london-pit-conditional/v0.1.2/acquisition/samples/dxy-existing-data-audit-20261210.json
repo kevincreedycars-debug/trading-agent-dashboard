@@ -1,0 +1,317 @@
+{
+  "schema_version": 1,
+  "deliverable": "dxy-existing-data-audit-20261210.json",
+  "assignment_id": "usd-25f-dollar-001",
+  "worker_id": "usd-25f-dollar",
+  "branch": "agent/usd-25f-dxy-audit-20261210",
+  "base_commit": "507cdc937",
+  "generated_at_utc": "2026-12-10T08:13:16.802Z",
+  "trigger": "Owner instruction of 2026-12-10: audit the DXY data already held before any new provider search or signup, report provider, instrument, coverage, frequency, timestamps and recorded usage rights, check compatibility with F5 and F11-F13 individually, reuse what is compatible, and name only the exact missing dates or fields. No new paid subscription.",
+  "request_budget": {
+    "http_requests": 0,
+    "provider_requests": 0,
+    "purchases": 0,
+    "trials": 0,
+    "storage_reads": 0,
+    "storage_writes": 0,
+    "credentials_used": 0,
+    "secrets_printed": 0,
+    "note": "Nothing was fetched. Every figure below is a measurement of a file already on this machine or a field already committed to this repository."
+  },
+  "method": {
+    "principle_1": "A filename proves nothing. The lane key `ice` and the file `h1-v1/ice.json` are named after an input lane, not after the publisher; the bytes declare FTMO Global Markets Ltd and is_official_cash_dxy false.",
+    "principle_2": "Age is not a defect. A usable series from an older backtest is reused when it is the instrument the factor declares; no series was rejected for being old, and none was promoted for being new.",
+    "principle_3": "Every count is measured on the file, on the session grid the model declares (weekdays 2024-12-02..2026-11-30, 05:00 Europe/London cutoff resolved from the calendar), not estimated from a summary.",
+    "principle_4": "A proxy is labelled where it is used. The broker CFD is a same-source DXY observation for F11-F13 only if the owner accepts a broker CFD as that source; it is never the ICE cash index and never DTWEXBGS.",
+    "principle_5": "The raw capture is git-ignored and lives outside this repository; this audit reads it read-only and records its digest instead of copying it."
+  },
+  "artefacts": [
+    {
+      "id": "ftmo_dxy_cash_h1_csv",
+      "label": "Raw exported H1 tape (the only raw price file that exists for a dollar index)",
+      "where": "D:/trading-agent-dashboard-codex/backtester/tmp/ftmo_dxy_cash_h1.csv",
+      "committed": false,
+      "why_not_committed": "git-ignored cache: backtester/tmp/ is ignored, so the tape is not in this or any repository",
+      "provider": "FTMO Global Markets Ltd",
+      "provider_server": "FTMO-Server",
+      "instrument": "DXY.cash (spot CFD on the dollar index basket)",
+      "instrument_kind": "broker_cfd",
+      "is_official_cash_dxy": false,
+      "quote_convention": "index points, 3 digits",
+      "bytes": 770380,
+      "sha256": "c68757cbbfb202c35cc477e71a22cb7649b54758321cd9aa138e4231bde40d5f",
+      "sha256_matches_pinned_provenance": true,
+      "bars": 10052,
+      "first_bar_utc": "2024-12-10T13:00:00.000Z",
+      "last_bar_utc": "2026-11-11T20:00:00.000Z",
+      "header": "timestamp,server_timestamp,open,high,low,close,volume",
+      "frequency": "one-hour bars, 21 bars on a normal trading day",
+      "bar_label": "open-labelled: the bar stamped 05:00 covers 05:00-06:00, so the admissible 05:00 read is the close of the bar stamped 04:00",
+      "timestamp_conversion": "the terminal writes server time; the exporter converts to UTC on the US daylight-saving dates (UTC+2 outside, UTC+3 inside) and refuses to write unless the shift reproduces against the UTC EUR/USD tape",
+      "clock_checks_recorded": {
+        "winter_2025_01": { "expected_shift_hours": 2, "observed_shift_hours": 2, "corr": -0.9764, "pairs": 440 },
+        "summer_2025_07": { "expected_shift_hours": 3, "observed_shift_hours": 3, "corr": -0.9705, "pairs": 456 },
+        "winter_2025_11": { "expected_shift_hours": 2, "observed_shift_hours": 2, "corr": -0.9674, "pairs": 394 },
+        "summer_2026_04": { "expected_shift_hours": 3, "observed_shift_hours": 3, "corr": -0.9717, "pairs": 406 }
+      },
+      "receipt": null,
+      "received_at_utc": null,
+      "exported_at": "2026-11-11T20:50:59.567035+00:00",
+      "rights_recorded": "NONE_IN_THIS_REPOSITORY",
+      "rights_detail": "rights-lane-matrix.json carries an ice_dxy_cash lane and no broker-CFD lane, so the tape has no recorded retrieval, storage or redistribution right. The only records are the export provenance and the label rule that forbids calling it ICE DXY. It has never been published raw and stays in the private cache.",
+      "integrity_note": "this is the file the committed bundles pin, so the derived artefacts and the raw capture agree today; if the cache is lost, the 05:00 series survives only inside ice.json (455 records) and no intraday read survives at all"
+    },
+    {
+      "id": "h1_ice_bundle",
+      "label": "`ice` H1 input bundle (the file whose name is mistaken for an ICE dataset)",
+      "where": "data/usd-layer1-backtester/h1-v1/ice.json",
+      "committed": true,
+      "bytes": 716466,
+      "sha256": "54f55828095e3c59f302962aae9af0a25c8cd60a5bafe426206e289c9eb685a2",
+      "provider": "FTMO Global Markets Ltd",
+      "instrument": "DXY.cash (spot CFD on the dollar index basket)",
+      "instrument_kind": "broker_cfd",
+      "is_official_cash_dxy": false,
+      "coverage": "455 records, 2024-12-12..2026-10-12, on run-v1's 725-session population",
+      "frequency": "one record per session: previous eligible 05:00 London print to current 05:00, simple return in percent",
+      "timestamps": "observed_at_utc = published_at_utc = the 05:00 London cutoff; received_at_utc null on every record",
+      "pinned_tape": "backtester/tmp/ftmo_dxy_cash_h1.csv, sha256 c68757cbbfb202c35cc477e71a22cb7649b54758321cd9aa138e4231bde40d5f, 10052 bars, 2024-12-10T13:00Z..2026-11-11T20:00Z",
+      "rights_recorded": "NONE_IN_THIS_REPOSITORY",
+      "verdict": "a derived broker-CFD bundle, not an ICE dataset"
+    },
+    {
+      "id": "candidate_dxy_cash",
+      "label": "v0.1.1-dxy-cash candidate (test 1 on the broker tape, admissible read rule)",
+      "where": "data/usd-layer1-backtester/h1-v1/candidate-dxy-cash.json",
+      "committed": true,
+      "provider": "FTMO Global Markets Ltd",
+      "instrument": "DXY.cash (spot CFD)",
+      "coverage": "480 sessions, first session 2024-12-10, window ends at run-v1's last session 2026-10-12",
+      "frequency": "per session",
+      "timestamps": "admissible read = close of the bar ending at the cutoff; as-published read (run-v1) = close of the bar opening at the cutoff, retained only to reproduce run-v1 and refused as inadmissible",
+      "result": "priced 360, scored 284, hits 139, accuracy 48.94 %, Wilson lower bound 43.18 %",
+      "rights_recorded": "NONE_IN_THIS_REPOSITORY",
+      "verdict": "derived from the same tape; it is the record that proves the as-published read carries a one-hour lookahead"
+    },
+    {
+      "id": "broad_h10_bundle",
+      "label": "`broad` H1 input bundle (the series F5 declares)",
+      "where": "data/usd-layer1-backtester/h1-v1/broad.json",
+      "committed": true,
+      "provider": "Federal Reserve Board, H.10 release",
+      "instrument": "DTWEXBGS, Nominal Broad Dollar Index, JAN06=100",
+      "instrument_kind": "official_public_index",
+      "coverage": "725 records on run-v1's population, 2024-01-02..2026-10-12, from 734 H.10 observations 2023-12-04 onwards",
+      "frequency": "one value per Board business day, published weekly in the H.10 release; five observation intervals per record",
+      "timestamps": "observed = 12:00 America/New_York on the observation date; published = the stated Monday 16:15 ET release carrying the previous week, reconstructed per row with the margin to the 05:00 London cutoff written on the record (7.75 h to 175.75 h); received_at_utc null, 0 receipts",
+      "vintage": "first-publication:<release date> on every record",
+      "rights_recorded": "PUBLIC_GOVERNMENT_DATA with attribution and no endorsement (rights-lane-matrix.json, bls_bea_federal_reserve)",
+      "verdict": "compatible with F5 and unusable for F11-F13 (different basket, base and clock)"
+    },
+    {
+      "id": "stored_dxy_level",
+      "label": "Stored series the register carries as dxy_level",
+      "where": "table historical_macro_series, series_key dxy_level (not read here: no storage access in this environment)",
+      "committed": false,
+      "provider": "Federal Reserve Board, H.10 release (per the register's own linked-series record)",
+      "instrument": "DTWEXBGS",
+      "coverage": "996 rows, 2022-10-03..2026-09-25, 456 rows inside the 521-session window",
+      "frequency": "business day",
+      "timestamps": "latest-vintage numbers; no per-row receipt and no verified publication clock (the register carries clock_verified false for every stored session)",
+      "rights_recorded": "PUBLIC_GOVERNMENT_DATA with attribution and no endorsement",
+      "verdict": "identity match for CH-F5; identity mismatch for CH-F11/12/13 by the register's own note"
+    },
+    {
+      "id": "broker_local_sample",
+      "label": "Broker capture sample already filed for the v0.1.2 assignment",
+      "where": "acquisition/samples/dxy-broker-local-sample.json",
+      "committed": true,
+      "content": "5 sample records with both operands, the excluded-reason histogram, and the report block (725 sessions, 455 records, 270 excluded: 268 no 05:00 bar on the session date, 2 no previous 05:00 bar)",
+      "sha256_of_ice_json_it_points_at": "54f55828095e3c59f302962aae9af0a25c8cd60a5bafe426206e289c9eb685a2",
+      "sha256_check": "equal to the committed ice.json bytes today",
+      "verdict": "a faithful sample of the broker bundle; it records the instrument and the clock, and it records no usage right"
+    },
+    {
+      "id": "ice_official_documents",
+      "label": "ICE official material held (paper, no values)",
+      "where": "acquisition/samples/ice-official-page-evidence.json, ice-index-catalogue-dxy-row.json, ice-dxy-acquisition-options.json, rights-lane-matrix.json",
+      "committed": true,
+      "content": "publisher identity (ICE Data Indices, LLC; DX futures product 194; catalogue row NYICDX), the proprietary-rights quote, four acquisition routes with public_cost NOT_PUBLISHED, and a draft enquiry that was never sent",
+      "values_held": 0,
+      "rights_recorded": "retrieval LICENCE_REQUIRED, storage LICENCE_REQUIRED, raw redistribution WRITTEN_CONSENT_REQUIRED, derived results WRITTEN_CONSENT_REQUIRED",
+      "verdict": "no ICE cash-index value is held anywhere in this repository or its cache"
+    }
+  ],
+  "measurements": {
+    "session_grid": {
+      "window": ["2024-12-02", "2026-11-30"],
+      "sessions": 521,
+      "cutoff": "05:00 Europe/London, resolved from the calendar",
+      "offset_mix": { "GMT": 221, "BST": 300 }
+    },
+    "tape_integrity": {
+      "digest_recomputed_on_2026_12_10": "c68757cbbfb202c35cc477e71a22cb7649b54758321cd9aa138e4231bde40d5f",
+      "equals_the_pin_in_ice_json": true,
+      "bars": 10052,
+      "bars_per_normal_day": 21,
+      "daily_break_utc_hours": ["21:00", "22:00", "23:00"],
+      "venue_closure_days_with_zero_bars": ["2024-12-25", "2025-01-01", "2025-04-18", "2025-12-25", "2026-01-01", "2026-04-03"],
+      "export_hole_with_zero_bars": "2025-06-09..2025-06-30, 16 consecutive weekdays, zero bars: a hole in the export, not a venue closure"
+    },
+    "f11": {
+      "read_rule": "close of the bar that ends at the 05:00 London cutoff",
+      "sessions_priced": 479,
+      "sessions_missing": 42,
+      "missing_head": ["2024-12-02", "2024-12-03", "2024-12-04", "2024-12-05", "2024-12-06", "2024-12-09", "2024-12-10"],
+      "missing_tail": ["2026-11-12", "2026-11-13", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-30"],
+      "missing_interior": ["2024-12-25", "2025-01-01", "2025-04-18", "2025-06-09", "2025-06-10", "2025-06-11", "2025-06-12", "2025-06-13", "2025-06-16", "2025-06-17", "2025-06-18", "2025-06-19", "2025-06-20", "2025-06-23", "2025-06-24", "2025-06-25", "2025-06-26", "2025-06-27", "2025-06-30", "2025-12-25", "2026-01-01", "2026-04-03"],
+      "momentum_1s_usable": 471,
+      "momentum_1s_first_session": "2024-12-12",
+      "momentum_5s_usable": 465,
+      "momentum_5s_first_session": "2024-12-18",
+      "gap_between_consecutive_priced_sessions_hours": { "24": 377, "71": 2, "72": 90, "73": 2 }
+    },
+    "f12": {
+      "window": "the 12 hours ending at the cutoff (17:00 London the previous evening to 05:00), on bars that close inside it",
+      "sessions_with_endpoint_and_a_non_flat_range": 479,
+      "overnight_bars_histogram": { "9": 376, "4": 94, "5": 12, "2": 2, "6": 1, "7": 1, "0": 35 },
+      "maximum_bars_ever_in_the_window": 9,
+      "sunday_reopen_effect": "a Monday 05:00 window usually holds 4 bars, because the venue reopens on Sunday evening",
+      "break_inside_the_window": "the 21:00-23:59 UTC daily break sits inside the window, so the range is a 9-of-12-hour range and is blind to the London/New York handover"
+    },
+    "f13": {
+      "vol_bars": 120,
+      "sessions_with_120_trailing_bars": 508,
+      "sessions_with_fewer_than_120_bars": 6,
+      "first_session_with_120_bars": "2024-12-19",
+      "ratio_sessions_after_the_60_session_warmup": 448,
+      "first_ratio_session": "2025-03-13",
+      "regime_mix": { "high": 101, "normal": 276, "low": 71 },
+      "contiguity": "the 120 bars are not 120 contiguous hours: each day drops 3 break hours and a Monday window crosses a weekend, so the measure spans about 5.7 calendar days"
+    },
+    "f5": {
+      "stored_series_last": "2026-09-25",
+      "stored_sessions_inside_window_from_the_register": 456,
+      "stored_rows_reconciliation": "475 weekdays from 2024-12-02 to 2026-09-25 minus 19 Board closure days = 456 stored rows, which is the register's own inside_window count",
+      "sessions_after_the_stored_series_ends": 46,
+      "valued_weekdays_in_that_tail": 43,
+      "closure_days_in_that_tail": ["2026-10-12", "2026-11-11", "2026-11-26"],
+      "broad_bundle_records": 725,
+      "broad_bundle_last_session": "2026-10-12",
+      "broad_bundle_records_in_window": 486,
+      "broad_bundle_missing_sessions": 35,
+      "broad_bundle_first_missing": "2026-10-13",
+      "broad_bundle_last_missing": "2026-11-30",
+      "broad_bundle_missing_range": "2026-10-13..2026-11-30",
+      "age_rule": "the accepted coverage artefact measures 309 usable and 212 expired-by-age sessions under the four-business-day bound"
+    }
+  },
+  "compatibility": [
+    {
+      "factor": "F5",
+      "name": "DXY / broad dollar delta",
+      "declared_input_quoted": "DTWEXBGS level, prior observations (contract-v1.json, live.f5-dxy-delta, h1_input broad)",
+      "verdict": "COMPATIBLE - reuse, no new source",
+      "compatible_artefacts": ["data/usd-layer1-backtester/h1-v1/broad.json", "stored dxy_level", "the staged H.10 capture behind broad-dollar-coverage-20261208.json"],
+      "not_compatible": "the FTMO DXY.cash tape: different basket, different base, different clock, broker quote. The register and the frozen rulebook both treat DTWEXBGS as F5's series, so substituting the broker CFD here would swap the instrument and hide it.",
+      "missing_dates": {
+        "storage_tail": "2026-09-28..2026-11-30, 46 sessions of which 43 are published weekdays and 3 are Board closures",
+        "h1_lane_tail": "2026-10-13..2026-11-30, 35 sessions"
+      },
+      "missing_fields": [
+        "a per-row receipt or verified release clock: broad.json reconstructs the Monday 16:15 ET release and writes received_at_utc null, and the register carries clock_verified false",
+        "the tail is already captured (522 valued rows to 2026-11-30 in the accepted coverage artefact), so this is an import and build task, not an acquisition task"
+      ],
+      "reuse_instruction": "keep F5 on DTWEXBGS; import the 43 valued tail weekdays and extend broad.json by the 35 sessions. Do not relabel any broad-index value as DXY."
+    },
+    {
+      "factor": "F11",
+      "name": "USD session momentum",
+      "declared_input_quoted": "DXY observations at trailing endpoints (feed F11 required_input) / fx_eurusd_momentum_1s_pct and 5s over the EURUSD H1 tape (contract-v1.json, fx.usd-session-momentum)",
+      "verdict": "COMPATIBLE WITH THE BROKER CFD AS THE SAME SOURCE - reuse, with a label decision",
+      "compatible_artefacts": ["the FTMO DXY.cash H1 tape (one source, one instrument, hourly, both endpoints observable)"],
+      "not_compatible": "stored dxy_level: the register itself says momentum needs same-source DXY observations, not a broad index",
+      "usable_sessions_measured": { "sessions_priced": 479, "momentum_1s": 471, "momentum_5s": 465 },
+      "missing_dates": {
+        "head": "2024-12-02..2024-12-10, 7 sessions (before the instrument's first bar)",
+        "interior": "2024-12-25, 2025-01-01, 2025-04-18, 2025-12-25, 2026-01-01, 2026-04-03 (venue closures) and 2025-06-09..2025-06-30 (16 sessions, export hole)",
+        "tail": "2026-11-12..2026-11-30, 13 sessions (after the tape ends)"
+      },
+      "missing_fields": ["none in the prices; the missing thing is a decision that a broker CFD may stand as the DXY source for this factor, and the 5-session leg needs the first five priced sessions dropped"],
+      "reuse_instruction": "read the tape with the admissible rule (close of the bar ending at the cutoff), never with dxy_series.buildSessionPrices, which reads the bar opening at the cutoff and carries a one-hour lookahead"
+    },
+    {
+      "factor": "F12",
+      "name": "USD overnight range position",
+      "declared_input_quoted": "DXY observations in the frozen window, cutoff quote C (feed F12) / fx_overnight_range_position and fx_overnight_range_pips over the 12 hours before the cutoff (recovered_inputs.js WINDOWS)",
+      "verdict": "COMPATIBLE AT HOURLY RESOLUTION - reuse, with two named limitations",
+      "compatible_artefacts": ["the FTMO DXY.cash H1 tape: 479 sessions with a cutoff quote and a non-flat range"],
+      "not_compatible": "stored dxy_level: one value per Board business day at noon New York has no high, no low and no 05:00 London value, so it bounds nothing inside a session",
+      "limitation_1": "the window never holds 12 bars: a normal day gives 9 (the 21:00-23:59 UTC break is inside the window) and a Monday gives 4 (the venue reopens on Sunday evening), so the range is a 9-of-12-hour range",
+      "limitation_2": "no sub-hourly capture exists for any dollar index in this project, so a range that needs finer than one hour cannot be built from what is held",
+      "missing_dates": "the same 42 sessions as F11 (7 head, 22 interior, 13 tail)",
+      "missing_fields": ["none at hourly resolution", "a sub-hourly grid would be a new capture, not a gap in this one"],
+      "reuse_instruction": "compute high, low and last from bars that CLOSE inside (cutoff-12h, cutoff]; the last close is the cutoff quote C and equals the F11 endpoint"
+    },
+    {
+      "factor": "F13",
+      "name": "USD session volatility regime",
+      "declared_input_quoted": "DXY observations on the frozen sampling grid (feed F13) / fx_eurusd_volatility_120h_pct and the 60-session median ratio (recovered_inputs.js)",
+      "verdict": "COMPATIBLE ON THE HOURLY GRID - reuse, with a warm-up and a contiguity caveat",
+      "compatible_artefacts": ["the FTMO DXY.cash H1 tape: 508 sessions with 120 trailing bars, 448 with the 60-session ratio, 2025-03-13 onwards"],
+      "not_compatible": "stored dxy_level: its grid is the Board business-day grid, not the London session grid",
+      "missing_dates": ["2024-12-11..2024-12-18 (6 sessions, fewer than 120 bars at the tape start)", "the first 60 sessions of the priced series have no ratio (warm-up, not a gap: 2024-12-19..2025-03-12)"],
+      "missing_fields": ["none in the bars", "the contiguity of the 120-bar window is a property of a 21-hour trading day, not a missing field: 120 bars span about 5.7 calendar days and include weekend and break jumps"],
+      "reuse_instruction": "compute the standard deviation of 120 hourly log returns over bars closing at or before the cutoff, then divide by the median of the previous 60 sessions' own values; label the regime per the frozen 1.25 / 0.8 ratios. Do not call the result 120 contiguous hours."
+    }
+  ],
+  "exact_gaps": {
+    "no_new_source_needed": [
+      "F5: the H.10 tail to 2026-11-30 is already captured; only the import and the H1 build are missing",
+      "F11, F12, F13 at hourly resolution: the tape already held prices 479 sessions with both endpoints, 479 with a non-flat range and 508 with 120 trailing bars"
+    ],
+    "genuine_data_gaps_on_the_broker_tape": {
+      "head": "2024-12-02..2024-12-10 (7 sessions): the instrument has no bars before 2024-12-10T13:00Z",
+      "export_hole": "2025-06-09..2025-06-30 (16 sessions): zero bars in the export; a re-export from the same terminal account would close it, which is a re-read of an existing entitlement and not a purchase",
+      "venue_closures": "2024-12-25, 2025-01-01, 2025-04-18, 2025-12-25, 2026-01-01, 2026-04-03 (6 sessions): no venue, so no value exists for any instrument",
+      "tail": "2026-11-12..2026-11-30 (13 sessions): the export stops at 2026-11-11T20:00Z"
+    },
+    "genuine_data_gaps_on_the_official_series": {
+      "ice_cash_dxy": "no values at all, and no entitlement; D2 stays open",
+      "h10_tail": "none: the publisher serves through 2026-11-30 and the accepted capture holds it"
+    }
+  },
+  "decisions_required": [
+    {
+      "id": "D2",
+      "question": "Is the ICE US Dollar Index cash series to be licensed, or does the official lane stay blocked?",
+      "state": "open, owner_decision null",
+      "effect_on_this_audit": "nothing here is reused as ICE DXY; the broker CFD stays a labelled proxy"
+    },
+    {
+      "id": "DXY-1",
+      "question": "May a broker CFD (FTMO DXY.cash) stand as the same-source DXY observation for F11-F13, given that the register words those factors as DXY and the frozen contract realises them on the EURUSD H1 tape?",
+      "state": "open, raised by this audit",
+      "why_it_matters": "it is the difference between building F11-F13 now from data already held and waiting for an ICE entitlement that does not exist"
+    },
+    {
+      "id": "DXY-2",
+      "question": "Should the 16-session June 2025 export hole be closed by re-exporting the same terminal account, and should the 13-session tail be extended at the same time?",
+      "state": "open, raised by this audit",
+      "cost": "no purchase: it is a re-read of the existing broker entitlement"
+    },
+    {
+      "id": "DXY-3",
+      "question": "Which usage right is recorded for the broker CFD tape? No broker lane exists in rights-lane-matrix.json.",
+      "state": "UNRECORDED",
+      "recommendation": "record an explicit broker_cfd lane as UNRESOLVED rather than leaving the absence to be read as permission; the tape is private cache and has never been published raw"
+    }
+  ],
+  "what_this_does_not_claim": [
+    "that the broker CFD is the ICE cash index, or DTWEXBGS, or a substitute approved for TGT-01 or TGT-02",
+    "that the DXY.cash levels are comparable with the broad index levels",
+    "that the 2025-06 export hole is a venue closure: it is a hole, and the file has bars either side of it",
+    "that any factor value, score or regime has been computed here: this audit measured coverage only",
+    "that a storage read occurred: the stored dxy_level figures are the register's, quoted as such"
+  ]
+}
