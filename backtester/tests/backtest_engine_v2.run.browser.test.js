@@ -202,11 +202,17 @@ test("a static copy of the page offers no controls and says why", async () => {
       }))
     );
     assert.equal(rows.length, index.runs.length, "the page did not render one row per published run");
-    assert.equal(rows[0].id, index.runs[0].run_id);
-    const expected = index.runs[0].accounting.modules.map(
-      (module) => `${module.closing_equity} ${index.runs[0].accounting.currency}`
+    // The register holds more than one asset (a dispatch and a local publication), so the row carrying the account
+    // is found by its run id rather than by its position.
+    for (const row of rows) assert.ok(index.runs.some((run) => run.run_id === row.id), `${row.id} is not in the index`);
+    const withAccount = index.runs.find((run) => run.accounting && run.accounting.modules.length > 0);
+    assert.ok(withAccount, "no published run carries an account, so this check would prove nothing");
+    const row = rows.find((entry) => entry.id === withAccount.run_id);
+    assert.ok(row, "the page did not render the run that carries the account");
+    const expected = withAccount.accounting.modules.map(
+      (module) => `${module.closing_equity} ${withAccount.accounting.currency}`
     );
-    assert.deepEqual(rows[0].closing, expected, "the page shows a balance the record does not carry");
+    assert.deepEqual(row.closing, expected, "the page shows a balance the record does not carry");
     assert.match(await page.locator("#crPublishedStatus").innerText(), /published run/);
     // The route itself is a link to the authenticated dispatch, never an endpoint this page calls.
     const hrefs = await page.locator(".cr-published-links a").evaluateAll((links) => links.map((link) => link.href));
