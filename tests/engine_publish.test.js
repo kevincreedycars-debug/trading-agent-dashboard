@@ -6,9 +6,13 @@
 // no path from the machine that produced it, that the index is a list rather than a last-writer-wins file, and
 // that a stale entry fails the check instead of being read as today's answer. It also checks the shape of the
 // route itself: a dispatch with a fixed input list, write access to the repository, no secret, and no endpoint.
+// Finally it holds the publication gate: a research record - a tape path, a dataset outside the fixtures, a run the
+// engine does not label synthetic, a record that claims publication - is refused before a document is written, by
+// the command line as well as by the function, and the workflow re-checks the written record before it commits.
 // Research only: it reads files and writes into a temporary directory. It calls no network and no workflow.
 
 const assert = require("node:assert/strict");
+const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -128,4 +132,134 @@ test("the page reads the register and offers the dispatch route", () => {
   assert.match(script, /loadPublished\(\);\n    let answer = null;/);
   // And the block states no number of its own: every value it prints is read off an index entry.
   assert.ok(!/closing_equity:\s*\d/.test(script), "the page invents a balance");
+});
+
+/** The committed tape demonstration's record, read the way a reader of the page would find it. */
+function committedTapeRecord() {
+  const index = readJson(path.join(PUBLISHED_DIR, publisher.INDEX_FILE));
+  const entry = index.runs.find((run) => run.asset_key === "usd-tape-demo");
+  assert.ok(entry, "the published index does not list the tape demonstration");
+  return { entry, record: readJson(path.join(PUBLISHED_DIR, entry.artifacts.record)) };
+}
+
+test("a research record is refused before a single document is written", () => {
+  const out = temporary("ineligible");
+  const { record } = committedTapeRecord();
+  const research = {
+    ...record,
+    labels: { ...record.labels, synthetic: false },
+    identity: {
+      ...record.identity,
+      backtest: { ...record.identity.backtest, synthetic: false, production: true },
+      dataset: { ...record.identity.dataset, path: "backtester/tmp/usd-m5-tape-v1.json", synthetic: false }
+    }
+  };
+  const file = path.join(out, "research-record.json");
+  fs.writeFileSync(file, JSON.stringify(research, null, 2) + "\n", "utf8");
+  assert.throws(
+    () => publisher.publish({ record: file, out: path.join(out, "runs") }),
+    (error) => {
+      assert.ok(error instanceof publisher.PublicationRefused, `expected a publication refusal, got ${error.message}`);
+      assert.deepEqual(error.problems.map((problem) => problem.code).sort(), [
+        "backtest_not_synthetic",
+        "dataset_not_a_committed_fixture",
+        "dataset_not_synthetic",
+        "not_synthetic"
+      ]);
+      return true;
+    }
+  );
+  assert.deepEqual(
+    fs.readdirSync(out).filter((name) => name !== "research-record.json"),
+    [],
+    "a refused publication left a document or an output directory behind"
+  );
+});
+
+test("each eligibility rule refuses on its own, and the committed record passes all of them", () => {
+  const { record } = committedTapeRecord();
+  assert.deepEqual(publisher.publicationProblems(record, { out: PUBLISHED_DIR }), [], "the committed record is not publishable");
+
+  const cases = {
+    not_synthetic: { labels: { ...record.labels, synthetic: false } },
+    backtest_not_synthetic: { identity: { ...record.identity, backtest: { ...record.identity.backtest, production: true } } },
+    dataset_not_synthetic: { identity: { ...record.identity, dataset: { ...record.identity.dataset, synthetic: false } } },
+    dataset_not_a_committed_fixture: {
+      identity: { ...record.identity, dataset: { ...record.identity.dataset, path: "backtester/tmp/tape.json" } }
+    },
+    publication_not_withheld: {
+      identity: {
+        ...record.identity,
+        configuration: {
+          ...record.identity.configuration,
+          scoring: { ...record.identity.configuration.scoring, published: true }
+        }
+      }
+    },
+    record_carries_candles: {
+      decisions: [{ tape: [{ time: "2026-01-02T00:00:00Z", open: 1, high: 2, low: 0.5, close: 1.5 }] }]
+    }
+  };
+  for (const [code, patch] of Object.entries(cases)) {
+    const problems = publisher.publicationProblems({ ...record, ...patch }, { out: PUBLISHED_DIR });
+    assert.deepEqual(problems.map((problem) => problem.code), [code], `${code} did not refuse on its own`);
+  }
+  const escaping = publisher.publicationProblems(record, { out: path.join(ROOT, "docs"), publishedDir: PUBLISHED_DIR });
+  assert.deepEqual(escaping.map((problem) => problem.code), ["out_of_tree"], "a write outside the tree was allowed");
+});
+
+test("a saved record published through the gate is the committed run, and the gate guards the directory", () => {
+  const { entry } = committedTapeRecord();
+  const out = temporary("record");
+  const recordFile = path.join(PUBLISHED_DIR, entry.artifacts.record);
+  const republished = publisher.publish({ record: recordFile, out });
+  assert.equal(republished.run_id, entry.run_id, "republishing the committed record produced a different run");
+  assert.equal(republished.eligibility.eligible, true);
+  assert.match(republished.eligibility.basis, /synthetic run of a committed fixture/);
+  // The check over the same directory agrees, so `--record` writes exactly what the CLI route writes.
+  const checked = publisher.publish({ record: recordFile, out, check: true });
+  assert.deepEqual(checked.problems, []);
+  // And the gate refuses a directory this route has no business writing into.
+  assert.throws(
+    () => publisher.publish({ record: recordFile, out: path.join(ROOT, "docs") }),
+    (error) => error instanceof publisher.PublicationRefused && error.problems.some((problem) => problem.code === "out_of_tree")
+  );
+});
+
+test("the command line refuses an ineligible record with its own exit code", () => {
+  const out = temporary("cli");
+  const { record } = committedTapeRecord();
+  const research = {
+    ...record,
+    identity: { ...record.identity, dataset: { ...record.identity.dataset, path: "backtester/tmp/tape.json" } }
+  };
+  const file = path.join(out, "research.json");
+  fs.writeFileSync(file, JSON.stringify(research, null, 2) + "\n", "utf8");
+  const runs = path.join(out, "runs");
+  const result = spawnSync(
+    process.execPath,
+    [path.join(ROOT, "scripts", "publish_engine_run.js"), "--record", file, "--out", runs],
+    { cwd: ROOT, encoding: "utf8" }
+  );
+  assert.equal(result.status, 2, `expected exit 2, got ${result.status}: ${result.stdout}${result.stderr}`);
+  const printed = JSON.parse(result.stderr);
+  assert.equal(printed.code, "publication_refused");
+  assert.deepEqual(printed.problems.map((problem) => problem.code), ["dataset_not_a_committed_fixture"]);
+  assert.ok(!fs.existsSync(runs), "a refused publication created the output directory");
+});
+
+test("the workflow refuses to publish anything the publisher would refuse", () => {
+  const workflow = readText(publisher.WORKFLOW_FILE);
+  // The branch GitHub Pages serves is the only one a dispatch may publish from.
+  assert.match(workflow, /\$\{\{ github\.event\.repository\.default_branch \}\}/, "the workflow does not know which branch the page reads");
+  assert.match(workflow, /Refuse to publish off the branch the page reads/);
+  // And the written record is put back through the publisher's own gate before `git add`.
+  assert.match(workflow, /publisher\.publicationProblems\(record/, "the commit is not re-checked against the publication gate");
+  assert.match(workflow, /Re-check the written record against the publication gate/);
+  // The architecture the route touches is stated where an operator reads it: an adapter, not the n8n pair.
+  assert.match(workflow, /registered adapter/);
+  assert.match(workflow, /does \*\*not\*\* call the deployed Layer 1 pair over n8n/);
+  // Cancellation is two different things, and the file says which one keeps a record.
+  assert.match(workflow, /GitHub-level cancellation/);
+  assert.match(workflow, /cooperative stop/);
 });

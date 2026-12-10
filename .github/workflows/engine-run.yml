@@ -11,6 +11,35 @@
 # `main`, so that commit is what makes the run readable on the published page - the page reads the artefacts, it
 # never claims to have computed them.
 #
+# What a dispatched run actually executes, in order, because the architecture has two halves and this route touches
+# one of them:
+#
+#   1. GitHub dispatches this job (Node 22, this checkout);
+#   2. `scripts/publish_engine_run.js` runs `backtester/scripts/run_l1_engine.js`, the same command line a person
+#      runs at a terminal;
+#   3. that command resolves the registered asset through `backtester/lib/layer1_engine/registry.js` and calls the
+#      asset's **registered adapter** - a module in `backtester/lib/layer1_engine/` that answers a morning from a
+#      committed fixture dataset - and `run_store.executeRun` walks the tests, the trade paths, the currencies and
+#      the account carry over it;
+#   4. the result is saved, reopened and analysed, and step 5 of this file commits it.
+#
+# It does **not** call the deployed Layer 1 pair over n8n. Layer 1 stays the swappable decision workflow and the
+# controller stays the half that never holds a rule; this route reaches Layer 1 only through the adapter seam the
+# registry already declares, and the adapter it reaches is the committed fixture one. A dispatch therefore
+# demonstrates the controller, the engine and the publication path on synthetic data, and it exercises no deployed
+# model. That is a stated limitation rather than an oversight (see `ENGINE_ACCEPTANCE_20261210.md` §K and §M).
+#
+# Cancelling, precisely. "Cancel workflow" in the GitHub UI kills this job: it is a GitHub-level cancellation, and
+# this file claims nothing about what a killed job leaves on disk. The engine's own cooperative stop is the
+# `abort_after` input, which the engine honours between mornings, saves the record it has as `state: cancelled`,
+# and was demonstrated for that purpose; that is the only cancellation this route promises a partial record from.
+#
+# Publication control. `publish_engine_run.js` refuses to write a single document unless the record itself says the
+# run and its dataset are synthetic, the dataset is a committed fixture under `backtester/fixtures/`, and the record
+# withholds publication (`scoring.published === false`). This job then refuses to publish from a branch GitHub Pages
+# does not serve, and re-checks the written record against the same gate before `git add`. So a research record
+# cannot be published automatically even by dispatching it: the refusal happens before the commit, not after.
+#
 # Why not a hosted endpoint instead: the engine is Node code from this repository. Serving it over HTTP would mean
 # a new host with a new credential and an authentication story of its own, and the repository already has an
 # authenticated execution authority whose every run leaves a log. Adding a second one would widen the surface for
@@ -60,7 +89,7 @@ on:
           - structural
           - receipted
       abort_after:
-        description: "Cancel after this many mornings and keep the partial run (blank runs the whole period)"
+        description: "Cooperative stop after this many mornings; the engine saves the partial record as cancelled (blank runs the whole period)"
         type: string
         required: false
         default: ""
@@ -100,6 +129,23 @@ jobs:
         with:
           node-version: "22"
 
+      # A published record reaches the page only by landing on the branch GitHub Pages serves. Publishing from a
+      # side branch would leave a commit that looks published and is not, so a dispatch that asks to publish
+      # anywhere else is refused before the engine runs and before anything is written.
+      - name: Refuse to publish off the branch the page reads
+        if: ${{ inputs.publish }}
+        shell: bash
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          if [ "$REF_NAME" != "$DEFAULT_BRANCH" ]; then
+            echo "refusing to publish: this dispatch is on '$REF_NAME', and the page reads '$DEFAULT_BRANCH'"
+            exit 1
+          fi
+          echo "publishing on $REF_NAME, the branch GitHub Pages serves"
+
       # The selection is the dispatcher's, passed straight through as the engine's own flags: "asset default"
       # omits `--tests` so the asset's declared default is used, and a module the asset does not declare is
       # refused by the registry rather than substituted.
@@ -133,12 +179,42 @@ jobs:
             echo "### Engine run"
             echo ""
             echo '```json'
-            node -e "const d=require('./published.json');console.log(JSON.stringify({run_id:d.run_id,checked:d.checked,out:d.out,published_runs:d.published_runs,entry:d.entry&&{asset_key:d.entry.asset_key,tests:d.entry.tests,state:d.entry.state,accounting:d.entry.accounting}},null,2))"
+            node -e "const d=require('./published.json');console.log(JSON.stringify({run_id:d.run_id,checked:d.checked,out:d.out,published_runs:d.published_runs,eligibility:d.eligibility,entry:d.entry&&{asset_key:d.entry.asset_key,tests:d.entry.tests,state:d.entry.state,labels:d.entry.labels,accounting:d.entry.accounting}},null,2))"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
       # One commit per published run. The message names the run so the Pages rebuild and the record are the same
       # event, and `[skip ci]` keeps the commit from waking anything that watches pushes.
+      #
+      # Before anything is staged, the written record is put back through the publisher's own gate. The publisher
+      # already refused an ineligible one, so this is the second lock on the same door: it catches a record that
+      # became ineligible between the two, and it refuses to commit one the index does not list. Both refusals
+      # happen before `git add`, so a refused run leaves the branch untouched.
+      - name: Re-check the written record against the publication gate
+        if: ${{ inputs.publish }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e '
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const publisher = require("./scripts/publish_engine_run.js");
+          const result = JSON.parse(fs.readFileSync("published.json", "utf8"));
+          const root = path.join("data", "usd-layer1-backtester", "engine-runs");
+          const record = JSON.parse(fs.readFileSync(path.join(root, result.run_id, "record.json"), "utf8"));
+          const problems = publisher.publicationProblems(record, { out: root });
+          if (problems.length) {
+            console.error("refusing to commit an ineligible record:\n" + problems.map((p) => p.code + ": " + p.problem).join("\n"));
+            process.exit(1);
+          }
+          const index = JSON.parse(fs.readFileSync(path.join(root, "index.json"), "utf8"));
+          if (!index.runs.some((run) => run.run_id === result.run_id)) {
+            console.error("refusing to commit: index.json does not list " + result.run_id);
+            process.exit(1);
+          }
+          console.log("committing an eligible synthetic demonstration: " + result.run_id + " read " + record.identity.dataset.path);
+          '
+
       - name: Publish the record, the reopen and the analysis
         if: ${{ inputs.publish }}
         shell: bash
