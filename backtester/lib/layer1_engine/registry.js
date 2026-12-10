@@ -493,9 +493,13 @@ function publicRegistry({ resolveAdapters = false } = {}) {
 // ---------------------------------------------------------------------------------------------------------------
 // The committed registrations.
 //
-// Both are fixtures with their own backtests, exactly as the demonstrations declared. Nothing published names them, and
-// no research model is registered here: a research asset would need an executable rule set and an approved claim, and
-// neither exists yet.
+// All three are fixtures with their own backtests, exactly as the demonstrations declared. Nothing published names
+// them, and no research model is registered here: a research asset would need an executable rule set and an approved
+// claim, and neither exists yet.
+//
+// The third is not a third currency. It is the first registered dataset that carries a tape and pre-setup levels, so
+// it is where the two frozen path rules execute instead of reporting `blocked_on_history` - and it is what makes the
+// extension seam checkable, because one of the modules it declares is not in the agreed catalogue.
 // ---------------------------------------------------------------------------------------------------------------
 
 registerAsset({
@@ -550,6 +554,32 @@ registerAsset({
   note:
     "One test selection, because the other three name USD markets in their titles: asking this asset for one of them " +
     "is refused rather than silently scored against markets the dataset never declared."
+});
+
+registerAsset({
+  key: "usd-tape-demo",
+  asset: "USD",
+  backtest: "usd-l1-tape-demo-synthetic",
+  kind: "fixture",
+  label: "Synthetic USD tape demonstration (both frozen path rules executed)",
+  adapter: () => require("./tape_demo_model").adapter,
+  adapter_source: "backtester/lib/layer1_engine/tape_demo_model.js",
+  datasets: [
+    {
+      key: "standard",
+      path: "backtester/fixtures/engine-demo/trade-path-dataset-v1.json",
+      label: "Two synthetic USD sessions carrying a pre-setup level ladder and a declared tape"
+    }
+  ],
+  default_dataset: "standard",
+  tests: ["l2l_full_5r", "l2l_half_3r", "extension_probe_half_3r"],
+  default_tests: ["l2l_full_5r", "l2l_half_3r"],
+  labels: { synthetic: true, published: false, tape_declared: true, extension_seam: true },
+  note:
+    "The only registered asset whose dataset carries `trade_paths`, so it is the only one on which the two frozen " +
+    "path rules can execute rather than report `blocked_on_history`. Its default selection is the two agreed path " +
+    "modules; `extension_probe_half_3r` is declared but not defaulted, because a module that asks a duplicate " +
+    "question must be named before it runs and must never be part of what an unnamed run reports."
 });
 
 module.exports = {

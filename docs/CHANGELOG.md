@@ -1,4 +1,50 @@
 # Changelog
+## 2026-12-10 (both frozen path rules execute, and a partial run can no longer be saved over)
+
+- **The two L2L simulators now actually run.** They were implemented and unit-tested, and nothing in a run ever called
+  them: a `trade_paths` module's state was read from the *presence* of a candle array, so "scored" meant "a file said so".
+  `backtester/lib/layer1_engine/trade_path_run.js` walks each declared setup through
+  `l2l_simulation.simulateSessionPath` for the selected rule, checks the entry is on the rule's own ladder (originals for
+  `full_5r`, originals plus adjacent midpoints for `half_3r`), derives the traded direction from the documented test-2
+  sign (`usd_bullish_predicts`, so a BULLISH call sells EURUSD), and hands the filled paths to
+  `execution_accounting.accountFor` for 1% sizing, the declared cost schedule, equity and drawdown.
+  `backtest_controller.decideMorning` records the result as `decision.tests.trade_paths`, and only when the dataset
+  declares a tape - so every committed record is byte-identical to before this change.
+- **A tape the engine can execute, clearly not a market.** `backtester/fixtures/engine-demo/trade-path-dataset-v1.json`
+  declares two synthetic mornings with a pre-setup ladder and a 5-minute tape, and `usd-tape-demo` registers it with its
+  own fixture model (`backtester/lib/layer1_engine/tape_demo_model.js`). 30 March, BULLISH: short 1.1020, 5R target 1.0970
+  (+5R, 3 candles) and 3R target 1.0990 (+3R, 2 candles). 31 March, BEARISH: long 1.1020, the 5R target never prints and
+  the stop does (-1R), while the 3R target prints (+3R). Accounted: 10 lots from the 1% budget, 180 of cost (spread,
+  slippage and round-turn commission charged **once**, in the account, not again in the rule), +4,820 net on the 5R
+  winner; the stopped morning steps down to 9.99 lots and -1,178.82 net because its stop distance floats a hair under
+  0.0010. Every figure is re-derived by hand in `backtester/tests/layer1_engine_trade_paths.test.js`.
+- **The catalogue can be extended without touching the controller.** `test_modules.EXTENSIONS` holds
+  `extension_probe_half_3r`: selectable, executable, **never** in `MODULE_IDS` or `DEFAULT_SELECTION` (a fifth entry in
+  the agreed four would have changed the id of both committed records). The probe reuses the frozen 3R geometry instead
+  of inventing a rule, and the test proves its paths are byte-identical to `l2l_half_3r`'s on the same morning, then
+  saves, reopens and analyses the record it produces.
+- **A partial run is no longer silently overwritten.** A run's `run_id` is its identity, not its state, so a cancelled
+  run and the completed run of the same declaration share one id and `--save` used to replace the first file with the
+  second. `saveRunRecord` now refuses that (`record_would_be_overwritten`, stage `save`) and names both states, so an
+  analysed partial result survives; re-saving the same state is still allowed, because a deterministic re-run writes the
+  same bytes. The command line also prints a refusal's structured `detail`, which it used to drop.
+- **A whole journey, through the interface.** `backtester/tests/layer1_engine_journey.test.js` drives `main()` itself:
+  list, dataset, test selection, `receipted` validation (and the bare `--validation` refusal), start, per-morning
+  progress, cancellation, saving a cancelled record, reopening it (not complete, still explained), analysing it (nothing
+  to cross-check, and it says so), completing, saving, reopening, analysing (reconciliation checked and matching) and
+  comparing - including the refusal to compare two different questions. `npm run test:layer1-engine` is now 19 tests over
+  four files.
+- **The Cloud bundle was regenerated from source, not deployed.** Editing the controller and the module catalogue made
+  `automation/n8n/usd-l1-cloud-runtime.js` stale, which its own test catches; it is rebuilt deterministically
+  (`BUNDLE_SHA256 75a2eb16…`, 218,409 bytes) and all eleven workflow tests pass, including the candidate refusal at parent
+  and child. No workflow was activated or published, and the pinned child ids are unchanged.
+- **Acceptance, element by element.** `docs/dashboard-design/ENGINE_ACCEPTANCE_20261210.md` covers the ten build-tree
+  elements, the twelve artefacts, the four agreed tests plus the extension probe, the eleven journey stages, and the gap
+  register split into engine, research decision, data and deployment. It also records what is *not* claimed: the account
+  is per morning (no compounding across a run's period), `execution_accounting` adds quote-currency PnL to a GBP balance
+  without an FX conversion, no real 5-minute tape or pre-setup ladder exists for any market, and 22 assertions in
+  `tests/l2l_strategy.test.js`, `tests/l2l_levels.test.js` and `tests/l2l_half_grid.test.js` already fail at `HEAD` in
+  the canonical checkout, outside this lane.
 ## 2026-12-10 (the Layer 1 engine runs from a declaration, and a saved run can be read without being re-run)
 
 - **A currency is a declaration, not a script.** `backtester/lib/layer1_engine/registry.js` registers an asset, its

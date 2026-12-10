@@ -1,0 +1,150 @@
+{
+  "schema_version": "usd-l1-tape-demo-dataset-v1",
+  "synthetic": true,
+  "research_only": true,
+  "asset": "USD",
+  "generated_at": null,
+  "backtest": {
+    "id": "usd-l1-tape-demo-synthetic",
+    "label": "Synthetic end-to-end demonstration of the two frozen path rules",
+    "production": false,
+    "note": "This is not the USD model's backtest. It exists to prove that both frozen L2L rules are executed by the engine over a declared level ladder and a declared tape."
+  },
+  "models": {
+    "selection": [
+      "usd-l1-tape-demo-model"
+    ],
+    "note": "one fixture model: the same typed-in broad-dollar rule as the engine demonstration, re-declared so a tape-demo record can never be read as the other demonstration's record"
+  },
+  "requirements": {
+    "id": "usd-l1-engine-demo-inputs",
+    "version": "v1",
+    "note": "the same two declared inputs as the engine demonstration: one signal, one warm-up. Nothing about the tape is an input to the call; the tape is pre-setup data the path rules read after the call."
+  },
+  "run": {
+    "run_version": "usd-l1-tape-demo-r1",
+    "artefact_version": "usd-l1-tape-demo-dataset-v1"
+  },
+  "labels": {
+    "synthetic": "SYNTHETIC DATASET - every price, level and candle below was typed in to exercise the engine, not collected.",
+    "not_evidence": "Nothing here is a measurement of the USD model, of either frozen path rule, or of any market. It is excluded from production readiness, collection coverage and every historical performance claim.",
+    "trading_day": "Each trading day runs from 05:00 London to 05:00 London on the next local date. Both mornings below fall after the March clock change, so the cutoff instant is 04:00Z.",
+    "levels": "The level ladders and the setups are archived before the session, as the frozen rules require. Which level to arm is not decided by this file's reader: the setups are declared."
+  },
+  "input_source_legend": [
+    "synthetic tape fixture: values declared in this file, not retrieved from any provider"
+  ],
+  "market_matrix": {
+    "id": "usd-l1-tape-demo-matrix-v1",
+    "schema_version": "usd-l1-market-matrix-v1",
+    "fingerprint": null,
+    "primary_market": "DXY",
+    "additional_markets": [
+      "EURUSD"
+    ],
+    "market_count": 2,
+    "test_count": 1,
+    "combination_count": 1,
+    "tests": [
+      {
+        "id": "direction",
+        "label": "Directional accuracy",
+        "ordinal": 1
+      }
+    ],
+    "markets": [
+      {
+        "key": "DXY",
+        "role": "primary",
+        "label": "USD index (synthetic)",
+        "quote_convention": "index points",
+        "quote_direction": "call_asset_is_the_index",
+        "outcome_units": "index points",
+        "usd_bullish_predicts": "UP",
+        "digits": 3,
+        "series_file": null
+      },
+      {
+        "key": "EURUSD",
+        "role": "additional",
+        "label": "EUR/USD (synthetic)",
+        "quote_convention": "USD per EUR",
+        "quote_direction": "call_asset_is_quote_currency",
+        "outcome_units": "per cent move",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 5,
+        "series_file": null
+      }
+    ]
+  },
+  "sessions": [
+    {
+      "date": "2026-03-30",
+      "cutoff_at_utc": "2026-03-30T04:00:00.000Z",
+      "saved_inputs": {
+        "broad_dollar_d5_pct": 0.45,
+        "broad_dollar_d20_pct": 0.9
+      },
+      "input_meta": [
+        ["broad_dollar_d5_pct", "2026-03-27T21:00:00Z", 1, 0],
+        ["broad_dollar_d20_pct", "2026-03-27T21:00:00Z", 1, 0]
+      ],
+      "outcomes": {
+        "EURUSD": "hit"
+      },
+      "note": "BULLISH call, so the documented mapping predicts EURUSD DOWN and the setups below are traded short.",
+      "trade_paths": {
+        "markets": ["EURUSD"],
+        "EURUSD": {
+          "levels": [1.1, 1.102, 1.104],
+          "setups": [
+            {
+              "entry": 1.102,
+              "stop": 1.103
+            }
+          ],
+          "candles": [
+            { "time_utc": "2026-03-30T04:00:00Z", "open": 1.1015, "high": 1.1025, "low": 1.1014, "close": 1.1018 },
+            { "time_utc": "2026-03-30T04:05:00Z", "open": 1.1018, "high": 1.1019, "low": 1.0988, "close": 1.0992 },
+            { "time_utc": "2026-03-30T04:10:00Z", "open": 1.0992, "high": 1.0996, "low": 1.0966, "close": 1.0972 },
+            { "time_utc": "2026-03-30T04:15:00Z", "open": 1.0972, "high": 1.0999, "low": 1.0971, "close": 1.0998 }
+          ]
+        }
+      }
+    },
+    {
+      "date": "2026-03-31",
+      "cutoff_at_utc": "2026-03-31T04:00:00.000Z",
+      "saved_inputs": {
+        "broad_dollar_d5_pct": -0.55,
+        "broad_dollar_d20_pct": -1.2
+      },
+      "input_meta": [
+        ["broad_dollar_d5_pct", "2026-03-30T21:00:00Z", 1, 0],
+        ["broad_dollar_d20_pct", "2026-03-30T21:00:00Z", 1, 0]
+      ],
+      "outcomes": {
+        "EURUSD": "miss"
+      },
+      "note": "BEARISH call, so the documented mapping predicts EURUSD UP and the setups below are traded long.",
+      "trade_paths": {
+        "markets": ["EURUSD"],
+        "EURUSD": {
+          "levels": [1.1, 1.102, 1.104],
+          "setups": [
+            {
+              "entry": 1.102,
+              "stop": 1.101
+            }
+          ],
+          "candles": [
+            { "time_utc": "2026-03-31T04:00:00Z", "open": 1.1015, "high": 1.1026, "low": 1.1012, "close": 1.102 },
+            { "time_utc": "2026-03-31T04:05:00Z", "open": 1.102, "high": 1.1052, "low": 1.1018, "close": 1.105 },
+            { "time_utc": "2026-03-31T04:10:00Z", "open": 1.105, "high": 1.1056, "low": 1.1008, "close": 1.101 },
+            { "time_utc": "2026-03-31T04:15:00Z", "open": 1.101, "high": 1.1012, "low": 1.0999, "close": 1.1 }
+          ]
+        }
+      }
+    }
+  ]
+}

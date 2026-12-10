@@ -170,8 +170,8 @@ reproduction test is the acceptance: the same declaration must rebuild the same 
 
 | Item | State here | Evidence |
 | --- | --- | --- |
-| L2L 5R (`l2l_full_5r`) | declared for USD, **blocked on history** on all eight mornings; no score is produced and none is invented | `tests.modules[].states.blocked_on_history: 8` in the USD analysis, with the reason it is blocked; the CHF asset does not declare the module at all |
-| 0.5L2L 3R (`l2l_half_3r`) | declared for USD, **blocked on history** the same way | as above |
+| L2L 5R (`l2l_full_5r`) | declared for USD, **blocked on history** on all eight mornings of that fixture - and **executed** wherever a dataset declares a tape (section 10) | `tests.modules[].states.blocked_on_history: 8` in the USD analysis, with the reason it is blocked; `decision.tests.trade_paths` carries the walked paths when a dataset declares levels, setups and candles |
+| 0.5L2L 3R (`l2l_half_3r`) | declared for USD, **blocked on history** the same way, and executed on the same declared-tape fixture with its own geometry | as above; `layer1_engine_trade_paths.test.js` checks both rules' entries, exits and R against hand arithmetic |
 | daylight saving | the declared wall clock holds while the UTC instant moves across both 2026 EU changes | section 6; `layer1_engine_analysis.test.js` test 5 |
 | directional vs baseline | the analysis reports counts against the run's own stored summary and refuses to call any of it a baseline; a comparison across two questions is refused | `reconciliation`; `not_a_benchmark`; test 4 |
 | refusal without approved evidence | every fixture is `synthetic: true`, `published: false`, absent from `model_registry.js`, and no seam here can publish | `publicRegistry.published_selection: false` and its note; the registry's own header |
@@ -187,3 +187,42 @@ reproduction test is the acceptance: the same declaration must rebuild the same 
   leaves both sides where it found them.
 - Not wired into live anything. Nothing in the live Layer 1 path, the gatherer, a workflow or a dashboard page imports
   these files, and no committed record is read back into a decision.
+
+## 10. Adding a tape asset, or a test module, without editing the controller
+
+Added 2026-12-10, after the pass that made both frozen path rules execute. Two additions are deliberately plumbed the
+same way the currencies are: by declaration.
+
+**(a) An asset whose dataset carries a level ladder and a tape**
+
+1. Add the dataset under `backtester/fixtures/engine-demo/` with, on each session: `date`, `cutoff_at_utc`,
+   `saved_inputs`, `input_meta`, `outcomes`, and a `trade_paths` block of
+   `{ markets: [...], <MARKET>: { levels: [...], setups: [{ entry, stop }], candles: [...] } }`.
+   Bars stamped at or after the following cutoff are counted and dropped, so a session's tape can be the whole file's
+   tape and still be cut correctly.
+2. Declare its own `backtest.id` and list the fixture model in `models.selection`.
+3. If the model is new, add a fixture adapter beside it (see `backtester/lib/layer1_engine/tape_demo_model.js`) with
+   `fixtures: true`, a `dataset_contract` naming the same `backtest.id`, and an `input_contract` that states plainly
+   whether the tape is or is not an input to the call. It is not: levels and tape are read *after* the call.
+4. Register it in `registry.js` with `tests` and `default_tests`. Anything in `tests` is selectable; only `default_tests`
+   is what an unnamed run reports, so a probe module never enters a defaulted record.
+5. Run `--asset <key> --run`, then `--save`, `--open`, `--analyse`, and add the reproduction to the registry test.
+   Nothing in `backtest_controller.js` needs to change: it reads `trade_paths`, calls
+   `layer1_engine/trade_path_run.js`, and records `decision.tests.trade_paths` only when a tape is declared.
+
+**(b) A new test module**
+
+1. Add it to `test_modules.EXTENSIONS`, not to `MODULES`. `MODULES` is the agreed four and its order is part of every
+   defaulted run's identity, so a fifth entry there would change the id of both committed records.
+2. Give it `per_record` and, if it walks a tape, `simulation` naming a **frozen** rule from `l2l_simulation.RULES`. Do
+   not add a rule to prove extensibility: reuse one and check its paths against the module it reuses.
+3. Declare it in an asset's `tests` (not `default_tests`) so it can be selected and is never defaulted.
+4. Prove it end to end - register, select, execute, save, reopen, analyse - as
+   `layer1_engine_trade_paths.test.js` does for `extension_probe_half_3r`.
+
+**Two behaviours this pass added to the seam**
+
+- `--save` refuses to replace a stored record in a different state (`record_would_be_overwritten`, stage `save`): a
+  cancelled run and its completed twin share one `run_id`, so the second save would otherwise destroy the first.
+- A refusal's structured `detail` is now printed by the command line, so a caller can act on which two states collided
+  instead of parsing the sentence.

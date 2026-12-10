@@ -668,6 +668,33 @@ function gateValidation(validation, validationMode = "structural") {
  * markets is scored as configured rather than against a fixed four. `options.sessionContract` is the dataset's
  * declared session (or the committed default), so a morning is resolved against the contract its dataset declared.
  */
+/**
+ * The path-rule runner, borrowed the same way the eligibility reader is.
+ *
+ * Walking a tape needs `l2l_simulation` and `execution_accounting`, neither of which is part of the n8n Cloud
+ * bundle. A runtime that cannot reach them walks no path - which is correct, because no Cloud dataset carries a
+ * tape - and the model call it did make still stands. Borrowing the module here rather than at the top of the file
+ * is what keeps this one source valid in both places instead of freezing the Cloud bundle on an older copy.
+ */
+let tradePathRunnerModule;
+function tradePathRunner() {
+  if (tradePathRunnerModule === undefined) {
+    try {
+      tradePathRunnerModule = require("../layer1_engine/trade_path_run");
+    } catch (error) {
+      tradePathRunnerModule = null;
+    }
+  }
+  return tradePathRunnerModule;
+}
+
+/** The resolved `[cutoff, endpoint)` of one morning, in the contract its dataset declared. */
+function sessionWindowFor(date, contract = SESSION_CONTRACT) {
+  const resolved = cutoffFor(date, contract);
+  if (!resolved || resolved.error || !resolved.cutoff_at_utc || !resolved.endpoint_at_utc) return null;
+  return { cutoff_at_utc: resolved.cutoff_at_utc, endpoint_at_utc: resolved.endpoint_at_utc };
+}
+
 function decideMorning(session, modelId = "current", options = {}) {
   const adapter = resolveLayer1(modelId);
   const selection = testModules.resolveModules(options.testModules);
@@ -721,6 +748,21 @@ function decideMorning(session, modelId = "current", options = {}) {
       results: Object.keys(results).map((market) => ({ market, result: results[market] })),
       session
     });
+    // A `trade_paths` module's state is a statement about the data a morning carries. The paths themselves are
+    // walked here, once, over this morning's declared levels and tape, so the record carries executions and not
+    // only a state: entry, exit, R and the account behind every filled path. A morning with no tape, or a
+    // selection that asks for no path rule, adds nothing and leaves the decision exactly as it was.
+    const pathRunner = session.trade_paths ? tradePathRunner() : null;
+    const tradePaths = pathRunner
+      ? pathRunner.runSessionTradePaths({
+          modules: selection,
+          session,
+          marketDefinitions: definitions,
+          callDirection: call.direction,
+          window: sessionWindowFor(date, sessionContract)
+        })
+      : null;
+    if (tradePaths) base.tests.trade_paths = tradePaths;
     return Object.assign(base, {
       status: call.direction === "NO_CALL" ? "abstained" : "allowed",
       call,

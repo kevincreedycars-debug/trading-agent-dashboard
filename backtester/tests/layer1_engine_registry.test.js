@@ -36,7 +36,7 @@ function runCli(args) {
   return { status: result.status, doc: result.stdout ? JSON.parse(result.stdout) : null, stderr: result.stderr };
 }
 
-test("the registry lists both registered assets, their datasets and their test selections", () => {
+test("the registry lists every registered asset, their datasets and their test selections", () => {
   const listed = registry.publicRegistry();
   assert.equal(listed.schema_version, registry.REGISTRY_VERSION);
   assert.equal(listed.source, "backtester/lib/layer1_engine/registry.js");
@@ -49,9 +49,9 @@ test("the registry lists both registered assets, their datasets and their test s
     "l2l_full_5r",
     "l2l_half_3r"
   ]);
-  assert.deepEqual(listed.assets.map((entry) => entry.key), ["usd-engine-demo", "chf-engine-demo"]);
+  assert.deepEqual(listed.assets.map((entry) => entry.key), ["usd-engine-demo", "chf-engine-demo", "usd-tape-demo"]);
 
-  const [usd, chfEntry] = listed.assets;
+  const [usd, chfEntry, tape] = listed.assets;
   assert.deepEqual(
     [usd.asset, usd.backtest, usd.kind, usd.research, usd.fixture, usd.default_dataset],
     ["USD", "usd-l1-engine-demo-synthetic", "fixture", false, true, "standard"]
@@ -64,6 +64,18 @@ test("the registry lists both registered assets, their datasets and their test s
   );
   assert.deepEqual(chfEntry.datasets.map((dataset) => dataset.key), ["standard", "dst"]);
   assert.deepEqual(chfEntry.tests, ["four_markets"]);
+
+  // The third registration is the only one that declares a tape, and the extension module it names is declared
+  // without being defaulted: an unnamed run of it must still be the two agreed path modules.
+  assert.deepEqual(
+    [tape.asset, tape.backtest, tape.default_dataset, tape.kind],
+    ["USD", "usd-l1-tape-demo-synthetic", "standard", "fixture"]
+  );
+  assert.deepEqual(tape.datasets.map((dataset) => dataset.key), ["standard"]);
+  assert.deepEqual(tape.tests, ["l2l_full_5r", "l2l_half_3r", "extension_probe_half_3r"]);
+  assert.deepEqual(tape.default_tests, ["l2l_full_5r", "l2l_half_3r"]);
+  assert.equal(tape.labels.extension_seam, true);
+  assert.equal(tape.labels.tape_declared, true);
 
   // Every declared dataset is a file that exists, so a listing cannot name mornings it cannot read.
   for (const entry of listed.assets) {
@@ -79,7 +91,8 @@ test("the registry lists both registered assets, their datasets and their test s
     resolved.assets.map((entry) => [entry.key, entry.adapter.id, entry.adapter.version]),
     [
       ["usd-engine-demo", "usd-l1-synthetic-demo-model", "usd-l1-synthetic-demo-model-v1"],
-      ["chf-engine-demo", "chf-l1-synthetic-demo-model", "chf-l1-synthetic-demo-model-v1"]
+      ["chf-engine-demo", "chf-l1-synthetic-demo-model", "chf-l1-synthetic-demo-model-v1"],
+      ["usd-tape-demo", "usd-l1-tape-demo-model", "usd-l1-tape-demo-model-v1"]
     ]
   );
 });
@@ -196,7 +209,8 @@ test("the command line refuses what the registry does not declare, and never inv
   assert.equal(listed.status, 0);
   assert.deepEqual(listed.doc.registry.assets.map((entry) => entry.adapter.id), [
     "usd-l1-synthetic-demo-model",
-    "chf-l1-synthetic-demo-model"
+    "chf-l1-synthetic-demo-model",
+    "usd-l1-tape-demo-model"
   ]);
   const help = runCli(["--help"]);
   assert.equal(help.status, 0);

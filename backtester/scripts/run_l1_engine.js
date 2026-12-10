@@ -413,6 +413,9 @@ function reportFailure(error) {
     code: refused ? error.code : "error",
     stage: refused ? error.stage : null,
     problems: refused ? error.problems : [],
+    // A refusal's structured detail (which two states collided, which run ids differed, which fields a comparison
+    // found) is what makes it actionable; printing only its sentences would make a caller parse prose.
+    detail: refused && error.detail !== undefined ? error.detail : null,
     error: error.message
   }, null, 2));
   return refused ? 1 : 2;
