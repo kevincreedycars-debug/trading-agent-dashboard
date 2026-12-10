@@ -84,11 +84,16 @@ test("a candidate in hand is reported as progress, and only an absent candidate 
   const credit = feed.factors.find((entry) => entry.code === "F22");
   assert.equal(credit.investigation.state, "evidenced_candidate");
   assert.match(credit.investigation.candidate, /BAMLH0A0HYM2/);
-  // A substitute is named as itself: F5's captured series is the Board's broad index, not the DXY label.
+  // F5 declares h10_broad_dollar in the contract itself (H.10 / DTWEXBGS, memo row 1 BROAD), and the register's
+  // CH-F5 names DTWEXBGS as this factor's own series, explicitly not the ICE DXY cash index. So the captured H.10
+  // package is not a substitute for another instrument: it is the series the factor asks for, and the candidate
+  // is evidenced rather than merely named. The row still says what is open - the release clock, and any
+  // entitlement to the ICE DXY label the factor is named after.
   const dollar = feed.factors.find((entry) => entry.code === "F5");
-  assert.equal(dollar.investigation.state, "named_candidate");
+  assert.equal(dollar.investigation.state, "evidenced_candidate");
   assert.match(dollar.investigation.candidate, /H\.10 broad dollar index/);
   assert.match(dollar.investigation.candidate, /not the ICE DXY cash index/);
+  assert.match(dollar.investigation.evidence, /release clock/);
   // No factor is ready, and a candidate never turns an engine input on.
   assert.equal(feed.factors.filter((row) => row.investigation.state !== "none").length > 0, true);
   for (const row of feed.factors) {
@@ -383,6 +388,15 @@ test("the feed's factor list is the inventory's, not a second one", () => {
       assert.notEqual(row.required_input[1], source.required_variables[1]);
       continue;
     }
+    if (row.code === "F20") {
+      // A second label is resolved rather than substituted: DFII5 stays the register's name, and the identity
+      // behind it is published with its evidence. The inventory is left unrewritten, so the row's variable list
+      // still matches it exactly and only the source record says what the label now means.
+      assert.equal(row.required_input_source.replaced, "DFII5 (bare label, no series identity on record)");
+      assert.deepEqual(row.required_input, source.required_variables);
+      assert.match(row.required_input_source.with, /Daily Treasury Par Real Yield Curve Rates "5 YR"/);
+      continue;
+    }
     assert.deepEqual(row.required_input, source.required_variables);
     assert.equal(row.required_input_source, null);
   }
@@ -447,6 +461,120 @@ test("the feed publishes the current sealed position and keeps version 3 as labe
   assert.match(feed.reconciliation.not_left_standing, /only six sessions are stored/);
   assert.match(feed.reconciliation.not_left_standing, /preserved as history/);
   assert.equal(feed.reconciliation.earlier_positions[0].sessions, 6);
+});
+
+test("a declared input with no identity on record is published on the factor that declares it", () => {
+  // The page's green word is about identity, and it is asked of every input a requirement declares - not only of
+  // the series the contract happens to list. One factor still declares a further input that has two competing
+  // identities on record, so its row carries the gap instead of reading as identified from the legs it does carry.
+  const withGap = feed.factors.filter((row) => row.identity_gap);
+  assert.deepEqual(withGap.map((row) => row.code), ["F18"]);
+  assert.deepEqual(feed.summary.factors.identity_gap_codes, ["F18"]);
+  assert.equal(feed.summary.factors.with_an_identity_gap, 1);
+  assert.deepEqual(feed.vocabulary.declared_input_identified.gaps_published, ["F18"]);
+
+  for (const row of withGap) {
+    const gap = row.identity_gap;
+    // The gap names the requirement that declares the input, the input itself, and what is on record for it.
+    const requirement = register.requirements.find((entry) => entry.id === gap.requirement);
+    assert.ok(requirement, `${row.code} names ${gap.requirement}, which the register does not carry`);
+    assert.ok(requirement.fields.includes(gap.declared_input), `${row.code}'s gap input is not the register's`);
+    assert.equal(gap.requirement_status, requirement.status);
+    assert.ok(row.required_input.includes(gap.declared_input), `${row.code}'s gap input is not its own declared input`);
+    assert.ok(["two_identities_on_record", "no_identity_on_record"].includes(gap.state));
+    assert.ok(gap.words.length > 120, `${row.code}'s gap carries no sentence of its own`);
+    assert.match(gap.words, /not identified\.$/);
+    assert.ok(gap.next_action.length, `${row.code}'s gap names no next action`);
+    assert.match(gap.evidence, /requirements\.register\.json#requirements\.CH-F\d+\.fields$/);
+    // The legs the gate is read beside are unchanged: the gap is published in addition to them, never instead.
+    assert.ok(row.investigation && row.access, `${row.code} lost its investigation or access block`);
+  }
+
+  // F18's 3M leg has three published bases on record, two of them named by the register, and CH-F18 is UNRESOLVED.
+  const front = feed.factors.find((row) => row.code === "F18");
+  assert.equal(front.identity_gap.state, "two_identities_on_record");
+  assert.equal(front.identity_gap.identities_on_record.length, 3);
+  assert.match(front.identity_gap.words, /DGS3MO/);
+  assert.match(front.identity_gap.words, /DTB3/);
+  assert.match(front.identity_gap.words, /UNRESOLVED/);
+  // The choice is published with its options and one recommendation, and the row's own decision block is it.
+  const decision = front.identity_gap.decision;
+  assert.equal(decision.id, "K-3M-CONVENTION");
+  assert.equal(decision.status, "open");
+  assert.deepEqual(decision.owner, ["model", "owner"]);
+  assert.ok(decision.options.some((option) => /^DGS3MO/.test(option)));
+  assert.ok(decision.options.some((option) => /^DTB3/.test(option)));
+  assert.ok(decision.options.some((option) => /coupon-equivalent/.test(option)));
+  assert.match(decision.recommendation, /^DGS3MO/);
+  assert.equal(front.decision.id, "K-3M-CONVENTION", "the row's decision block is not the gap's own decision");
+  assert.equal(front.open_model_decision, true);
+  assert.match(front.identity_gap.next_action, /recommends DGS3MO/);
+});
+
+test("a declared input whose identity the artefacts establish is published, with readiness kept apart", () => {
+  // F20's DFII5 used to be the second gap. The 2026-12-08 identity record maps it to the Treasury real curve's
+  // 5-year column, and the 2026-12-09 capture re-read that column, so the row publishes the identity instead of
+  // the gap - and publishes what still blocks it, which is not an identity question.
+  const real = feed.factors.find((row) => row.code === "F20");
+  assert.equal(real.identity_gap, null, "F20 still publishes an identity gap the artefacts have closed");
+  const established = real.identity_established;
+  assert.ok(established, "F20 publishes no identity record");
+  assert.equal(established.declared_input, "DFII5");
+  assert.equal(established.identity.register_name, "DFII5");
+  assert.equal(established.identity.dataset, "Daily Treasury Par Real Yield Curve Rates");
+  assert.equal(established.identity.column, "5 YR");
+  assert.equal(established.identity.board_equivalent, "H.15 RIFLGFCY05_XII_N.B (INSTRUMENT=TCMII, MATURITY=Y5)");
+  assert.equal(established.identity.verdict, "same_series");
+  assert.ok(established.captured_observations_in_window > 0);
+  // The readiness blocker survives the identity and is not folded into it.
+  assert.ok(established.readiness_blockers.length >= 2);
+  assert.ok(established.readiness_blockers.some((entry) => /disposition is OPEN/.test(entry)));
+  assert.match(real.next_action, /identity is resolved/);
+  assert.match(real.next_action, /readiness, not identity/);
+  // The identity replaces the stale label on the row's declared input, and the replacement names its evidence.
+  assert.equal(real.required_input_source.replaced, "DFII5 (bare label, no series identity on record)");
+  assert.match(real.required_input_source.with, /Daily Treasury Par Real Yield Curve Rates "5 YR"/);
+  assert.match(real.required_input_source.why, /same_series/);
+  assert.deepEqual(feed.summary.factors.resolved_identity_codes, ["F20"]);
+  assert.equal(feed.summary.factors.with_a_resolved_identity, 1);
+  assert.deepEqual(feed.vocabulary.declared_input_identified.resolutions_published, ["F20"]);
+});
+
+
+test("the resolved 5Y identity is the column the capture read, and the capture is committed", () => {
+  // The feed's claim is checked against the evidence file rather than against itself: same publisher dataset,
+  // same column, and an observation count the capture actually produced.
+  const capture = read(
+    "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/us-front-end-capture-20261209.json"
+  );
+  const series = capture.series.find((entry) => entry.series_key === "treasury_real_5y_constant_maturity");
+  assert.ok(series, "the capture no longer carries the 5-year real column");
+  assert.equal(series.dataset, "daily_treasury_real_yield_curve");
+  assert.equal(series.published_column, "5 YR");
+  assert.equal(series.units, "percent per annum");
+  assert.ok(series.coverage.observations_in_window > 0);
+  assert.equal(series.coverage.scored_sessions, 521);
+  assert.equal(capture.requests.storage_written, false, "the capture claims a storage write it did not make");
+  assert.equal(capture.requests.api_key_used, false);
+  const established = feed.factors.find((row) => row.code === "F20").identity_established;
+  assert.equal(established.captured_observations_in_window, series.coverage.observations_in_window);
+  assert.equal(established.session_dates_served, series.session_join.sessions);
+  // The three published 3-month bases are captured unconverted, with the register's own question left open.
+  const keys = [
+    "treasury_bill_13w_bank_discount",
+    "treasury_bill_13w_coupon_equivalent",
+    "treasury_par_3mo_constant_maturity",
+  ];
+  for (const key of keys) {
+    const entry = capture.series.find((row) => row.series_key === key);
+    assert.ok(entry, `the capture lost ${key}`);
+    assert.equal(entry.units, "percent per annum");
+    assert.ok(entry.coverage.observations_in_window > 0);
+  }
+  assert.equal(capture.decisions.k_3m_convention.state, "open");
+  assert.equal(capture.decisions.k_3m_convention.recommendation.register_name, "DGS3MO");
+  assert.equal(capture.comparisons.coupon_equivalent_vs_bank_discount.equal, 0);
+  assert.equal(capture.comparisons.coupon_equivalent_vs_bank_discount.b_higher, 521);
 });
 
 test("the manifest carries the sealed storage position beside the binding it leaves on version 3", () => {

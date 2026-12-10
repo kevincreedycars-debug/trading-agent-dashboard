@@ -1,0 +1,431 @@
+{
+  "schema_version": 1,
+  "deliverable": "gold-instrument-identity-20261208.json",
+  "assignment_id": "usd-25f-gold-001",
+  "worker_id": "usd-25f-gold",
+  "branch": "workers/usd-25f-gold-20261208",
+  "base_commit": "51d791131f71740b0d2f449defe57d884f450acd",
+  "generated_at_utc": "2026-12-08T15:27:41.478Z",
+  "note": "Identity of the two gold candidates behind CH-F6 (F6 live.f6-gold-delta, inventory state stored_substitute_only), and the licence answer as the publisher prints it. Both candidates are named as instruments; neither is called the other. Every quote below is copied from a response receipted in this file or from a file already in the checkout. Five HTTP GETs were spent of the eight permitted. No licence was requested, no account was created, no trial was opened, no one was contacted, no gold delta or factor value was computed and nothing was written to storage.",
+  "factor": {
+    "code": "F6",
+    "id": "live.f6-gold-delta",
+    "name": "Gold delta",
+    "requirement_id": "CH-F6",
+    "requirement_status": "CH-F6:UNRESOLVED",
+    "storage_state": "stored_substitute_only",
+    "required_variables": [
+      "GOLD_SOURCE",
+      "GOLD_INSTRUMENT",
+      "trading hours",
+      "roll/adjustment convention"
+    ],
+    "blocking_decision": {
+      "id": "D7",
+      "state": "open",
+      "owner_decision": null,
+      "effect_of_this_file": "informs D7; closes nothing"
+    },
+    "what_this_file_settles": [
+      "GOLD_SOURCE for the administered-benchmark candidate: LBMA Gold Price, administered by ICE Benchmark Administration Limited (IBA), publication and use gated by an IBA licence.",
+      "GOLD_INSTRUMENT for that candidate: an auction benchmark for unallocated Loco London gold, set twice daily at 10:30 and 15:00 London time, quoted in USD with GBP and EUR indicative for settlement only.",
+      "that the CME alternative is a different instrument, not a mirror, and that its GOLD_INSTRUMENT fields could not be read from CME in this assignment."
+    ],
+    "what_this_file_does_not_settle": [
+      "the unit grain: no fetched page in this assignment prints the word 'ounce', so the troy-ounce denomination is carried by the checkout, not by a page read here",
+      "where the benchmark statement is published: not located in the four LBMA responses",
+      "the CME contract code, settlement convention and roll: CME refused automated access and the refusal is a prohibition, so the fields stay unread",
+      "anything numeric: no benchmark value and no substitute value was seen"
+    ]
+  },
+  "request_budget": {
+    "allowed_by_assignment": 8,
+    "spent": 5,
+    "per_host_allowance": {
+      "www.lbma.org.uk and prices.lbma.org.uk together": { "allowed": 4, "spent": 4 },
+      "www.cmegroup.com": { "allowed": 4, "spent": 1 }
+    },
+    "hosts_touched": [
+      "www.lbma.org.uk",
+      "prices.lbma.org.uk",
+      "www.cmegroup.com"
+    ],
+    "api_key_used": false,
+    "account_created": false,
+    "licence_requested": false,
+    "trial_opened": false,
+    "purchase_made": false,
+    "storage_read_or_written": false,
+    "credentials_used": false,
+    "stop_statement": "The LBMA allowance was spent in full (4 of 4). The CME allowance was abandoned at 1 of 4 on purpose: the single response was an explicit prohibition of automated access, and a second attempt with a disguised client would have been an attempt to evade a stated access control rather than a research read.",
+    "harness_defect_disclosed": "The first request in this assignment (lbma-1) and the second (lbma-2) were issued, answered and hashed, but the wrapper script threw while reading optional response headers after hashing and before the body was written to disk. Their status, byte count and sha256 survive in the receipt; their raw bodies do not. lbma-1 was therefore re-read as lbma-3 and that second read is counted against the budget rather than hidden. The two reads of the identical URL returned the identical byte count with different sha256 values, which is recorded below because it says something about the page.",
+    "receipts": [
+      {
+        "id": "lbma-1",
+        "label": "lbma-1-precious-metal-prices",
+        "url": "https://www.lbma.org.uk/prices-and-data/precious-metal-prices",
+        "method": "GET",
+        "requested_at_utc": "2026-12-08T15:25:22.393Z",
+        "http_status": 200,
+        "body_bytes": 279483,
+        "body_sha256": "4721b87dfe17127c3d24c4f72f0437f46ba3a3fd9de02964b4018cb9c67d0f61",
+        "content_type": "text/html",
+        "body_persisted": false,
+        "note": "harness defect: hashed, not written; superseded by lbma-3"
+      },
+      {
+        "id": "lbma-2",
+        "label": "lbma-2-gold-pm-json",
+        "url": "https://prices.lbma.org.uk/json/gold_pm.json",
+        "method": "GET",
+        "requested_at_utc": "2026-12-08T15:25:22.489Z",
+        "http_status": 403,
+        "body_bytes": 4546,
+        "body_sha256": "563fa4b8f80d5caf2a67c9ddf9f3c93c96fd7c7871d2a62c9ebfbdd931b730fd",
+        "content_type": "text/html; charset=UTF-8",
+        "body_persisted": false,
+        "note": "the block page, not a value. 4,546 bytes is the same size the checkout already records for this refusal (data/usd-layer1-inputs/gold-source-check-v1.json, probe lbma_price_host, 2026-11-20 and again 2026-12-02), so this is a stable host-level refusal and not a transient error."
+      },
+      {
+        "id": "lbma-3",
+        "label": "lbma-3-precious-metal-prices",
+        "url": "https://www.lbma.org.uk/prices-and-data/precious-metal-prices",
+        "method": "GET",
+        "requested_at_utc": "2026-12-08T15:25:57.761Z",
+        "http_status": 200,
+        "body_bytes": 279483,
+        "body_sha256": "e199df6e8f41aac66e11486c724c73c40f6643c0f0284e163c20ad07693a9da5",
+        "content_type": "text/html",
+        "response_date_header": "Tue, 08 Dec 2026 15:25:58 GMT",
+        "final_uri": "https://www.lbma.org.uk/prices-and-data/lbma-precious-metal-prices",
+        "body_persisted": true,
+        "staging_file": ".local/staging/usd-25f-gold/lbma-3-precious-metal-prices.html",
+        "note": "same 279,483 bytes as lbma-1 but a different sha256 35 seconds apart: the public page is not byte-stable between reads, so a hash is a receipt for one read and not an identity for the page."
+      },
+      {
+        "id": "lbma-4",
+        "label": "lbma-4-gold-price-page",
+        "url": "https://www.lbma.org.uk/prices-and-data/lbma-gold-price",
+        "method": "GET",
+        "requested_at_utc": "2026-12-08T15:26:23.152Z",
+        "http_status": 200,
+        "body_bytes": 269746,
+        "body_sha256": "10d00682cf4ca03b4d101373ef78cbaaa69e9a426af571ee43c0b24e6a3e2efd",
+        "content_type": "text/html",
+        "response_date_header": "Tue, 08 Dec 2026 15:26:23 GMT",
+        "final_uri": "https://www.lbma.org.uk/prices-and-data/lbma-gold-price",
+        "body_persisted": true,
+        "staging_file": ".local/staging/usd-25f-gold/lbma-4-gold-price-page.html"
+      },
+      {
+        "id": "cme-1",
+        "label": "cme-1-gold-contract-specs",
+        "url": "https://www.cmegroup.com/markets/metals/precious/gold.contractSpecs.html",
+        "method": "GET",
+        "requested_at_utc": "2026-12-08T15:26:35.978Z",
+        "http_status": 403,
+        "body_bytes": 602,
+        "body_sha256": "eecde3fafbde4090c30e610a7ed4b8d877f8351c0490e4189574890e8a5a4f7e",
+        "content_type": "application/json",
+        "response_date_header": "Tue, 08 Dec 2026 15:26:36 GMT",
+        "final_uri": "https://www.cmegroup.com/markets/metals/precious/gold/specs",
+        "body_persisted": true,
+        "staging_file": ".local/staging/usd-25f-gold/cme-1-gold-contract-specs.json",
+        "note": "a prohibition, quoted in candidate_b_cme_contract.access_read. No retry was made."
+      }
+    ]
+  },
+  "candidate_a_lbma_gold_price": {
+    "role_in_the_register": "the administered-benchmark candidate: the instrument CH-F6 names when it says 'the LBMA Gold Price at the London session' (inventory linked_series note for both stored substitutes)",
+    "instrument_class": "administered benchmark set by auction — not a tradeable contract, not an exchange price and not a dealer spot quote",
+    "benchmark_name": "LBMA Gold Price",
+    "administrator": {
+      "name": "ICE Benchmark Administration Limited (IBA)",
+      "relationship": "IBA administers the price independently and runs the auction platform; LBMA owns the intellectual property rights in the benchmark",
+      "quotes": {
+        "lbma-4": [
+          "The LBMA Gold Price is administered independently by ICE Benchmark Administration (IBA).",
+          "IBA independently administers the price and provides the auction platform on which the LBMA Gold Price is calculated, while LBMA own the intellectual property rights.",
+          "The platform is electronic, tradeable, auditable and in line with the IOSCO Principles for Financial Benchmarks."
+        ],
+        "lbma-3": [
+          "The LBMA Gold, Silver, Platinum and Palladium Price benchmarks are the global benchmark prices for unallocated gold, silver, platinum and palladium delivered in London, and are administered by ICE Benchmark Administration Limited (IBA)."
+        ]
+      }
+    },
+    "which_auction": {
+      "auctions_per_london_business_day": 2,
+      "quote": "The LBMA Gold Price is set twice daily in auctions independently operated and administered by ICE Benchmark Administration Limited (IBA) and commencing at 10:30 and 15:00 London time.",
+      "am": {
+        "starts_at_local": "10:30 Europe/London",
+        "status": "named by the publisher, not sampled in this assignment"
+      },
+      "pm": {
+        "starts_at_local": "15:00 Europe/London",
+        "status": "named by the publisher, and the auction the checkout already declares for CH-F6",
+        "checkout_declaration": "data/usd-layer1-inputs/gold-source-check-v1.json: instrument 'LBMA Gold Price PM auction, 15:00 London, USD per ounce', used_by_rows ['live.f6-gold-delta']; data/usd-layer1-inputs/contract-v1.json: instrument 'LBMA Gold Price PM USD', frequency 'daily, one PM auction per London business day'."
+      },
+      "choice_made_here": "none. This file records which auction each surface refers to; it does not choose between AM and PM, because that choice is part of CH-F6's GOLD_INSTRUMENT and belongs to D7."
+    },
+    "currency": {
+      "primary": "USD",
+      "others": "GBP and EUR are published but are not benchmark quotes",
+      "quote": "Sterling and Euro prices are available but they are indicative prices for settlement only.",
+      "note": "the price page's selector lists USD $, GBP £ and EUR €, but the sentence above marks the non-USD columns as indicative for settlement only, so a GBP or EUR figure is not the same instrument quoting in another unit."
+    },
+    "unit": {
+      "declared_by_the_checkout": "USD per ounce (data/usd-layer1-inputs/gold-source-check-v1.json) and USD per troy ounce (data/usd-layer1-inputs/contract-v1.json, unit_basis \"inputs.json 'gold' transform\")",
+      "verified_on_a_page_read_in_this_assignment": false,
+      "measurement": "the words 'troy' and 'ounce' occur zero times in both LBMA bodies read (lbma-3, lbma-4); the string 'gram' occurs only inside the word 'programme'",
+      "verdict": "the troy-ounce denomination is carried by the checkout's own declaration, not by any page this assignment read. Recorded as UNVERIFIED_BY_PAGE_READ so a later reader is not told it was checked when it was not. Closing it needs the IBA auction rules or LBMA's 'Prices explained' page; neither was inside the four-request allowance."
+    },
+    "price_basis_the_auction_declares": {
+      "metal": "unallocated gold",
+      "location": "delivered in London (Loco London)",
+      "derivation": "the benchmark is the outcome of the auction's final round, so it is a located price for unallocated metal rather than a last trade or a dealer mid",
+      "quote": "The LBMA Gold, Silver, Platinum and Palladium Price benchmarks are the global benchmark prices for unallocated gold, silver, platinum and palladium delivered in London",
+      "publication_clock": {
+        "statement_carried_in_the_checkout": "Since the benchmarks are derived from the price of the final round of the auctions, they do not have set publication times.",
+        "source_of_that_statement": "data/usd-layer1-inputs/gold-source-check-v1.json, probe iba_gold_page (quote_3), read 2026-12-02 and carried in the checkout; ice.com was not read in this assignment",
+        "why_it_matters": "LED-02 and TGT-08 both need a publication instant. If the benchmark has no fixed publication time, a 05:00 London availability claim for a value depends on the previous afternoon's auction having closed, and GOLD_INSTRUMENT alone cannot supply that clock."
+      }
+    },
+    "non_publication_days": {
+      "quote": "LBMA Precious Metal Prices are not published on either weekends or those days designated as UK bank holidays. For specific future schedules, see ICE-IBA's website.",
+      "what_it_settles": "weekend and UK-bank-holiday non-publication is a published rule of the benchmark",
+      "what_it_does_not_settle": "whether a London early close (24 and 31 December) moves or drops an auction, and whether a US holiday has any effect at all. Both remain unverified and are the subject of two of the ten session slots in the companion file."
+    },
+    "oversight": {
+      "benchmark_administrator": "ICE Benchmark Administration Limited (IBA)",
+      "oversight_body": "IBA's Precious Metals Oversight Committee",
+      "quote_1": "IBA ensures appropriate governance over the IBA Precious Metals Auctions and the LBMA Gold Price benchmark, as well as ensuring standards of conduct are met. All participants are required to adhere to a Code of Conduct, and IBA's Precious Metals Oversight Committee – which has broad representation from the Gold and Silver markets – oversees the definition and methodology of LBMA Precious Metals Prices.",
+      "quote_2": "in line with the IOSCO Principles for Financial Benchmarks",
+      "not_established_here": "which statutory benchmark-regulation regime the benchmark sits under, and whether it appears on a public register: no such statement appears in the four LBMA responses, and the strings 'BMR', 'RAISON' and 'Benchmark Statement' occur zero times across them"
+    },
+    "benchmark_statement_location": {
+      "status": "NOT_LOCATED_IN_THIS_ASSIGNMENT",
+      "searched": ["lbma-3 (prices page)", "lbma-4 (gold price page)"],
+      "occurrences": { "Benchmark Statement": 0, "BMR": 0, "RAISON": 0 },
+      "pointers_the_pages_do_give": [
+        "lbma-3 footnote links the administrator: https://www.ice.com/iba/lbma-precious-metals",
+        "lbma-4: 'For more details on the auction process and oversight, see IBA's website.'",
+        "lbma-4 related links: 'LBMA Gold Price FAQs' and 'LBMA Gold Price Disclaimer'"
+      ],
+      "why_left_open": "ice.com is outside this assignment's two permitted hosts and the LBMA allowance of four requests was spent. The honest state is that the publisher points at IBA for methodology and oversight and the benchmark statement itself was not read."
+    },
+    "participants": {
+      "count": 15,
+      "quote": "There are fifteen direct participants who have been on-boarded to contribute to the LBMA Gold Price.",
+      "listed_on_the_page": [
+        "Bank of China Limited, London Branch",
+        "Citibank, N.A. London Branch",
+        "Coins 'N Things Inc.",
+        "DRW Investments, LLC",
+        "Goldman Sachs",
+        "HSBC Bank USA NA",
+        "Jane Street Global Trading, LLC",
+        "JPMorgan Chase Bank, N.A. London Branch",
+        "Koch Supply and Trading LP",
+        "Marex",
+        "Morgan Stanley",
+        "Standard Chartered Bank",
+        "StoneX Financial Ltd",
+        "Toronto-Dominion Bank",
+        "Virtu Financial Global Markets, LLC"
+      ],
+      "note": "published as a static list on the page read. No participant was contacted and no submission, order or volume data exists here."
+    },
+    "contact_addresses": "the pages print a licence-enquiry address, but the site's own email obfuscation served it as '[email protected]' in both bodies. It was not used, decoded or chased: no enquiry of any kind was made."
+  },
+  "candidate_b_cme_contract": {
+    "role_in_the_register": "the other candidate the register allows: the inventory's linked_series note says CH-F6 needs 'the LBMA Gold Price at the London session or a separately specified CME contract'",
+    "named_by": [
+      "the assignment text, which calls it the CME GC contract",
+      "data/usd-layer1-inputs/gold-source-check-v1.json, options[id=cme_futures]: 'use COMEX gold futures settlement instead of the auction benchmark'"
+    ],
+    "instrument_class": "exchange-traded, centrally cleared futures contract on the COMEX division of CME Group — a contract with an expiry, a tick, a margin requirement and a delivery cycle, not a benchmark set by auction",
+    "verified_against_a_cmegroup_page_in_this_assignment": false,
+    "fields": {
+      "contract_code": {
+        "value": "GC, as named by the assignment",
+        "verified_from_the_exchange": false,
+        "note": "recorded as the assignment's label. No CME page was read, so the code is not asserted here as exchange-confirmed."
+      },
+      "contract_unit_and_size": {
+        "value": null,
+        "status": "UNREAD",
+        "note": "the size in troy ounces and the minimum tick are exactly the kind of field this assignment was told to verify rather than remember, so no number is written."
+      },
+      "settlement": {
+        "value": null,
+        "status": "UNREAD",
+        "what_the_checkout_does_say": "CME publishes settlement prices, with redistribution restrictions (gold-source-check-v1.json, options[id=cme_futures].access)"
+      },
+      "roll_or_adjustment_convention": {
+        "value": null,
+        "status": "UNREAD — the register's own required variable for CH-F6 stays unresolved",
+        "note": "a futures series needs a rule for which contract month is 'the' gold price on a given date and how a continuous series is stitched. None was read, so none is claimed. This is the field a substitution would most quietly get wrong."
+      },
+      "trading_hours": {
+        "value": null,
+        "status": "UNREAD — the register's own required variable for CH-F6 stays unresolved"
+      },
+      "contract_month_and_expiry_calendar": {
+        "value": null,
+        "status": "UNREAD"
+      }
+    },
+    "access_read": {
+      "url_requested": "https://www.cmegroup.com/markets/metals/precious/gold.contractSpecs.html",
+      "final_uri": "https://www.cmegroup.com/markets/metals/precious/gold/specs",
+      "http_status": 403,
+      "content_type": "application/json",
+      "body_bytes": 602,
+      "verbatim_body": "This IP address is blocked due to suspected web scraping activity associated with it on this CMEgroup.com page. Use of scripts, software, spiders, robots, avatars, agents, tools or other scraping mechanisms is strictly prohibited by CME Group's website Data Terms of Use. If you are attempting to access data or content from the website via automated means or for commercial purposes, CME has numerous other methods to deliver the content you require. Please contact CME Group's Global Command Center (GCC) at gcc@cmegroup.com and your inquiry will be directed to the appropriate team."
+    },
+    "why_no_retry": "This 403 is not a transient failure and not a client-identity problem: the exchange states that automated access is strictly prohibited by its Data Terms of Use. A second request with a browser-shaped user agent or a different client would be an attempt to get past that stated control, not research. The exchange names its own route for automated and commercial access in the same message, so the compliant next step is a human browser read or a request through that named channel — neither of which this assignment may open, because no one was to be contacted. The CME allowance is therefore abandoned at 1 of 4 with three requests deliberately unspent.",
+    "what_would_close_the_unread_fields": [
+      "a human reading the public contract-specification page in a browser session, off this worker, recording the required fields",
+      "a licence or data agreement through the exchange channel the refusal names, if the owner ever wants the series at scale",
+      "an owner decision that the futures instrument is the one to use, which would still need the specification changed and versioned before a value is stored"
+    ]
+  },
+  "instrument_relationship": {
+    "same_instrument": false,
+    "verdict": "The LBMA Gold Price and the CME GC contract are two different instruments that share an underlying commodity. One is an administered auction benchmark for unallocated metal located in London; the other is an exchange-traded, deliverable futures contract with its own expiry, margining and roll. They are not two ways of reading the same number, and neither is a fallback quote for the other.",
+    "differences_that_matter_to_the_register": [
+      "price formation: an auction's final round versus a continuous order book that settles once a day",
+      "what is being priced: unallocated metal located in London versus a deliverable obligation for a named contract month",
+      "time: twice-daily benchmark settings with a start time and no fixed publication instant versus a trading session with an opening and closing range and its own settlement time",
+      "continuity: one series needing no roll versus a chain of expiring contracts that must be stitched before it can be indexed over 2024-2026",
+      "access: a licence from the benchmark administrator versus an exchange data licence, plus the exchange's stated prohibition of automated access"
+    ],
+    "rule_carried_by_the_checkout": "data/usd-layer1-inputs/gold-source-check-v1.json: 'the two series are different instruments and neither stands in for the other; a substitution would be a specification change, not a data acquisition' — and its recommendation.never: 'cme_futures or any spot index inside the declared series name without an explicit, versioned specification change'.",
+    "cost_of_pretending_they_match": "every downstream row would carry an instrument it does not name. F6's delta would be computed on a rolled futures series while the register, the requirement and the model's input contract all say 'LBMA Gold Price PM'. That is a silent specification change, which is exactly what the register's stored_substitute_only state exists to expose.",
+    "what_a_legitimate_switch_would_require": "a versioned rulebook and input-contract change that renames the instrument on every row that reads gold, the roll rule written down, and the panel re-run — an owner decision, not a gatherer decision"
+  },
+  "licence_answer_as_published_and_unsent": {
+    "the_question": "does the publisher state that a licence is needed to obtain, use, display or redistribute the LBMA Gold Price, and does that requirement bite before the first stored row?",
+    "answer_short": "Yes, on every lane the rights-lane matrix tracks, and it bites before the first stored row. This is the publisher's own text on its own public pages. Nobody was asked, so it is an answer the publisher printed, not an answer anyone gave us.",
+    "obtain_use_redistribute": {
+      "verbatim": "A licence from IBA is required in order to obtain, use or redistribute real-time or historical benchmark data from that date, including for pricing and valuation activities and in transactions and financial products.",
+      "receipt": "lbma-3",
+      "reading": "one sentence licenses three distinct acts — obtain, use, redistribute — and names pricing and valuation as covered activities. Obtaining is the first of the three, so the requirement is engaged before anything is stored."
+    },
+    "display": {
+      "verbatim_1": "All Tables have moved to the MyLBMA Portal",
+      "verbatim_2": "The historical tabulated data for the LBMA Precious Metals Prices has been moved to our MyLBMA Portal. In order to view this data on our Portal, you will need to have the relevant licence from IBA.",
+      "verbatim_3": "Sign in to view the tables of data",
+      "verbatim_4": "Not got a licence? Visit ICE to see your options to purchase one.",
+      "receipt": "lbma-3",
+      "reading": "public display of the table is gone. The page still draws a chart and offers a chart/table toggle, but the table body sits behind an authenticated portal, so 'it is on a public web page' is no longer a route to the data even for a human reader."
+    },
+    "internal_retention": {
+      "status": "LICENSED",
+      "reasoning": "'use' is licensed alongside 'obtain' and 'redistribute', and no internal-use carve-out appears anywhere in the two LBMA bodies read. A stored copy is use.",
+      "not_established": "whether an IBA licence permits internal storage and derived publication separately from raw redistribution — the public page answers 'you need a licence', not 'what the licence allows once you hold one'"
+    },
+    "derived_reuse": {
+      "status": "LICENSED_ACTIVITY_NAMED_TERMS_UNKNOWN",
+      "why": "the same sentence names 'pricing and valuation activities' and 'in transactions and financial products' as covered activities, so a percentage change computed from the benchmark and shipped into a row is inside the licensed activity rather than outside it",
+      "open": "no derived-data or non-display carve-out was found on the pages read, and none was confirmed absent either — that needs the licence text, which nobody holds"
+    },
+    "redistribution": {
+      "status": "LICENSED",
+      "note": "named in the same sentence. Relevant because a commits-visible series derived from licensed data is a redistribution of something derived from licensed data, and the rights-lane matrix already treats that as a separate lane."
+    },
+    "before_the_first_stored_row": {
+      "answer": true,
+      "basis": "obtain is one of the licensed acts, so the licence comes before acquisition and not merely before publication"
+    },
+    "machine_readable_route": {
+      "url": "https://prices.lbma.org.uk/json/gold_pm.json",
+      "http_status": 403,
+      "body_bytes": 4546,
+      "receipt": "lbma-2",
+      "what_this_proves": "this host refuses this client from this environment, on every reading recorded here and in the checkout",
+      "what_this_does_not_prove": "that a licence is needed. The licence requirement is established by the publisher's statements quoted above, not by a block page. A 403 is a client-and-host access fact, and this assignment does not upgrade it into a legal one.",
+      "corroboration": "the checkout already records the same refusal at the same byte count on 2026-11-20 and again on 2026-12-02 (data/usd-layer1-inputs/gold-source-check-v1.json, probe lbma_price_host), which is why one attempt here was enough to conclude 'stable refusal' instead of 'retry later'"
+    },
+    "gate_kind": "a wall around the data, not a link that is hard to find. The JSON endpoint would have been the machine-readable route; the publisher moved the tables behind an authenticated, licensed portal and left the chart up as a shop window.",
+    "unsent_means_unsent": {
+      "enquiry_made": false,
+      "form_submitted": false,
+      "email_sent": false,
+      "quote_requested": false,
+      "trial_requested": false,
+      "account_created": false,
+      "contact_address": "the pages print a licence contact, but the site's own obfuscation served it as '[email protected]' and it was not decoded, guessed or chased"
+    },
+    "still_unknown": [
+      "the price of the licence, and whether tiers exist",
+      "whether a five-session sample or trial is offered before purchase",
+      "the redistribution terms once licensed",
+      "whether a vendor already holding IBA redistribution rights would be cheaper or faster",
+      "whether the licence covers a derived F6 delta rather than only the raw benchmark"
+    ],
+    "consistency_with_the_rights_lane_matrix": "the matrix records IBA_LICENCE_REQUIRED on all four lanes for this series, and what the publisher prints here is consistent with that. This file does not edit the matrix and does not upgrade any lane from unknown to decided."
+  },
+  "prior_evidence_already_in_the_checkout": {
+    "used": {
+      "path": "data/usd-layer1-inputs/gold-source-check-v1.json",
+      "label": "research only, checked_at 2026-12-02",
+      "used_as": "prior probe evidence and instrument declaration, not as a requirement source",
+      "why_it_was_worth_reusing": "it already contains a 403 from prices.lbma.org.uk/json/gold_pm.json at 4,546 bytes on two earlier dates, the IBA statement that the benchmark has no set publication times, and the FRED deletion notice. Re-reading those hosts to re-learn them would have burned the request allowance for nothing.",
+      "corroboration_found": "this assignment's lbma-2 is the same refusal at the same 4,546 bytes, so the refusal is stable across 2026-11-20, 2026-12-02 and 2026-12-08"
+    },
+    "deliberately_not_used": {
+      "paths": [
+        "data/usd-layer1-backtester/backtesting-screen-v1.json",
+        "data/usd-layer1-backtester/h1-v1/",
+        "backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json",
+        "backtester/packages/USD-L1-25F-H1-v0.1.0/rows.json"
+      ],
+      "why": "the inventory lists these as refused requirement and input sources. They were not read as evidence for what CH-F6 needs, and nothing in this file depends on them. The requirement's shape comes from the inventory, the assignment and the rights-lane matrix."
+    }
+  },
+  "what_this_does_not_decide": {
+    "decision": "D7 — which gold instrument F6 is allowed to use, and whether a licence is bought",
+    "state_after_this_file": "still open. Nothing here is a recommendation to spend money and nothing here picks an instrument.",
+    "options_the_owner_now_faces": [
+      {
+        "option": "buy the IBA licence for the LBMA Gold Price PM",
+        "what_it_gives": "the series exactly as the requirement declares it, with the licence settled before the first stored row",
+        "what_it_needs_first": "a written quote and, ideally, a trial sample — a human action this assignment was forbidden to take, so the cost is still unknown"
+      },
+      {
+        "option": "buy the same series from a vendor holding IBA redistribution rights",
+        "what_it_gives": "the declared series without a direct licence relationship",
+        "what_it_needs_first": "the series identity verified field by field against the declared instrument — auction, stamp, currency, unit — because marketing copy is not identity"
+      },
+      {
+        "option": "switch F6's declared instrument to the CME GC contract",
+        "what_it_gives": "an accessible price series, if the exchange is read in a browser or through its named data channel",
+        "what_it_needs_first": "the contract fields that this assignment could not read (size, settlement, roll, hours) plus a versioned rulebook and input-contract change re-run across the panel"
+      },
+      {
+        "option": "keep F6 unresolved",
+        "what_it_gives": "a register that still says stored_substitute_only, which is true",
+        "cost": "the morning stays blocked on gold"
+      }
+    ],
+    "explicitly_not_a_recommendation": "the ordering above is alphabetical by option, not by preference. This worker has no basis to price a licence or to value the model's use of the series."
+  },
+  "deliberate_exclusions": [
+    "no licence enquiry, form, email or quote request: the assignment forbade contact, and the licence answer above came from the publisher's own page instead",
+    "no disguised client against CME: a 403 that states automated access is prohibited is a prohibition, and re-requesting as a browser would be evading it",
+    "no search for third-party mirrors or scraped copies of the LBMA tables: a republication cannot be attributed to the administrator, carries no verifiable receipt, and would itself be redistribution of licensed data",
+    "no storage read or write, no factor value, no gold delta, no other series touched",
+    "no edit to the rights-lane matrix, the inventory or the source research: those are registry updates in a separate step from the deliverable",
+    "no edits outside the two files this assignment owns"
+  ],
+  "limits": [
+    "four LBMA responses and one CME response in total; the benchmark statement was not read and its location remains a pointer to IBA",
+    "the troy-ounce grain rests on the checkout's declaration, not on a page read here",
+    "the CME contract fields are all unread, so the register's roll/adjustment and trading-hours variables are still unresolved for that candidate",
+    "no numeric value was seen for either candidate, so nothing in this file can be compared numerically",
+    "the CME refusal names this environment's IP address as the blocked party and attributes it to 'suspected web scraping activity associated with it', so the block is about this egress address and may not reproduce elsewhere — it is recorded as a fact about this environment as well as a statement of the exchange's terms",
+    "the LBMA public page is not byte-stable between two reads 35 seconds apart, so its sha256 identifies a read rather than the page",
+    "the first two requests lost their raw bodies to a harness defect; status, size and hash survived and are recorded, but the bytes cannot be re-inspected without spending more requests"
+  ]
+}

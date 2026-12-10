@@ -185,6 +185,18 @@ test("the required-inputs checklist opens from the drawing, closes, and resets o
     assert.equal(await unidentified.getAttribute("data-status"), "blocked");
     assert.match(await unidentified.innerText(), /In progress/);
     assert.match(await unidentified.innerText(), /Astra/);
+    // A factor whose own requirement names an input no artefact resolves is not identified, even when it carries
+    // legs that are: F18 has DGS2 collected and its 3M bill leg has two identities on record, so the word says
+    // what is still open and the sentence under it names the declared input and who moves next.
+    const frontEnd = page.locator('.ri-row[data-requirement="rates.us-front-end-delta"]');
+    assert.equal(await frontEnd.getAttribute("data-status"), "blocked");
+    assert.equal(await frontEnd.locator(".ri-cell-source .ri-word").innerText(), "Not identified");
+    assert.equal(await frontEnd.locator(".ri-cell-source .ri-word").getAttribute("data-source-state"), "not_identified");
+    assert.equal(await frontEnd.locator(".ri-cell-source .ri-word").getAttribute("data-tone"), "none");
+    const frontBlocker = frontEnd.locator(".ri-cell-source .ri-word-blocker");
+    assert.match(await frontBlocker.innerText(), /named 3M bill series/, "the blocker names the declared input");
+    assert.match(await frontBlocker.innerText(), /CH-F18/, "the blocker names the requirement it reads");
+    assert.equal(await frontBlocker.getAttribute("data-source-blocker"), "gap", "a gap sentence is not a stage note");
     // The three source words cover the whole list between them, and no row claims an engine input is ready.
     const sourceWords = await page.locator(".ri-cell-source .ri-word").allInnerTexts();
     const tally = sourceWords.reduce((seen, word) => { seen[word] = (seen[word] || 0) + 1; return seen; }, {});
@@ -223,8 +235,8 @@ test("the required-inputs checklist opens from the drawing, closes, and resets o
     await foot.locator("> summary").click();
     const evidence = await foot.innerText();
     assert.match(evidence, /Summary: 0 of 25 ready/);
-    assert.match(evidence, /8 identified, not ready/);
-    assert.match(evidence, /17 without an established identity/);
+    assert.match(evidence, /7 identified, not ready/);
+    assert.match(evidence, /18 without an established identity/);
     assert.match(evidence, /evidence published 2026-12-02/);
     assert.match(evidence, /5 shared requirements outstanding/);
     assert.match(evidence, /486 of 521 trading days carry a value on the longest measured series/);
@@ -790,4 +802,78 @@ test("the USD 25-factor Required inputs panel publishes the sealed position, at 
     server.close();
   }
 });
+
+// The Required inputs panel defines the four words its rows print, once, under the four column names: the three
+// source words and the engine word that closes a row. The definitions are the requirement set's own declared
+// sentences rather than new prose, each chip repeats the word and the tone its row carries, and the engine term
+// names its column and repeats the short word that column prints, so no reader has to notice the difference.
+test("the required inputs panel defines its four words", async () => {
+  const server = await serve();
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(`http://127.0.0.1:${server.address().port}/backtest-engine-v2.html`);
+    await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
+    await page.locator('[data-node="required"]').click();
+    await page.waitForFunction(() => document.querySelectorAll("#crChecklist .ri-legend-item").length > 0);
+    assert.equal(await page.locator("#crChecklist .ri-legend-item").count(), 4, "the legend is four terms and no fifth");
+    const legend = await page.evaluate(() => {
+      const host = document.querySelector("#crChecklist");
+      const items = Array.from(host.querySelectorAll(".ri-legend-item"));
+      const head = host.querySelector(".ri-colhead");
+      const list = host.querySelector(".ri-list");
+      // The legend is the only thing between the four column names and the rows those names head.
+      const between = [];
+      for (let node = head && head.nextElementSibling; node && node !== list; node = node.nextElementSibling) {
+        between.push(node.className);
+      }
+      return {
+        between,
+        terms: items.map(item => {
+          const word = item.querySelector(".ri-word");
+          const note = item.querySelector(".ri-legend-print");
+          return {
+            term: item.dataset.term,
+            word: word.textContent.trim(),
+            tone: word.dataset.tone,
+            meaning: item.querySelector(".ri-legend-meaning").textContent.trim(),
+            note: note ? note.textContent.trim() : ""
+          };
+        })
+      };
+    });
+    assert.deepEqual(legend.between, ["ri-legend"], "nothing but the legend may sit between the column names and the rows");
+    assert.deepEqual(legend.terms.map(term => term.term), ["identified", "in_progress", "not_identified", "engine_ready"]);
+    assert.deepEqual(legend.terms.map(term => term.word), ["Identified", "In progress", "Not identified", "Engine input ready"]);
+    assert.deepEqual(legend.terms.map(term => term.tone), ["done", "part", "none", "done"]);
+    // The fourth term is the only one whose word is not the word the row prints, so it is the only one that says so.
+    assert.match(legend.terms[3].note, /printed as .Ready. in the Engine input column/);
+    assert.deepEqual(legend.terms.slice(0, 3).map(term => term.note), ["", "", ""]);
+    // No definition is new prose: each one is a sentence the manifest declares for these words.
+    const manifest = JSON.parse(fs.readFileSync(path.join(root, "backtester/assets/backtest-engine-v2.manifest.json"), "utf8"));
+    const declared = [];
+    ((manifest.build || {}).assets || []).forEach(asset => (asset.backtests || []).forEach(backtest => {
+      const block = backtest.requirements || {};
+      [block.source_words, block.engine_words].forEach(words => {
+        Object.values((words && words.means) || {}).forEach(text => declared.push(text));
+      });
+    }));
+    assert.ok(declared.length > 0, "the manifest declares the sentences the legend is allowed to print");
+    legend.terms.forEach(term => {
+      assert.ok(declared.includes(term.meaning), `the ${term.term} definition must be a declared sentence, not new prose`);
+      assert.ok(term.meaning.length > 40, `the ${term.term} definition must say something`);
+    });
+    // A phone width stacks the legend rather than sending the reader sideways to read it.
+    await page.setViewportSize({ width: 390, height: 900 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    assert.equal(await page.locator("#crChecklist .ri-legend-item").first().isVisible(), true);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
 

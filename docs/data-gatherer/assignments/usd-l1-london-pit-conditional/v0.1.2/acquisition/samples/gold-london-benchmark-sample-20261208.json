@@ -1,0 +1,419 @@
+{
+  "schema_version": 1,
+  "deliverable": "gold-london-benchmark-sample-20261208.json",
+  "assignment_id": "usd-25f-gold-001",
+  "worker_id": "usd-25f-gold",
+  "branch": "workers/usd-25f-gold-20261208",
+  "base_commit": "51d791131f71740b0d2f449defe57d884f450acd",
+  "generated_at_utc": "2026-12-08T15:27:41.478Z",
+  "note": "Ten benchmark-session slots inside 2024-11-01..2026-11-30, each recorded as an attempt with its status. Not one of them carries a price, because no price was readable: the publisher states that historical LBMA benchmark data requires an IBA licence and has moved the tables behind an authenticated portal. The ten slots are submitted as ten attempts with ten honest statuses rather than ten invented values. Companion file gold-instrument-identity-20261208.json holds the verbatim receipts.",
+  "range": {
+    "from": "2024-11-01",
+    "to": "2026-11-30",
+    "sessions_requested": 10,
+    "sessions_recorded": 10,
+    "sessions_with_a_price": 0,
+    "sessions_with_a_currency_or_unit": 0
+  },
+  "how_the_ten_attempts_were_made": {
+    "value_route": {
+      "url": "https://prices.lbma.org.uk/json/gold_pm.json",
+      "why_this_url": "the machine-readable daily history of the PM auction, which would have answered all ten dates in one response",
+      "http_status": 403,
+      "body_bytes": 4546,
+      "body_sha256": "563fa4b8f80d5caf2a67c9ddf9f3c93c96fd7c7871d2a62c9ebfbdd931b730fd",
+      "content_type": "text/html; charset=UTF-8",
+      "attempted_at_utc": "2026-12-08T15:25:22.489Z",
+      "evidence_id": "lbma-2"
+    },
+    "licence_route": {
+      "url": "https://www.lbma.org.uk/prices-and-data/precious-metal-prices",
+      "http_status": 200,
+      "body_bytes": 279483,
+      "evidence_ids": ["lbma-3", "lbma-1"],
+      "what_it_says": "All Tables have moved to the MyLBMA Portal. The historical tabulated data ... has been moved to our MyLBMA Portal. In order to view this data on our Portal, you will need to have the relevant licence from IBA.",
+      "attempted_at_utc": "2026-12-08T15:25:57.761Z"
+    },
+    "second_licence_route": {
+      "url": "https://www.lbma.org.uk/prices-and-data/lbma-gold-price",
+      "http_status": 200,
+      "body_bytes": 269746,
+      "evidence_id": "lbma-4",
+      "what_it_adds": "the administrator's identity, the 10:30 and 15:00 London auction times, the unallocated-Loco-London price basis, the oversight body and the fifteen named participants",
+      "attempted_at_utc": "2026-12-08T15:26:23.152Z"
+    },
+    "why_ten_attempts_is_not_ten_requests": "The refusal is at file level, not at session level. One request to the history endpoint either returns the whole series or, as here, returns nothing for every date at once. Re-issuing it once per date would have produced ten identical 403s and burned a request allowance that the assignment capped at eight. So the ten slots below are ten documented session attempts against one refused route, not ten HTTP requests. Five requests were spent in total across both hosts.",
+    "what_was_deliberately_not_done": [
+      "no per-date retry: the same 403 for every date, ten times, is not evidence, it is noise",
+      "no disguised user agent to get past the block: the block would then be defeated rather than respected",
+      "no third-party mirror or scraped copy: unattributable to the administrator and itself a redistribution of licensed data",
+      "no browser-automation session to sign into the MyLBMA portal: that is an account, and accounts were forbidden"
+    ]
+  },
+  "status_legend": {
+    "NOT_READABLE_LICENCE_WALL": "the session exists and the instrument is identified, but no price for it can be obtained without an IBA licence; the request was refused and the table sits behind an authenticated portal. Price, currency and unit are recorded as null, not as zero, blank or 'n/a'.",
+    "used_at_most_twice": "only the one status above appears in this file, because only one outcome was observed. No status was invented for a session that was never reached."
+  },
+  "sessions": [
+    {
+      "n": 1,
+      "attempt_id": "gold-session-01",
+      "auction_date": "2024-11-28",
+      "weekday": "Thursday",
+      "auction": "PM",
+      "price": null,
+      "currency": null,
+      "unit": null,
+      "status": "NOT_READABLE_LICENCE_WALL",
+      "slot_tests": "a US holiday on a UK business day — US Thanksgiving. The benchmark is London-located, so the working assumption was that the auction still runs, but that was never a published statement and is recorded as an assumption, not a finding.",
+      "calendar_rule": {
+        "published": false,
+        "note": "no US-holiday rule appears in the four LBMA responses; the published non-publication rule names weekends and UK bank holidays only"
+      },
+      "availability": "no value available at the read instant on 2026-12-08; the auction for 2024-11-28 is historical and its table sits behind the licensed portal",
+      "receipt": {
+        "evidence_id": "lbma-2",
+        "url": "https://prices.lbma.org.uk/json/gold_pm.json",
+        "http_status": 403,
+        "body_bytes": 4546,
+        "attempted_at_utc": "2026-12-08T15:25:22.489Z"
+      }
+    },
+    {
+      "n": 2,
+      "attempt_id": "gold-session-02",
+      "auction_date": "2024-12-02",
+      "weekday": "Monday",
+      "auction": "PM",
+      "price": null,
+      "currency": null,
+      "unit": null,
+      "status": "NOT_READABLE_LICENCE_WALL",
+      "slot_tests": "an ordinary London business day with no holiday anywhere — the control case against which a holiday slot would have been compared if either had a price",
+      "calendar_rule": {
+        "published": true,
+        "rule": "published on London business days; not published on weekends or UK bank holidays",
+        "note": "2024-12-02 is neither"
+      },
+      "availability": "no value available at the read instant on 2026-12-08",
+      "receipt": {
+        "evidence_id": "lbma-2",
+        "url": "https://prices.lbma.org.uk/json/gold_pm.json",
+        "http_status": 403,
+        "body_bytes": 4546,
+        "attempted_at_utc": "2026-12-08T15:25:22.489Z"
+      }
+    },
+    {
+      "n": 3,
+      "attempt_id": "gold-session-03",
+      "auction_date": "2024-12-24",
+      "weekday": "Tuesday",
+      "auction": "PM",
+      "price": null,
+      "currency": null,
+      "unit": null,
+      "status": "NOT_READABLE_LICENCE_WALL",
+      "slot_tests": "a London early close (Christmas Eve, a half day in the London market). Whether an early close moves, truncates or drops the 15:00 auction is exactly the kind of calendar defect that silently shifts a series by one session.",
+      "calendar_rule": {
+        "published": false,
+        "note": "no early-close rule appears in the four LBMA responses. The published rule covers only weekends and UK bank holidays, and 24 December is neither. UNVERIFIED, and it stays unverified."
+      },
+      "availability": "no value available at the read instant on 2026-12-08",
+      "receipt": {
+        "evidence_id": "lbma-2",
+        "url": "https://prices.lbma.org.uk/json/gold_pm.json",
+        "http_status": 403,
+        "body_bytes": 4546,
+        "attempted_at_utc": "2026-12-08T15:25:22.489Z"
+      }
+    },
+    {
+      "n": 4,
+      "attempt_id": "gold-session-04",
+      "auction_date": "2024-12-25",
+      "weekday": "Wednesday",
+      "auction": "PM",
+      "price": null,
+      "currency": null,
+      "unit": null,
+      "status": "NOT_READABLE_LICENCE_WALL",
+      "slot_tests": "a date the publisher's own rule says is a no-publication day (Christmas Day, a UK bank holiday). Under the published rule this slot should be EMPTY rather than priced, and an empty is only useful if the rule is honoured — which could not be checked.",
+      "calendar_rule": {
+        "published": true,
+        "rule": "LBMA Precious Metal Prices are not published on either weekends or those days designated as UK bank holidays",
+        "expected_outcome": "no auction and no value for this date",
+        "verified": false,
+        "note": "the rule is on record; its observance for this specific date was not observable, because the table that would show the gap is behind the licence wall. An empty slot and a hidden slot look identical from outside, and that distinction cannot be asserted here."
+      },
+      "availability": "no value available at the read instant on 2026-12-08; per the published rule none should exist for this date",
+      "receipt": {
+        "evidence_id": "lbma-2",
+        "url": "https://prices.lbma.org.uk/json/gold_pm.json",
+        "http_status": 403,
+        "body_bytes": 4546,
+        "attempted_at_utc": "2026-12-08T15:25:22.489Z"
+      }
+    },
+    {
+      "n": 5,
+      "attempt_id": "gold-session-05",
+      "auction_date": "2025-01-02",
+      "weekday": "Thursday",
+      "auction": "PM",
+      "price": null,
+      "currency": null,
+      "unit": null,
+      "status": "NOT_READABLE_LICENCE_WALL",
+      "slot_tests": "the first ordinary London session of 2025 (1 January is a UK bank holiday, so a series that resumes on 2 January tells you the holiday rule is honoured and no phantom New Year value exists)",
+      "calendar_rule": {
+        "published": true,
+        "rule": "published on London business days; 1 January excluded as a UK bank holiday",
+        "verified": false
+      },
+      "availability": "no value available at the read instant on 2026-12-08",
+      "receipt": {
+        "evidence_id": "lbma-2",
+        "url": "https://prices.lbma.org.uk/json/gold_pm.json",
+        "http_status": 403,
+        "body_bytes": 4546,
+        "attempted_at_utc": "2026-12-08T15:25:22.489Z"
+      }
+    },
+    {
+      "n": 6,
+      "attempt_id": "gold-session-06",
+      "auction_date": "2025-04-18",
+      "weekday": "Friday",
+      "auction": "PM",
+      "price": null,
+      "currency": null,
+      "unit": null,
+      "status": "NOT_READABLE_LICENCE_WALL",
+      "slot_tests": "Good Friday, a UK bank holiday that is also a US market holiday. Under the published rule this is a no-publication day. It sits next to a weekend, which makes it the slot most likely to be silently back-filled by a careless vendor or a careless join.",
+      "calendar_rule": {
+        "published": true,
+        "rule": "not published on UK bank holidays",
+        "expected_outcome": "no value for this date",
+        "verified": false,
+        "note": "unverifiable from outside the licence wall: the absence of a row cannot be distinguished from the absence of the table"
+      },
+      "availability": "no value available at the read instant on 2026-12-08; per the published rule none should exist",
+      "receipt": {
+        "evidence_id": "lbma-2",
+        "url": "https://prices.lbma.org.uk/json/gold_pm.json",
+        "http_status": 403,
+        "body_bytes": 4546,
+        "attempted_at_utc": "2026-12-08T15:25:22.489Z"
+      }
+    },
+    {
+      "n": 7,
+      "attempt_id": "gold-session-07",
+      "auction_date": "2025-07-04",
+      "weekday": "Friday",
+      "auction": "PM",
+      "price": null,
+      "currency": null,
+      "unit": null,
+      "status": "NOT_READABLE_LICENCE_WALL",
+      "slot_tests": "US Independence Day, a US holiday on a UK business day, paired with slot 1 so that the US-holiday question is asked twice at different points in the range rather than assumed once",
+      "calendar_rule": {
+        "published": false,
+        "note": "no US-holiday rule is published by the administrator; the London benchmark's published calendar is a UK calendar"
+      },
+      "availability": "no value available at the read instant on 2026-12-08",
+      "receipt": {
+        "evidence_id": "lbma-2",
+        "url": "https://prices.lbma.org.uk/json/gold_pm.json",
+        "http_status": 403,
+        "body_bytes": 4546,
+        "attempted_at_utc": "2026-12-08T15:25:22.489Z"
+      }
+    },
+    {
+      "n": 8,
+      "attempt_id": "gold-session-08",
+      "auction_date": "2025-12-31",
+      "weekday": "Wednesday",
+      "auction": "PM",
+      "price": null,
+      "currency": null,
+      "unit": null,
+      "status": "NOT_READABLE_LICENCE_WALL",
+      "slot_tests": "the second London early close (New Year's Eve), a year after slot 3. Two early closes let a later reader check whether the pattern is a rule or a one-off — provided someone with the licence or a browser can see the table.",
+      "calendar_rule": {
+        "published": false,
+        "note": "no early-close rule published; 31 December is neither a weekend nor a UK bank holiday under the published rule"
+      },
+      "availability": "no value available at the read instant on 2026-12-08",
+      "receipt": {
+        "evidence_id": "lbma-2",
+        "url": "https://prices.lbma.org.uk/json/gold_pm.json",
+        "http_status": 403,
+        "body_bytes": 4546,
+        "attempted_at_utc": "2026-12-08T15:25:22.489Z"
+      }
+    },
+    {
+      "n": 9,
+      "attempt_id": "gold-session-09",
+      "auction_date": "2026-06-15",
+      "weekday": "Monday",
+      "auction": "PM",
+      "price": null,
+      "currency": null,
+      "unit": null,
+      "status": "NOT_READABLE_LICENCE_WALL",
+      "slot_tests": "an unremarkable mid-range session in the final year of the range, so the sample is not made only of holidays and edge cases",
+      "calendar_rule": {
+        "published": true,
+        "rule": "an ordinary London business day under the published rule",
+        "verified": false
+      },
+      "availability": "no value available at the read instant on 2026-12-08",
+      "stored_substitute_counterpart": {
+        "exists": false,
+        "why": "both stored substitutes end on 2026-04-30 (inventory, factors[F6].linked_series), so this date has no stored gold row of any kind to compare against"
+      },
+      "receipt": {
+        "evidence_id": "lbma-2",
+        "url": "https://prices.lbma.org.uk/json/gold_pm.json",
+        "http_status": 403,
+        "body_bytes": 4546,
+        "attempted_at_utc": "2026-12-08T15:25:22.489Z"
+      }
+    },
+    {
+      "n": 10,
+      "attempt_id": "gold-session-10",
+      "auction_date": "2026-11-30",
+      "weekday": "Monday",
+      "auction": "PM",
+      "price": null,
+      "currency": null,
+      "unit": null,
+      "status": "NOT_READABLE_LICENCE_WALL",
+      "slot_tests": "the last session inside the requested range. It is the boundary slot: a series that stops one session short of here fails the coverage test even if every other field matches.",
+      "calendar_rule": {
+        "published": true,
+        "rule": "an ordinary London business day under the published rule",
+        "verified": false
+      },
+      "availability": "no value available at the read instant on 2026-12-08",
+      "stored_substitute_counterpart": {
+        "exists": false,
+        "why": "both stored substitutes end on 2026-04-30, seven months before this date"
+      },
+      "receipt": {
+        "evidence_id": "lbma-2",
+        "url": "https://prices.lbma.org.uk/json/gold_pm.json",
+        "http_status": 403,
+        "body_bytes": 4546,
+        "attempted_at_utc": "2026-12-08T15:25:22.489Z"
+      }
+    }
+  ],
+  "summary": {
+    "by_status": {
+      "NOT_READABLE_LICENCE_WALL": 10
+    },
+    "sessions_with_a_price": 0,
+    "sessions_with_a_currency": 0,
+    "sessions_with_a_unit": 0,
+    "auction": "PM for all ten, because the PM auction is the one the checkout declares for CH-F6; the AM auction was named but never attempted",
+    "requests_spent_to_produce_these_ten_attempts": 4,
+    "finding": "Ten sessions were picked to span the range and to stress the calendar, and not one of them could be priced. That is the result, and it is a result about access, not about gold. The session values are recorded as null with a status and a receipt rather than filled with an estimate, an interpolation or a substitute's number.",
+    "what_this_summary_is_not": "not a claim that the LBMA Gold Price is unavailable in the world, and not a claim that a licence is the only route. It is a claim about what this worker, from this environment, with no licence and no account, could read: nothing."
+  },
+  "calendar_findings": {
+    "published_rule_verbatim": "LBMA Precious Metal Prices are not published on either weekends or those days designated as UK bank holidays. For specific future schedules, see ICE-IBA's website.",
+    "slots_by_calendar_purpose": {
+      "ordinary_london_business_days": ["2024-12-02", "2025-01-02", "2026-06-15", "2026-11-30"],
+      "uk_bank_holidays_expect_no_publication": ["2024-12-25", "2025-04-18"],
+      "london_early_closes_rule_not_published": ["2024-12-24", "2025-12-31"],
+      "us_holidays_on_uk_business_days_no_us_rule_published": ["2024-11-28", "2025-07-04"]
+    },
+    "what_the_sample_would_have_settled_if_the_table_had_been_visible": [
+      "whether the two UK bank holidays are genuinely empty rather than carried forward from the previous session",
+      "whether the two London early closes keep a 15:00 London auction or move it",
+      "whether the two US holidays change anything at all for a London benchmark",
+      "how many distinct dates of the range actually exist, which is the denominator a 521-morning coverage claim needs"
+    ],
+    "what_it_settled_instead": "only the rule, not its observance. The publisher prints the holiday rule and prints nothing at all about early closes or US holidays, and the table that would show which way either fell is behind the licence wall.",
+    "note_for_whoever_reads_this_with_a_licence": "the first check on any delivered copy should be the two bank-holiday slots (they must be absent) and the two early-close slots (they must be either present at an unexplainable time or explainably absent, and the supplier should say which). A licence does not make the calendar question go away; it just moves it somewhere the answer can be seen."
+  },
+  "the_wall": {
+    "what_it_is": "the publisher's own statement that historical LBMA benchmark data needs an IBA licence, plus an authenticated portal in place of the public table, plus a 403 on the machine-readable endpoint",
+    "what_it_is_not": "not a bad URL, not a rate limit, not a broken page. The page loads and describes the data in detail; the numbers are simply not there.",
+    "what_would_change_the_status_of_these_ten_slots": [
+      "an IBA licence held by the owner, which turns each slot into a stored value with a stamp and a receipt",
+      "a vendor contract whose series is verified to be the same PM auction rather than a spot or futures substitute",
+      "nothing else reachable from this worker: a mirror, a cached copy or a scraped table would not be the administrator's value and could not be receipted as one"
+    ]
+  },
+  "substitute_comparison": {
+    "question": "could the stored xauusd_spot and gold_spot_usd substitutes be compared with the LBMA Gold Price on the same dates?",
+    "verdict": "CANNOT_BE_COMPARED",
+    "verdict_in_one_line": "No — and not only because no benchmark value was readable. The register already records both stored keys as identity_mismatch, the provenance of one of them contradicts itself inside this checkout, and neither series reaches the end of the window.",
+    "primary_reason": "there is nothing to compare against: zero of the ten sessions carries a benchmark value, so no date pair exists with a benchmark number on one side",
+    "blockers": [
+      {
+        "id": "no_benchmark_value",
+        "detail": "the licence wall (see the_wall). This alone is decisive; the rest are recorded so a reader does not conclude that buying a licence would make the comparison straightforward. It would not."
+      },
+      {
+        "id": "the_register_says_identity_mismatch",
+        "detail": "inventory factors[F6].linked_series records relationship 'identity_mismatch' on both stored keys, with the notes 'The stored symbol is GLD, an ETF; CH-F6 needs the LBMA Gold Price at the London session or a separately specified CME contract.' and 'An OANDA XAU/USD quote is a broker spot price, not the LBMA Gold Price auction.' The register has already answered the comparability question at the level it can answer it from the data it holds."
+      },
+      {
+        "id": "the_provenance_of_xauusd_spot_contradicts_itself_in_this_checkout",
+        "detail": "the inventory calls it an OANDA XAU/USD quote; backtester/docs/gold_source_decision.md names Coinbase XAU-USD spot at https://api.coinbase.com/v2/prices/XAU-USD/spot as the accepted release source under the same key; data/usd-layer1-inputs/gold-source-check-v1.json describes 'the cached OANDA quote, labelled as the Coinbase quote in the book'. Three files, three attributions, one key. Before any comparison could run, someone would have to establish whose quote the stored column actually holds — a provenance question, not a gold question."
+      },
+      {
+        "id": "neither_series_reaches_the_end_of_the_window",
+        "detail": "inventory factors[F6].linked_series: gold_spot_usd stores 584 rows, 353 inside the window, last date 2026-04-30, covers_window_end false; xauusd_spot stores 790 rows, 456 inside the window, last date 2026-04-30, covers_window_end false. The window runs to 2026-11-30, so the last two slots in this sample (2026-06-15 and 2026-11-30) have no stored counterpart of any kind."
+      }
+    ],
+    "what_the_two_stored_keys_are_recorded_as_being": {
+      "gold_spot_usd": {
+        "recorded_in": "backtester/docs/gold_source_decision.md; docs/HISTORICAL_DATA_INVENTORY.md",
+        "what_it_is": "GLD ETF proxy history — a proxy for gold held in a trust, quoted like an equity, with its own trading hours, fee drag and premium or discount to net asset value",
+        "verbatim": "Legacy `gold_spot_usd` rows are GLD ETF proxy history. They are proxy-only and are not accepted for the Gold checker/dashboard release path. Do not treat `gold_spot_usd` as true XAU/USD."
+      },
+      "xauusd_spot": {
+        "recorded_in": "backtester/docs/gold_source_decision.md; docs/HISTORICAL_DATA_INVENTORY.md; data/usd-layer1-inputs/gold-source-check-v1.json",
+        "what_it_is": "a spot-scale XAU/USD quote keyed by calendar date, asserted by the release decision to come from Coinbase and described by the inventory as an OANDA quote",
+        "verbatim_release_decision": "Use `xauusd_spot` for Gold historical snapshot builds, replay, evaluation, checker, and dashboard release work.",
+        "verbatim_inventory": "Accepted Gold release source is Coinbase `XAU-USD` spot by date ... Legacy `gold_spot_usd` rows are GLD proxy only and are not accepted for Gold release."
+      },
+      "neither_is": "an auction, a benchmark, or administered by anybody. Neither has a stamp, an auction round or a publication obligation. Neither is the instrument the requirement names, and the register says so twice."
+    },
+    "why_a_close_number_would_not_settle_it": "if some day a spot value and an auction value landed within a few dollars of each other, that would be co-movement of two instruments on the same underlying metal, which is expected. It would not make them the same series. The register's question is which instrument a row carries, not whether two instruments correlate. A comparison that produced a small difference would be the most misleading possible outcome, because it would invite exactly the substitution this assignment exists to prevent.",
+    "what_a_real_comparison_would_need": [
+      "a licensed or vendor-supplied LBMA Gold Price PM value for named dates, with its stamp and unit",
+      "the stored substitute's true provenance established — which venue, which quote, which instant — rather than inferred from a key name",
+      "both converted to the same unit and the same clock: an auction setting at 15:00 London against a quote sampled at 05:00 London is a fourteen-hour mismatch before any number is compared",
+      "a tolerance agreed before the numbers are looked at, defining what difference would count as 'the same instrument'",
+      "a spot series that actually reaches 2026-11-30"
+    ],
+    "what_was_not_done": {
+      "storage_read": false,
+      "storage_written": false,
+      "spliced": false,
+      "averaged": false,
+      "picked_one": false,
+      "factor_value_computed": false,
+      "note": "no substitute value was read, quoted, compared or preferred. The comparison is refused on identity and access grounds before any arithmetic, which is where the assignment's 'stop before any factor use' line sits."
+    }
+  },
+  "limits": [
+    "five requests in total produced this file and its companion; four are the LBMA surface and one is the refused CME request",
+    "zero values, zero currencies, zero units: the ten slots are attempts with statuses and receipts, nothing more",
+    "the AM auction was named but never attempted; all ten slots are PM slots because the PM auction is what the checkout declares for CH-F6",
+    "the calendar questions the sample was built to answer are all still open, including the two UK bank holidays whose rule is published but whose observance was not observable",
+    "the F6 row references decision D7 (owner_decision null, authorises_collection false) and an open question Q-04 by id; this file settles neither. D7 recording authorises_collection as false is a second, independent reason no value was stored, standing in front of the licence question rather than behind it",
+    "the substitute comparison is refused rather than performed, so the register still has no evidence that the stored gold rows are usable for F6 — only the existing identity_mismatch verdict, unchanged",
+    "nothing here is a price, a return, a delta or a factor value, and nothing here should be read as one"
+  ]
+}
