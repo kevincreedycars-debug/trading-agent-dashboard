@@ -105,3 +105,12 @@ reading, a half-read set-up) still prices nothing.
 - **What a replacement must not disturb** is asserted, not assumed: lane 1's retention, the blind lane's own readings,
   every stop-management rule and the one-trade-per-pair guard are untouched, and `--standing bounded` remains lane 2's
   own row in `config/live-trading-lanes.json`.
+
+## 6. The commit that carries it
+
+`2a5412331`, on `codex/challenger-input-consumer` - `live-trading: read FTMO 2's confirmed set-up from the reading, not
+the ticket`. Eleven files: `scripts/run-live-trading-trader.js` (the guard, the caller and the export), the two test
+files, `TRADE_MODEL_SOP.md` (§4.14's "still owed" paragraph dated, §4.15 added, the trader-suite and whole-suite counts
+brought to this run), `STRATEGY_LIVE.md` §61, `SESSION_SELECTION_DEPLOY_20261209.md` §6's correction, this document, and
+the four state notes (`CURRENT_TASK`, `CURRENT_STATE`, `SESSION_NOTES`, `CHANGELOG`). Nothing else in the checkout was
+touched, and the untracked layer 1 engine work in progress was left exactly as it was found.
