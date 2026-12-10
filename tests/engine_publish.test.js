@@ -40,7 +40,10 @@ test("the published run is what this checkout reproduces", () => {
 
 test("a published run carries the account and no path from the machine that produced it", () => {
   const index = readJson(path.join(PUBLISHED_DIR, publisher.INDEX_FILE));
-  const entry = index.runs[0];
+  // The register holds runs of different assets, and a dispatch an earlier one did not make; the account this test
+  // is about belongs to the tape demonstration, so it is found by its asset rather than by its position.
+  const entry = index.runs.find((run) => run.asset_key === "usd-tape-demo");
+  assert.ok(entry, "the published index does not list the tape demonstration");
   for (const file of Object.values(entry.artifacts)) {
     const text = fs.readFileSync(path.join(PUBLISHED_DIR, file), "utf8");
     for (const machinePath of [ROOT, os.tmpdir()]) {

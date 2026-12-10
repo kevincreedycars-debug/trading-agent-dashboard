@@ -1,6 +1,6 @@
 {
   "schema_version": "usd-l1-changed-paths-verification-v1",
-  "captured_at_utc": "2026-12-10T11:01:23.032Z",
+  "captured_at_utc": "2026-12-10T11:10:01.434Z",
   "question": "The engine gained trade simulation, currency conversion and a period account carry. Does the deployed execution route support them, or do they execute somewhere else?",
   "answer": "They execute somewhere else, and both halves are shown: the checkout walks both frozen path rules, converts each trade at its morning's declared rate and carries the balance (leg 1, every figure re-derived from prices and rates); the deployed Cloud runtime reports the path state and returns no execution, no account and no currency (leg 2, and leg 3 when --live), because the simulation and the accounting are not part of the bundle.",
   "fixture": {
@@ -360,11 +360,68 @@
     },
     {
       "leg": "live",
-      "skipped": true,
-      "note": "run with --live to spend one bounded execution on the deployed pair"
+      "parent_workflow_id": "89uk5JnPbWPL5lGD",
+      "webhook": "usd-l1-paired-controller",
+      "request": {
+        "dates": [
+          "2024-01-10"
+        ],
+        "models": [
+          "challenger_v1"
+        ],
+        "tests": [
+          "l2l_full_5r",
+          "l2l_half_3r"
+        ],
+        "dataset_url": "https://raw.githubusercontent.com/kevincreedycars-debug/trading-agent-dashboard/main/backtester/fixtures/engine-demo/tape-on-committed-morning-v1.json"
+      },
+      "activated": true,
+      "deactivated": true,
+      "parent_execution": "7830",
+      "parent_execution_url": "https://silver17.app.n8n.cloud/execution/7830",
+      "child_execution": "7832",
+      "bundle_sha256": "4488ec7425f35d20de493e1f89ef4d8acb9ab7c8c4f1730a0f89d6b40ffd5662",
+      "date": "2024-01-10",
+      "status": "allowed",
+      "direction": "BULLISH",
+      "conviction": 2,
+      "states": [
+        [
+          "l2l_full_5r",
+          "scored"
+        ],
+        [
+          "l2l_half_3r",
+          "scored"
+        ]
+      ],
+      "trade_paths": false,
+      "carries_account": false,
+      "checks": [
+        {
+          "id": "the_deployed_pair_answered_the_synthetic_morning",
+          "ok": true,
+          "detail": "2024-01-10 allowed"
+        },
+        {
+          "id": "the_deployed_bundle_is_the_committed_bundle",
+          "ok": true,
+          "detail": "4488ec7425f35d20de493e1f89ef4d8acb9ab7c8c4f1730a0f89d6b40ffd5662 vs 4488ec7425f35d20de493e1f89ef4d8acb9ab7c8c4f1730a0f89d6b40ffd5662"
+        },
+        {
+          "id": "the_deployed_pair_reports_the_path_state_and_walks_nothing",
+          "ok": true,
+          "detail": "l2l_full_5r=scored, l2l_half_3r=scored (no trade_paths block)"
+        },
+        {
+          "id": "the_deployed_pair_carries_no_account",
+          "ok": true,
+          "detail": "no closing_equity, net_account or account_currency in the answer"
+        }
+      ]
     }
   ],
-  "checks": 41,
+  "checks": 45,
   "failed": [],
   "verdict": "pass"
 }

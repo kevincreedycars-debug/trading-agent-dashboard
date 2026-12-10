@@ -256,7 +256,7 @@ owner's three-leg reclaim, documented in `docs/live-trading/LIVE_L2L_BLIND_RULES
 | `tests/l2l_strategy`, `tests/l2l_half_grid`, `tests/l2l_levels` | 38/38, 12/12, 50/50 |
 | `backtester/tests/backtest_engine_v2.run.browser.test.js` (Chromium) | 3/3 - the page drives the engine, and the static copy renders the published register |
 | `tests/engine_publish.test.js` | 6/6 - the published run reproduces, no machine path leaks, one entry per run, a stale index fails, the workflow is a dispatch with no secret, the page reads the register |
-| `scripts/verify_usd_l1_changed_paths.js` | 41 checks, 0 failed - the simulation, the conversion and the carry re-derived locally; the deployed runtime walks nothing |
+| `scripts/verify_usd_l1_changed_paths.js` | 45 checks, 0 failed - the simulation, the conversion and the carry re-derived locally; the deployed runtime walks nothing |
 | `scripts/capture_usd_l1_fresh_call.js --date 2024-01-10` + `prove_usd_l1_fresh_call.js --write` | execution **7818** captured, proof rebuilt against `bundle_sha256 4488ec74...`; `tests/usd_l1_fresh_call.test.js` 7/7 |
 | `backtest_engine_v2.browser.test.js` + `backtest_engine_v2.build_tree.browser.test.js` (Chromium) | 23/23 - the drawing still presents, at five widths including 390px |
 | `npm run test:unit` | 1863 tests, 1843 pass, 16 pre-existing failures |
@@ -267,7 +267,8 @@ owner's three-leg reclaim, documented in `docs/live-trading/LIVE_L2L_BLIND_RULES
 | Candidate refusal on the deployed pair | execution **7811** refused the claim with its reason; `cloud-candidate-refusal-20261210.json` |
 | Deployed parity read-back | execution **7816** reproduces `run-v1.json`'s `2024-01-10` challenger v1 call; `cloud-parity-readback-20261210.json` |
 | The fresh-call proof is rebuilt against the deployed bundle | execution **7818** (children 7819, 7820) captured by `scripts/capture_usd_l1_fresh_call.js` and written into `fresh-call-v1.json` by `scripts/prove_usd_l1_fresh_call.js --write`: the proof now names `bundle_sha256 4488ec74...` and an execution that actually ran it, instead of the pre-change `70ec9b3a...`; parent deactivated afterwards |
-| What the deployed pair does with a tape | `cloud-changed-paths-20261210.json` (leg 2 of `scripts/verify_usd_l1_changed_paths.js`): asked over a morning that carries a tape, the deployed runtime returns `state: scored` and no `trade_paths`, no `closing_equity` and no `account_currency` - see `L` |
+| What the deployed pair does with a tape | `cloud-changed-paths-20261210.json` (legs 2 and 3 of `scripts/verify_usd_l1_changed_paths.js`): asked over a morning that carries a tape - locally through the deployed bundle's own source, and live through the webhook (**execution 7830**, child 7832, parent deactivated after) - the deployed runtime returns `state: scored` and no `trade_paths`, no `closing_equity` and no `account_currency`. Verdict 45 checks, 0 failed - see `L` |
+| The published route, exercised end to end | dispatch **48531526875** (`engine-run`, `usd-engine-demo`, `four_markets`) completed green, ran `publish_engine_run.js`, and committed **`dd74a978d`** - "engine: publish the usd-engine-demo run 370be61a7351234a from dispatch 48531526875 [skip ci]" - to `main`. GitHub Pages then served `engine-runs/index.json` with **two** runs, the first carrying `source.kind: dispatch, source.run_id: 48531526875`; a headless read of the live page returned HTTP 200, `data-run-state="detached"` with every panel control disabled, **2** published-runs rows (the second showing `103583.72 GBP` and `105718.09 GBP`), each row's reopen and analysis reported as reproduced and reconciled, and **0** page errors |
 
 ## I. Where the guide is
 
@@ -312,6 +313,7 @@ The panel on `backtest-engine-v2.html` drives the engine from a browser, and it 
 | Which service executes? | For a published run: **GitHub Actions** (`engine-run`, `ubuntu-latest`, Node 22) running `scripts/publish_engine_run.js`, which runs `backtester/scripts/run_l1_engine.js`. For the interactive panel: **`scripts/serve_engine_control_room.js`** on the reader's machine, calling the same functions |
 | Where are results persisted? | In the repository, under `data/usd-layer1-backtester/engine-runs/`, and therefore on GitHub Pages; the interactive panel writes to its `--run-dir` (default `backtester/fixtures/engine-demo/runs`) |
 | Does this need a local process? | For select / start / monitor / cancel / save / reopen / analyse on the published page: **no**. For the panel's own live progress, cancel, save, reopen and analyse buttons: **yes**, the preview server - unchanged, and stated on the page |
+| Has the route been exercised, not just built? | **yes** - dispatch **48531526875** (`usd-engine-demo`, `four_markets`) ran green, committed **`dd74a978d`** with run `370be61a7351234a`, and the live page then read two runs, showed `103583.72 GBP` / `105718.09 GBP` for the tape run, and reported `0` page errors while its own controls stayed disabled |
 
 **What was not done, and why.** The alternative - hosting `serve_engine_control_room.js` somewhere and pointing the
 page at it - would need a new host, a new credential, and an authentication story for an endpoint that executes
@@ -321,14 +323,14 @@ starts; nothing in the workflow can be reached without it.
 
 ## L. The changed paths, deployed and local
 
-`scripts/verify_usd_l1_changed_paths.js` answers the question in three legs; its verdict is **41 checks, 0 failed**
+`scripts/verify_usd_l1_changed_paths.js` answers the question in three legs; its verdict is **45 checks, 0 failed**
 (`data/usd-layer1-backtester/n8n/cloud-changed-paths-20261210.json`):
 
 | Leg | What it establishes | How |
 | --- | --- | --- |
 | 1. Local | trade simulation, currency conversion and the period carry **work**, and every figure can be re-derived | the engine runs `usd-tape-demo` and the script recomputes each row from prices, lots and the declared rate: `gross = |exit - entry| x lots x contract`, `net = gross - cost`, `net_account = net / rate`, `equity_after = opening + net_account`, and each morning opening on the previous close. Closes at **103,583.72** and **105,718.09 GBP** from 100,000, at 1.25 then 1.30 |
 | 2. Bundle | the **deployed source** reports the path state and walks nothing | `automation/n8n/usd-l1-cloud-runtime.js` - whose `BUNDLE_SHA256` equals the deployment manifest's pin - is asked the same morning as leg 1 with a tape attached: the call and the state match the checkout's controller, `trade_paths` is absent, and no `closing_equity`, `net_account` or `account_currency` appears anywhere in the answer |
-| 3. Live (`--live`) | the **deployed pair** answers the same way | one POST of that morning, as a dataset URL, to the deployed webhook; the parent is activated for the call and deactivated after, and the same checks are applied to the response itself |
+| 3. Live (`--live`) | the **deployed pair** answers the same way | one POST of that morning, as a dataset URL, to the deployed webhook: **parent execution 7830, child 7832** - `2024-01-10`, challenger v1, `allowed`, `BULLISH / 2`, `l2l_full_5r=scored`, `l2l_half_3r=scored`, **no** `trade_paths` block, no monetary field, `bundle_sha256 4488ec74...`, parent deactivated afterwards. Four checks applied to the response itself, all pass |
 
 The boundary, in one sentence: **the deployed n8n pair computes the call, the conviction and each module's state;
 the trade simulation, the currency conversion and the period account carry execute in Node under
@@ -341,7 +343,7 @@ and the Cloud pair is not claimed to cover them.**
 | --- | --- | --- |
 | Engine functionality ready | **yes** | none in this lane: A1-A16 hold, and the only stated limits are the labelled fixture cost schedule and the refusal of money without a declared conversion |
 | User-accessible visual execution ready | **yes** | `https://kevincreedycars-debug.github.io/trading-agent-dashboard/backtest-engine-v2.html` reads published runs; starting one is the `engine-run` dispatch, whose service dependency is GitHub Actions (Node 22) and whose results GitHub Pages publishes - no local process. The panel's own live buttons still need `npm run preview:engine` |
-| Changed deployed paths verified | **yes, at the stated boundary** | the deployed pair answers the call and the state and returns no execution, account or currency (41 checks, legs 1-3); the simulation, conversion and carry are verified in the service that executes them and are **not** claimed as Cloud coverage |
+| Changed deployed paths verified | **yes, at the stated boundary** | the deployed pair answers the call and the state and returns no execution, account or currency (45 checks, legs 1-3, the third live on execution 7830); the simulation, conversion and carry are verified in the service that executes them and are **not** claimed as Cloud coverage |
 | Real USD candidate runnable | **yes, as a proxy run** | a `candidate` claim stays refused until the research owner supplies the approved rule (C2). A proxy run is blocked only by the level-arming rule for tests 3/4 (C1), a bid/ask tape (D1) and a pre-session ladder (D2) for the four agreed markets. XAG/WTI/GBP (C3), the 42-session DXY gap (D3), the H.10 tail (D4) and stamped prints (D6) do **not** block the selected USD tests |
 
 ### The exact unresolved level-arming question

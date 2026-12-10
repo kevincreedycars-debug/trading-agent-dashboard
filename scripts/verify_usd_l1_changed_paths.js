@@ -61,9 +61,13 @@ const HEADER_NAME = "X-USD-L1-Token";
 
 const TODAY = new Date().toISOString().slice(0, 10).replace(/-/g, "");
 const OUT_ARG = process.argv.indexOf("--out");
-const OUT = OUT_ARG > 0 && process.argv[OUT_ARG + 1] ? path.resolve(ROOT, process.argv[OUT_ARG + 1]) : path.join(OUT_DIR, `cloud-changed-paths-${TODAY}.json`);
 const LIVE = process.argv.includes("--live");
 const WRITE_FIXTURE = process.argv.includes("--write-fixture");
+// A run without `--live` is a local check, and it must not overwrite the evidence of a run that spent an execution
+// on the deployed pair: the two records say different things and only one of them is an answer from the deployment.
+const OUT = OUT_ARG > 0 && process.argv[OUT_ARG + 1]
+  ? path.resolve(ROOT, process.argv[OUT_ARG + 1])
+  : path.join(OUT_DIR, `cloud-changed-paths-${TODAY}${LIVE ? "" : "-local"}.json`);
 
 function readJson(file) {
   return JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
@@ -408,6 +412,20 @@ async function api(baseUrl, apiKey, method, route) {
   return text ? JSON.parse(text) : null;
 }
 
+/** The manifest pins the children's ids and the parent's name, so the parent is found by name when no id is pinned. */
+async function findWorkflow(baseUrl, apiKey, name) {
+  let cursor = null;
+  let found = null;
+  do {
+    const query = `/workflows?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
+    const page = await api(baseUrl, apiKey, "GET", query);
+    for (const workflow of (page && page.data) || []) if (workflow.name === name) found = workflow;
+    cursor = page && page.nextCursor ? page.nextCursor : null;
+  } while (cursor && !found);
+  if (!found) throw new Error(`the deployed parent ${JSON.stringify(name)} was not found by name`);
+  return found;
+}
+
 /**
  * LEG 3 - one bounded call to the deployed pair, so the boundary above is the deployment answering rather than a
  * claim about it. The parent is activated for the call and deactivated afterwards; no workflow is created or edited,
@@ -418,7 +436,7 @@ async function liveLeg(fixture) {
   const apiKey = secret("N8N_API_KEY");
   const token = secret("USD_L1_WEBHOOK_TOKEN");
   const manifest = readJson(MANIFEST);
-  const parentId = manifest.parent.workflow_id;
+  const parentId = manifest.parent.workflow_id || (await findWorkflow(baseUrl, apiKey, manifest.parent.name)).id;
   const webhookPath = manifest.parent.webhook_path || "usd-l1-paired-controller";
   const webhook = `${baseUrl.replace(/\/$/, "")}/webhook/${webhookPath}`;
   const body = { dates: [MORNING], models: [MODEL], tests: PATH_TESTS, dataset_url: fixture.dataset_url };
@@ -444,8 +462,14 @@ async function liveLeg(fixture) {
     const decision = modelAnswer ? modelAnswer.decision : null;
     const states = ((decision && decision.tests && decision.tests.states) || []).map((state) => [state.id, state.state]);
     const answerText = JSON.stringify(answer);
-    const code = decision && decision.identity && decision.identity.code ? decision.identity.code : null;
-    return Object.assign(record, {
+    // The build identity travels with the answer: the child returns it at the top of its own payload, and the parent's
+    // combine keeps it beside the model entry.
+    const code =
+      (answer && answer.identity && answer.identity.code) ||
+      (modelAnswer && modelAnswer.identity && modelAnswer.identity.code) ||
+      (modelAnswer && modelAnswer.bundle_sha256 ? { bundle_sha256: modelAnswer.bundle_sha256 } : null) ||
+      (decision && decision.identity && decision.identity.code ? decision.identity.code : null);
+    const observed = {
       parent_execution: answer && answer.n8n ? answer.n8n.execution_id : null,
       parent_execution_url: answer && answer.n8n ? answer.n8n.execution_url : null,
       child_execution: modelAnswer ? modelAnswer.execution_id : null,
@@ -456,27 +480,33 @@ async function liveLeg(fixture) {
       conviction: decision && decision.call ? decision.call.conviction : null,
       states,
       trade_paths: Boolean(decision && decision.tests && decision.tests.trade_paths),
-      carries_account: ["closing_equity", "net_account", "account_currency"].some((key) => answerText.includes(key)),
+      carries_account: ["closing_equity", "net_account", "account_currency"].some((key) => answerText.includes(key))
+    };
+    return Object.assign(record, observed, {
       checks: [
         {
           id: "the_deployed_pair_answered_the_synthetic_morning",
-          ok: Boolean(decision) && record.date === MORNING,
-          detail: `${record.date || "no date"} ${decision ? decision.status : "no decision"}`
+          ok: Boolean(decision) && observed.date === MORNING,
+          detail: `${observed.date || "no date"} ${observed.status || "no decision"}`
         },
         {
           id: "the_deployed_bundle_is_the_committed_bundle",
-          ok: record.bundle_sha256 === manifest.bundle_sha256,
-          detail: `${record.bundle_sha256} vs ${manifest.bundle_sha256}`
+          ok: observed.bundle_sha256 === manifest.bundle_sha256,
+          detail: `${observed.bundle_sha256} vs ${manifest.bundle_sha256}`
         },
         {
           id: "the_deployed_pair_reports_the_path_state_and_walks_nothing",
-          ok: states.length === PATH_TESTS.length && !record.trade_paths,
-          detail: states.map(([id, state]) => `${id}=${state}`).join(", ") + (record.trade_paths ? " (returned a trade_paths block)" : " (no trade_paths block)")
+          ok: states.length === PATH_TESTS.length && observed.trade_paths === false,
+          detail:
+            states.map(([id, state]) => `${id}=${state}`).join(", ") +
+            (observed.trade_paths ? " (returned a trade_paths block)" : " (no trade_paths block)")
         },
         {
           id: "the_deployed_pair_carries_no_account",
-          ok: record.carries_account === false,
-          detail: record.carries_account ? "the answer carried a monetary field" : "no closing_equity, net_account or account_currency in the answer"
+          ok: observed.carries_account === false,
+          detail: observed.carries_account
+            ? "the answer carried a monetary field"
+            : "no closing_equity, net_account or account_currency in the answer"
         }
       ]
     });
