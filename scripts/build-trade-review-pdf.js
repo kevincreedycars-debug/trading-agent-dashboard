@@ -1269,6 +1269,31 @@ function placementFor(state, trade, level) {
 }
 
 
+// What a lane's state store can and cannot prove. It keeps the newest 200 placements and the newest 200 amendments, so a
+// missing amendment row is evidence only for a ticket placed at or after the store's own oldest amendment: before that
+// instant a row may simply have been dropped, and "no amendment recorded" would then be a claim the store cannot support.
+// The court of record for a ticket's whole life is the lane's append-only order journal, which is not one of this build's
+// files; where the store does not reach back, the page says so rather than reading its silence as a trade untouched.
+function stateCoverageOf(state) {
+  const placements = Array.isArray(state?.placements) ? state.placements.filter(row => row && row.placed === true) : [];
+  const moves = Array.isArray(state?.moves) ? state.moves : [];
+  const earliest = list => list.reduce((found, row) => {
+    const ms = Date.parse(row?.placed_at_utc || row?.moved_at_utc || row?.at_utc || "");
+    if (!Number.isFinite(ms)) return found;
+    return found === null || ms < found ? ms : found;
+  }, null);
+  const amendmentsFrom = earliest(moves);
+  const placementsFrom = earliest(placements);
+  return {
+    supplied: Boolean(state),
+    placements: placements.length,
+    amendments: moves.length,
+    placements_from_utc: placementsFrom === null ? null : new Date(placementsFrom).toISOString(),
+    amendments_from_utc: amendmentsFrom === null ? null : new Date(amendmentsFrom).toISOString()
+  };
+}
+
+
 // --- the stop's own path, and the later re-entries ----------------------------------------------------------------
 //
 // The chart draws the stop as the step line it actually was, so this is the list of levels it held and when. The first
@@ -1279,7 +1304,7 @@ function placementFor(state, trade, level) {
 // Nothing here is inferred from the exit price. A trade that left 500 points from where it started states a path only
 // where the lane's own log has a row for it: a request the broker refused or the trader only planned is counted beside
 // the line and never becomes a level, and a row stamped at or after the cutoff belongs to the next review.
-function stopHistory({ trade, moves, fillMs, endMs, stateSupplied = false, cutoffMs = null }) {
+function stopHistory({ trade, moves, fillMs, endMs, stateSupplied = false, cutoffMs = null, coverage = null, placedMs = null }) {
   const initial = Number.isFinite(Number(trade?.stop_loss)) ? Number(trade.stop_loss) : null;
   const rows = Array.isArray(moves) ? moves : [];
   const atOf = row => Date.parse(row.at_utc || "");
@@ -1316,6 +1341,13 @@ function stopHistory({ trade, moves, fillMs, endMs, stateSupplied = false, cutof
       : afterEnd
         ? `Stop history incomplete: ${afterEnd} amendment row${afterEnd === 1 ? "" : "s"} for this ticket carr${afterEnd === 1 ? "ies" : "y"} an instant at or after the trade's own end.`
         : null;
+  // Whether the silence is evidence. The store holds every amendment it has made since `amendments_from_utc`; a ticket
+  // placed at or after that instant would still have its amendment, so none recorded means none made. A ticket placed
+  // before it may have had one dropped, and the page says "no amendment recorded" and no more.
+  const placedAt = Number.isFinite(placedMs) ? new Date(placedMs).toISOString() : (moves.find(row => Number.isFinite(Date.parse(row.placed_at_utc || "")))?.placed_at_utc || null);
+  const coverageFrom = coverage && coverage.amendments_from_utc ? Date.parse(coverage.amendments_from_utc) : NaN;
+  const absenceProven = Boolean(stateSupplied) && accepted.length === 0 && undated === 0
+    && Number.isFinite(placedMs) && Number.isFinite(coverageFrom) && placedMs >= coverageFrom;
   return {
     stated: Boolean(stateSupplied),
     initial,
@@ -1331,7 +1363,22 @@ function stopHistory({ trade, moves, fillMs, endMs, stateSupplied = false, cutof
     first_from: firstFrom,
     start_matches: startMatches,
     complete,
-    note
+    note,
+    // The absence, stated as what the store can support: proven by a store that reaches back past the placement, or
+    // unproven where the store's own oldest amendment is later than the ticket and a dropped row cannot be ruled out.
+    absence: {
+      proven: absenceProven,
+      placed_utc: placedAt,
+      covered_from_utc: coverage && coverage.amendments_from_utc ? coverage.amendments_from_utc : null,
+      reason: accepted.length || !stateSupplied
+        ? null
+        : absenceProven
+          ? `the lane's state holds every amendment it has made since ${coverage.amendments_from_utc}, and none names this ticket`
+          : coverage && coverage.amendments_from_utc
+            ? `the lane's state holds amendments only from ${coverage.amendments_from_utc}, after this ticket was placed, so an earlier amendment would not be in it`
+            : "the lane's state holds no amendment rows at all, so its silence cannot be read as this trade having been untouched"
+    },
+    coverage: coverage || null
   };
 }
 
@@ -1454,20 +1501,7 @@ function riskGuides({ trade, status = "closed", stopEvidence = null, lane }) {
 function reentriesFor({ state, trade, feed, magic, rows, fillMs, exitMs, cutoffMs }) {
   const placements = Array.isArray(state?.placements) ? state.placements : [];
   if (!placements.length || !feed || !Number.isFinite(exitMs) || !Number.isFinite(fillMs)) return [];
-  const filled = new Map();
-  const add = row => {
-    if (!row) return;
-    const ticket = row.position_id ?? row.ticket;
-    const openedMs = Date.parse(row?.opened?.time_utc || "");
-    if (ticket === undefined || ticket === null || !Number.isFinite(openedMs)) return;
-    filled.set(String(ticket), { ticket: Number(ticket), opened_ms: openedMs, price: Number(row.price_open), side: row.side || null });
-  };
-  for (const row of Array.isArray(feed.closed_trades) ? feed.closed_trades : []) {
-    if (Number(row?.magic) === Number(magic) && String(row?.comment || "") === String(trade.comment || "")) add(row);
-  }
-  for (const row of Array.isArray(feed.positions) ? feed.positions : []) {
-    if (Number(row?.magic) === Number(magic) && String(row?.comment || "") === String(trade.comment || "")) add(row);
-  }
+  const filled = laneFillsFor({ trade, feed, magic });
   const firstMs = rows.length ? Date.parse(rows[0].time_utc) : Number.NaN;
   const lastMs = rows.length ? Date.parse(rows[rows.length - 1].time_utc) + BAR_MS : Number.NaN;
   const own = Number(trade?.position_id ?? trade?.ticket);
@@ -1502,6 +1536,82 @@ function reentriesFor({ state, trade, feed, magic, rows, fillMs, exitMs, cutoffM
       source: "the trader's placement row marks it a re-entry and its order ticket became a filled entry in the lane's snapshot"
     }));
 }
+
+// The fills a lane's own record holds, keyed by the ticket they opened: the snapshot's closed trades and its open
+// positions, restricted to this trade's magic and strategy comment. Shared by the two readings of a later entry - the one
+// that can mark a chart, and the one that states a fill the trader's rows do not classify.
+function laneFillsFor({ trade, feed, magic }) {
+  const filled = new Map();
+  if (!feed) return filled;
+  const add = row => {
+    if (!row) return;
+    const ticket = row.position_id ?? row.ticket;
+    const openedMs = Date.parse(row?.opened?.time_utc || "");
+    if (ticket === undefined || ticket === null || !Number.isFinite(openedMs)) return;
+    filled.set(String(ticket), { ticket: Number(ticket), opened_ms: openedMs, price: Number(row.price_open), side: row.side || null });
+  };
+  for (const row of Array.isArray(feed.closed_trades) ? feed.closed_trades : []) {
+    if (Number(row?.magic) === Number(magic) && String(row?.comment || "") === String(trade.comment || "")) add(row);
+  }
+  for (const row of Array.isArray(feed.positions) ? feed.positions : []) {
+    if (Number(row?.magic) === Number(magic) && String(row?.comment || "") === String(trade.comment || "")) add(row);
+  }
+  return filled;
+}
+
+// The other half of the re-entry reading, and the one a chart cannot draw: fills the lane's record holds inside this
+// chart's window that no placement row classifies. A chart carrying no R is read as "no re-entry" unless the page says
+// otherwise, and the account's own record can say otherwise - a fill after the exit that no row marks as a re-entry, or
+// whose row was refused, or not sent, or (where the lane's state is in this build) has no row at all. Each fill is stated
+// with the reason it is not drawn, and nothing is marked: a fill on the screen is not a re-entry.
+function unmarkedFillsFor({ state, trade, feed, magic, rows, fillMs, exitMs, cutoffMs, reentries = [] }) {
+  const record = Array.isArray(rows) ? rows : [];
+  if (!record.length || !Number.isFinite(exitMs) || !Number.isFinite(fillMs)) return [];
+  const marked = new Set((reentries || []).map(entry => String(entry.ticket)));
+  const placements = Array.isArray(state?.placements) ? state.placements : [];
+  const byTicket = new Map();
+  for (const row of placements) {
+    if (row?.order_ticket === null || row?.order_ticket === undefined) continue;
+    byTicket.set(String(row.order_ticket), row);
+  }
+  const own = Number(trade?.position_id ?? trade?.ticket);
+  const firstMs = Date.parse(record[0].time_utc);
+  const lastMs = Date.parse(record[record.length - 1].time_utc) + BAR_MS;
+  const kept = [];
+  for (const fill of laneFillsFor({ trade, feed, magic }).values()) {
+    if (fill.ticket === own || marked.has(String(fill.ticket))) continue;
+    if (!(fill.opened_ms > exitMs)) continue;
+    if (Number.isFinite(cutoffMs) && fill.opened_ms >= cutoffMs) continue;
+    if (!(fill.opened_ms >= firstMs && fill.opened_ms <= lastMs)) continue;
+    const row = byTicket.get(String(fill.ticket)) || null;
+    kept.push({
+      ticket: fill.ticket,
+      filled_utc: new Date(fill.opened_ms).toISOString(),
+      price: Number.isFinite(fill.price) ? fill.price : null,
+      side: fill.side,
+      // Why no R is drawn for it. The cases are different findings, and the page prints which one it is rather than one
+      // catch-all: a row that is missing, a row that says the order was never placed or sent, a row that is not a
+      // re-entry, a row for another instrument, and a lane that supplied no rows at all. A request the broker refused is
+      // not in this list: the fill it names is still the lane's own record, so its page marks the fill and states that no
+      // placement was accepted (see `reentriesFor`).
+      reason: !state
+        ? "no trader state from this lane is among the files this review was built from, so nothing here says a re-entry was placed"
+        : !row
+          ? "the lane's placement rows carry no order ticket that became this fill"
+          : row.placed !== true || row.sent === false
+            ? "the placement row that would have opened it says the order was never placed or never sent"
+            : row.symbol !== trade.symbol || String(row.comment || "") !== String(trade.comment || "")
+              ? "the placement row that became this fill is for another instrument or another strategy, so it is not this trade's re-entry"
+              : row.reentry !== true
+                ? "the placement row that became this fill does not mark it a re-entry"
+                : "the placement row for this fill states no instant this page can draw it at",
+      classified: false
+    });
+  }
+  kept.sort((a, b) => Date.parse(a.filled_utc) - Date.parse(b.filled_utc));
+  return kept;
+}
+
 
 // What the account's own record says about later entries, when the trader's placement rows are missing --------------
 //
@@ -2654,22 +2764,31 @@ function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, 
   // the floating figure that snapshot carries is an observation after the night, not the night's own valuation: it is
   // stated beside the position and never added into a total as the cutoff's open P/L.
   const atCutoff = !closedAfterCutoff && Number.isFinite(readMs) && Number.isFinite(cutoffMs) && Math.abs(readMs - cutoffMs) <= 60000;
+  // ...but "within the minute" is not "at the cutoff". The 9 December build read its snapshot at 21:00:21 and called the
+  // +4.76 that snapshot carried the cutoff's valuation; twenty-one seconds late is an observation of a position still
+  // open, and the two fields below are what let every page say which one it is printing.
+  const exactAtCutoff = !closedAfterCutoff && Number.isFinite(readMs) && Number.isFinite(cutoffMs) && readMs === cutoffMs;
+  const secondsAfterCutoff = Number.isFinite(readMs) && Number.isFinite(cutoffMs) ? Math.round((readMs - cutoffMs) / 1000) : null;
   const gapMinutes = Math.abs(Number(minutesAfterCutoff));
   const gapSide = Number(minutesAfterCutoff) >= 0 ? "after" : "before";
   const valuation = open
     ? {
         cutoff_utc: win ? win.to_utc : null,
         available_at_cutoff: atCutoff,
+        exact_at_cutoff: exactAtCutoff,
         read_utc: closedAfterCutoff ? null : lastSeenUtc,
         minutes_after_cutoff: closedAfterCutoff ? null : minutesAfterCutoff,
+        seconds_after_cutoff: closedAfterCutoff ? null : secondsAfterCutoff,
         // `value` is the floating figure at the read, not at the cutoff: `available_at_cutoff` is what says whether those
         // two instants are the same one, and a page that prints the first as the second is the fault this field fixes.
         value: floating === null ? null : round(floating, 2),
         reason: closedAfterCutoff
           ? "the account had closed this position by the time its record was read, so no valuation at the cutoff survives; the close it has since had is stated beside it"
-          : atCutoff
-            ? "the snapshot this position is stated from was written at the cutoff"
-            : `no file in this build valued this position at the cutoff: the only read is ${stamp(lastSeenUtc)}, ${gapMinutes} minutes ${gapSide} it, and the floating figure is stated as that later observation`
+          : exactAtCutoff
+            ? "a record was read at the cutoff itself and carried this position"
+            : atCutoff
+              ? `the only read is ${stamp(lastSeenUtc)} (${clock(lastSeenUtc)}), ${offsetText(secondsAfterCutoff)} the cutoff, so the floating figure is that observation of a position still open and not a valuation made at 21:00`
+              : `no file in this build valued this position at the cutoff: the only read is ${stamp(lastSeenUtc)}, ${gapMinutes} minutes ${gapSide} it, and the floating figure is stated as that later observation`
       }
     : null;
   const exit = open
@@ -2695,18 +2814,27 @@ function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, 
   const movesAfterCutoff = moves.length - movesInWindow.length;
   // The stop's own path, from the same rows the page counts: the level the entry was placed with, each accepted
   // amendment at its own instant, and the level in force at the end (the exit, or the cutoff for a position still open).
+  // What this lane's state can prove about an absence of amendments, alongside the stop's own path.
+  const stateCoverage = stateCoverageOf(state);
   const stops = stopHistory({
     trade,
     moves: movesInWindow,
     fillMs,
     endMs: open ? chartEndMs : exitMs,
     stateSupplied: Boolean(state),
-    cutoffMs
+    cutoffMs,
+    coverage: stateCoverage,
+    placedMs: Number.isFinite(Date.parse(placement?.placed_at_utc || "")) ? Date.parse(placement.placed_at_utc) : null
   });
   // A later re-entry is marked only on a closed trade's chart, and only where the trader's own record and the lane's
   // snapshot agree that an entry happened inside the candles this page already draws.
   const reentries = status === "closed"
     ? reentriesFor({ state, trade, feed, magic: Number(trade.magic), rows: window.rows, fillMs, exitMs, cutoffMs })
+    : [];
+  // ...and the fills in the same window that no placement row classifies, so a chart with no R is never silently read as
+  // a trade the account left alone. Closed trades only: a position still open has had no exit for a later entry to follow.
+  const reentriesUnmarked = status === "closed"
+    ? unmarkedFillsFor({ state, trade, feed, magic: Number(trade.magic), rows: window.rows, fillMs, exitMs, cutoffMs, reentries })
     : [];
   // --- the grid this page draws, and the two windows under the chart ------------------------------------------------
   //
@@ -2996,6 +3124,9 @@ function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, 
     // Verified later re-entries on the same lane, instrument and strategy, whose fill falls inside the candles this chart
     // already draws: one small R each, and nothing else from their own pages.
     reentries,
+    // The fills inside the same window that no placement row classifies, each with the reason it carries no R. Stated so a
+    // chart without an R is "no re-entry" only where the record holds none, and "a fill the rows do not explain" where it does.
+    reentries_unmarked: reentriesUnmarked,
     // The two zoomed windows under the chart: ten candles either side of the fill, and ten either side of the exit - or,
     // for a position the cutoff caught, the last ten candles published before 21:00 under the stop it was carrying.
     detail,
@@ -3104,6 +3235,20 @@ const esc = value => String(value === null || value === undefined ? "" : value)
 const hhmm = iso => (iso && Number.isFinite(Date.parse(iso)) ? new Date(iso).toISOString().slice(11, 16) : "—");
 const dayMonth = iso => (iso && Number.isFinite(Date.parse(iso)) ? new Date(iso).toISOString().slice(0, 10) : "—");
 const stamp = iso => (iso && Number.isFinite(Date.parse(iso)) ? `${dayMonth(iso)} ${hhmm(iso)}Z` : "—");
+// A read's own instant to the second. `stamp` prints minutes, and a snapshot written at 21:00:21 is the instant this
+// review's one open position was valued at - printed as "21:00Z" it reads as the cutoff itself, which is the mislabel the
+// observation fields exist to prevent.
+const clock = iso => (iso && Number.isFinite(Date.parse(iso)) ? `${new Date(iso).toISOString().slice(11, 19)}Z` : "—");
+// How far a read sits from the cutoff, in the unit it actually differs by: 21 seconds is not "0 minutes", and a page that
+// rounded the difference away would be calling an observation the cutoff's own valuation.
+function offsetText(seconds) {
+  const gap = Number(seconds);
+  if (!Number.isFinite(gap)) return "at an instant the record does not state";
+  if (gap === 0) return "at the cutoff";
+  const size = Math.abs(gap);
+  const rounded = size < 90 ? `${size} second${size === 1 ? "" : "s"}` : `${Math.round(size / 60)} minute${Math.round(size / 60) === 1 ? "" : "s"}`;
+  return `${rounded} ${gap < 0 ? "before" : "after"}`;
+}
 
 // An account's notes are sentences the record stated, joined here into one paragraph: each begins with a capital and
 // ends with a full stop, so a reader can tell where one caveat ends and the next begins without a list marker.
@@ -3838,6 +3983,18 @@ function injectSideStackFault(html) {
   const at = String(html).indexOf("</svg>");
   return at < 0 ? String(html) : `${String(html).slice(0, at)}${fault}${String(html).slice(at)}`;
 }
+
+// The fills after this trade's exit that the account's own record holds inside this chart and no placement row explains.
+// One sentence, printed under the key only where such a fill exists: "no R" and "no re-entry" are different findings, and
+// this is the line that keeps a chart's silence from being read as the second when it is the first.
+function chartUnmarked(caseDoc) {
+  const fills = Array.isArray(caseDoc.reentries_unmarked) ? caseDoc.reentries_unmarked : [];
+  if (!fills.length) return null;
+  const described = fills.map(fill => `a fill at ${stamp(fill.filled_utc)} on ticket ${fill.ticket}${Number.isFinite(Number(fill.price)) ? ` at ${fmt(fill.price, caseDoc.trade.digits ?? 2)}` : ""}`);
+  const why = [...new Set(fills.map(fill => fill.reason).filter(Boolean))];
+  return `${fills.length === 1 ? "One later fill inside this chart carries no R" : `${fills.length} later fills inside this chart carry no R`} - ${described.join(", ")} - and ${fills.length === 1 ? "it is" : "they are"} not marked: ${why.join("; ")}. A fill is not a re-entry, so nothing is drawn; the chart's silence on it is this sentence, not an absence.`;
+}
+
 
 // The chart's own key, in one short line under it: what each mark and each line style is. Kept out of the plot, so no key
 // has to stand on a candle either, and it is the one place the triangles and the R are named.
@@ -4628,9 +4785,16 @@ function stopsBlock(caseDoc) {
   const last = segments.length ? segments[segments.length - 1] : null;
   const placed = Number.isFinite(Number(state.initial)) ? fmt(state.initial, digits) : "not stated";
   const amended = Number.isFinite(Number(state.drawn)) ? Number(state.drawn) : Number(state.accepted) || 0;
+  const absence = state.absence || null;
   const summary = amended
     ? `placed ${placed} \u00b7 ${amended} accepted amendment${amended === 1 ? "" : "s"} \u00b7 last ${fmt(state.last, digits)}${last ? ` from ${esc(stamp(last.from_utc))}` : ""}`
-    : `placed ${placed} \u00b7 no amendment recorded for this ticket`;
+    : absence && absence.proven === true
+      // The store reaches back past this ticket: its silence is a finding, and the page states it as one.
+      ? `placed ${placed} \u00b7 no amendment made: the lane's record holds every amendment since ${esc(stamp(absence.covered_from_utc))}, and none is for this ticket`
+      : absence && absence.reason
+        // The store's rows begin after the ticket was placed, so its silence proves nothing and the page says only what it has.
+        ? `placed ${placed} \u00b7 no amendment recorded: ${esc(absence.reason)}`
+        : `placed ${placed} \u00b7 no amendment recorded for this ticket`;
   const notes = [];
   if (amended) notes.push("The levels are the red step on the chart.");
   if (Number(state.rejected)) notes.push(`${state.rejected} request${state.rejected === 1 ? "" : "s"} the broker refused ${state.rejected === 1 ? "is" : "are"} not drawn.`);
@@ -4734,21 +4898,30 @@ function resultBlock(caseDoc) {
   }
   if (status === "open") {
     const valuation = caseDoc.valuation || {};
+    // Three states, not two: the cutoff's own valuation (a read stamped at 21:00 to the second), an observation at another
+    // instant that is close enough to the cutoff to be the only read of the night's open book, and no figure at all. The
+    // middle one is the 9 December case - 21:00:21 - and it is printed as that read's observation, never as 21:00's value.
+    const exact = valuation.exact_at_cutoff === true;
+    const observed = valuation.available_at_cutoff === true && !exact;
     const later = valuation.available_at_cutoff !== true && Number.isFinite(Number(trade.floating)) && valuation.read_utc;
     const value = Number(trade.floating);
     const colour = value < 0 ? INK.red : value > 0 ? INK.green : INK.muted;
     const readGap = Number(valuation.minutes_after_cutoff);
     const readSide = readGap < 0 ? "before" : "after";
-    const figure = valuation.available_at_cutoff === true
+    const figure = exact
       ? `${esc(money(trade.floating))} open`
-      : later
-        ? `${esc(money(trade.floating))} ${readSide} the cutoff`
-        : "cutoff P/L unavailable";
-    const explain = valuation.available_at_cutoff === true
-      ? `Not realised: the position was still open at 21:00, and the figure is the snapshot's floating profit at that instant. Kept out of the realised total.`
-      : later
-        ? `Open P/L Unavailable: no file in this build valued the position at 21:00, and the only read is ${stamp(valuation.read_utc)}, ${sideText(readGap)} the cutoff. Stated as that observation, never as the cutoff's.`
-        : `Open P/L Unavailable: the position was still open at the cutoff, and no file in this build carries a floating figure for it.`;
+      : observed
+        ? `${esc(money(trade.floating))} open, read ${esc(clock(valuation.read_utc))}`
+        : later
+          ? `${esc(money(trade.floating))} ${readSide} the cutoff`
+          : "cutoff P/L unavailable";
+    const explain = exact
+      ? `Not realised: the position was still open at 21:00, and the figure is the record's floating profit read at the cutoff itself. Kept out of the realised total.`
+      : observed
+        ? `Not realised: the position was still open at 21:00, and this is the floating profit on the only read of it - ${esc(stamp(valuation.read_utc))} (${esc(clock(valuation.read_utc))}), ${esc(offsetText(valuation.seconds_after_cutoff))} the cutoff. The report's cutoff stays at 21:00; the figure is labelled with the instant it was observed at, and it is kept out of the realised total.`
+        : later
+          ? `Open P/L Unavailable: no file in this build valued the position at 21:00, and the only read is ${stamp(valuation.read_utc)}, ${sideText(readGap)} the cutoff. Stated as that observation, never as the cutoff's.`
+          : `Open P/L Unavailable: the position was still open at the cutoff, and no file in this build carries a floating figure for it.`;
     return `<section class="block">
       <h2>Result</h2>
       <p class="result" style="color:${colour}">${figure}</p>
@@ -4999,6 +5172,7 @@ const PAGE_CSS = `
   .appendix h2 { margin: 9px 0 3px; }
   .appendix p { font-size: 9.5px; line-height: 1.45; margin: 0 0 5px; }
   .appendix .source { font-size: 8.5px; line-height: 1.5; color: ${INK.muted}; margin-top: 8px; border-top: 1px solid ${INK.border}; padding-top: 6px; }
+.appendix .source .version { margin-top: 3px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8px; line-height: 1.4; word-break: break-word; }
   /* A trade page leads with what it was and what it did: the direction in words and in a symbol, the closed result, or
      the fact that the position was still open at the cutoff. Colour is never the only carrier of either. */
   h1 .dir { display: inline-block; font-size: 12px; letter-spacing: 0.09em; padding: 2px 7px 3px; vertical-align: 3px; color: #ffffff; font-weight: 400; }
@@ -5039,7 +5213,7 @@ function pageHtml(caseDoc, { index, total, generatedAt, window: win = null }) {
   const openNote = caseDoc.status !== "open"
     ? `<div class="netcap">closed result · net of costs</div>`
     : Number.isFinite(Number(trade.floating))
-      ? `<div class="netcap">${esc(money(trade.floating))} ${floating.available_at_cutoff === true ? "open at the cutoff" : `${Number(floating.minutes_after_cutoff) < 0 ? "before" : "after"} the cutoff`}</div>`
+      ? `<div class="netcap">${esc(money(trade.floating))} ${floating.exact_at_cutoff === true ? "open at the cutoff" : floating.available_at_cutoff === true ? `open, read ${esc(clock(floating.read_utc))}` : `${Number(floating.minutes_after_cutoff) < 0 ? "before" : "after"} the cutoff`}</div>`
       : `<div class="netcap">open P/L unavailable</div>`;
   const headline = caseDoc.status === "open"
     ? `<div class="state">Open at the cutoff</div>`
@@ -5070,6 +5244,7 @@ function pageHtml(caseDoc, { index, total, generatedAt, window: win = null }) {
         ${chart}
         <p class="chart-caption">${esc(chartCoverage(caseDoc))}</p>
         <p class="chart-legend">${esc(chartLegend(caseDoc, chart))}</p>
+        ${chartUnmarked(caseDoc) ? `<p class="warn">${esc(chartUnmarked(caseDoc))}</p>` : ""}
         <div class="details">
           <figure class="detail">
             ${detailChartSvg(caseDoc, "entry")}
@@ -5212,6 +5387,23 @@ function summaryOf(lanes, meta = {}) {
       counts: { closed: mineClosed.length, open: mineOpen.length, entered: mine.filter(entry => insideWindow(entry.trade && entry.trade.opened_utc)).length },
       realised: round(mineClosed.reduce((total, entry) => total + (Number(entry.trade.net_profit) || 0), 0), 2),
       floating: !mineOpen.length ? 0 : mineValued.length === mineOpen.length ? round(mineValued.reduce((total, entry) => total + (Number(entry.trade.floating) || 0), 0), 2) : null,
+      // Which instant that open figure belongs to. A lane whose every open position was read at 21:00:00 exactly is the
+      // cutoff's own valuation; one read at 21:00:21 is an observation, and the account page prints that read's clock
+      // rather than calling the figure the cutoff's.
+      floating_read: (() => {
+        if (!mineOpen.length || mineValued.length !== mineOpen.length) return null;
+        const reads = mineValued.map(entry => ({
+          read_utc: entry.valuation.read_utc || null,
+          seconds_after_cutoff: Number.isFinite(Number(entry.valuation.seconds_after_cutoff)) ? Number(entry.valuation.seconds_after_cutoff) : null,
+          exact: entry.valuation.exact_at_cutoff === true
+        }));
+        const latest = reads.slice().sort((a, b) => Date.parse(b.read_utc || "") - Date.parse(a.read_utc || ""))[0] || reads[0];
+        return {
+          read_utc: latest.read_utc,
+          seconds_after_cutoff: latest.seconds_after_cutoff,
+          exact_at_cutoff: reads.every(read => read.exact)
+        };
+      })(),
       r: {
         count: mineR.count,
         before: mineR.sum_before,
@@ -5423,6 +5615,17 @@ function summaryOf(lanes, meta = {}) {
     },
     realised: round(relayClosed.reduce((total, entry) => total + (Number(entry.trade.net_profit) || 0), 0), 2),
     floating: !relayOpen.length ? 0 : relay && Number.isFinite(Number(relay.floating)) ? Number(relay.floating) : null,
+    // A copy still open at the cutoff is marked at the copier's own read, not at 21:00: the relay's document states the
+    // instant it was read, and the page prints that instant beside the figure rather than calling it the cutoff's.
+    floating_read: !relayOpen.length || !relay || !Number.isFinite(Number(relay.floating))
+      ? null
+      : {
+          read_utc: relay.read_at_utc || relay.generated_utc || null,
+          seconds_after_cutoff: Number.isFinite(Number(relay.seconds_after_cutoff))
+            ? Number(relay.seconds_after_cutoff)
+            : Number.isFinite(Number(relay.minutes_after_cutoff)) ? Number(relay.minutes_after_cutoff) * 60 : null,
+          exact_at_cutoff: false
+        },
     r: {
       count: relayR.count,
       before: relayR.sum_before,
@@ -5942,6 +6145,14 @@ function evidenceGaps(lanes, totals, relay) {
         : `The account's own record holds no later fill on the same instrument and comment after any of those exits, and a placement that never filled would not appear in it: the missing placement rows are still what would say whether a re-entry was placed.`);
     }
   }
+  // The lanes that did supply their own rows and still hold later fills no row classifies: the per-page sentence states
+  // each one, and this is where the review collects them so the count is visible without turning every chart page.
+  const unclassified = lanes
+    .filter(lane => lane.available)
+    .flatMap(lane => lane.cases
+      .filter(entry => Array.isArray(entry.reentries_unmarked) && entry.reentries_unmarked.length)
+      .flatMap(entry => entry.reentries_unmarked.map(fill => `${lane.id} ticket ${entry.trade.ticket}: a later fill at ${stamp(fill.filled_utc)} on ticket ${fill.ticket}, not marked because ${fill.reason}`)));
+  if (unclassified.length) gaps.push(`${unclassified.length} later fill${unclassified.length === 1 ? "" : "s"} inside a trade's chart ${unclassified.length === 1 ? "is" : "are"} held by the account's own record and classified by no placement row (${unclassified.join("; ")}): no R is drawn for ${unclassified.length === 1 ? "it" : "them"}, and this review does not call ${unclassified.length === 1 ? "it" : "them"} a re-entry.`);
   const noLevel = lanes
     .filter(lane => lane.available)
     .flatMap(lane => lane.cases.filter(entry => entry.level.price === null).map(entry => `${lane.id} ticket ${entry.trade.ticket}`));
@@ -6264,8 +6475,16 @@ function modelSummaryHtml(account, { summary, meta, index, total }) {
   // caught), and the same closed tickets counted before the venue's charges. Both are the account's own - `account.counts`
   // and the tallies the four rows were printed from - so neither is counted a second time here.
   const counts = account.counts || { entered: 0, closed: 0, open: 0 };
+  // The open figure and the instant it belongs to, in one sentence: a lane read at 21:00:21 is stated as that read - the
+  // 9 December build called the same +4.76 "valued at 4.76" and a reader took it for 21:00's own valuation.
+  const readOf = account.floating_read || null;
+  const when = !readOf
+    ? ":"
+    : readOf.exact_at_cutoff
+      ? " at the cutoff:"
+      : `, read ${clock(readOf.read_utc)} (${offsetText(readOf.seconds_after_cutoff)} the cutoff):`;
   const openClause = counts.open
-    ? ` The ${counts.open === 1 ? "position" : "positions"} still open at the cutoff ${counts.open === 1 ? "is" : "are"} valued at ${account.floating === null || account.floating === undefined ? "Unavailable" : money(account.floating)}: floating, not realised, and out of every figure on this page.`
+    ? ` The ${counts.open === 1 ? "position" : "positions"} still open at the cutoff ${counts.open === 1 ? "is" : "are"} ${readOf && !readOf.exact_at_cutoff ? "stated at" : "valued at"} ${account.floating === null || account.floating === undefined ? "Unavailable" : money(account.floating)}${account.floating === null || account.floating === undefined ? ":" : when} floating, not realised, and out of every figure on this page.`
     : "";
   const dayLine = `This account's day: ${counts.entered} entered · ${counts.closed} closed · ${counts.open} open at the cutoff.${openClause}`;
   const split = rSplitTableHtml(periods);
@@ -6568,6 +6787,7 @@ function appendixHtml(summary, meta) {
       <div class="source">
         <div>Sources: ${esc(sources || "the build's own artifacts")}. Filenames, hashes, every deal and the long form of every caveat: the case JSON beside this PDF.</div>
         <div>Built by scripts/build-trade-review-pdf.js from what the accounts published. It is a reading of the record: read-only, and it places no order.</div>
+        ${meta.builder ? `<div class="version">${esc(builderSentence(meta.builder))}</div>` : ""}
       </div>
     </div>
     <footer>
@@ -6697,8 +6917,14 @@ function relaySummaryHtml(account, { summary, meta, index, total, copies = [], t
     }
   }
   const split = rSplitTableHtml(periods);
+  const relayRead = account.floating_read || null;
+  const relayWhen = !relayRead
+    ? ":"
+    : relayRead.exact_at_cutoff
+      ? " at the cutoff:"
+      : `, read ${clock(relayRead.read_utc)} (${offsetText(relayRead.seconds_after_cutoff)} the cutoff):`;
   const openClause = counts.open
-    ? ` The ${counts.open === 1 ? "copy" : "copies"} still open at the cutoff ${counts.open === 1 ? "is" : "are"} valued at ${account.floating === null || account.floating === undefined ? "Unavailable" : money(account.floating)}: floating, not realised, and out of every figure on this page.`
+    ? ` The ${counts.open === 1 ? "copy" : "copies"} still open at the cutoff ${counts.open === 1 ? "is" : "are"} ${relayRead && !relayRead.exact_at_cutoff ? "stated at" : "valued at"} ${account.floating === null || account.floating === undefined ? "Unavailable" : money(account.floating)}${account.floating === null || account.floating === undefined ? ":" : relayWhen} floating, not realised, and out of every figure on this page.`
     : "";
   const dayLine = `This account's day: ${counts.entered} entered · ${counts.closed} closed · ${counts.open} open at the cutoff.${openClause}`;
   const sideOf = copy => (copy.side === "sell" || String(copy.side || "").toLowerCase() === "short" ? "short" : copy.side ? "long" : "—");
@@ -7635,10 +7861,22 @@ function emailConfigReport(config) {
 // The audit line: what went out, under which slot, which bytes and which message carried it - one JSON object per line,
 // written beside the PDF. It holds no PDF bytes and no token, which is the point: a successful n8n execution no longer
 // keeps the review either, so this line, the wrapper's log and the Gmail message are the whole audit trail.
-// The build's own identity, written into the case JSON and into the delivery line: the builder's path, the sha256 of the
-// bytes that actually ran, the commit the checkout is at, and the template's own version. This is what makes an
-// attachment traceable from the artifact rather than from a log that may have rolled over - the 8 December review was
-// drawn by a builder two commits behind the branch, and nothing in its own files said so.
+// The build's own identity, written into the case JSON, the annotation audit and the delivery line: the builder's path,
+// the sha256 of the bytes that actually ran, the commit the checkout is at, whether those bytes are that commit's own, and
+// the template's version. The 8 December review was drawn by a builder two commits behind the branch and nothing in its own
+// files said so; the fix is to state the two versions separately rather than one word "commit" that means both. The
+// builder's sha256 is authoritative - it is a hash of the bytes that drew the page - and the repository head is what the
+// checkout beside those bytes was at when it ran, which is a different claim and is labelled as one.
+function gitOutput(args) {
+  try {
+    return execFileSync("git", ["-C", REPO_ROOT, ...args], {
+      encoding: "utf8", timeout: 5000, stdio: ["ignore", "pipe", "ignore"]
+    }).trim() || null;
+  } catch {
+    return null;
+  }
+}
+
 // The checkout's own files, read when git cannot be run: HEAD either holds the hash itself (a detached head, which is how
 // the trading host is deployed) or names a ref, whose value is a loose file or one line of packed-refs. Never fatal - an
 // unreadable .git returns null and the file's own hash still identifies the bytes.
@@ -7672,28 +7910,62 @@ function builderIdentity() {
   } catch {
     sha256 = null;
   }
-  let commit = process.env.TRADE_REVIEW_BUILD_COMMIT || null;
-  if (!commit) {
+  const relativeFile = path.relative(REPO_ROOT, file).split(path.sep).join("/");
+  let head = null;
+  let headSource = null;
+  if (process.env.TRADE_REVIEW_BUILD_COMMIT) {
+    head = process.env.TRADE_REVIEW_BUILD_COMMIT;
+    headSource = "env";
+  }
+  if (!head) {
     // Best effort, and never fatal: a checkout without git still builds, and the hash above identifies the bytes anyway.
-    try {
-      commit = execFileSync("git", ["-C", REPO_ROOT, "rev-parse", "--short=12", "HEAD"], {
-        encoding: "utf8", timeout: 5000, stdio: ["ignore", "pipe", "ignore"]
-      }).trim() || null;
-    } catch {
-      commit = null;
-    }
+    head = gitOutput(["rev-parse", "--short=12", "HEAD"]);
+    if (head) headSource = "git";
   }
   // git is not always on the task's PATH - measured on the host on 2026-12-08, where the SYSTEM run named no commit at
   // all - so the checkout's own files are read as the fallback rather than leaving the audit without one: an audit that
   // cannot say which commit it came from cannot show that a reverted checkout is what drew the page.
-  if (!commit) commit = readGitHead(REPO_ROOT);
+  if (!head) {
+    head = readGitHead(REPO_ROOT);
+    if (head) headSource = "checkout-files";
+  }
+  // Are the bytes that ran the bytes that commit holds? git names a file's content by its own object id, so the question is
+  // answered by two ids rather than by a diff: the working file's, and the blob at HEAD. Null where git cannot answer - an
+  // unstated comparison is not a match.
+  const workingBlob = gitOutput(["hash-object", "--", file]);
+  const headBlob = gitOutput(["rev-parse", `HEAD:${relativeFile}`]);
   return {
-    file: path.relative(REPO_ROOT, file).split(path.sep).join("/"),
+    file: relativeFile,
     sha256,
-    commit,
+    // Kept for the delivery line and the case JSON, both of which already carry `commit`; identical to `repository_head`.
+    commit: head,
+    repository_head: head,
+    repository_head_source: headSource,
+    repository_blob: headBlob,
+    working_blob: workingBlob,
+    // true only where both ids are known and equal: the builder that drew this artifact is exactly the committed one.
+    matches_repository_head: headBlob && workingBlob ? headBlob === workingBlob : null,
+    built_at_utc: new Date().toISOString(),
     template_version: BUILD_TEMPLATE_VERSION,
     node: process.version
   };
+}
+
+// The same two facts in one sentence, for the page: which bytes drew it, and which commit the checkout was at - with the
+// comparison stated only where git could answer it, so a build from an uncommitted tree says that rather than implying the
+// commit's own bytes were used.
+function builderSentence(builder) {
+  if (!builder) return null;
+  const bytes = builder.sha256 ? `sha256 ${builder.sha256.slice(0, 16)}\u2026` : "an unreadable sha256";
+  const head = builder.repository_head
+    ? `a checkout at commit ${builder.repository_head}${builder.repository_head_source === "env" ? " (named by the run's environment)" : builder.repository_head_source === "checkout-files" ? " (read from the checkout's own .git files: git was not on the task's PATH)" : ""}`
+    : "a checkout whose commit this build cannot name";
+  const match = builder.matches_repository_head === true
+    ? "those bytes are exactly that commit's, so the code that drew this is the code in the repository"
+    : builder.matches_repository_head === false
+      ? "those bytes are NOT that commit's: the builder was edited or deployed from another revision after the checkout reached that commit, and the sha256 above - not the commit - is what identifies what drew this"
+      : "whether those bytes are that commit's is not stated here, because git could not answer the question on the machine that ran the build";
+  return `Drawn by ${builder.file} at ${bytes}, from ${head}; ${match}. The builder's sha256 is the authoritative version of this artifact: the commit names the checkout, the hash names the bytes.`;
 }
 
 function appendDeliveryRecord(pdfPath, { day, sendKey, result, builder = null, annotations = null }) {
@@ -8425,10 +8697,14 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
   };
   const accountNames = new Map(summary.accounts.map(account => [account.id, account.name]));
   for (const entry of ledger.entries) entry.account_name = accountNames.get(entry.account) || entry.account_name;
+  // Which bytes are drawing this, read before the page is rendered so the page can state it and the case JSON, the
+  // annotation audit and the delivery line all carry the same object rather than three separate readings of one checkout.
+  const builder = builderIdentity();
   const html = documentHtml(lanes, {
     window: win,
     day,
     generatedAt,
+    builder,
     levelsPath: options.levels,
     lanesPath: options.lanes,
     missedDays: options.missedDays,
@@ -8452,7 +8728,7 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
   // is written, and the wrapper does not write its `.delivered-` marker - so the slot stays free for a corrected build
   // rather than being spent on a malformed one or filled with an older PDF. The findings are written beside the HTML, so
   // the failure is legible in the morning instead of being a silent evening.
-  const builder = builderIdentity();
+  // ...audited against the same identity the page states.
   const annotations = auditAnnotations(page);
   const annotationsPath = `${base}-annotations.json`;
   try {
@@ -8467,7 +8743,7 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
   } catch (error) {
     log(`the annotation audit could not be written beside the HTML: ${error.message}`);
   }
-  log(`  builder: ${builder.file} · sha256 ${builder.sha256 ? `${builder.sha256.slice(0, 12)}…` : "(unreadable)"} · commit ${builder.commit || "(not stated)"} · template ${builder.template_version} · node ${builder.node}`);
+  log(`  builder: ${builder.file} · sha256 ${builder.sha256 ? `${builder.sha256.slice(0, 12)}…` : "(unreadable)"} · repository head ${builder.repository_head || "(not stated)"} · bytes ${builder.matches_repository_head === true ? "match that commit" : builder.matches_repository_head === false ? "DIFFER from that commit" : "not compared with that commit"} · template ${builder.template_version} · node ${builder.node}`);
   if (!annotations.ok) {
     for (const finding of annotations.problems) console.error(`chart ${finding.chart}: ${finding.problem}`);
     console.error(`the chart annotations break the approved rule in ${annotations.problems.length} place${annotations.problems.length === 1 ? "" : "s"} across ${annotations.charts} chart${annotations.charts === 1 ? "" : "s"}: ${relative(annotationsPath)}`);
@@ -8744,6 +9020,8 @@ module.exports = {
   chartLegend,
   chartKey,
   chartCoverage,
+  chartUnmarked,
+  stateCoverageOf,
   exitReading,
   pageHtml,
   coverHtml,
@@ -8776,6 +9054,7 @@ module.exports = {
   ledgerCsv,
   documentHtml,
   emailText,
+  builderSentence,
   emailHtml,
   emailDocument,
   emailConfigReport,

@@ -329,6 +329,31 @@ if ($Levels) { $arguments += @('--levels', $Levels) }
 if ($historyDir) { $arguments += @('--history-dir', $historyDir) }
 $statePath = if ($State) { $State } else { Join-Path $repo 'tmp\live-trading-trader-state.json' }
 if ($statePath -and (Test-Path -LiteralPath $statePath)) { $arguments += @('--state', $statePath) }
+# Every lane keeps its own trader state under its own root, and that file is where this account's placement instants and
+# its stop's amendments are written down. Only this checkout's file was passed before, so the other accounts' pages stated
+# a stop's silence as unproven - and read their own placements as unrecorded - while the file that could prove both sat on
+# the host unread. A lane's own file is passed as `<id>=<path>`, which is how the builder reads a state per lane; the local
+# file keeps its bare path, which the builder reads as this checkout's own lane. A lane whose file is absent is passed
+# nothing and its pages state the gap, which is the same claim they made when no lane had a file at all.
+if (-not $Feed) {
+  $lanesBase = if ($LaneRoot) { $LaneRoot } else { Split-Path -Parent (Split-Path -Parent $lanesPath) }
+  try {
+    foreach ($laneDef in @((Get-Content -LiteralPath $lanesPath -Raw | ConvertFrom-Json).lanes)) {
+      if (-not $laneDef.id -or -not $laneDef.root) { continue }
+      # This checkout's own lane is the bare path passed above; naming it twice would only restate the same file.
+      if ([string]$laneDef.root -eq '.') { continue }
+      $laneState = Join-Path ([System.IO.Path]::GetFullPath((Join-Path $lanesBase ([string]$laneDef.root)))) 'tmp\live-trading-trader-state.json'
+      if (-not (Test-Path -LiteralPath $laneState)) {
+        Write-Log ('trader state: ' + $laneDef.id + ' has none at ' + $laneState + ', so its placements and its stop amendments are stated as not recorded')
+        continue
+      }
+      $arguments += @('--state', ([string]$laneDef.id + '=' + $laneState))
+      Write-Log ('trader state: ' + $laneDef.id + ' read from ' + $laneState)
+    }
+  } catch {
+    Write-Log ('note: per-lane trader state not read (' + $_.Exception.Message + '), so every account but this checkout''s own states its placements and stop amendments as not recorded')
+  }
+}
 if ($missedDays.Count) { $arguments += @('--missed-days', ($missedDays -join ',')) }
 if ($MailKey) { $arguments += @('--mail-key', $MailKey) }
 if ($Name) { $arguments += @('--name', $Name) }

@@ -582,18 +582,23 @@ function openCaseFor({ trade, status = "open", snapshotUtc = null, day = "2026-1
 }
 
 test("a position still open at the cutoff has its own page, with floating money kept out of the realised total", () => {
-  // The snapshot carrying this position was written at 21:00 itself, which is the one shape where the floating figure
-  // is the cutoff's own valuation and may be called "open".
+  // The snapshot carrying this position was written at 21:00:20, twenty seconds after the cutoff: close enough that the
+  // page may state the figure as the only read of the night's open book, and not the cutoff's own valuation, which no
+  // file in this build holds.
   const openCase = openCaseFor({ trade: openPosition(), snapshotUtc: "2026-11-30T21:00:20Z" });
   assert.equal(openCase.status, "open");
   assert.equal(openCase.trade.net_profit, null, "nothing has been realised on a position that is still open");
   assert.equal(openCase.trade.floating, 12.36);
-  assert.equal(openCase.valuation.available_at_cutoff, true, "a snapshot written at the cutoff values the position there");
+  assert.equal(openCase.valuation.available_at_cutoff, true, "a snapshot written within the minute of the cutoff is the only read of the position");
+  assert.equal(openCase.valuation.exact_at_cutoff, false, "and it is not the cutoff itself: twenty seconds late is an observation");
+  assert.equal(openCase.valuation.seconds_after_cutoff, 20);
   assert.equal(openCase.valuation.read_utc, "2026-11-30T21:00:20Z");
   assert.equal(openCase.exit.label, "still open at the cutoff");
   const page = review.pageHtml(openCase, { index: 3, total: 3, generatedAt: "2026-12-01T21:00:00Z", window: review.reviewWindow("2026-11-30") });
   assert.match(page, /Open at the cutoff/);
-  assert.match(page, /12\.36 open/);
+  assert.match(page, /12\.36 open, read 21:00:20Z/, "the figure is labelled with the instant it was read at");
+  assert.match(page, /20 seconds after the cutoff/, "and the offset is stated in seconds, not rounded to no minutes");
+  assert.doesNotMatch(page, /read at the cutoff itself/, "a page may not call the observation the cutoff's valuation");
   assert.match(page, /Not realised/);
   const lanes = [laneOf([openCase], { snapshot_utc: "2026-11-30T21:00:20Z" })];
   const cover = review.coverHtml(lanes, metaFor("2026-11-30", lanes));
@@ -638,6 +643,40 @@ test("a snapshot read hours after the cutoff is stated as that read, and the nig
   assert.match(mail, /Open P\/L is Unavailable/);
   assert.doesNotMatch(mail, /12\.36/, "the mail never prints the later read as the night's open money");
   assert.match(mail, /open P\/L Unavailable/, "the mail's account line uses the same word as the cover");
+});
+
+// The distinction the 9 December build flattened: a figure read at 21:00:21 is an observation, and only a read stamped
+// 21:00:00 is the cutoff's own valuation. Two of them, on one fixture, so the wording cannot drift back into one.
+test("a read stamped at the cutoff to the second is its valuation, and a read twenty-one seconds later is not", () => {
+  const at = stamp => openCaseFor({ trade: openPosition(), snapshotUtc: stamp });
+  const pageOf = caseDoc => review.pageHtml(caseDoc, { index: 3, total: 3, generatedAt: "2026-12-01T21:00:00Z", window: review.reviewWindow("2026-11-30") });
+  // The cutoff itself: the figure is the night's own open P/L, and no read clock is printed beside it.
+  const exact = at("2026-11-30T21:00:00Z");
+  assert.equal(exact.valuation.available_at_cutoff, true);
+  assert.equal(exact.valuation.exact_at_cutoff, true);
+  assert.equal(exact.valuation.seconds_after_cutoff, 0);
+  const exactPage = pageOf(exact);
+  assert.match(exactPage, /12\.36 open<\/p>/, "the cutoff's own valuation is stated as open");
+  assert.match(exactPage, /read at the cutoff itself/);
+  assert.doesNotMatch(exactPage, /read 21:00:00Z/, "no page labels the cutoff's own valuation with a read clock");
+  // The 9 December read: the same position, twenty-one seconds late, carrying +4.76. It is stated as that read.
+  const observed = openCaseFor({ trade: openPosition({ profit: 4.76 }), snapshotUtc: "2026-11-30T21:00:21Z" });
+  assert.equal(observed.valuation.available_at_cutoff, true);
+  assert.equal(observed.valuation.exact_at_cutoff, false);
+  assert.equal(observed.valuation.seconds_after_cutoff, 21);
+  const observedPage = pageOf(observed);
+  assert.match(observedPage, /\+4\.76 open, read 21:00:21Z/);
+  assert.match(observedPage, /21 seconds after the cutoff/);
+  assert.doesNotMatch(observedPage, /read at the cutoff itself/, "twenty-one seconds late is not the cutoff");
+  // And the account's own sentence follows the same rule: "valued at" only where the read is the cutoff, "stated at"
+  // everywhere else, with the clock it was read at.
+  const exactLane = laneOf([exact], { snapshot_utc: "2026-11-30T21:00:00Z", floating: 12.36 });
+  const exactDoc = review.documentHtml([exactLane], metaFor("2026-11-30", [exactLane]));
+  assert.match(exactDoc, /still open at the cutoff is valued at \+12\.36 at the cutoff: floating/);
+  const observedLane = laneOf([observed], { snapshot_utc: "2026-11-30T21:00:21Z", floating: 4.76 });
+  const observedDoc = review.documentHtml([observedLane], metaFor("2026-11-30", [observedLane]));
+  assert.match(observedDoc, /still open at the cutoff is stated at \+4\.76, read 21:00:21Z \(21 seconds after the cutoff\): floating/);
+  assert.doesNotMatch(observedDoc, /valued at \+4\.76/, "the late read is never called the cutoff's valuation");
 });
 
 // The copier's document, in the shape the copier writes: one lane on the source side, one cTrader account on the
@@ -1654,9 +1693,12 @@ test("a re-entry at or after the cutoff, one never sent, and one pointing at the
   // the night cannot reach it.
   assert.equal(marked({ cutoffMs: Date.parse("2026-11-30T13:59:00Z") }), 0);
   assert.equal(marked({ cutoffMs: Date.parse("2026-11-30T14:00:01Z") }), 1, "a cutoff after the fill keeps it");
-  // A row the trader wrote and never sent, and one the record says was never placed: neither is an entry.
+  // A row the trader wrote and never sent, and one the record says was never placed: neither is an entry. A request the
+  // broker refused is a third case, and it keeps its fill: the page marks the fill and states that no placement was
+  // accepted, which the re-entry test above holds.
   assert.equal(marked({ state: reentryState({ sent: false }) }), 0);
   assert.equal(marked({ state: reentryState({ placed: false }) }), 0);
+  assert.equal(marked({ state: reentryState({ refused: true }) }), 1);
   // A row naming the trade's own ticket is not a re-entry of that trade, whatever it says about itself.
   assert.equal(marked({ state: reentryState({ order_ticket: 311628131 }) }), 0);
 });
@@ -4389,5 +4431,108 @@ test("the builder names the commit from the checkout's own files when git cannot
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+// An absence of amendments is only a finding where the store could have held one: the lane's state keeps the newest 200
+// amendments, so a ticket placed before the oldest of them may have had a row dropped, and the page says "no amendment
+// recorded" rather than "no amendment made".
+test("a store that reaches back past the ticket proves the stop was never amended; one that begins after it does not", () => {
+  const ticket = 311628131;
+  const placement = { symbol: "XAUUSD", comment: "l2l-rule-gold", level: 3640.15, placed: true, sent: true, order_ticket: ticket, placed_at_utc: "2026-11-30T13:24:50Z" };
+  // The store's oldest amendment is another ticket's, from before this one was placed: an amendment to this ticket would
+  // still be in the store, so its silence is evidence.
+  const covered = {
+    placements: [placement],
+    moves: [{ ticket: 999, held_stop: 3600, new_stop: 3610, moved_at_utc: "2026-11-30T09:00:00Z", decision: "move", sent: true, moved: true }]
+  };
+  const proven = caseWith({ state: covered });
+  assert.equal(proven.stops.accepted, 0);
+  assert.equal(proven.stops.absence.proven, true);
+  assert.equal(proven.stops.absence.covered_from_utc, "2026-11-30T09:00:00.000Z");
+  assert.equal(proven.stops.absence.placed_utc, "2026-11-30T13:24:50.000Z");
+  assert.match(proven.stops.absence.reason, /holds every amendment it has made since/);
+  assert.match(review.stopsBlock(proven), /no amendment made: the lane's record holds every amendment since/);
+  assert.doesNotMatch(review.stopsBlock(proven), /no amendment recorded/, "a proven absence is not stated as an unproven one");
+  // The same ticket, and the store's rows begin after it was placed: an amendment made in between could have been
+  // dropped, and the page states only what the store holds.
+  const partialState = { ...covered, moves: [{ ...covered.moves[0], moved_at_utc: "2026-11-30T14:00:00Z" }] };
+  const partial = caseWith({ state: partialState });
+  assert.equal(partial.stops.absence.proven, false);
+  assert.match(partial.stops.absence.reason, /only from 2026-11-30T14:00:00\.000Z, after this ticket was placed/);
+  assert.match(review.stopsBlock(partial), /no amendment recorded: the lane's state holds amendments only from/);
+  assert.doesNotMatch(review.stopsBlock(partial), /no amendment made/, "the store's silence is not called a finding here");
+  // No state at all is neither: the history is stated as incomplete, and the absence is the missing file's.
+  const missing = caseWith();
+  assert.equal(missing.stops.absence.proven, false);
+  assert.equal(missing.stops.absence.reason, null);
+  assert.match(review.stopsBlock(missing), /no amendment recorded for this ticket/);
+});
+
+// The other half of the re-entry reading: a fill the account's own record holds after this trade left, inside this chart's
+// candles, that no placement row classifies. A chart with no R must not be read as "no re-entry" where such a fill exists.
+test("a later fill no placement row classifies is stated as an unclassified fill, not left as a silent chart", () => {
+  const bars = [HELD, EXCURSION, RECLAIM, bar("2026-11-30T14:00:00+00:00", 3640, 3642), bar("2026-11-30T14:05:00+00:00", 3642, 3645)];
+  const trade = closedTrade({ closed: { time_utc: "2026-11-30T13:21:00+00:00" }, duration_seconds: 363 });
+  const feed = feedWith(bars, [trade, laterEntry()]);
+  const build = state => caseWith({ trade, feed, bars, state });
+  // The row exists and says the fill was not a re-entry: nothing is drawn, and the page states the fill with its reason.
+  const notReentry = build(reentryState({ reentry: false }));
+  assert.equal(notReentry.reentries.length, 0);
+  assert.equal(notReentry.reentries_unmarked.length, 1);
+  const [fill] = notReentry.reentries_unmarked;
+  assert.equal(fill.ticket, 311700000);
+  assert.equal(fill.filled_utc, "2026-11-30T14:00:00.000Z");
+  assert.equal(fill.classified, false);
+  assert.match(fill.reason, /does not mark it a re-entry/);
+  const sentence = review.chartUnmarked(notReentry);
+  assert.match(sentence, /carries no R/);
+  assert.match(sentence, /A fill is not a re-entry, so nothing is drawn/);
+  assert.doesNotMatch(review.chartSvg(notReentry), /data-kind="rt"/, "the fill is not drawn as a re-entry");
+  const page = review.pageHtml(notReentry, { index: 3, total: 3, generatedAt: "2026-12-01T21:00:00Z", window: review.reviewWindow("2026-11-30") });
+  assert.match(page, /class="warn"/, "the chart's silence is stated under the key, not left to be read as an absence");
+  assert.match(page, /carries no R/);
+  // A lane with no state at all states the missing file as the reason; a row the trader never sent, and a row for another
+  // instrument, are different findings again - each with its own words rather than one catch-all. A refused request is
+  // not one of them: it keeps its fill, marked, with no accepted placement.
+  assert.match(build(null).reentries_unmarked[0].reason, /no trader state .* among the files/);
+  assert.match(build(reentryState({ sent: false })).reentries_unmarked[0].reason, /never placed or never sent/);
+  assert.match(build(reentryState({ symbol: "EURUSD" })).reentries_unmarked[0].reason, /another instrument or another strategy/);
+  assert.deepEqual(build(reentryState({ refused: true })).reentries_unmarked, [], "a refused request still left a fill, and that fill is marked");
+  // A fill a row does classify is marked, and is not listed as unclassified: one reading or the other, never both.
+  assert.deepEqual(build(reentryState()).reentries_unmarked, []);
+  assert.equal(build(reentryState()).reentries.length, 1);
+  // A fill outside the candles this chart draws is not this page's to state.
+  const late = laterEntry({ opened: { time_utc: "2026-11-30T19:00:00+00:00" }, closed: { time_utc: "2026-11-30T19:30:00+00:00" } });
+  const outside = caseWith({ trade, feed: feedWith(bars, [trade, late]), bars, state: reentryState({ order_ticket: 311700999 }) });
+  assert.deepEqual(outside.reentries_unmarked, []);
+});
+
+// The version on the page: the bytes that drew it are named by their hash, and the checkout's commit is a separate claim,
+// compared only where git could answer - a build from an edited or reverted tree must not read as the commit's own.
+test("the builder's own bytes and the checkout's commit are stated on the appendix, and compared where git can answer", () => {
+  const builder = review.builderIdentity();
+  assert.equal(builder.file, "scripts/build-trade-review-pdf.js");
+  assert.match(builder.sha256, /^[0-9a-f]{64}$/, "the bytes that drew the page are named by their hash");
+  assert.equal(builder.template_version, review.BUILD_TEMPLATE_VERSION);
+  assert.ok(Number.isFinite(Date.parse(builder.built_at_utc)), "and the instant the build ran");
+  assert.equal(builder.commit, builder.repository_head, "the delivery line and the case JSON read the same field");
+  assert.ok(["env", "git", "checkout-files", null].includes(builder.repository_head_source));
+  // The comparison is never guessed: true only where both ids are known and equal, null where git could not answer.
+  assert.ok([true, false, null].includes(builder.matches_repository_head));
+  if (builder.matches_repository_head !== null) {
+    assert.equal(builder.matches_repository_head, builder.working_blob === builder.repository_blob);
+  }
+  const sentence = review.builderSentence(builder);
+  assert.match(sentence, /^Drawn by scripts\/build-trade-review-pdf\.js at sha256 [0-9a-f]{16}/);
+  assert.match(sentence, /The builder's sha256 is the authoritative version of this artifact/);
+  assert.equal(review.builderSentence(null), null, "no build, no claim");
+  // The appendix carries the sentence in the version block, beside the sources it was built from.
+  const lanes = [laneOf([])];
+  const meta = { ...metaFor("2026-11-30", lanes), builder };
+  const document = review.documentHtml(lanes, meta);
+  assert.match(document, /<div class="version">Drawn by scripts\/build-trade-review-pdf\.js/);
+  assert.match(document, /The builder's sha256 is the authoritative version of this artifact/);
+  // A build that does not state its identity states nothing, rather than an empty block that reads as a match.
+  assert.doesNotMatch(review.documentHtml(lanes, metaFor("2026-11-30", lanes)), /class="version"/);
 });
 
