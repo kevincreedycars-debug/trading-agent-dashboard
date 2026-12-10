@@ -1,0 +1,619 @@
+{
+  "schema_version": "us-front-end-capture-v1",
+  "artefact": "us-front-end-capture-20261209",
+  "written_at_utc": "2026-12-09T19:20:38.054Z",
+  "assignment": {
+    "id": "usd-l1-london-pit-conditional",
+    "version": "v0.1.2"
+  },
+  "window": {
+    "requested_warmup": "2024-10-28..2024-11-29",
+    "requested_sessions": "2024-12-02..2026-11-30",
+    "scored_sessions": 521,
+    "weekday_count": 546
+  },
+  "requests": {
+    "issued": 9,
+    "all_http_200": true,
+    "all_sha256_recorded": true,
+    "api_key_used": false,
+    "fred_or_alfred_called": false,
+    "storage_written": false,
+    "credential_used": false,
+    "purchase_made": false,
+    "raw_bytes_location": ".local/staging/usd-25f-front-end-20261209/",
+    "raw_bytes_committed": false
+  },
+  "series": [
+    {
+      "series_key": "treasury_par_3mo_constant_maturity",
+      "requirement": "CH-F18",
+      "register_name": "DGS3MO (constant-maturity yield)",
+      "publisher": "U.S. Department of the Treasury",
+      "dataset": "daily_treasury_yield_curve",
+      "csv_type_parameter": "daily_treasury_yield_curve",
+      "published_column": "3 Mo",
+      "units": "percent per annum",
+      "quoting_basis": "constant-maturity par yield, interpolated from closing market bid quotations",
+      "requests": [
+        {
+          "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2024/all?type=daily_treasury_yield_curve&field_tdr_date_value=2024&page&_format=csv",
+          "fetched_at_utc": "2026-12-09T19:20:35.922Z",
+          "http_status": 200,
+          "bytes": 19098,
+          "sha256": "6775840b76cd7fd41121f61d6f6c60184eca6b2ba49954ec7372c463cbeef34d",
+          "staging_path": ".local/staging/usd-25f-front-end-20261209/daily_treasury_yield_curve-2024.csv",
+          "rows": 250
+        },
+        {
+          "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2025/all?type=daily_treasury_yield_curve&field_tdr_date_value=2025&page&_format=csv",
+          "fetched_at_utc": "2026-12-09T19:20:36.383Z",
+          "http_status": 200,
+          "bytes": 20155,
+          "sha256": "cf2fa3da7f160384b63d2ead698532b1d76cd9f789ce4911e2304db85b14e6d5",
+          "staging_path": ".local/staging/usd-25f-front-end-20261209/daily_treasury_yield_curve-2025.csv",
+          "rows": 249
+        },
+        {
+          "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&field_tdr_date_value=2026&page&_format=csv",
+          "fetched_at_utc": "2026-12-09T19:20:36.674Z",
+          "http_status": 200,
+          "bytes": 19064,
+          "sha256": "c62c32c3bacc0021022df3633a40682c4f453d6d49e9c09fcfacc408150bf24a",
+          "staging_path": ".local/staging/usd-25f-front-end-20261209/daily_treasury_yield_curve-2026.csv",
+          "rows": 234
+        }
+      ],
+      "coverage": {
+        "weekdays_in_range": 546,
+        "warmup_weekdays": 25,
+        "scored_sessions": 521,
+        "observations_whole_range": 521,
+        "observations_in_window": 498,
+        "observations_in_warmup": 23,
+        "weekday_closures": 25,
+        "first_observation": "2024-10-28",
+        "last_observation": "2026-11-30"
+      },
+      "session_join": {
+        "rule": "the newest observation dated strictly before the session date, carried while at most 4 business days old",
+        "sessions": 521,
+        "usable": 521,
+        "expired": 0,
+        "missing": 0
+      },
+      "sample": [
+        {
+          "session": "2024-12-02",
+          "as_of": "2024-11-29",
+          "value": 4.58,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2025-02-12",
+          "as_of": "2025-02-11",
+          "value": 4.35,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2025-04-25",
+          "as_of": "2025-04-24",
+          "value": 4.32,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2025-07-08",
+          "as_of": "2025-07-07",
+          "value": 4.42,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2025-09-18",
+          "as_of": "2025-09-17",
+          "value": 4.02,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2025-12-01",
+          "as_of": "2025-11-28",
+          "value": 3.88,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2026-02-11",
+          "as_of": "2026-02-10",
+          "value": 3.69,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2026-04-24",
+          "as_of": "2026-04-23",
+          "value": 3.69,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2026-07-07",
+          "as_of": "2026-07-06",
+          "value": 3.87,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2026-09-17",
+          "as_of": "2026-09-16",
+          "value": 4.14,
+          "age_business_days": 1,
+          "state": "inside_age"
+        }
+      ],
+      "per_row_publication_instant": null,
+      "per_row_publication_note": "the CSV carries values and no posting instant; the session join above is the registered T-1 rule and does not claim that a same-date print was available at 05:00 London"
+    },
+    {
+      "series_key": "treasury_bill_13w_bank_discount",
+      "requirement": "CH-F18",
+      "register_name": "DTB3 (discount-basis bill rate)",
+      "publisher": "U.S. Department of the Treasury",
+      "dataset": "daily_treasury_bill_rates",
+      "csv_type_parameter": "daily_treasury_bill_rates",
+      "published_column": "13 WEEKS BANK DISCOUNT",
+      "units": "percent per annum",
+      "quoting_basis": "bank-discount quotation on face value, 360-day year",
+      "requests": [
+        {
+          "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2024/all?type=daily_treasury_bill_rates&field_tdr_date_value=2024&page&_format=csv",
+          "fetched_at_utc": "2026-12-09T19:20:36.788Z",
+          "http_status": 200,
+          "bytes": 18074,
+          "sha256": "47cc8985d9474bbdaea37266ac5658f6b1b276d3310c54c7efd70358e80bc37b",
+          "staging_path": ".local/staging/usd-25f-front-end-20261209/daily_treasury_bill_rates-2024.csv",
+          "rows": 250
+        },
+        {
+          "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2025/all?type=daily_treasury_bill_rates&field_tdr_date_value=2025&page&_format=csv",
+          "fetched_at_utc": "2026-12-09T19:20:36.902Z",
+          "http_status": 200,
+          "bytes": 20297,
+          "sha256": "aa024dfde7700a971b287d7cc8284fd8c34f4dd6c66cb009cf39f501be33b562",
+          "staging_path": ".local/staging/usd-25f-front-end-20261209/daily_treasury_bill_rates-2025.csv",
+          "rows": 249
+        },
+        {
+          "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_bill_rates&field_tdr_date_value=2026&page&_format=csv",
+          "fetched_at_utc": "2026-12-09T19:20:37.196Z",
+          "http_status": 200,
+          "bytes": 19330,
+          "sha256": "54533a10948bdebac6cd29b9d9a59cafc2f42fd534bd7765be9a54d24e00d8ad",
+          "staging_path": ".local/staging/usd-25f-front-end-20261209/daily_treasury_bill_rates-2026.csv",
+          "rows": 234
+        }
+      ],
+      "coverage": {
+        "weekdays_in_range": 546,
+        "warmup_weekdays": 25,
+        "scored_sessions": 521,
+        "observations_whole_range": 521,
+        "observations_in_window": 498,
+        "observations_in_warmup": 23,
+        "weekday_closures": 25,
+        "first_observation": "2024-10-28",
+        "last_observation": "2026-11-30"
+      },
+      "session_join": {
+        "rule": "the newest observation dated strictly before the session date, carried while at most 4 business days old",
+        "sessions": 521,
+        "usable": 521,
+        "expired": 0,
+        "missing": 0
+      },
+      "sample": [
+        {
+          "session": "2024-12-02",
+          "as_of": "2024-11-29",
+          "value": 4.39,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2025-02-12",
+          "as_of": "2025-02-11",
+          "value": 4.23,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2025-04-25",
+          "as_of": "2025-04-24",
+          "value": 4.21,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2025-07-08",
+          "as_of": "2025-07-07",
+          "value": 4.26,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2025-09-18",
+          "as_of": "2025-09-17",
+          "value": 3.88,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2025-12-01",
+          "as_of": "2025-11-28",
+          "value": 3.73,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2026-02-11",
+          "as_of": "2026-02-10",
+          "value": 3.6,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2026-04-24",
+          "as_of": "2026-04-23",
+          "value": 3.6,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2026-07-07",
+          "as_of": "2026-07-06",
+          "value": 3.74,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2026-09-17",
+          "as_of": "2026-09-16",
+          "value": 3.99,
+          "age_business_days": 1,
+          "state": "inside_age"
+        }
+      ],
+      "per_row_publication_instant": null,
+      "per_row_publication_note": "the CSV carries values and no posting instant; the session join above is the registered T-1 rule and does not claim that a same-date print was available at 05:00 London"
+    },
+    {
+      "series_key": "treasury_bill_13w_coupon_equivalent",
+      "requirement": "CH-F18",
+      "register_name": null,
+      "publisher": "U.S. Department of the Treasury",
+      "dataset": "daily_treasury_bill_rates",
+      "csv_type_parameter": "daily_treasury_bill_rates",
+      "published_column": "13 WEEKS COUPON EQUIVALENT",
+      "units": "percent per annum",
+      "quoting_basis": "coupon-equivalent quotation; the label is the whole published definition",
+      "requests": [
+        {
+          "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2024/all?type=daily_treasury_bill_rates&field_tdr_date_value=2024&page&_format=csv",
+          "fetched_at_utc": "2026-12-09T19:20:36.788Z",
+          "http_status": 200,
+          "bytes": 18074,
+          "sha256": "47cc8985d9474bbdaea37266ac5658f6b1b276d3310c54c7efd70358e80bc37b",
+          "staging_path": ".local/staging/usd-25f-front-end-20261209/daily_treasury_bill_rates-2024.csv",
+          "rows": 250
+        },
+        {
+          "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2025/all?type=daily_treasury_bill_rates&field_tdr_date_value=2025&page&_format=csv",
+          "fetched_at_utc": "2026-12-09T19:20:36.902Z",
+          "http_status": 200,
+          "bytes": 20297,
+          "sha256": "aa024dfde7700a971b287d7cc8284fd8c34f4dd6c66cb009cf39f501be33b562",
+          "staging_path": ".local/staging/usd-25f-front-end-20261209/daily_treasury_bill_rates-2025.csv",
+          "rows": 249
+        },
+        {
+          "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_bill_rates&field_tdr_date_value=2026&page&_format=csv",
+          "fetched_at_utc": "2026-12-09T19:20:37.196Z",
+          "http_status": 200,
+          "bytes": 19330,
+          "sha256": "54533a10948bdebac6cd29b9d9a59cafc2f42fd534bd7765be9a54d24e00d8ad",
+          "staging_path": ".local/staging/usd-25f-front-end-20261209/daily_treasury_bill_rates-2026.csv",
+          "rows": 234
+        }
+      ],
+      "coverage": {
+        "weekdays_in_range": 546,
+        "warmup_weekdays": 25,
+        "scored_sessions": 521,
+        "observations_whole_range": 521,
+        "observations_in_window": 498,
+        "observations_in_warmup": 23,
+        "weekday_closures": 25,
+        "first_observation": "2024-10-28",
+        "last_observation": "2026-11-30"
+      },
+      "session_join": {
+        "rule": "the newest observation dated strictly before the session date, carried while at most 4 business days old",
+        "sessions": 521,
+        "usable": 521,
+        "expired": 0,
+        "missing": 0
+      },
+      "sample": [
+        {
+          "session": "2024-12-02",
+          "as_of": "2024-11-29",
+          "value": 4.5,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2025-02-12",
+          "as_of": "2025-02-11",
+          "value": 4.34,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2025-04-25",
+          "as_of": "2025-04-24",
+          "value": 4.31,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2025-07-08",
+          "as_of": "2025-07-07",
+          "value": 4.37,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2025-09-18",
+          "as_of": "2025-09-17",
+          "value": 3.97,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2025-12-01",
+          "as_of": "2025-11-28",
+          "value": 3.82,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2026-02-11",
+          "as_of": "2026-02-10",
+          "value": 3.68,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2026-04-24",
+          "as_of": "2026-04-23",
+          "value": 3.68,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2026-07-07",
+          "as_of": "2026-07-06",
+          "value": 3.83,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2026-09-17",
+          "as_of": "2026-09-16",
+          "value": 4.09,
+          "age_business_days": 1,
+          "state": "inside_age"
+        }
+      ],
+      "per_row_publication_instant": null,
+      "per_row_publication_note": "the CSV carries values and no posting instant; the session join above is the registered T-1 rule and does not claim that a same-date print was available at 05:00 London"
+    },
+    {
+      "series_key": "treasury_real_5y_constant_maturity",
+      "requirement": "CH-F20",
+      "register_name": "DFII5",
+      "publisher": "U.S. Department of the Treasury",
+      "dataset": "daily_treasury_real_yield_curve",
+      "csv_type_parameter": "daily_treasury_real_yield_curve",
+      "published_column": "5 YR",
+      "units": "percent per annum",
+      "quoting_basis": "par real yield of the most recently auctioned TIPS interpolated to the 5-year constant maturity",
+      "requests": [
+        {
+          "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2024/all?type=daily_treasury_real_yield_curve&field_tdr_date_value=2024&page&_format=csv",
+          "fetched_at_utc": "2026-12-09T19:20:37.480Z",
+          "http_status": 200,
+          "bytes": 9042,
+          "sha256": "d3ff00a9287ebf68fdc80e72fb2d1895a73c84b3ff2a6ca8c6d64648cb470f16",
+          "staging_path": ".local/staging/usd-25f-front-end-20261209/daily_treasury_real_yield_curve-2024.csv",
+          "rows": 250
+        },
+        {
+          "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2025/all?type=daily_treasury_real_yield_curve&field_tdr_date_value=2025&page&_format=csv",
+          "fetched_at_utc": "2026-12-09T19:20:37.591Z",
+          "http_status": 200,
+          "bytes": 9006,
+          "sha256": "d3d3131c41e1f93f4661d227ce7079049d51888b395aaff863b6ad8e08838b64",
+          "staging_path": ".local/staging/usd-25f-front-end-20261209/daily_treasury_real_yield_curve-2025.csv",
+          "rows": 249
+        },
+        {
+          "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_real_yield_curve&field_tdr_date_value=2026&page&_format=csv",
+          "fetched_at_utc": "2026-12-09T19:20:37.726Z",
+          "http_status": 200,
+          "bytes": 8466,
+          "sha256": "b3e7f9da04832e7350cc0eed075f906916a95e20cfa91f59ed71a40289bdada4",
+          "staging_path": ".local/staging/usd-25f-front-end-20261209/daily_treasury_real_yield_curve-2026.csv",
+          "rows": 234
+        }
+      ],
+      "coverage": {
+        "weekdays_in_range": 546,
+        "warmup_weekdays": 25,
+        "scored_sessions": 521,
+        "observations_whole_range": 521,
+        "observations_in_window": 498,
+        "observations_in_warmup": 23,
+        "weekday_closures": 25,
+        "first_observation": "2024-10-28",
+        "last_observation": "2026-11-30"
+      },
+      "session_join": {
+        "rule": "the newest observation dated strictly before the session date, carried while at most 4 business days old",
+        "sessions": 521,
+        "usable": 521,
+        "expired": 0,
+        "missing": 0
+      },
+      "sample": [
+        {
+          "session": "2024-12-02",
+          "as_of": "2024-11-29",
+          "value": 1.72,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2025-02-12",
+          "as_of": "2025-02-11",
+          "value": 1.73,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2025-04-25",
+          "as_of": "2025-04-24",
+          "value": 1.56,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2025-07-08",
+          "as_of": "2025-07-07",
+          "value": 1.56,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2025-09-18",
+          "as_of": "2025-09-17",
+          "value": 1.19,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2025-12-01",
+          "as_of": "2025-11-28",
+          "value": 1.3,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2026-02-11",
+          "as_of": "2026-02-10",
+          "value": 1.23,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2026-04-24",
+          "as_of": "2026-04-23",
+          "value": 1.38,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2026-07-07",
+          "as_of": "2026-07-06",
+          "value": 1.94,
+          "age_business_days": 1,
+          "state": "inside_age"
+        },
+        {
+          "session": "2026-09-17",
+          "as_of": "2026-09-16",
+          "value": 2.51,
+          "age_business_days": 1,
+          "state": "inside_age"
+        }
+      ],
+      "per_row_publication_instant": null,
+      "per_row_publication_note": "the CSV carries values and no posting instant; the session join above is the registered T-1 rule and does not claim that a same-date print was available at 05:00 London"
+    }
+  ],
+  "comparisons": {
+    "coupon_equivalent_vs_bank_discount": {
+      "dates": 521,
+      "equal": 0,
+      "a_higher": 0,
+      "b_higher": 521,
+      "interpretation": "a count of orderings on the two published numbers, not a conversion: the coupon-equivalent quotation sits above the bank-discount quotation wherever both are published, which is the direction a discount-to-coupon-equivalent conversion implies. No difference is computed and no value is rewritten."
+    },
+    "par_3mo_vs_bank_discount": {
+      "dates": 521,
+      "equal": 0,
+      "a_higher": 521,
+      "b_higher": 0,
+      "interpretation": "the two published 3-month numbers are different instruments on different bases; an equality count is reported so the difference between them is not mistaken for a data error."
+    }
+  },
+  "f20_identity_cross_check": {
+    "identity_artefact": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/us-real-yield-identity-20261208.json",
+    "register_name": "DFII5",
+    "verdict": "same_series",
+    "treasury_column": "5 YR",
+    "treasury_dataset": "daily_treasury_real_yield_curve",
+    "board_equivalent": "H.15 Selected Interest Rates RIFLGFCY05_XII_N.B (INSTRUMENT=TCMII, MATURITY=Y5)",
+    "captured_observations_in_window": 498,
+    "coverage_artefact_in_window_claim": 521,
+    "stored_dates_per_key_after_the_2026_12_08_import": 498,
+    "reading": "the column this capture reads is the column the identity artefact maps DFII5 to, so the captured 5-year leg is the identity the register names rather than a look-alike; what the capture adds is the live coverage count, not a new identity"
+  },
+  "decisions": {
+    "k_3m_convention": {
+      "id": "K-3M-CONVENTION",
+      "state": "open",
+      "owner": [
+        "model",
+        "owner"
+      ],
+      "question": "Which published series is F18's 3M leg: the 13-week bill on a bank-discount basis (FRED DTB3), the 13-week bill on a coupon-equivalent basis (no register name), or the 3-month par constant maturity (FRED DGS3MO)?",
+      "captured_unconverted": [
+        "treasury_bill_13w_bank_discount - 13 WEEKS BANK DISCOUNT, a discount quotation that is not a rate of return",
+        "treasury_bill_13w_coupon_equivalent - 13 WEEKS COUPON EQUIVALENT, a bill return whose formula the publisher does not state",
+        "treasury_par_3mo_constant_maturity - 3 Mo, a par constant maturity that is not a bill convention at all"
+      ],
+      "recommendation": {
+        "series_key": "treasury_par_3mo_constant_maturity",
+        "register_name": "DGS3MO",
+        "why": [
+          "CH-F18's other leg is DGS2, a par constant maturity on an investment basis; the register permits a spread only after harmonisation, and pairing two constant maturities needs no conversion the register has not defined",
+          "the register's own cover letter for F18 lists DGS3MO as a candidate, so choosing it is inside the requirement rather than a substitution for it",
+          "the alternative that is literally a bill (the bank-discount quotation) is priced on face value, so its level and its 5-day change are not on the same basis as the 2Y leg's, and the coupon-equivalent column that would bridge them has no publisher definition and no Board counterpart",
+          "it is served by the same free Treasury collection as the other stored yield keys, so the route needs no key and no storage permission"
+        ],
+        "what_it_costs": "F18 then reads a constant maturity whose 3-month point is interpolated from the bill segment, not a bill quote; a reader who takes the register's word 'bill' literally would file that as a substitution."
+      },
+      "counter_reading": "CH-F18's words are 'US bill/3M series' and its field list says 'named 3M bill series'. On that reading the required instrument is the bill (DTB3, bank discount), and the harmonisation clause is the step that lets it sit beside a CMT. Nothing in the register decides between the two readings, which is why this is published as a decision and not applied."
+    }
+  },
+  "what_this_does_not_claim": [
+    "that any value was written to storage: the warehouse importer needs credentials this script does not read",
+    "a per-row publication instant: the CSV carries values only, so the join is the registered T-1 rule",
+    "a conversion, annualisation or reconciliation between the two bill bases",
+    "that the F18 convention is decided: the choice is published as a decision with one recommendation"
+  ]
+}

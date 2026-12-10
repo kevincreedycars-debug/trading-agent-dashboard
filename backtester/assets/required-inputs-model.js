@@ -29,6 +29,15 @@
   sentence is quoted as the defect it is - never repeated as an identity. Identification must survive the
   status being thrown away, so a stale status cannot create or destroy one.
 
+  The question is asked of every input a factor's own requirement declares, not only of the series the contract
+  happens to list. Two factors declared an input the contract does not carry and no artefact named - F18's 3M
+  bill leg and F20's five-year real yield - and the collection feed publishes such a gap on the factor's own row.
+  A factor carrying one is reported as not identified even when every leg it does carry resolves cleanly, because
+  "every declared input resolves to one identity" is false for it, and saying otherwise would be the page
+  asserting an identity the register says is open. On 2026-12-09 F20's leg was resolved to the Treasury's 5-year
+  real constant maturity; the feed publishes that identity on the row, so only F18 still carries a gap - and the
+  readiness blocker that survives F20's identity stays a separate statement, not a second identity question.
+
   Coverage is drawn in three separate layers, because the artefacts count three different things:
 
     values measured     sessions the panel's own status carries a value for (historical, per series);
@@ -260,6 +269,11 @@
       return "Every declared input is packaged on all " + total + " requested trading days and the engine recorded a run that selected this dataset version.";
     }
     if (!row.identified) {
+      // A gap is quoted in its own words first: the row's legs may all resolve, so a sentence about legs would
+      // name the wrong missing thing.
+      if (row.identityGap) {
+        return row.identityGap.words;
+      }
       if (!row.legs.length) {
         return row.note && row.note.basis ? row.note.basis : "The " + noun + " declares no series, so there is no source to identify.";
       }
@@ -327,6 +341,11 @@
         contractByGatherer.DGS2 = entry.contract_series_in_this_repository;
       }
     });
+    // Declared inputs that no artefact resolves to one identity, keyed by the factor's own number.
+    var identityGaps = {};
+    (feed.factors || []).forEach(function (row) {
+      if (row && row.identity_gap && row.code) { identityGaps[row.code] = row.identity_gap; }
+    });
     var bySeries = {};
     (feed.factors || []).forEach(function (row) {
       var col = row && row.collection;
@@ -345,6 +364,10 @@
       history: history,
       requested: sessions,
       bySeries: bySeries,
+      // Declared inputs a factor's own requirement names and no artefact identifies, keyed by the factor's number.
+      // They are carried beside the storage position because both come from the same feed, and both say what the
+      // artefacts record rather than what the page would prefer to print.
+      identityGaps: identityGaps,
       vocabulary: feed.vocabulary || null,
       reconciliation: feed.reconciliation || null
     };
@@ -364,6 +387,14 @@
       verdict = legs.map(function (leg) { return leg.verdict; }).reduce(worst, "excluded");
     }
     var identified = note ? note.identified === true : (legs.length > 0 && legs.every(function (leg) { return leg.identified; }));
+
+    // A declared input this factor's own requirement names, that no artefact resolves to one identity. The
+    // contract lists only the legs it carries, so without this the row would read as identified from the legs'
+    // shape while the register still leaves an input open. The feed publishes which factors those are, and the
+    // row takes its word from that record: one open input is enough to fail "every declared input resolves".
+    var identityGap = (ctx.collectionView && ctx.collectionView.identityGaps &&
+      chain && chain.label && ctx.collectionView.identityGaps[chain.label]) || null;
+    if (identityGap) { identified = false; }
 
     var counts = legs.map(function (leg) { return leg.sessions; }).filter(function (n) { return typeof n === "number"; });
     var measuredSessions = counts.length ? Math.min.apply(null, counts) : null;
@@ -442,6 +473,9 @@
       verdictWord: VERDICT_WORDS[verdict] || verdict,
       identified: identified,
       legs: legs,
+      // The declared input with no identity on record, or null. Kept on the row so the panel, the reason and the
+      // next action all quote one record instead of each re-deriving it.
+      identityGap: identityGap,
       measuredSessions: measuredSessions,
       packagedSessions: packagedSessions,
       packagedVersion: packagedVersion,
@@ -1259,6 +1293,9 @@
         ") before any session can make this input ready.";
     }
     if (!row.identified) {
+      if (row.identityGap) {
+        return row.identityGap.next_action;
+      }
       return row.owner.label + " must name one provider and one series for this " + noun +
         (row.kind === "chain" && (row.requirementIds || []).length
           ? ", record it against " + row.requirementIds.join(", ") + " in the register, and register that identity in the assignment."

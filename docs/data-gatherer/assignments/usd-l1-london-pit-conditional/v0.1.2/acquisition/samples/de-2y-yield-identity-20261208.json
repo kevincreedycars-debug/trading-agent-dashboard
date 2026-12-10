@@ -1,0 +1,298 @@
+{
+  "schema_version": "de-2y-yield-identity-v1",
+  "artifact": "de-2y-yield-identity-20261208.json",
+  "artifact_date": "2026-12-08",
+  "written_at_utc": "2026-12-08T15:52:00Z",
+  "assignment": {
+    "assignment_id": "usd-25f-german-001",
+    "packet_id": "usd-l1-london-pit-conditional",
+    "packet_version": "v0.1.2",
+    "prompt_file": "docs/orchestration/assignments/usd-25f-german.md",
+    "requirement": "D6",
+    "worker": "usd-25f-german",
+    "expected_submission_filename": "de-2y-yield-coverage-20261208.json"
+  },
+  "repo": {
+    "checkout": "D:/trading-agent-data-gatherer.wt/usd-25f-german",
+    "branch": "workers/usd-25f-german-20261208",
+    "base_commit": "51d791131f71740b0d2f449defe57d884f450acd"
+  },
+  "gate_position": "evidence only. This artifact answers which Bundesbank series carries the German 2-year yield, what that series measures and what DE2Y_PLACEHOLDER can and cannot be told from the publisher. It decides nothing, re-keys nothing, writes no storage row and computes no spread.",
+  "evidence_rule": "every field is either a verbatim string from a staged response, with the request id whose sha256 the request ledger records, or a statement labelled as this worker's reading. The two are never mixed inside one field.",
+  "question": {
+    "asked": "Which Bundesbank series is the German 2-year yield behind the stored de_2y_yield, what exactly does it measure, and what can and cannot be told about DE2Y_PLACEHOLDER from the publisher?",
+    "documents": "docs/orchestration/assignments/usd-25f-german.md (Q1, Q2, Q3) and the packet inventory usd-25f-central-inventory.json"
+  },
+  "scope_statement": {
+    "owned_outputs": [
+      "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/de-2y-yield-identity-20261208.json",
+      "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/de-2y-yield-coverage-20261208.json"
+    ],
+    "written_here": [
+      "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/de-2y-yield-identity-20261208.json",
+      "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/de-2y-yield-coverage-20261208.json"
+    ],
+    "stored_series_touched": false,
+    "storage_reads": 0,
+    "storage_writes": 0,
+    "re_keying": "none",
+    "placeholder_repairs": "none",
+    "spread_computed": false,
+    "us_leg_touched": false
+  },
+  "stored_key_as_recorded": {
+    "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-central-inventory.json, quoted as the inventory records it; the storage table itself was not read in this assignment",
+    "key": "de_2y_yield",
+    "table_recorded": "historical_macro_series",
+    "rows_recorded": 2134,
+    "distinct_dates_recorded": 2113,
+    "duplicate_dates_recorded": 21,
+    "first_observation_recorded": "2018-01-02",
+    "last_observation_recorded": "2026-04-30",
+    "inside_window_recorded": 354,
+    "covers_window_end_recorded": false,
+    "vendor_symbols_recorded": "two symbols share the one key: a Bundesbank ZAR identifier and DE2Y_PLACEHOLDER, per the inventory note that the German leg is not convention-verified for that reason",
+    "what_the_publisher_can_say_about_this_key": "nothing. The key is this repository's label, not a Bundesbank identifier; no response read here contains the string de_2y_yield or DE2Y_PLACEHOLDER.",
+    "what_was_not_done": "the stored rows were not read, not repaired, not re-keyed and not deleted; the 21 duplicate rows and the two vendor symbols are reported as recorded and are someone else's to resolve"
+  },
+  "identified_series": {
+    "publisher": "Deutsche Bundesbank",
+    "role": "the German 2-year government yield that the stored de_2y_yield is meant to carry",
+    "sdmx": {
+      "agency_id": "BBK",
+      "dataflow_id": "BBSIS",
+      "dataflow_version": "1.0",
+      "dataflow_name_en": "Yields, term structure and securities issues statistics",
+      "dataflow_name_de": "Umlaufsrenditen, Zinsstruktur, Emissionsstatistik über Schuldverschreibungen",
+      "data_structure_id": "BBK_SEIS",
+      "data_structure_version": "1.0",
+      "metadata_document_prepared": "2026-04-16T07:52:29+02:00",
+      "evidence": "R6 (structure/metadata/dataflow/BBK/BBSIS, default XML representation)"
+    },
+    "series_key": "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A",
+    "series_title_as_published": "Yields, derived from the term structure of interest rates, on listed Federal securities with annual coupon payments / residual maturity of 2.0 years / daily data",
+    "payload_header_as_published": [
+      "\"\",BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A,BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A_FLAGS",
+      "\"\",\"Yields, derived from the term structure of interest rates, on listed Federal securities with annual coupon payments / residual maturity of 2.0 years / daily data\",",
+      "Decimals,2,",
+      "Time format code,P1D,",
+      "category,ZRZS,",
+      "unit,PROZENT,",
+      "unit multiplier,One,",
+      "last update,2026-12-08 13:08:38,"
+    ],
+    "maturity_point": {
+      "as_published": "residual maturity of 2.0 years (title text; key segment R02XX)",
+      "reading": "a constant 2.0-year residual maturity point on the estimated curve, not a specific bond and not an ISIN"
+    },
+    "coupon_basis": {
+      "as_published": "on listed Federal securities with annual coupon payments",
+      "reading": "the yield is stated for a hypothetical Federal security with annual coupon payments, so it is a coupon-bearing yield at the 2-year point rather than a zero-coupon rate",
+      "contrast_with_the_zero_coupon_sibling": "the sibling key in the same dataflow whose published title is \"Term structure of interest rates on listed Federal securities (method by Svensson) / residual maturity of 2.0 years / daily data\" is the zero-coupon spot rate; the ZAR title carries no zero-coupon wording. That sibling title is quoted from the committed 2026-12-07 capture, not fetched again here."
+    },
+    "derivation": {
+      "as_published": "Yields, derived from the term structure of interest rates",
+      "page_statement": "The term structure of interest rates in the debt securities market shows the connection between the interest rates and maturities of default-free zero coupon bonds. The data on the term structure of interest rates published here are estimated values calculated on the basis of observed yields on coupon bonds outstanding.",
+      "page": "R4",
+      "reading": "the number is a model output of the Bundesbank's estimated term structure, not a traded quote and not one bond's yield; at 2 years it is fitted from the whole curve of outstanding coupon bonds, so it can move for reasons no single Schatz trade explains"
+    },
+    "unit": {
+      "as_published": {
+        "unit": "PROZENT",
+        "unit multiplier": "One",
+        "Decimals": "2"
+      },
+      "reading": "percent per annum, plain (multiplier One means no 1/100 or 1/1000 scaling), published to 2 decimals: 3.07 means 3.07 percent, not 0.0307 and not 307 basis points",
+      "evidence": "R1 and R5 headers"
+    },
+    "frequency": {
+      "time_format_code": "P1D",
+      "reading": "the series steps once per calendar day and carries a value only on days the publisher calculates the curve; it does not interpolate to fill weekends",
+      "page_statement": "The times series, which are updated each trading day, show the Bundesbank reference prices for individual listed Federal securities (by ISIN) on the Frankfurt Stock Exchange and the corresponding yields.",
+      "page": "R2"
+    },
+    "category_field": {
+      "as_published": "category,ZRZS",
+      "reading": "the payload's own category tag for this family; the title, not the tag, is what identifies the quantity, so the tag is recorded and not interpreted"
+    },
+    "currency": "EUR (the key's currency segment is EUR and the series is a yield on euro-denominated Federal securities)",
+    "methodology_documents_named_by_the_publisher": [
+      {
+        "title": "Calculation of data on the term structure of interest rates (table II.7.2)",
+        "container": "explanatory notes on the tables of the Statistical Series Capital market indicators",
+        "quoted_from": "R4"
+      },
+      {
+        "title": "Estimating the term structure of interest rates",
+        "container": "Monthly Report, October 1997, pp. 61-66",
+        "artifact_as_listed": "Article from the Monthly report October 1997, 09.10.1997 | 202 KB, PDF",
+        "quoted_from": "R4"
+      },
+      {
+        "title": "Estimating the German term structure",
+        "author": "Sebastian T Schich",
+        "container": "discussion paper",
+        "quoted_from": "R4"
+      }
+    ],
+    "methodology_version": {
+      "method_version_stated_by_the_publisher": false,
+      "what_is_version_stamped_instead": "the estimation method itself carries no version number on any page or endpoint read here; the publisher version-stamps the containers: dataflow BBK:BBSIS 1.0 and data structure BBK_SEIS 1.0 (R6, document prepared 2026-04-16T07:52:29+02:00), plus a note that the family's key scheme has been revised (\"The time series keys of the term structure of interest rates have changed. A comparison of the old and new keys can be found under Downloads.\", R4)",
+      "consequence_for_a_collector": "a row can be attributed to BBSIS 1.0 / BBK_SEIS 1.0 and to the 1997 method documents, but no payload field carries a method version per observation, so a silent re-estimation would not be visible in the file"
+    },
+    "why_this_is_the_german_2_year_yield": [
+      "the title names Federal securities at a residual maturity of 2.0 years, which is the tenor the stored key is labelled with",
+      "the publisher pages for the same topic present these as Bundesbank yields for Federal securities listed on the Frankfurt Stock Exchange (R2) and as estimates from the German debt-securities term structure (R4)",
+      "the currency segment is EUR and the dataflow is the Bundesbank's own yields / term structure / securities issues dataflow BBSIS (R6), so the issuer is the Federal Republic and not a euro-area aggregate",
+      "the payload serves a value on 530 of the 546 weekdays in the window and on no weekend (companion coverage artifact), which is the shape of a domestic government curve and not of a 24/7 or aggregated series"
+    ],
+    "what_it_is_not": [
+      "not an individual Bund or Schatz ISIN yield and not the current on-the-run 2-year quote",
+      "not the euro-area 2-year government benchmark and not an ECB or BIS cross-country series",
+      "not the zero-coupon spot rate (that is the sibling key), and not a bill rate",
+      "not a real yield and not a break-even; no real leg exists on this key",
+      "not a value that was in hand at the London open on its own observation date: see the publication-timing block of the companion coverage artifact"
+    ],
+    "evidence_receipts": [
+      "R1",
+      "R2",
+      "R4",
+      "R5",
+      "R6"
+    ]
+  },
+  "curve_type_zar_vs_zst": {
+    "zar_in_one_sentence": "ZAR is a coupon-bearing yield, at a 2.0-year residual maturity, derived from the Bundesbank's estimated term structure of Federal securities, quoted for annual coupon payments.",
+    "zst_in_one_sentence": "ZST is the zero-coupon spot rate read off the same estimated term structure at a 2.0-year residual maturity, the sibling key whose published title names the Svensson method.",
+    "interchangeable": false,
+    "why": "the two differ in curve type (coupon-bearing versus zero-coupon/spot), so choosing one in place of the other changes the quantity being measured, not merely its level. A 2-year par yield and a 2-year spot rate sit close together but are not the same series, and their order is not fixed: the 2026-12-07 capture measured them 0 to 1 basis point apart with the sign of the gap changing across dates, which is exactly the size of difference that must not be waved through as noise in a level comparison.",
+    "who_decides": "the packet owner; this artifact only states the distinction and the evidence for it"
+  },
+  "placeholder": {
+    "symbol": "DE2Y_PLACEHOLDER",
+    "publisher_identifier": false,
+    "what_the_symbol_is": "a vendor symbol recorded against the stored de_2y_yield in this repository's own key mapping. It is not a Bundesbank series key, an ISIN, an SDMX code or an endpoint parameter.",
+    "searched_for_it": [
+      "the two Bundesbank pages read here (R2, R4) and the statistical release calendar (R7) and its filtered view (R8): no occurrence of DE2Y_PLACEHOLDER",
+      "the BBSIS data responses (R1, R5) and the BBSIS dataflow metadata (R6): no occurrence, because those payloads carry Bundesbank keys only"
+    ],
+    "what_a_row_stored_under_it_could_be": "anything, and the publisher cannot narrow it: the same ZAR series carried under a vendor label; the ZST sibling or another tenor of either; a different publisher's German 2-year series; a vendor-computed or synthetic value; a manual paste or a spreadsheet formula; a value from a different tenor, currency or curve type; or a stale vintage of any of these. The symbol alone discriminates none of these.",
+    "what_the_publisher_can_establish": "exactly one thing: what a correct 2-year German coupon yield looks like when the Bundesbank serves it (series key, title, unit PROZENT multiplier One 2 decimals, percent per annum, business-day frequency, midday refresh). Any stored row can be tested against that reference; the publisher cannot say whether a given stored row is one.",
+    "what_the_publisher_cannot_establish": [
+      "which dates the placeholder rows cover",
+      "which of the two vendor symbols a given row came from",
+      "whether a placeholder row is a real quote, a carried-forward value, an interpolation, a synthetic derivation or a bad paste",
+      "whether the 21 duplicate rows carry the same value twice or two different vintages",
+      "whether the stored 2026-04-30 last observation is the true end of the series or the end of collection",
+      "whether any stored row was revised after collection"
+    ],
+    "what_would_answer_these": "a storage read of the rows under the key, by the lane that owns storage; not attempted here",
+    "storage_read_performed": false,
+    "rows_repaired": 0,
+    "rows_deleted": 0,
+    "rows_re_keyed": 0,
+    "instruction_followed": "the assignment forbids repairing, re-keying or deleting placeholder rows; none of those acts was performed"
+  },
+  "agreement_and_difference_with_the_earlier_captures": {
+    "compared_with": [
+      "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/bundesbank-german-2y-collection-record-20261207.json",
+      "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/bundesbank-german-2y-convention-sample.json"
+    ],
+    "agree": [
+      "the series key and the published title are identical to the ZAR key and title in the 2026-12-07 convention sample",
+      "the header fields agree: unit PROZENT, multiplier One, Decimals 2, Time format code P1D, category ZRZS",
+      "the full history agrees at its start: first dated value 1997-08-07 at 3.89, with 1997-08-01..06 served as \"No value available\"",
+      "no API key, no account and no registration is involved; both endpoints answered an anonymous GET",
+      "the response carries a series-level \"last update\" stamp with no time-zone column and no per-observation publication field",
+      "the two 2-year keys are not interchangeable because they are different curve types"
+    ],
+    "differ": [
+      {
+        "item": "whether startPeriod/endPeriod are applied by the data endpoint",
+        "earlier_record_said": "the 2026-12-07 collection record reports that the same 233,850-byte history came back whether or not the window parameters were sent, and records the parameters as not applied by the endpoint",
+        "what_was_observed_here": "on 2026-12-08, R1 sent startPeriod=2024-10-28 and endPeriod=2026-11-30 and received exactly the window: 764 rows, 16,903 bytes, first date 2024-10-28, last date 2026-11-30. R5 sent no window and received the full history: 10,722 rows, 233,867 bytes, first date 1997-08-01, last date 2026-12-08.",
+        "recorded_as": "a difference in observation, not a correction of the earlier probe: both are receipts, and the assignment forbids treating a disagreement as permission to re-key anything. A collector who needs a bounded window should send both parameters and verify the first and last returned dates"
+      },
+      {
+        "item": "the served end date",
+        "earlier_record_said": "full history ended 2026-12-07 with \"last update,2026-12-07 12:18:17\"",
+        "what_was_observed_here": "both of my responses carry \"last update,2026-12-08 13:08:38,\" and R5 ends 2026-12-08 at 3.04, one observation later",
+        "recorded_as": "the same refresh pattern one day further on, which is itself part of the publication-timing evidence in the companion artifact"
+      },
+      {
+        "item": "the number of rows in the full history",
+        "earlier_record_said": "10,721 rows, first dated observation 1997-08-07",
+        "what_was_observed_here": "R5 holds 10722 dated rows from 1997-08-01, of which the first six carry \"No value available\", so the first dated value is again 1997-08-07",
+        "recorded_as": "consistent once the extra day (2026-12-08) and the six empty lead rows are counted"
+      },
+      {
+        "item": "what the placeholder rows were built from",
+        "earlier_record_said": "the 2026-12-07 collection record reports that the placeholder rows were constructed as the US 2-year yield minus two percentage points",
+        "what_was_observed_here": "nothing. That is a claim about stored rows, and no storage read was performed in this assignment",
+        "recorded_as": "quoted as the earlier pass's finding and explicitly not re-verified here; it is not publisher evidence and this artifact draws no conclusion from it"
+      },
+      {
+        "item": "the state of decision D6",
+        "earlier_record_said": "the 2026-12-07 collection record reports an owner decision for the ZAR key, with a decision date",
+        "what_was_observed_here": "the assignment I was given states that D6 stays open and carries no owner decision",
+        "recorded_as": "an open discrepancy for the coordinator to settle. I did not decide D6, did not act on either version, and record both so the conflict is visible rather than silently resolved"
+      }
+    ]
+  },
+  "d6_position": {
+    "decided_by_this_worker": false,
+    "state_as_the_assignment_states_it": "open; no owner decision recorded in the assignment",
+    "state_as_the_earlier_capture_states_it": "the 2026-12-07 collection record reports a ZAR decision",
+    "what_this_artifact_contributes": "the identification, the curve-type distinction and the publisher evidence that a decision needs; the choice between ZAR and ZST, and between ZAR and no German leg at all, is the owner's",
+    "what_this_worker_did_not_do": [
+      "no substitution of one 2-year key for the other",
+      "no fabrication of the German leg from a different tenor or source",
+      "no re-keying of stored rows"
+    ]
+  },
+  "excluded_by_lane": {
+    "us_side": "the US 2-year nominal yield is stored and owned by the batch-1 nominal lane (samples us-nominal-yield-*.json). No Treasury, Federal Reserve or FRED request was issued here, and no US series was read, quoted as a value or checked for agreement.",
+    "factor_f3": "the packet's us-de-2y-spread factor is a factor value. Factors are not collected by data gatherers, and no spread, difference, ratio or sign between a US and a German yield appears anywhere in this pair of artifacts.",
+    "storage": "no storage read, no storage write, no re-keying and no placeholder repair. Every number here comes from a staged HTTP response or from a committed document of this packet."
+  },
+  "not_computed": [
+    "no spread, differential, ratio, slope, inversion flag or term premium",
+    "no factor value and no model input",
+    "no interpolation between tenors and no curve fit",
+    "no conversion between the ZAR and ZST curve types and no choice between them",
+    "no daily return, volatility, seasonality adjustment or annualisation",
+    "no join to the US leg and no real-nominal comparison",
+    "no comparison against the stored de_2y_yield values (that needs a storage read this lane does not perform)"
+  ],
+  "what_this_artifact_proves": [
+    "the Bundesbank publishes a daily 2.0-year coupon-bearing Federal securities yield derived from its estimated term structure, key BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A, in percent with two decimals",
+    "that series is a model output of the term structure, on a business-day calendar, refreshed intraday rather than at the London open",
+    "the zero-coupon sibling key is a different curve type at the same maturity, so the pair is not interchangeable",
+    "DE2Y_PLACEHOLDER is this repository's vendor symbol, not a publisher identifier, and the publisher cannot say what is stored under it"
+  ],
+  "what_this_artifact_does_not_prove": [
+    "that the stored de_2y_yield rows actually came from this series",
+    "which storage rows are placeholders, what they contain, or how many of the 2,134 rows are affected",
+    "that the placeholders can be repaired, or from what",
+    "that a German leg can be joined to the US leg without look-ahead; that is the coverage artifact's question and its answer is conditional"
+  ],
+  "worked_from": "the staged raw bytes under .local/staging/usd-25f-german/, hashed in the request ledger; no request was issued while building this artifact and the ledger is the capture ledger",
+  "companion_artifacts": [
+    {
+      "artifact": "de-2y-yield-coverage-20261208.json",
+      "carries": "window coverage 2024-10-28..2026-11-30, the 16 non-print weekdays, same-date availability, the ten per-row publication evidence entries, the request ledger and the budget statement"
+    },
+    {
+      "artifact": "bundesbank-german-2y-collection-record-20261207.json",
+      "carries": "the earlier pass's 2026-12-07 captures and its storage observations, which this artifact compares against rather than replaces"
+    }
+  ],
+  "status": {
+    "state": "complete for the identity question",
+    "open_items": [
+      "D6 remains the owner's to decide; this worker recorded evidence and did not decide",
+      "the disagreement over who recorded a ZAR decision on 2026-12-07 is flagged above for the coordinator",
+      "the storage contents behind DE2Y_PLACEHOLDER remain unread by design"
+    ]
+  }
+}

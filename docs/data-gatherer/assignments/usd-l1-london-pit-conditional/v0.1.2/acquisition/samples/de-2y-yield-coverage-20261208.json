@@ -1,0 +1,1204 @@
+{
+  "schema_version": "de-2y-yield-coverage-v1",
+  "artifact": "de-2y-yield-coverage-20261208.json",
+  "artifact_date": "2026-12-08",
+  "written_at_utc": "2026-12-08T15:52:00Z",
+  "assignment": {
+    "assignment_id": "usd-25f-german-001",
+    "packet_id": "usd-l1-london-pit-conditional",
+    "packet_version": "v0.1.2",
+    "prompt_file": "docs/orchestration/assignments/usd-25f-german.md",
+    "requirement": "D6",
+    "worker": "usd-25f-german",
+    "expected_submission_filename": "de-2y-yield-coverage-20261208.json"
+  },
+  "repo": {
+    "checkout": "D:/trading-agent-data-gatherer.wt/usd-25f-german",
+    "branch": "workers/usd-25f-german-20261208",
+    "base_commit": "51d791131f71740b0d2f449defe57d884f450acd"
+  },
+  "gate_position": "evidence only. This artifact reports what the publisher served for 2024-10-28..2026-11-30 and what can be evidenced about when each row became public. It joins nothing to the US leg, computes no spread, writes no storage and repairs no placeholder.",
+  "evidence_rule": "each captured row carries its own observation date, value, unit, publisher, series key and the receipt that carries it, plus a per-release-record flag and the reason for it. Where the publisher states nothing, the field says so instead of supplying a value.",
+  "question": {
+    "asked": "Does the publisher serve the German 2-year yield across the whole capture window, on which weekdays does it not, and when did each captured row become public relative to a 05:00 Europe/London session cutoff?",
+    "parent_requirement": "D6 evidence for the German leg of the London point-in-time packet"
+  },
+  "scope_statement": {
+    "written_here": [
+      "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/de-2y-yield-coverage-20261208.json"
+    ],
+    "storage_reads": 0,
+    "storage_writes": 0,
+    "us_leg_requests": 0,
+    "spread_computed": false,
+    "rows_repaired": 0,
+    "new_series_registered": 0
+  },
+  "window_captured": {
+    "start": "2024-10-28",
+    "end": "2026-11-30",
+    "requested_as": "startPeriod=2024-10-28&endPeriod=2026-11-30 on the BBSIS data endpoint, format=csv",
+    "honoured_by_the_publisher": true,
+    "evidence": {
+      "returned_rows": 764,
+      "returned_first_date": "2024-10-28",
+      "returned_last_date": "2026-11-30",
+      "response_bytes": 16903,
+      "response_sha256": "4e2a23ca73ac42e996203032564c42b98f109fa8a098f9ac0b65e2d2cb2fa426",
+      "comparison": "the same endpoint without the two parameters (R5) returned 10722 rows from 1997-08-01 to 2026-12-08 in 233867 bytes, so the window response is bounded by the parameters and not by the series"
+    },
+    "captured_at_utc": "2026-12-08T15:37:07.449Z .. 2026-12-08T15:37:07.768Z",
+    "series": {
+      "key": "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A",
+      "title": "Yields, derived from the term structure of interest rates, on listed Federal securities with annual coupon payments / residual maturity of 2.0 years / daily data",
+      "unit_as_published": "PROZENT, multiplier One, 2 decimals",
+      "time_format_code": "P1D",
+      "provider_stamp": "last update,2026-12-08 13:08:38,"
+    }
+  },
+  "coverage": {
+    "calendar_rows_in_window": 764,
+    "weekdays_in_window": 546,
+    "weekend_days_in_window": 218,
+    "weekdays_with_a_published_value": 530,
+    "weekdays_without_a_published_value": 16,
+    "weekend_days_with_a_published_value": 0,
+    "rows_served_as_no_value_available": 234,
+    "weekday_coverage_percent": 97.07,
+    "scored_weekdays": 521,
+    "warmup_weekdays": 25,
+    "warmup_weekdays_served": 25,
+    "reading": "the publisher served 530 of the 546 weekdays in the window (97.07 percent) and no weekend, and every warm-up weekday is among them. The 16 weekdays without a value are the publisher's non-calculating days, listed below. There is no shortfall to report against a weekday calendar: nothing in the window is missing from the file that the publisher did not itself leave empty."
+  },
+  "weekdays_without_a_publisher_value": {
+    "count": 16,
+    "rows": [
+      {
+        "date": "2024-12-24",
+        "weekday": "Tuesday",
+        "label_from_a_local_german_market_holiday_rule": "Christmas Eve (Xetra closed; no curve print)",
+        "label_source": "this worker's local rule, computed from the German public-holiday and exchange-closure calendar; the publisher states no calendar, so the label is a description of the date and not a publisher claim",
+        "value_served": "No value available",
+        "value_a_t_minus_1_join_would_read": "2024-12-23",
+        "staleness_business_days": 0
+      },
+      {
+        "date": "2024-12-25",
+        "weekday": "Wednesday",
+        "label_from_a_local_german_market_holiday_rule": "Christmas Day",
+        "label_source": "this worker's local rule, computed from the German public-holiday and exchange-closure calendar; the publisher states no calendar, so the label is a description of the date and not a publisher claim",
+        "value_served": "No value available",
+        "value_a_t_minus_1_join_would_read": "2024-12-23",
+        "staleness_business_days": 1
+      },
+      {
+        "date": "2024-12-26",
+        "weekday": "Thursday",
+        "label_from_a_local_german_market_holiday_rule": "Boxing Day, 2nd Christmas Day",
+        "label_source": "this worker's local rule, computed from the German public-holiday and exchange-closure calendar; the publisher states no calendar, so the label is a description of the date and not a publisher claim",
+        "value_served": "No value available",
+        "value_a_t_minus_1_join_would_read": "2024-12-23",
+        "staleness_business_days": 2
+      },
+      {
+        "date": "2024-12-31",
+        "weekday": "Tuesday",
+        "label_from_a_local_german_market_holiday_rule": "New Year's Eve (Xetra closed; no curve print)",
+        "label_source": "this worker's local rule, computed from the German public-holiday and exchange-closure calendar; the publisher states no calendar, so the label is a description of the date and not a publisher claim",
+        "value_served": "No value available",
+        "value_a_t_minus_1_join_would_read": "2024-12-30",
+        "staleness_business_days": 0
+      },
+      {
+        "date": "2025-01-01",
+        "weekday": "Wednesday",
+        "label_from_a_local_german_market_holiday_rule": "New Year's Day",
+        "label_source": "this worker's local rule, computed from the German public-holiday and exchange-closure calendar; the publisher states no calendar, so the label is a description of the date and not a publisher claim",
+        "value_served": "No value available",
+        "value_a_t_minus_1_join_would_read": "2024-12-30",
+        "staleness_business_days": 1
+      },
+      {
+        "date": "2025-04-18",
+        "weekday": "Friday",
+        "label_from_a_local_german_market_holiday_rule": "Good Friday",
+        "label_source": "this worker's local rule, computed from the German public-holiday and exchange-closure calendar; the publisher states no calendar, so the label is a description of the date and not a publisher claim",
+        "value_served": "No value available",
+        "value_a_t_minus_1_join_would_read": "2025-04-17",
+        "staleness_business_days": 0
+      },
+      {
+        "date": "2025-04-21",
+        "weekday": "Monday",
+        "label_from_a_local_german_market_holiday_rule": "Easter Monday",
+        "label_source": "this worker's local rule, computed from the German public-holiday and exchange-closure calendar; the publisher states no calendar, so the label is a description of the date and not a publisher claim",
+        "value_served": "No value available",
+        "value_a_t_minus_1_join_would_read": "2025-04-17",
+        "staleness_business_days": 1
+      },
+      {
+        "date": "2025-05-01",
+        "weekday": "Thursday",
+        "label_from_a_local_german_market_holiday_rule": "Labour Day",
+        "label_source": "this worker's local rule, computed from the German public-holiday and exchange-closure calendar; the publisher states no calendar, so the label is a description of the date and not a publisher claim",
+        "value_served": "No value available",
+        "value_a_t_minus_1_join_would_read": "2025-04-30",
+        "staleness_business_days": 0
+      },
+      {
+        "date": "2025-12-24",
+        "weekday": "Wednesday",
+        "label_from_a_local_german_market_holiday_rule": "Christmas Eve (Xetra closed; no curve print)",
+        "label_source": "this worker's local rule, computed from the German public-holiday and exchange-closure calendar; the publisher states no calendar, so the label is a description of the date and not a publisher claim",
+        "value_served": "No value available",
+        "value_a_t_minus_1_join_would_read": "2025-12-23",
+        "staleness_business_days": 0
+      },
+      {
+        "date": "2025-12-25",
+        "weekday": "Thursday",
+        "label_from_a_local_german_market_holiday_rule": "Christmas Day",
+        "label_source": "this worker's local rule, computed from the German public-holiday and exchange-closure calendar; the publisher states no calendar, so the label is a description of the date and not a publisher claim",
+        "value_served": "No value available",
+        "value_a_t_minus_1_join_would_read": "2025-12-23",
+        "staleness_business_days": 1
+      },
+      {
+        "date": "2025-12-26",
+        "weekday": "Friday",
+        "label_from_a_local_german_market_holiday_rule": "Boxing Day, 2nd Christmas Day",
+        "label_source": "this worker's local rule, computed from the German public-holiday and exchange-closure calendar; the publisher states no calendar, so the label is a description of the date and not a publisher claim",
+        "value_served": "No value available",
+        "value_a_t_minus_1_join_would_read": "2025-12-23",
+        "staleness_business_days": 2
+      },
+      {
+        "date": "2025-12-31",
+        "weekday": "Wednesday",
+        "label_from_a_local_german_market_holiday_rule": "New Year's Eve (Xetra closed; no curve print)",
+        "label_source": "this worker's local rule, computed from the German public-holiday and exchange-closure calendar; the publisher states no calendar, so the label is a description of the date and not a publisher claim",
+        "value_served": "No value available",
+        "value_a_t_minus_1_join_would_read": "2025-12-30",
+        "staleness_business_days": 0
+      },
+      {
+        "date": "2026-01-01",
+        "weekday": "Thursday",
+        "label_from_a_local_german_market_holiday_rule": "New Year's Day",
+        "label_source": "this worker's local rule, computed from the German public-holiday and exchange-closure calendar; the publisher states no calendar, so the label is a description of the date and not a publisher claim",
+        "value_served": "No value available",
+        "value_a_t_minus_1_join_would_read": "2025-12-30",
+        "staleness_business_days": 1
+      },
+      {
+        "date": "2026-04-03",
+        "weekday": "Friday",
+        "label_from_a_local_german_market_holiday_rule": "Good Friday",
+        "label_source": "this worker's local rule, computed from the German public-holiday and exchange-closure calendar; the publisher states no calendar, so the label is a description of the date and not a publisher claim",
+        "value_served": "No value available",
+        "value_a_t_minus_1_join_would_read": "2026-04-02",
+        "staleness_business_days": 0
+      },
+      {
+        "date": "2026-04-06",
+        "weekday": "Monday",
+        "label_from_a_local_german_market_holiday_rule": "Easter Monday",
+        "label_source": "this worker's local rule, computed from the German public-holiday and exchange-closure calendar; the publisher states no calendar, so the label is a description of the date and not a publisher claim",
+        "value_served": "No value available",
+        "value_a_t_minus_1_join_would_read": "2026-04-02",
+        "staleness_business_days": 1
+      },
+      {
+        "date": "2026-05-01",
+        "weekday": "Friday",
+        "label_from_a_local_german_market_holiday_rule": "Labour Day",
+        "label_source": "this worker's local rule, computed from the German public-holiday and exchange-closure calendar; the publisher states no calendar, so the label is a description of the date and not a publisher claim",
+        "value_served": "No value available",
+        "value_a_t_minus_1_join_would_read": "2026-04-30",
+        "staleness_business_days": 0
+      }
+    ],
+    "what_the_set_shows": [
+      "all sixteen fall on Christmas/New Year closures, Good Friday, Easter Monday or 1 May; there is no unexplained gap in the window",
+      "24 and 31 December are not statutory German public holidays and yet carry no value, while Ascension (2025-05-29 = 1.80, 2026-05-14 = 2.66), Whit Monday (2025-06-09 = 1.83, 2026-05-25 = 2.53) and German Unity Day (2025-10-03 = 2.01) are statutory holidays that do carry a value. The non-print set is therefore an exchange-style closure list, narrower and shifted relative to the public-holiday list, and a collector who fills gaps from a public-holiday calendar will be wrong in both directions",
+      "the publisher never back-fills these days: the row exists as \"No value available\", so a consumer can distinguish a closure from a missing download"
+    ]
+  },
+  "same_date_availability": {
+    "scored_sessions": 521,
+    "scored_sessions_with_a_print_dated_that_same_day": 505,
+    "scored_sessions_without_a_print_dated_that_same_day": 16,
+    "reading": "every scored session is served either by its own date's row or by \"No value available\" on that date; the 16 sessions without a same-date print are exactly the closure weekdays above. A same-date join is therefore possible on paper for 505 sessions and impossible for 16, which is the second reason the registered T-1 rule is the right one: it resolves all 521 sessions with a single rule.",
+    "sessions_without_a_same_date_print": [
+      "2024-12-24",
+      "2024-12-25",
+      "2024-12-26",
+      "2024-12-31",
+      "2025-01-01",
+      "2025-04-18",
+      "2025-04-21",
+      "2025-05-01",
+      "2025-12-24",
+      "2025-12-25",
+      "2025-12-26",
+      "2025-12-31",
+      "2026-01-01",
+      "2026-04-03",
+      "2026-04-06",
+      "2026-05-01"
+    ]
+  },
+  "window_versus_full_history": {
+    "rows_compared": 764,
+    "date_and_value_mismatches": 0,
+    "mismatched_rows": [],
+    "reading": "the window response and the unrestricted full-history response agree row for row and value for value across all 764 dates, so the window parameters truncated the series without altering it, and the window capture can be used as the publisher's own record of the window"
+  },
+  "publisher_own_coverage": {
+    "receipt": "R5",
+    "url": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A?format=csv&lang=en",
+    "fetched_at_utc": "2026-12-08T15:38:14.449Z .. 2026-12-08T15:38:15.389Z",
+    "response_sha256": "bdace566df0dfe90b17af6551ed9bcb0be674edfb4db2df48049f13e2627d3f8",
+    "rows": 10722,
+    "first_calendar_row": "1997-08-01",
+    "first_row_with_a_value": "1997-08-07",
+    "first_row_with_a_value_value": "3.89",
+    "last_row": "2026-12-08",
+    "last_row_value": "3.04",
+    "rows_with_a_value": 7448,
+    "rows_without_a_value": 3274,
+    "provider_stamp": "last update,2026-12-08 13:08:38,",
+    "reading": "the series runs from 1997-08-07 to 2026-12-08, so the capture window sits well inside the published history and the window cannot be limited by the series' own start or end. The rows before 1997-08-07 exist but carry \"No value available\", which is why the first value and the first row are different dates."
+  },
+  "join_feasibility_under_the_registered_t_minus_1_rule": {
+    "rule_restated": "as_of(session) = the date of the most recent observation published strictly earlier than the session date. This artifact does not adopt, change or negotiate that rule; it only reports whether the publisher's file can serve it.",
+    "sessions_scored": 521,
+    "sessions_resolved": 521,
+    "sessions_with_no_prior_observation": 0,
+    "staleness_business_days_histogram": {
+      "0": 505,
+      "1": 8,
+      "2": 6,
+      "3": 2
+    },
+    "staleness_definition": "count of weekdays strictly between the print date the rule reads and the session date; 0 means the print is the immediately preceding business day",
+    "maximum_staleness_business_days": 3,
+    "sessions_at_the_maximum_staleness": [
+      "2024-12-27",
+      "2025-12-29"
+    ],
+    "reading": "the German file resolves every scored session with one rule and a maximum staleness of 3 business days, which falls on the Christmas/New Year closures. No session needs a value from inside the window that the publisher had not already written."
+  },
+  "session_calendar_cross_check": {
+    "file": "data/usd-layer1-backtester/h1-v1/vix.json",
+    "entries_in_range": 511,
+    "first_entry": "2024-10-28",
+    "last_entry": "2026-10-12",
+    "scored_sessions_without_an_entry_there": 35,
+    "first_scored_session_without_an_entry": "2026-10-13",
+    "reading": "the session calendar in this repository was read only to cross-check counts. It ends on 2026-10-12, so 35 scored sessions (from 2026-10-13) have no entry to check against and are counted on the weekday calendar alone. That is a property of the repository file, not of the publisher, and it is why the session counts here are stated as two numbers rather than one."
+  },
+  "publication_timing": {
+    "why_it_matters": "a row's observation date is not its publication date. The as-of rule is only safe if the observation it names had already been published when the session opened, so the publisher's clock has to be established and, where it cannot be, said to be unestablished.",
+    "what_the_publisher_states": [
+      {
+        "source": "R2",
+        "quotes": [
+          "The times series, which are updated each trading day, show the Bundesbank reference prices for individual listed Federal securities (by ISIN) on the Frankfurt Stock Exchange and the corresponding yields.",
+          "Each trading day, updated overviews containing the prices and yields of all listed Federal securities are also published."
+        ],
+        "fixes": "a business-day cadence",
+        "does_not_fix": "a clock time, a time zone, or the hour at which a given date's value appears"
+      },
+      {
+        "source": "R4",
+        "quotes": [
+          "The data on the term structure of interest rates published here are estimated values calculated on the basis of observed yields on coupon bonds outstanding."
+        ],
+        "fixes": "that the number is an estimate of the curve",
+        "does_not_fix": "any publication timing"
+      },
+      {
+        "source": "R6",
+        "quotes": [
+          "message:Prepared 2026-04-16T07:52:29+02:00",
+          "Dataflow agencyID=\"BBK\" version=\"1.0\" id=\"BBSIS\""
+        ],
+        "fixes": "the metadata document's own preparation instant and the dataflow version",
+        "does_not_fix": "any data-publication timing"
+      },
+      {
+        "source": "R7",
+        "quotes": [
+          "154 results",
+          "11.12.2026 DE Securities Issues Statistics"
+        ],
+        "fixes": "that the release calendar is a forward schedule: its 154 entries run from 2026-12-11 to 2027-01-29, none is dated on or before the capture date, and no entry carries a clock time",
+        "does_not_fix": "anything about rows already published"
+      },
+      {
+        "source": "R8",
+        "quotes": [
+          "0 results"
+        ],
+        "fixes": "the same calendar, filtered through its own form to 2024-10-28..2026-11-30, returns nothing at all, so the publisher keeps no dated release record for the capture window that could date a row",
+        "does_not_fix": "when any row was published"
+      }
+    ],
+    "what_the_publisher_never_states_anywhere_that_was_read": [
+      "a publication time of day for this series, and no page read here names 11:00 CET or any other hour",
+      "a time zone for the \"last update\" stamp in the payload header",
+      "a per-observation or per-release publication timestamp for any row",
+      "a statement that a value for date D is retrievable at any particular hour on D",
+      "the trading calendar that governs the non-print weekdays"
+    ],
+    "observed_refresh_evidence": {
+      "what_it_is": "series-level stamps from three captures: the earlier committed 2026-12-07 read, and this assignment's two reads one day later",
+      "observations": [
+        {
+          "source": "earlier committed capture, 2026-12-07",
+          "stamp": "last update,2026-12-07 12:18:17",
+          "newest_dated_row": "2026-12-07",
+          "reading": "the stamp date equals the newest observation date"
+        },
+        {
+          "source": "R5, this assignment",
+          "stamp": "last update,2026-12-08 13:08:38,",
+          "newest_dated_row": "2026-12-08",
+          "reading": "the stamp date equals the newest observation date"
+        },
+        {
+          "source": "R1, this assignment",
+          "stamp": "last update,2026-12-08 13:08:38,",
+          "newest_dated_row_in_the_file": "2026-12-08",
+          "reading": "the same stamp appears in the window response; the window ends 2026-11-30, so the stamp describes the file and not the last row of the window"
+        }
+      ],
+      "pattern": "on each capture the publisher had already written the row for the capture date and had written it by early afternoon in its own clock. That is an observed pattern across three captures, not a stated rule.",
+      "zone_assumption": "the stamp carries no zone. Read as Europe/Berlin, \"2026-12-08 13:08:38,\" is 2026-12-08T12:08:38Z (CET is UTC+1 in December). The conversion is labelled an assumption; the placement of the refresh in the day does not depend on it, because every plausible reading of an unzoned publisher stamp lands hours after a 05:00 London cutoff."
+    },
+    "consequence_for_the_cutoff": {
+      "cutoff": "05:00 Europe/London on the session date, which is 05:00Z while the UK observes GMT and 04:00Z while it observes BST",
+      "same_date_join_verdict": "a same-date join would read a value the publisher writes around midday its own time, several hours after the London open. On the 505 scored sessions that carry a same-date print it would be look-ahead; on the 16 sessions that carry none it would read nothing at all.",
+      "sessions_affected_by_a_same_date_join": 521,
+      "sessions_where_a_same_date_join_would_be_look_ahead": 505,
+      "t_minus_1_join_verdict": "reading the newest print strictly earlier than the session date keeps an overnight margin in every scored session; under the zone assumption above the interval runs from about midday UTC on D to 04:00-05:00Z on the next business day",
+      "smallest_margin_hours": 16,
+      "margin_caveat": "the margin comes from an assumed zone for the stamp and from a pattern observed three times. A day on which the publisher refreshed late would shrink it, and nothing in the file would show that afterwards.",
+      "what_would_close_this": "a publisher-stated publication time and zone, or dated release documents covering the window. Both were looked for: the pages give a cadence without a clock, and the release calendar returns nothing for the window."
+    }
+  },
+  "per_row_publication_evidence": {
+    "requirement": "the assignment asks for ten captured rows, each carrying published-date evidence rather than an inference from the observation date",
+    "rows_requested": 10,
+    "rows_supplied": 10,
+    "spread": {
+      "phase_2024_warmup": 3,
+      "phase_2025": 3,
+      "phase_2026": 4
+    },
+    "how_a_row_was_chosen": [
+      "three from the 2024 warm-up, including its first and last weekdays",
+      "three from 2025 across winter, summer and autumn, so both UK clock regimes appear",
+      "four from 2026, including the inventory's last stored observation date (2026-04-30) and the final day of the window",
+      "one of the ten (2025-04-17) is the print that the next session would read across a closure, so the carry-forward case is represented"
+    ],
+    "rows": [
+      {
+        "observation_date": "2024-10-28",
+        "weekday": "Monday",
+        "phase": "warm-up",
+        "value_as_published": "2.06",
+        "unit": "percent per annum (payload header: unit,PROZENT; unit multiplier,One; Decimals,2)",
+        "publisher": "Deutsche Bundesbank",
+        "series_key": "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A",
+        "receipt_id": "R1",
+        "receipt_url": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A?startPeriod=2024-10-28&endPeriod=2026-11-30&format=csv&lang=en",
+        "receipt_response_sha256": "4e2a23ca73ac42e996203032564c42b98f109fa8a098f9ac0b65e2d2cb2fa426",
+        "receipt_window_utc": "2026-12-08T15:37:07.449Z .. 2026-12-08T15:37:07.768Z",
+        "value_matches_full_history": true,
+        "per_release_record": false,
+        "date_evidence": [
+          {
+            "source": "R1",
+            "states": "the line \"2024-10-28,2.06\" is present in the window response whose sha256 the ledger records; the request completed at 2026-12-08T15:37:07.768Z",
+            "establishes": "the value existed in the publisher's current file no later than 2026-12-08T15:37:08Z",
+            "does_not_establish": "when before that instant it was first published"
+          },
+          {
+            "source": "R1 header",
+            "states": "last update,2026-12-08 13:08:38,",
+            "establishes": "the file-level as-of instant of the same response: 2026-12-08T12:08:38Z if the stamp is read in Europe/Berlin (CET, UTC+1 in December), which is an assumption because the payload states no zone",
+            "does_not_establish": "that this row in particular was written at that instant rather than earlier"
+          },
+          {
+            "source": "R4",
+            "states": "The data on the term structure of interest rates published here are estimated values calculated on the basis of observed yields on coupon bonds outstanding.",
+            "establishes": "the row is a model estimate of the curve, not a trade print, so no exchange timestamp can date it",
+            "does_not_establish": "any publication time"
+          },
+          {
+            "source": "R7 and R8",
+            "states": "the release calendar carries 154 future entries, none dated on or before 2026-12-08, and returns \"0 results\" when filtered to 2024-10-28..2026-11-30",
+            "establishes": "no per-release document names this row, and none can be retrieved inside the budget",
+            "does_not_establish": "when the row was published"
+          },
+          {
+            "source": "R2",
+            "states": "The times series, which are updated each trading day, show the Bundesbank reference prices for individual listed Federal securities (by ISIN) on the Frankfurt Stock Exchange and the corresponding yields.",
+            "establishes": "a business-day cadence, and that the publisher treats the update as daily",
+            "does_not_establish": "a clock time or a time zone"
+          }
+        ],
+        "what_this_row_settles": "the date, the value, the publisher, the series key and the unit; that the number was available from the publisher by 2026-12-08T15:37:08Z; and that the full history fetched minutes later carries the identical value (R5)",
+        "what_this_row_leaves_open": "the exact publication instant of this observation, and whether it was revised afterwards",
+        "cutoff_verdict": {
+          "available_at_0500_london_on_its_own_date": false,
+          "why": "the newest dated row in both responses is 2026-12-08, the same date as the file stamp 13:08:38, so a day's row is written during the publisher's working day. A value stamped around 12:08Z cannot be in hand at 05:00 Europe/London on the date it belongs to.",
+          "available_at_0500_london_on_the_next_business_day": true,
+          "why_next_day": "under the observed pattern the print for date D exists by midday UTC on D, which is hours before 05:00 London on the next business day; this is the margin the registered T-1 join relies on, and it is an observed pattern, not a publisher statement"
+        },
+        "note": "first day of the capture window; a Monday"
+      },
+      {
+        "observation_date": "2024-11-15",
+        "weekday": "Friday",
+        "phase": "warm-up",
+        "value_as_published": "2.04",
+        "unit": "percent per annum (payload header: unit,PROZENT; unit multiplier,One; Decimals,2)",
+        "publisher": "Deutsche Bundesbank",
+        "series_key": "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A",
+        "receipt_id": "R1",
+        "receipt_url": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A?startPeriod=2024-10-28&endPeriod=2026-11-30&format=csv&lang=en",
+        "receipt_response_sha256": "4e2a23ca73ac42e996203032564c42b98f109fa8a098f9ac0b65e2d2cb2fa426",
+        "receipt_window_utc": "2026-12-08T15:37:07.449Z .. 2026-12-08T15:37:07.768Z",
+        "value_matches_full_history": true,
+        "per_release_record": false,
+        "date_evidence": [
+          {
+            "source": "R1",
+            "states": "the line \"2024-11-15,2.04\" is present in the window response whose sha256 the ledger records; the request completed at 2026-12-08T15:37:07.768Z",
+            "establishes": "the value existed in the publisher's current file no later than 2026-12-08T15:37:08Z",
+            "does_not_establish": "when before that instant it was first published"
+          },
+          {
+            "source": "R1 header",
+            "states": "last update,2026-12-08 13:08:38,",
+            "establishes": "the file-level as-of instant of the same response: 2026-12-08T12:08:38Z if the stamp is read in Europe/Berlin (CET, UTC+1 in December), which is an assumption because the payload states no zone",
+            "does_not_establish": "that this row in particular was written at that instant rather than earlier"
+          },
+          {
+            "source": "R4",
+            "states": "The data on the term structure of interest rates published here are estimated values calculated on the basis of observed yields on coupon bonds outstanding.",
+            "establishes": "the row is a model estimate of the curve, not a trade print, so no exchange timestamp can date it",
+            "does_not_establish": "any publication time"
+          },
+          {
+            "source": "R7 and R8",
+            "states": "the release calendar carries 154 future entries, none dated on or before 2026-12-08, and returns \"0 results\" when filtered to 2024-10-28..2026-11-30",
+            "establishes": "no per-release document names this row, and none can be retrieved inside the budget",
+            "does_not_establish": "when the row was published"
+          },
+          {
+            "source": "R2",
+            "states": "The times series, which are updated each trading day, show the Bundesbank reference prices for individual listed Federal securities (by ISIN) on the Frankfurt Stock Exchange and the corresponding yields.",
+            "establishes": "a business-day cadence, and that the publisher treats the update as daily",
+            "does_not_establish": "a clock time or a time zone"
+          }
+        ],
+        "what_this_row_settles": "the date, the value, the publisher, the series key and the unit; that the number was available from the publisher by 2026-12-08T15:37:08Z; and that the full history fetched minutes later carries the identical value (R5)",
+        "what_this_row_leaves_open": "the exact publication instant of this observation, and whether it was revised afterwards",
+        "cutoff_verdict": {
+          "available_at_0500_london_on_its_own_date": false,
+          "why": "the newest dated row in both responses is 2026-12-08, the same date as the file stamp 13:08:38, so a day's row is written during the publisher's working day. A value stamped around 12:08Z cannot be in hand at 05:00 Europe/London on the date it belongs to.",
+          "available_at_0500_london_on_the_next_business_day": true,
+          "why_next_day": "under the observed pattern the print for date D exists by midday UTC on D, which is hours before 05:00 London on the next business day; this is the margin the registered T-1 join relies on, and it is an observed pattern, not a publisher statement"
+        },
+        "note": "mid warm-up"
+      },
+      {
+        "observation_date": "2024-11-29",
+        "weekday": "Friday",
+        "phase": "warm-up",
+        "value_as_published": "1.96",
+        "unit": "percent per annum (payload header: unit,PROZENT; unit multiplier,One; Decimals,2)",
+        "publisher": "Deutsche Bundesbank",
+        "series_key": "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A",
+        "receipt_id": "R1",
+        "receipt_url": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A?startPeriod=2024-10-28&endPeriod=2026-11-30&format=csv&lang=en",
+        "receipt_response_sha256": "4e2a23ca73ac42e996203032564c42b98f109fa8a098f9ac0b65e2d2cb2fa426",
+        "receipt_window_utc": "2026-12-08T15:37:07.449Z .. 2026-12-08T15:37:07.768Z",
+        "value_matches_full_history": true,
+        "per_release_record": false,
+        "date_evidence": [
+          {
+            "source": "R1",
+            "states": "the line \"2024-11-29,1.96\" is present in the window response whose sha256 the ledger records; the request completed at 2026-12-08T15:37:07.768Z",
+            "establishes": "the value existed in the publisher's current file no later than 2026-12-08T15:37:08Z",
+            "does_not_establish": "when before that instant it was first published"
+          },
+          {
+            "source": "R1 header",
+            "states": "last update,2026-12-08 13:08:38,",
+            "establishes": "the file-level as-of instant of the same response: 2026-12-08T12:08:38Z if the stamp is read in Europe/Berlin (CET, UTC+1 in December), which is an assumption because the payload states no zone",
+            "does_not_establish": "that this row in particular was written at that instant rather than earlier"
+          },
+          {
+            "source": "R4",
+            "states": "The data on the term structure of interest rates published here are estimated values calculated on the basis of observed yields on coupon bonds outstanding.",
+            "establishes": "the row is a model estimate of the curve, not a trade print, so no exchange timestamp can date it",
+            "does_not_establish": "any publication time"
+          },
+          {
+            "source": "R7 and R8",
+            "states": "the release calendar carries 154 future entries, none dated on or before 2026-12-08, and returns \"0 results\" when filtered to 2024-10-28..2026-11-30",
+            "establishes": "no per-release document names this row, and none can be retrieved inside the budget",
+            "does_not_establish": "when the row was published"
+          },
+          {
+            "source": "R2",
+            "states": "The times series, which are updated each trading day, show the Bundesbank reference prices for individual listed Federal securities (by ISIN) on the Frankfurt Stock Exchange and the corresponding yields.",
+            "establishes": "a business-day cadence, and that the publisher treats the update as daily",
+            "does_not_establish": "a clock time or a time zone"
+          }
+        ],
+        "what_this_row_settles": "the date, the value, the publisher, the series key and the unit; that the number was available from the publisher by 2026-12-08T15:37:08Z; and that the full history fetched minutes later carries the identical value (R5)",
+        "what_this_row_leaves_open": "the exact publication instant of this observation, and whether it was revised afterwards",
+        "cutoff_verdict": {
+          "available_at_0500_london_on_its_own_date": false,
+          "why": "the newest dated row in both responses is 2026-12-08, the same date as the file stamp 13:08:38, so a day's row is written during the publisher's working day. A value stamped around 12:08Z cannot be in hand at 05:00 Europe/London on the date it belongs to.",
+          "available_at_0500_london_on_the_next_business_day": true,
+          "why_next_day": "under the observed pattern the print for date D exists by midday UTC on D, which is hours before 05:00 London on the next business day; this is the margin the registered T-1 join relies on, and it is an observed pattern, not a publisher statement"
+        },
+        "note": "last warm-up weekday; the scored window opens on 2024-12-02"
+      },
+      {
+        "observation_date": "2025-04-17",
+        "weekday": "Thursday",
+        "phase": "scored",
+        "value_as_published": "1.79",
+        "unit": "percent per annum (payload header: unit,PROZENT; unit multiplier,One; Decimals,2)",
+        "publisher": "Deutsche Bundesbank",
+        "series_key": "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A",
+        "receipt_id": "R1",
+        "receipt_url": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A?startPeriod=2024-10-28&endPeriod=2026-11-30&format=csv&lang=en",
+        "receipt_response_sha256": "4e2a23ca73ac42e996203032564c42b98f109fa8a098f9ac0b65e2d2cb2fa426",
+        "receipt_window_utc": "2026-12-08T15:37:07.449Z .. 2026-12-08T15:37:07.768Z",
+        "value_matches_full_history": true,
+        "per_release_record": false,
+        "date_evidence": [
+          {
+            "source": "R1",
+            "states": "the line \"2025-04-17,1.79\" is present in the window response whose sha256 the ledger records; the request completed at 2026-12-08T15:37:07.768Z",
+            "establishes": "the value existed in the publisher's current file no later than 2026-12-08T15:37:08Z",
+            "does_not_establish": "when before that instant it was first published"
+          },
+          {
+            "source": "R1 header",
+            "states": "last update,2026-12-08 13:08:38,",
+            "establishes": "the file-level as-of instant of the same response: 2026-12-08T12:08:38Z if the stamp is read in Europe/Berlin (CET, UTC+1 in December), which is an assumption because the payload states no zone",
+            "does_not_establish": "that this row in particular was written at that instant rather than earlier"
+          },
+          {
+            "source": "R4",
+            "states": "The data on the term structure of interest rates published here are estimated values calculated on the basis of observed yields on coupon bonds outstanding.",
+            "establishes": "the row is a model estimate of the curve, not a trade print, so no exchange timestamp can date it",
+            "does_not_establish": "any publication time"
+          },
+          {
+            "source": "R7 and R8",
+            "states": "the release calendar carries 154 future entries, none dated on or before 2026-12-08, and returns \"0 results\" when filtered to 2024-10-28..2026-11-30",
+            "establishes": "no per-release document names this row, and none can be retrieved inside the budget",
+            "does_not_establish": "when the row was published"
+          },
+          {
+            "source": "R2",
+            "states": "The times series, which are updated each trading day, show the Bundesbank reference prices for individual listed Federal securities (by ISIN) on the Frankfurt Stock Exchange and the corresponding yields.",
+            "establishes": "a business-day cadence, and that the publisher treats the update as daily",
+            "does_not_establish": "a clock time or a time zone"
+          }
+        ],
+        "what_this_row_settles": "the date, the value, the publisher, the series key and the unit; that the number was available from the publisher by 2026-12-08T15:37:08Z; and that the full history fetched minutes later carries the identical value (R5)",
+        "what_this_row_leaves_open": "the exact publication instant of this observation, and whether it was revised afterwards",
+        "cutoff_verdict": {
+          "available_at_0500_london_on_its_own_date": false,
+          "why": "the newest dated row in both responses is 2026-12-08, the same date as the file stamp 13:08:38, so a day's row is written during the publisher's working day. A value stamped around 12:08Z cannot be in hand at 05:00 Europe/London on the date it belongs to.",
+          "available_at_0500_london_on_the_next_business_day": true,
+          "why_next_day": "under the observed pattern the print for date D exists by midday UTC on D, which is hours before 05:00 London on the next business day; this is the margin the registered T-1 join relies on, and it is an observed pattern, not a publisher statement"
+        },
+        "note": "the print a 2025-04-18 (Good Friday, no print) session would read"
+      },
+      {
+        "observation_date": "2025-07-01",
+        "weekday": "Tuesday",
+        "phase": "scored",
+        "value_as_published": "1.82",
+        "unit": "percent per annum (payload header: unit,PROZENT; unit multiplier,One; Decimals,2)",
+        "publisher": "Deutsche Bundesbank",
+        "series_key": "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A",
+        "receipt_id": "R1",
+        "receipt_url": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A?startPeriod=2024-10-28&endPeriod=2026-11-30&format=csv&lang=en",
+        "receipt_response_sha256": "4e2a23ca73ac42e996203032564c42b98f109fa8a098f9ac0b65e2d2cb2fa426",
+        "receipt_window_utc": "2026-12-08T15:37:07.449Z .. 2026-12-08T15:37:07.768Z",
+        "value_matches_full_history": true,
+        "per_release_record": false,
+        "date_evidence": [
+          {
+            "source": "R1",
+            "states": "the line \"2025-07-01,1.82\" is present in the window response whose sha256 the ledger records; the request completed at 2026-12-08T15:37:07.768Z",
+            "establishes": "the value existed in the publisher's current file no later than 2026-12-08T15:37:08Z",
+            "does_not_establish": "when before that instant it was first published"
+          },
+          {
+            "source": "R1 header",
+            "states": "last update,2026-12-08 13:08:38,",
+            "establishes": "the file-level as-of instant of the same response: 2026-12-08T12:08:38Z if the stamp is read in Europe/Berlin (CET, UTC+1 in December), which is an assumption because the payload states no zone",
+            "does_not_establish": "that this row in particular was written at that instant rather than earlier"
+          },
+          {
+            "source": "R4",
+            "states": "The data on the term structure of interest rates published here are estimated values calculated on the basis of observed yields on coupon bonds outstanding.",
+            "establishes": "the row is a model estimate of the curve, not a trade print, so no exchange timestamp can date it",
+            "does_not_establish": "any publication time"
+          },
+          {
+            "source": "R7 and R8",
+            "states": "the release calendar carries 154 future entries, none dated on or before 2026-12-08, and returns \"0 results\" when filtered to 2024-10-28..2026-11-30",
+            "establishes": "no per-release document names this row, and none can be retrieved inside the budget",
+            "does_not_establish": "when the row was published"
+          },
+          {
+            "source": "R2",
+            "states": "The times series, which are updated each trading day, show the Bundesbank reference prices for individual listed Federal securities (by ISIN) on the Frankfurt Stock Exchange and the corresponding yields.",
+            "establishes": "a business-day cadence, and that the publisher treats the update as daily",
+            "does_not_establish": "a clock time or a time zone"
+          }
+        ],
+        "what_this_row_settles": "the date, the value, the publisher, the series key and the unit; that the number was available from the publisher by 2026-12-08T15:37:08Z; and that the full history fetched minutes later carries the identical value (R5)",
+        "what_this_row_leaves_open": "the exact publication instant of this observation, and whether it was revised afterwards",
+        "cutoff_verdict": {
+          "available_at_0500_london_on_its_own_date": false,
+          "why": "the newest dated row in both responses is 2026-12-08, the same date as the file stamp 13:08:38, so a day's row is written during the publisher's working day. A value stamped around 12:08Z cannot be in hand at 05:00 Europe/London on the date it belongs to.",
+          "available_at_0500_london_on_the_next_business_day": true,
+          "why_next_day": "under the observed pattern the print for date D exists by midday UTC on D, which is hours before 05:00 London on the next business day; this is the margin the registered T-1 join relies on, and it is an observed pattern, not a publisher statement"
+        },
+        "note": "summer, UK on BST"
+      },
+      {
+        "observation_date": "2025-10-15",
+        "weekday": "Wednesday",
+        "phase": "scored",
+        "value_as_published": "1.91",
+        "unit": "percent per annum (payload header: unit,PROZENT; unit multiplier,One; Decimals,2)",
+        "publisher": "Deutsche Bundesbank",
+        "series_key": "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A",
+        "receipt_id": "R1",
+        "receipt_url": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A?startPeriod=2024-10-28&endPeriod=2026-11-30&format=csv&lang=en",
+        "receipt_response_sha256": "4e2a23ca73ac42e996203032564c42b98f109fa8a098f9ac0b65e2d2cb2fa426",
+        "receipt_window_utc": "2026-12-08T15:37:07.449Z .. 2026-12-08T15:37:07.768Z",
+        "value_matches_full_history": true,
+        "per_release_record": false,
+        "date_evidence": [
+          {
+            "source": "R1",
+            "states": "the line \"2025-10-15,1.91\" is present in the window response whose sha256 the ledger records; the request completed at 2026-12-08T15:37:07.768Z",
+            "establishes": "the value existed in the publisher's current file no later than 2026-12-08T15:37:08Z",
+            "does_not_establish": "when before that instant it was first published"
+          },
+          {
+            "source": "R1 header",
+            "states": "last update,2026-12-08 13:08:38,",
+            "establishes": "the file-level as-of instant of the same response: 2026-12-08T12:08:38Z if the stamp is read in Europe/Berlin (CET, UTC+1 in December), which is an assumption because the payload states no zone",
+            "does_not_establish": "that this row in particular was written at that instant rather than earlier"
+          },
+          {
+            "source": "R4",
+            "states": "The data on the term structure of interest rates published here are estimated values calculated on the basis of observed yields on coupon bonds outstanding.",
+            "establishes": "the row is a model estimate of the curve, not a trade print, so no exchange timestamp can date it",
+            "does_not_establish": "any publication time"
+          },
+          {
+            "source": "R7 and R8",
+            "states": "the release calendar carries 154 future entries, none dated on or before 2026-12-08, and returns \"0 results\" when filtered to 2024-10-28..2026-11-30",
+            "establishes": "no per-release document names this row, and none can be retrieved inside the budget",
+            "does_not_establish": "when the row was published"
+          },
+          {
+            "source": "R2",
+            "states": "The times series, which are updated each trading day, show the Bundesbank reference prices for individual listed Federal securities (by ISIN) on the Frankfurt Stock Exchange and the corresponding yields.",
+            "establishes": "a business-day cadence, and that the publisher treats the update as daily",
+            "does_not_establish": "a clock time or a time zone"
+          }
+        ],
+        "what_this_row_settles": "the date, the value, the publisher, the series key and the unit; that the number was available from the publisher by 2026-12-08T15:37:08Z; and that the full history fetched minutes later carries the identical value (R5)",
+        "what_this_row_leaves_open": "the exact publication instant of this observation, and whether it was revised afterwards",
+        "cutoff_verdict": {
+          "available_at_0500_london_on_its_own_date": false,
+          "why": "the newest dated row in both responses is 2026-12-08, the same date as the file stamp 13:08:38, so a day's row is written during the publisher's working day. A value stamped around 12:08Z cannot be in hand at 05:00 Europe/London on the date it belongs to.",
+          "available_at_0500_london_on_the_next_business_day": true,
+          "why_next_day": "under the observed pattern the print for date D exists by midday UTC on D, which is hours before 05:00 London on the next business day; this is the margin the registered T-1 join relies on, and it is an observed pattern, not a publisher statement"
+        },
+        "note": "autumn, UK on GMT"
+      },
+      {
+        "observation_date": "2026-01-02",
+        "weekday": "Friday",
+        "phase": "scored",
+        "value_as_published": "2.11",
+        "unit": "percent per annum (payload header: unit,PROZENT; unit multiplier,One; Decimals,2)",
+        "publisher": "Deutsche Bundesbank",
+        "series_key": "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A",
+        "receipt_id": "R1",
+        "receipt_url": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A?startPeriod=2024-10-28&endPeriod=2026-11-30&format=csv&lang=en",
+        "receipt_response_sha256": "4e2a23ca73ac42e996203032564c42b98f109fa8a098f9ac0b65e2d2cb2fa426",
+        "receipt_window_utc": "2026-12-08T15:37:07.449Z .. 2026-12-08T15:37:07.768Z",
+        "value_matches_full_history": true,
+        "per_release_record": false,
+        "date_evidence": [
+          {
+            "source": "R1",
+            "states": "the line \"2026-01-02,2.11\" is present in the window response whose sha256 the ledger records; the request completed at 2026-12-08T15:37:07.768Z",
+            "establishes": "the value existed in the publisher's current file no later than 2026-12-08T15:37:08Z",
+            "does_not_establish": "when before that instant it was first published"
+          },
+          {
+            "source": "R1 header",
+            "states": "last update,2026-12-08 13:08:38,",
+            "establishes": "the file-level as-of instant of the same response: 2026-12-08T12:08:38Z if the stamp is read in Europe/Berlin (CET, UTC+1 in December), which is an assumption because the payload states no zone",
+            "does_not_establish": "that this row in particular was written at that instant rather than earlier"
+          },
+          {
+            "source": "R4",
+            "states": "The data on the term structure of interest rates published here are estimated values calculated on the basis of observed yields on coupon bonds outstanding.",
+            "establishes": "the row is a model estimate of the curve, not a trade print, so no exchange timestamp can date it",
+            "does_not_establish": "any publication time"
+          },
+          {
+            "source": "R7 and R8",
+            "states": "the release calendar carries 154 future entries, none dated on or before 2026-12-08, and returns \"0 results\" when filtered to 2024-10-28..2026-11-30",
+            "establishes": "no per-release document names this row, and none can be retrieved inside the budget",
+            "does_not_establish": "when the row was published"
+          },
+          {
+            "source": "R2",
+            "states": "The times series, which are updated each trading day, show the Bundesbank reference prices for individual listed Federal securities (by ISIN) on the Frankfurt Stock Exchange and the corresponding yields.",
+            "establishes": "a business-day cadence, and that the publisher treats the update as daily",
+            "does_not_establish": "a clock time or a time zone"
+          }
+        ],
+        "what_this_row_settles": "the date, the value, the publisher, the series key and the unit; that the number was available from the publisher by 2026-12-08T15:37:08Z; and that the full history fetched minutes later carries the identical value (R5)",
+        "what_this_row_leaves_open": "the exact publication instant of this observation, and whether it was revised afterwards",
+        "cutoff_verdict": {
+          "available_at_0500_london_on_its_own_date": false,
+          "why": "the newest dated row in both responses is 2026-12-08, the same date as the file stamp 13:08:38, so a day's row is written during the publisher's working day. A value stamped around 12:08Z cannot be in hand at 05:00 Europe/London on the date it belongs to.",
+          "available_at_0500_london_on_the_next_business_day": true,
+          "why_next_day": "under the observed pattern the print for date D exists by midday UTC on D, which is hours before 05:00 London on the next business day; this is the margin the registered T-1 join relies on, and it is an observed pattern, not a publisher statement"
+        },
+        "note": "first scored session of 2026"
+      },
+      {
+        "observation_date": "2026-04-30",
+        "weekday": "Thursday",
+        "phase": "scored",
+        "value_as_published": "2.71",
+        "unit": "percent per annum (payload header: unit,PROZENT; unit multiplier,One; Decimals,2)",
+        "publisher": "Deutsche Bundesbank",
+        "series_key": "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A",
+        "receipt_id": "R1",
+        "receipt_url": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A?startPeriod=2024-10-28&endPeriod=2026-11-30&format=csv&lang=en",
+        "receipt_response_sha256": "4e2a23ca73ac42e996203032564c42b98f109fa8a098f9ac0b65e2d2cb2fa426",
+        "receipt_window_utc": "2026-12-08T15:37:07.449Z .. 2026-12-08T15:37:07.768Z",
+        "value_matches_full_history": true,
+        "per_release_record": false,
+        "date_evidence": [
+          {
+            "source": "R1",
+            "states": "the line \"2026-04-30,2.71\" is present in the window response whose sha256 the ledger records; the request completed at 2026-12-08T15:37:07.768Z",
+            "establishes": "the value existed in the publisher's current file no later than 2026-12-08T15:37:08Z",
+            "does_not_establish": "when before that instant it was first published"
+          },
+          {
+            "source": "R1 header",
+            "states": "last update,2026-12-08 13:08:38,",
+            "establishes": "the file-level as-of instant of the same response: 2026-12-08T12:08:38Z if the stamp is read in Europe/Berlin (CET, UTC+1 in December), which is an assumption because the payload states no zone",
+            "does_not_establish": "that this row in particular was written at that instant rather than earlier"
+          },
+          {
+            "source": "R4",
+            "states": "The data on the term structure of interest rates published here are estimated values calculated on the basis of observed yields on coupon bonds outstanding.",
+            "establishes": "the row is a model estimate of the curve, not a trade print, so no exchange timestamp can date it",
+            "does_not_establish": "any publication time"
+          },
+          {
+            "source": "R7 and R8",
+            "states": "the release calendar carries 154 future entries, none dated on or before 2026-12-08, and returns \"0 results\" when filtered to 2024-10-28..2026-11-30",
+            "establishes": "no per-release document names this row, and none can be retrieved inside the budget",
+            "does_not_establish": "when the row was published"
+          },
+          {
+            "source": "R2",
+            "states": "The times series, which are updated each trading day, show the Bundesbank reference prices for individual listed Federal securities (by ISIN) on the Frankfurt Stock Exchange and the corresponding yields.",
+            "establishes": "a business-day cadence, and that the publisher treats the update as daily",
+            "does_not_establish": "a clock time or a time zone"
+          }
+        ],
+        "what_this_row_settles": "the date, the value, the publisher, the series key and the unit; that the number was available from the publisher by 2026-12-08T15:37:08Z; and that the full history fetched minutes later carries the identical value (R5)",
+        "what_this_row_leaves_open": "the exact publication instant of this observation, and whether it was revised afterwards",
+        "cutoff_verdict": {
+          "available_at_0500_london_on_its_own_date": false,
+          "why": "the newest dated row in both responses is 2026-12-08, the same date as the file stamp 13:08:38, so a day's row is written during the publisher's working day. A value stamped around 12:08Z cannot be in hand at 05:00 Europe/London on the date it belongs to.",
+          "available_at_0500_london_on_the_next_business_day": true,
+          "why_next_day": "under the observed pattern the print for date D exists by midday UTC on D, which is hours before 05:00 London on the next business day; this is the margin the registered T-1 join relies on, and it is an observed pattern, not a publisher statement"
+        },
+        "note": "the last stored observation date the inventory records for de_2y_yield"
+      },
+      {
+        "observation_date": "2026-06-15",
+        "weekday": "Monday",
+        "phase": "scored",
+        "value_as_published": "2.54",
+        "unit": "percent per annum (payload header: unit,PROZENT; unit multiplier,One; Decimals,2)",
+        "publisher": "Deutsche Bundesbank",
+        "series_key": "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A",
+        "receipt_id": "R1",
+        "receipt_url": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A?startPeriod=2024-10-28&endPeriod=2026-11-30&format=csv&lang=en",
+        "receipt_response_sha256": "4e2a23ca73ac42e996203032564c42b98f109fa8a098f9ac0b65e2d2cb2fa426",
+        "receipt_window_utc": "2026-12-08T15:37:07.449Z .. 2026-12-08T15:37:07.768Z",
+        "value_matches_full_history": true,
+        "per_release_record": false,
+        "date_evidence": [
+          {
+            "source": "R1",
+            "states": "the line \"2026-06-15,2.54\" is present in the window response whose sha256 the ledger records; the request completed at 2026-12-08T15:37:07.768Z",
+            "establishes": "the value existed in the publisher's current file no later than 2026-12-08T15:37:08Z",
+            "does_not_establish": "when before that instant it was first published"
+          },
+          {
+            "source": "R1 header",
+            "states": "last update,2026-12-08 13:08:38,",
+            "establishes": "the file-level as-of instant of the same response: 2026-12-08T12:08:38Z if the stamp is read in Europe/Berlin (CET, UTC+1 in December), which is an assumption because the payload states no zone",
+            "does_not_establish": "that this row in particular was written at that instant rather than earlier"
+          },
+          {
+            "source": "R4",
+            "states": "The data on the term structure of interest rates published here are estimated values calculated on the basis of observed yields on coupon bonds outstanding.",
+            "establishes": "the row is a model estimate of the curve, not a trade print, so no exchange timestamp can date it",
+            "does_not_establish": "any publication time"
+          },
+          {
+            "source": "R7 and R8",
+            "states": "the release calendar carries 154 future entries, none dated on or before 2026-12-08, and returns \"0 results\" when filtered to 2024-10-28..2026-11-30",
+            "establishes": "no per-release document names this row, and none can be retrieved inside the budget",
+            "does_not_establish": "when the row was published"
+          },
+          {
+            "source": "R2",
+            "states": "The times series, which are updated each trading day, show the Bundesbank reference prices for individual listed Federal securities (by ISIN) on the Frankfurt Stock Exchange and the corresponding yields.",
+            "establishes": "a business-day cadence, and that the publisher treats the update as daily",
+            "does_not_establish": "a clock time or a time zone"
+          }
+        ],
+        "what_this_row_settles": "the date, the value, the publisher, the series key and the unit; that the number was available from the publisher by 2026-12-08T15:37:08Z; and that the full history fetched minutes later carries the identical value (R5)",
+        "what_this_row_leaves_open": "the exact publication instant of this observation, and whether it was revised afterwards",
+        "cutoff_verdict": {
+          "available_at_0500_london_on_its_own_date": false,
+          "why": "the newest dated row in both responses is 2026-12-08, the same date as the file stamp 13:08:38, so a day's row is written during the publisher's working day. A value stamped around 12:08Z cannot be in hand at 05:00 Europe/London on the date it belongs to.",
+          "available_at_0500_london_on_the_next_business_day": true,
+          "why_next_day": "under the observed pattern the print for date D exists by midday UTC on D, which is hours before 05:00 London on the next business day; this is the margin the registered T-1 join relies on, and it is an observed pattern, not a publisher statement"
+        },
+        "note": "summer, UK on BST"
+      },
+      {
+        "observation_date": "2026-11-30",
+        "weekday": "Monday",
+        "phase": "scored",
+        "value_as_published": "3.07",
+        "unit": "percent per annum (payload header: unit,PROZENT; unit multiplier,One; Decimals,2)",
+        "publisher": "Deutsche Bundesbank",
+        "series_key": "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A",
+        "receipt_id": "R1",
+        "receipt_url": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A?startPeriod=2024-10-28&endPeriod=2026-11-30&format=csv&lang=en",
+        "receipt_response_sha256": "4e2a23ca73ac42e996203032564c42b98f109fa8a098f9ac0b65e2d2cb2fa426",
+        "receipt_window_utc": "2026-12-08T15:37:07.449Z .. 2026-12-08T15:37:07.768Z",
+        "value_matches_full_history": true,
+        "per_release_record": false,
+        "date_evidence": [
+          {
+            "source": "R1",
+            "states": "the line \"2026-11-30,3.07\" is present in the window response whose sha256 the ledger records; the request completed at 2026-12-08T15:37:07.768Z",
+            "establishes": "the value existed in the publisher's current file no later than 2026-12-08T15:37:08Z",
+            "does_not_establish": "when before that instant it was first published"
+          },
+          {
+            "source": "R1 header",
+            "states": "last update,2026-12-08 13:08:38,",
+            "establishes": "the file-level as-of instant of the same response: 2026-12-08T12:08:38Z if the stamp is read in Europe/Berlin (CET, UTC+1 in December), which is an assumption because the payload states no zone",
+            "does_not_establish": "that this row in particular was written at that instant rather than earlier"
+          },
+          {
+            "source": "R4",
+            "states": "The data on the term structure of interest rates published here are estimated values calculated on the basis of observed yields on coupon bonds outstanding.",
+            "establishes": "the row is a model estimate of the curve, not a trade print, so no exchange timestamp can date it",
+            "does_not_establish": "any publication time"
+          },
+          {
+            "source": "R7 and R8",
+            "states": "the release calendar carries 154 future entries, none dated on or before 2026-12-08, and returns \"0 results\" when filtered to 2024-10-28..2026-11-30",
+            "establishes": "no per-release document names this row, and none can be retrieved inside the budget",
+            "does_not_establish": "when the row was published"
+          },
+          {
+            "source": "R2",
+            "states": "The times series, which are updated each trading day, show the Bundesbank reference prices for individual listed Federal securities (by ISIN) on the Frankfurt Stock Exchange and the corresponding yields.",
+            "establishes": "a business-day cadence, and that the publisher treats the update as daily",
+            "does_not_establish": "a clock time or a time zone"
+          }
+        ],
+        "what_this_row_settles": "the date, the value, the publisher, the series key and the unit; that the number was available from the publisher by 2026-12-08T15:37:08Z; and that the full history fetched minutes later carries the identical value (R5)",
+        "what_this_row_leaves_open": "the exact publication instant of this observation, and whether it was revised afterwards",
+        "cutoff_verdict": {
+          "available_at_0500_london_on_its_own_date": false,
+          "why": "the newest dated row in both responses is 2026-12-08, the same date as the file stamp 13:08:38, so a day's row is written during the publisher's working day. A value stamped around 12:08Z cannot be in hand at 05:00 Europe/London on the date it belongs to.",
+          "available_at_0500_london_on_the_next_business_day": true,
+          "why_next_day": "under the observed pattern the print for date D exists by midday UTC on D, which is hours before 05:00 London on the next business day; this is the margin the registered T-1 join relies on, and it is an observed pattern, not a publisher statement"
+        },
+        "note": "last day of the capture window and the last scored session"
+      }
+    ],
+    "what_every_row_shares": "each row is traceable to a hashed response, carries its unit and publisher inline, and states plainly that no per-release record exists for it. None of them claims a publication instant that the publisher never stated."
+  },
+  "the_honest_limit_on_per_row_dating": {
+    "per_release_record_available": false,
+    "rows_with_per_release_record": 0,
+    "rows_with_a_publisher_stated_publication_time": 0,
+    "why_no_per_release_record_exists_here": [
+      "the data response carries one series-level \"last update\" stamp and no per-observation field",
+      "the two publisher pages describe a daily cadence and an estimation method, and neither states a time",
+      "the release calendar is forward-looking only: 154 entries from 2026-12-11 onward, nothing for the window",
+      "the same calendar filtered to the capture window returns \"0 results\", so there is no release document to retrieve even if budget remained"
+    ],
+    "what_the_ten_rows_prove_instead": "that the dates and values are the publisher's own, that they were live on 2026-12-08 by 15:37Z, that the unrestricted history carries the same values, and that the publisher writes a date's row during that date — from which the T-1 margin follows",
+    "what_no_artifact_here_can_prove": "the hour at which a row first became public, or that it was never revised. Establishing either needs a vintage archive of dated publisher files, which the assignment does not open and the budget cannot reach.",
+    "comparison_with_the_us_lane": "the batch-1 nominal artifact records the same limit for a publisher that does state a posting time. Here the publisher states less, so the limit is wider: the German side rests on an observed pattern where the US side rests on a stated clock plus one dated release."
+  },
+  "budget_and_count_statement": {
+    "request_budget": 8,
+    "requests_issued_against_the_budget_of_8": 8,
+    "requests_unspent": 0,
+    "budget_split": {
+      "www.bundesbank.de": 4,
+      "api.statistiken.bundesbank.de": 4
+    },
+    "api_key_sent_on_any_request": false,
+    "weekdays_in_range": 546,
+    "weekdays_served_in_that_range": 530,
+    "calendar_rows_captured": 764,
+    "note": "the publisher serves 530 values inside 2024-10-28..2026-11-30 because 16 weekdays are its own non-calculating days and the remaining 218 rows are weekends. Every served value is captured, so the capture is complete against the served calendar and the weekday count is not a shortfall."
+  },
+  "request_ledger": [
+    {
+      "request_id": "R1",
+      "purpose": "BBSIS ZAR 2.0-year annual-coupon derived yield, full series CSV requested for 2024-10-28..2026-11-30",
+      "host": "api.statistiken.bundesbank.de",
+      "method": "GET",
+      "url": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A?startPeriod=2024-10-28&endPeriod=2026-11-30&format=csv&lang=en",
+      "requested_at_utc": "2026-12-08T15:37:07.449Z",
+      "completed_at_utc": "2026-12-08T15:37:07.768Z",
+      "http_status": 200,
+      "content_type": "application/vnd.bbk.data+csv;version=1.0.0;charset=UTF-8",
+      "response_bytes": 16903,
+      "response_sha256": "4e2a23ca73ac42e996203032564c42b98f109fa8a098f9ac0b65e2d2cb2fa426",
+      "stored_path": ".local/staging/usd-25f-german/R1-bbsis-zar-2y.csv",
+      "api_key_sent": false
+    },
+    {
+      "request_id": "R2",
+      "purpose": "Bundesbank statistics page: prices and yields of listed Federal securities (BBSIS description)",
+      "host": "www.bundesbank.de",
+      "method": "GET",
+      "url": "https://www.bundesbank.de/en/statistics/money-and-capital-markets/interest-rates-and-yields/prices-and-yields-of-listed-federal-securities",
+      "requested_at_utc": "2026-12-08T15:37:07.890Z",
+      "completed_at_utc": "2026-12-08T15:37:08.117Z",
+      "http_status": 200,
+      "content_type": "text/html;charset=UTF-8",
+      "response_bytes": 289421,
+      "response_sha256": "403e8da4b9e7ca61d9ab3d8ffee01493b0ae023842b3a46a1b485bbdd15bff03",
+      "stored_path": ".local/staging/usd-25f-german/R2-listed-federal-securities.html",
+      "api_key_sent": false
+    },
+    {
+      "request_id": "R3",
+      "purpose": "BBSIS dataflow metadata: dataflow id, version, name, annotations",
+      "host": "api.statistiken.bundesbank.de",
+      "method": "GET",
+      "url": "https://api.statistiken.bundesbank.de/rest/metadata/dataflow/BBK/BBSIS?format=json",
+      "requested_at_utc": "2026-12-08T15:37:08.275Z",
+      "completed_at_utc": "2026-12-08T15:37:08.441Z",
+      "http_status": 406,
+      "content_type": "application/json",
+      "response_bytes": 129,
+      "response_sha256": "41b00a6d6710ba41d4278bb13f690ce21fe1012a7a422167f5f7870e595ffd35",
+      "stored_path": ".local/staging/usd-25f-german/R3-dataflow-bbsis.json",
+      "api_key_sent": false
+    },
+    {
+      "request_id": "R4",
+      "purpose": "Bundesbank statistics page: Term structure of interest rates (BBSIS family description, method and publication schedule)",
+      "host": "www.bundesbank.de",
+      "method": "GET",
+      "url": "https://www.bundesbank.de/en/statistics/money-and-capital-markets/interest-rates-and-yields/term-structure-of-interest-rates",
+      "requested_at_utc": "2026-12-08T15:38:14.126Z",
+      "completed_at_utc": "2026-12-08T15:38:14.388Z",
+      "http_status": 200,
+      "content_type": "text/html;charset=UTF-8",
+      "response_bytes": 291632,
+      "response_sha256": "318ab936bad3c7b27cdc8cfa3aeec89595c39cf47d7d6f02d42c56b7dbc7e1b2",
+      "stored_path": ".local/staging/usd-25f-german/R4-term-structure.html",
+      "api_key_sent": false
+    },
+    {
+      "request_id": "R5",
+      "purpose": "BBSIS ZAR 2.0-year series, full current history with no window parameters (publisher coverage and as-of line)",
+      "host": "api.statistiken.bundesbank.de",
+      "method": "GET",
+      "url": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A?format=csv&lang=en",
+      "requested_at_utc": "2026-12-08T15:38:14.449Z",
+      "completed_at_utc": "2026-12-08T15:38:15.389Z",
+      "http_status": 200,
+      "content_type": "application/vnd.bbk.data+csv;version=1.0.0;charset=UTF-8",
+      "response_bytes": 233867,
+      "response_sha256": "bdace566df0dfe90b17af6551ed9bcb0be674edfb4db2df48049f13e2627d3f8",
+      "stored_path": ".local/staging/usd-25f-german/R5-bbsis-zar-full.csv",
+      "api_key_sent": false
+    },
+    {
+      "request_id": "R6",
+      "purpose": "BBSIS dataflow metadata, default representation (dataflow id, version, name)",
+      "host": "api.statistiken.bundesbank.de",
+      "method": "GET",
+      "url": "https://api.statistiken.bundesbank.de/rest/metadata/dataflow/BBK/BBSIS",
+      "requested_at_utc": "2026-12-08T15:39:08.625Z",
+      "completed_at_utc": "2026-12-08T15:39:08.799Z",
+      "http_status": 200,
+      "content_type": "application/vnd.sdmx.structure+xml;version=2.1;charset=UTF-8",
+      "response_bytes": 1554,
+      "response_sha256": "e759941c2a79812df17975724cfb4f1f8b5bca5447f9e4b4f07c5685d450865c",
+      "stored_path": ".local/staging/usd-25f-german/R6-dataflow-bbsis.xml",
+      "api_key_sent": false
+    },
+    {
+      "request_id": "R7",
+      "purpose": "Bundesbank statistical release calendar (release page: whether it dates a daily yield-curve release)",
+      "host": "www.bundesbank.de",
+      "method": "GET",
+      "url": "https://www.bundesbank.de/en/statistics/statistical-release-calendar",
+      "requested_at_utc": "2026-12-08T15:39:08.862Z",
+      "completed_at_utc": "2026-12-08T15:39:09.064Z",
+      "http_status": 200,
+      "content_type": "text/html;charset=UTF-8",
+      "response_bytes": 314148,
+      "response_sha256": "a081c89299a0c76c40c925797016f6faefc4fa896d03e97623ff150852c2b428",
+      "stored_path": ".local/staging/usd-25f-german/R7-release-calendar.html",
+      "api_key_sent": false
+    },
+    {
+      "request_id": "R8",
+      "purpose": "Statistical release calendar filtered to the capture window 2024-10-28..2026-11-30 using the page own form",
+      "host": "www.bundesbank.de",
+      "method": "GET",
+      "url": "https://www.bundesbank.de/action/en/949890/bbksearch?query=*&dateFrom=2024-10-28&dateTo=2026-11-30",
+      "requested_at_utc": "2026-12-08T15:40:18.296Z",
+      "completed_at_utc": "2026-12-08T15:40:18.597Z",
+      "http_status": 200,
+      "content_type": "text/html;charset=UTF-8",
+      "response_bytes": 284562,
+      "response_sha256": "ddbaf52f601363358900dcf6c337f80e944464107805e4e56c28a665717f2b27",
+      "stored_path": ".local/staging/usd-25f-german/R8-release-calendar-filtered.html",
+      "api_key_sent": false
+    }
+  ],
+  "note_on_the_406": {
+    "request_id": "R3",
+    "url": "https://api.statistiken.bundesbank.de/rest/metadata/dataflow/BBK/BBSIS?format=json",
+    "http_status": 406,
+    "body": "If you ask for a resource representation that we don't support, a 406 HTTP status code will be returned.",
+    "what_it_means": "the metadata endpoint does not serve JSON; the default representation is XML, which is what R6 used. The request still counts against the budget and is recorded rather than retried silently.",
+    "cost": "one of the eight GETs produced no usable payload"
+  },
+  "what_the_publisher_can_and_cannot_be_asked_to_do": {
+    "can": [
+      "serve the daily series for any bounded period with both period parameters set",
+      "serve the whole history with no parameters",
+      "describe the series in the payload header: key, title, unit, multiplier, decimals, time format, category, last update",
+      "describe the dataflow and data structure with version numbers",
+      "publish a forward release calendar with statistic names and reporting periods"
+    ],
+    "cannot": [
+      "serve a per-observation publication timestamp",
+      "serve a timestamped vintage or real-time database for this series",
+      "serve JSON metadata on this endpoint",
+      "serve a dated release record for a period already published (the calendar filter returns nothing)",
+      "state the trading calendar that governs its non-print days",
+      "say anything at all about this repository's stored key, its vendor symbols or its placeholder rows"
+    ]
+  },
+  "blockers": [
+    {
+      "id": "per-row-publication-instant-not-established",
+      "statement": "none of the 521 scored sessions has a per-release record dating its German observation. The ten supplied rows are dated by receipt, by the file-level stamp interpreted under a labelled zone assumption, and by the publisher's daily cadence, none of which yields the instant a row first became public.",
+      "status": "open",
+      "owner_decision_needed": false,
+      "affected_sessions": 521,
+      "affected_sessions_with_per_row_evidence": 10,
+      "would_need": "a publisher-stated publication time and zone, or a vintage archive of dated publisher files; the release calendar is forward-only and the budget is spent"
+    },
+    {
+      "id": "same-date-join-would-be-look-ahead",
+      "statement": "a join on the session's own date would read a value the publisher writes hours after the London open on that date, and would read nothing at all on the 16 closure sessions. The registered T-1 rule avoids both problems and resolves every session, but it relies on the observed midday refresh rather than a stated clock.",
+      "status": "open",
+      "owner_decision_needed": false,
+      "affected_sessions": 521,
+      "would_need": "the same evidence as above, or a decision to accept the observed pattern as the clock"
+    },
+    {
+      "id": "decision-d6-recorded-twice",
+      "statement": "the assignment states D6 is open with no owner decision, while the committed 2026-12-07 collection record reports a ZAR decision. Both are recorded in the companion identity artifact; this worker did not resolve the conflict and made no substitution.",
+      "status": "open",
+      "owner_decision_needed": true,
+      "affected_sessions": 0,
+      "would_need": "the coordinator or the owner to reconcile which record governs"
+    }
+  ],
+  "not_computed": [
+    "no spread between the German and US 2-year yields, and no factor value",
+    "no join of the German rows to any session, US leg or session calendar output",
+    "no interpolation across the non-print weekdays and no forward fill",
+    "no revision analysis and no comparison of vintages",
+    "no comparison of German values against the stored de_2y_yield rows",
+    "no return, volatility, seasonality or model input"
+  ],
+  "stored_series_touched": false,
+  "worked_from": "the staged raw bytes under .local/staging/usd-25f-german/, whose sha256 the request ledger records; no request was issued while building this artifact",
+  "companion_artifacts": [
+    {
+      "artifact": "de-2y-yield-identity-20261208.json",
+      "carries": "which series this is, what it measures, the ZAR/ZST distinction, what DE2Y_PLACEHOLDER can and cannot be told from the publisher, and the comparison against the 2026-12-07 captures"
+    }
+  ],
+  "validation": {
+    "planned_checks": [
+      "both files parse as JSON",
+      "no lane violation: no storage access, no US request, no spread",
+      "git status lists only the two assignment-named files and the untracked scratch areas",
+      "the request ledger has one entry per issued request and none beyond the budget"
+    ]
+  },
+  "status": {
+    "state": "complete for the coverage question",
+    "open_items": [
+      "per-row publication instant not established for any session",
+      "the T-1 margin rests on an observed refresh pattern plus an assumed zone",
+      "D6 remains the owner's to decide"
+    ]
+  }
+}
