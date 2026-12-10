@@ -221,7 +221,7 @@ function buildIdentity({
   // A run that declares how its money is converted is a different run from one that does not, so the policy is
   // bound here too. A dataset that declares none adds no field and keeps its published identity.
   if (dataset && dataset.accounting) configuration.accounting = dataset.accounting;
-  return {
+  const identity = {
     schema_version: RUN_IDENTITY_VERSION,
     asset: dataset.asset || datasetBacktest.asset || null,
     backtest: {
@@ -267,6 +267,11 @@ function buildIdentity({
       excluded_from: EXCLUDED_FROM.slice()
     }
   };
+  // A run whose decisions came over a transport binds the transport contract - not its execution ids - into its
+  // identity: the same workflow, model and request are the same run, while two executions of it are two facts a
+  // reader can open. An adapter with no transport adds no field, so every committed identity is unchanged.
+  if (adapter.transport_contract) identity.transport = adapter.transport_contract;
+  return identity;
 }
 
 function runIdFor(identity) {

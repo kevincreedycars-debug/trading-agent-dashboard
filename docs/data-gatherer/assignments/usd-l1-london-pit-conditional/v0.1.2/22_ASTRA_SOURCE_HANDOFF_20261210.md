@@ -294,3 +294,31 @@ Two of these carry most of the weight. **D2 and D5-a/D5-b between them gate eigh
 
 **One sentence of summary.** Ten lanes produced real, hash-verified evidence; eighteen of their 28 added files were already on `origin/main` and the other ten are now integrated on a scoped branch that preserves the mainline; none of it is stored or loaded, and the eight factors gated by D2 and D5 wait on a licence answer and a convention answer rather than on more data.
 
+## Backtester tape and ladder - separate from the 25 factors, and not a purchase
+
+The Backtest Engine v2 lane now has a documented L2L reclaim rule and an acceptance fixture, and it needs two
+artefacts the 25-factor packet does not carry. They are recorded here because this is the existing data handoff, not
+because they are factors: **do not add them to the 25-factor register, and do not duplicate the marking tool's
+collection.**
+
+| Artefact | What the engine receives | Required fields | Owner / route |
+| --- | --- | --- | --- |
+| M5 tape | `trade_paths[market].candles` plus `trade_path_provenance[market].tape` | `time_utc` (bar **open**, ISO-8601 UTC, closed bars only), `open/high/low/close`; on a bid/ask tape also `bid_open/high/low/close` and `ask_open/high/low/close`; optional `tick_volume`, `spread_points`. Provenance: `provider`, `symbol`, `timeframe: M5`, `clock: UTC`, `bar_open_convention: true`, `kind: mid|bid_ask`, `window.from_utc/to_utc`, `retrieved_at_utc`, `source` | Market-data route. One instrument, one 05:00-to-05:00 London session per file; no factor feed is a substitute. |
+| Pre-setup ladder | `trade_paths[market].levels` plus `trade_path_provenance[market].ladder` | `price`, `role: seed|derived`, `kind`, `timeframe`, `marked_at_utc`, `available_at_utc`, `marked_by`, `spacing_price/points`, `anchor_high/low`; provenance `instrument`, `source`, `artifact`, `seed_high/seed_low`, `spacing_price/point`, `steps_above/steps_below` | The marking tool that already writes `data/l2l-levels.json`. A ladder is pre-setup data, not a collected series. |
+
+The receiving validator is `backtester/lib/layer1_engine/evidence_interfaces.js` (`validateTape`, `validateLadder`,
+`reconstructLadder`); the full interface text is `interfaces()` in that module.
+
+Two facts the engine lane measured, so they are not re-litigated here:
+
+- The ladder's **rungs** are deterministic arithmetic from the archived seed pair (`seed_high + step * spacing`). A
+  **step count** is not enough: the published file carries removed rungs (EURUSD steps `-25, -23, -21, -19, -12`), so
+  the step set, or the ladder itself, is the artefact that must be archived.
+- The **seed pair** is the owner's hand marking on the H1 chart and is not derivable from candles. A pre-session
+  ladder can therefore be rebuilt without a stored snapshot only if the seed pair (and step set) was archived at or
+  before the session; otherwise it must be archived prospectively. "Every historical ladder needs a snapshot" is not
+  required, but "a seed-pair and step-set archive per session" is.
+
+`available_at_utc` must be at or before the session's 05:00 London cutoff. A level read after the cutoff is refused by
+the validator rather than used.
+

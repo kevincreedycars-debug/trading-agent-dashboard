@@ -1,0 +1,90 @@
+{
+  "schema_version": "usd-l1-n8n-integration-dataset-v1",
+  "synthetic": true,
+  "research_only": true,
+  "asset": "USD",
+  "generated_at": "2026-12-10T00:00:00.000Z",
+  "backtest": {
+    "id": "usd-l1-n8n-integration-synthetic",
+    "label": "Controller-to-n8n integration proof (synthetic fixture, one morning)",
+    "production": false,
+    "note": "This is not the USD model's backtest and not a research run. It exists to prove that a decision produced by the deployed n8n Layer 1 workflow can be bound to an engine run while preserving the deployed model, its version, the decision time, the input join and the parent/child execution identities."
+  },
+  "models": {
+    "selection": ["usd-l1-n8n-fixture-constant"],
+    "note": "one transport adapter, presenting the deployed fixture_constant child (model_registry key fixture_constant, cloud: true). It is a fixture and is never pooled with a book."
+  },
+  "requirements": {
+    "id": "usd-l1-n8n-fixture-inputs",
+    "version": "v1",
+    "note": "one declared input, vix_level, which is the only key the deployed fixture reads. The workflow's own input_availability block is the other half of the join."
+  },
+  "run": {
+    "run_version": "usd-l1-n8n-integration-r1",
+    "artefact_version": "usd-l1-n8n-integration-dataset-v1"
+  },
+  "labels": {
+    "synthetic": "SYNTHETIC DATASET - one morning declared to bind a deployed workflow answer to an engine run. It is not a collected feed and not a research panel.",
+    "not_evidence": "Nothing here is evidence about the USD model, the fixture, any market or any edge. It is excluded from production readiness, collection coverage and every historical performance claim.",
+    "input_source": "The panel the workflow fetched is the committed run-v1.json pinned to a commit in the transport request. The engine's own session carries the same vix_level value, and the probe checks that equality before the run starts."
+  },
+  "input_source_legend": [
+    "saved morning panel: data/usd-layer1-backtester/run-v1.json, pinned by commit in the transport request's dataset_url",
+    "the engine session repeats the panel's vix_level so both sides describe the same morning"
+  ],
+  "market_matrix": {
+    "id": "usd-l1-n8n-integration-matrix-v1",
+    "schema_version": "usd-l1-market-matrix-v1",
+    "fingerprint": null,
+    "primary_market": "DXY",
+    "additional_markets": ["EURUSD"],
+    "market_count": 2,
+    "test_count": 1,
+    "combination_count": 1,
+    "tests": [{ "id": "direction", "label": "Directional accuracy", "ordinal": 1 }],
+    "markets": [
+      {
+        "key": "DXY",
+        "role": "primary",
+        "label": "USD index (not scored)",
+        "quote_convention": "index points",
+        "quote_direction": "call_asset_is_the_index",
+        "outcome_units": "index points",
+        "usd_bullish_predicts": "UP",
+        "digits": 3,
+        "series_file": null
+      },
+      {
+        "key": "EURUSD",
+        "role": "additional",
+        "label": "EUR/USD",
+        "quote_convention": "USD per EUR",
+        "quote_direction": "call_asset_is_quote_currency",
+        "outcome_units": "per cent move",
+        "usd_bullish_predicts": "DOWN",
+        "pnl_currency": "USD",
+        "digits": 5,
+        "series_file": null
+      }
+    ]
+  },
+  "sessions": [
+    {
+      "date": "2024-01-10",
+      "cutoff_at_utc": "2024-01-10T05:00:00.000Z",
+      "endpoint_at_utc": "2024-01-11T05:00:00.000Z",
+      "saved_inputs": {
+        "vix_level": 12.76
+      },
+      "input_meta": [],
+      "outcomes": {
+        "EURUSD": {
+          "direction": "UP",
+          "move_pct": 0.4217,
+          "flat_band_pct": 0.1
+        }
+      },
+      "note": "the panel row's own vix_level (12.76) and cutoff (05:00 London = 05:00Z on 2024-01-10). The decision is the deployed fixture's, not the engine's."
+    }
+  ]
+}

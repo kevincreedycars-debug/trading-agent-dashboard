@@ -8,7 +8,7 @@
     "id": "usd-l1-tape-demo-synthetic",
     "label": "Synthetic end-to-end demonstration of the two frozen path rules",
     "production": false,
-    "note": "This is not the USD model's backtest. It exists to prove that both frozen L2L rules are executed by the engine over a declared level ladder and a declared tape."
+    "note": "This is not the USD model's backtest and not the documented L2L strategy. It proves that the two frozen path mechanics execute over a declared ladder and tape: a declared entry and stop, a target at a fixed multiple of the declared stop distance, and a trade-through fill. Its EURUSD setup (entry 1.102, stop 1.103) aims at 1.097 even though the next marked line is 1.100, because the multiple - not the ladder - sets the target here. The documented rule's next-line target and reward/5 stop live in backtester/fixtures/engine-demo/documented-l2l-dataset-v1.json."
   },
   "models": {
     "selection": [
@@ -29,7 +29,8 @@
     "synthetic": "SYNTHETIC DATASET - every price, level and candle below was typed in to exercise the engine, not collected.",
     "not_evidence": "Nothing here is a measurement of the USD model, of either frozen path rule, or of any market. It is excluded from production readiness, collection coverage and every historical performance claim.",
     "trading_day": "Each trading day runs from 05:00 London to 05:00 London on the next local date. Both mornings below fall after the March clock change, so the cutoff instant is 04:00Z.",
-    "levels": "The level ladders and the setups are archived before the session, as the frozen rules require. Which level to arm is not decided by this file's reader: the setups are declared."
+    "levels": "The level ladders and the setups are archived before the session, as the frozen rules require. Which level to arm is not decided by this file's reader: the setups are declared.",
+    "mechanics_only": "GENERIC MECHANICS TEST, NOT THE DOCUMENTED STRATEGY - the setups are declared {entry, stop} pairs and the target is a multiple of the declared stop distance. The documented rule's held/left/reclaimed sequence, next-line target and reward/5 stop are exercised by usd-documented-l2l, and no outcome here is a claim about it."
   },
   "input_source_legend": [
     "synthetic tape fixture: values declared in this file, not retrieved from any provider"

@@ -432,7 +432,14 @@ test("a new test module is registered, selected, executed, saved, reopened and a
   // is unchanged, and it is declared by the tape asset without being defaulted.
   assert.deepEqual(testModules.MODULE_IDS, ["dxy_direction_broker_cfd", "four_markets", "l2l_full_5r", "l2l_half_3r"]);
   assert.deepEqual(testModules.DEFAULT_SELECTION, testModules.MODULE_IDS);
-  assert.deepEqual(testModules.EXTENSION_IDS, ["extension_probe_half_3r"]);
+  assert.deepEqual(testModules.EXTENSION_IDS, [
+    "extension_probe_half_3r",
+    "l2l_documented_reclaim",
+    "l2l_documented_half"
+  ]);
+  for (const id of testModules.EXTENSION_IDS) {
+    assert.equal(testModules.DEFAULT_SELECTION.includes(id), false, `${id} must never be defaulted`);
+  }
   assert.equal(testModules.byId("extension_probe_half_3r").simulation, "half_3r");
 
   // Registration: the asset resolves, declares the probe, and does not default it.

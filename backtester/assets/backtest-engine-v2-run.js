@@ -493,6 +493,41 @@
     }
   }
 
+  /** A declaration handed over from the published page's journey block, or from any link, preselects the form. */
+  function applyQuery() {
+    if (!state.registry) return;
+    let params = null;
+    try {
+      params = new URLSearchParams(window.location.search);
+    } catch (error) {
+      return;
+    }
+    const requested = params.get("asset");
+    if (!requested) return;
+    const entry = state.registry.registry.assets.find((candidate) => candidate.key === requested);
+    if (!entry) return;
+    state.assetKey = entry.key;
+    if (nodes.crRunAsset) nodes.crRunAsset.value = entry.key;
+    fillDatasets();
+    const dataset = params.get("dataset");
+    if (dataset && entry.datasets.some((candidate) => candidate.key === dataset) && nodes.crRunDataset) {
+      nodes.crRunDataset.value = dataset;
+    }
+    fillTests();
+    const tests = params.get("tests");
+    if (tests && nodes.crRunTests) {
+      const wanted = tests.split(",").map((id) => id.trim()).filter(Boolean);
+      for (const input of nodes.crRunTests.querySelectorAll("input[name=crRunTest]")) {
+        input.checked = wanted.includes(input.value);
+      }
+    }
+    const validation = params.get("validation");
+    if (validation && nodes.crRunValidation && ["structural", "receipted"].includes(validation)) {
+      nodes.crRunValidation.value = validation;
+    }
+    status(`declaration preselected from the link: ${entry.key}${tests ? ` \u00b7 ${tests}` : ""}`, "info");
+  }
+
   async function init() {
     // The published register is read first and unconditionally: it is what a reader of the static page has, and
     // it must not depend on whether an engine server happens to be attached.
@@ -520,6 +555,7 @@
     disable("crRunCancel", true);
     for (const action of ["crRunSave", "crRunOpen", "crRunAnalyse"]) disable(action, true);
     fillAssets();
+    applyQuery();
     status(
       `${state.registry.registry.assets.length} registered fixtures, attached to ${state.registry.attachment.source}. ` +
         "Nothing here is a published selection.",
@@ -538,6 +574,11 @@
   if (nodes.crRunSave) nodes.crRunSave.addEventListener("click", () => { save(); });
   if (nodes.crRunOpen) nodes.crRunOpen.addEventListener("click", () => { open(); });
   if (nodes.crRunAnalyse) nodes.crRunAnalyse.addEventListener("click", () => { analyse(); });
+  // The published page's journey block asks for a re-read after a dispatch; this is the only reader of the index.
+  window.addEventListener("engine:refresh-published", () => {
+    loadPublished();
+  });
+  window.EnginePublishedRuns = { refresh: loadPublished };
 
   init();
 })();

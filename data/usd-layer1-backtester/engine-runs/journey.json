@@ -1,0 +1,139 @@
+{
+  "schema_version": "layer1-engine-page-journey-v1",
+  "source": "scripts/build_engine_journey.js",
+  "generated_from": {
+    "registry": "layer1-engine-asset-registry-v1",
+    "dispatch_workflow": ".github/workflows/engine-run.yml",
+    "local_server": "scripts/serve_engine_control_room.js"
+  },
+  "routes": {
+    "dispatch": {
+      "workflow": "engine-run.yml",
+      "url": "https://github.com/kevincreedycars-debug/trading-agent-dashboard/actions/workflows/engine-run.yml",
+      "command_template": "gh workflow run engine-run.yml -f asset=\"{asset}\" -f dataset=\"{dataset}\" -f tests=\"{tests}\" -f validation=\"{validation}\" -f publish=true",
+      "requires": "write access to this repository; no secret is stored in the page",
+      "note": "An authenticated human decision, auditable in the Actions run list. The dispatch runs the engine's own command line over committed synthetic fixtures and commits the record, the reopen and the analysis."
+    },
+    "local": {
+      "url": "http://127.0.0.1:4174/backtest-engine-v2.html",
+      "command": "npm run preview:engine",
+      "requires": "a checkout on the reader's machine; the server binds 127.0.0.1",
+      "note": "The interactive journey - start, progress, cancel, save, reopen, analyse - through the same functions the command line calls. No execution endpoint is exposed on the public host."
+    }
+  },
+  "assets": [
+    {
+      "key": "usd-engine-demo",
+      "asset": "USD",
+      "label": "Synthetic USD engine demonstration",
+      "fixture": true,
+      "datasets": [
+        {
+          "key": "standard",
+          "label": "Eight synthetic USD sessions, 05:00 London cutoff"
+        }
+      ],
+      "default_dataset": "standard",
+      "tests": [
+        "dxy_direction_broker_cfd",
+        "four_markets",
+        "l2l_full_5r",
+        "l2l_half_3r"
+      ],
+      "default_tests": [
+        "dxy_direction_broker_cfd",
+        "four_markets",
+        "l2l_full_5r",
+        "l2l_half_3r"
+      ],
+      "labels": {
+        "synthetic": true,
+        "published": false
+      }
+    },
+    {
+      "key": "chf-engine-demo",
+      "asset": "CHF",
+      "label": "Synthetic CHF engine demonstration (second currency)",
+      "fixture": true,
+      "datasets": [
+        {
+          "key": "standard",
+          "label": "Eight synthetic CHF sessions, 08:00 Europe/Zurich cutoff"
+        },
+        {
+          "key": "dst",
+          "label": "The same eight synthetic CHF sessions straddling both 2026 EU daylight-saving changes"
+        }
+      ],
+      "default_dataset": "standard",
+      "tests": [
+        "four_markets"
+      ],
+      "default_tests": [
+        "four_markets"
+      ],
+      "labels": {
+        "synthetic": true,
+        "published": false,
+        "second_currency": true
+      }
+    },
+    {
+      "key": "usd-tape-demo",
+      "asset": "USD",
+      "label": "Synthetic USD tape demonstration (both frozen path rules executed)",
+      "fixture": true,
+      "datasets": [
+        {
+          "key": "standard",
+          "label": "Two synthetic USD sessions carrying a pre-setup level ladder and a declared tape"
+        }
+      ],
+      "default_dataset": "standard",
+      "tests": [
+        "l2l_full_5r",
+        "l2l_half_3r",
+        "extension_probe_half_3r"
+      ],
+      "default_tests": [
+        "l2l_full_5r",
+        "l2l_half_3r"
+      ],
+      "labels": {
+        "synthetic": true,
+        "published": false,
+        "tape_declared": true,
+        "extension_seam": true
+      }
+    },
+    {
+      "key": "usd-documented-l2l",
+      "asset": "USD",
+      "label": "Documented L2L reclaim acceptance fixture (held, left, reclaimed)",
+      "fixture": true,
+      "datasets": [
+        {
+          "key": "standard",
+          "label": "Two synthetic mornings with a declared ladder, grid point and closed-M5 reclaim sequence"
+        }
+      ],
+      "default_dataset": "standard",
+      "tests": [
+        "l2l_documented_reclaim",
+        "l2l_documented_half"
+      ],
+      "default_tests": [
+        "l2l_documented_reclaim",
+        "l2l_documented_half"
+      ],
+      "labels": {
+        "synthetic": true,
+        "published": false,
+        "documented_rule": true,
+        "acceptance_fixture": true
+      }
+    }
+  ],
+  "note": "This document names what may be handed off; it is not a published selection and no asset here is a research model. The page still computes nothing and claims no execution it did not receive."
+}

@@ -52,9 +52,9 @@ test("the page drives the real engine: select, run, progress, save, reopen, anal
 
     // Selection: the panel is attached and lists what the registry declares, not a list typed into the page.
     await page.waitForFunction(() => document.querySelector("#crRunPanel").dataset.runState === "idle");
-    assert.equal(await page.locator("#crRunAsset option").count(), 3);
+    assert.equal(await page.locator("#crRunAsset option").count(), 4);
     const assets = await page.locator("#crRunAsset option").evaluateAll((options) => options.map((option) => option.value));
-    assert.deepEqual(assets, ["usd-engine-demo", "chf-engine-demo", "usd-tape-demo"]);
+    assert.deepEqual(assets, ["usd-engine-demo", "chf-engine-demo", "usd-tape-demo", "usd-documented-l2l"]);
 
     // Dataset: the tape fixture is the one that carries a ladder and a tape, so it is chosen by name.
     await page.selectOption("#crRunAsset", "usd-tape-demo");
@@ -223,9 +223,73 @@ test("a static copy of the page offers no controls and says why", async () => {
     // The evidence drawing above it still renders: this is the same page, served without an engine.
     await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
     assert.equal(await page.locator(".cr-node").count(), 10);
+
+    // The handoff block is the published page's route to the two authorised executors. It is populated from the
+    // committed journey document (written from the registry), states the exact dispatch command, and links to the
+    // local control room with the declaration in the query - while the engine's own controls stay disabled.
+    await page.waitForFunction(() => document.querySelector("#journeyPanel").dataset.journeyState === "ready");
+    assert.equal(await page.locator("#journeyAsset option").count(), 4);
+    await page.selectOption("#journeyAsset", "usd-documented-l2l");
+    await page.waitForFunction(() => document.querySelector("#journeyDataset").value === "standard");
+    assert.equal(await page.locator("#journeyDataset").inputValue(), "standard");
+    assert.deepEqual(
+      await page.locator("#journeyTests option").evaluateAll((options) => options.map((option) => option.value)),
+      ["asset default", "l2l_documented_reclaim", "l2l_documented_half", "l2l_documented_reclaim,l2l_documented_half"]
+    );
+    const command = await page.locator("#journeyCommand").innerText();
+    assert.match(command, /gh workflow run engine-run\.yml/);
+    assert.match(command, /-f asset="usd-documented-l2l"/);
+    assert.match(command, /-f dataset="standard"/);
+    assert.match(command, /-f tests="l2l_documented_reclaim,l2l_documented_half"/);
+    assert.match(command, /-f validation="structural"/);
+    assert.match(command, /-f publish=true/);
+    const journeyHref = await page.locator("#journeyLocal").getAttribute("href");
+    assert.ok(journeyHref.startsWith("http://127.0.0.1:4174/backtest-engine-v2.html?"), journeyHref);
+    assert.ok(journeyHref.includes("asset=usd-documented-l2l"), journeyHref);
+    assert.ok(journeyHref.includes("tests=l2l_documented_reclaim%2Cl2l_documented_half"), journeyHref);
+    // The handoff does not turn the engine on: the form above is still the disabled one.
+    assert.equal(await page.locator("#crRunStart").isDisabled(), true);
+    await page.selectOption("#journeyTests", "l2l_documented_reclaim");
+    assert.match(await page.locator("#journeyCommand").innerText(), /-f tests="l2l_documented_reclaim"/);
+    await page.click("#journeyRefresh");
+    await page.waitForFunction(() => document.querySelectorAll("#crPublishedList .cr-published-row").length > 0);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
     server.close();
+  }
+});
+
+test("a declaration in the link preselects the local page and runs that declaration", async () => {
+  const runDir = fs.mkdtempSync(path.join(os.tmpdir(), "engine-page-link-"));
+  const { server, url } = await start({ port: 0, runDir });
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(
+      `${url}/backtest-engine-v2.html?asset=usd-documented-l2l&dataset=standard&tests=l2l_documented_reclaim&validation=structural`
+    );
+    await page.waitForFunction(() => document.querySelector("#crRunPanel").dataset.runState === "idle");
+    assert.equal(await page.locator("#crRunAsset").inputValue(), "usd-documented-l2l");
+    assert.equal(await page.locator("#crRunDataset").inputValue(), "standard");
+    const checked = await page
+      .locator("#crRunTests input[name=crRunTest]")
+      .evaluateAll((inputs) => inputs.filter((input) => input.checked).map((input) => input.value));
+    assert.deepEqual(checked, ["l2l_documented_reclaim"]);
+    assert.equal(await page.locator("#crRunValidation").inputValue(), "structural");
+
+    await page.click("#crRunStart");
+    await page.waitForFunction(() => document.querySelector("#crRunPanel").dataset.runState === "completed");
+    const expected = cli.execute(cli.resolve({ asset: "usd-documented-l2l", tests: "l2l_documented_reclaim" }), {});
+    assert.equal(await field(page, "run_id").innerText(), expected.run_id);
+    assert.equal(await field(page, "tests").innerText(), "l2l_documented_reclaim");
+    assert.equal(await field(page, "mornings").innerText(), "2 of 2");
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    server.close();
+    fs.rmSync(runDir, { recursive: true, force: true });
   }
 });

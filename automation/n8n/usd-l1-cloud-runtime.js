@@ -8,11 +8,11 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
   const BUNDLE_VERSION = "usd-l1-cloud-runtime-v3";
-  const BUNDLE_SHA256 = "4488ec7425f35d20de493e1f89ef4d8acb9ab7c8c4f1730a0f89d6b40ffd5662";
+  const BUNDLE_SHA256 = "7e9aec1cfc29ca1cfae805c3308930fc70f5d0a2802da43ebe27c669d1ede30a";
   const SOURCE_FILES = [
   {
     "path": "backtester/lib/usd_layer1_backtester/backtest_controller.js",
-    "sha256": "515b385d800a047f3ba922f0c4c2f68fa236ba21fcd96ec157e72767a8a12ffe",
+    "sha256": "d1ca54d7844705d942dc23470024e754b926d7bf3cce45703168d832e504ef9f",
     "stub": false
   },
   {
@@ -42,7 +42,7 @@
   },
   {
     "path": "lib/layer1_backtesting/test_modules.js",
-    "sha256": "a3e6663fdfd5f4592d782caf5cd52a356e4c88e75e8a460f0d828d902b9bf013",
+    "sha256": "ea092a9c51573b2d0f74532255fb5bed0ec76f6371b117cdbec68b1013c5ae6e",
     "stub": false
   },
   {
@@ -319,7 +319,7 @@
           ? (finite(fresh.conviction_raw) ? fresh.conviction_raw : null)
           : (finite(fresh.raw_score) ? fresh.raw_score : null);
       
-        return {
+        const call = {
           direction: fresh.direction === "BULLISH" || fresh.direction === "BEARISH" ? fresh.direction : "NO_CALL",
           direction_label: fresh.direction_label || fresh.direction || null,
           conviction: finite(fresh.conviction) ? fresh.conviction : null,
@@ -336,6 +336,10 @@
           model: fresh.model || adapter.id,
           version: fresh.version || adapter.version
         };
+        // A decision that arrived over a transport names the executions that produced it. The field is added only when the
+        // adapter supplies one, so every existing decision record (and every saved run's bytes) is unchanged.
+        if (fresh.transport && typeof fresh.transport === "object") call.transport = fresh.transport;
+        return call;
       }
       
       function issue(code, message, extra = {}) {
@@ -2675,24 +2679,32 @@
         Object.freeze({
           id: "l2l_full_5r",
           ordinal: 3,
-          label: "Original Layer 2 levels with the frozen 5R rules",
+          label: "Generic mechanics test - declared entry, 1R stop, 5R target (not the documented L2L strategy)",
           markets: Object.freeze([]),
           per_record: "trade_paths",
           simulation: "full_5r",
           requires: Object.freeze(["m5_tape", "level_ladder"]),
+          mechanics_only: true,
           reason:
-            "a trade path needs a 5-minute tape and a level ladder archived before the setup; neither exists for these mornings"
+            "a trade path needs a 5-minute tape and a level ladder archived before the setup; neither exists for these mornings",
+          note:
+            "GENERIC MECHANICS TEST - the setup is a declared {entry, stop} pair and the target is a multiple of the declared " +
+            "stop distance. It is not the owner's next-line target and reward/5 stop; that rule is l2l_documented_reclaim."
         }),
         Object.freeze({
           id: "l2l_half_3r",
           ordinal: 4,
-          label: "Original levels plus midpoints with the frozen 3R rules",
+          label: "Generic mechanics test - half grid, declared entry, 1R stop, 3R target (not the documented L2L strategy)",
           markets: Object.freeze([]),
           per_record: "trade_paths",
           simulation: "half_3r",
           requires: Object.freeze(["m5_tape", "level_ladder"]),
+          mechanics_only: true,
           reason:
-            "a trade path needs a 5-minute tape and a level ladder archived before the setup; neither exists for these mornings"
+            "a trade path needs a 5-minute tape and a level ladder archived before the setup; neither exists for these mornings",
+          note:
+            "GENERIC MECHANICS TEST - the setup is a declared {entry, stop} pair on the midpoint grid and the target is 3R. " +
+            "It is not the owner's next-line target and reward/3 stop; that rule is l2l_documented_half."
         })
       ]);
       
@@ -2725,6 +2737,38 @@
           note:
             "registered but never defaulted: it is not one of the four agreed tests, it is not published, and it asks no " +
             "question the frozen rules do not already answer"
+        }),
+        Object.freeze({
+          id: "l2l_documented_reclaim",
+          ordinal: null,
+          label: "Documented L2L reclaim - closed-M5 held/left/reclaimed, next line as target, reward/5 stop",
+          markets: Object.freeze([]),
+          per_record: "trade_paths",
+          simulation: "documented_reclaim_5r",
+          requires: Object.freeze(["m5_tape", "level_ladder", "reclaim_sequence"]),
+          agreed: false,
+          reason:
+            "a reclaim needs a 5-minute tape, a pre-setup ladder and a declared grid point; a market that carries none is " +
+            "refused or recorded as blocked rather than given a synthetic line",
+          note:
+            "the owner's stated rule (STRATEGY_LIVE.md section 40-43, LIVE_L2L_BLIND_RULESET.md section 4-5), implemented as " +
+            "an acceptance module. It is declared, never defaulted, and its result is a fixture proof, not a published selection"
+        }),
+        Object.freeze({
+          id: "l2l_documented_half",
+          ordinal: null,
+          label: "Documented L2L reclaim on half grid - next half line as target, reward/3 stop",
+          markets: Object.freeze([]),
+          per_record: "trade_paths",
+          simulation: "documented_reclaim_3r",
+          requires: Object.freeze(["m5_tape", "level_ladder", "reclaim_sequence"]),
+          agreed: false,
+          reason:
+            "the half grid adds the midpoint of every adjacent marked pair; the same reclaim sequence, target and stop are " +
+            "read from that ladder, so it needs the same tape, levels and grid point",
+          note:
+            "the half lane's geometry from SECOND_LANE_HALF_L2L.md section 1. Declared, never defaulted, and not a claim that " +
+            "the half lane is enabled live"
         })
       ]);
       

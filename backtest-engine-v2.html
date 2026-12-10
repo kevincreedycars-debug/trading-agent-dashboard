@@ -346,13 +346,58 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
       execution (write access to this repository, no secret, a log in the Actions run list) that saved a record,
       reopened it and analysed it, then committed all three. The page reads them; it recomputes nothing.</p>
     <div class="cr-published-list" id="crPublishedList"></div>
+  </section>
+
+  <!-- The handoff. The two blocks above state what is published and what the local server can do; this one joins
+       them without pretending the public host can execute anything. A declaration is chosen from the committed
+       journey document (written from the registry), and the page states exactly the two routes the repository
+       authorises: an authenticated `engine-run` dispatch, or the local control room on 127.0.0.1. -->
+  <section class="cr-published cr-journey" id="journeyPanel" data-journey-state="loading" aria-labelledby="journeyTitle">
+    <h2 id="journeyTitle">Take a declaration further</h2>
+    <p class="cr-run-status" id="journeyStatus" role="status" data-tone="info">Reading the declarations the published
+      page may hand off&hellip;</p>
+    <p class="cr-run-note">This page runs nothing and holds no token. A declaration chosen here can be handed to either
+      of the two authorised routes: the <code>engine-run</code> dispatch (write access to this repository, auditable in
+      the Actions run list) or the local control room (<code>npm run preview:engine</code>, bound to 127.0.0.1). There
+      is deliberately no execution endpoint on this host.</p>
+    <div class="cr-run-form">
+      <div class="cr-field">
+        <label class="cr-field-label" for="journeyAsset">Asset</label>
+        <select class="cr-select" id="journeyAsset"></select>
+      </div>
+      <div class="cr-field">
+        <label class="cr-field-label" for="journeyDataset">Dataset</label>
+        <select class="cr-select" id="journeyDataset"></select>
+      </div>
+      <div class="cr-field">
+        <label class="cr-field-label" for="journeyTests">Tests</label>
+        <select class="cr-select" id="journeyTests"></select>
+      </div>
+      <div class="cr-field">
+        <label class="cr-field-label" for="journeyValidation">Validation</label>
+        <select class="cr-select" id="journeyValidation">
+          <option value="structural">structural</option>
+          <option value="receipted">receipted</option>
+        </select>
+      </div>
+      <div class="cr-run-actions">
+        <a class="cr-btn cr-run-start" id="journeyLocal" href="#" target="_top" rel="noopener">Open the local control room</a>
+        <button class="cr-btn" id="journeyCopy" type="button">Copy the dispatch command</button>
+        <button class="cr-btn" id="journeyRefresh" type="button">Refresh published runs</button>
+      </div>
+    </div>
+    <pre class="cr-run-command" id="journeyCommand" tabindex="0" aria-label="The exact dispatch command"></pre>
     <p class="cr-published-links">
       <a href="https://github.com/kevincreedycars-debug/trading-agent-dashboard/actions/workflows/engine-run.yml"
-        target="_top" rel="noopener">Start a run: the engine-run dispatch form</a>
+        target="_top" rel="noopener">Open the dispatch form</a>
       <a href="https://github.com/kevincreedycars-debug/trading-agent-dashboard/actions/workflows/engine-run.yml"
         target="_top" rel="noopener">Watch or cancel a run: the same page's run list</a>
     </p>
+    <p class="cr-run-note">A dispatch is a person asking once: it runs the engine over the committed fixture, publishes
+      the record only if the record's own labels allow it, and leaves a log. The local route is the interactive
+      journey. Neither route is called by this page.</p>
   </section>
+
 
   <div class="cr-body">
     <section class="cr-flow" aria-label="The evidence path, step by step">
@@ -400,5 +445,6 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
 <script src="backtester/assets/component-requirements.js?v=20261207-card-requirements"></script>
 <script src="backtester/assets/backtest-engine-v2.js?v=20261210-panel-legend"></script>
 <script src="backtester/assets/backtest-engine-v2-run.js?v=20261210-published-runs"></script>
+<script src="backtester/assets/backtest-engine-v2-journey.js?v=20261210-journey"></script>
 </body>
 </html>

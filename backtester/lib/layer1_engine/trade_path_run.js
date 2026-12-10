@@ -50,6 +50,7 @@
 
 const l2lSimulation = require("../../../lib/layer1_backtesting/l2l_simulation");
 const accounting = require("../../../lib/layer1_backtesting/execution_accounting");
+const documentedRunner = require("./documented_l2l_run");
 
 const TRADE_PATH_VERSION = "layer1-engine-trade-paths-v1";
 const OUTCOMES = Object.freeze(["target", "stop", "open", "no_fill"]);
@@ -246,26 +247,37 @@ function runSessionTradePaths({
     : Object.keys(tradePaths).filter((key) => key !== "markets");
 
   const moduleRows = selected.map((module) => {
-    const rule = l2lSimulation.RULES[module.simulation];
+    const documented = /^documented_reclaim_/.test(String(module.simulation));
+    const rule = documented ? documentedRunner.ruleFor(module.simulation) : l2lSimulation.RULES[module.simulation];
     const rows = markets.map((market) =>
-      marketPaths({
-        market,
-        declared: tradePaths[market] || {},
-        rule,
-        session: { date: session.date || null, cutoff_at_utc: cutoff, endpoint_at_utc: endpoint },
-        marketDefinition: definitions.get(market) || null,
-        callDirection
-      })
+      documented
+        ? documentedRunner.runDocumentedMarket({
+            market,
+            declared: tradePaths[market] || {},
+            rule,
+            session: { date: session.date || null, cutoff_at_utc: cutoff, endpoint_at_utc: endpoint },
+            direction: directionFor({ callDirection, market: definitions.get(market) || null })
+          })
+        : marketPaths({
+            market,
+            declared: tradePaths[market] || {},
+            rule,
+            session: { date: session.date || null, cutoff_at_utc: cutoff, endpoint_at_utc: endpoint },
+            marketDefinition: definitions.get(market) || null,
+            callDirection
+          })
     );
     const paths = [];
     const trades = [];
     const refused = [];
     const ladders = [];
+    const documentedEvidence = [];
     const undeclaredPnl = [];
     for (const row of rows) {
       for (const path of row.paths) paths.push(path);
       for (const refusal of row.refused) refused.push(refusal);
       if (row.ladder) ladders.push({ market: row.market, ladder: row.ladder });
+      if (row.documented) documentedEvidence.push(Object.assign({ market: row.market }, row.documented));
       // The account sizes a trade against its own market's contract size and strikes its money in the market's
       // own PnL currency, so each market's paths are adapted together and the account is run once over the
       // resulting fill order. A market that declares no PnL currency is named rather than assumed.
@@ -276,13 +288,21 @@ function runSessionTradePaths({
     }
     const summary = l2lSimulation.summarisePaths(paths);
     const opening = openingAccounts && typeof openingAccounts === "object" ? openingAccounts[module.id] || null : null;
-    return {
+    const row = {
       id: module.id,
       ordinal: module.ordinal === undefined ? null : module.ordinal,
       simulation: module.simulation,
-      rule: { target_r: rule.target_r, stop_r: rule.stop_r, ladder: rule.ladder },
-      setups_declared: rows.reduce((total, row) => total + row.setups_declared, 0),
-      markets: rows.filter((row) => row.paths.length > 0).map((row) => row.market),
+      rule: documented
+        ? {
+            target_r: rule.r_multiple,
+            stop_r: 1,
+            ladder: rule.ladder,
+            rule_version: rule.version,
+            sequence: "documented_reclaim"
+          }
+        : { target_r: rule.target_r, stop_r: rule.stop_r, ladder: rule.ladder },
+      setups_declared: rows.reduce((total, entry) => total + entry.setups_declared, 0),
+      markets: rows.filter((entry) => entry.paths.length > 0).map((entry) => entry.market),
       ladders,
       summary,
       paths,
@@ -294,8 +314,14 @@ function runSessionTradePaths({
       note:
         trades.length > 0
           ? null
-          : "no setup on this morning's declared ladder could be walked, so there is no trade to size and no account"
+          : documented
+            ? "the documented reclaim armed no sendable setup on this morning's declared ladder, so there is no trade to size and no account"
+            : "no setup on this morning's declared ladder could be walked, so there is no trade to size and no account"
     };
+    // A documented module adds its evidence; a frozen mechanics module adds no field, so every committed record's
+    // bytes (and therefore the publication check that compares them) are unchanged.
+    if (documentedEvidence.length > 0) row.documented = documentedEvidence;
+    return row;
   });
 
   const accounts = {};
