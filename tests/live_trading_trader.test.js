@@ -69,7 +69,7 @@ const {
 const repoRoot = path.join(__dirname, "..");
 // The session clock the sequence window is opened on: the module's own, so the test states where a session begins
 // without restating the timezone arithmetic in the test file.
-const { buildPlan, sessionStartMs: SESSION_START } = require("../lib/l2l_strategy.js");
+const { buildPlan, strategyReadings, sessionStartMs: SESSION_START } = require("../lib/l2l_strategy.js");
 const runnerPath = path.join(repoRoot, "scripts", "run-live-trading-trader.js");
 const runnerSource = fs.readFileSync(runnerPath, "utf8");
 const orderToolSource = fs.readFileSync(path.join(repoRoot, "tools", "mt5-bridge", "live-trading-order.py"), "utf8");
@@ -3844,6 +3844,134 @@ test("a target the session has already reached still retires the set-up a replac
   assert.equal(row.decision, "skip");
   assert.equal(row.retired, true, "the session's own answer outranks the replacement");
   assert.equal(decision.candidates.length, 0);
+});
+
+// --- FTMO 2's own ladder, read by the loop's own planner call ---------------------------------------------
+// The live lanes hand `decide` what `strategyReadings()` returns, with the loop's own arguments (the three-leg
+// signature stated rather than asked for, and the lane's grid and r multiple). The cases above read the marked
+// ladder; FTMO 2 trades `--grid half`, so its lines are the marked three *and* the midpoints between them, and a
+// replacement can cross from one kind of line to the other. Both crossings are stated through that same call, so
+// what the decision is tested against is the planner's reading of the lane's own ladder rather than a fixture's.
+function laneTwoReading(direction, bars, over = {}) {
+  const [reading] = strategyReadings({
+    instruments: [{ symbol: "BTCUSD", dashboard_asset: "BTC", digits: 2, point: 0.01, levels: LEVELS, m5: { bars } }],
+    positions: [],
+    calls: { BTC: direction },
+    nowMs: NOW,
+    rMultiple: 3,
+    grid: "half",
+    requireDeviation: true,
+    sessionExpiry: false,
+    ...over
+  });
+  return { ...reading, asset: "BTC" };
+}
+
+test("on the half grid a midpoint takes the pair from a main line, and a main line takes it back from a midpoint", () => {
+  // The candles held 84000 from above, left it by 100 points and reclaimed it: the confirmed line is the midpoint
+  // between the 84500 seed and the 83500 line, not either of the marked lines beside it.
+  const midpointBars = sequenceBars([
+    [SESSION_AT(0), 84600, 84600],
+    [SESSION_AT(40), 84600, 84600],
+    [SESSION_AT(45), 84600, 83900],
+    [SESSION_AT(50), 83900, 84200]
+  ]);
+  const midpointReading = laneTwoReading("BULLISH", midpointBars);
+  assert.equal(midpointReading.stage, "confirmed");
+  assert.equal(midpointReading.level.role, "midpoint");
+  assert.equal(midpointReading.level.price, 84000);
+  assert.equal(midpointReading.plan.entry, 84000);
+  assert.equal(midpointReading.plan.target, 84500, "a midpoint's target is the marked line above it");
+  // The morning range is measured on the marked lines alone: the session opened at 84600, so the line nearest it is
+  // 84500 and one full main-line spacing either side makes the range 83500 to 85500. The midpoints never move it.
+  const boundary = boundaryOf(midpointBars);
+  assert.deepEqual(
+    [boundary.reference_level, boundary.lower, boundary.upper],
+    [84500, 83500, 85500],
+    "the morning range is read off the marked lines, never off the midpoints"
+  );
+  const gaveUpMain = decideOn({ reading: midpointReading, boundary });
+  const fromMain = gaveUpMain.rows[0];
+  assert.equal(fromMain.decision, "place", "a midpoint the candles confirmed takes the pair");
+  assert.equal(fromMain.event, "replacement-of-standing-level");
+  assert.equal(fromMain.level, 84000);
+  assert.equal(fromMain.entry, 84000);
+  assert.equal(fromMain.target, 84500);
+  assert.equal(fromMain.r_multiple, 3, "the lane's own three-to-one, not the reference model's five");
+  assert.equal(Math.round(fromMain.stop * 100) / 100, 83833.33, "a fifth of the midpoint-to-marked-line distance behind it");
+  assert.equal(fromMain.replaced_standing.level, 84500, "a main line gives the pair up to a midpoint inside the range");
+  assert.equal(fromMain.replaced_standing.ticket, 278466201);
+  assert.equal(gaveUpMain.candidates.length, 1);
+});
+
+test("a main line takes the pair back from a midpoint the market has left, and the ticket aims at that midpoint", () => {
+  // The other way across the half grid: the market has left a midpoint this pair took earlier, and the candles have
+  // confirmed the marked line below it. The reading is still the loop's own, on the ladder the lane trades.
+  const reading = laneTwoReading("BULLISH", LONG_SEQUENCE);
+  assert.equal(reading.stage, "confirmed");
+  assert.equal(reading.level.price, 83500);
+  assert.equal(reading.level.role, "derived");
+  assert.equal(reading.plan.target, 84000, "on the half grid the next line above 83500 is the midpoint");
+  const boundary = boundaryOf(LONG_SEQUENCE);
+  assert.deepEqual([boundary.reference_level, boundary.lower, boundary.upper], [83500, 82500, 84500]);
+  const decision = decideOn({
+    reading,
+    boundary,
+    cycle: standingTrade({
+      trigger_level: 84000,
+      ticket: { entry: 84000, stop: 83833.33, target: 85000, risk: 166.67, r_multiple: 3 }
+    })
+  });
+  const row = decision.rows[0];
+  assert.equal(row.decision, "place", "a marked line the candles confirmed takes the pair back");
+  assert.equal(row.level, 83500, "the range's own lower end is permitted, both ends included");
+  assert.equal(row.entry, 83500);
+  assert.equal(row.target, 84000, "and the ticket aims at the midpoint it replaced");
+  assert.equal(row.replaced_standing.level, 84000, "the midpoint gives the pair back to the marked line");
+  assert.equal(decision.candidates.length, 1);
+});
+
+
+test("a sequence the candles never completed prices no replacement, and a target retired in an earlier session retires nothing today", () => {
+  // The closes held 84000, walked down only as far as 84100 and came back to 84200: the midpoint was never left, so
+  // the newest candle crossed no line at all and the planner states a live reading rather than a ticket.
+  const neverLeft = sequenceBars([
+    [SESSION_AT(0), 84600, 84600],
+    [SESSION_AT(40), 84600, 84600],
+    [SESSION_AT(45), 84600, 84100],
+    [SESSION_AT(50), 84100, 84200]
+  ]);
+  const reading = laneTwoReading("BULLISH", neverLeft);
+  assert.equal(reading.stage, "waiting");
+  assert.equal(reading.plan, null);
+  assert.equal(reading.deviation, null, "no leg of the sequence was completed, so none is stated");
+  const refused = decideOn({ reading, boundary: boundaryOf(neverLeft) });
+  assert.equal(refused.rows[0].decision, "skip");
+  assert.equal(refused.rows[0].replaced_standing, undefined);
+  assert.equal(/morning range/.test(refused.rows[0].reason), false, "an unconfirmed reading asks no range question");
+  assert.equal(refused.candidates.length, 0);
+
+  // A target reached in an earlier session is not this session's: the retirement lapses at the session boundary, so
+  // a set-up the candles confirm today prices the pair again rather than being retired by yesterday's answer.
+  const placed = decideOn({
+    reading: plannedReading("BULLISH", LONG_SEQUENCE),
+    boundary: boundaryOf(LONG_SEQUENCE),
+    retiredRows: [{
+      symbol: "BTCUSD",
+      side: "long",
+      level: 83500,
+      target: 84500,
+      session: "2026-10-04",
+      session_basis: "london-05:00",
+      first_touch_utc: "2026-10-04T06:20:00.000Z",
+      retired_at_utc: "2026-10-04T06:20:00.000Z",
+      reason: "the previous session's own candles reached the target"
+    }]
+  });
+  assert.equal(placed.rows[0].decision, "place", "yesterday's retired set-up does not retire today's");
+  assert.equal(placed.rows[0].retired, undefined);
+  assert.equal(placed.rows[0].replaced_standing.level, 84500);
+  assert.equal(placed.candidates.length, 1);
 });
 
 
