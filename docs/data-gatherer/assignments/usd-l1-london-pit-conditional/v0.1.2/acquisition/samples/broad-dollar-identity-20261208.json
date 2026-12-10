@@ -1,0 +1,773 @@
+{
+  "schema_version": 1,
+  "deliverable": "broad-dollar-identity-20261208.json",
+  "assignment_id": "usd-25f-dollar-001",
+  "worker_id": "usd-25f-dollar",
+  "branch": "workers/usd-25f-dollar-20261208",
+  "base_commit": "51d791131f71740b0d2f449defe57d884f450acd",
+  "generated_at_utc": "2026-12-08T15:50:28.659Z",
+  "note": "Identity, weights, base, rebasing history, revision policy and unit for the official Federal Reserve broad dollar index behind factors F5, F11, F12 and F13. Every quote below is taken from one of the six GETs receipted in request_budget or from a file already in the checkout; nothing was fetched a seventh time and no storage table was read or written.",
+  "request_budget": {
+    "allowed_by_assignment": 6,
+    "spent": 6,
+    "hosts_touched": [
+      "www.federalreserve.gov"
+    ],
+    "api_key_used": false,
+    "fred_or_alfred_called": false,
+    "ice_contacted": false,
+    "enquiry_sent": false,
+    "purchase_made": false,
+    "storage_read": false,
+    "storage_written": false,
+    "total_body_bytes": 2551714,
+    "receipts": [
+      {
+        "label": "h10-current-release-page",
+        "url": "https://www.federalreserve.gov/releases/h10/current/default.htm",
+        "http_status": 200,
+        "retrieved_at_utc": "2026-12-08T15:29:32.545Z",
+        "response_date_header": "Tue, 08 Dec 2026 15:29:32 GMT",
+        "last_modified_header": "Mon, 07 Dec 2026 21:15:12 GMT",
+        "body_bytes": 86470,
+        "body_sha256": "03fd0429bd78e114fd83f5b16741cb3249f760924d5a90e36c0f5048e873d9ad"
+      },
+      {
+        "label": "h10-xml-package",
+        "url": "https://www.federalreserve.gov/releases/h10/data/FRB_h10_xml.zip",
+        "http_status": 200,
+        "retrieved_at_utc": "2026-12-08T15:35:17.382Z",
+        "response_date_header": "Tue, 08 Dec 2026 15:35:17 GMT",
+        "last_modified_header": "Mon, 07 Dec 2026 21:15:17 GMT",
+        "body_bytes": 2091051,
+        "body_sha256": "b4803057bc0663547dddb788542347028400963d0eba6e2aff4a7f29784e6ae0"
+      },
+      {
+        "label": "h10-nominal-real-indexes",
+        "url": "https://www.federalreserve.gov/releases/h10/summary/default.htm",
+        "http_status": 200,
+        "retrieved_at_utc": "2026-12-08T15:35:22.460Z",
+        "response_date_header": "Tue, 08 Dec 2026 15:35:22 GMT",
+        "last_modified_header": "Mon, 07 Dec 2026 21:15:12 GMT",
+        "body_bytes": 81014,
+        "body_sha256": "edf7f7c4123870fdf12e259f1243e5db4cd1739f1495961204ffeff8ba2c70d9"
+      },
+      {
+        "label": "h10-currency-weights",
+        "url": "https://www.federalreserve.gov/releases/h10/weights/default.htm",
+        "http_status": 200,
+        "retrieved_at_utc": "2026-12-08T15:36:07.375Z",
+        "response_date_header": "Tue, 08 Dec 2026 15:36:07 GMT",
+        "last_modified_header": "Mon, 02 Feb 2026 21:15:28 GMT",
+        "body_bytes": 116598,
+        "body_sha256": "1a0d45bc68bd0d67f5c52ea04b35b1701ec952d69832e006fb173d04533d4ce9"
+      },
+      {
+        "label": "h10-technical-qas",
+        "url": "https://www.federalreserve.gov/releases/h10/h10_technical_qa.htm",
+        "http_status": 200,
+        "retrieved_at_utc": "2026-12-08T15:36:07.429Z",
+        "response_date_header": "Tue, 08 Dec 2026 15:36:07 GMT",
+        "last_modified_header": "Mon, 06 Feb 2023 21:15:04 GMT",
+        "body_bytes": 91561,
+        "body_sha256": "2ec583ce92369fd8941f3b6a4a730f37f49b23e343f5bb6bffc74a594a081a94"
+      },
+      {
+        "label": "h10-about",
+        "url": "https://www.federalreserve.gov/releases/h10/about.htm",
+        "http_status": 200,
+        "retrieved_at_utc": "2026-12-08T15:36:10.532Z",
+        "response_date_header": "Tue, 08 Dec 2026 15:36:10 GMT",
+        "last_modified_header": "Mon, 06 Feb 2023 21:15:04 GMT",
+        "body_bytes": 85020,
+        "body_sha256": "7237e0b5d733b86ac166b55484625035e9d8f1667b5bb28d5446867fe7a8f277"
+      }
+    ]
+  },
+  "register_to_publisher": [
+    {
+      "register_series": "DTWEXBGS",
+      "register_requirement": "CH-F5",
+      "register_storage_state": "stored_identity_match",
+      "publisher": "Board of Governors of the Federal Reserve System",
+      "publisher_release": "H.10",
+      "publisher_series_name": "Nominal Broad Dollar Index",
+      "publisher_mnemonic": "JRXWTFB_N.B",
+      "publisher_page": "https://www.federalreserve.gov/releases/h10/current/default.htm",
+      "publisher_definition_quoted": "A weighted average of the foreign exchange value of the U.S. dollar against the currencies of a broad group of major U.S. trading partners.",
+      "how_matched": "the register names DTWEXBGS as the CH-F5 series, and the Board mnemonic JRXWTFB_N.B carries the annotation \"Nominal Broad Dollar Index\"; no FRED record was read, so this is a name-and-description match, not a byte-level reconciliation",
+      "confidence": "high for the identity, zero evidence for the FRED vintaging behaviour (FRED was out of scope)"
+    },
+    {
+      "register_series": "(none)",
+      "register_requirement": "TGT-01 / TGT-02",
+      "publisher": "ICE Data Indices (uncontacted)",
+      "publisher_series_name": "ICE U.S. Dollar Index (DXY)",
+      "how_matched": "not matched and deliberately not matched by this lane; the ICE symbol DXY appears here only to say it is out of scope",
+      "confidence": "n/a - D2 open, owner_decision null"
+    }
+  ],
+  "official_index": {
+    "name": "Nominal Broad Dollar Index",
+    "also_called": [
+      "Broad Dollar Index",
+      "the broad index"
+    ],
+    "publisher": "Board of Governors of the Federal Reserve System",
+    "release": "H.10 Foreign Exchange Rates (weekly)",
+    "release_page_title_quoted": "Foreign Exchange Rates -- H.10 Weekly",
+    "register_name_in_the_central_inventory": "DTWEXBGS",
+    "data_download_mnemonic": "JRXWTFB_N.B",
+    "ddp_series_attributes_quoted": "CURRENCY=\"NA\" FREQ=\"9\" FX=\"BRD\" SERIES_NAME=\"JRXWTFB_N.B\" UNIT=\"Index:_1997_Jan_100\" UNIT_MULT=\"1\"",
+    "ddp_annotations_quoted": {
+      "short_description": "Nominal Broad Dollar Index",
+      "long_description": "Nominal Broad Dollar Index"
+    },
+    "definition_quoted": "A weighted average of the foreign exchange value of the U.S. dollar against the currencies of a broad group of major U.S. trading partners.",
+    "definition_source": "H.10 current release page, footnote 1 under the memo block (GET 1)",
+    "unit": "index points to four decimals: an index number, not a price, not a percentage and not a currency rate",
+    "unit_in_force": "January 2006 = 100, where the anchor is the monthly average of January 2006 (the H.10 memo block prints \"JAN06=100\")",
+    "frequency": "one value per business day (FREQ=9, \"Business day\"), published weekly",
+    "observation_clock_quoted": "The data are noon buying rates in New York for cable transfers payable in the listed currencies.",
+    "observation_clock_source": "H.10 About the Release page (GET 6), verbatim",
+    "observation_instant": "12:00 America/New_York on the observation date, i.e. 16:00 UTC in US summer time and 17:00 UTC in US winter time",
+    "what_it_weighs_one_sentence": "It weighs the dollar against 26 currencies/regions (25 countries or areas plus the euro area) by each one share of U.S. goods and services trade, sums to 100 percent, and refreshes those weights once a year, so it is a broad trade-weighted average rather than a fixed basket of six currencies.",
+    "register_mapping_caveat": "The inventory names DTWEXBGS and this file identifies the Board series JRXWTFB_N.B as the Nominal Broad Dollar Index. No surface in the six GETs prints the string DTWEXBGS and FRED was out of scope, so the equivalence rests on the inventory naming plus the Board mnemonic description, not on a FRED record read here."
+  },
+  "family": {
+    "what_the_family_is": "Three daily nominal indexes published together (broad, AFE, EME), each with a monthly and an annual counterpart, plus the frozen goods-only predecessors of all three that stop on 2019-12-31. The daily nominal family is what the four factors can use; the package carries no real index at all.",
+    "daily_nominal_series": [
+      {
+        "role": "broad (the register series)",
+        "name": "Nominal Broad Dollar Index",
+        "ddp_mnemonic": "JRXWTFB_N.B",
+        "ddp_series_attributes": {
+          "FREQ": "9",
+          "FX": "BRD",
+          "UNIT": "Index:_1997_Jan_100",
+          "UNIT_MULT": "1"
+        },
+        "frequency_label": "Business day",
+        "observations": 5460,
+        "first_observation": "2006-01-02",
+        "last_observation": "2026-12-04",
+        "in_the_daily_family": true
+      },
+      {
+        "role": "advanced foreign economies",
+        "name": "Nominal Advanced Foreign Economies Dollar Index",
+        "ddp_mnemonic": "JRXWTFN_N.B",
+        "ddp_series_attributes": {
+          "FREQ": "9",
+          "FX": "AFE",
+          "UNIT": "Index:_1997_Jan_100",
+          "UNIT_MULT": "1"
+        },
+        "frequency_label": "Business day",
+        "observations": 5460,
+        "first_observation": "2006-01-02",
+        "last_observation": "2026-12-04",
+        "in_the_daily_family": true
+      },
+      {
+        "role": "emerging market economies",
+        "name": "Nominal Emerging Market Economies Dollar Index",
+        "ddp_mnemonic": "JRXWTFO_N.B",
+        "ddp_series_attributes": {
+          "FREQ": "9",
+          "FX": "EME",
+          "UNIT": "Index:_1997_Jan_100",
+          "UNIT_MULT": "1"
+        },
+        "frequency_label": "Business day",
+        "observations": 5460,
+        "first_observation": "2006-01-02",
+        "last_observation": "2026-12-04",
+        "in_the_daily_family": true
+      },
+      {
+        "role": "broad, goods-only, frozen 2019-12-31",
+        "name": "Nominal Broad Dollar Index - Goods Only",
+        "ddp_mnemonic": "V0.JRXWTFB_N.B",
+        "ddp_series_attributes": {
+          "FREQ": "9",
+          "FX": "BRDG",
+          "UNIT": "Index:_1997_Jan_100",
+          "UNIT_MULT": "1"
+        },
+        "frequency_label": "Business day",
+        "observations": 6520,
+        "first_observation": "1995-01-04",
+        "last_observation": "2019-12-31",
+        "in_the_daily_family": false
+      },
+      {
+        "role": "major/AFE, goods-only, frozen 2019-12-31",
+        "name": "Nominal Major Currencies Dollar Index - Goods Only",
+        "ddp_mnemonic": "V0.JRXWTFN_N.B",
+        "ddp_series_attributes": {
+          "FREQ": "9",
+          "FX": "MJCG",
+          "UNIT": "Index:_1973_Mar_100",
+          "UNIT_MULT": "1"
+        },
+        "frequency_label": "Business day",
+        "observations": 12261,
+        "first_observation": "1973-01-02",
+        "last_observation": "2019-12-31",
+        "in_the_daily_family": false
+      },
+      {
+        "role": "OITP/EME, goods-only, frozen 2019-12-31",
+        "name": "Nominal Other Important Trading Partners Dollar Index - Goods Only",
+        "ddp_mnemonic": "V0.JRXWTFO_N.B",
+        "ddp_series_attributes": {
+          "FREQ": "9",
+          "FX": "OITG",
+          "UNIT": "Index:_1997_Jan_100",
+          "UNIT_MULT": "1"
+        },
+        "frequency_label": "Business day",
+        "observations": 6520,
+        "first_observation": "1995-01-04",
+        "last_observation": "2019-12-31",
+        "in_the_daily_family": false
+      }
+    ],
+    "monthly_and_annual_counters": [
+      {
+        "ddp_mnemonic": "JRXWTFB_N.M",
+        "first": "2006-01-31",
+        "last": "2026-11-30",
+        "n": 251
+      },
+      {
+        "ddp_mnemonic": "JRXWTFN_N.M",
+        "first": "2006-01-31",
+        "last": "2026-11-30",
+        "n": 251
+      },
+      {
+        "ddp_mnemonic": "JRXWTFO_N.M",
+        "first": "2006-01-31",
+        "last": "2026-11-30",
+        "n": 251
+      },
+      {
+        "ddp_mnemonic": "JRXWTFB_N.A",
+        "first": "2006-12-31",
+        "last": "2025-12-31",
+        "n": 20
+      },
+      {
+        "ddp_mnemonic": "JRXWTFN_N.A",
+        "first": "2006-12-31",
+        "last": "2025-12-31",
+        "n": 20
+      },
+      {
+        "ddp_mnemonic": "JRXWTFO_N.A",
+        "first": "2006-12-31",
+        "last": "2025-12-31",
+        "n": 20
+      }
+    ],
+    "total_series_in_the_package": 87,
+    "sibling_definitions_quoted": {
+      "afe": "A weighted average of the foreign exchange value of the U.S. dollar against a subset of the broad index currencies that are advanced foreign economies.",
+      "eme": "A weighted average of the foreign exchange value of the U.S. dollar against a subset of the broad index currencies that are emerging market economies.",
+      "source": "H.10 current release page, footnotes 2 and 3 (GET 1), verbatim"
+    },
+    "how_the_siblings_are_weighted_quoted": "Weights for the Advanced Foreign Economies (AFE) and the Emerging Market Economies (EME) indexes can be derived from the weights, shown below, for the broad index of the foreign exchange value of the dollar.",
+    "how_the_siblings_are_weighted_source": "H.10 Currency Weights page, paragraph above the table (GET 4), verbatim",
+    "sibling_reading": "AFE and EME are not the two halves of the broad index by value: each re-normalises the same bilateral weights over its own subset, so the group weight below is that subset share of the broad basket, not a divisor of the sibling index level."
+  },
+  "currency_weights": {
+    "page": "https://www.federalreserve.gov/releases/h10/weights/default.htm",
+    "page_heading_quoted": "Trade Weights as of February 2, 2026",
+    "footnote_quoted": "* denotes currencies in the AFE dollar index.",
+    "page_last_update_quoted": "Last Update: February 2, 2026",
+    "page_last_modified_header": "Mon, 02 Feb 2026 21:15:28 GMT (i.e. 16:15 America/New_York on a Monday)",
+    "unit": "percent of total trade weight",
+    "year_columns": [
+      "2026",
+      "2025",
+      "2024",
+      "2023",
+      "2022",
+      "2021",
+      "2020",
+      "2019",
+      "2018",
+      "2017",
+      "2016",
+      "2015",
+      "2014",
+      "2013",
+      "2012",
+      "2011",
+      "2010",
+      "2009",
+      "2008",
+      "2007",
+      "2006"
+    ],
+    "countries_or_regions_in_the_broad_index": 26,
+    "weights_2026_as_published": [
+      {
+        "name": "Australia",
+        "afe_member": true,
+        "weight_percent_2026": 1.436
+      },
+      {
+        "name": "Argentina",
+        "afe_member": false,
+        "weight_percent_2026": 0.377
+      },
+      {
+        "name": "Brazil",
+        "afe_member": false,
+        "weight_percent_2026": 1.889
+      },
+      {
+        "name": "Canada",
+        "afe_member": true,
+        "weight_percent_2026": 12.769
+      },
+      {
+        "name": "China",
+        "afe_member": false,
+        "weight_percent_2026": 10.891
+      },
+      {
+        "name": "Chile",
+        "afe_member": false,
+        "weight_percent_2026": 0.691
+      },
+      {
+        "name": "Colombia",
+        "afe_member": false,
+        "weight_percent_2026": 0.664
+      },
+      {
+        "name": "Hong Kong",
+        "afe_member": false,
+        "weight_percent_2026": 1.07
+      },
+      {
+        "name": "Indonesia",
+        "afe_member": false,
+        "weight_percent_2026": 0.688
+      },
+      {
+        "name": "India",
+        "afe_member": false,
+        "weight_percent_2026": 3.351
+      },
+      {
+        "name": "Israel",
+        "afe_member": false,
+        "weight_percent_2026": 0.874
+      },
+      {
+        "name": "Japan",
+        "afe_member": true,
+        "weight_percent_2026": 5.182
+      },
+      {
+        "name": "Korea",
+        "afe_member": false,
+        "weight_percent_2026": 3.621
+      },
+      {
+        "name": "Malaysia",
+        "afe_member": false,
+        "weight_percent_2026": 1.439
+      },
+      {
+        "name": "Mexico",
+        "afe_member": false,
+        "weight_percent_2026": 14.801
+      },
+      {
+        "name": "Philippines",
+        "afe_member": false,
+        "weight_percent_2026": 0.621
+      },
+      {
+        "name": "Russia",
+        "afe_member": false,
+        "weight_percent_2026": 0.087
+      },
+      {
+        "name": "Saudi Arabia",
+        "afe_member": false,
+        "weight_percent_2026": 0.462
+      },
+      {
+        "name": "Sweden",
+        "afe_member": true,
+        "weight_percent_2026": 0.624
+      },
+      {
+        "name": "Singapore",
+        "afe_member": false,
+        "weight_percent_2026": 2.212
+      },
+      {
+        "name": "Switzerland",
+        "afe_member": true,
+        "weight_percent_2026": 2.975
+      },
+      {
+        "name": "Taiwan",
+        "afe_member": false,
+        "weight_percent_2026": 2.983
+      },
+      {
+        "name": "Thailand",
+        "afe_member": false,
+        "weight_percent_2026": 1.426
+      },
+      {
+        "name": "United Kingdom",
+        "afe_member": true,
+        "weight_percent_2026": 5.246
+      },
+      {
+        "name": "Vietnam",
+        "afe_member": false,
+        "weight_percent_2026": 2.614
+      },
+      {
+        "name": "Euro Area",
+        "afe_member": true,
+        "weight_percent_2026": 21.007
+      }
+    ],
+    "totals_check": {
+      "publication_prints_a_TOTAL_row": "yes, one TOTAL row per year column, and it reads 100 in all 21 columns",
+      "rounded_components_sum": "the 26 published three-decimal components sum to within 0.004 of 100 in every column (2025=100.001, 2024=100.001, 2023=100.001, 2022=99.998, 2021=99.999, 2020=100.001, 2019=99.999, 2018=99.998, 2017=100.001, 2016=99.999, 2015=99.998, 2011=100.004, 2008=99.999, 2007=100.001; the rest are exactly 100.000), so the residual is rounding in the published weights and not a missing country or region",
+      "afe_plus_eme_equals": "49.239 + 50.761 = 100.000 for the 2026 column, because EME is the residual of the same vector"
+    },
+    "group_weights_2026": {
+      "afe_members": 7,
+      "afe_member_names": [
+        "Australia",
+        "Canada",
+        "Japan",
+        "Sweden",
+        "Switzerland",
+        "United Kingdom",
+        "Euro Area"
+      ],
+      "afe_sum_percent": 49.239,
+      "eme_implied_sum_percent": 50.761,
+      "largest_single_weights_2026": [
+        {
+          "name": "Euro Area",
+          "weight_2026": 21.007
+        },
+        {
+          "name": "Mexico",
+          "weight_2026": 14.801
+        },
+        {
+          "name": "Canada",
+          "weight_2026": 12.769
+        },
+        {
+          "name": "China",
+          "weight_2026": 10.891
+        },
+        {
+          "name": "United Kingdom",
+          "weight_2026": 5.246
+        },
+        {
+          "name": "Japan",
+          "weight_2026": 5.182
+        }
+      ],
+      "smallest_single_weights_2026": [
+        {
+          "name": "Russia",
+          "weight_2026": 0.087
+        },
+        {
+          "name": "Argentina",
+          "weight_2026": 0.377
+        },
+        {
+          "name": "Saudi Arabia",
+          "weight_2026": 0.462
+        }
+      ]
+    },
+    "method_note_quoted": "The method used to construct the weights is described in \"Revisions to the Federal Reserve Dollar Indexes\".",
+    "method_note_not_read": "That methodology note is linked from the weights page but was not fetched: the six-GET budget went on the two data surfaces and the four documentation pages. So the aggregation formula (geometric versus arithmetic, and exactly how bilateral rates enter) is NOT asserted anywhere in these deliverables."
+  },
+  "base_and_rebasing_history": [
+    {
+      "effective": "through 2019-02-03",
+      "what": "The mnemonic JRXWTFB_N first referred to the old, goods-only dollar index; the new indexes take over the same mnemonic from 2019-02-04.",
+      "quote": "Until February 3, 2019, the exchange rate mnemonics (JRXWTFB_N, JRXWTFN_N, and JRXWTFO_N) will continue to refer to the old dollar indexes. Beginning February 4, 2019, these mnemonics will refer to the new dollar indexes.",
+      "source": "H.10 Technical Q&As (GET 5), verbatim",
+      "consequence": "A history stitched across 2019-02-04 without a note mixes two different methodologies under one mnemonic."
+    },
+    {
+      "effective": "2019-02-04",
+      "what": "Methodology change: weights move to trade in both goods and services; Major is renamed Advanced Foreign Economies (AFE) and OITP is renamed Emerging Market Economies (EME).",
+      "quote": "Effective on February 4, 2019, the Federal Reserve Board will change the methodology used to construct the trade-weighted dollar indexes in the H.10, G.5, and G.5A releases. These changes are designed to improve the alignment of the currency weights with current U.S. trade patterns, and the new index weights will be based on trades in both goods and services. In addition, the former Major index will be renamed the Advanced Foreign Economies (AFE) index, and the Other Important Trading Partners (OITP) index will be renamed the Emerging Market Economies (EME) index.",
+      "source": "H.10 Technical Q&As (GET 5), verbatim",
+      "consequence": "Anything dated before 2019-02-04 on these mnemonics is goods-only and not comparable with what the factors read today."
+    },
+    {
+      "effective": "2019-06-24",
+      "what": "Indexation change: the daily Broad, AFE and EME series move from \"January 2, 2006 = 100\" to \"monthly average of January 2006 = 100\"; the re-indexed series equal the old ones times published factors.",
+      "quote": "Effective June 24, 2019, the Federal Reserve Board staff will change the indexation of the daily series of the Broad, AFE, and EME dollar indexes. Currently, the value on January 2nd, 2006 is set to 100. After the revision, the monthly average of January 2006 will be set to 100, which matches the indexation of the monthly series. The re-indexed series will equal the current series multiplied with the following factors: Broad: 1.014163, AFE: 1.017881, EME: 1.009396",
+      "source": "H.10 Technical Q&As (GET 5), verbatim",
+      "consequence": "The anchor in force is the monthly average of January 2006, not the 2 January 2006 value."
+    },
+    {
+      "effective": "2019-12-31",
+      "what": "The goods-only predecessors stop being updated: Broad - goods only, Major - goods only and OITP - goods only, carried in the package under V0.-prefixed mnemonics, end on this date.",
+      "quote": "The Federal Reserve Board will continue to release the old dollar indexes based solely on goods trade until December 31, 2019.",
+      "source": "H.10 Technical Q&As (GET 5), verbatim; the package confirms each V0.* daily series stops at 2019-12-31",
+      "consequence": "A V0.* series is a dead end for a 2024-2026 window; only the three unprefixed daily series are live."
+    },
+    {
+      "effective": "2025-03-24 to 2026-01-30",
+      "what": "The currency-weight set that was in force before the current one.",
+      "quote": "The previous currency weights were in use from March 24, 2025 to January 30, 2026.",
+      "source": "H.10 Currency Weights page (GET 4), verbatim",
+      "consequence": "Weights inside this span differ from the 2026 set; the 2026 column is what is in force on the snapshot date."
+    },
+    {
+      "effective": "2026-02-02",
+      "what": "Current currency-weight revision: the page is headed \"Trade Weights as of February 2, 2026\" and its Last-Modified header is that Monday at 21:15:28 GMT.",
+      "quote": "Trade Weights as of February 2, 2026",
+      "source": "H.10 Currency Weights page (GET 4), verbatim",
+      "consequence": "Any level re-derived after 2026-02-02 uses the 2026 weights; a level read before it used the previous set."
+    }
+  ],
+  "unit_discrepancy": {
+    "observed_in_the_data_file": "UNIT=\"Index:_1997_Jan_100\" on the three live daily series (the package code list describes it as \"Index: 1997 Jan = 100\")",
+    "asserted_by_the_release_page": "the memo block prints \"BROAD\" over a column headed \"JAN06=100\"",
+    "asserted_by_the_technical_qas": "the daily series are indexed so that the monthly average of January 2006 = 100 (2019-06-24 re-indexation)",
+    "scale_evidence": {
+      "first_broad_value_in_the_package": "2006-01-02 = 101.4155",
+      "reading": "a value of about 100 at the start of 2006 is only consistent with a January-2006 anchor; a 1997 anchor would leave the 2006 level far from 100",
+      "corroboration": "the release page column for 2026-11-30 reads 124.3334 under the JAN06=100 header and the package prints the identical 124.3334 for that date"
+    },
+    "resolution": "The base in force is the monthly average of January 2006 = 100. The DDP UNIT code is a legacy label inherited from the pre-2019 series and must not be used to rescale anything.",
+    "instruction_for_a_consumer": "Treat every value as index points on a Jan-2006 = 100 base. Do not multiply or divide by 1.014163 (that factor only restates the pre-24-June-2019 daily series on the current anchor), and do not compare the level with any other dollar index that sits on a different base."
+  },
+  "revision_policy": {
+    "daily_values": {
+      "quote": "Be advised that past releases are not revised and may not reflect subsequent revisions to the data.",
+      "source": "H.10 About the Release page (GET 6), verbatim",
+      "reading": "The archived release pages are frozen as first published while the underlying data can be restated later, so \"not revised\" describes the archive surface only, not the series."
+    },
+    "weights": {
+      "quote": "The currency weights used to compute the dollar indexes are updated and revised annually, but in unusual circumstances the weights may be revised at other times. Adjustments to the weights will likely result in changes to past values of the nominal and real indexes. Currency weights were last revised on March 24, 2025.",
+      "source": "H.10 Nominal/Real Indexes page (GET 3), verbatim; Last-Modified Mon, 07 Dec 2026 21:15:12 GMT",
+      "reading": "An annual weight revision rewrites history: the level for an old date can change with no change on that date. This is the one mechanism that makes a stored broad-index level a latest-vintage number rather than a as-published number.",
+      "two_publisher_statements_disagree": {
+        "nominal_real_indexes_page_says": "Currency weights were last revised on March 24, 2025.",
+        "currency_weights_page_says": "Trade Weights as of February 2, 2026 (Last Update: February 2, 2026), and \"The previous currency weights were in use from March 24, 2025 to January 30, 2026.\"",
+        "which_is_newer": "the currency weights page (Last-Modified 2026-02-02) names a revision date later than the one the other page names, and it also names the end of the 2025-03-24 set, which the other page still calls current",
+        "how_resolved": "the weights page date is treated as authoritative; the sentence on the nominal/real indexes page was simply not refreshed"
+      }
+    },
+    "methodology": {
+      "events": [
+        "2019-02-04: goods+services weights, Major -> AFE, OITP -> EME",
+        "2019-06-24: re-indexation to monthly-average January 2006 = 100"
+      ],
+      "reading": "Methodology changes are occasional and announced in the Technical Q&As, unlike weight revisions which are annual and silent."
+    },
+    "consequence_for_a_stored_history": "A stored DTWEXBGS level is a latest-vintage number, not the number that was on the wire on that row date. No vintage archive of H.10 daily values is published from this release: the Release Dates archive is the only as-first-published surface and it carries weekly tables, not a machine-readable daily history, so a restatement cannot be reconstructed from public bytes.",
+    "what_this_deliverable_can_and_cannot_detect": {
+      "can": "pin the weights set, the base and the release clock for the snapshot served on 2026-12-08",
+      "cannot": "detect a later restatement of an old row, because every value here was read once, on 2026-12-08"
+    }
+  },
+  "collection_route_sunset": {
+    "quote": "On March 31, 2027, the preformatted data package feature in the Data Download Program (DDP) will be retired in preparation for the July 1, 2027, DDP page removal. Users can access data and expanded download options through the Federal Reserve Bank of St. Louis Federal Reserve Economic Data (FRED). ... The XML format is still available on Board statistical release pages for users who wish to manually download Board data from the Board website.",
+    "source": "H.10 current release page announcement block (GET 1), verbatim; the same retirement notice is embedded in the package header as message:Source",
+    "dates": {
+      "preformatted_package_retired": "2027-03-31",
+      "ddp_page_removed": "2027-07-01"
+    },
+    "consequence": "The route used here (the preformatted XML package) has a stated end date. After 2027-03-31 the same numbers must come from FRED or from a release-page XML; FRED was not called in this assignment, so this file does not evidence the FRED route working."
+  },
+  "factors": [
+    {
+      "code": "F5",
+      "id_in_the_register": "live.f5-dxy-delta",
+      "id_as_written_in_the_assignment": "live.f5-dxy-broad-dollar-delta",
+      "name_in_the_register": "DXY / broad dollar delta",
+      "requirement_ids": [
+        "CH-F5"
+      ],
+      "requirement_status": "CH-F5:UNRESOLVED",
+      "declared_variables_quoted": [
+        "DTWEXBGS level",
+        "prior observations"
+      ],
+      "storage_state_in_the_register": "stored_identity_match",
+      "storage_state_as_written_in_the_assignment": "stored_substitute_only",
+      "what_this_lane_establishes": "The register stores DTWEXBGS itself under dxy_level, so for F5 the stored series is the right index. What it is not is available on the row date: the value for date d reaches a reader on the following Monday at 16:15 New York, 4 to 11 days after d (counted in the coverage deliverable).",
+      "what_it_does_not_establish": "nothing about ICE; CH-F5 names DTWEXBGS as its own series, so the ICE cash DXY remains a D2 question"
+    },
+    {
+      "code": "F11",
+      "id_in_the_register": "fx.usd-session-momentum",
+      "id_as_written_in_the_assignment": "live.f11-usd-session-momentum",
+      "name_in_the_register": "USD session momentum",
+      "requirement_ids": [
+        "CH-F11"
+      ],
+      "requirement_status": "CH-F11:UNRESOLVED",
+      "declared_variables_quoted": [
+        "DXY observations at trailing endpoints"
+      ],
+      "storage_state_in_the_register": "stored_substitute_only",
+      "register_note_quoted": "Momentum needs same-source DXY observations, not a broad index.",
+      "what_this_lane_establishes": "The official broad index is a weekly-published, 26-currency trade-weighted level. It cannot be a same-source DXY observation: different basket, different base, different clock. Substituting it inside a momentum calculation changes the instrument as well as the timing."
+    },
+    {
+      "code": "F12",
+      "id_in_the_register": "fx.usd-overnight-range-position",
+      "id_as_written_in_the_assignment": "live.f12-usd-overnight-range-position",
+      "name_in_the_register": "USD overnight range position",
+      "requirement_ids": [
+        "CH-F12"
+      ],
+      "requirement_status": "CH-F12:UNRESOLVED",
+      "declared_variables_quoted": [
+        "DXY observations in the frozen window",
+        "cutoff quote C"
+      ],
+      "storage_state_in_the_register": "stored_substitute_only",
+      "register_note_quoted": "Range position needs same-source DXY observations.",
+      "what_this_lane_establishes": "A range needs observations inside the session. The broad index carries one value per calendar business day stamped 12:00 New York, so it has no high, no low and no 05:00 London value; it can bound nothing inside a session."
+    },
+    {
+      "code": "F13",
+      "id_in_the_register": "fx.usd-session-volatility-regime",
+      "id_as_written_in_the_assignment": "live.f13-usd-session-volatility-regime",
+      "name_in_the_register": "USD session volatility regime",
+      "requirement_ids": [
+        "CH-F13"
+      ],
+      "requirement_status": "CH-F13:UNRESOLVED",
+      "declared_variables_quoted": [
+        "DXY observations on the frozen sampling grid"
+      ],
+      "storage_state_in_the_register": "stored_substitute_only",
+      "register_note_quoted": "Realised volatility needs same-source DXY returns on a frozen grid.",
+      "what_this_lane_establishes": "The broad index grid is the publisher business-day grid (546 weekdays in range, 24 closure weekdays with no value), not the 521-session London grid. Realised volatility on the broad index therefore runs off a different sampling grid than the one the factor declares, on top of the different instrument."
+    }
+  ],
+  "factors_summary": {
+    "register_shared_series": {
+      "series_key": "dxy_level",
+      "table": "historical_macro_series",
+      "rows": 996,
+      "distinct_dates": 996,
+      "duplicate_dates": 0,
+      "first": "2022-10-03",
+      "last": "2026-09-25",
+      "inside_window": 456,
+      "covers_window_end": false
+    },
+    "discrepancies_with_the_assignment": [
+      "The assignment calls all four factors stored_substitute_only. The register calls F5 stored_identity_match with relationship identity_match, and only F11, F12 and F13 stored_substitute_only with relationship identity_mismatch. This file follows the register, which is the machine-readable surface.",
+      "The assignment ids carry a live.fNN- prefix (live.f5-dxy-broad-dollar-delta, live.f11-usd-session-momentum, live.f12-usd-overnight-range-position, live.f13-usd-session-volatility-regime). The register ids are live.f5-dxy-delta, fx.usd-session-momentum, fx.usd-overnight-range-position and fx.usd-session-volatility-regime. Both are recorded above rather than silently reconciled."
+    ],
+    "gating_decision": "D5 for F5 in the register; D2 (ICE terms) stays open with owner_decision null and is not closed by this file"
+  },
+  "why_not_the_ice_cash_dxy": {
+    "one_sentence": "The Federal Reserve broad index is a 26-currency trade-weighted average of noon-New-York buying rates, published once a week on a January-2006 = 100 base with annually revised weights by a public central bank, while the ICE cash DXY that F5s target names is a proprietary six-currency index on its own base and its own intraday publication convention sold under ICE terms, so they are two different instruments and neither a level nor a return can be carried across.",
+    "support": [
+      "Different basket: 26 countries or regions (the euro area at 21.007 percent is the largest) versus a six-currency ICE basket whose weights ICE does not publish as data.",
+      "Different weight policy: published percent weights revised annually, current set 2026-02-02, versus weights ICE describes as its own property.",
+      "Different base: monthly average of January 2006 = 100 here; the ICE base is not stated on any surface held.",
+      "Different clock: noon New York on a publisher business-day grid, published weekly at 16:15 New York, versus an intraday index. The only ICE stamp in the files held is a futures settlement VWAP over 14:59-15:00 ET, which is not a cash index stamp either.",
+      "Different rights: a public government publication versus a licensed product whose redistribution needs terms."
+    ]
+  },
+  "stored_substitute_comparison": {
+    "the_assignment_premise_quoted": "The stored dxy_level came from a broker feed, not from ICE.",
+    "what_the_register_says_instead": "The register classifies dxy_level (table historical_macro_series, 996 rows, 2022-10-03..2026-09-25) as relationship identity_match for CH-F5 with the note \"CH-F5 names DTWEXBGS as its own series and DTWEXBGS is what is stored\". So the register says the stored level is the Fed broad index, not a broker feed.",
+    "what_the_broker_side_is": "A broker feed of a dollar index does exist in the checkout, and it is a different object: data/usd-layer1-backtester/h1-v1/ice.json, provider FTMO Global Markets Ltd, instrument DXY.cash (spot CFD), kind broker_cfd, is_official_cash_dxy false, digits 3, 10,052 hourly bars 2024-12-10T13:00Z..2026-11-11T20:00Z, every record with received_at_utc null, and its clock_basis is the close of the one-hour bar ending at the 05:00 London cutoff.",
+    "how_this_is_resolved_here": "It cannot be resolved without a storage read, which the assignment forbids. Both readings are recorded and the comparison below is written so that it holds under either one: no comparison of levels, correlations, ratios or factor values is needed to answer it, and none was computed.",
+    "share_a_base": {
+      "answer": "no, and the discrepancy is large enough to be visible without arithmetic",
+      "fed_broad_index_base": "monthly average of January 2006 = 100, printed as JAN06=100 on the release page",
+      "ice_base": "not stated on any ICE surface held (ice-official-page-evidence.json records the quote convention \"US Dollar Index points, calculated to three decimals\" and no base)",
+      "broker_cfd_base": "not stated either; the provenance block gives digits 3 and quote_convention \"index points\" only",
+      "level_contrast_without_a_ratio": "On 2024-12-11 the Fed broad index reads 126.8483 for the 12:00 New York observation, while the broker CFD prints 106.381 at the 05:00 London bar close and 106.47 at the same instant the next day. Those are two different numbers for two different baskets on two different clocks; nothing was divided or scaled to make them meet."
+    },
+    "share_a_weighting": {
+      "answer": "no",
+      "fed": "21 annual weight columns 2006..2026, 26 countries or regions, AFE members marked with an asterisk, euro area 21.007, Mexico 14.801, Canada 12.769, China 10.891, United Kingdom 5.246, Japan 5.182, and the published TOTAL row reads 100 in every column",
+      "ice": "the ICE index construction is proprietary: the pages held state that its formulation, components, values, weightings and methods of calculation are ICE property, and no weight vector is published",
+      "consequence": "a weighted average with a different weight vector is a different random variable, not a rescaling of the first one"
+    },
+    "share_a_rebasing_convention": {
+      "answer": "no",
+      "fed": "explicit and published: a 2019-02-04 methodology change, a 2019-06-24 re-indexation from \"2 January 2006 = 100\" to \"monthly average of January 2006 = 100\" with published multiplication factors (broad 1.014163), plus annual weight revisions that restate past values",
+      "ice": "no rebasing convention, methodology version or correction record is held; the ICE side is uncontacted by design (D2)",
+      "broker_cfd": "no rebasing convention at all: a CFD quote is whatever the broker serves, and the sample records observed_at_utc equal to published_at_utc"
+    },
+    "does_a_level_comparison_mean_anything": {
+      "answer": "no",
+      "why": "different basket, different weight vector, different base, different observation clock and different revision policy. Any level difference between the three series is an index-definition difference first and a dollar-movement difference only after the definitions are matched, which they are not here."
+    },
+    "what_a_consumer_may_take_from_this": [
+      "The broad index cannot stand in for the ICE cash DXY (TGT-01/TGT-02) and the ICE cash index cannot stand in for the broad index.",
+      "The broad index can stand in for DTWEXBGS, which is what CH-F5 names, subject to the availability clock in the coverage deliverable.",
+      "For CH-F11, CH-F12 and CH-F13 the register itself says same-source DXY observations are needed; the broad index does not supply them."
+    ],
+    "not_computed": [
+      "no correlation between any pair of these series",
+      "no ratio, spread, beta or scaling factor between any pair of these series",
+      "no F5 delta, F11 momentum, F12 range position or F13 volatility regime",
+      "no conversion of a broker CFD level onto the broad-index base or the other way round"
+    ]
+  },
+  "ice_exclusion": {
+    "statement": "The ICE cash DXY is not part of this lane. It was not contacted, not enquired about, not purchased, not sampled and not collected; no ICE index level appears anywhere in this file or its companion.",
+    "decision_state": {
+      "decision": "D2",
+      "owner_decision": null,
+      "status": "open",
+      "closed_by_this_deliverable": false
+    },
+    "evidence_from_the_existing_ice_file": {
+      "enquiry_sent": false,
+      "purchase_authorised": false,
+      "official_identity_http_status": 200,
+      "cash_stamp_convention": null
+    },
+    "what_would_be_needed_to_close_it_quoted": "No entitlement, contract, cost, historical export, methodology version or correction record. No evidence of an official 05:00 Europe/London cash-index value. Public display by a terminal vendor would not establish a bulk export or redistribution right.",
+    "no_enquiry_reason": "The assignment forbids an ICE request and an enquiry, and the gate position is bulk_collection_authorised false with source_confirmation_required_before_collection true. Reading the already-stored ICE research is reuse, not contact.",
+    "what_this_lane_is_not": [
+      "it is not the target label of CH-F5 (ICE DXY cash index)",
+      "it is not an authorisation for any ICE source",
+      "it is not a substitute approved for TGT-01 or TGT-02"
+    ]
+  },
+  "limits": [
+    "Six GETs were spent, so the methodology note \"Revisions to the Federal Reserve Dollar Indexes\" was not read: the aggregation formula and the precise weighting mechanics are therefore not asserted, only the weight vector, the base and the revision policy that the read pages state.",
+    "The 1997 unit label in the data file was resolved against the release page and the Technical Q&As, not against a package code-list page (which would have been a seventh request). The resolution is: Jan-2006 base in force, 1997 label legacy.",
+    "DTWEXBGS is the register name and JRXWTFB_N.B is the Board mnemonic; their equivalence is inferred from the inventory plus the mnemonic description because FRED was out of scope.",
+    "The two publisher pages disagree about when the currency weights were last revised (2025-03-24 versus 2026-02-02). The newer page wins here, and the disagreement is recorded rather than hidden.",
+    "Only the nominal daily family was exercised. The real broad index is not in this package and was not fetched, so nothing here says how the real series is built.",
+    "No storage read or write was performed, so the file cannot say which producer wrote dxy_level, only what the register classifies it as.",
+    "F5/F11/F12/F13 ids and storage states differ between the assignment text and the register; both are recorded and the register is treated as authoritative."
+  ]
+}
