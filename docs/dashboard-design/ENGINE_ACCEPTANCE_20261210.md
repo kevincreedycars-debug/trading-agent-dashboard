@@ -36,16 +36,19 @@ measurement of a market.
 | A8 | **Save and reopen preserve the account state.** The period account rides on the record's `result` (and beside a cancelled run's decisions), so a reader who reopens sees the balance the run ended with | `run_store.periodAccounting`, `openRunRecord`, `cli.analyseReport` | `layer1_engine_trade_paths.test.js`: save -> reopen -> the same closing balances and segments; `backtest_engine_v2.run.browser.test.js`: the page's Reopen shows 103,583.72 GBP read back from the file |
 | A9 | **The page runs the engine.** `backtest-engine-v2.html` has a real panel: asset -> dataset -> test selection -> start -> progress -> cancel -> save -> reopen -> analyse, every control calling the same functions the CLI calls | `scripts/serve_engine_control_room.js` (HTTP bridge), `backtester/assets/backtest-engine-v2-run.js` (page controller), the panel markup and styles | `backtester/tests/backtest_engine_v2.run.browser.test.js` (Chromium, 3/3): the page's run id equals `run_l1_engine.js`'s for the same declaration, one log row per morning, save writes `<run_id>.json` into the server's run directory, reopen reports `identity_reproduces: true`, analysis reports `reconciliation.matches: true` |
 | A10 | **Cancellation is the engine's own, and a partial record is protected.** `cancel after N` stops at N mornings; the cancelled and completed twins share a run id, and the save that would replace one with the other is refused | `store.executeRun` + `AbortSignal`; `saveRunRecord`'s `record_would_be_overwritten` | The same browser test (2nd case): 2 of 8 mornings, the partial record saves, the completed twin's save is refused with `record_would_be_overwritten`, and the partial file is still `cancelled` with 2 decisions |
-| A11 | **A static copy of the page claims nothing.** Served without the engine, the panel says it is static, names `npm run preview:engine`, and disables every control | `backtest-engine-v2-run.js` `detached()` | The browser test's 3rd case: `data-run-state="detached"`, all five buttons disabled, the asset select disabled, and the evidence drawing still renders 10 cards |
+| A11 | **A static copy of the page claims nothing.** Served without the engine, the panel says it is static, names `npm run preview:engine`, and disables every control - while the *published runs* block beside it stays readable, because reading committed records is not executing anything | `backtest-engine-v2-run.js` `detached()`, `loadPublished()` | The browser test's 3rd case: `data-run-state="detached"`, all five buttons disabled, the asset select disabled, one published-runs row per index entry with the record's own closing balance, and the dispatch link present |
 | A12 | **Both frozen path rules execute**, with conservative resolution (the stop first on a contested candle, a gap through the stop exits at the open, an unfilled path is not a trade) | `lib/layer1_backtesting/l2l_simulation.js` + `trade_path_run` | `layer1_engine_trade_paths.test.js` 10/10, including the gap and the same-candle stop-and-target |
 | A13 | **The extension seam.** A fifth module can be registered, selected, executed, saved, reopened and analysed without editing the controller; it is never defaulted | `test_modules.EXTENSIONS`, `registry` | `layer1_engine_trade_paths.test.js`: the probe's paths are byte-identical to test 4's on the same morning |
 | A14 | **Both committed demonstration records still reproduce byte for byte** after the accounting and identity changes, because a dataset that declares no accounting policy adds no key | `run_store.datasetDigest`, `buildIdentity` (both conditional) | `layer1_engine_registry.test.js` 5/5: `e6fb57611ce722c0` (USD) and `eee618cd679843d9` (CHF) rebuild from their declarations unchanged |
+| A15 | **A published page can run the engine without a local process.** The route is a dispatch of `.github/workflows/engine-run.yml`: GitHub requires write access to the repository, the job needs no secret, and every dispatch leaves a log. It runs `run_l1_engine.js`, saves, reopens and analyses through `scripts/publish_engine_run.js`, commits the three documents plus one index entry, and GitHub Pages publishes `main` - so the page reads runs rather than pretending to compute them | `.github/workflows/engine-run.yml`; `scripts/publish_engine_run.js`; the published-runs block in `backtest-engine-v2.html` and `backtest-engine-v2-run.js` | `tests/engine_publish.test.js` 6/6: the committed run is what the checkout reproduces, no machine path reaches a published file, a republication keeps one index entry, a mutated index fails `--check`, the workflow is dispatch-only with `contents: write` and no secret, and the page reads the register; `backtest_engine_v2.run.browser.test.js` case 3 renders one row per published run and compares the balance with the record's own |
+| A16 | **What the deployed route does *not* compute is a boundary, not an assumption.** The Cloud pair answers the call, the conviction and each module's state; it cannot walk a tape, convert a currency or carry a balance, because `trade_path_run.js` and `execution_accounting.js` are not in the bundle. Asked over a morning that carries a tape, the deployed source returns the state and no execution | `backtester/lib/usd_layer1_backtester/backtest_controller.js` (borrows the runner, and survives its absence); the bundle's module list in `build_usd_l1_n8n_cloud_workflows.js` | `scripts/verify_usd_l1_changed_paths.js`, 41 checks: the checkout walks both rules, converts at each morning's declared rate and carries the balance (every figure re-derived from prices, lots and rates), while the deployed runtime reports `state: scored` with no `trade_paths`, no `closing_equity` and no `account_currency` anywhere in its answer; evidence `data/usd-layer1-backtester/n8n/cloud-changed-paths-20261210.json` |
 
 ## B. Remaining engine defects
 
-**None known in this lane at this commit.** Four used to be listed here, and each is closed by a row above: the
-per-morning account (A1/A2), the 1:1 currency assumption (A4-A7), the page being a status viewer (A9-A11), and the
-absence of a save/reopen proof for the account (A8).
+**None known in this lane at this commit.** Five used to be listed here, and each is closed by a row above: the
+per-morning account (A1/A2), the 1:1 currency assumption (A4-A7), the page being a status viewer (A9-A11), the
+absence of a save/reopen proof for the account (A8), and - closed in this pass - the page being *detached* on the
+published site (A15/A16).
 
 Two limits are stated rather than fixed, because they are not defects in the engine:
 
@@ -53,6 +56,13 @@ Two limits are stated rather than fixed, because they are not defects in the eng
   this checkout. Every money figure above carries that label beside it.
 - A dataset that declares no accounting policy still runs and still reports R; it simply cannot state money. That
   is the refusal working, not a gap.
+
+**The two `usd_l1_fresh_call` failures were a provenance defect in this lane, and are closed.** `fresh-call-v1.json`
+still named the bundle hash from before the controller changed (`70ec9b3a...`), while the checkout and the
+deployment were both `4488ec74...`. It was not a code defect and not a Cloud defect: the proof had not been rebuilt
+since the change. The fix was to capture one execution from the deployed pair and regenerate the proof - execution
+**7818** (children 7819, 7820), recorded in `data/usd-layer1-backtester/n8n/execution-7818-fresh-call.json`, with the
+parent read back as inactive afterwards. `tests/usd_l1_fresh_call.test.js` is 7/7.
 
 ## C. Missing approved research decisions
 
@@ -96,20 +106,64 @@ set-ups), `test_modules.js` (the `l2l_full_5r` / `l2l_half_3r` module reasons), 
 `candidate` scoring claim is refused at the controller's scoring gate rather than answered with a proxy number
 under that name - which is the engine refusing correctly, not a defect.
 
-### C3. The distribution decision for XAG / WTI / GBP - **owner's**
+### C3. The distribution decision for XAG / WTI / GBP - **owner's, and it does not block the selected tests**
 
 The direction cells for those markets stay blocked until the research owner decides the distribution the score is
-computed on.
+computed on. **It is not a blocker for tests 1 or 2.** The agreed markets of test 2 (`four_markets`) are EURUSD,
+XAUUSD, BTCUSD and NAS100 (`test_modules.agreedMarketsFor("four_markets")`), and test 1 is the DXY contract alone;
+XAG/USD, WTI/USD and GBP/USD appear only in the broader configured matrix (`run-v1.json` `run.markets`, eight
+entries). The module executes every configured market, so those three are recorded as the *broader selection* and
+never pooled with the agreed four - recorded in `test-selection-verification-20261210.json`, where
+`broader_markets_are_recorded_apart` passes. Their cells are unanswered; the selected tests are not waiting on them.
 
-## D. Missing real data
+## D. Missing real data - separated, because they are separate things
 
-**D1. No 5-minute bid/ask tape and no pre-setup level ladder for EURUSD, XAUUSD, BTCUSD or NAS100.** The engine
-walks both rules over a declared tape and declares nothing when there is none, which is why every committed
-morning reports `blocked_on_history`. `data/usd-layer1-backtester/m5-archive-status.json` and
-`level-snapshots/index.json` are the artefacts that say so.
+The previous version of this section grouped a tape, a ladder, a DXY session gap and an H.10 tail under one heading,
+which made it read as one dependency. Each is a different artefact with a different owner and a different effect on
+the engine.
 
-**D2. DXY - what is held, and what the selected outcome contract actually needs.** The ICE licence is *not* a
-precondition for the engine to run test 1 as selected, and the engine does not need one to be built:
+### D1. The five-minute tape - by instrument and by session
+
+What `data/usd-layer1-backtester/m5-archive-status.json` records, per instrument, for the three sessions it holds:
+
+| Instrument | M5 bars held | Sessions held | Bid/ask series | Ladder levels | Ladder marked before the session? |
+| --- | --- | --- | --- | --- | --- |
+| EURUSD | 576 | 2026-11-04, 11-05, 11-06 (only 11-05 untruncated) | **no** | 22 (20 derived, 2 seed), marked 2026-10-04 | **no** |
+| XAUUSD | 576 | same | **no** | 22, marked 2026-10-04 | **no** |
+| NAS100 | 576 | same | **no** | 22, marked 2026-10-04 | **no** |
+| BTCUSD | 576 | same | **no** | 22, marked 2026-10-04 | **no** |
+
+The feed carries mid-price OHLC plus a spread column; bid and ask are never stored separately, so no spread path can
+be reconstructed after the fact (`bid_ask_note`). That is the tape gap: 3 sessions x 4 instruments of mid-price bars
+and **0** bid/ask series. It is what makes `l2l_simulation`'s cost and fill assumptions demo-grade on this data.
+
+### D2. The pre-setup level ladder - a different missing artefact
+
+The same four instruments each have a marked ladder, and none of them was marked before the session it would have
+to price: the only snapshot is dated 2026-10-04, a month before the saved sessions, and
+`pre_session_for_the_saved_sessions: false` says so in the artefact. `level-snapshots/index.json` records the rule
+this protects - "a snapshot marked after a session can never price it" - and holds one snapshot
+(`l2l-levels-2026-10-04T16-14-19Z.json`). A ladder dated *before* a session is what a run needs; it is not derivable
+from the tape, and the engine will not derive it (which is `C1`'s question, not a data gap).
+
+### D3. The 42-session DXY gap - arithmetic, not a purchase
+
+Of the 521 candidate-window sessions, **42 have no admissible 05:00 read**: 7 before the tape starts, 16 in the June
+2025 export hole, 6 venue closures and 13 after the export ends. The other 479 are priced on the broker tape and
+the series is already computed (`h1-v1/candidate-dxy-cash.json`: 480 window sessions, 360 priced, 284 directional,
+139 hits, 145 misses = 48.94%, 95% lower bound 43.18%, 70 flat inside the 0.086% band, 119 with no admissible price
+at a boundary). Filling the gap is an export and a re-run, not a purchase.
+
+### D4. The H.10 tail - captured, not imported
+
+43 published weekdays are captured but not yet imported into the series a run reads. They are a *tail*, not a gap
+in the middle: a historical reconstruction that needs them needs a re-import, and the reconstruction that does not
+need them is complete today.
+
+### D5. The DXY - what is held, and what the selected outcome contract actually needs
+
+The ICE licence is *not* a precondition for the engine to run test 1 as selected, and the engine does not need one
+to be built:
 
 | Question | Answer, measured |
 | --- | --- |
@@ -117,14 +171,15 @@ precondition for the engine to run test 1 as selected, and the engine does not n
 | Is a broker proxy permitted? | **Yes, as a labelled proxy test.** Test 1's selected outcome contract is `dxy_direction_broker_cfd` (amendment H1-A01): "Did the DXY.cash tape move in the direction called, from 05:00 London to 05:00 the next local calendar day?", marked `is_official_cash_dxy: false` |
 | Is that contract already computed? | **Yes.** `data/usd-layer1-backtester/h1-v1/candidate-dxy-cash.json`: 480 window sessions, **360 priced**, 284 directional (139 hits, 145 misses) = **48.94%**, 95% lower bound 43.18%, 70 flat inside the 0.086% band, 119 with no admissible price at a boundary. The tape it reads is present in this checkout at `backtester/tmp/ftmo_dxy_cash_h1.csv`, 770,380 bytes, sha256 `c68757cb...`, 10,052 bars - the digest and the count pinned inside `ice.json` |
 | What may not be claimed | No figure from that tape may be reported as test 1's **official** answer. The official ICE lane stays blocked (D2 in the data-gatherer's register) and stays unscored with its reason |
-| What is genuinely missing | The 42 of 521 candidate-window sessions with no admissible 05:00 read (7 before the tape starts, the 16-session June 2025 export hole, 6 venue closures, 13 after the export ends) and the H.10 tail (43 published weekdays already captured but not imported). None of it needs a purchase |
+| What is genuinely missing | Nothing that needs a purchase: the 42 sessions with no admissible read are `D3`, and the H.10 tail is `D4` |
 
-**D3. Stamped prints for the `receipted` gate.** The committed replay is `structural` on **725 of 725** mornings and
-`receipted` on **0 of 725**, because most macro prints are saved with a date only. Those figures are a *legacy*
-count on the 725-session replay population and are not the candidate's denominator: the candidate's confirmed
-window is **521 sessions**, and a historical reconstruction uses its declared availability policy (479 of 521
-priced on the broker tape; 486 of 521 for the broad dollar) rather than requiring an original receipt for every
-morning. The two counts are never mixed.
+**D6. Stamped prints for the `receipted` gate - and why that is not a universal prerequisite.** The committed replay is
+`structural` on **725 of 725** mornings and `receipted` on **0 of 725**, because most macro prints are saved with a
+date only. Those figures are a *legacy* count on the 725-session replay population and are not the candidate's
+denominator: the candidate's confirmed window is **521 sessions**, and a historical reconstruction uses its declared
+availability policy (479 of 521 priced on the broker tape; 486 of 521 for the broad dollar) rather than requiring an
+original receipt for every morning. The two counts are never mixed, and **a reconstruction does not wait on
+receipts**: the receipted gate is the stricter mode a run may ask for, not the baseline a run needs.
 
 ## E. Deployment
 
@@ -190,6 +245,125 @@ owner's three-leg reclaim, documented in `docs/live-trading/LIVE_L2L_BLIND_RULES
 > never held: a first crossing, not a reclaim.
 > A reclaim has three legs, and every leg is a closed M5 candle's close, on one symbol, at one watched line: held,
 > left, reclaimed.
+## H. What was run for this pass
+
+| Check | Result |
+| --- | --- |
+| `tests/execution_accounting.test.js` | 14/14 (same-currency, cross-currency, missing conversion, rate binding, carry, refusal) |
+| `backtester/tests/layer1_engine_trade_paths.test.js` | 10/10 (two-morning period, two modules, currency, refusal, save/reopen) |
+| `backtester/tests/layer1_engine_registry.test.js` | 5/5, including both committed records reproducing byte for byte |
+| `layer1_engine_analysis`, `layer1_engine_journey`, `test_modules` | 22/22 unchanged |
+| `tests/l2l_strategy`, `tests/l2l_half_grid`, `tests/l2l_levels` | 38/38, 12/12, 50/50 |
+| `backtester/tests/backtest_engine_v2.run.browser.test.js` (Chromium) | 3/3 - the page drives the engine, and the static copy renders the published register |
+| `tests/engine_publish.test.js` | 6/6 - the published run reproduces, no machine path leaks, one entry per run, a stale index fails, the workflow is a dispatch with no secret, the page reads the register |
+| `scripts/verify_usd_l1_changed_paths.js` | 41 checks, 0 failed - the simulation, the conversion and the carry re-derived locally; the deployed runtime walks nothing |
+| `scripts/capture_usd_l1_fresh_call.js --date 2024-01-10` + `prove_usd_l1_fresh_call.js --write` | execution **7818** captured, proof rebuilt against `bundle_sha256 4488ec74...`; `tests/usd_l1_fresh_call.test.js` 7/7 |
+| `backtest_engine_v2.browser.test.js` + `backtest_engine_v2.build_tree.browser.test.js` (Chromium) | 23/23 - the drawing still presents, at five widths including 390px |
+| `npm run test:unit` | 1863 tests, 1843 pass, 16 pre-existing failures |
+| `report:layer1:check`, `screen:backtesting:check`, `check:usd-l1-market-readiness` | all reproduce |
+| `npm run build:usd-l1-n8n` | bundle rebuilt deterministically, `BUNDLE_SHA256 4488ec74...` |
+| `node scripts/verify_usd_l1_test_selection.js --upload` | deployed the three children and the parent, two bounded calls, verdict **pass**, parent deactivated; transcript `data/usd-layer1-backtester/n8n/test-selection-verification-20261210.json` |
+| Deployed-source read-back | all Code nodes byte-identical to the checkout; `cloud-deployed-source-20261210.json` |
+| Candidate refusal on the deployed pair | execution **7811** refused the claim with its reason; `cloud-candidate-refusal-20261210.json` |
+| Deployed parity read-back | execution **7816** reproduces `run-v1.json`'s `2024-01-10` challenger v1 call; `cloud-parity-readback-20261210.json` |
+| The fresh-call proof is rebuilt against the deployed bundle | execution **7818** (children 7819, 7820) captured by `scripts/capture_usd_l1_fresh_call.js` and written into `fresh-call-v1.json` by `scripts/prove_usd_l1_fresh_call.js --write`: the proof now names `bundle_sha256 4488ec74...` and an execution that actually ran it, instead of the pre-change `70ec9b3a...`; parent deactivated afterwards |
+| What the deployed pair does with a tape | `cloud-changed-paths-20261210.json` (leg 2 of `scripts/verify_usd_l1_changed_paths.js`): asked over a morning that carries a tape, the deployed runtime returns `state: scored` and no `trade_paths`, no `closing_equity` and no `account_currency` - see `L` |
+
+## I. Where the guide is
+
+- Onboarding, run guide, refusal ladder and the new page/API connection:
+  `docs/dashboard-design/ENGINE_CLI_DECLARATIONS_20261210.md` (Â§3 run guide and exit contract, Â§4 refusal ladder, Â§7
+  new-currency checklist, Â§10 adding a tape asset, Â§11 the page's engine panel and its endpoints).
+- This table: `docs/dashboard-design/ENGINE_ACCEPTANCE_20261210.md`.
+- The page's own contract: `docs/dashboard-design/BACKTEST_ENGINE_V2_STATUS_CONTRACT.md`.
+
+## J. What remains outside this lane
+
+Grouped the way `D` now separates them, so a reader can see which one is holding which thing:
+
+| Deliverable | Owner | Where the engine receives it | Blocks the currently selected USD tests? |
+| --- | --- | --- | --- |
+| The level-arming rule for tests 3 and 4 (`C1`) | research owner | a dataset's `trade_paths[market].setups[]`, one `{entry, stop}` per armed line; the engine walks exactly those | yes, for tests 3 and 4 only |
+| The candidate's own rule and approval (`C2`) | research owner | a registered rule artefact with an approval and a digest, read by the scoring gate; until then a `candidate` claim is refused | yes, for a `candidate` claim - never for a `proxy` run |
+| The distribution decision for XAG / WTI / GBP (`C3`) | research owner | the market matrix's `outcome_units` and the screen's readiness cells | **no** - those three are broader-matrix markets, recorded apart from the agreed four |
+| A 5-minute **bid/ask** tape, per instrument and per session (`D1`) | data lane | `session.trade_paths[market].candles` | yes, for tests 3 and 4 |
+| A ladder marked **before** the session it prices (`D2`) | data lane | `session.trade_paths[market].levels` + `.setups[]` | yes, for tests 3 and 4 |
+| The 42 sessions with no admissible 05:00 read (`D3`) | data lane | the DXY series test 1 reads | no - test 1 is already scored on the 479 that are priced, and the gap is named |
+| The H.10 tail, captured but not imported (`D4`) | data lane | the DXY series a reconstruction reads | no for the current run; yes for a reconstruction that needs the tail |
+| Stamped prints for the `receipted` gate (`D6`) | data lane | `session.input_meta[][observed_at]` | no - `structural` is the default mode and is complete; `receipted` is an opt-in stricter gate |
+| A full deployed parity sweep (`E2`) | ops / this lane, on request | `run-v1.json` versus the deployed pair; one morning is verified today (executions 7816, 7818) | no - it is coverage, not a rule |
+
+## K. The user execution route, stated
+
+The panel on `backtest-engine-v2.html` drives the engine from a browser, and it does so by calling
+`scripts/serve_engine_control_room.js` on the machine reading the page. That is why the published copy used to be
+`detached`: GitHub Pages serves files and runs no Node. This pass added the missing half rather than describing it.
+
+| Question | Answer, as published |
+| --- | --- |
+| Page URL | `https://kevincreedycars-debug.github.io/trading-agent-dashboard/backtest-engine-v2.html` |
+| Select | **yes** - the *Published runs* block lists every published run with its asset, dataset, tests, period, state, claim and closing balances, read from `data/usd-layer1-backtester/engine-runs/index.json`. The *interactive* select (asset -> dataset -> test modules) is the dispatch form, whose inputs are the same three declarations |
+| Start | **yes** - the `engine-run` dispatch form: `https://github.com/kevincreedycars-debug/trading-agent-dashboard/actions/workflows/engine-run.yml`. Choosing *Run workflow* is the authorisation; there is no endpoint to call and no token to paste |
+| Monitor | **yes** - the dispatch's live log and job summary, and afterwards the row on the page |
+| Cancel | **yes** - GitHub's *Cancel workflow* on the running job; inside a run, `abort_after N` stops after N mornings and keeps the partial record, exactly as `--abort-after` does |
+| Save | **yes, automatically** - the job commits `<run_id>/record.json`, `<run_id>/reopen.json`, `<run_id>/analysis.json` and one index entry under `data/usd-layer1-backtester/engine-runs/` |
+| Reopen | **yes** - the page links each run's `reopen.json`, which is `run_l1_engine.js --open` over the saved record: `identity_reproduces` and `complete` are the engine's own answers |
+| Analyse | **yes** - the page links `analysis.json`, which is `--analyse` over the same record, with `reconciliation.matches` over the ten compared counts |
+| Which service executes? | For a published run: **GitHub Actions** (`engine-run`, `ubuntu-latest`, Node 22) running `scripts/publish_engine_run.js`, which runs `backtester/scripts/run_l1_engine.js`. For the interactive panel: **`scripts/serve_engine_control_room.js`** on the reader's machine, calling the same functions |
+| Where are results persisted? | In the repository, under `data/usd-layer1-backtester/engine-runs/`, and therefore on GitHub Pages; the interactive panel writes to its `--run-dir` (default `backtester/fixtures/engine-demo/runs`) |
+| Does this need a local process? | For select / start / monitor / cancel / save / reopen / analyse on the published page: **no**. For the panel's own live progress, cancel, save, reopen and analyse buttons: **yes**, the preview server - unchanged, and stated on the page |
+
+**What was not done, and why.** The alternative - hosting `serve_engine_control_room.js` somewhere and pointing the
+page at it - would need a new host, a new credential, and an authentication story for an endpoint that executes
+code. The repository already has an authenticated execution authority whose every run leaves a log, so the route
+above adds no endpoint and no secret. Authorisation is repository write access, which GitHub enforces before the job
+starts; nothing in the workflow can be reached without it.
+
+## L. The changed paths, deployed and local
+
+`scripts/verify_usd_l1_changed_paths.js` answers the question in three legs; its verdict is **41 checks, 0 failed**
+(`data/usd-layer1-backtester/n8n/cloud-changed-paths-20261210.json`):
+
+| Leg | What it establishes | How |
+| --- | --- | --- |
+| 1. Local | trade simulation, currency conversion and the period carry **work**, and every figure can be re-derived | the engine runs `usd-tape-demo` and the script recomputes each row from prices, lots and the declared rate: `gross = |exit - entry| x lots x contract`, `net = gross - cost`, `net_account = net / rate`, `equity_after = opening + net_account`, and each morning opening on the previous close. Closes at **103,583.72** and **105,718.09 GBP** from 100,000, at 1.25 then 1.30 |
+| 2. Bundle | the **deployed source** reports the path state and walks nothing | `automation/n8n/usd-l1-cloud-runtime.js` - whose `BUNDLE_SHA256` equals the deployment manifest's pin - is asked the same morning as leg 1 with a tape attached: the call and the state match the checkout's controller, `trade_paths` is absent, and no `closing_equity`, `net_account` or `account_currency` appears anywhere in the answer |
+| 3. Live (`--live`) | the **deployed pair** answers the same way | one POST of that morning, as a dataset URL, to the deployed webhook; the parent is activated for the call and deactivated after, and the same checks are applied to the response itself |
+
+The boundary, in one sentence: **the deployed n8n pair computes the call, the conviction and each module's state;
+the trade simulation, the currency conversion and the period account carry execute in Node under
+`run_store.executeRun`, reached by `run_l1_engine.js` - from the control room, the CLI or the `engine-run` dispatch -
+and the Cloud pair is not claimed to cover them.**
+
+## M. Final acceptance statements
+
+| Statement | Verdict | The exact remaining gap |
+| --- | --- | --- |
+| Engine functionality ready | **yes** | none in this lane: A1-A16 hold, and the only stated limits are the labelled fixture cost schedule and the refusal of money without a declared conversion |
+| User-accessible visual execution ready | **yes** | `https://kevincreedycars-debug.github.io/trading-agent-dashboard/backtest-engine-v2.html` reads published runs; starting one is the `engine-run` dispatch, whose service dependency is GitHub Actions (Node 22) and whose results GitHub Pages publishes - no local process. The panel's own live buttons still need `npm run preview:engine` |
+| Changed deployed paths verified | **yes, at the stated boundary** | the deployed pair answers the call and the state and returns no execution, account or currency (41 checks, legs 1-3); the simulation, conversion and carry are verified in the service that executes them and are **not** claimed as Cloud coverage |
+| Real USD candidate runnable | **yes, as a proxy run** | a `candidate` claim stays refused until the research owner supplies the approved rule (C2). A proxy run is blocked only by the level-arming rule for tests 3/4 (C1), a bid/ask tape (D1) and a pre-session ladder (D2) for the four agreed markets. XAG/WTI/GBP (C3), the 42-session DXY gap (D3), the H.10 tail (D4) and stamped prints (D6) do **not** block the selected USD tests |
+
+### The exact unresolved level-arming question
+
+> For tests 3 and 4, on a morning whose ladder is archived and whose tape exists, **which line of the ladder is
+> armed** - the nearest line to the 05:00 price, the line the session first trades through, a line the call selects,
+> or all of them as separate set-ups - and **against which line is that set-up's stop placed** - one step on the
+> ladder, one R of a fixed distance, or the previous session's extreme?
+
+What is already decided, so the answer need not re-open it: the geometry (entry on a trade through the armed level,
+a 1R stop, a 5R target, `l2l_simulation.RULES.full_5r`; the originals plus every adjacent midpoint with a 3R target,
+`half_3r`) and the conservative resolution rules (a stop before a target on a contested candle, a gap through the
+stop exits at the open, an unfilled path is not a trade). What is not decided is which line is armed and where the
+stop sits, which is why the engine takes both from a dataset's `trade_paths[market].setups[]` and refuses to choose.
+
+References, so this needs no further hunt: `C1` above (the document-by-document search, and why the live three-leg
+rule was **not** imported), `lib/layer1_backtesting/l2l_simulation.js` (module header: the geometry and the
+resolution rules), `backtester/lib/usd_layer1_backtester/contracts.js` (`TESTS` 3 and 4, `ACCOUNT.position_limits`),
+`docs/live-trading/LIVE_L2L_BLIND_RULESET.md` Â§4-Â§5 and `docs/live-trading/L2L_DEVIATION_AUDIT_20261113.md` (the
+live rule: held, left, reclaimed, limit back at the rung, target the next original line), and
+`backtester/lib/layer1_engine/trade_path_run.js` (where the answer is consumed: one `{entry, stop}` per armed line).
+
 
 So the fixtures were rebuilt to carry the held leg the rule requires, and **no assertion was weakened or removed**:
 
@@ -208,49 +382,10 @@ Result: `l2l_strategy` 38/38, `l2l_half_grid` 12/12, `l2l_levels` 50/50.
 (1) fail at `HEAD` for the *same* reason - their fixtures are first crossings - and they belong to the live-trading
 lane, which owns those files and is working in them. A fixture change there fixed 9 of the 10 and perturbed the
 tenth's day-count assertion, so it was reverted rather than left half-right. They are recorded here as that lane's
-open work, with the cause named. Also pre-existing and outside this lane: `tests/usd_l1_fresh_call.test.js` (2, the
-captured-execution proof artefacts) and `tests/data_gatherer_n8n_workflow.test.js` (3, that lane's bundle).
+open work, with the cause named. Also pre-existing and outside this lane: `tests/data_gatherer_n8n_workflow.test.js` (3,
+that lane's bundle). `tests/usd_l1_fresh_call.test.js` (2) was **this** lane's and is closed above in `B`: the proof
+artefact was stale against the changed bundle and has been rebuilt from a new captured execution.
 
 Full local unit suite at this commit: **1863 tests, 1843 pass, 16 fail, 4 skipped** - and all 16 are the pre-existing
 failures named above. Before this pass the same suite had 38.
-
-## H. What was run for this pass
-
-| Check | Result |
-| --- | --- |
-| `tests/execution_accounting.test.js` | 14/14 (same-currency, cross-currency, missing conversion, rate binding, carry, refusal) |
-| `backtester/tests/layer1_engine_trade_paths.test.js` | 10/10 (two-morning period, two modules, currency, refusal, save/reopen) |
-| `backtester/tests/layer1_engine_registry.test.js` | 5/5, including both committed records reproducing byte for byte |
-| `layer1_engine_analysis`, `layer1_engine_journey`, `test_modules` | 22/22 unchanged |
-| `tests/l2l_strategy`, `tests/l2l_half_grid`, `tests/l2l_levels` | 38/38, 12/12, 50/50 |
-| `backtester/tests/backtest_engine_v2.run.browser.test.js` (Chromium) | 3/3 - the page drives the engine |
-| `backtest_engine_v2.browser.test.js` + `backtest_engine_v2.build_tree.browser.test.js` (Chromium) | 23/23 - the drawing still presents, at five widths including 390px |
-| `npm run test:unit` | 1863 tests, 1843 pass, 16 pre-existing failures |
-| `report:layer1:check`, `screen:backtesting:check`, `check:usd-l1-market-readiness` | all reproduce |
-| `npm run build:usd-l1-n8n` | bundle rebuilt deterministically, `BUNDLE_SHA256 4488ec74...` |
-| `node scripts/verify_usd_l1_test_selection.js --upload` | deployed the three children and the parent, two bounded calls, verdict **pass**, parent deactivated; transcript `data/usd-layer1-backtester/n8n/test-selection-verification-20261210.json` |
-| Deployed-source read-back | all Code nodes byte-identical to the checkout; `cloud-deployed-source-20261210.json` |
-| Candidate refusal on the deployed pair | execution **7811** refused the claim with its reason; `cloud-candidate-refusal-20261210.json` |
-| Deployed parity read-back | execution **7816** reproduces `run-v1.json`'s `2024-01-10` challenger v1 call; `cloud-parity-readback-20261210.json` |
-
-## I. Where the guide is
-
-- Onboarding, run guide, refusal ladder and the new page/API connection:
-  `docs/dashboard-design/ENGINE_CLI_DECLARATIONS_20261210.md` (Â§3 run guide and exit contract, Â§4 refusal ladder, Â§7
-  new-currency checklist, Â§10 adding a tape asset, Â§11 the page's engine panel and its endpoints).
-- This table: `docs/dashboard-design/ENGINE_ACCEPTANCE_20261210.md`.
-- The page's own contract: `docs/dashboard-design/BACKTEST_ENGINE_V2_STATUS_CONTRACT.md`.
-
-## J. What remains outside this lane
-
-| Deliverable | Owner | Where the engine receives it |
-| --- | --- | --- |
-| The level-arming rule for tests 3 and 4 (C1) | research owner | a dataset's `trade_paths[market].setups[]`, one `{entry, stop}` per armed line; the engine walks exactly those |
-| The candidate's own rule and approval (C2) | research owner | a registered rule artefact with an approval and a digest, read by the scoring gate; until then a `candidate` claim is refused |
-| The distribution decision for XAG / WTI / GBP (C3) | research owner | the market matrix's `outcome_units` and the screen's readiness cells |
-| A 5-minute bid/ask tape and a pre-setup level ladder (D1) | data lane | `session.trade_paths[market].candles` and `.levels`; until then both path modules report `blocked_on_history` |
-| The 42 missing sessions and the H.10 tail (D2) | data lane | the DXY series a run reads; no purchase needed |
-| Stamped prints for the `receipted` gate (D3) | data lane | `session.input_meta[][observed_at]`; the gate refuses a morning without one |
-| A full deployed parity sweep (E2) | ops / this lane, on request | `run-v1.json` versus the deployed pair; one morning is verified today (execution 7816) |
-
-
+

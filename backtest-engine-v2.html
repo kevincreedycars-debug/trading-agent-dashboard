@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css?v=20261117-header-tidy">
-<link rel="stylesheet" href="backtester/assets/backtest-engine-v2.css?v=20261210-panel-legend">
+<link rel="stylesheet" href="backtester/assets/backtest-engine-v2.css?v=20261210-published-runs">
 </head>
 <body>
 <!-- SHARED-NAV:START -->
@@ -333,6 +333,27 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
     </div>
   </section>
 
+  <!-- The published route. GitHub Pages serves static files, so no page there can run the engine - but it can read
+       what an authenticated execution left behind. Each entry below is one run published by a dispatch of
+       .github/workflows/engine-run.yml: the record the engine saved, the reopen that recomputed its identity and the
+       analysis that reconciled its counts. This block reads those files and states no number of its own, so it is a
+       register of runs rather than a second result. -->
+  <section class="cr-published" id="crPublished" aria-labelledby="crPublishedTitle">
+    <h2 id="crPublishedTitle">Published runs</h2>
+    <p class="cr-run-status" id="crPublishedStatus" role="status" data-tone="info">Reading the published run
+      register&hellip;</p>
+    <p class="cr-run-note">Each row is one dispatch of the <code>engine-run</code> workflow: an authenticated
+      execution (write access to this repository, no secret, a log in the Actions run list) that saved a record,
+      reopened it and analysed it, then committed all three. The page reads them; it recomputes nothing.</p>
+    <div class="cr-published-list" id="crPublishedList"></div>
+    <p class="cr-published-links">
+      <a href="https://github.com/kevincreedycars-debug/trading-agent-dashboard/actions/workflows/engine-run.yml"
+        target="_top" rel="noopener">Start a run: the engine-run dispatch form</a>
+      <a href="https://github.com/kevincreedycars-debug/trading-agent-dashboard/actions/workflows/engine-run.yml"
+        target="_top" rel="noopener">Watch or cancel a run: the same page's run list</a>
+    </p>
+  </section>
+
   <div class="cr-body">
     <section class="cr-flow" aria-label="The evidence path, step by step">
       <!-- The checklist stays closed until the Required inputs card in the drawing opens it, so the drawing
@@ -378,6 +399,6 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
 <script src="backtester/assets/required-inputs-checklist.js?v=20261210-panel-legend"></script>
 <script src="backtester/assets/component-requirements.js?v=20261207-card-requirements"></script>
 <script src="backtester/assets/backtest-engine-v2.js?v=20261210-panel-legend"></script>
-<script src="backtester/assets/backtest-engine-v2-run.js?v=20261210-engine-run"></script>
+<script src="backtester/assets/backtest-engine-v2-run.js?v=20261210-published-runs"></script>
 </body>
 </html>

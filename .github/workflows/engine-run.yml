@@ -1,0 +1,157 @@
+# The published Backtest Engine v2 page is served by GitHub Pages, which runs no Node. Its own run panel is
+# attached to scripts/serve_engine_control_room.js on the reader's machine, and on the published copy that server
+# is absent, so every control there is disabled by design. What was missing was not a panel but a route: a way for
+# a reader of the published page to select, start, watch, cancel, save, reopen and analyse a run without a local
+# process and without putting a credential in a browser.
+#
+# This workflow is that route. A dispatch is an authenticated human decision (GitHub requires write access to the
+# repository), it is auditable in the run list, and it needs no secret: the engine reads only committed synthetic
+# fixtures. The job runs the engine's own command line, saves the record, reopens it and analyses it through
+# scripts/publish_engine_run.js, then commits those three documents plus one index entry. GitHub Pages publishes
+# `main`, so that commit is what makes the run readable on the published page - the page reads the artefacts, it
+# never claims to have computed them.
+#
+# Why not a hosted endpoint instead: the engine is Node code from this repository. Serving it over HTTP would mean
+# a new host with a new credential and an authentication story of its own, and the repository already has an
+# authenticated execution authority whose every run leaves a log. Adding a second one would widen the surface for
+# no extra reach. The panel on a local preview server is unchanged and remains the interactive route.
+name: engine-run
+
+# A dispatch is the only trigger. Nothing here runs on a clock, and nothing runs on a push: a published record is
+# something a person asked for, and a commit that publishes one must never re-enter this job.
+on:
+  workflow_dispatch:
+    inputs:
+      asset:
+        description: "Registered asset to run (every one is a labelled synthetic fixture)"
+        type: choice
+        required: true
+        default: usd-tape-demo
+        options:
+          - usd-tape-demo
+          - usd-engine-demo
+          - chf-engine-demo
+      dataset:
+        description: "Dataset the asset registers: 'standard' everywhere, and 'dst' on the CHF asset"
+        type: choice
+        required: true
+        default: standard
+        options:
+          - standard
+          - dst
+      tests:
+        description: "Test selection; a module the asset does not declare is refused, never defaulted"
+        type: choice
+        required: true
+        default: "asset default"
+        options:
+          - "asset default"
+          - dxy_direction_broker_cfd
+          - four_markets
+          - l2l_full_5r
+          - l2l_half_3r
+          - "l2l_full_5r,l2l_half_3r"
+      validation:
+        description: "structural (the committed replay) or receipted (refused where a print has no stamp)"
+        type: choice
+        required: true
+        default: structural
+        options:
+          - structural
+          - receipted
+      abort_after:
+        description: "Cancel after this many mornings and keep the partial run (blank runs the whole period)"
+        type: string
+        required: false
+        default: ""
+      publish:
+        description: "Commit the record, the reopen and the analysis so the published page can read them"
+        type: boolean
+        required: true
+        default: true
+
+# A dispatch is a person asking once. Exactly that is granted: the job reads the checkout, runs it, and commits the
+# published artefacts. No other workflow permission and no secret is used, so a dispatch can do nothing except
+# write the engine's own records under data/**.
+permissions:
+  contents: write
+
+# Two dispatches must not race for the same index file, and a queued one waits rather than cancelling a run that
+# is halfway through saving. The group is not keyed by input: the index is one file, so serialising every dispatch
+# is what keeps it a list rather than a last-writer-wins race.
+concurrency:
+  group: engine-run
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@v4
+        with:
+          # The commit below pushes, so the checkout's credential is needed. It is the job's own GITHUB_TOKEN,
+          # scoped to this repository by the permissions block above, and it is never given to the engine.
+          persist-credentials: true
+
+      - name: Use the runtime the repository uses
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # The selection is the dispatcher's, passed straight through as the engine's own flags: "asset default"
+      # omits `--tests` so the asset's declared default is used, and a module the asset does not declare is
+      # refused by the registry rather than substituted.
+      - name: Run the declaration, save it, reopen it and analyse it
+        id: engine
+        shell: bash
+        env:
+          ASSET: ${{ inputs.asset }}
+          DATASET: ${{ inputs.dataset }}
+          TESTS: ${{ inputs.tests }}
+          VALIDATION: ${{ inputs.validation }}
+          ABORT_AFTER: ${{ inputs.abort_after }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          set -euo pipefail
+          args=("--asset" "$ASSET" "--dataset" "$DATASET" "--validation" "$VALIDATION")
+          if [ "$TESTS" != "asset default" ]; then
+            args+=("--tests" "$TESTS")
+          fi
+          if [ -n "${ABORT_AFTER:-}" ]; then
+            args+=("--abort-after" "$ABORT_AFTER")
+          fi
+          if [ "$PUBLISH" = "true" ]; then
+            node scripts/publish_engine_run.js "${args[@]}" | tee published.json
+          else
+            # A rehearsal: the engine runs and prints, and nothing is written, so a reader can see what a
+            # selection answers or refuses without leaving an artefact that looks like a published result.
+            node backtester/scripts/run_l1_engine.js "${args[@]}" | tee published.json
+          fi
+          {
+            echo "### Engine run"
+            echo ""
+            echo '```json'
+            node -e "const d=require('./published.json');console.log(JSON.stringify({run_id:d.run_id,checked:d.checked,out:d.out,published_runs:d.published_runs,entry:d.entry&&{asset_key:d.entry.asset_key,tests:d.entry.tests,state:d.entry.state,accounting:d.entry.accounting}},null,2))"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # One commit per published run. The message names the run so the Pages rebuild and the record are the same
+      # event, and `[skip ci]` keeps the commit from waking anything that watches pushes.
+      - name: Publish the record, the reopen and the analysis
+        if: ${{ inputs.publish }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_id=$(node -e "console.log(require('./published.json').run_id)")
+          git config user.name "engine-run (dispatch)"
+          git config user.email "engine-run@users.noreply.github.com"
+          git add data/usd-layer1-backtester/engine-runs
+          if git diff --cached --quiet; then
+            echo "nothing changed: this declaration reproduces the committed run, so there is nothing to publish"
+            exit 0
+          fi
+          git commit -m "engine: publish the ${{ inputs.asset }} run ${run_id} from dispatch ${{ github.run_id }} [skip ci]"
+          git push origin "HEAD:${{ github.ref_name }}"
+          echo "published ${run_id} to ${{ github.ref_name }}"

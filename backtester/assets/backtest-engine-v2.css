@@ -1420,3 +1420,20 @@
 .cr-run-form{grid-template-columns:minmax(0,1fr)}
 .cr-run-actions .cr-btn{flex:1 1 auto}
 }
+/* Published runs: what an authenticated dispatch left behind. The page reads these files and recomputes nothing,
+   so this block is a list of the engine's own records, never a second result computed in the browser. */
+.cr-published{margin:18px 0 0;padding:14px 16px;border:1px solid rgba(142,169,198,.16);border-radius:12px;background:rgba(8,13,20,.72);display:flex;flex-direction:column;gap:8px}
+.cr-published h2{margin:0;color:#cfe0f2;font-family:"IBM Plex Mono",Consolas,monospace;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.cr-published .cr-run-note{margin:0}
+.cr-published-list{display:flex;flex-direction:column;gap:8px;min-width:0}
+.cr-published-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:9px 11px;border:1px solid rgba(142,169,198,.14);border-radius:10px;background:rgba(9,15,22,.72);min-width:0}
+.cr-published-row h3{margin:0;color:#dce8f4;font-family:"IBM Plex Mono",Consolas,monospace;font-size:12px;overflow-wrap:anywhere}
+.cr-published-row dl{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:2px 10px;margin:0;font-size:11.5px;min-width:0}
+.cr-published-row dt{color:var(--cr-ink-faint,#7c92a9);font-family:"IBM Plex Mono",Consolas,monospace}
+.cr-published-row dd{margin:0;color:#dce8f4;font-family:"IBM Plex Mono",Consolas,monospace;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.cr-published-links{display:flex;flex-wrap:wrap;gap:10px;font-family:"IBM Plex Mono",Consolas,monospace;font-size:11.5px}
+.cr-published-links a{color:var(--cr-blue,#86b8f2)}
+.cr-published-list:empty::after{content:"no run has been published yet";color:var(--cr-ink-faint,#7c92a9);font-family:"IBM Plex Mono",Consolas,monospace;font-size:11.5px}
+@media (max-width:900px){
+.cr-published-row{grid-template-columns:minmax(0,1fr)}
+}

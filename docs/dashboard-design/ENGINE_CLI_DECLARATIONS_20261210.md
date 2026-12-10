@@ -244,6 +244,38 @@ balance per selected module, carried from the run's first morning to its last, c
 currency at the rate the dataset declares, and refused (not zeroed, not 1:1) when that declaration is missing. See
 `ENGINE_ACCEPTANCE_20261210.md` §A1-A8.
 
+**The published page, which has no server behind it**
+
+GitHub Pages serves this repository's `main` and runs no Node, so `/api/engine` does not exist there and the panel
+above disables its controls and says so. What the published page *can* do is read what an authenticated execution
+left behind, so a second route exists beside the panel:
+
+```
+# an authenticated dispatch, from the GitHub UI or from a terminal
+gh workflow run engine-run.yml -f asset=usd-tape-demo -f tests="asset default"
+
+# or locally, which is the same job's own body
+node scripts/publish_engine_run.js --asset usd-tape-demo
+node scripts/publish_engine_run.js --asset usd-tape-demo --check
+```
+
+- `.github/workflows/engine-run.yml` is the execution route: `workflow_dispatch` only, `contents: write`, Node 22,
+  six inputs (asset, dataset, tests, validation, `abort_after`, publish), no secret, and `[skip ci]` on the commit it
+  makes. GitHub requires write access before the job starts, which is the whole authorisation story.
+- `scripts/publish_engine_run.js` runs the engine's own command line - `--run-dir <tmp> --save`, then `--open`, then
+  `--analyse` - and writes `<run_id>/record.json`, `<run_id>/reopen.json`, `<run_id>/analysis.json` and one entry in
+  `data/usd-layer1-backtester/engine-runs/index.json`. It adds no engine logic: it decides where the documents go,
+  what the index entry says, and that no machine path survives into a published file.
+- `--check` recomputes the declaration and compares it with what is committed, so a stale published run fails
+  `tests/engine_publish.test.js` instead of being read as today's answer.
+- The page's *Published runs* block reads that index and links each run's three documents. It recomputes nothing and
+  states no number of its own.
+
+The boundary this route does not cross: the deployed n8n pair computes the direction, the conviction and each
+module's state, and **not** the trade simulation, the conversion or the carry - those run in Node under
+`run_store.executeRun`. `scripts/verify_usd_l1_changed_paths.js` establishes that in three legs (local, the deployed
+bundle's own source, and one live call), and `ENGINE_ACCEPTANCE_20261210.md` §L is its record.
+
   leaves both sides where it found them.
 - Not wired into live anything. Nothing in the live Layer 1 path, the gatherer, a workflow or a dashboard page imports
   these files, and no committed record is read back into a decision.

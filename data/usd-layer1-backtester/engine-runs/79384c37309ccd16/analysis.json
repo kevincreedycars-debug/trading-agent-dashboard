@@ -1,0 +1,288 @@
+{
+  "schema_version": "layer1-engine-run-analysis-v1",
+  "run_id": "79384c37309ccd16",
+  "state": "completed",
+  "decisions_complete": null,
+  "provenance": {
+    "record_schema_version": "usd-l1-backtest-run-record-v1",
+    "asset": "USD",
+    "backtest": {
+      "id": "usd-l1-tape-demo-synthetic",
+      "label": "Synthetic end-to-end demonstration of the two frozen path rules",
+      "synthetic": true
+    },
+    "model": {
+      "id": "usd-l1-tape-demo-model",
+      "version": "usd-l1-tape-demo-model-v1",
+      "identity": "usd-l1-tape-demo-model@usd-l1-tape-demo-model-v1",
+      "role": "fixture",
+      "fixture": true,
+      "source": "backtester/lib/layer1_engine/tape_demo_model.js"
+    },
+    "requirements": {
+      "id": "usd-l1-engine-demo-inputs",
+      "version": "v1",
+      "contract_version": "usd-l1-tape-demo-input-contract-v1",
+      "input_keys": [
+        "broad_dollar_d5_pct",
+        "broad_dollar_d20_pct"
+      ]
+    },
+    "dataset": {
+      "path": "backtester/fixtures/engine-demo/trade-path-dataset-v1.json",
+      "digest": "85a88e32861107aa334b3722b18594a7c533abcca5ca381a4f82b5bf7ed23a34",
+      "synthetic": true,
+      "schema_version": "usd-l1-tape-demo-dataset-v1",
+      "run_version": "usd-l1-tape-demo-r1",
+      "generated_at": null,
+      "sessions": 2
+    },
+    "period": {
+      "from": "2026-03-30",
+      "to": "2026-03-31",
+      "trading_days": 2,
+      "dates": [
+        "2026-03-30",
+        "2026-03-31"
+      ]
+    },
+    "configuration": {
+      "validation_mode": "structural",
+      "test_modules": [
+        "l2l_full_5r",
+        "l2l_half_3r"
+      ],
+      "scoring": {
+        "claim": "proxy",
+        "published": false
+      }
+    },
+    "session_contract": null,
+    "code": {
+      "controller_version": "usd-l1-backtest-controller-v1",
+      "registry_version": "usd-l1-model-registry-v1"
+    },
+    "scoring": {
+      "claim": "proxy",
+      "published": false,
+      "reason": "a proxy measurement is not a score: the registered books run, their accuracy is reported as a proxy, and no number from them is published as USD-L1-LONDON-PIT-CONDITIONAL's result"
+    },
+    "labels": {
+      "synthetic": true,
+      "research_only": true,
+      "statement": "SYNTHETIC DEMONSTRATION - this result was produced from a labelled synthetic dataset by a registered test fixture. It illustrates that the engine runs end to end; it is not evidence about the USD model and is excluded from production readiness, collection coverage and every historical performance claim.",
+      "excluded_from": [
+        "production_readiness",
+        "collection_coverage",
+        "historical_performance"
+      ]
+    },
+    "reopened": {
+      "file": "<published>\\79384c37309ccd16.json",
+      "identity_reproduces": true,
+      "dataset_digest_matches": null,
+      "complete": true
+    }
+  },
+  "sessions": {
+    "planned": 2,
+    "recorded": 2,
+    "stored": 2,
+    "dates": [
+      "2026-03-30",
+      "2026-03-31"
+    ]
+  },
+  "statuses": {
+    "derived": {
+      "allowed": 2,
+      "abstained": 0,
+      "blocked": 0,
+      "other": 0
+    },
+    "stored": {
+      "blocked": 0,
+      "allowed": 2,
+      "abstained": 0
+    }
+  },
+  "markets": [],
+  "pooled": {
+    "hit": 0,
+    "miss": 0,
+    "flat": 0,
+    "no_outcome": 0,
+    "no_call": 0
+  },
+  "participation": {
+    "stored": 1,
+    "note": "carried from the run; participation is the run's own figure and is not recomputed here"
+  },
+  "validation": {
+    "structural_accepted": 2,
+    "structural_blocked": 0,
+    "receipted_complete": 2,
+    "receipted_incomplete": 0
+  },
+  "days": [
+    {
+      "date": "2026-03-30",
+      "status": "allowed",
+      "direction": "BULLISH",
+      "conviction": 2,
+      "raw_score": 0.45,
+      "markets_scored": 0,
+      "markets": {},
+      "cutoff_at_utc": "2026-03-30T04:00:00.000Z",
+      "contract_cutoff_at_utc": "2026-03-30T04:00:00.000Z",
+      "receipted_complete": true,
+      "warning_codes": [],
+      "reason": "synthetic_demo_model: broad_dollar_d5_pct +0.45% is outside the declared +/-0.2% dead band and the broad_dollar_d20_pct warm-up input is present, so the model calls BULLISH at conviction 2",
+      "missing_inputs": [],
+      "blocked_codes": [],
+      "module_states": {
+        "l2l_full_5r": "scored",
+        "l2l_half_3r": "scored"
+      }
+    },
+    {
+      "date": "2026-03-31",
+      "status": "allowed",
+      "direction": "BEARISH",
+      "conviction": 2,
+      "raw_score": -0.55,
+      "markets_scored": 0,
+      "markets": {},
+      "cutoff_at_utc": "2026-03-31T04:00:00.000Z",
+      "contract_cutoff_at_utc": "2026-03-31T04:00:00.000Z",
+      "receipted_complete": true,
+      "warning_codes": [],
+      "reason": "synthetic_demo_model: broad_dollar_d5_pct -0.55% is outside the declared +/-0.2% dead band and the broad_dollar_d20_pct warm-up input is present, so the model calls BEARISH at conviction 2",
+      "missing_inputs": [],
+      "blocked_codes": [],
+      "module_states": {
+        "l2l_full_5r": "scored",
+        "l2l_half_3r": "scored"
+      }
+    }
+  ],
+  "abstentions": {
+    "total": 0,
+    "by_reason": [],
+    "missing_inputs": []
+  },
+  "blocks": {
+    "total": 0,
+    "by_code": []
+  },
+  "tests": {
+    "declared": [
+      "l2l_full_5r",
+      "l2l_half_3r"
+    ],
+    "defaulted": false,
+    "modules": [
+      {
+        "id": "l2l_full_5r",
+        "ordinal": 3,
+        "simulation": "full_5r",
+        "states": {
+          "scored": 2
+        },
+        "markets": [
+          "EURUSD"
+        ],
+        "reasons": []
+      },
+      {
+        "id": "l2l_half_3r",
+        "ordinal": 4,
+        "simulation": "half_3r",
+        "states": {
+          "scored": 2
+        },
+        "markets": [
+          "EURUSD"
+        ],
+        "reasons": []
+      }
+    ],
+    "scored_markets": [],
+    "simulations": [
+      "full_5r",
+      "half_3r"
+    ],
+    "market_matrix": {
+      "id": "usd-l1-tape-demo-matrix-v1",
+      "fingerprint": null,
+      "primary_market": "DXY",
+      "additional_markets": [
+        "EURUSD"
+      ],
+      "combination_count": 1,
+      "tests": [
+        "direction"
+      ],
+      "source": "dataset.market_matrix (the artefact the run fetched)"
+    },
+    "unrecorded": []
+  },
+  "reconciliation": {
+    "checked": true,
+    "matches": true,
+    "mismatches": [],
+    "compared": [
+      "sessions.recorded",
+      "statuses.allowed",
+      "statuses.abstained",
+      "statuses.blocked",
+      "pooled.hit",
+      "pooled.miss",
+      "pooled.flat",
+      "pooled.no_outcome",
+      "pooled.no_call",
+      "pooled.scored"
+    ],
+    "not_compared": [
+      "accuracy and wilson_lower_95: derived statistics of the stored counts, not count-vs-decision facts, and the analysis does not recompute a statistic",
+      "participation, validation: carried verbatim, not recomputed"
+    ],
+    "scored_basis": "scored is compared as hit + miss, which is what every market of the committed demonstrations implies"
+  },
+  "unrecognised_results": [],
+  "stored_summary": {
+    "sessions": 2,
+    "statuses": {
+      "blocked": 0,
+      "allowed": 2,
+      "abstained": 0
+    },
+    "validation": {
+      "structural_accepted": 2,
+      "structural_blocked": 0,
+      "receipted_complete": 2,
+      "receipted_incomplete": 0
+    },
+    "blocked_reasons": {},
+    "markets": {},
+    "pooled": {
+      "hit": 0,
+      "miss": 0,
+      "flat": 0,
+      "no_outcome": 0,
+      "no_call": 0,
+      "scored": 0,
+      "accuracy": null,
+      "wilson_lower_95": null
+    },
+    "participation": 1,
+    "scored_markets": []
+  },
+  "notes": [
+    "every count below was decomposed from the saved decisions; no call, outcome or score was recomputed, so the arithmetic can be checked against the record by hand",
+    "the run's own summary is carried verbatim under stored_summary and cross-checked under reconciliation; a disagreement is reported, never repaired here",
+    "the decomposed counts agree with the summary the run published",
+    "synthetic demonstration: every figure describes a typed-in dataset, so none of it is evidence about any model, any candidate or any historical performance",
+    "descriptive only: this is not a benchmark, a score, a verdict or a comparison against a baseline"
+  ]
+}

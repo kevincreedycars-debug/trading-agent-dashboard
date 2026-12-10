@@ -1,0 +1,115 @@
+{
+  "ok": true,
+  "label": "SYNTHETIC DEMONSTRATION - this result was produced from a labelled synthetic dataset by a registered test fixture. It illustrates that the engine runs end to end; it is not evidence about the USD model and is excluded from production readiness, collection coverage and every historical performance claim.",
+  "file": "<published>\\79384c37309ccd16.json",
+  "run_id": "79384c37309ccd16",
+  "state": "completed",
+  "reopen": {
+    "identity_reproduces": true,
+    "backtest": "usd-l1-tape-demo-synthetic",
+    "model": "usd-l1-tape-demo-model",
+    "dataset_digest_matches": null,
+    "complete": true
+  },
+  "asset": "USD",
+  "backtest": {
+    "id": "usd-l1-tape-demo-synthetic",
+    "label": "Synthetic end-to-end demonstration of the two frozen path rules",
+    "synthetic": true,
+    "production": false
+  },
+  "model": {
+    "id": "usd-l1-tape-demo-model",
+    "identity": "usd-l1-tape-demo-model@usd-l1-tape-demo-model-v1",
+    "label": "Synthetic tape demonstration model - broad-dollar momentum (not a research model)",
+    "version": "usd-l1-tape-demo-model-v1",
+    "role": "fixture",
+    "kind": "fixture",
+    "fixture": true,
+    "source": "backtester/lib/layer1_engine/tape_demo_model.js"
+  },
+  "requirements": {
+    "id": "usd-l1-engine-demo-inputs",
+    "version": "v1",
+    "contract_version": "usd-l1-tape-demo-input-contract-v1",
+    "input_keys": [
+      "broad_dollar_d5_pct",
+      "broad_dollar_d20_pct"
+    ]
+  },
+  "dataset": {
+    "path": "backtester/fixtures/engine-demo/trade-path-dataset-v1.json",
+    "digest": "85a88e32861107aa334b3722b18594a7c533abcca5ca381a4f82b5bf7ed23a34",
+    "synthetic": true,
+    "schema_version": "usd-l1-tape-demo-dataset-v1",
+    "run_version": "usd-l1-tape-demo-r1",
+    "generated_at": null,
+    "sessions": 2
+  },
+  "period": {
+    "from": "2026-03-30",
+    "to": "2026-03-31",
+    "trading_days": 2,
+    "dates": [
+      "2026-03-30",
+      "2026-03-31"
+    ]
+  },
+  "progress": {
+    "expected": 2,
+    "completed": 2,
+    "cancelled": null
+  },
+  "summary": {
+    "sessions": 2,
+    "statuses": {
+      "blocked": 0,
+      "allowed": 2,
+      "abstained": 0
+    },
+    "validation": {
+      "structural_accepted": 2,
+      "structural_blocked": 0,
+      "receipted_complete": 2,
+      "receipted_incomplete": 0
+    },
+    "blocked_reasons": {},
+    "markets": {},
+    "pooled": {
+      "hit": 0,
+      "miss": 0,
+      "flat": 0,
+      "no_outcome": 0,
+      "no_call": 0,
+      "scored": 0,
+      "accuracy": null,
+      "wilson_lower_95": null
+    },
+    "participation": 1,
+    "scored_markets": []
+  },
+  "trading_days": [
+    {
+      "date": "2026-03-30",
+      "labelled": "synthetic",
+      "status": "allowed",
+      "direction": "BULLISH",
+      "conviction": 2,
+      "reason": "synthetic_demo_model: broad_dollar_d5_pct +0.45% is outside the declared +/-0.2% dead band and the broad_dollar_d20_pct warm-up input is present, so the model calls BULLISH at conviction 2",
+      "missing_inputs": [],
+      "gate": [],
+      "markets": {}
+    },
+    {
+      "date": "2026-03-31",
+      "labelled": "synthetic",
+      "status": "allowed",
+      "direction": "BEARISH",
+      "conviction": 2,
+      "reason": "synthetic_demo_model: broad_dollar_d5_pct -0.55% is outside the declared +/-0.2% dead band and the broad_dollar_d20_pct warm-up input is present, so the model calls BEARISH at conviction 2",
+      "missing_inputs": [],
+      "gate": [],
+      "markets": {}
+    }
+  ]
+}

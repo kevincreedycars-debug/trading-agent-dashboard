@@ -190,6 +190,30 @@ test("a static copy of the page offers no controls and says why", async () => {
       assert.equal(await page.locator(`#${id}`).isDisabled(), true, `${id} must be disabled in a static copy`);
     }
     assert.equal(await page.locator("#crRunAsset").isDisabled(), true);
+    // The published register is what a static copy of the page *does* have: one row per run an authenticated
+    // dispatch executed and committed. Every field on a row is read from the index, so this asserts the page is a
+    // reader of those files and not a second calculator of them.
+    await page.waitForFunction(() => document.querySelectorAll("#crPublishedList .cr-published-row").length > 0);
+    const index = JSON.parse(fs.readFileSync(path.join(ROOT, "data/usd-layer1-backtester/engine-runs/index.json"), "utf8"));
+    const rows = await page.locator("#crPublishedList .cr-published-row").evaluateAll((items) =>
+      items.map((item) => ({
+        id: item.dataset.runId,
+        closing: Array.from(item.querySelectorAll("dd[data-field^='published:closing_equity:']")).map((dd) => dd.textContent)
+      }))
+    );
+    assert.equal(rows.length, index.runs.length, "the page did not render one row per published run");
+    assert.equal(rows[0].id, index.runs[0].run_id);
+    const expected = index.runs[0].accounting.modules.map(
+      (module) => `${module.closing_equity} ${index.runs[0].accounting.currency}`
+    );
+    assert.deepEqual(rows[0].closing, expected, "the page shows a balance the record does not carry");
+    assert.match(await page.locator("#crPublishedStatus").innerText(), /published run/);
+    // The route itself is a link to the authenticated dispatch, never an endpoint this page calls.
+    const hrefs = await page.locator(".cr-published-links a").evaluateAll((links) => links.map((link) => link.href));
+    assert.ok(
+      hrefs.some((href) => href.endsWith("/actions/workflows/engine-run.yml")),
+      "the page does not offer the dispatch route"
+    );
     // The evidence drawing above it still renders: this is the same page, served without an engine.
     await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
     assert.equal(await page.locator(".cr-node").count(), 10);

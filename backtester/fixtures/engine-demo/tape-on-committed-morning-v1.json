@@ -1,0 +1,1951 @@
+{
+  "schema_version": "usd-l1-changed-paths-probe-v1",
+  "synthetic": true,
+  "research_only": true,
+  "generated_at": null,
+  "derived_from": {
+    "morning": "data/usd-layer1-backtester/run-v1.json#2024-01-10",
+    "tape_and_levels": "backtester/fixtures/engine-demo/trade-path-dataset-v1.json#sessions[0].trade_paths",
+    "note": "only trade_paths (candles, levels, setups) was taken from the tape fixture; every input above the call is the committed morning's own"
+  },
+  "labels": {
+    "synthetic": true,
+    "published": false,
+    "statement": "This document exists to test what a runtime does when a morning carries a tape. It is not a dataset, not a replay population, not a model input and not evidence about the USD model."
+  },
+  "input_source_legend": [
+    "Bundesbank BBSIS daily 2Y spot (observation date, usable from the next day)",
+    "macro as-of frame at GMT 05:00",
+    "backtester/tmp/oanda_xau_usd_h1.csv",
+    "backtester/tmp/oanda_nas100_usd_h1.csv",
+    "backtester/tmp/oanda_eur_usd_h1.csv",
+    "macro as-of frame at BST 05:00"
+  ],
+  "run": {
+    "run_version": "usd-l1-changed-paths-probe-r1",
+    "markets": [
+      {
+        "key": "DXY",
+        "role": "primary",
+        "label": "USD index (DXY.cash)",
+        "outcome_series": "backtester/tmp/ftmo_dxy_cash_h1.csv",
+        "quote_convention": "index points",
+        "usd_bullish_predicts": "UP",
+        "digits": 3,
+        "broker_symbol": "DXY.cash",
+        "ladder_symbol": null
+      },
+      {
+        "key": "EURUSD",
+        "role": "additional",
+        "label": "EUR/USD",
+        "outcome_series": "backtester/tmp/oanda_eur_usd_h1.csv",
+        "quote_convention": "USD per EUR",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 5,
+        "broker_symbol": "EURUSD",
+        "ladder_symbol": "EURUSD"
+      },
+      {
+        "key": "XAUUSD",
+        "role": "additional",
+        "label": "XAU/USD",
+        "outcome_series": "backtester/tmp/oanda_xau_usd_h1.csv",
+        "quote_convention": "USD per ounce",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 2,
+        "broker_symbol": "XAUUSD",
+        "ladder_symbol": "XAUUSD"
+      },
+      {
+        "key": "XAGUSD",
+        "role": "additional",
+        "label": "XAG/USD",
+        "outcome_series": "backtester/tmp/oanda_xag_usd_h1.csv",
+        "quote_convention": "USD per ounce",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 3,
+        "broker_symbol": "XAGUSD",
+        "ladder_symbol": "XAGUSD"
+      },
+      {
+        "key": "NAS100",
+        "role": "additional",
+        "label": "NAS100",
+        "outcome_series": "backtester/tmp/oanda_nas100_usd_h1.csv",
+        "quote_convention": "index points",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 1,
+        "broker_symbol": "US100.cash",
+        "ladder_symbol": "US100.cash"
+      },
+      {
+        "key": "BTCUSD",
+        "role": "additional",
+        "label": "BTC/USD",
+        "outcome_series": "backtester/tmp/binance_btcusdt_1h.csv",
+        "quote_convention": "USD per BTC",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 2,
+        "broker_symbol": "BTCUSD",
+        "ladder_symbol": "BTCUSD"
+      },
+      {
+        "key": "WTIUSD",
+        "role": "additional",
+        "label": "WTI/USD",
+        "outcome_series": "backtester/tmp/oanda_wti_usd_h1.csv",
+        "quote_convention": "USD per barrel",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 2,
+        "broker_symbol": "USOIL",
+        "ladder_symbol": "WTIUSD"
+      },
+      {
+        "key": "GBPUSD",
+        "role": "additional",
+        "label": "GBP/USD",
+        "outcome_series": "backtester/tmp/oanda_gbp_usd_h1.csv",
+        "quote_convention": "USD per GBP",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 5,
+        "broker_symbol": "GBPUSD",
+        "ladder_symbol": "GBPUSD"
+      }
+    ]
+  },
+  "market_matrix": {
+    "id": "usd-l1-matrix-1f943a83989d",
+    "schema_version": "usd-l1-market-matrix-v1",
+    "source": "backtester/config/usd_layer1_market_matrix.json",
+    "sha256": "53487d4030972dd8dcca3d00de51a49f76b5fe05bc2803edf2fbf6600cc8118d",
+    "fingerprint": "1f943a83989d2ec65ba31b4f01ff85515fc3e94473b5c4f9204de9215590f06f",
+    "primary_market": "DXY",
+    "additional_markets": [
+      "EURUSD",
+      "XAUUSD",
+      "XAGUSD",
+      "NAS100",
+      "BTCUSD",
+      "WTIUSD",
+      "GBPUSD"
+    ],
+    "market_count": 8,
+    "test_count": 3,
+    "combination_count": 24,
+    "combinations_per_strategy": 24,
+    "tests": [
+      {
+        "id": "direction",
+        "ordinal": 1,
+        "label": "Directional accuracy",
+        "requires": [
+          "session_outcome_series"
+        ]
+      },
+      {
+        "id": "l2l_full_5r",
+        "ordinal": 2,
+        "label": "Original L2L 5R",
+        "requires": [
+          "m5_tape",
+          "level_snapshot"
+        ]
+      },
+      {
+        "id": "l2l_half_3r",
+        "ordinal": 3,
+        "label": "0.5 L2L 3R",
+        "requires": [
+          "m5_tape",
+          "level_snapshot"
+        ]
+      }
+    ],
+    "markets": [
+      {
+        "key": "DXY",
+        "role": "primary",
+        "label": "USD index (DXY.cash)",
+        "asset_code": "USD",
+        "instrument_kind": "usd_index",
+        "series_file": "backtester/tmp/ftmo_dxy_cash_h1.csv",
+        "ladder_symbol": null,
+        "quote_convention": "index points",
+        "usd_bullish_predicts": "UP",
+        "digits": 3,
+        "broker_symbol": "DXY.cash",
+        "broker_symbol_confirmed": true,
+        "official_series": {
+          "required": "ICE US Dollar Index, cash, official close, USDX",
+          "available": false,
+          "why_it_matters": "the primary market's direction is only the official answer when it is priced on the licensed index; the broker CFD is a labelled proxy"
+        }
+      },
+      {
+        "key": "EURUSD",
+        "role": "additional",
+        "label": "EUR/USD",
+        "asset_code": "EUR",
+        "instrument_kind": "fx_pair",
+        "series_file": "backtester/tmp/oanda_eur_usd_h1.csv",
+        "ladder_symbol": "EURUSD",
+        "quote_convention": "USD per EUR",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 5,
+        "broker_symbol": "EURUSD",
+        "broker_symbol_confirmed": true,
+        "official_series": null
+      },
+      {
+        "key": "XAUUSD",
+        "role": "additional",
+        "label": "XAU/USD",
+        "asset_code": "GOLD",
+        "instrument_kind": "metal",
+        "series_file": "backtester/tmp/oanda_xau_usd_h1.csv",
+        "ladder_symbol": "XAUUSD",
+        "quote_convention": "USD per ounce",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 2,
+        "broker_symbol": "XAUUSD",
+        "broker_symbol_confirmed": true,
+        "official_series": null
+      },
+      {
+        "key": "XAGUSD",
+        "role": "additional",
+        "label": "XAG/USD",
+        "asset_code": "SILVER",
+        "instrument_kind": "metal",
+        "series_file": "backtester/tmp/oanda_xag_usd_h1.csv",
+        "ladder_symbol": "XAGUSD",
+        "quote_convention": "USD per ounce",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 3,
+        "broker_symbol": "XAGUSD",
+        "broker_symbol_confirmed": false,
+        "official_series": null
+      },
+      {
+        "key": "NAS100",
+        "role": "additional",
+        "label": "NAS100",
+        "asset_code": "NQ",
+        "instrument_kind": "index",
+        "series_file": "backtester/tmp/oanda_nas100_usd_h1.csv",
+        "ladder_symbol": "US100.cash",
+        "quote_convention": "index points",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 1,
+        "broker_symbol": "US100.cash",
+        "broker_symbol_confirmed": true,
+        "official_series": null
+      },
+      {
+        "key": "BTCUSD",
+        "role": "additional",
+        "label": "BTC/USD",
+        "asset_code": "BTC",
+        "instrument_kind": "crypto",
+        "series_file": "backtester/tmp/binance_btcusdt_1h.csv",
+        "ladder_symbol": "BTCUSD",
+        "quote_convention": "USD per BTC",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 2,
+        "broker_symbol": "BTCUSD",
+        "broker_symbol_confirmed": true,
+        "official_series": null
+      },
+      {
+        "key": "WTIUSD",
+        "role": "additional",
+        "label": "WTI/USD",
+        "asset_code": "WTI",
+        "instrument_kind": "energy",
+        "series_file": "backtester/tmp/oanda_wti_usd_h1.csv",
+        "ladder_symbol": "WTIUSD",
+        "quote_convention": "USD per barrel",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 2,
+        "broker_symbol": "USOIL",
+        "broker_symbol_confirmed": false,
+        "official_series": null
+      },
+      {
+        "key": "GBPUSD",
+        "role": "additional",
+        "label": "GBP/USD",
+        "asset_code": "GBP",
+        "instrument_kind": "fx_pair",
+        "series_file": "backtester/tmp/oanda_gbp_usd_h1.csv",
+        "ladder_symbol": "GBPUSD",
+        "quote_convention": "USD per GBP",
+        "usd_bullish_predicts": "DOWN",
+        "digits": 5,
+        "broker_symbol": "GBPUSD",
+        "broker_symbol_confirmed": true,
+        "official_series": null
+      }
+    ],
+    "combinations": [
+      {
+        "id": "DXY/direction",
+        "market": "DXY",
+        "market_label": "USD index (DXY.cash)",
+        "role": "primary",
+        "test": "direction",
+        "test_label": "Directional accuracy",
+        "ordinal": 1
+      },
+      {
+        "id": "DXY/l2l_full_5r",
+        "market": "DXY",
+        "market_label": "USD index (DXY.cash)",
+        "role": "primary",
+        "test": "l2l_full_5r",
+        "test_label": "Original L2L 5R",
+        "ordinal": 2
+      },
+      {
+        "id": "DXY/l2l_half_3r",
+        "market": "DXY",
+        "market_label": "USD index (DXY.cash)",
+        "role": "primary",
+        "test": "l2l_half_3r",
+        "test_label": "0.5 L2L 3R",
+        "ordinal": 3
+      },
+      {
+        "id": "EURUSD/direction",
+        "market": "EURUSD",
+        "market_label": "EUR/USD",
+        "role": "additional",
+        "test": "direction",
+        "test_label": "Directional accuracy",
+        "ordinal": 1
+      },
+      {
+        "id": "EURUSD/l2l_full_5r",
+        "market": "EURUSD",
+        "market_label": "EUR/USD",
+        "role": "additional",
+        "test": "l2l_full_5r",
+        "test_label": "Original L2L 5R",
+        "ordinal": 2
+      },
+      {
+        "id": "EURUSD/l2l_half_3r",
+        "market": "EURUSD",
+        "market_label": "EUR/USD",
+        "role": "additional",
+        "test": "l2l_half_3r",
+        "test_label": "0.5 L2L 3R",
+        "ordinal": 3
+      },
+      {
+        "id": "XAUUSD/direction",
+        "market": "XAUUSD",
+        "market_label": "XAU/USD",
+        "role": "additional",
+        "test": "direction",
+        "test_label": "Directional accuracy",
+        "ordinal": 1
+      },
+      {
+        "id": "XAUUSD/l2l_full_5r",
+        "market": "XAUUSD",
+        "market_label": "XAU/USD",
+        "role": "additional",
+        "test": "l2l_full_5r",
+        "test_label": "Original L2L 5R",
+        "ordinal": 2
+      },
+      {
+        "id": "XAUUSD/l2l_half_3r",
+        "market": "XAUUSD",
+        "market_label": "XAU/USD",
+        "role": "additional",
+        "test": "l2l_half_3r",
+        "test_label": "0.5 L2L 3R",
+        "ordinal": 3
+      },
+      {
+        "id": "XAGUSD/direction",
+        "market": "XAGUSD",
+        "market_label": "XAG/USD",
+        "role": "additional",
+        "test": "direction",
+        "test_label": "Directional accuracy",
+        "ordinal": 1
+      },
+      {
+        "id": "XAGUSD/l2l_full_5r",
+        "market": "XAGUSD",
+        "market_label": "XAG/USD",
+        "role": "additional",
+        "test": "l2l_full_5r",
+        "test_label": "Original L2L 5R",
+        "ordinal": 2
+      },
+      {
+        "id": "XAGUSD/l2l_half_3r",
+        "market": "XAGUSD",
+        "market_label": "XAG/USD",
+        "role": "additional",
+        "test": "l2l_half_3r",
+        "test_label": "0.5 L2L 3R",
+        "ordinal": 3
+      },
+      {
+        "id": "NAS100/direction",
+        "market": "NAS100",
+        "market_label": "NAS100",
+        "role": "additional",
+        "test": "direction",
+        "test_label": "Directional accuracy",
+        "ordinal": 1
+      },
+      {
+        "id": "NAS100/l2l_full_5r",
+        "market": "NAS100",
+        "market_label": "NAS100",
+        "role": "additional",
+        "test": "l2l_full_5r",
+        "test_label": "Original L2L 5R",
+        "ordinal": 2
+      },
+      {
+        "id": "NAS100/l2l_half_3r",
+        "market": "NAS100",
+        "market_label": "NAS100",
+        "role": "additional",
+        "test": "l2l_half_3r",
+        "test_label": "0.5 L2L 3R",
+        "ordinal": 3
+      },
+      {
+        "id": "BTCUSD/direction",
+        "market": "BTCUSD",
+        "market_label": "BTC/USD",
+        "role": "additional",
+        "test": "direction",
+        "test_label": "Directional accuracy",
+        "ordinal": 1
+      },
+      {
+        "id": "BTCUSD/l2l_full_5r",
+        "market": "BTCUSD",
+        "market_label": "BTC/USD",
+        "role": "additional",
+        "test": "l2l_full_5r",
+        "test_label": "Original L2L 5R",
+        "ordinal": 2
+      },
+      {
+        "id": "BTCUSD/l2l_half_3r",
+        "market": "BTCUSD",
+        "market_label": "BTC/USD",
+        "role": "additional",
+        "test": "l2l_half_3r",
+        "test_label": "0.5 L2L 3R",
+        "ordinal": 3
+      },
+      {
+        "id": "WTIUSD/direction",
+        "market": "WTIUSD",
+        "market_label": "WTI/USD",
+        "role": "additional",
+        "test": "direction",
+        "test_label": "Directional accuracy",
+        "ordinal": 1
+      },
+      {
+        "id": "WTIUSD/l2l_full_5r",
+        "market": "WTIUSD",
+        "market_label": "WTI/USD",
+        "role": "additional",
+        "test": "l2l_full_5r",
+        "test_label": "Original L2L 5R",
+        "ordinal": 2
+      },
+      {
+        "id": "WTIUSD/l2l_half_3r",
+        "market": "WTIUSD",
+        "market_label": "WTI/USD",
+        "role": "additional",
+        "test": "l2l_half_3r",
+        "test_label": "0.5 L2L 3R",
+        "ordinal": 3
+      },
+      {
+        "id": "GBPUSD/direction",
+        "market": "GBPUSD",
+        "market_label": "GBP/USD",
+        "role": "additional",
+        "test": "direction",
+        "test_label": "Directional accuracy",
+        "ordinal": 1
+      },
+      {
+        "id": "GBPUSD/l2l_full_5r",
+        "market": "GBPUSD",
+        "market_label": "GBP/USD",
+        "role": "additional",
+        "test": "l2l_full_5r",
+        "test_label": "Original L2L 5R",
+        "ordinal": 2
+      },
+      {
+        "id": "GBPUSD/l2l_half_3r",
+        "market": "GBPUSD",
+        "market_label": "GBP/USD",
+        "role": "additional",
+        "test": "l2l_half_3r",
+        "test_label": "0.5 L2L 3R",
+        "ordinal": 3
+      }
+    ],
+    "readiness": {
+      "rows": [
+        {
+          "market": "DXY",
+          "label": "USD index (DXY.cash)",
+          "role": "primary",
+          "broker_symbol": "DXY.cash",
+          "broker_symbol_confirmed": true,
+          "tests": {
+            "direction": {
+              "status": "proxy_scored",
+              "reason": "scored on the broker DXY.cash series, a named proxy for the official index, and never reported as it",
+              "official_series": {
+                "required": "ICE US Dollar Index, cash, official close, USDX",
+                "available": false,
+                "why_it_matters": "the primary market's direction is only the official answer when it is priced on the licensed index; the broker CFD is a labelled proxy"
+              },
+              "scored": 205,
+              "released_by": "this run produced scored sessions"
+            },
+            "l2l_full_5r": {
+              "status": "blocked",
+              "reason": "USD index (DXY.cash): no 5-minute tape was archived for this market before the setup; no level ladder for this market was archived before the setup",
+              "blockers": [
+                "no 5-minute tape was archived for this market before the setup",
+                "no level ladder for this market was archived before the setup"
+              ],
+              "sessions": {
+                "levels": 0,
+                "tape": 0,
+                "shared": 0,
+                "levels_dates": [],
+                "tape_dates": [],
+                "shared_dates": [],
+                "tape_bid_ask": false,
+                "tape_source": null,
+                "tape_rule": null
+              },
+              "m5_sessions": 0,
+              "mid_tape_sessions": 0,
+              "bid_ask": false,
+              "ladder_sessions": 0,
+              "sessions_with_tape_and_ladder": 0
+            },
+            "l2l_half_3r": {
+              "status": "blocked",
+              "reason": "USD index (DXY.cash): no 5-minute tape was archived for this market before the setup; no level ladder for this market was archived before the setup",
+              "blockers": [
+                "no 5-minute tape was archived for this market before the setup",
+                "no level ladder for this market was archived before the setup"
+              ],
+              "sessions": {
+                "levels": 0,
+                "tape": 0,
+                "shared": 0,
+                "levels_dates": [],
+                "tape_dates": [],
+                "shared_dates": [],
+                "tape_bid_ask": false,
+                "tape_source": null,
+                "tape_rule": null
+              },
+              "m5_sessions": 0,
+              "mid_tape_sessions": 0,
+              "bid_ask": false,
+              "ladder_sessions": 0,
+              "sessions_with_tape_and_ladder": 0
+            }
+          }
+        },
+        {
+          "market": "EURUSD",
+          "label": "EUR/USD",
+          "role": "additional",
+          "broker_symbol": "EURUSD",
+          "broker_symbol_confirmed": true,
+          "tests": {
+            "direction": {
+              "status": "scored",
+              "reason": null,
+              "official_series": null,
+              "scored": 314,
+              "released_by": "this run produced scored sessions"
+            },
+            "l2l_full_5r": {
+              "status": "measured_tick_replay",
+              "reason": "EUR/USD: priced by the 6-session tick replay against the archived ladder; this run's candle lane has not scored the combination",
+              "sessions": {
+                "levels": 6,
+                "tape": 6,
+                "shared": 6,
+                "levels_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "tape_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "shared_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "tape_bid_ask": true,
+                "tape_source": "tick_replay",
+                "tape_rule": "closed at the last bar inside the window, on the side of the book that would have paid the exit: a long sells the bid, a short buys the ask"
+              },
+              "m5_sessions": 6,
+              "mid_tape_sessions": 0,
+              "bid_ask": true,
+              "ladder_sessions": 6,
+              "sessions_with_tape_and_ladder": 6
+            },
+            "l2l_half_3r": {
+              "status": "measured_tick_replay",
+              "reason": "EUR/USD: priced by the 6-session tick replay against the archived ladder; this run's candle lane has not scored the combination",
+              "sessions": {
+                "levels": 6,
+                "tape": 6,
+                "shared": 6,
+                "levels_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "tape_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "shared_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "tape_bid_ask": true,
+                "tape_source": "tick_replay",
+                "tape_rule": "closed at the last bar inside the window, on the side of the book that would have paid the exit: a long sells the bid, a short buys the ask"
+              },
+              "m5_sessions": 6,
+              "mid_tape_sessions": 0,
+              "bid_ask": true,
+              "ladder_sessions": 6,
+              "sessions_with_tape_and_ladder": 6
+            }
+          }
+        },
+        {
+          "market": "XAUUSD",
+          "label": "XAU/USD",
+          "role": "additional",
+          "broker_symbol": "XAUUSD",
+          "broker_symbol_confirmed": true,
+          "tests": {
+            "direction": {
+              "status": "scored",
+              "reason": null,
+              "official_series": null,
+              "scored": 340,
+              "released_by": "this run produced scored sessions"
+            },
+            "l2l_full_5r": {
+              "status": "measured_tick_replay",
+              "reason": "XAU/USD: priced by the 6-session tick replay against the archived ladder; this run's candle lane has not scored the combination",
+              "sessions": {
+                "levels": 6,
+                "tape": 6,
+                "shared": 6,
+                "levels_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "tape_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "shared_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "tape_bid_ask": true,
+                "tape_source": "tick_replay",
+                "tape_rule": "closed at the last bar inside the window, on the side of the book that would have paid the exit: a long sells the bid, a short buys the ask"
+              },
+              "m5_sessions": 6,
+              "mid_tape_sessions": 0,
+              "bid_ask": true,
+              "ladder_sessions": 6,
+              "sessions_with_tape_and_ladder": 6
+            },
+            "l2l_half_3r": {
+              "status": "measured_tick_replay",
+              "reason": "XAU/USD: priced by the 6-session tick replay against the archived ladder; this run's candle lane has not scored the combination",
+              "sessions": {
+                "levels": 6,
+                "tape": 6,
+                "shared": 6,
+                "levels_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "tape_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "shared_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "tape_bid_ask": true,
+                "tape_source": "tick_replay",
+                "tape_rule": "closed at the last bar inside the window, on the side of the book that would have paid the exit: a long sells the bid, a short buys the ask"
+              },
+              "m5_sessions": 6,
+              "mid_tape_sessions": 0,
+              "bid_ask": true,
+              "ladder_sessions": 6,
+              "sessions_with_tape_and_ladder": 6
+            }
+          }
+        },
+        {
+          "market": "XAGUSD",
+          "label": "XAG/USD",
+          "role": "additional",
+          "broker_symbol": "XAGUSD",
+          "broker_symbol_confirmed": false,
+          "tests": {
+            "direction": {
+              "status": "blocked",
+              "reason": "backtester/tmp/oanda_xag_usd_h1.csv: no cached one-hour series for this market in this checkout, so neither 05:00 London endpoint can be priced",
+              "official_series": null
+            },
+            "l2l_full_5r": {
+              "status": "blocked",
+              "reason": "XAG/USD: no 5-minute tape was archived for this market before the setup; no level ladder for this market was archived before the setup",
+              "blockers": [
+                "no 5-minute tape was archived for this market before the setup",
+                "no level ladder for this market was archived before the setup"
+              ],
+              "sessions": {
+                "levels": 0,
+                "tape": 0,
+                "shared": 0,
+                "levels_dates": [],
+                "tape_dates": [],
+                "shared_dates": [],
+                "tape_bid_ask": false,
+                "tape_source": null,
+                "tape_rule": null
+              },
+              "m5_sessions": 0,
+              "mid_tape_sessions": 0,
+              "bid_ask": false,
+              "ladder_sessions": 0,
+              "sessions_with_tape_and_ladder": 0
+            },
+            "l2l_half_3r": {
+              "status": "blocked",
+              "reason": "XAG/USD: no 5-minute tape was archived for this market before the setup; no level ladder for this market was archived before the setup",
+              "blockers": [
+                "no 5-minute tape was archived for this market before the setup",
+                "no level ladder for this market was archived before the setup"
+              ],
+              "sessions": {
+                "levels": 0,
+                "tape": 0,
+                "shared": 0,
+                "levels_dates": [],
+                "tape_dates": [],
+                "shared_dates": [],
+                "tape_bid_ask": false,
+                "tape_source": null,
+                "tape_rule": null
+              },
+              "m5_sessions": 0,
+              "mid_tape_sessions": 0,
+              "bid_ask": false,
+              "ladder_sessions": 0,
+              "sessions_with_tape_and_ladder": 0
+            }
+          }
+        },
+        {
+          "market": "NAS100",
+          "label": "NAS100",
+          "role": "additional",
+          "broker_symbol": "US100.cash",
+          "broker_symbol_confirmed": true,
+          "tests": {
+            "direction": {
+              "status": "scored",
+              "reason": null,
+              "official_series": null,
+              "scored": 327,
+              "released_by": "this run produced scored sessions"
+            },
+            "l2l_full_5r": {
+              "status": "measured_tick_replay",
+              "reason": "NAS100: priced by the 6-session tick replay against the archived ladder; this run's candle lane has not scored the combination",
+              "sessions": {
+                "levels": 6,
+                "tape": 6,
+                "shared": 6,
+                "levels_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "tape_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "shared_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "tape_bid_ask": true,
+                "tape_source": "tick_replay",
+                "tape_rule": "closed at the last bar inside the window, on the side of the book that would have paid the exit: a long sells the bid, a short buys the ask"
+              },
+              "m5_sessions": 6,
+              "mid_tape_sessions": 0,
+              "bid_ask": true,
+              "ladder_sessions": 6,
+              "sessions_with_tape_and_ladder": 6
+            },
+            "l2l_half_3r": {
+              "status": "measured_tick_replay",
+              "reason": "NAS100: priced by the 6-session tick replay against the archived ladder; this run's candle lane has not scored the combination",
+              "sessions": {
+                "levels": 6,
+                "tape": 6,
+                "shared": 6,
+                "levels_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "tape_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "shared_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "tape_bid_ask": true,
+                "tape_source": "tick_replay",
+                "tape_rule": "closed at the last bar inside the window, on the side of the book that would have paid the exit: a long sells the bid, a short buys the ask"
+              },
+              "m5_sessions": 6,
+              "mid_tape_sessions": 0,
+              "bid_ask": true,
+              "ladder_sessions": 6,
+              "sessions_with_tape_and_ladder": 6
+            }
+          }
+        },
+        {
+          "market": "BTCUSD",
+          "label": "BTC/USD",
+          "role": "additional",
+          "broker_symbol": "BTCUSD",
+          "broker_symbol_confirmed": true,
+          "tests": {
+            "direction": {
+              "status": "scored",
+              "reason": null,
+              "official_series": null,
+              "scored": 386,
+              "released_by": "this run produced scored sessions"
+            },
+            "l2l_full_5r": {
+              "status": "measured_tick_replay",
+              "reason": "BTC/USD: priced by the 6-session tick replay against the archived ladder; this run's candle lane has not scored the combination",
+              "sessions": {
+                "levels": 6,
+                "tape": 6,
+                "shared": 6,
+                "levels_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "tape_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "shared_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "tape_bid_ask": true,
+                "tape_source": "tick_replay",
+                "tape_rule": "closed at the last bar inside the window, on the side of the book that would have paid the exit: a long sells the bid, a short buys the ask"
+              },
+              "m5_sessions": 6,
+              "mid_tape_sessions": 0,
+              "bid_ask": true,
+              "ladder_sessions": 6,
+              "sessions_with_tape_and_ladder": 6
+            },
+            "l2l_half_3r": {
+              "status": "measured_tick_replay",
+              "reason": "BTC/USD: priced by the 6-session tick replay against the archived ladder; this run's candle lane has not scored the combination",
+              "sessions": {
+                "levels": 6,
+                "tape": 6,
+                "shared": 6,
+                "levels_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "tape_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "shared_dates": [
+                  "2026-10-05",
+                  "2026-10-06",
+                  "2026-10-07",
+                  "2026-10-08",
+                  "2026-10-09",
+                  "2026-10-12"
+                ],
+                "tape_bid_ask": true,
+                "tape_source": "tick_replay",
+                "tape_rule": "closed at the last bar inside the window, on the side of the book that would have paid the exit: a long sells the bid, a short buys the ask"
+              },
+              "m5_sessions": 6,
+              "mid_tape_sessions": 0,
+              "bid_ask": true,
+              "ladder_sessions": 6,
+              "sessions_with_tape_and_ladder": 6
+            }
+          }
+        },
+        {
+          "market": "WTIUSD",
+          "label": "WTI/USD",
+          "role": "additional",
+          "broker_symbol": "USOIL",
+          "broker_symbol_confirmed": false,
+          "tests": {
+            "direction": {
+              "status": "blocked",
+              "reason": "backtester/tmp/oanda_wti_usd_h1.csv: no cached one-hour series for this market in this checkout, so neither 05:00 London endpoint can be priced",
+              "official_series": null
+            },
+            "l2l_full_5r": {
+              "status": "blocked",
+              "reason": "WTI/USD: no 5-minute tape was archived for this market before the setup; no level ladder for this market was archived before the setup",
+              "blockers": [
+                "no 5-minute tape was archived for this market before the setup",
+                "no level ladder for this market was archived before the setup"
+              ],
+              "sessions": {
+                "levels": 0,
+                "tape": 0,
+                "shared": 0,
+                "levels_dates": [],
+                "tape_dates": [],
+                "shared_dates": [],
+                "tape_bid_ask": false,
+                "tape_source": null,
+                "tape_rule": null
+              },
+              "m5_sessions": 0,
+              "mid_tape_sessions": 0,
+              "bid_ask": false,
+              "ladder_sessions": 0,
+              "sessions_with_tape_and_ladder": 0
+            },
+            "l2l_half_3r": {
+              "status": "blocked",
+              "reason": "WTI/USD: no 5-minute tape was archived for this market before the setup; no level ladder for this market was archived before the setup",
+              "blockers": [
+                "no 5-minute tape was archived for this market before the setup",
+                "no level ladder for this market was archived before the setup"
+              ],
+              "sessions": {
+                "levels": 0,
+                "tape": 0,
+                "shared": 0,
+                "levels_dates": [],
+                "tape_dates": [],
+                "shared_dates": [],
+                "tape_bid_ask": false,
+                "tape_source": null,
+                "tape_rule": null
+              },
+              "m5_sessions": 0,
+              "mid_tape_sessions": 0,
+              "bid_ask": false,
+              "ladder_sessions": 0,
+              "sessions_with_tape_and_ladder": 0
+            }
+          }
+        },
+        {
+          "market": "GBPUSD",
+          "label": "GBP/USD",
+          "role": "additional",
+          "broker_symbol": "GBPUSD",
+          "broker_symbol_confirmed": true,
+          "tests": {
+            "direction": {
+              "status": "blocked",
+              "reason": "backtester/tmp/oanda_gbp_usd_h1.csv: no cached one-hour series for this market in this checkout, so neither 05:00 London endpoint can be priced",
+              "official_series": null
+            },
+            "l2l_full_5r": {
+              "status": "blocked",
+              "reason": "GBP/USD: no 5-minute tape was archived for this market before the setup; no level ladder for this market was archived before the setup",
+              "blockers": [
+                "no 5-minute tape was archived for this market before the setup",
+                "no level ladder for this market was archived before the setup"
+              ],
+              "sessions": {
+                "levels": 0,
+                "tape": 0,
+                "shared": 0,
+                "levels_dates": [],
+                "tape_dates": [],
+                "shared_dates": [],
+                "tape_bid_ask": false,
+                "tape_source": null,
+                "tape_rule": null
+              },
+              "m5_sessions": 0,
+              "mid_tape_sessions": 0,
+              "bid_ask": false,
+              "ladder_sessions": 0,
+              "sessions_with_tape_and_ladder": 0
+            },
+            "l2l_half_3r": {
+              "status": "blocked",
+              "reason": "GBP/USD: no 5-minute tape was archived for this market before the setup; no level ladder for this market was archived before the setup",
+              "blockers": [
+                "no 5-minute tape was archived for this market before the setup",
+                "no level ladder for this market was archived before the setup"
+              ],
+              "sessions": {
+                "levels": 0,
+                "tape": 0,
+                "shared": 0,
+                "levels_dates": [],
+                "tape_dates": [],
+                "shared_dates": [],
+                "tape_bid_ask": false,
+                "tape_source": null,
+                "tape_rule": null
+              },
+              "m5_sessions": 0,
+              "mid_tape_sessions": 0,
+              "bid_ask": false,
+              "ladder_sessions": 0,
+              "sessions_with_tape_and_ladder": 0
+            }
+          }
+        }
+      ],
+      "counts": {
+        "ready": 4,
+        "blocked": 11,
+        "proxy_ready": 1,
+        "measured_tick_replay": 8
+      },
+      "per_test": {
+        "direction": {
+          "ready": 4,
+          "blocked": 3,
+          "proxy_ready": 1,
+          "measured_tick_replay": 0
+        },
+        "l2l_full_5r": {
+          "ready": 0,
+          "blocked": 4,
+          "proxy_ready": 0,
+          "measured_tick_replay": 4
+        },
+        "l2l_half_3r": {
+          "ready": 0,
+          "blocked": 4,
+          "proxy_ready": 0,
+          "measured_tick_replay": 4
+        }
+      },
+      "combination_count": 24,
+      "note": "a blocked combination names the missing dataset; it is not a zero, and no market is dropped from the table because it has no data",
+      "run_counts": {
+        "scored": 4,
+        "ready": 0,
+        "blocked": 11,
+        "proxy_scored": 1,
+        "proxy_ready": 0,
+        "measured_tick_replay": 8
+      }
+    },
+    "experiment_identity": {
+      "matrix_id": "usd-l1-matrix-1f943a83989d",
+      "fingerprint": "1f943a83989d2ec65ba31b4f01ff85515fc3e94473b5c4f9204de9215590f06f",
+      "source": "backtester/config/usd_layer1_market_matrix.json",
+      "sha256": "53487d4030972dd8dcca3d00de51a49f76b5fe05bc2803edf2fbf6600cc8118d",
+      "note": "the selection is part of the experiment identity: two runs that score different markets are different experiments even when the model, cutoff and validation mode are identical"
+    }
+  },
+  "accounting": {
+    "account_currency": "GBP",
+    "declared_by": "dataset.accounting - the run's own accounting declaration, bound into the dataset digest",
+    "labels": {
+      "synthetic": "SYNTHETIC CONVERSION - both rates below were typed in to demonstrate that a trade's dollars are converted into the account's pounds at a declared, dated rate. Neither is a market quote and nothing here may be read as one.",
+      "binding": "A rate is usable only for a trade struck at or after the instant it was read, and the latest such rate wins: each morning of this fixture carries its own rate so a reader can see which one priced it."
+    },
+    "conversions": [
+      {
+        "pair": "GBPUSD",
+        "base": "GBP",
+        "quote": "USD",
+        "rate": 1.25,
+        "as_of": "2026-03-30T04:00:00Z",
+        "source": "synthetic fixture rate for 2026-03-30, typed in for this demonstration"
+      },
+      {
+        "pair": "GBPUSD",
+        "base": "GBP",
+        "quote": "USD",
+        "rate": 1.3,
+        "as_of": "2026-03-31T04:00:00Z",
+        "source": "synthetic fixture rate for 2026-03-31, typed in for this demonstration and deliberately different from the day before"
+      }
+    ]
+  },
+  "sessions": [
+    {
+      "date": "2024-01-10",
+      "cutoff_at_utc": "2024-01-10T05:00:00.000Z",
+      "cutoff_offset_abbrev": "GMT",
+      "endpoint_at_utc": "2024-01-11T05:00:00.000Z",
+      "window_hours": 24,
+      "split": "development",
+      "split_key": "development",
+      "saved_inputs": {
+        "vix_level": 12.76,
+        "vix_d5_chg": -0.44,
+        "us_2y_d5_bps": 3,
+        "us_10y_real_d5_bps": 6,
+        "broad_dollar_d5_pct": 0.8167,
+        "gold_d5_pct": -1.8119,
+        "nasdaq100_d5_pct": 0.8374,
+        "eurusd_d5_pct": -0.9492,
+        "usdjpy_d5_pct": 2.5546,
+        "usdjpy_d1_pct": 0,
+        "usdchf_d1_pct": 0,
+        "us_2y_yield": 4.36,
+        "de_2y_yield": 2.53,
+        "us_de_2y_spread": 1.83,
+        "us_de_2y_spread_d5_bps": -10,
+        "us_10y_real_yield": 1.8,
+        "us_10y_yield": 4.02,
+        "us_10y_d5_bps": 7,
+        "vix_d1_chg": -0.32,
+        "broad_dollar": 119.388,
+        "broad_dollar_d1_pct": 0,
+        "gold_price": 2026.745,
+        "gold_d1_pct": -0.3006,
+        "nasdaq100_price": 16690.4,
+        "nasdaq100_d1_pct": 0.3125
+      },
+      "audit_values": {
+        "us_3m_yield": 5.47,
+        "us_5y_real_yield": 1.8,
+        "us_5y_breakeven": 2.17,
+        "us_10y_breakeven": 2.22,
+        "credit_spread_hy": 3.59,
+        "policy_rate_effr": 5.33,
+        "sofr": 5.31,
+        "sp500_level": 4756.5,
+        "nasdaq100_level": 16678.7,
+        "wti_spot": 72.43,
+        "eurusd": 1.0957,
+        "usdjpy": 144.52,
+        "usdgbp": 1.274,
+        "usdcad": 1.3331,
+        "usdchf": 0.8486,
+        "usdsek": 10.237,
+        "afe_dollar": 113.9205,
+        "us_2y_d1_bps": 0,
+        "de_2y_d5_bps": 13,
+        "relative_front_end_d5_bps": -10,
+        "us_3m_d5_bps": 1,
+        "us_10y_d1_bps": 1,
+        "us_10y_real_d1_bps": 1,
+        "us_5y_real_d5_bps": 4,
+        "us_10y_breakeven_d5_bps": 1,
+        "credit_spread_d5_bps": 5,
+        "afe_dollar_d5_pct": 1.0596,
+        "usdgbp_d5_pct": -0.0235,
+        "usdcad_d5_pct": 0.9771,
+        "sp500_d5_pct": 0.2882,
+        "wti_d5_pct": 2.563,
+        "curve_10y_2y": -0.34,
+        "fx_eurusd_momentum_1s_pct": -0.2209,
+        "fx_eurusd_momentum_5s_pct": -0.2773,
+        "fx_overnight_range_position": 0.599,
+        "fx_overnight_range_pips": 20.2,
+        "fx_eurusd_volatility_120h_pct": 0.0732
+      },
+      "input_meta": [
+        [
+          "vix_level",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "us_2y_yield",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "de_2y_yield",
+          "2024-01-09",
+          1,
+          0
+        ],
+        [
+          "us_3m_yield",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "us_10y_yield",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "us_5y_real_yield",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "us_10y_real_yield",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "us_5y_breakeven",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "us_10y_breakeven",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "credit_spread_hy",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "policy_rate_effr",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "sofr",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "sp500_level",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "nasdaq100_level",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "wti_spot",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "eurusd",
+          "2024-01-10",
+          3,
+          1
+        ],
+        [
+          "usdjpy",
+          "2024-01-10",
+          3,
+          1
+        ],
+        [
+          "usdgbp",
+          "2024-01-10",
+          3,
+          1
+        ],
+        [
+          "usdcad",
+          "2024-01-10",
+          3,
+          1
+        ],
+        [
+          "usdchf",
+          "2024-01-10",
+          3,
+          1
+        ],
+        [
+          "usdsek",
+          "2024-01-10",
+          3,
+          1
+        ],
+        [
+          "broad_dollar",
+          "2024-01-10",
+          3,
+          1
+        ],
+        [
+          "afe_dollar",
+          "2024-01-10",
+          3,
+          1
+        ],
+        [
+          "gold_price",
+          "2024-01-10T05:00:00.000Z",
+          0,
+          2
+        ],
+        [
+          "nasdaq100_price",
+          "2024-01-10T05:00:00.000Z",
+          0,
+          3
+        ],
+        [
+          "fx_eurusd_momentum_1s_pct",
+          "2024-01-10",
+          0,
+          4
+        ],
+        [
+          "fx_eurusd_momentum_5s_pct",
+          "2024-01-10",
+          0,
+          4
+        ],
+        [
+          "fx_overnight_range_position",
+          "2024-01-10",
+          0,
+          4
+        ],
+        [
+          "fx_overnight_range_pips",
+          "2024-01-10",
+          0,
+          4
+        ],
+        [
+          "fx_eurusd_volatility_120h_pct",
+          "2024-01-10",
+          0,
+          4
+        ],
+        [
+          "vix_d1_chg",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "vix_d5_chg",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "us_2y_d5_bps",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "us_10y_d5_bps",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "us_10y_real_d5_bps",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "us_5y_real_d5_bps",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "us_10y_breakeven_d5_bps",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "credit_spread_d5_bps",
+          "2024-01-10",
+          1,
+          1
+        ],
+        [
+          "broad_dollar_d1_pct",
+          "2024-01-10",
+          3,
+          1
+        ],
+        [
+          "broad_dollar_d5_pct",
+          "2024-01-10",
+          3,
+          1
+        ],
+        [
+          "afe_dollar_d5_pct",
+          "2024-01-10",
+          3,
+          1
+        ],
+        [
+          "eurusd_d5_pct",
+          "2024-01-10",
+          3,
+          1
+        ],
+        [
+          "usdjpy_d5_pct",
+          "2024-01-10",
+          3,
+          1
+        ],
+        [
+          "usdjpy_d1_pct",
+          "2024-01-10",
+          3,
+          1
+        ],
+        [
+          "usdchf_d1_pct",
+          "2024-01-10",
+          3,
+          1
+        ],
+        [
+          "usdgbp_d5_pct",
+          "2024-01-10",
+          3,
+          1
+        ],
+        [
+          "usdcad_d5_pct",
+          "2024-01-10",
+          3,
+          1
+        ],
+        [
+          "nasdaq100_d1_pct",
+          "2024-01-10T05:00:00.000Z",
+          0,
+          3
+        ],
+        [
+          "nasdaq100_d5_pct",
+          "2024-01-10T05:00:00.000Z",
+          0,
+          3
+        ],
+        [
+          "gold_d1_pct",
+          "2024-01-10T05:00:00.000Z",
+          0,
+          2
+        ],
+        [
+          "gold_d5_pct",
+          "2024-01-10T05:00:00.000Z",
+          0,
+          2
+        ]
+      ],
+      "inputs": {
+        "vix_level": 12.76,
+        "vix_d5_chg": -0.44,
+        "us_2y_d5_bps": 3,
+        "us_10y_real_d5_bps": 6,
+        "broad_dollar_d5_pct": 0.8167,
+        "gold_d5_pct": -1.8119,
+        "nasdaq100_d5_pct": 0.8374,
+        "eurusd_d5_pct": -0.9492,
+        "usdjpy_d5_pct": 2.5546,
+        "gold_price": 2026.745,
+        "nasdaq100_price": 16690.4,
+        "eurusd": 1.0957
+      },
+      "inputs_missing": [],
+      "models": {
+        "current": {
+          "direction": "BULLISH",
+          "direction_label": "BULLISH_LEAN",
+          "conviction": 1,
+          "conviction_raw": 10,
+          "net_weight": 2,
+          "factors_live": 5,
+          "missing_inputs": [
+            "us_de_2y_spread_d5_bps",
+            "latest_us_event",
+            "fed_bias"
+          ],
+          "reason": "BULLISH_LEAN at conviction 10 on the model's own 0-100 scale",
+          "factors": [
+            [
+              "F1 VIX",
+              "BEARISH",
+              10
+            ],
+            [
+              "F2 US 2Y Yield Delta",
+              "NEUTRAL",
+              14
+            ],
+            [
+              "F3 US-DE 2Y Spread Delta",
+              "NEUTRAL",
+              10
+            ],
+            [
+              "F4 US 10Y Real Yield Delta",
+              "BULLISH",
+              10
+            ],
+            [
+              "F5 DXY Delta",
+              "NEUTRAL",
+              14
+            ],
+            [
+              "F6 Gold Delta",
+              "BULLISH",
+              4
+            ],
+            [
+              "F7 US Economic Surprise",
+              "NEUTRAL",
+              24
+            ],
+            [
+              "F8 Fed Bias",
+              "NEUTRAL",
+              12
+            ],
+            [
+              "F9 Dollar Smile",
+              "BEARISH",
+              1
+            ],
+            [
+              "F10 Equity Regime",
+              "BEARISH",
+              1
+            ]
+          ]
+        },
+        "challenger": {
+          "direction": "BULLISH",
+          "conviction": 2,
+          "raw_score": 3,
+          "usable_mechanisms": 9,
+          "agreement": 0.3333,
+          "participation": 1,
+          "missing_inputs": [],
+          "reason": "9 of 9 mechanisms live, net +3 (33% agreement, 100% participation)",
+          "mechanisms": [
+            [
+              "vix_regime",
+              12.76,
+              -1
+            ],
+            [
+              "vix_momentum",
+              -0.44,
+              0
+            ],
+            [
+              "us_2y",
+              3,
+              0
+            ],
+            [
+              "us_10y_real",
+              6,
+              1
+            ],
+            [
+              "broad_dollar_momentum",
+              0.8167,
+              1
+            ],
+            [
+              "gold",
+              -1.8119,
+              1
+            ],
+            [
+              "equities",
+              0.8374,
+              -1
+            ],
+            [
+              "eurusd_mirror",
+              -0.9492,
+              1
+            ],
+            [
+              "usdjpy_mirror",
+              2.5546,
+              1
+            ]
+          ]
+        },
+        "challenger_v1": {
+          "direction": "BULLISH",
+          "conviction": 2,
+          "raw_score": 2.5,
+          "usable_mechanisms": 9,
+          "usable_weight": 7,
+          "total_weight": 7,
+          "agreement": 0.3571,
+          "participation": 1,
+          "missing_inputs": [],
+          "reason": "9 of 9 mechanisms live, net +2.5 (36% agreement, 100% participation)",
+          "mechanisms": [
+            [
+              "vix_regime",
+              12.76,
+              -1,
+              0.5
+            ],
+            [
+              "vix_momentum",
+              -0.44,
+              0,
+              0.5
+            ],
+            [
+              "us_2y",
+              3,
+              0,
+              1
+            ],
+            [
+              "us_10y_real",
+              6,
+              1,
+              1
+            ],
+            [
+              "broad_dollar_momentum",
+              0.8167,
+              1,
+              1
+            ],
+            [
+              "gold",
+              -1.8119,
+              1,
+              1
+            ],
+            [
+              "equities",
+              0.8374,
+              -1,
+              1
+            ],
+            [
+              "eurusd_mirror",
+              -0.9492,
+              1,
+              0.5
+            ],
+            [
+              "usdjpy_mirror",
+              2.5546,
+              1,
+              0.5
+            ]
+          ]
+        }
+      },
+      "outcomes": {
+        "EURUSD": {
+          "direction": "UP",
+          "move_pct": 0.4217,
+          "flat_band_pct": 0.1,
+          "present": true,
+          "reason": null
+        },
+        "XAUUSD": {
+          "direction": "UP",
+          "move_pct": 0.3103,
+          "flat_band_pct": 0.152,
+          "present": true,
+          "reason": null
+        },
+        "XAGUSD": {
+          "direction": null,
+          "move_pct": null,
+          "flat_band_pct": null,
+          "present": false,
+          "reason": "undefined is not cached in this checkout"
+        },
+        "NAS100": {
+          "direction": "UP",
+          "move_pct": 1.0377,
+          "flat_band_pct": 0.21,
+          "present": true,
+          "reason": null
+        },
+        "BTCUSD": {
+          "direction": "FLAT",
+          "move_pct": 0.2045,
+          "flat_band_pct": 0.553,
+          "present": true,
+          "reason": null
+        },
+        "WTIUSD": {
+          "direction": null,
+          "move_pct": null,
+          "flat_band_pct": null,
+          "present": false,
+          "reason": "undefined is not cached in this checkout"
+        },
+        "GBPUSD": {
+          "direction": null,
+          "move_pct": null,
+          "flat_band_pct": null,
+          "present": false,
+          "reason": "undefined is not cached in this checkout"
+        }
+      },
+      "results": {
+        "current": {
+          "EURUSD": "miss",
+          "XAUUSD": "miss",
+          "XAGUSD": "no_outcome",
+          "NAS100": "miss",
+          "BTCUSD": "flat",
+          "WTIUSD": "no_outcome",
+          "GBPUSD": "no_outcome"
+        },
+        "challenger": {
+          "EURUSD": "miss",
+          "XAUUSD": "miss",
+          "XAGUSD": "no_outcome",
+          "NAS100": "miss",
+          "BTCUSD": "flat",
+          "WTIUSD": "no_outcome",
+          "GBPUSD": "no_outcome"
+        },
+        "challenger_v1": {
+          "EURUSD": "miss",
+          "XAUUSD": "miss",
+          "XAGUSD": "no_outcome",
+          "NAS100": "miss",
+          "BTCUSD": "flat",
+          "WTIUSD": "no_outcome",
+          "GBPUSD": "no_outcome"
+        }
+      },
+      "trade_paths": {
+        "markets": [
+          "EURUSD"
+        ],
+        "EURUSD": {
+          "levels": [
+            1.1,
+            1.102,
+            1.104
+          ],
+          "setups": [
+            {
+              "entry": 1.102,
+              "stop": 1.103
+            }
+          ],
+          "candles": [
+            {
+              "time_utc": "2026-03-30T04:00:00Z",
+              "open": 1.1015,
+              "high": 1.1025,
+              "low": 1.1014,
+              "close": 1.1018
+            },
+            {
+              "time_utc": "2026-03-30T04:05:00Z",
+              "open": 1.1018,
+              "high": 1.1019,
+              "low": 1.0988,
+              "close": 1.0992
+            },
+            {
+              "time_utc": "2026-03-30T04:10:00Z",
+              "open": 1.0992,
+              "high": 1.0996,
+              "low": 1.0966,
+              "close": 1.0972
+            },
+            {
+              "time_utc": "2026-03-30T04:15:00Z",
+              "open": 1.0972,
+              "high": 1.0999,
+              "low": 1.0971,
+              "close": 1.0998
+            }
+          ]
+        }
+      },
+      "note": "SYNTHETIC: the committed 2024-01-10 replay morning with a synthetic tape, ladder and set-up attached, so a runtime that cannot walk a tape can be shown to return its state and no execution. Derived by scripts/verify_usd_l1_changed_paths.js."
+    }
+  ]
+}
