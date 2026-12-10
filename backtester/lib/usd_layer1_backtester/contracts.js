@@ -87,6 +87,11 @@ const TESTS = Object.freeze([
 /**
  * The markets used by test 2, and later by tests 3 and 4. `outcome_series` names the cached one-hour
  * series the session outcome is read from; `usd_bullish_predicts` says what a USD-bullish call predicts.
+ *
+ * `pnl_currency` is what the market's own PnL is struck in, and it is a declaration rather than an
+ * assumption: a trade on EUR/USD is worth dollars, so its profit and loss is dollars and must be converted
+ * into the GBP account at a declared rate before it touches the balance. A market that cannot say which
+ * currency its PnL is in cannot produce a monetary result at all.
  */
 const MARKETS = Object.freeze([
   Object.freeze({
@@ -95,6 +100,7 @@ const MARKETS = Object.freeze([
     outcome_series: "oanda_eur_usd_h1.csv",
     quote_convention: "USD per EUR",
     usd_bullish_predicts: "DOWN",
+    pnl_currency: "USD",
     digits: 5
   }),
   Object.freeze({
@@ -103,6 +109,7 @@ const MARKETS = Object.freeze([
     outcome_series: "oanda_xau_usd_h1.csv",
     quote_convention: "USD per ounce",
     usd_bullish_predicts: "DOWN",
+    pnl_currency: "USD",
     digits: 2
   }),
   Object.freeze({
@@ -111,6 +118,7 @@ const MARKETS = Object.freeze([
     outcome_series: "binance_btcusdt_1h.csv",
     quote_convention: "USD per BTC",
     usd_bullish_predicts: "DOWN",
+    pnl_currency: "USD",
     digits: 2
   }),
   Object.freeze({
@@ -119,6 +127,8 @@ const MARKETS = Object.freeze([
     outcome_series: "oanda_nas100_usd_h1.csv",
     quote_convention: "index points",
     usd_bullish_predicts: "DOWN",
+    // An index of US large caps is quoted in dollars, so a point of it is a dollar of PnL per unit.
+    pnl_currency: "USD",
     digits: 1
   })
 ]);

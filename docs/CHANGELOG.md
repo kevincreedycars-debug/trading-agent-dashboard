@@ -1,4 +1,158 @@
 # Changelog
+## 2026-12-10 (the engine's account is one account, its money has a currency, and the page runs it)
+
+- **The period, not the morning.** `execution_accounting.accountFor` now takes the state a previous morning ended in
+  (`opening`) and returns the state this one ends in (`closed`), so `run_store.executeRun` carries one balance from a
+  run's first fill to its last, and `runBacktest` does the same inside a single multi-date call. Sizing is 1% of that
+  running balance, which is what `contracts.ACCOUNT.sizing_rule` always said ("never of the starting balance"). Each
+  selected test module carries its own balance, so two rules never share an equity curve. Hand-checked across two
+  mornings of the tape fixture: 5R then a stop is GBP 100,000 -> 104,820 -> **103,583.72**; 3R then 3R is
+  100,000 -> 102,820 -> **105,718.09**.
+- **The currency, not a 1:1 assumption.** A market now declares `pnl_currency` (all four committed markets are
+  USD-quoted), the account holds `contracts.ACCOUNT.currency` (GBP), and the conversion between them is a *declared*
+  input - `{pair, base, quote, rate, as_of, source}` - with the latest rate at or before the morning's own cutoff
+  used and the policy bound into the dataset digest and the run identity. A missing, undated or malformed conversion
+  **refuses the monetary result** for that account (no equity, no drawdown, no balance, `monetary.status: refused`)
+  and leaves the R column standing; nothing is ever converted at 1:1. The tape fixture declares two dated rates
+  (1.25 then 1.30) so the binding is visible: USD 6,250 gross less USD 225 cost is USD 6,025 = **GBP 4,820**, with R
+  unchanged at 4.82.
+- **The page runs the engine.** `backtest-engine-v2.html` gains a panel whose controls call
+  `scripts/serve_engine_control_room.js`, which calls the same functions the command line calls: selection, dataset,
+  test selection, start, progress, cancel, save, reopen and analysis. Served as a static copy the panel says it is
+  static, names `npm run preview:engine` and disables every control. `backtest_engine_v2.run.browser.test.js`
+  (Chromium, 3/3) drives the real journey and compares the page's run id with `run_l1_engine.js`'s for the same
+  declaration; it also proves that a cancelled run's partial record saves while its completed twin's save is refused
+  with `record_would_be_overwritten`.
+- **The reclaim-rule test debt is paid.** The 22 assertions failing at `HEAD` in `tests/l2l_strategy.test.js` (15) and
+  `tests/l2l_half_grid.test.js` (7) were obsolete expectations of the pre-reclaim reading, not defective code: the
+  module implements the owner's three-leg reclaim documented in `LIVE_L2L_BLIND_RULESET.md` §4-§5. The fixtures now
+  carry the held leg the rule requires (`held -> excursion -> reclaim`) and no assertion was weakened - several were
+  added, on the deviation legs the reader is shown. `l2l_strategy` 38/38, `l2l_half_grid` 12/12, `l2l_levels` 50/50.
+  The live-trading lane's own `live_trading_lane2` / `live_trading_deviation_sequence` fixtures have the same cause
+  and are left to that lane, with the reason recorded.
+- **What was searched for and not found, so it stays a question.** No backtest document defines *which* ladder line a
+  morning arms, or which line its stop sits behind; the live lane's reclaim-at-two-watched-rungs rule is deliberately
+  not imported. The exact question, the references read and the tests it will move are in
+  `ENGINE_ACCEPTANCE_20261210.md` §C1.
+- **DXY, measured rather than assumed.** The ICE licence is not a precondition for test 1 as selected: its outcome
+  contract is the labelled broker-CFD proxy (`dxy_direction_broker_cfd`, H1-A01), already computed at 284 directional
+  sessions / 48.94% with a 43.18% lower bound, over a tape whose digest is pinned in `ice.json`. The official ICE lane
+  stays blocked and unscored. `receipted` remains 0 of 725 on the *legacy* replay population, which is not the
+  candidate's 521-session denominator and is never mixed with it.
+- **Delivery corrected.** The earlier claim that the merge had reached `main` was wrong: the merge lived only on
+  `codex/challenger-input-consumer`. `origin/main` (`0ffb966ec`) was merged into that branch and the branch was pushed
+  for a pull request; the deployed-source identity is unchanged (`BUNDLE_SHA256 4488ec74...`, rebuilt, **not
+  deployed** - no Cloud credential in this environment). No `verified_at` was filled: an offline reproduction is not a
+  deployment receipt.
+
+## 2026-12-10 (FTMO 2's replacement fix has fired for real: one EURUSD replacement, twenty-seven minutes after the copy)
+
+- **The event the record was waiting on arrived at 07:56:35.043Z.** Lane 2's `place` row reads `event`
+  `replacement-of-standing-level`: EURUSD short at 1.087295, stop 1.087997, target 1.08519, risk 0.000702 at `r_multiple`
+  3, `replaced_standing` level 1.08098 with ticket `206654059` (placed `2026-12-04T04:36:35.540Z`). The request left at
+  07:56:34.959Z as a sell limit for 0.01 lots and the account answered `TRADE_RETCODE_DONE`, order `208606573`; the
+  published copy of that tick carried `status` `placed`.
+- **It ended inside the rules already in force, without filling.** The limit was never hit; the ask reached 1.08517 at the
+  08:15 bar, past the row's own 1.08519 target, and the 08:16:32Z tick cancelled ticket `208606573` under the target-reached
+  rule (`basis` `target-reached`, `reached_at_utc` 08:15:00Z, `action` 8, `TRADE_RETCODE_DONE` at 08:16:34.978Z, published
+  `status` `cancelled`, `invalidations.outcomes` `{"cancel-confirmed": 1}`). The market confirmed the replacement's prices;
+  the order was never the thing that traded, so a replacement that fills is still unobserved.
+- **The frozen range is what judged it, and the row carries the range's own numbers.** Today's EURUSD row, written at
+  05:01:31.973Z from the 05:00 opening bar: 1.08768, nearest main line 1.0894, spacing 0.00421, entries 1.08519 to 1.09361.
+  The replaced level 1.08098 sits below that range - it was the lower end of the 9 December range, a level the market had
+  left - and the new line is the exact midpoint of 1.0894 and 1.08519, with risk half the 0.001403 the pair carried on the
+  full grid on 4 December.
+- **Nothing was cancelled to make room, and no other lane moved.** The lane read `orders 0, positions 0` before the placement
+  (the make-room question), and 08:01:34Z / 08:06:33Z / 08:11:34Z / 08:16:33Z each carry `orders_open` 1,
+  `positions_open` 0 with the new limit in the snapshot. Lane 1 kept its state mtime 07:06:32.940Z and its XAUUSD limit
+  `315318278`; lane 3 kept 04:56:33.697Z while its XAUUSD buy left the account on the account's side (no close row, 9,783.97
+  to 9,769.66). The deploy was re-read at 08:11:30Z-08:11:32Z in all three status files, all three published copies and three
+  on-disk files: blob `409592f2...`, sha256 `980d3081...`.
+- **What remains owed is observation, not work:** a replacement that fills and carries a position, and the range rule's two
+  boundary instants, which have not occurred live. Record: `docs/live-trading/STANDING_REPLACEMENT_FIX_20261210.md` §8 and
+  §9, `TRADE_MODEL_SOP.md` §4.13 and §4.15, `STRATEGY_LIVE.md` §62.
+## 2026-12-10 (FTMO 2's replacement fix is deployed, and every lane reads it back)
+
+- **The copy is made, over the host's own SSH route, behind a blob gate.** `scripts/run-live-trading-trader.js` blob
+  `409592f236ea4f51130a03a59d851664c6a25d6c` (sha256 `980d3081525c2235e61bc7d1c11ed15355a393beabbc2869128c308b8398a29a`,
+  390,260 bytes) was written into `C:\live-trading\runtime`, `C:\ftmo2` and `C:\ftmo3` at 07:29:33Z as
+  `git checkout origin/main -- scripts/run-live-trading-trader.js`, after a `git fetch` that had to resolve
+  `origin/main:scripts/run-live-trading-trader.js` to that same blob. Each lane's previous file was kept first at
+  `tmp\rollback-20261210-072933\run-live-trading-trader.js` (387,289 bytes, sha256 `f970c99b…`), and after the copy each
+  lane was re-read: blob, sha256, size and `node --check` exit 0.
+- **The first attempt was refused, and it was the same mistake this change is about.** At 07:28:53Z the gate asked for
+  commit `a12fc546a` and all three lanes refused because `origin/main` was `b562f1c61`, the merge commit whose tree holds
+  that file. A commit label is not a version. The gate now compares the file's blob identity, which is the number every
+  checkout states the same way, and nothing in a lane other than that one file changes.
+- **Two ticks read the new version back out of the files the dashboard reads.** At 07:36:30Z and 07:46:30Z every lane's
+  `tmp\live-trading-trader-status.json`, and the three published copies `C:\live-trading\publisher\data\live-trading-trader.ftmo-{1,2,3}.json`,
+  state `code.git_blob` `409592f2…` and `code.sha256` `980d3081…`, `status` `nothing_to_place`, and the `strategy` blocks
+  unchanged (lane 1 `full`/5R/`rule` call/not blind/`session_expiry` false, lane 2 `half`/3R/`identity_checked` true, lane 3
+  `full`/5R/`rule` blind/`session_expiry` true). No state file was rewritten on
+  either tick - mtimes still 07:06:32Z, 05:01:33Z and 04:56:33Z - so no placement, cancellation, close, move, fill, lock
+  or selection row was written, and lane 1's duplicate `US100.cash | 2026-12-09 | short | 26377.49` row pair gained no
+  third row.
+- **FTMO 2's own ladder is now stated in tests, not assumed.** Three cases in `tests/live_trading_trader.test.js` call
+  `strategyReadings()` with the lane's own arguments (`grid: "half"`, `rMultiple: 3`, `requireDeviation: true`) instead of
+  handing `decide()` a reading built in the file: a midpoint takes the pair from a main line (84000, targeting the marked
+  84500, stop 83833.33 at 3R), a main line takes it back from a midpoint (83500, targeting 84000), a sequence the candles
+  never completed prices nothing, and a target retired in an earlier session retires nothing today. The file reads 106 of
+  106. No live replacement has been made - neither tick found a confirmed set-up - so the claim stays where §5 of
+  `docs/live-trading/STANDING_REPLACEMENT_FIX_20261210.md` puts it, with §7 carrying the digests and the read-back.
+- **Nothing else in a lane moved, and the local suite is reported as it ran.** Each lane's whole change set was read on
+  both sides of the copy - sixteen entries in `C:\live-trading\runtime`, six in each of `C:\ftmo2` and `C:\ftmo3`, the same
+  entries with the same staged states - and the only blob that moved is the trader's; `config/live-trading-lanes.json`
+  still reads `c331e693…` and `lib/l2l_strategy.js` `a4033e47…`. The whole local suite reads 1,972 passing, 47 failing, 4
+  skipped, and the two largest live-trading groups were measured against the pre-copy file (`93fd0f59…`) with the same
+  counts, so the fix and the copy move none of them.
+
+
+## 2026-12-10 (both frozen path rules execute, and a partial run can no longer be saved over)
+
+- **The two L2L simulators now actually run.** They were implemented and unit-tested, and nothing in a run ever called
+  them: a `trade_paths` module's state was read from the *presence* of a candle array, so "scored" meant "a file said so".
+  `backtester/lib/layer1_engine/trade_path_run.js` walks each declared setup through
+  `l2l_simulation.simulateSessionPath` for the selected rule, checks the entry is on the rule's own ladder (originals for
+  `full_5r`, originals plus adjacent midpoints for `half_3r`), derives the traded direction from the documented test-2
+  sign (`usd_bullish_predicts`, so a BULLISH call sells EURUSD), and hands the filled paths to
+  `execution_accounting.accountFor` for 1% sizing, the declared cost schedule, equity and drawdown.
+  `backtest_controller.decideMorning` records the result as `decision.tests.trade_paths`, and only when the dataset
+  declares a tape - so every committed record is byte-identical to before this change.
+- **A tape the engine can execute, clearly not a market.** `backtester/fixtures/engine-demo/trade-path-dataset-v1.json`
+  declares two synthetic mornings with a pre-setup ladder and a 5-minute tape, and `usd-tape-demo` registers it with its
+  own fixture model (`backtester/lib/layer1_engine/tape_demo_model.js`). 30 March, BULLISH: short 1.1020, 5R target 1.0970
+  (+5R, 3 candles) and 3R target 1.0990 (+3R, 2 candles). 31 March, BEARISH: long 1.1020, the 5R target never prints and
+  the stop does (-1R), while the 3R target prints (+3R). Accounted: 10 lots from the 1% budget, 180 of cost (spread,
+  slippage and round-turn commission charged **once**, in the account, not again in the rule), +4,820 net on the 5R
+  winner; the stopped morning steps down to 9.99 lots and -1,178.82 net because its stop distance floats a hair under
+  0.0010. Every figure is re-derived by hand in `backtester/tests/layer1_engine_trade_paths.test.js`.
+- **The catalogue can be extended without touching the controller.** `test_modules.EXTENSIONS` holds
+  `extension_probe_half_3r`: selectable, executable, **never** in `MODULE_IDS` or `DEFAULT_SELECTION` (a fifth entry in
+  the agreed four would have changed the id of both committed records). The probe reuses the frozen 3R geometry instead
+  of inventing a rule, and the test proves its paths are byte-identical to `l2l_half_3r`'s on the same morning, then
+  saves, reopens and analyses the record it produces.
+- **A partial run is no longer silently overwritten.** A run's `run_id` is its identity, not its state, so a cancelled
+  run and the completed run of the same declaration share one id and `--save` used to replace the first file with the
+  second. `saveRunRecord` now refuses that (`record_would_be_overwritten`, stage `save`) and names both states, so an
+  analysed partial result survives; re-saving the same state is still allowed, because a deterministic re-run writes the
+  same bytes. The command line also prints a refusal's structured `detail`, which it used to drop.
+- **A whole journey, through the interface.** `backtester/tests/layer1_engine_journey.test.js` drives `main()` itself:
+  list, dataset, test selection, `receipted` validation (and the bare `--validation` refusal), start, per-morning
+  progress, cancellation, saving a cancelled record, reopening it (not complete, still explained), analysing it (nothing
+  to cross-check, and it says so), completing, saving, reopening, analysing (reconciliation checked and matching) and
+  comparing - including the refusal to compare two different questions. `npm run test:layer1-engine` is now 19 tests over
+  four files.
+- **The Cloud bundle was regenerated from source, not deployed.** Editing the controller and the module catalogue made
+  `automation/n8n/usd-l1-cloud-runtime.js` stale, which its own test catches; it is rebuilt deterministically
+  (`BUNDLE_SHA256 75a2eb16…`, 218,409 bytes) and all eleven workflow tests pass, including the candidate refusal at parent
+  and child. No workflow was activated or published, and the pinned child ids are unchanged.
+- **Acceptance, element by element.** `docs/dashboard-design/ENGINE_ACCEPTANCE_20261210.md` covers the ten build-tree
+  elements, the twelve artefacts, the four agreed tests plus the extension probe, the eleven journey stages, and the gap
+  register split into engine, research decision, data and deployment. It also records what is *not* claimed: the account
+  is per morning (no compounding across a run's period), `execution_accounting` adds quote-currency PnL to a GBP balance
+  without an FX conversion, no real 5-minute tape or pre-setup ladder exists for any market, and 22 assertions in
+  `tests/l2l_strategy.test.js`, `tests/l2l_levels.test.js` and `tests/l2l_half_grid.test.js` already fail at `HEAD` in
+  the canonical checkout, outside this lane.
 ## 2026-12-10 (the Layer 1 engine runs from a declaration, and a saved run can be read without being re-run)
 
 - **A currency is a declaration, not a script.** `backtester/lib/layer1_engine/registry.js` registers an asset, its

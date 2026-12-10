@@ -3813,10 +3813,63 @@ tests with **37 failures on both**, 36 of them the stale-fixture and stale-artef
 (re-read on the commit before this change, in a separate worktree, at the same counts) and the 37th in an untracked,
 uncommitted `backtester/tests/layer1_engine_analysis.test.js` that passes 4 of 4 on its own.
 
-**What is owed.** A live FTMO 2 replacement, which needs a session whose candles confirm a set-up inside the frozen
-range at a line other than the pair's own, and the deployment: the change is committed and tested but the lanes are not
-running it. The copy, the hash and `node --check` gate, the rollback copies and the `code.sha256` read-back are stated
-in `docs/live-trading/STANDING_REPLACEMENT_FIX_20261210.md` §5, and the rule itself is `TRADE_MODEL_SOP.md` §4.15; the
-finding this closes is `SESSION_SELECTION_DEPLOY_20261209.md` §6's first bullet and §4.14's "still owed" paragraph,
-both kept as written with the fix dated beside them.
+**What was owed, and what has since closed it.** Two things: a live FTMO 2 replacement, which needs a session whose
+candles confirm a set-up inside the frozen range at a line other than the pair's own, and the deployment, because the
+change was committed and tested while the lanes were not yet running it. Both are done. The trader file (blob
+`409592f2…`, sha256 `980d3081…`, 390,260 bytes) was copied into the three lane checkouts at `2026-12-10T07:29:33Z`
+behind a blob-identity gate, each lane's previous file kept at `tmp\rollback-20261210-072933\`, and the first live
+replacement followed at `07:56:35Z` - EURUSD on FTMO 2, a short limit at 1.087295 in place of the standing level 1.08098,
+order `208606573`, which the target-reached rule then took back out unfilled at `08:16:34Z` (§62). The copy, the hash and
+`node --check` gate, the rollback copies and the `code.sha256` read-back are in
+`docs/live-trading/STANDING_REPLACEMENT_FIX_20261210.md` §7, the live event in §8, and the rule itself is
+`TRADE_MODEL_SOP.md` §4.15; the finding this closes is `SESSION_SELECTION_DEPLOY_20261209.md` §6's first bullet and
+§4.14's "still owed" paragraph, both kept as written with the fix dated beside them.
+
+## 62. The first live replacement FTMO 2's half grid made: one row, one order, the frozen range's own numbers (observed 2026-12-10)
+
+**The event.** Lane 2's `07:56:35Z` tick - the third after the copy - priced EURUSD short for the first time since 4
+December, and it priced it as a *replacement*, not a fresh entry: `event` `replacement-of-standing-level`,
+`replaced_standing` level 1.08098 with ticket `206654059` (placed `2026-12-04T04:36:35.540Z`). The new line is 1.087295,
+the stop 1.087997, the target 1.08519, the risk 0.000702 at `r_multiple` 3, the comment `l2l-rule-eur`, the magic
+`20261005`. The request went out at `07:56:34.959Z` as a sell limit (type 3) for 0.01 lots and the account answered retcode
+10009 `TRADE_RETCODE_DONE` with order `208606573`; the published copy of that tick carried `status` `placed`.
+
+**Why that pair, and why that price.** The session's EURUSD range was frozen at `05:01:31.973Z` from the 05:00 opening bar
+at 1.08768: the nearest main line is 1.0894, one main-line spacing is 0.00421, and the range is 1.08519 to 1.09361, both
+ends included. The level the pair was standing on, 1.08098, sits *below* that range - it was the lower end of the 9
+December range - so it was a level the market had left, which is the premise of the rule. The set-up's own line 1.087295 is
+inside the range and is the exact midpoint of the two main lines that bound it: (1.0894 + 1.08519) / 2. That midpoint is
+what FTMO 2's half grid is, and its risk 0.000702 is half the 0.001403 the same pair carried on the full grid when the
+level was placed on 4 December - the half grid stating itself in the ticket's own arithmetic. The target 1.08519 is the
+lower boundary, the next main line down.
+
+**Nothing was cancelled to make room, and nothing else moved.** The lane's own reads at `07:46:33Z` and `07:51:33Z` were
+`orders 0, positions 0`, so the replacement filled an empty slot: ticket `206654059` had filled on 4 December (a position from
+`12:51:34Z`) and lane 2's `cancellations` rows had stopped on 7 December before this one. After the placement, the `08:01:34Z`, `08:06:33Z`,
+`08:11:34Z` and `08:16:33Z` reads each carry `orders_open` 1, `positions_open` 0 and the new limit itself in the snapshot, so
+the one-trade-per-pair guard priced nothing over it. What later took that order out was not a make-room cancel but the
+target-reached rule - below. Lane 1 and lane 3 were untouched at `07:56`: lane 1's state file kept its `07:06:32.940Z`
+mtime with its own XAUUSD limit `315318278` at 3783.11 resting from before the copy, and lane 3's kept `04:56:33.697Z`
+while the XAUUSD buy it had been carrying left the account between the 07:51 and 07:56 reads with no close row (balance
+9,783.97 to 9,769.66).
+
+**What it proves.** That the rule fires on the objects a live run builds, that the frozen range is what judges it and not a
+recomputation, that the ticket names the level the pair gave up, and that the surrounding guards hold - one order, one
+request, no close, no cancel of anything the rule did not name, no other lane's row.
+
+**And how it ended, which the same record must carry.** The limit never filled. At the `08:15` bar the ask reached 1.08517,
+two points past the 1.08519 the row itself named as the target, and the `08:16:32Z` tick took the order back out under the
+target-reached rule that governs every working limit on every lane: `basis` `target-reached`, `target_reached` true,
+`reached_at_utc` `2026-12-10T08:15:00.000Z`, `action` 8 on ticket `208606573`, `TRADE_RETCODE_DONE` at `08:16:34.978Z`,
+published `status` `cancelled`, and the pair's slot empty again with `entries_today` 1. So the market confirmed the
+replacement's arithmetic - it went to the target the midpoint row named - and the order was never the thing that traded. Those
+are different facts, and the ending says nothing about the replacement rule either way: the same prices would have ended a
+full-grid limit the same way.
+
+**What it still does not prove.** That a replacement *fills* and carries a position to its stop or target, that the half
+grid's midpoint arithmetic is the market's rather than the model's beyond one morning, and that the range rule holds at its
+two live boundary instants (`== lower` and `== upper` are asserted in tests only). One event in one session is the first
+observation of the shape at both ends - placed, then taken back out - not a record of the rule.
+
+
 

@@ -272,6 +272,67 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
     <span class="cr-controls-hint" id="crHint" role="status">Reading the published artefacts&hellip;</span>
   </section>
 
+  <!-- The engine, driven from here. The drawing below is evidence *about* the engine - what each step reads and
+       what a published artefact says about it. This panel is the engine itself: the asset, the dataset and the
+       test selection are the three declarations a run binds before it starts, and every button calls
+       scripts/serve_engine_control_room.js, which calls the same functions the command line calls. Served as
+       static files there is no engine behind it, and the panel says so rather than offering dead buttons. -->
+  <section class="cr-run" id="crRunPanel" data-run-state="idle" aria-labelledby="crRunTitle">
+    <header class="cr-run-head">
+      <h2 class="cr-run-title" id="crRunTitle">Run the engine</h2>
+      <p class="cr-run-sub">Selection, dataset, tests, start, progress, cancel, save, reopen and analysis - the same
+        journey as <code>backtester/scripts/run_l1_engine.js</code>, driven from this page. Research only: every
+        registered asset is a synthetic fixture, and nothing here publishes a result.</p>
+    </header>
+    <div class="cr-run-form">
+      <div class="cr-field">
+        <label class="cr-field-label" for="crRunAsset">Asset</label>
+        <select class="cr-select" id="crRunAsset"></select>
+      </div>
+      <div class="cr-field">
+        <label class="cr-field-label" for="crRunDataset">Dataset</label>
+        <select class="cr-select" id="crRunDataset"></select>
+      </div>
+      <div class="cr-field">
+        <label class="cr-field-label" for="crRunValidation">Validation</label>
+        <select class="cr-select" id="crRunValidation">
+          <option value="structural">structural</option>
+          <option value="receipted">receipted</option>
+        </select>
+      </div>
+      <div class="cr-field">
+        <label class="cr-field-label" for="crRunCancelAfter">Cancel after</label>
+        <input class="cr-select cr-run-number" id="crRunCancelAfter" type="number" min="0" step="1" value="0"
+          inputmode="numeric" aria-describedby="crRunCancelNote">
+      </div>
+      <fieldset class="cr-run-tests" id="crRunTests">
+        <legend class="cr-field-label">Test selection</legend>
+      </fieldset>
+      <div class="cr-run-actions">
+        <button class="cr-btn cr-run-start" id="crRunStart" type="button">Start run</button>
+        <button class="cr-btn" id="crRunCancel" type="button">Cancel</button>
+        <button class="cr-btn" id="crRunSave" type="button">Save</button>
+        <button class="cr-btn" id="crRunOpen" type="button">Reopen</button>
+        <button class="cr-btn" id="crRunAnalyse" type="button">Analyse</button>
+      </div>
+    </div>
+    <p class="cr-run-status" id="crRunStatus" role="status" data-tone="info">Reading the registered assets&hellip;</p>
+    <p class="cr-run-note" id="crRunCancelNote">0 runs to the end. Any other number stops the run after that many
+      mornings and keeps the partial record, exactly as <code>--abort-after</code> does.</p>
+    <div class="cr-run-out">
+      <div class="cr-run-block">
+        <h3>Progress</h3>
+        <p class="cr-run-progress" id="crRunProgress">0 of ? mornings</p>
+        <p class="cr-run-id">run <span id="crRunRunId">&mdash;</span></p>
+        <ol class="cr-run-log" id="crRunLog"></ol>
+      </div>
+      <div class="cr-run-block">
+        <h3>Result</h3>
+        <div class="cr-run-result" id="crRunResult"></div>
+      </div>
+    </div>
+  </section>
+
   <div class="cr-body">
     <section class="cr-flow" aria-label="The evidence path, step by step">
       <!-- The checklist stays closed until the Required inputs card in the drawing opens it, so the drawing
@@ -317,5 +378,6 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
 <script src="backtester/assets/required-inputs-checklist.js?v=20261210-panel-legend"></script>
 <script src="backtester/assets/component-requirements.js?v=20261207-card-requirements"></script>
 <script src="backtester/assets/backtest-engine-v2.js?v=20261210-panel-legend"></script>
+<script src="backtester/assets/backtest-engine-v2-run.js?v=20261210-engine-run"></script>
 </body>
 </html>

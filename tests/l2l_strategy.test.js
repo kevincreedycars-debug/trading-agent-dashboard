@@ -52,10 +52,22 @@ const LEVELS = [
   { price: 83500.0, role: "derived", label: "derived 83500" }
 ];
 
-function barsEndingAt(close, { previousClose = 84480, low = close - 200, high = close + 50 } = {}) {
+function barsEndingAt(close, options = {}) {
+  const { previousClose = 84480, low = close - 200, high = close + 50, level = 84500, held = null } = options;
+  // The documented rule is a three-leg reclaim: the level is *held* on the trade's own side, *left* beyond it, and
+  // the newest close comes *back* across it. A block carrying only the last two legs is a first crossing, which the
+  // ruleset refuses by name ("99 -> 98 -> 101 ... nothing"), so the fixture carries the held leg the rule requires.
+  const side = options.side || (close >= previousClose ? "long" : "short");
+  const heldClose = held === null ? (side === "long" ? level + 200 : level - 200) : held;
   return [
-    bar(0, 84200, 84400, 84100, 84300),
-    { time_utc: "2026-10-04T15:05:00Z", open: 84300, high: Math.max(84510, previousClose), low: 84250, close: previousClose },
+    bar(0, heldClose, heldClose + 40, heldClose - 40, heldClose),
+    {
+      time_utc: "2026-10-04T15:05:00Z",
+      open: heldClose,
+      high: Math.max(heldClose, previousClose) + 20,
+      low: Math.min(heldClose, previousClose) - 20,
+      close: previousClose
+    },
     { time_utc: "2026-10-04T15:10:00Z", open: previousClose, high, low, close }
   ];
 }
@@ -255,20 +267,30 @@ test("a candle that opens a five-minute bucket has not closed, so it confirms no
 });
 
 test("the stop no longer comes from any bar, so a stale block cannot define it", () => {
-  // A weekend, a dropped row: the bar before the crossing candle is two days old. It does not stop the
-  // crossing from confirming, and it no longer has any say in where the stop goes - the ladder sets the
-  // target and the target sets the stop - so the same ticket comes out of this block as out of a clean one.
-  const bars = [
+  // A weekend, a dropped row: the bars before the reclaim are two days old. They do not stop the crossing from
+  // confirming - the legs the rule needs are the ones inside the confirming candle's own session - and they no
+  // longer have any say in where the stop goes, because the ladder sets the target and the target sets the stop.
+  const stale = [
     { time_utc: "2026-10-02T20:45:00Z", open: 80050, high: 80100, low: 79900, close: 80000 },
-    { time_utc: "2026-10-02T20:50:00Z", open: 80000, high: 80050, low: 79000, close: 80010 },
-    { time_utc: "2026-10-04T15:10:00Z", open: 84500, high: 84800, low: 84400, close: 84700 }
+    { time_utc: "2026-10-02T20:50:00Z", open: 80000, high: 80050, low: 79000, close: 80010 }
   ];
+  // The reclaim itself: held above 84500, left below it, and the newest close back above it.
+  const bars = stale.concat([
+    { time_utc: "2026-10-04T15:00:00Z", open: 84600, high: 84640, low: 84560, close: 84600 },
+    { time_utc: "2026-10-04T15:05:00Z", open: 84600, high: 84620, low: 84380, close: 84400 },
+    { time_utc: "2026-10-04T15:10:00Z", open: 84400, high: 84800, low: 84400, close: 84700 }
+  ]);
   const plan = buildPlan({ symbol: "BTCUSD", direction: "BULLISH", levels: LEVELS, bars, point: 0.01 });
   assert.equal(plan.stage, "confirmed");
   assert.equal(plan.plan.entry, 84500);
   assert.equal(plan.plan.target, 85500);
   assert.equal(plan.plan.risk, 200);
   assert.equal(plan.plan.stop, 84300);
+  // The legs the reading was judged on are stated, and they are the two in the session - not the stale ones.
+  assert.equal(plan.confirmation.time_utc, "2026-10-04T15:10:00Z");
+  assert.equal(plan.deviation.left, true);
+  assert.equal(plan.deviation.bar.time_utc, "2026-10-04T15:00:00Z");
+  assert.equal(plan.deviation.excursion.time_utc, "2026-10-04T15:05:00Z");
 });
 
 test("a candle that closes past two lines at once enters at the last line it deviated, and aims at the line past that", () => {
@@ -283,7 +305,8 @@ test("a candle that closes past two lines at once enters at the last line it dev
     { price: 83500.0, role: "derived" }
   ];
   const bars = [
-    { time_utc: "2026-10-04T15:00:00Z", open: 84200, high: 84400, low: 84100, close: 84300 },
+    { time_utc: "2026-10-04T14:55:00Z", open: 85100, high: 85140, low: 85060, close: 85100 },
+    { time_utc: "2026-10-04T15:00:00Z", open: 85100, high: 85120, low: 84280, close: 84300 },
     { time_utc: "2026-10-04T15:05:00Z", open: 84300, high: 84450, low: 84250, close: 84400 },
     { time_utc: "2026-10-04T15:10:00Z", open: 84400, high: 85250, low: 84350, close: 85200 }
   ];
@@ -463,25 +486,30 @@ test("the trade's own level is refused rather than priced when the ladder cannot
 // event more tightly: the candle before the newest has to finish at or on the near side of the level, the newest has
 // to finish at least a point beyond it, and the newest has to *close* after the instant the window opens.
 test("a crossing is the two newest closes straddling the level, and the newest has to close after the window", () => {
+  // The level has to have been held on the trade's side before it was left, so the block opens with a close above
+  // 84500; the two closes the window is judged on are still the newest two.
   const bars = [
-    bar(0, 84300, 84500, 84200, 84400),
-    bar(5, 84400, 85140, 84300, 85100)
+    bar(0, 84600, 84620, 84580, 84600),
+    bar(5, 84600, 84620, 84380, 84400),
+    bar(10, 84400, 85140, 84300, 85100)
   ];
-  const after = crossedSince({ side: "long", level: 84500, bars, sinceMs: Date.parse("2026-10-04T15:02:00Z"), point: 0.01 });
+  const after = crossedSince({ side: "long", level: 84500, bars, sinceMs: Date.parse("2026-10-04T15:07:00Z"), point: 0.01 });
   assert.equal(after.crossed, true);
-  assert.equal(after.bar.time_utc, "2026-10-04T15:05:00Z", "the newest completed candle is the one that crossed");
+  assert.equal(after.bar.time_utc, "2026-10-04T15:10:00Z", "the newest completed candle is the one that crossed");
   assert.equal(after.close, 85100);
-  assert.equal(after.previous_bar.time_utc, "2026-10-04T15:00:00Z", "the candle before it is stated beside it");
+  assert.equal(after.previous_bar.time_utc, "2026-10-04T15:05:00Z", "the candle before it is stated beside it");
   assert.equal(after.previous_close, 84400);
   assert.equal(after.beyond_points, 60000);
+  assert.equal(after.deviation.left, true);
+  assert.equal(after.deviation.bar.time_utc, "2026-10-04T15:00:00Z");
   assert.match(after.reason, /finished above 84500 at 85100/);
 
   // The window opened after that candle closed: the crossing is behind it, so the level has not been re-armed and
   // the lane states that rather than a ticket. The candle it read is still named, so the log says what it saw.
-  const behind = crossedSince({ side: "long", level: 84500, bars, sinceMs: Date.parse("2026-10-04T15:11:00Z"), point: 0.01 });
+  const behind = crossedSince({ side: "long", level: 84500, bars, sinceMs: Date.parse("2026-10-04T15:16:00Z"), point: 0.01 });
   assert.equal(behind.crossed, false);
-  assert.equal(behind.bar.time_utc, "2026-10-04T15:05:00Z");
-  assert.match(behind.reason, /not after 2026-10-04T15:11:00.000Z/);
+  assert.equal(behind.bar.time_utc, "2026-10-04T15:10:00Z");
+  assert.match(behind.reason, /not after 2026-10-04T15:16:00.000Z/);
   assert.match(behind.reason, /has not been crossed afresh/);
 });
 
@@ -570,10 +598,17 @@ test("the crossing clears the level by a point of the instrument's own grid, and
   // The comparison is the fresh path's own (`beyond < breakMargin`), so a close and a crossing are the same
   // event in both places - which is why a distance right on the knife edge is read the same way twice rather
   // than rounded twice.
+  // The block holds the level first, so the newest two closes are judged as a reclaim of it rather than as a first
+  // crossing from the far side.
   const half = crossedSince({
     side: "long",
     level: 84500,
-    bars: [bar(0, 84400, 84510, 84390, 84400), bar(5, 84400, 84510, 84390, 84400), bar(10, 84400, 84502, 84390, 84500.005)],
+    bars: [
+      bar(0, 84600, 84620, 84580, 84600),
+      bar(5, 84400, 84510, 84390, 84400),
+      bar(10, 84400, 84510, 84390, 84400),
+      bar(15, 84400, 84502, 84390, 84500.005)
+    ],
     sinceMs: Date.parse("2026-10-04T14:00:00Z"),
     point: 0.01
   });
@@ -582,32 +617,52 @@ test("the crossing clears the level by a point of the instrument's own grid, and
   const whole = crossedSince({
     side: "long",
     level: 84500,
-    bars: [bar(0, 84400, 84510, 84390, 84400), bar(5, 84400, 84510, 84390, 84400), bar(10, 84400, 84520, 84390, 84500.02)],
+    bars: [
+      bar(0, 84600, 84620, 84580, 84600),
+      bar(5, 84400, 84510, 84390, 84400),
+      bar(10, 84400, 84510, 84390, 84400),
+      bar(15, 84400, 84520, 84390, 84500.02)
+    ],
     sinceMs: Date.parse("2026-10-04T14:00:00Z"),
     point: 0.01
   });
   assert.equal(whole.crossed, true);
   assert.equal(whole.beyond_points, 2);
 
-  // A candle whose own five minutes have not elapsed has not closed, so at 15:12 the 15:10 candle is still
-  // forming and its close is the price now rather than a close beyond the level.
+  // A candle whose own five minutes have not elapsed has not closed, so at 15:17 the 15:15 candle is still forming
+  // and its close is the price now rather than a close beyond the level.
   const forming = crossedSince({
     side: "long",
     level: 84500,
-    bars: [bar(0, 84400, 84480, 84390, 84400), bar(5, 84400, 84480, 84390, 84400), bar(10, 84400, 85100, 84390, 85100)],
+    bars: [
+      bar(0, 84600, 84620, 84580, 84600),
+      bar(5, 84400, 84480, 84390, 84400),
+      bar(10, 84400, 84480, 84390, 84400),
+      bar(15, 84400, 85100, 84390, 85100)
+    ],
     sinceMs: Date.parse("2026-10-04T14:00:00Z"),
     point: 0.01,
-    nowMs: Date.parse("2026-10-04T15:12:00Z")
+    nowMs: Date.parse("2026-10-04T15:17:00Z")
   });
   assert.equal(forming.crossed, false);
 });
 
 test("a short's crossing is the two newest closes straddling the level from above, and a window that cannot be stated reads nothing", () => {
-  const bars = [bar(0, 84600, 84700, 84400, 84500), bar(5, 84500, 84600, 84300, 84300)];
-  const after = crossedSince({ side: "short", level: 84500, bars, sinceMs: Date.parse("2026-10-04T15:02:00Z"), point: 0.01 });
+  // For a sell limit at 84500 the level is held *below* it, then left above it, then reclaimed below it. A close
+  // exactly on the line establishes nothing, so it sits between the legs without changing the reading.
+  const bars = [
+    bar(0, 84300, 84320, 84280, 84300),
+    bar(5, 84300, 84620, 84280, 84600),
+    bar(10, 84600, 84620, 84480, 84500),
+    bar(15, 84500, 84600, 84300, 84300)
+  ];
+  const after = crossedSince({ side: "short", level: 84500, bars, sinceMs: Date.parse("2026-10-04T15:07:00Z"), point: 0.01 });
   assert.equal(after.crossed, true);
-  assert.equal(after.bar.time_utc, "2026-10-04T15:05:00Z", "the newest candle is the one that crossed");
+  assert.equal(after.bar.time_utc, "2026-10-04T15:15:00Z", "the newest candle is the one that crossed");
   assert.equal(after.previous_close, 84500, "a close at the level is the near side of it");
+  assert.equal(after.deviation.left, true);
+  assert.equal(after.deviation.bar.time_utc, "2026-10-04T15:00:00Z");
+  assert.equal(after.deviation.excursion.time_utc, "2026-10-04T15:05:00Z");
   assert.match(after.reason, /finished below 84500 at 84300/);
 
   // No readable instant: a caller that cannot say when the window opens is told so rather than handed a crossing it

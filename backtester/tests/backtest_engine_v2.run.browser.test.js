@@ -1,0 +1,201 @@
+// The page, driving the engine.
+//
+// The other browser test for this page checks that it *presents* the evidence path: three bands, ten cards, a
+// drawer, four widths. That is a rendering check, and it would pass against a page wired to nothing. This one
+// checks the other half: that the controls on `backtest-engine-v2.html` call the engine's real execution path and
+// report what it returned.
+//
+// It starts `scripts/serve_engine_control_room.js` on a free port with a temporary run directory, so every save in
+// this test lands in a temp folder and no committed record is touched. It then drives the page through
+// selection -> dataset -> test selection -> start -> progress -> save -> reopen -> analysis, through a
+// cancellation, and through the save refusal a partial record must produce - comparing what the page shows with
+// what `run_l1_engine.js` produces for the same declaration.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const http = require("node:http");
+const os = require("node:os");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const ROOT = path.resolve(__dirname, "../..");
+const { start } = require(path.join(ROOT, "scripts", "serve_engine_control_room"));
+const cli = require(path.join(ROOT, "backtester", "scripts", "run_l1_engine"));
+
+/** A static server with no /api/engine, which is how the published page is served. */
+function serveStatic() {
+  const types = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".json": "application/json" };
+  const server = http.createServer((request, response) => {
+    const requested = decodeURIComponent((request.url || "/").split("?")[0]).replace(/^\/+/, "") || "index.html";
+    const file = path.resolve(ROOT, requested);
+    fs.readFile(file, (error, content) => {
+      response.writeHead(error ? 404 : 200, { "content-type": types[path.extname(file)] || "application/octet-stream" });
+      response.end(error ? "Not found" : content);
+    });
+  });
+  return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
+}
+
+function field(page, name) {
+  return page.locator(`dd[data-field="${name}"]`);
+}
+
+test("the page drives the real engine: select, run, progress, save, reopen, analyse", async () => {
+  const runDir = fs.mkdtempSync(path.join(os.tmpdir(), "engine-page-"));
+  const { server, url } = await start({ port: 0, runDir });
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(`${url}/backtest-engine-v2.html`);
+
+    // Selection: the panel is attached and lists what the registry declares, not a list typed into the page.
+    await page.waitForFunction(() => document.querySelector("#crRunPanel").dataset.runState === "idle");
+    assert.equal(await page.locator("#crRunAsset option").count(), 3);
+    const assets = await page.locator("#crRunAsset option").evaluateAll((options) => options.map((option) => option.value));
+    assert.deepEqual(assets, ["usd-engine-demo", "chf-engine-demo", "usd-tape-demo"]);
+
+    // Dataset: the tape fixture is the one that carries a ladder and a tape, so it is chosen by name.
+    await page.selectOption("#crRunAsset", "usd-tape-demo");
+    await page.waitForFunction(() => document.querySelectorAll("#crRunDataset option").length === 1);
+    assert.equal(await page.locator("#crRunDataset").inputValue(), "standard");
+
+    // Test selection: the two agreed path modules are defaulted and the extension probe is declared but not
+    // defaulted, which is the registry's own distinction carried onto the page.
+    const declared = await page.locator("#crRunTests input[name=crRunTest]").evaluateAll((inputs) =>
+      inputs.map((input) => ({ id: input.value, checked: input.checked }))
+    );
+    assert.deepEqual(declared, [
+      { id: "l2l_full_5r", checked: true },
+      { id: "l2l_half_3r", checked: true },
+      { id: "extension_probe_half_3r", checked: false }
+    ]);
+
+    // Start: one press, and the engine runs. The page's run id must be the engine's own id for this declaration.
+    await page.click("#crRunStart");
+    await page.waitForFunction(() => document.querySelector("#crRunPanel").dataset.runState === "completed");
+    const expected = cli.execute(cli.resolve({ asset: "usd-tape-demo" }), {});
+    assert.equal(await field(page, "run_id").innerText(), expected.run_id);
+    assert.equal(await field(page, "state").innerText(), "completed");
+    assert.equal(await field(page, "mornings").innerText(), "2 of 2");
+
+    // Progress: one entry per morning, with the morning's own status.
+    const log = await page.locator("#crRunLog li").evaluateAll((items) =>
+      items.map((item) => `${item.dataset.date}:${item.dataset.status}`)
+    );
+    assert.deepEqual(log, ["2026-03-30:allowed", "2026-03-31:allowed"]);
+
+    // The account the engine returned: two modules, each carried across both mornings, in the account's currency.
+    assert.equal(await field(page, "closing_equity:l2l_full_5r").innerText(), "103583.72 GBP");
+    assert.equal(await field(page, "closing_equity:l2l_half_3r").innerText(), "105718.09 GBP");
+
+    // Save: the file the engine wrote exists on disk, in the directory this server was started with.
+    await page.click("#crRunSave");
+    await page.waitForFunction(() => document.querySelector('dd[data-field="save_file"]'));
+    const savedFile = await field(page, "save_file").innerText();
+    assert.equal(path.dirname(savedFile), runDir);
+    assert.equal(path.basename(savedFile), `${expected.run_id}.json`);
+    assert.equal(fs.existsSync(savedFile), true);
+
+    // Reopen: the store recomputes the identity from the record's own declaration and reads the account back.
+    await page.click("#crRunOpen");
+    await page.waitForFunction(() => document.querySelector('dd[data-field="reopen_identity"]'));
+    assert.equal(await field(page, "reopen_identity").innerText(), "true");
+    assert.equal(await field(page, "reopen_complete").innerText(), "true");
+    assert.equal(await field(page, "reopen_days").innerText(), "2");
+    assert.equal(await field(page, "reopen_closing:l2l_full_5r").innerText(), "103583.72 GBP");
+
+    // Analyse: the analysis decomposes the saved record and reconciles it against its own summary.
+    await page.click("#crRunAnalyse");
+    await page.waitForFunction(() => document.querySelector('dd[data-field="analysis_reconciliation"]'));
+    assert.equal(await field(page, "analysis_reconciliation").innerText(), "true");
+    assert.equal(await field(page, "analysis_checked").innerText(), "true");
+    assert.equal(await field(page, "analysis_mornings").innerText(), "2");
+    assert.equal(await field(page, "analysis_modules").innerText(), "l2l_full_5r, l2l_half_3r");
+    assert.equal(await field(page, "analysis_reopened").innerText(), "true");
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    server.close();
+    fs.rmSync(runDir, { recursive: true, force: true });
+  }
+});
+
+test("a cancellation keeps the partial record, and the completed twin may not overwrite it", async () => {
+  const runDir = fs.mkdtempSync(path.join(os.tmpdir(), "engine-page-cancel-"));
+  const { server, url } = await start({ port: 0, runDir });
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(`${url}/backtest-engine-v2.html`);
+    await page.waitForFunction(() => document.querySelector("#crRunPanel").dataset.runState === "idle");
+
+    // The eight-morning CHF fixture, stopped after two: the page must say how far it got rather than claim a result.
+    await page.selectOption("#crRunAsset", "chf-engine-demo");
+    await page.waitForFunction(() => document.querySelectorAll("#crRunDataset option").length === 2);
+    await page.fill("#crRunCancelAfter", "2");
+    await page.click("#crRunStart");
+    await page.waitForFunction(() => document.querySelector("#crRunPanel").dataset.runState === "cancelled");
+    assert.equal(await field(page, "state").innerText(), "cancelled");
+    assert.equal(await field(page, "mornings").innerText(), "2 of 8");
+    assert.equal(await page.locator("#crRunLog li").count(), 2);
+    assert.match(await page.locator("#crRunStatus").innerText(), /cancelled after 2 of 8 mornings/);
+
+    // The partial record saves - the mornings that ran are kept.
+    await page.click("#crRunSave");
+    await page.waitForFunction(() => document.querySelector('dd[data-field="save_file"]'));
+    const partialFile = await field(page, "save_file").innerText();
+    assert.equal(fs.existsSync(partialFile), true);
+
+    // The same declaration run to the end is the same run id, because an id is an identity and not a state. Saving
+    // it must be refused rather than silently destroying the only copy of the partial result, and the page prints
+    // the refusal code the store returned.
+    await page.fill("#crRunCancelAfter", "0");
+    await page.click("#crRunStart");
+    await page.waitForFunction(() => document.querySelector("#crRunPanel").dataset.runState === "completed");
+    assert.equal(await field(page, "mornings").innerText(), "8 of 8");
+    await page.click("#crRunSave");
+    await page.waitForFunction(() => document.querySelector('dd[data-field="refusal_code"]'));
+    assert.equal(await field(page, "refusal_code").innerText(), "record_would_be_overwritten");
+    assert.match(await page.locator("#crRunStatus").innerText(), /record_would_be_overwritten/);
+    // The partial record is still on disk, unchanged.
+    const stillThere = JSON.parse(fs.readFileSync(partialFile, "utf8"));
+    assert.equal(stillThere.state, "cancelled");
+    assert.equal(stillThere.decisions.length, 2);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    server.close();
+    fs.rmSync(runDir, { recursive: true, force: true });
+  }
+});
+
+test("a static copy of the page offers no controls and says why", async () => {
+  const server = await serveStatic();
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(`http://127.0.0.1:${server.address().port}/backtest-engine-v2.html`);
+    await page.waitForFunction(() => document.querySelector("#crRunPanel").dataset.runState === "detached");
+    // The panel is attached to nothing, so it says so and disables every control rather than offering buttons that
+    // would fail silently.
+    assert.match(await page.locator("#crRunStatus").innerText(), /static/);
+    assert.match(await page.locator("#crRunStatus").innerText(), /preview:engine/);
+    for (const id of ["crRunStart", "crRunCancel", "crRunSave", "crRunOpen", "crRunAnalyse"]) {
+      assert.equal(await page.locator(`#${id}`).isDisabled(), true, `${id} must be disabled in a static copy`);
+    }
+    assert.equal(await page.locator("#crRunAsset").isDisabled(), true);
+    // The evidence drawing above it still renders: this is the same page, served without an engine.
+    await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
+    assert.equal(await page.locator(".cr-node").count(), 10);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});

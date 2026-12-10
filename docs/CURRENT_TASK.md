@@ -1,4 +1,63 @@
-2026-12-10 (FTMO 2's replacement reachable; deployment is the open step), live-trading lane - **the task in front of the owner is one deploy and one read, not a design question.** The guard defect found on 9 December is fixed and tested: `confirmedSetUp` reads `stage`, `confirmation` and `deviation` off the reading the planner returns, `standingReplacement` no longer asks the stageless ticket, and both test files were restated so the same defect fails instead of passing (trader 103/103, lane 1 session 12/12, whole local suite 37 failures on two runs, 36 of them the known pre-existing ones). **What remains:** copy the committed `scripts/run-live-trading-trader.js` into `C:\ftmo2`, `C:\live-trading\runtime` and `C:\ftmo3` the established way - current file read first, rollback copy kept, hash and `node --check` before the tick, `code.sha256` read back from the next `tmp/live-trading-trader-status.json` - then read the first FTMO 2 session whose candles confirm a set-up inside the frozen morning range at a line other than the pair's own. Until that tick exists the only honest claim is that the rule is reachable and tested end to end on the planner's own objects; no live replacement has been made. Everything else the owner approved on 7 and 8 December stands untouched: lane 1's retention and instrument lock, lane 3's blind behaviour, every stop-management rule, the one-trade-per-pair guard and approved SOP v1.9. Full record: `docs/live-trading/STANDING_REPLACEMENT_FIX_20261210.md`, with `TRADE_MODEL_SOP.md` §4.15 and `STRATEGY_LIVE.md` §61.
+2026-12-10 (the deployment is read back and the fix has fired once for real: FTMO 2 replaced its standing EURUSD level at
+07:56:35Z), live-trading lane - **the open step the entry below named is closed, and it closed on its own terms.** The
+trader blob `409592f236ea4f51130a03a59d851664c6a25d6c` (sha256
+`980d3081525c2235e61bc7d1c11ed15355a393beabbc2869128c308b8398a29a`, 390,260 bytes) has been in `C:\live-trading\runtime`,
+`C:\ftmo2` and `C:\ftmo3` since `07:29:33Z`, and the read-back was taken again at `08:11:30Z`-`08:11:32Z` from all three
+`tmp\live-trading-trader-status.json` files, the three published copies `live-trading-trader.ftmo-{1,2,3}.json` and each
+lane's on-disk file hash - all five sources the same blob and the same digest. **The first live replacement:** lane 2's
+`07:56:35Z` tick wrote a `place` row with `event` `replacement-of-standing-level`, EURUSD short at **1.087295**, stop
+1.087997, target 1.08519, risk 0.000702 (`r_multiple` 3), `replaced_standing` the level **1.08098** (ticket `206654059`,
+placed `2026-12-04T04:36:35.540Z`); the order went out at `07:56:34.959Z` as a sell limit for 0.01 lots and came back
+`TRADE_RETCODE_DONE` with order **`208606573`**. The range that judged it is this session's frozen EURUSD row, written at
+`05:01:31.973Z`: opening bar 1.08768, nearest main line 1.0894, spacing 0.00421, entries **1.08519 to 1.09361** - the same
+five numbers sit in the placement row, read back rather than recomputed. 1.08098 is below that range (it was the lower end
+of the 9 December range, a level the market left), the new line is the midpoint of 1.0894 and 1.08519 exactly, and its risk
+is half the 0.001403 the same pair carried on the full grid on 4 December - the half grid stating itself in the prices.
+**Nothing was cancelled to make room** (the lane read `orders 0, positions 0` at 07:46:33Z and 07:51:33Z; ticket `206654059`
+had filled on 4 December; no `cancellations` row since 7 December), and **nothing else moved at the time:** the 08:01:34Z,
+08:06:33Z, 08:11:34Z and 08:16:33Z reads each carry `orders_open` 1, `positions_open` 0 with the new limit in the snapshot,
+lane 1's state file kept mtime `07:06:32.940Z` with its own XAUUSD limit `315318278` at 3783.11, and lane 3's kept
+`04:56:33.697Z` while its XAUUSD buy left the account between the 07:51 and 07:56 reads with no close row (balance 9,783.97 to
+9,769.66). **And it ended inside the existing rules:** the limit never filled - at the 08:15 bar the ask reached 1.08517, past
+the row's own 1.08519 target - and the 08:16:32Z tick took it out under the target-reached cancel rule (`reached_at_utc`
+08:15:00Z, `action` 8, `TRADE_RETCODE_DONE` 08:16:34.978Z, published `status` `cancelled`, pair slot empty again with
+`entries_today` 1). **Still not proven, and stated as such:** a replacement that fills and carries a position to its stop or
+target, and the range's two boundary instants live; one event observed at both ends is not a record of the rule. No task
+re-registered, no config row edited, lane 1's retention and instrument lock, lane 3's blind behaviour, the
+stop-management rules, the one-trade-per-pair guard and approved SOP v1.9 unchanged. Coverage: trader suite 106 of 106,
+whole local suite 1,972 passing / 47 failing / 4 skipped as recorded. Record: `docs/live-trading/STANDING_REPLACEMENT_FIX_20261210.md`
+§7 (deploy, digests, rollbacks, read-back), §8 (the live event) and §9 (how it ended).
+
+
+2026-12-10 (deployed and read back; the open step was one live event, not a deploy), live-trading lane - **the copy the
+entry below called for is made, and the lanes are running it.** `scripts/run-live-trading-trader.js` blob
+`409592f236ea4f51130a03a59d851664c6a25d6c` (sha256 `980d3081525c2235e61bc7d1c11ed15355a393beabbc2869128c308b8398a29a`,
+390,260 bytes) was written into `C:\live-trading\runtime`, `C:\ftmo2` and `C:\ftmo3` at 2026-12-10T07:29:33Z over the
+host's own SSH route, as `git checkout origin/main -- scripts/run-live-trading-trader.js` behind a blob gate (`origin/main`
+at `b562f1c61` held that same blob), with each lane's previous file kept at
+`tmp\rollback-20261210-072933\run-live-trading-trader.js` (sha256 `f970c99b…`, 387,289 bytes) and the blob, sha256, size
+and `node --check` re-read after the copy in all three lanes. The 07:28:53Z attempt **refused all three lanes and wrote
+nothing** because its guard asked for commit `a12fc546a` while `origin/main` was the merge commit `b562f1c61` - the
+label-versus-version mistake this change is itself about - so the gate was restated on the file's identity and re-run. Two
+ticks after the copy (07:36:30Z and 07:46:30Z) read `code.git_blob` `409592f2…` and `code.sha256` `980d3081…` out of all
+three `tmp\live-trading-trader-status.json` files and out of the three published copies
+`C:\live-trading\publisher\data\live-trading-trader.ftmo-{1,2,3}.json`, with `status` `nothing_to_place`, the `strategy`
+blocks unchanged (lane 1 `full`/5R/`rule` call/not blind/`session_expiry` false, lane 2 `half`/3R/`identity_checked`
+true, lane 3 `full`/5R/`rule` blind/`session_expiry` true) and **every state file
+untouched** (mtime 07:06:32Z, 05:01:33Z, 04:56:33Z), so neither tick wrote a placement, cancellation, close, move, fill,
+lock or selection row; lane 1 still carries its six selection rows, the duplicate `US100.cash | 2026-12-09 | short |
+26377.49` pair among them, and neither tick wrote a third. **What was left was the market's own event, not work:** the first
+FTMO 2 session whose candles confirm a set-up inside the frozen morning range at a line other than the pair's own, which
+would read as a `place` row whose `event` is `replacement-of-standing-level` and whose `replaced_standing.level` names the
+line the pair gave up - **and it read exactly that at 07:56:35Z, twenty-seven minutes after the copy (the entry above).** Coverage: `node --test tests/live_trading_trader.test.js` 106 of 106, the three half-grid cases
+included, which read FTMO 2's own ladder through `strategyReadings()` rather than a fixture; the whole local suite reads
+1,972 passing / 47 failing / 4 skipped, and the two largest live-trading groups fail in the same counts against the
+pre-copy file. No task re-registered, no
+config row edited, lane 1's retention, lane 3's blind behaviour and SOP v1.9 unchanged. The digests, the rollback copies
+and both ticks: `docs/live-trading/STANDING_REPLACEMENT_FIX_20261210.md` §7.
+
+
+2026-12-10 (FTMO 2's replacement reachable; deployment is the open step), live-trading lane - **the task in front of the owner is one deploy and one read, not a design question.** The guard defect found on 9 December is fixed and tested: `confirmedSetUp` reads `stage`, `confirmation` and `deviation` off the reading the planner returns, `standingReplacement` no longer asks the stageless ticket, and both test files were restated so the same defect fails instead of passing (trader 103/103, lane 1 session 12/12, whole local suite 37 failures on two runs, 36 of them the known pre-existing ones). **What remains:** copy the committed `scripts/run-live-trading-trader.js` into `C:\ftmo2`, `C:\live-trading\runtime` and `C:\ftmo3` the established way - current file read first, rollback copy kept, hash and `node --check` before the tick, `code.sha256` read back from the next `tmp/live-trading-trader-status.json` - then read the first FTMO 2 session whose candles confirm a set-up inside the frozen morning range at a line other than the pair's own. Until that tick existed the only honest claim was that the rule is reachable and tested end to end on the planner's own objects; no live replacement had been made at that point - **one was made at 07:56:35Z on 10 December, recorded in the two entries above.** Everything else the owner approved on 7 and 8 December stands untouched: lane 1's retention and instrument lock, lane 3's blind behaviour, every stop-management rule, the one-trade-per-pair guard and approved SOP v1.9. Full record: `docs/live-trading/STANDING_REPLACEMENT_FIX_20261210.md`, with `TRADE_MODEL_SOP.md` §4.15 and `STRATEGY_LIVE.md` §61.
 
 2026-12-07 (approval; the approved SOP v1.9; live-trading milestone closed) - **the owner approved version 1.9 on 7 December 2026, one final comparison of the approved rules against the running system found no rule running differently, and the implementation milestone is closed.** The signed copy is `docs/live-trading/sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf` (34 pages, 33 charts, 4,049,258 bytes, sha256 `2b43b6d0…f37d04`, `problems: []`, status `ok`), built through the same script and guards from `docs/live-trading/sop/trade-model-sop-approved-v1.9.html` - the reviewed draft with only approval and status wording changed: the cover's badge, `Status` and `This version` lines, every page footer, page 26's stale *not yet deployed* sentence about lane 2's window, page 29's column header, page 33's lead, third column and closing line, and page 34's lead, `Document`, `Version`, `Approved by`, `Date approved`, list lead-in and closing note. The reviewed draft is preserved byte for byte (`…_Draft_for_Approval_v1.9_20261207.pdf`, 4,051,005 bytes, sha256 `007c14c8…380fb02`). The comparison (central SOP §4.11, `LIVE_LANES_AND_RELAY_VERIFY_20261207.md` §8, taken at 20:10Z) read the approved rules against `config/live-trading-lanes.json`, the trader's own constants, each lane's 19:56Z heartbeat from host `vmi3697641`, the lane publisher's 20:00:55Z read and the copier's 20:10:22Z read: **FTMO 1** `2 / 3 / 3`, `grid full`, `5R`, `sequence`, `session_expiry false`; **FTMO 2** `1 / 1.5 / 1.5`, `grid half`, `3R`, `sequence`, identity checked; **FTMO 3 blind** lane-1 defaults, `blind true`, `reentry level`, `session_expiry true`, `call_read none`; **cTrader relay** `read_only true`, 0 differences, 0 rejections, 84 mappings, one open copy carrying its stop and target with the amendment broker-accepted at 19:43:22.732Z - and every lane reporting `expire_minutes null`, `max_open null`, `max_per_day null`, `capped false` inside the same 05:00-05:00 London window. The deployed trader's blob `0515ad9f…` is the blob `origin/main` holds, so nothing was deployed and nothing needed to be. The one mismatch was **copy, not code**: the Live Trade Logic tab's *out of step* card still claimed lane 1's task enforced `--max-open 1`, which the 2026-11-22 re-registration removed, so the card now states that record and its test asserts it; two stale document statements were corrected the same way (illustrated copy page 26, central SOP §1's lane-2 gate and deployed-trader hash). The dashboard link, tag, cache key and `tests/live_trade_logic_tab.browser.test.js` all point at the approved file. Pending evidence, kept as observations rather than open questions: a live stop moved by a trail, a live exit at the small-profit floor, a relay amendment caused by a lane-1 trail step, and an exit deal's own `reason` published by the bridge. The exit-reason reporting work was deliberately not started.
 
