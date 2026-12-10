@@ -339,3 +339,38 @@ renders to 560,083 with one CR per LF (8,397 of them), sha256 `571CEECF6DED`, an
 (280), `38E6BAC0E02D` - so the deployed files and the reviewable commit are the same bytes, and the guard's report, the
 nightly log's `sha256` and `git cat-file blob` all name one thing.
 
+
+## The 9 December rebuild, on 2026-12-10: the periods the rule withheld, and the record they now count
+
+The 9 December review went out with the day stated and **R withheld for the week, the month and the rolling 30 days**,
+naming 31 earlier copies. Two causes, both fixed here: a relay gap was counted against every period at once, and the
+pipeline read no recovered history, so the rolling 30 days was a snapshot's fourteen days counted as thirty. The review
+was then rebuilt on the host from the publisher's own record and **not sent**.
+
+| step | what | proof |
+| --- | --- | --- |
+| the rule | a gap belongs to the period its copy **closed** in, not to every period | `relayHistoryRows` writes `closed_ms` beside each gap and `relayGapsInPeriod` asks a period which holes are its own, keeping every hole whose close has no instant (conservative); a period states R where its own holes are zero |
+| verified on real data | the 6 December record, whose page had stated the same reason | the deployed rule reads 29 holes for the week, 29 for the month and 29 for the rolling 30 days; the new build reads **12**, **11** and **29** - unchanged where every hole closed inside the window, which is the point |
+| the pipeline | `run-trade-review-daily.ps1` recovers each lane's 30 days from the publisher's commits, then passes `--history-dir` | `recovered history: reading …`, `recovered history: 3 lane records`, the builder's line carrying `--history-dir`, `exit 0` - all from the SYSTEM run of the 9 December window |
+| two bugs the smoke test caught | a run before the cutoff passed `--cutoff` later than `--until`, which node refused and `$ErrorActionPreference=Stop` turned into a dead run before the build; and one lane's stderr ended the whole review | the pre-cutoff run now writes a stated note and passes no `--history-dir`; each lane's recovery is inside its own `try`/`catch`, and a lane that fails is logged as `FAIL recovered history for <lane>` while the rest continue; nothing written means `$historyDir = $null` |
+| the state is an input | a relay copy is rated against the stop its source ticket was accepted with, and the trader's placement rows are the evidence | the same nine files **without** `--state`: the relay withholds the week (1 copy untied), the month (13) and the rolling 30 days (31), and the four-account table states R for the day alone. **With** it: the relay states −1.01R day, −1.15R week, −7.66R month, and only the rolling 30 days withholds, naming **6** |
+| the freeze | the publisher's git, each file as the last commit at or before **2026-12-09T21:02:00Z** - the instant the delivered run's own log records it reading the 21:00:21Z publish | six files with their commits and hashes, plus the state file, in `reports/trade-review/2026-12-09/inputs/MANIFEST.md`; frozen at 21:00:00Z exactly, the freeze picks the 20:30 publish instead |
+| the recovered history | 30 days per lane, reads carried past the cutoff while executions stop at it | `ftmo-1` 123 closes, `ftmo-2` 157, `ftmo-3` 194; 34 reads each; coverage to 2026-12-09T22:40Z with no hole between the reads |
+| the rebuild | run on the host, no mail | day unchanged at 16 closed / −28.61 / −0.28R / 50%; **week −18.72R**, **month −24.45R** (both withheld before); rolling 30 days now counts **552 closes, −161.58** instead of 318 closes, −467.23, and still withholds R with 6 copies untied |
+| reproducible | the same inputs, here, from the manifest's own command | the local build's period rows are identical to the host build's, compared row for row; the PDF is 25 pages, with the HTML, JSON, CSV and annotation audit beside it |
+| deployed | builder, wrapper and recovery script in `C:\live-trading\runtime\scripts\` | `7FA8B80669A6…` (561,761), `3079D5B1FEE1…` (26,710) and `B6AF2660…` (33,511) - byte-identical to this branch; the files they replaced are in `.local\tmp\backup-trade-review-20261210T2115Z` |
+| committed | `5f5bb6c1` - *trade-review: a relay's gap belongs to the period the copy closed in, and the wrapper recovers before it builds* | `git rev-parse HEAD:scripts/…` equals `git hash-object scripts/…` for all three files, so the deployed bytes and the commit are one thing; pushed to `origin`, `git ls-remote` reads `5f5bb6c1bbfc…` |
+| tested | the three review suites | **116 pass, 0 fail**; `node --check` exit 0 on both JS files, `Parser::ParseFile` 0 errors on the wrapper |
+| the host's own fault | `fatal: detected dubious ownership in repository at 'C:/live-trading/publisher'` | the clone is Administrator's and the task runs as SYSTEM, so Git refused it and no lane could be recovered; fixed in SYSTEM's config, not the repository's: `git config --system --add safe.directory C:/live-trading/publisher` |
+| not sent | no mail from any run | the delivered folder's newest write is still 2026-12-09T21:01:19Z, `deliveries.jsonl` has no new line, and no `.eml` exists under `C:\live-trading` from the last 36 hours; the PDF the reader received is unchanged beside its marker |
+| not merged | `agent/daily-trade-reports` only | `main` untouched; the host runs a copy, as before |
+| the schedule | unchanged | `TradeReviewDaily` runs the same wrapper at the same cadence, so from tonight's 21:00 run the week, the month and the rolling 30 days are counted from recovered history, and a run before 21:00 says in its log why it did not |
+| left alone | `package-lock.json` | untracked before this work and untracked after it; no other agent's file was staged |
+
+Two facts worth keeping. **The six copies are not a defect to be closed by inference:** they were placed on the
+destination before the copier started mapping, so no source ticket exists to carry their stop - they keep their cash,
+their count and their win rate, state no R, and the page names them, which is the same rule the period table applies to
+everything else. **And the rolling 30 days did not grow because the rule loosened:** it grew because the period is 30
+days and a snapshot holds 14 - 552 closes against the delivered 318, with R still withheld for the six.
+
+
