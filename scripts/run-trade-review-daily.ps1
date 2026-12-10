@@ -364,19 +364,21 @@ $retainScript = Join-Path $repo 'scripts\retain-trade-review-state.js'
 $retainArchive = Join-Path $repo '.local\tmp\trade-review\state-archive'
 function Retain-LaneState([string]$LaneId, [string]$StateFile) {
   if (-not (Test-Path -LiteralPath $retainScript)) {
-    Write-Log ('retention: ' + $LaneId + ' not retained (' + $retainScript + ' is not in this checkout), so this run reads the state file as the trader left it')
+    [void](Write-Log ('retention: ' + $LaneId + ' not retained (' + $retainScript + ' is not in this checkout), so this run reads the state file as the trader left it'))
     return $StateFile
   }
   try {
-    & $node $retainScript --lane $LaneId --state $StateFile --archive $retainArchive *>&1 | ForEach-Object { Write-Log ('  ' + [string]$_) }
+    # The retention script's own lines are logged, never returned: this function's answer is the path the builder reads, and
+    # a log line that leaked into it became a `--state` argument of `System.Object[]` on the first SYSTEM run (2026-12-10).
+    & $node $retainScript --lane $LaneId --state $StateFile --archive $retainArchive *>&1 | ForEach-Object { [void](Write-Log ('  ' + [string]$_)) }
     $merged = Join-Path $retainArchive ($LaneId + '\retained.json')
     if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $merged)) {
-      Write-Log ('trader state: ' + $LaneId + ' read from ' + $merged + ' (the live file ' + $StateFile + ' merged with every snapshot it has held)')
+      [void](Write-Log ('trader state: ' + $LaneId + ' read from ' + $merged + ' (the live file ' + $StateFile + ' merged with every snapshot it has held)'))
       return $merged
     }
-    Write-Log ('retention: ' + $LaneId + ' wrote no merged file (exit ' + $LASTEXITCODE + '), so this run reads the live state file')
+    [void](Write-Log ('retention: ' + $LaneId + ' wrote no merged file (exit ' + $LASTEXITCODE + '), so this run reads the live state file'))
   } catch {
-    Write-Log ('retention: ' + $LaneId + ' failed (' + $_.Exception.Message + '), so this run reads the live state file')
+    [void](Write-Log ('retention: ' + $LaneId + ' failed (' + $_.Exception.Message + '), so this run reads the live state file'))
   }
   return $StateFile
 }

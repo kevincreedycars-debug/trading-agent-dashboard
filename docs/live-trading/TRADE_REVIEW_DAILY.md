@@ -1981,3 +1981,166 @@ The delivered 9 December review, its marker and `deliveries.jsonl` are untouched
 the deployed wrapper as SYSTEM with `-Send`) and the duplicate protection (`.built-<day>` /
 `.delivered-<day>` markers and `deliveries.jsonl`) were not touched.
 
+
+## The correction of 10 December 2026: the bug fixed, the revision that supersedes r2 and r3, and the deployment
+
+The close-out above listed five open items. Four of them were fixed rather than carried, and the fifth - FTMO 3's missing
+re-entry flag - turned out not to be a missing fact at all.
+
+### 1. The ledger's fabricated cost
+
+The open position's row read `costs: -4.76` because the guard that derived costs was
+`Number.isFinite(Number(net)) && Number.isFinite(Number(gross))`, and `Number(null)` is `0` - finite. The row is ticket
+208460488, still open at the cutoff, with `profit: 4.76` (the floating figure) and `net_profit: null`, so the difference came
+out as `0 - 4.76`. Every money field on a ledger row is now gated on the row having closed, costs are derived in one function
+(`costsOf`) that requires both figures to be stated, and the floating figure is kept in its own field with the read it came
+from:
+
+| field | rebuild-r3 | rebuild-r4 |
+| --- | --- | --- |
+| `realised` | (absent) | `false` |
+| `gross_profit` | `4.76` | `null` |
+| `costs` | `-4.76` | `null` |
+| `net_profit` | `null` | `null` |
+| `floating_profit` | (absent) | `4.76` |
+| `floating_source` | (absent) | the read the figure came from, and that it is in no period and no cost |
+
+No printed figure moves: every cost column and total was already over closed rows. What moves is the machine-readable ledger
+and its CSV, which now say what the account did rather than what a null coerced to. `tests/trade_review_pdf.test.js` holds the
+regression - the open row, the closed row whose real 5.00 of costs is preserved, the totals, and `costsOf` at the point the
+defect was.
+
+### 2. FTMO 3's re-entries: a missing flag is not a missing relationship
+
+FTMO 3's trader writes no `reentry` field on its placement rows, so every row said the same thing and r3 could only state
+thirteen later fills as unmarked. The identities the record does hold settle it: the order ticket that became the fill, the
+fill's own instant, the exit before it, and whether any other position of the pair was open at that instant. Both lanes run one
+trade at a time on a pair, so a fill on the same instrument and strategy that opens after the pair has gone flat is that
+position's put-back; one that opens while another position of the pair is still open is a second position, and it stays
+unmarked with that reason. The builder now reads that shape only where the lane's rows carry no flag at all - an explicit
+`false` is still a finding, and is not overruled - and every mark carries `derived`, `follows_ticket` and its basis. Result:
+13 marks over 8 pages, all from identities, 0 unmarked fills (r3: 0 marks, 13 unmarked), and the JSON counts
+`marked_by_placement_row` and `derived_from_identities` apart so the weaker reading is never counted as the stronger one.
+
+### 3. The relay's original risk: the field that is missing, named
+
+For the six earlier copies the missing destination field is `mappings[].stop_price`. The destination's own closed-trade row for
+the position states no source ticket (`closed_trades[].source_ticket` is `null`) and the copier's mapping store holds no row
+for it, so no accepted stop exists in either record. Each gap row now carries `missing` (field, value, why),
+`sources_checked` (the mapping store; the destination row and what it does state; `pre_copier.position_ids`; the source lane's
+record where a ticket is named) and `risk` (`available: false`, `inferred_stop: false`); the period note says the same in one
+sentence, and that the copies' fill, size and money are counted. Nothing is inferred.
+
+### 4. The relay's 23 seconds: investigated with the first post-cutoff snapshot
+
+The relay document the review names is written at 21:00:23.286Z, after the cutoff, and its destination read is at
+21:00:22.760Z - 22.8 seconds after 21:00 - so every close with an event time at or before the cutoff is inside it. The
+publisher's first post-cutoff commit of that document (21:10:24Z, read at 21:10:21.809Z) was extracted byte for byte and given
+to the build as `--copier-later`: it adds no mapping, adds no close, drops none, and holds the same open count (0) and balance
+(23545.79), so `coverage.interval_quiet` is true and the interval is evidenced by event time. It does revise one November
+close's commission (61743714: -0.18 to -0.12, net -23.86 to -23.80), so `coverage.verified` stays **false** with the reason
+"1 close was stated differently by the two reads", and the note states both findings - the interval quiet, the rolling 30 days
+0.06 from the settled figure. The period is not called whole.
+
+### 5. Retention: what proves the rows survive a replaced state file
+
+The trader writes one cumulative state file per lane and replaces it whole on every tick; its arrays are 200-row ring buffers
+that repeat an event many times and roll the oldest away. The publisher's git history keeps published snapshots, so fills and
+money survive; the placements, stop amendments, cancellations and retired cycles do not. `scripts/retain-trade-review-state.js`
+now writes an append-only snapshot of those rows per lane per run and merges every snapshot with the live file, newest reading
+of each event winning, into `<repo>\.local\tmp\trade-review\state-archive\<lane>\retained.json` - the file the wrapper gives the
+builder. It states the continuity it checks: rows read, repeats folded, distinct events held, rows only the archive still holds,
+and a count that fell between snapshots as a regression. On the host's first two runs: ftmo-1 `cancellations 200 rows / 15
+events`, `closes 200 rows / 2 events`; ftmo-3 `placements 200 rows / 201 events` - one placement the ring buffer has already
+rolled past, kept by the archive. `tests/trade_review_retention.test.js` holds the merge: a shrunk file keeps every row it
+held, the live reading wins a row both hold, a ring buffer's repeats fold once, and a row with no identity fields is its own
+event rather than one key.
+
+
+### The authoritative revision, and what a reader opens
+
+`rebuild-r4` supersedes `rebuild-r2` and `rebuild-r3`, which stay in place unchanged as historical revisions. Every file is
+under `D:\trading-agent-trade-reports\reports\trade-review\2026-12-09\rebuild-r4\`:
+
+| file | bytes | sha256 |
+| --- | --- | --- |
+| `trade-review-2026-12-09.pdf` | 661,190 | `4cf98450dde533c0b0bb640cb356691ada3683455ea94d2f3d473c48cc1fbf04` |
+| `trade-review-2026-12-09.html` | 951,707 | `9620228bd3c6622f0d0131f53c338777da6e30c49e3235ccc8e4ccd0c06ee2e3` |
+| `trade-review-2026-12-09.json` (the case document and the ledger) | 2,689,621 | `437c4387d798758554cf1a1c300343c8877c0c937770e1b3267fbaf6654ad36c` |
+| `trade-review-2026-12-09-ledger.csv` | 218,989 | `b276aca81379cf5b290e20bdb266e232d4796a2a69de5d803236d3ea6376c731` |
+| `trade-review-2026-12-09-annotations.json` | 964 | `a4d7d2615c0f05e8e4f4e8a891cc7921eebd4f57079dabbb7b0b4b3a85a87b85` |
+
+`README.md` there is the revision's manifest, `SHA256SUMS.txt` covers all 25 files in the folder, and `evidence\` holds what
+each claim rests on: `stop-history.txt` (every level, every instant, per position), `stop-drawing-check.txt` (each riser read
+back out of the printed SVG and compared with its instant: six charts riser by riser, 16 risers within 1 px, two charts checked
+in the rendered pages), `reentries.txt` (every mark, its basis, and every fill left unmarked with the reason),
+`ledger-open-row.txt` (the row before and after), `relay-coverage.txt` (both reads, byte for byte), `totals.txt` and
+`retention-check.txt`.
+
+The window, the tickets and every realised figure are unchanged from r3: 16 closed across four accounts, 1 open at the cutoff,
+**-28.61 USD**, Net R **-0.28R**, win rate **50% (8/16)**; WTD 51 closed -93.28 / -18.72R; MTD 230 closed -270.52 / -24.44R;
+rolling 30 days 552 closed -161.58 with Net R Unavailable. The open position's +4.76 is floating, read at
+2026-12-09T21:00:21.577965+00:00 (22 s after the cutoff), and is in no period and no total.
+
+### The eight amended positions, drawn at their own effective instants
+
+The revision draws 8 FTMO 3 positions with accepted stop amendments - 21 amendment segments, 20 of them taking effect inside
+the day - as the thin dashed stepped red line, each level joined to the next at the instant the lane's own `moves` row says the
+stop moved. Ticket 208282852 carries the most: placed 49360.68, then 49710.49, 49868.74, 49876.08, 49935.59, 49999.45,
+50099.97 and 50183.76 between 14:46:34Z and 17:16:33Z. The case document carries the same counts it drew
+(`evidence.stop_history`: `pages_with_amendments: 8`, `accepted_amendments: 21`, `amendments_in_window: 20`,
+`pages_by_lane: { "ftmo-3": 8 }`), so the claim and the drawing can be checked against each other.
+
+The discrepancy with r2 is reconciled in the document rather than left standing: r2 drew one segment per position because its
+builder read the placement row's stop and no amendment at all; r3 and r4 read the lane's `moves` rows, which is where each
+accepted amendment is written down with the instant it took effect.
+
+
+
+### The deployment, and the SYSTEM run that proves it
+
+| file | before | now |
+| --- | --- | --- |
+| `C:\live-trading\runtime\scripts\build-trade-review-pdf.js` | `82c019dd640b...` 587,501 B | `3057796cf649...` 624,170 B |
+| `C:\live-trading\runtime\scripts\run-trade-review-daily.ps1` | `694a4955...` 27,295 B | `8139383cd6b6...` 33,971 B |
+| `C:\live-trading\runtime\scripts\retain-trade-review-state.js` | absent | `ff9e5a92...` 13,666 B |
+| `C:\live-trading\runtime\lib\n8n_mail_client.js` | `f7f3a763...` | unchanged |
+| `C:\live-trading\runtime\lib\trade_review_periods.js` | `b111c690...` | unchanged |
+
+Hashes were read back from the host after each copy; `node --check` exits 0 on both JavaScript files, the wrapper parses with
+0 errors, and `--help` exits 0 on the host. Backups of every replaced file are under
+`C:\live-trading\runtime\.local\tmp\backup-trade-review-20261210T161629Z\` (the 08:42Z pair), `...T162008Z` (the first
+wrapper) and `...T162757Z` / `...T163003Z` (the retention script's two revisions). The deployed builder's `git hash-object` is
+`631d7237...`, which is the blob commit `d943335a7` holds on this branch - the bytes on the host are the bytes in the
+repository. The runtime checkout's own HEAD predates the file, so the page states the hash and "bytes not compared with that
+commit"; the hash is the identity.
+
+The host's code-preservation guard (`C:\live-trading\logs\build-host.ps1`) holds the review files outside the tree across a
+`git checkout` of its pin and puts them back; it now holds the retention script too, so a checkout cannot delete what the
+wrapper calls. Its pin has no builder in its tree at all, so the mechanism restores what is deployed and cannot put
+`82c019dd` back.
+
+The scheduled route was then run as **SYSTEM** with `TradeReviewDaily`'s own arguments and without `-Send`, under a temporary
+task removed afterwards (recorded in `evidence\system-verify.txt`):
+
+- the task's principal was `NT AUTHORITY\SYSTEM`, ServiceAccount, highest; it finished in 59 s with result 0, and every file
+  it wrote is owned by SYSTEM;
+- it resolved FTMO 2's and FTMO 3's lane folders at `C:\ftmo2` and `C:\ftmo3` (one ancestor above `C:\live-trading\ftmo2`),
+  consumed each lane's own retained state and the recovered history (3 lane records, 34 reads each, no hole), and gave the
+  builder `--state` for each lane;
+- the builder printed `sha256 3057796cf649...`, 48 charts with 0 annotation problems, and exit 0;
+- nothing was mailed: no `-Send`, no `-MailConfig`, no `.delivered-` marker, `deliveries.jsonl` still holds its 9 lines, and no
+  `.eml` exists under `C:\live-trading`. The schedule, the recipient, the transport and the duplicate protection are as they
+  were.
+
+### What is still unresolved
+
+1. **Six earlier relay copies state no original risk**: `mappings[].stop_price` is absent because the destination's own row
+   states no source ticket and the copier's store holds no row for the position. Their cash is counted; their multiple is
+   unstated, and no stop is inferred.
+2. **The relay's rolling 30 days is 0.06 from the settled figure** for position 61743714, whose commission the venue revised
+   at 21:10, so `coverage.verified` is false and says so.
+3. **One FTMO 3 placement the live ring buffer has rolled past** is held by the retention archive (201 events against 200 rows)
+   but has no fill of its own, so nothing is drawn for it.
+
+No known bug is left in place, and the production deployment is the corrected code, not the 08:42Z pair.

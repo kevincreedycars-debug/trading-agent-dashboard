@@ -45,21 +45,34 @@ function sha256(file) {
 }
 
 // A row's identity, on its own fields. Two rows are the same event when these agree; nothing here is a guess about what the
-// row means, only about which event it is.
+// row means, only about which event it is. A row whose identity fields are all empty - an older trader's row shape, before a
+// field it now writes existed - is identified by its content instead, because a key built from empty parts is the same key
+// for every such row and would fold a hundred distinct events into one. That fold is a loss, and this file exists to stop
+// losses.
 function identityOf(slice, row) {
   if (!row || typeof row !== "object") return JSON.stringify(row);
-  const ticket = value => (value === undefined || value === null ? "" : String(value));
+  const text = value => (value === undefined || value === null ? "" : String(value));
+  const content = () => `row:${crypto.createHash("sha1").update(JSON.stringify(row)).digest("hex")}`;
+  const stated = key => key.replace(/\|/g, "").length > 0;
   if (slice === "placements") {
-    if (ticket(row.order_ticket)) return `order:${ticket(row.order_ticket)}`;
-    return `placement:${ticket(row.symbol)}|${ticket(row.signal_time_utc)}|${ticket(row.comment)}|${ticket(row.placed_at_utc)}`;
+    if (text(row.order_ticket)) return `order:${text(row.order_ticket)}`;
+    const key = `${text(row.symbol)}|${text(row.signal_time_utc)}|${text(row.comment)}|${text(row.placed_at_utc)}`;
+    return stated(key) ? `placement:${key}` : content();
   }
-  if (slice === "moves") return `move:${ticket(row.ticket)}|${ticket(row.moved_at_utc)}|${ticket(row.new_stop)}`;
+  if (slice === "moves") {
+    const key = `${text(row.ticket)}|${text(row.moved_at_utc)}|${text(row.new_stop)}`;
+    return stated(key) ? `move:${key}` : content();
+  }
   if (slice === "cancellations") {
-    if (ticket(row.order_ticket)) return `cancel:order:${ticket(row.order_ticket)}`;
-    return `cancel:${ticket(row.symbol)}|${ticket(row.signal_time_utc)}|${ticket(row.cancelled_at_utc)}`;
+    if (text(row.order_ticket)) return `cancel:order:${text(row.order_ticket)}`;
+    const key = `${text(row.symbol)}|${text(row.signal_time_utc)}|${text(row.cancelled_at_utc)}`;
+    return stated(key) ? `cancel:${key}` : content();
   }
-  if (slice === "closes") return `close:${ticket(row.ticket ?? row.position_id)}|${ticket(row.closed_at_utc)}`;
-  return `row:${crypto.createHash("sha1").update(JSON.stringify(row)).digest("hex")}`;
+  if (slice === "closes") {
+    const key = `${text(row.ticket ?? row.position_id)}|${text(row.closed_at_utc)}`;
+    return stated(key) ? `close:${key}` : content();
+  }
+  return content();
 }
 
 function newestOf(slice, rows) {
@@ -113,15 +126,18 @@ function mergeLane({ lane, statePath, archiveDir, now = new Date() }) {
   const snapshots = archiveSnapshots(archiveDir);
   const merged = {};
   const onlyInArchive = {};
+  const rowsRead = {};
   for (const slice of SLICES) {
     const rows = new Map();
+    let read = 0;
     for (const entry of snapshots) {
       const list = entry.doc && entry.doc.state && Array.isArray(entry.doc.state[slice]) ? entry.doc.state[slice] : [];
-      for (const row of list) rows.set(identityOf(slice, row), { row, from: entry.name });
+      for (const row of list) { rows.set(identityOf(slice, row), { row, from: entry.name }); read += 1; }
     }
-    for (const row of liveSlices[slice] || []) rows.set(identityOf(slice, row), { row, from: "live" });
+    for (const row of liveSlices[slice] || []) { rows.set(identityOf(slice, row), { row, from: "live" }); read += 1; }
     merged[slice] = [...rows.values()].map(entry => entry.row);
     onlyInArchive[slice] = [...rows.values()].filter(entry => entry.from !== "live").length;
+    rowsRead[slice] = read;
   }
 
   // Continuity: the newest snapshot before this run is the prior reading, and each slice's count and newest instant are
@@ -142,6 +158,10 @@ function mergeLane({ lane, statePath, archiveDir, now = new Date() }) {
       slice,
       rows: count,
       live_rows: liveCount,
+      rows_read: rowsRead[slice] || 0,
+      // How many rows were read more than once, across the snapshots and the live file: the same event seen again, which is
+      // the whole point of an append-only archive. A collapse that is not a repeat is a loss, so the count is stated.
+      repeats: Math.max(0, (rowsRead[slice] || 0) - count),
       previous_rows: before,
       regression: before !== null && liveCount < before,
       newest_utc: newest,
@@ -166,6 +186,10 @@ function mergeLane({ lane, statePath, archiveDir, now = new Date() }) {
       snapshots: snapshots.length,
       snapshot_written: path.basename(snapshotPath),
       rows: snapshot.rows,
+      // The distinct events the merged file holds, and the repeats the trader's ring buffers wrote of them: a reader can see
+      // that 200 rows of `closes` are two closes rather than a file that lost 198 of them.
+      events: Object.fromEntries(continuity.map(entry => [entry.slice, entry.rows])),
+      repeats: Object.fromEntries(continuity.map(entry => [entry.slice, entry.repeats])),
       continuity,
       // A snapshot whose count fell is a state file that lost rows between two runs: the merge still holds them, and the
       // review can say so rather than reading the shorter file as the whole record.
@@ -204,7 +228,8 @@ function main(argv = process.argv.slice(2)) {
   }
   const { snapshotPath, mergedPath, retained } = mergeLane({ lane: options.lane, statePath: options.state, archiveDir: path.join(options.archive, options.lane) });
   const rows = retained.retained.rows;
-  const counts = SLICES.filter(slice => Number.isFinite(Number(rows[slice]))).map(slice => `${slice} ${rows[slice]}`).join(", ");
+  const events = retained.retained.events;
+  const counts = SLICES.filter(slice => Number.isFinite(Number(rows[slice]))).map(slice => `${slice} ${rows[slice]} rows / ${events[slice]} events`).join(", ");
   console.log(`retention: ${options.lane} ${counts || "no reporting rows"} · snapshot ${path.basename(snapshotPath)} · merged ${path.basename(mergedPath)} · ${retained.retained.snapshots} snapshot${retained.retained.snapshots === 1 ? "" : "s"}`);
   if (retained.retained.regressions.length) {
     console.log(`retention: WARN ${options.lane} lost rows between snapshots (${retained.retained.regressions.join(", ")}); the merged file still holds them`);

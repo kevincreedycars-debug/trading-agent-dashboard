@@ -44,6 +44,10 @@ function move(ticket, at, to, over = {}) {
   return { ticket, symbol: "BTCUSD", side: "long", entry: 49650.64, held_stop: 49360.68, new_stop: to, decision: "move", sent: true, moved: true, retcode_name: "TRADE_RETCODE_DONE", moved_at_utc: at, ...over };
 }
 
+function closeRow(ticket, at, over = {}) {
+  return { ticket, symbol: "XAUUSD", asset: "GOLD", side: "short", volume: 0.01, entry: 3797.41, profit: 0.35, decision: "close", sent: true, closed: true, refused: false, planned: false, retcode_name: "TRADE_RETCODE_DONE", closed_at_utc: at, ...over };
+}
+
 
 test("a state file that comes back shorter keeps every row it held, and the loss is stated", () => {
   const dir = workdir();
@@ -118,4 +122,34 @@ test("a lane whose state file is absent is a stated gap, not an empty state", ()
   const code = retention.main(["--lane", "ftmo-2", "--state", missing, "--archive", path.join(dir, "archive")]);
   assert.equal(code, 0, "the wrapper's run is not failed by one lane's missing file");
   assert.equal(fs.existsSync(path.join(dir, "archive")), false, "and nothing is invented for it");
+});
+
+test("a ring buffer's repeated rows are folded once, and every distinct event in it survives", () => {
+  // The trader keeps each of these arrays at 200 rows and writes the same event many times over: the 9 December state held
+  // 200 closes that were two events, and 200 placements that were 194. The archive keeps every event once, so the merged
+  // file must hold the 194 and the 2 - not the 200 and not 1.
+  const dir = workdir();
+  const statePath = path.join(dir, "state.json");
+  const repeats = (row, times) => Array.from({ length: times }, () => ({ ...row }));
+  fs.writeFileSync(statePath, JSON.stringify({
+    placements: repeats(placement(1, "2026-12-09T10:00:00Z"), 100)
+      .concat(repeats(placement(2, "2026-12-09T11:00:00Z"), 60))
+      .concat(repeats(placement(3, "2026-12-09T12:00:00Z"), 40)),
+    closes: repeats(closeRow(311490400, "2026-12-09T10:00:00Z"), 100)
+      .concat(repeats(closeRow(311490401, "2026-12-09T11:00:00Z"), 100))
+  }), "utf8");
+  const { retained } = retention.mergeLane({ lane: "ftmo-1", statePath, archiveDir: path.join(dir, "archive", "ftmo-1"), now: new Date("2026-12-09T22:00:00Z") });
+  assert.equal(retained.placements.length, 3, "three distinct placements");
+  assert.equal(retained.closes.length, 2, "two distinct closes");
+  const placements = retained.retained.continuity.find(entry => entry.slice === "placements");
+  assert.equal(placements.live_rows, 200, "the ring buffer still holds 200 rows");
+  assert.equal(placements.rows, 3);
+  assert.equal(placements.rows_read, 400, "the snapshot and the live file are both read");
+  assert.equal(placements.repeats, 397, "and the 397 repeats are counted rather than silently dropped");
+  assert.equal(placements.regression, false, "a ring buffer at its cap is not a state file losing rows");
+  // A close whose ticket and instant are both absent is identified by its content, so two such rows are two events rather
+  // than one key built from two empty parts.
+  fs.writeFileSync(path.join(dir, "anonymous.json"), JSON.stringify({ closes: [{ decision: "close", profit: 1 }, { decision: "close", profit: 2 }] }), "utf8");
+  const second = retention.mergeLane({ lane: "ftmo-2", statePath: path.join(dir, "anonymous.json"), archiveDir: path.join(dir, "archive", "ftmo-2"), now: new Date("2026-12-09T22:00:00Z") });
+  assert.equal(second.retained.closes.length, 2, "a row with no identity fields is kept as its own event");
 });
