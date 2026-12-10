@@ -112,11 +112,15 @@ function datasetDigest(dataset, dates) {
       input_meta: session.input_meta || null
     };
   });
-  return sha256(stableStringify({
+  const payload = {
     dataset: dataset && dataset.schema_version ? dataset.schema_version : null,
     run_version: dataset && dataset.run ? dataset.run.run_version || null : null,
     snapshot
-  }));
+  };
+  // A declared accounting policy prices the run's money, so it is part of what the run read. It is added only when
+  // the dataset declares one, which keeps every committed record's digest - and therefore its run id - unchanged.
+  if (dataset && dataset.accounting) payload.accounting = dataset.accounting;
+  return sha256(stableStringify(payload));
 }
 
 
@@ -214,6 +218,9 @@ function buildIdentity({
   if (sessionDeclaration.declared) {
     configuration.session_contract = controller.sessionContractRecord(sessionDeclaration.contract);
   }
+  // A run that declares how its money is converted is a different run from one that does not, so the policy is
+  // bound here too. A dataset that declares none adds no field and keeps its published identity.
+  if (dataset && dataset.accounting) configuration.accounting = dataset.accounting;
   return {
     schema_version: RUN_IDENTITY_VERSION,
     asset: dataset.asset || datasetBacktest.asset || null,
@@ -314,6 +321,11 @@ function executeRun({
   let binding = null;
   let scoring = null;
   let cancelled = null;
+  // The period account: one balance per selected test module, opened by the morning before and closed by the
+  // morning after. `accounts` is what the controller is handed each morning; `segments` is the audit trail.
+  let accounts = null;
+  let accountingReference = null;
+  const accountingModules = new Map();
 
   for (let index = 0; index < planned.length; index += 1) {
     if (signal && signal.aborted) {
@@ -327,8 +339,25 @@ function executeRun({
       dates: [planned[index]],
       validationMode,
       testModules,
-      includeDecisions: true
+      includeDecisions: true,
+      accounts
     });
+    if (single.accounts_after) accounts = single.accounts_after;
+    if (single.accounting) {
+      accountingReference = accountingReference || single.accounting;
+      for (const module of single.accounting.modules) {
+        const record = accountingModules.get(module.module) || {
+          module: module.module,
+          simulation: module.simulation,
+          monetary: module.monetary,
+          segments: []
+        };
+        record.simulation = module.simulation;
+        record.monetary = module.monetary;
+        for (const segment of module.segments) record.segments.push(segment);
+        accountingModules.set(module.module, record);
+      }
+    }
     if (!binding) {
       binding = {
         controller_version: single.controller_version,
@@ -389,7 +418,63 @@ function executeRun({
       })
     });
   }
+  // A run that walked no tape has no account and reports none, so a record whose selection asked for no path
+  // rule keeps exactly the bytes it had before the account existed. A run that did walk one carries the period
+  // account on its result, which is the thing a reopen and an analysis read back.
+  const period = periodAccounting(accounts, accountingReference, accountingModules);
+  if (period) {
+    if (record.result) record.result.accounting = period;
+    // A cancelled run keeps its (partial) period account beside its decisions: the mornings that ran are the
+    // mornings that moved the balance, and dropping the account would lose the only record of them.
+    record.accounting = period;
+  }
   return record;
+}
+
+/**
+ * The period account of a run, assembled from the segments its mornings produced.
+ *
+ * Each module's closing state is the state the *last* morning left behind - that is the balance the next
+ * morning would open with, and the one a reader should read as "where this run ended". Nothing is recomputed:
+ * the numbers are the ones `accountFor` returned, in the order the mornings ran.
+ */
+function periodAccounting(accounts, reference, modules) {
+  if (!accounts || Object.keys(accounts).length === 0 || !reference) return null;
+  return {
+    policy: reference.policy,
+    currency: reference.currency,
+    cost_model: reference.cost_model,
+    modules: Array.from(modules.values()).map((module) => {
+      const refused = module.monetary && module.monetary.status === "refused";
+      const closing = accounts[module.module] || null;
+      // A refused period states no closing balance, because the balance it would state was never measured.
+      const conversions = [];
+      for (const segment of module.segments) {
+        for (const conversion of segment.conversions || []) {
+          if (!conversions.some((entry) => entry.key === conversion.key)) conversions.push(conversion);
+        }
+      }
+      return {
+        module: module.module,
+        simulation: module.simulation,
+        mornings: module.segments.length,
+        opening_balance: module.segments.length ? module.segments[0].opening_equity : null,
+        closing_equity: refused ? null : closing ? closing.equity : null,
+        closing,
+        monetary: {
+          status: refused ? "refused" : "stated",
+          currency: reference.currency,
+          conversions,
+          reasons: module.monetary ? module.monetary.reasons : []
+        },
+        segments: module.segments
+      };
+    }),
+    statement:
+      "One account per selected test module, carried from the run's first morning to its last: sizing is 1% of " +
+      "the running balance, the drawdown is measured from that balance's own peak, and every trade's money is " +
+      "converted into the account's currency at the rate declared for it. Two modules never share a balance."
+  };
 }
 
 

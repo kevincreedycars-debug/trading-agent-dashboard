@@ -2,15 +2,17 @@
   "schema_version": "usd-l1-execution-accounting-fixture-v1",
   "fixture": true,
   "label": "FIXTURE - a labelled demonstration of sizing, costs, equity and drawdown. It is not a trade result, not a broker schedule and not a performance figure.",
-  "purpose": "Exercise the account arithmetic from contracts.ACCOUNT (GBP 100,000, 1% of the running balance per filled trade) and the labelled cost schedule, so a reader can recompute every row by hand.",
+  "purpose": "Exercise the account arithmetic from contracts.ACCOUNT (1% of the running balance per filled trade) and the labelled cost schedule, so a reader can recompute every row by hand.",
   "sizing": "lib/layer1_backtesting/execution_accounting.js#SIZING, derived from backtester/lib/usd_layer1_backtester/contracts.js#ACCOUNT",
+  "account_currency": "USD",
+  "account_currency_note": "This fixture is the SAME-CURRENCY case: the account is held in the currency every trade is priced in, so no conversion is needed and the rows say `basis: same_currency` rather than quoting a 1:1 rate. The GBP account against USD-quoted markets is the cross-currency case, proved in backtester/tests/layer1_engine_trade_paths.test.js and by the tape demo dataset's own declared rates.",
   "cost_model": "fixture_costs",
   "cost_schedule_note": "declared inside lib/layer1_backtesting/execution_accounting.js and marked as a fixture; no broker schedule is committed in this checkout",
   "trades": [
-    { "id": "fx-1", "market": "EURUSD", "direction": "long", "entry": 1.1, "stop": 1.095, "exit": 1.125, "contract_size": 100000 },
-    { "id": "au-1", "market": "XAUUSD", "direction": "short", "entry": 2000, "stop": 2005, "exit": 1975, "contract_size": 100 },
-    { "id": "fx-2", "market": "EURUSD", "direction": "long", "entry": 1.1, "stop": 1.095, "exit": 1.095, "contract_size": 100000 },
-    { "id": "btc-no-stop", "market": "BTCUSD", "direction": "long", "entry": 50000, "stop": 50000, "exit": 51000, "contract_size": 1 }
+    { "id": "fx-1", "market": "EURUSD", "direction": "long", "entry": 1.1, "stop": 1.095, "exit": 1.125, "contract_size": 100000, "pnl_currency": "USD" },
+    { "id": "au-1", "market": "XAUUSD", "direction": "short", "entry": 2000, "stop": 2005, "exit": 1975, "contract_size": 100, "pnl_currency": "USD" },
+    { "id": "fx-2", "market": "EURUSD", "direction": "long", "entry": 1.1, "stop": 1.095, "exit": 1.095, "contract_size": 100000, "pnl_currency": "USD" },
+    { "id": "btc-no-stop", "market": "BTCUSD", "direction": "long", "entry": 50000, "stop": 50000, "exit": 51000, "contract_size": 1, "pnl_currency": "USD" }
   ],
   "expected": {
     "starting_balance": 100000,

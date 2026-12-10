@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 
 /**
  * Both frozen path rules, executed.
@@ -27,7 +27,9 @@ const ROOT = path.join(__dirname, "..", "..");
 const FIXTURE = JSON.parse(
   fs.readFileSync(path.join(ROOT, "backtester", "fixtures", "engine-demo", "trade-path-dataset-v1.json"), "utf8")
 );
-const EURUSD = { key: "EURUSD", usd_bullish_predicts: "DOWN" };
+// The market's own declaration, exactly as the dataset's matrix states it. `pnl_currency` is not optional: the
+// account refuses to price a market that cannot say what currency its money is in.
+const EURUSD = { key: "EURUSD", usd_bullish_predicts: "DOWN", pnl_currency: "USD" };
 const CUTOFF = "2026-03-30T04:00:00.000Z";
 const ENDPOINT = "2026-03-31T04:00:00.000Z";
 
@@ -40,15 +42,28 @@ function byId(record, id) {
   return record.decisions.flatMap((decision) => decision.tests.trade_paths.modules).find((module) => module.id === id);
 }
 
-function modulePaths(date, id) {
-  const session = sessionAt(date);
+/**
+ * Walk one module over one fixture morning, with the dataset's own accounting declaration and the morning's own
+ * cutoff, which is what the controller does. A path-level check that passed no declaration would be checking the
+ * refusal path by accident.
+ */
+function walk(modules, session, options = {}) {
   return tradePaths.runSessionTradePaths({
-    modules: [testModules.byId(id)],
+    modules: modules.map((id) => testModules.byId(id)),
     session,
     marketDefinitions: [EURUSD],
-    callDirection: session.saved_inputs.broad_dollar_d5_pct > 0 ? "BULLISH" : "BEARISH",
-    window: { cutoff_at_utc: session.cutoff_at_utc, endpoint_at_utc: date === "2026-03-30" ? ENDPOINT : "2026-04-01T04:00:00.000Z" }
+    callDirection: session.saved_inputs && session.saved_inputs.broad_dollar_d5_pct > 0 ? "BULLISH" : "BEARISH",
+    window: {
+      cutoff_at_utc: session.cutoff_at_utc,
+      endpoint_at_utc: session.date === "2026-03-30" ? ENDPOINT : "2026-04-01T04:00:00.000Z"
+    },
+    accounting: FIXTURE.accounting,
+    ...options
   });
+}
+
+function modulePaths(date, id) {
+  return walk([id], sessionAt(date));
 }
 
 const candle = (time, open, high, low, close) => ({ time_utc: time, open, high, low, close });
@@ -121,51 +136,110 @@ test("both frozen rules walk the declared ladder and reach the R their own geome
   assert.equal(nextHalf.paths[0].r_gross, 3);
 });
 
-test("the account sizes at 1% of the running balance and charges the declared schedule exactly once", () => {
-  // Hand arithmetic for 30 March, 5R: risk 1% of 100,000 = 1,000; stop 0.0010 on 100,000 units = 100 per lot, so the
-  // 1% budget is 10 lots. Gross 5R = 5,000. Costs from the declared EURUSD fixture schedule: spread 0.00012 +
-  // slippage 0.00002 charged once over 100,000 x 10 = 140, and round-turn commission 4 per lot x 10 = 40. Net 4,820.
+test("the account sizes at 1% of the running balance, converts at the declared rate and charges the schedule once", () => {
+  // Hand arithmetic for 30 March, 5R, in the account's own currency. The account is GBP and the trade's money is
+  // USD, and the dataset declares GBPUSD at 1.25 for this morning.
+  //   balance GBP 100,000 -> USD 125,000 at the fill; 1% of that is USD 1,250 of risk.
+  //   the stop is 0.0010 on 100,000 units = USD 100 per lot, so 12.50 lots - and GBP 1,000 actually risked,
+  //   which is 1% of the GBP balance, as contracts.ACCOUNT.sizing_rule requires.
+  //   gross 5R = USD 6,250. Costs from the EURUSD fixture schedule: spread 0.00012 + slippage 0.00002 charged
+  //   once over 100,000 x 12.50 = USD 175, and round-turn commission 4 per lot x 12.50 = USD 50; so USD 225.
+  //   net USD 6,025, divided by 1.25 = GBP 4,820, and R is 6,025 / 1,250 = 4.82 - the same R as a gross figure
+  //   because R never sees the rate.
   const full = modulePaths("2026-03-30", "l2l_full_5r").modules[0];
   const account = full.account;
   assert.equal(account.cost_model.id, "fixture_costs");
+  assert.equal(account.currency, "GBP");
+  assert.equal(account.monetary.status, "stated");
   assert.equal(account.starting_balance, 100000);
+  assert.equal(account.opening.equity, 100000);
+  assert.equal(account.opening.carried, false);
   assert.equal(account.trades, 1);
-  assert.equal(account.rows[0].lots, 10);
-  assert.equal(account.rows[0].risk_amount, 1000);
-  assert.equal(account.rows[0].gross, 5000);
-  assert.equal(account.rows[0].spread_cost, 140);
-  assert.equal(account.rows[0].commission, 40);
-  assert.equal(account.rows[0].cost, 180);
-  assert.equal(account.rows[0].net, 4820);
-  assert.equal(account.rows[0].r_net, 4.82);
+  const row = account.rows[0];
+  assert.equal(row.lots, 12.5);
+  assert.equal(row.pnl_currency, "USD");
+  assert.equal(row.account_currency, "GBP");
+  assert.equal(row.risk_amount, 1000);
+  assert.equal(row.risk_amount_pnl, 1250);
+  assert.equal(row.gross, 6250);
+  assert.equal(row.spread_cost, 175);
+  assert.equal(row.commission, 50);
+  assert.equal(row.cost, 225);
+  assert.equal(row.net, 6025);
+  assert.equal(row.net_account, 4820);
+  assert.equal(row.r_net, 4.82);
+  assert.equal(row.fx.pair, "GBPUSD");
+  assert.equal(row.fx.rate, 1.25);
+  assert.equal(row.fx.as_of, "2026-03-30T04:00:00Z");
+  assert.equal(row.fx.converted_at, CUTOFF);
   assert.equal(account.final_equity, 104820);
   // The path itself is gross: charging the spread in the rule and again in the account would halve the result.
   assert.equal(full.paths[0].r_gross, 5);
   assert.equal(full.paths[0].r_net, 5);
 
-  // 30 March, 3R: same sizing and the same 180 of cost, so 3,000 gross becomes 2,820 net.
+  // 30 March, 3R: same sizing, same USD 225 of cost, so 3,750 gross becomes USD 3,525 = GBP 2,820.
   const half = modulePaths("2026-03-30", "l2l_half_3r").modules[0];
   assert.deepEqual(
-    [half.account.rows[0].lots, half.account.rows[0].net, half.account.final_equity],
-    [10, 2820, 102820]
+    [half.account.rows[0].lots, half.account.rows[0].net, half.account.rows[0].net_account, half.account.final_equity],
+    [12.5, 3525, 2820, 102820]
   );
 
-  // 31 March, the stop: the stop distance is 1.1020 - 1.1010, which floats a hair under 0.0010, so the 1% budget
-  // steps *down* to 9.99 lots rather than up to 10. That is the sizing code's declared conservatism, and it is pinned
-  // here so a change to it is a visible change rather than a quiet improvement.
-  const stopped = modulePaths("2026-03-31", "l2l_full_5r").modules[0];
-  const row = stopped.account.rows[0];
-  assert.equal(row.lots, 9.99);
-  assert.equal(row.gross, -999);
-  assert.equal(row.cost, 179.82);
-  assert.ok(Math.abs(row.net - -1178.82) < 0.005);
-  assert.ok(Math.abs(stopped.account.final_equity - 98821.18) < 0.005);
-  assert.ok(Math.abs(row.r_net - -1.18) < 0.005);
-  // Every row is recomputable: net is gross less the declared cost, and r_net is net over the risked amount.
-  for (const entry of [account, half.account, stopped.account].flatMap((each) => each.rows)) {
+  // 31 March, the stop, on the second morning's declared rate of 1.30:
+  //   balance opens at GBP 104,820 -> USD 136,266; 1% is USD 1,362.66; the stop distance is 1.1020 - 1.1010,
+  //   which floats a hair under 0.0010, so the budget steps *down* to 13.62 lots rather than up to 13.63.
+  //   gross -1R = USD -1,362; costs 0.00014 x 100,000 x 13.62 = USD 190.68 plus 4 x 13.62 = USD 54.48, so
+  //   USD 245.16; net USD -1,607.16 divided by 1.30 = GBP -1,236.28, and the account closes at GBP 103,583.72.
+  const first = modulePaths("2026-03-30", "l2l_full_5r");
+  const carried = walk(["l2l_full_5r"], sessionAt("2026-03-31"), { openingAccounts: first.accounts });
+  const stopped = carried.modules[0];
+  const second = stopped.account;
+  assert.equal(second.opening.equity, 104820);
+  assert.equal(second.opening.carried, true);
+  assert.equal(second.rows[0].fx.rate, 1.3);
+  const stoppedRow = second.rows[0];
+  assert.equal(stoppedRow.lots, 13.62);
+  assert.equal(stoppedRow.gross, -1362);
+  assert.equal(stoppedRow.cost, 245.16);
+  assert.equal(stoppedRow.net, -1607.16);
+  assert.equal(stoppedRow.net_account, -1236.28);
+  assert.equal(second.final_equity, 103583.72);
+  assert.equal(second.max_drawdown, 1236.28);
+  assert.equal(stoppedRow.r_net, -1.18);
+  // Every row is recomputable: net is gross less the declared cost, net_account is net at the row's own rate,
+  // and r_net is net over the risk the trade carried.
+  for (const entry of [account, half.account, second].flatMap((each) => each.rows)) {
     assert.ok(Math.abs(entry.net - (entry.gross - entry.cost)) < 0.005);
-    assert.ok(Math.abs(entry.r_net - Math.round((entry.net / entry.risk_amount) * 10000) / 10000) < 1e-9);
+    assert.ok(Math.abs(entry.net_account - entry.net * entry.fx.factor) < 0.005);
+    assert.ok(Math.abs(entry.r_net - Math.round((entry.net / entry.risk_amount_pnl) * 10000) / 10000) < 1e-9);
   }
+});
+
+test("a market that cannot say what currency its money is in refuses the money and keeps the R", () => {
+  // The same morning and the same tape, walked with a market definition that declares no PnL currency and a
+  // dataset that declares no conversion. The geometry is untouched - the entry, the exit and the R are the same
+  // numbers - and no balance is invented for them.
+  const record = tradePaths.runSessionTradePaths({
+    modules: [testModules.byId("l2l_full_5r")],
+    session: sessionAt("2026-03-30"),
+    marketDefinitions: [{ key: "EURUSD", usd_bullish_predicts: "DOWN" }],
+    callDirection: "BULLISH",
+    window: { cutoff_at_utc: CUTOFF, endpoint_at_utc: ENDPOINT }
+  });
+  const module = record.modules[0];
+  assert.equal(module.paths.length, 1);
+  assert.equal(module.paths[0].outcome, "target");
+  assert.deepEqual(module.undeclared_pnl_currency, ["EURUSD"]);
+  const account = module.account;
+  assert.equal(account.monetary.status, "refused");
+  assert.match(account.monetary.reasons[0], /PnL currency is undeclared/);
+  assert.equal(account.final_equity, null);
+  assert.equal(account.rows[0].lots, null);
+  assert.equal(account.rows[0].r_gross, 5);
+  assert.equal(account.rows[0].r_net, 4.82);
+  // The carry the morning hands back is still a state - a refused one - so the next morning cannot quietly
+  // restart from a balance nobody measured.
+  assert.equal(record.accounts.l2l_full_5r.monetary_refused_ever, true);
+  assert.equal(record.account_policy.conversions_declared, 0);
 });
 
 test("a gap through the stop exits at the open, and a stop touched with the target in one candle is the stop", () => {
@@ -187,6 +261,7 @@ test("a gap through the stop exits at the open, and a stop touched with the targ
     },
     marketDefinitions: [EURUSD],
     callDirection: "BULLISH",
+    accounting: FIXTURE.accounting,
     window: { cutoff_at_utc: CUTOFF, endpoint_at_utc: ENDPOINT }
   });
   const path = gapped.modules[0].paths[0];
@@ -323,6 +398,7 @@ test("the session bound drops a bar at the following 05:00, so a target printed 
       cutoff_at_utc: CUTOFF,
       trade_paths: {
         markets: ["EURUSD"],
+
         EURUSD: {
           levels: [1.1, 1.102, 1.104],
           setups: [{ entry: 1.102, stop: 1.103 }],
@@ -406,4 +482,113 @@ test("a new test module is registered, selected, executed, saved, reopened and a
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+
+test("one run, two mornings, two modules: the balance carries and every module keeps its own account", () => {
+  // The unit above walks one morning at a time by hand. This walks the same two mornings through the store, which
+  // is the path the command line and the page take, and reads the period account back off the record.
+  const declaration = cli.resolve({ asset: "usd-tape-demo" });
+  const record = cli.execute(declaration, {});
+  assert.equal(record.state, "completed");
+  assert.deepEqual(record.identity.period.dates, ["2026-03-30", "2026-03-31"]);
+
+  const period = record.result.accounting;
+  assert.equal(period.currency, "GBP");
+  const full = period.modules.find((module) => module.module === "l2l_full_5r");
+  const half = period.modules.find((module) => module.module === "l2l_half_3r");
+  // 5R then a stop: GBP 100,000 -> 104,820 -> 103,583.72. 3R then 3R: GBP 100,000 -> 102,820 -> 105,718.09.
+  // The two modules never share a balance: the stop on the first does not touch the second's equity, and the
+  // second period's lots are sized off its own balance rather than the other rule's.
+  assert.deepEqual(full.segments.map((segment) => [segment.date, segment.opening_equity, segment.closing_equity]), [
+    ["2026-03-30", 100000, 104820],
+    ["2026-03-31", 104820, 103583.72]
+  ]);
+  assert.deepEqual(half.segments.map((segment) => [segment.date, segment.opening_equity, segment.closing_equity]), [
+    ["2026-03-30", 100000, 102820],
+    ["2026-03-31", 102820, 105718.09]
+  ]);
+  assert.deepEqual(full.segments.map((segment) => segment.lots), [[12.5], [13.62]]);
+  assert.deepEqual(half.segments.map((segment) => segment.lots), [[12.5], [13.36]]);
+  assert.equal(full.opening_balance, 100000);
+  assert.equal(full.closing_equity, 103583.72);
+  assert.equal(half.closing_equity, 105718.09);
+  // The period drawdown is the whole period's: the peak is 104,820 and the low after the stop is 103,583.72.
+  assert.equal(full.closing.max_drawdown, 1236.28);
+  assert.equal(full.closing.mornings, 2);
+  assert.equal(full.closing.taken, 2);
+  assert.equal(half.closing.max_drawdown, 0);
+  // The rates each morning used are stated with the instant they were read.
+  assert.deepEqual(half.monetary.conversions.map((entry) => `${entry.pair}@${entry.as_of}`), [
+    "GBPUSD@2026-03-30T04:00:00Z",
+    "GBPUSD@2026-03-31T04:00:00Z"
+  ]);
+
+  // The per-morning carry is on the decision too, and it is the same state the next morning opened with.
+  const second = record.decisions[1].tests.trade_paths.modules.find((module) => module.id === "l2l_full_5r").account;
+  assert.equal(second.opening.equity, 104820);
+  assert.equal(record.decisions[1].tests.trade_paths.account_policy.opening.l2l_full_5r.opening_equity, 104820);
+
+  // Save, reopen and read the account back: the state survives the file exactly, so a reader who reopens the run
+  // sees the balance the run ended with rather than a recomputation from a starting balance.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "l1-account-"));
+  try {
+    assert.equal(quietly(() => cli.main(["node", "run_l1_engine.js", "--asset", "usd-tape-demo", "--run-dir", dir, "--save"])), 0);
+    const reopened = cli.openTarget(record.run_id, { "run-dir": dir });
+    assert.equal(reopened.run_id, record.run_id);
+    assert.equal(reopened.reopen.complete, true);
+    const saved = reopened.result.accounting;
+    assert.deepEqual(
+      saved.modules.map((module) => [module.module, module.closing_equity]),
+      period.modules.map((module) => [module.module, module.closing_equity])
+    );
+    assert.equal(saved.modules[0].closing.equity, 103583.72);
+    const document = cli.analyseReport(record.run_id, { "run-dir": dir });
+    assert.equal(document.reconciliation.matches, true);
+    assert.deepEqual(document.tests.modules.map((module) => module.id), ["l2l_full_5r", "l2l_half_3r"]);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the declared conversion is part of the run: without it the money is refused and the identity differs", () => {
+  const tapeModel = require("../lib/layer1_engine/tape_demo_model").adapter;
+  const store = require("../lib/usd_layer1_backtester/run_store");
+  const undeclared = JSON.parse(JSON.stringify(FIXTURE));
+  delete undeclared.accounting;
+  const record = store.executeRun({
+    dataset: undeclared,
+    datasetPath: "backtester/fixtures/engine-demo/trade-path-dataset-v1.json (accounting declaration removed)",
+    backtest: FIXTURE.backtest.id,
+    adapter: tapeModel,
+    dates: ["2026-03-30", "2026-03-31"]
+  });
+  assert.equal(record.state, "completed");
+  const withDeclaration = cli.execute(cli.resolve({ asset: "usd-tape-demo" }), {});
+  assert.notEqual(record.run_id, withDeclaration.run_id);
+  const [dayOne, dayTwo] = record.decisions;
+  const first = dayOne.tests.trade_paths.modules.find((module) => module.id === "l2l_full_5r");
+  const second = dayTwo.tests.trade_paths.modules.find((module) => module.id === "l2l_full_5r");
+  assert.equal(first.account.monetary.status, "refused");
+  assert.match(first.account.monetary.reasons[0], /no declared conversion from USD to GBP/);
+  assert.equal(first.account.final_equity, null);
+  // The second morning inherits the refusal rather than sizing off a balance the first morning could not state.
+  assert.equal(second.account.monetary.status, "refused");
+  assert.match(second.account.monetary.reasons[0], /an earlier morning in this run could not be priced/);
+  assert.equal(second.account.rows[0].lots, null);
+  // The rule's own geometry is untouched by the missing rate.
+  assert.equal(first.paths[0].r_gross, 5);
+  assert.equal(first.paths[0].r_net, 5);
+  for (const decision of record.decisions) {
+    for (const module of decision.tests.trade_paths.modules) {
+      assert.equal(module.account.final_equity, null);
+      assert.equal(module.paths.length, 1);
+    }
+  }
+  const period = record.result.accounting;
+  assert.equal(period.modules.every((module) => module.closing_equity === null), true);
+  assert.equal(period.modules.every((module) => module.closing.monetary_refused_ever === true), true);
+  // A run whose money is refused still has a usable R result, and it says so rather than reporting a zero.
+  assert.equal(first.summary.target, 1);
+  assert.equal(first.account.expectancy_r, 4.82);
 });

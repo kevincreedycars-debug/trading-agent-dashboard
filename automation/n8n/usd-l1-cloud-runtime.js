@@ -8,16 +8,16 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
   const BUNDLE_VERSION = "usd-l1-cloud-runtime-v3";
-  const BUNDLE_SHA256 = "75a2eb16dac3021643bbff1b3174f9d585eb32bedd4e7485732cda2e5a7b8f1a";
+  const BUNDLE_SHA256 = "4488ec7425f35d20de493e1f89ef4d8acb9ab7c8c4f1730a0f89d6b40ffd5662";
   const SOURCE_FILES = [
   {
     "path": "backtester/lib/usd_layer1_backtester/backtest_controller.js",
-    "sha256": "07b56c065df11dbd30b1f0100c2675d12d8a6dbf9b9506729187c157a55a91c4",
+    "sha256": "515b385d800a047f3ba922f0c4c2f68fa236ba21fcd96ec157e72767a8a12ffe",
     "stub": false
   },
   {
     "path": "backtester/lib/usd_layer1_backtester/contracts.js",
-    "sha256": "dbc8ffdf386ef593b8a28d5893576afddbe1d81a3bee0852686c96bdeb437628",
+    "sha256": "02c8eb26a2355c62e0416395ca87e1ec09ee805a610b3eee0438906cc341f62e",
     "stub": false
   },
   {
@@ -566,6 +566,9 @@
             quote_direction: market.quote_direction,
             outcome_units: market.outcome_units,
             usd_bullish_predicts: market.usd_bullish_predicts,
+            // What this market's own PnL is struck in. A dataset that does not declare it gets no monetary result
+            // for that market: the account refuses rather than assuming the account's own currency or 1:1.
+            pnl_currency: market.pnl_currency === undefined ? null : market.pnl_currency,
             digits: market.digits
           }));
         return markets.length ? markets : null;
@@ -864,7 +867,11 @@
                 session,
                 marketDefinitions: definitions,
                 callDirection: call.direction,
-                window: sessionWindowFor(date, sessionContract)
+                window: sessionWindowFor(date, sessionContract),
+                // The account this morning opens with, and the conversion policy the dataset declared. Both are the
+                // run's, not this morning's: a morning never restarts the balance and never invents a rate.
+                openingAccounts: options.accounts || null,
+                accounting: options.accounting || null
               })
             : null;
           if (tradePaths) base.tests.trade_paths = tradePaths;
@@ -1211,7 +1218,8 @@
         validationMode = "structural",
         testModules: requestedTests = null,
         includeDecisions = true,
-        scoring = null
+        scoring = null,
+        accounts = null
       } = {}) {
         if (!VALIDATION_MODES.includes(validationMode)) {
           throw new Error(`unknown validation mode "${validationMode}"; expected one of ${VALIDATION_MODES.join(", ")}`);
@@ -1235,16 +1243,26 @@
         const scoredMarketKeys = testModules.marketsFor(selection, marketDefinitions.map((market) => market.key));
         const normalised = normaliseDataset(dataset, datasetPath);
         const selected = selectSessions(normalised.sessions, { dates, from, to });
+        // The account is the run's, not the morning's: the balance a morning ends with is the one the next opens with,
+        // and each selected test module keeps its own balance so two rules are never charged into one equity curve.
+        // The conversion policy is the dataset's own declaration, carried here so every morning reads the same one.
+        const accountingDeclaration = dataset && dataset.accounting ? dataset.accounting : null;
+        let carry = accounts;
         const decisions = selected.map((session) => {
           if (!session) return null;
           // The published label travels into the decision, so the gate refuses before the adapter is called and a
           // refusal is a refusal rather than a call that is retracted afterwards.
-          return decideMorning(session, layer1, {
+          const decision = decideMorning(session, layer1, {
             testModules: selection,
             markets: marketDefinitions,
             validationMode,
-            sessionContract: sessionDeclaration.contract
+            sessionContract: sessionDeclaration.contract,
+            accounts: carry,
+            accounting: accountingDeclaration
           });
+          const after = decision && decision.tests && decision.tests.trade_paths ? decision.tests.trade_paths.accounts : null;
+          if (after) carry = after;
+          return decision;
         }).map((decision, index) => decision || missingDateDecision(dates[index], layer1, validationMode));
         const testConfiguration = {
           modules: testModules.idsOf(selection),
@@ -1266,7 +1284,7 @@
         // The declared session contract is a fact of the run's declaration, not of the controller's report: it is bound into
         // the run identity once (see run_store.buildIdentity), so the saved result does not restate it. A USD dataset
         // declares none and keeps the committed London contract by name.
-        return {
+        const report = {
           controller_version: CONTROLLER_VERSION,
           dataset: normalised.dataset,
           layer1: {
@@ -1287,6 +1305,71 @@
           scoring: scoringClaim,
           summary: summarise(decisions, { markets: scoredMarketKeys, catalog: marketDefinitions }),
           decisions: includeDecisions ? decisions : undefined
+        };
+        // Only a run whose selection actually walked a tape has an account. A run without one reports exactly the fields
+        // it reported before this existed, which is what keeps every committed record's bytes unchanged.
+        const accountingDocument = accountingReport(decisions);
+        if (accountingDocument) {
+          report.accounting = accountingDocument;
+          report.accounts_after = carry;
+        }
+        return report;
+      }
+      
+      /**
+       * The period account, assembled from the segments each morning produced.
+       *
+       * A segment is one morning of one module; the period account of a module is the last segment's closing state,
+       * which is the state the module's balance is carried in. Nothing is recomputed here: the numbers are the ones
+       * `accountFor` returned when the morning ran, so a reader can re-derive any of them from that morning's rows.
+       */
+      function accountingReport(decisions) {
+        const segments = [];
+        for (const decision of decisions) {
+          const block = decision && decision.tests && decision.tests.trade_paths ? decision.tests.trade_paths : null;
+          if (!block || !Array.isArray(block.modules)) continue;
+          for (const module of block.modules) {
+            if (!module.account) continue;
+            segments.push({
+              date: decision.date,
+              module: module.id,
+              simulation: module.simulation,
+              account: module.account
+            });
+          }
+        }
+        if (segments.length === 0) return null;
+        const ids = [...new Set(segments.map((segment) => segment.module))];
+        const last = segments[segments.length - 1].account;
+        return {
+          policy: last.policy,
+          currency: last.currency,
+          cost_model: last.cost_model,
+          modules: ids.map((id) => {
+            const own = segments.filter((segment) => segment.module === id);
+            const final = own[own.length - 1].account;
+            return {
+              module: id,
+              simulation: own[0].simulation,
+              mornings: own.length,
+              opening_balance: own[0].account.opening.equity,
+              closing: final.closed,
+              monetary: final.monetary,
+              segments: own.map((segment) => ({
+                date: segment.date,
+                opening_equity: segment.account.opening.equity,
+                closing_equity: segment.account.closed.equity,
+                monetary: segment.account.monetary.status,
+                // Every rate this morning used, with the instant it was read, so a period can be re-priced row by row.
+                conversions: segment.account.monetary.conversions,
+                lots: segment.account.rows.filter((row) => !row.skipped).map((row) => row.lots)
+              }))
+            };
+          }),
+          statement:
+            "One account per selected test module, carried from the run's first fill to its last: the balance a morning " +
+            "ends with is the one the next opens with, sizing is 1% of that running balance, and every trade's money is " +
+            "converted into the account's currency at the rate declared for it. Two modules never share a balance."
         };
       }
       
@@ -1582,6 +1665,11 @@
       /**
        * The markets used by test 2, and later by tests 3 and 4. `outcome_series` names the cached one-hour
        * series the session outcome is read from; `usd_bullish_predicts` says what a USD-bullish call predicts.
+       *
+       * `pnl_currency` is what the market's own PnL is struck in, and it is a declaration rather than an
+       * assumption: a trade on EUR/USD is worth dollars, so its profit and loss is dollars and must be converted
+       * into the GBP account at a declared rate before it touches the balance. A market that cannot say which
+       * currency its PnL is in cannot produce a monetary result at all.
        */
       const MARKETS = Object.freeze([
         Object.freeze({
@@ -1590,6 +1678,7 @@
           outcome_series: "oanda_eur_usd_h1.csv",
           quote_convention: "USD per EUR",
           usd_bullish_predicts: "DOWN",
+          pnl_currency: "USD",
           digits: 5
         }),
         Object.freeze({
@@ -1598,6 +1687,7 @@
           outcome_series: "oanda_xau_usd_h1.csv",
           quote_convention: "USD per ounce",
           usd_bullish_predicts: "DOWN",
+          pnl_currency: "USD",
           digits: 2
         }),
         Object.freeze({
@@ -1606,6 +1696,7 @@
           outcome_series: "binance_btcusdt_1h.csv",
           quote_convention: "USD per BTC",
           usd_bullish_predicts: "DOWN",
+          pnl_currency: "USD",
           digits: 2
         }),
         Object.freeze({
@@ -1614,6 +1705,8 @@
           outcome_series: "oanda_nas100_usd_h1.csv",
           quote_convention: "index points",
           usd_bullish_predicts: "DOWN",
+          // An index of US large caps is quoted in dollars, so a point of it is a dollar of PnL per unit.
+          pnl_currency: "USD",
           digits: 1
         })
       ]);

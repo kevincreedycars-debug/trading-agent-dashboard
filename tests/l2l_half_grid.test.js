@@ -1,4 +1,4 @@
-// The second account's lane: the same rule on a half grid, at three to one.
+﻿// The second account's lane: the same rule on a half grid, at three to one.
 //
 // The rule itself does not change - a closed five-minute candle beyond a line, a limit back at that line, the
 // next line as the target, the stop a fraction of that distance behind the entry. What changes is what counts as
@@ -29,22 +29,36 @@ const LEVELS = [
 
 const NOW = Date.parse("2026-11-07T12:05:00Z");
 
-// Two closed bars, the newest of which finishes past `close` from `previousClose`: a crossing, not a price that
-// has been sitting on one side of a line.
-function barsCrossing({ previousClose, close }) {
+// The block of closed M5 candles the reading is judged on, in the order the rule requires: the level held on the
+// trade's own side, a close that leaves it by two points, and the newest close back across it by one. A block with
+// only the last two legs would be a first crossing, which the ruleset refuses by name, so every case below is a
+// genuine reclaim of the line it enters at.
+function barsReclaiming(level, side) {
+  const held = side === "long" ? level + 2 : level - 2;
+  const excursion = side === "long" ? level - 2 : level + 2;
+  const reclaim = side === "long" ? level + 1 : level - 1;
+  const candle = (time, previous, close) => ({
+    time_utc: `2026-11-07T${time}:00Z`,
+    open: previous,
+    high: Math.max(previous, close) + 0.5,
+    low: Math.min(previous, close) - 0.5,
+    close
+  });
   return [
-    { time_utc: "2026-11-07T11:50:00Z", open: previousClose - 0.5, high: previousClose, low: previousClose - 1, close: previousClose - 0.5 },
-    { time_utc: "2026-11-07T11:55:00Z", open: previousClose, high: previousClose + 1, low: previousClose - 1, close: previousClose },
-    { time_utc: "2026-11-07T12:00:00Z", open: previousClose, high: Math.max(previousClose, close) + 1, low: Math.min(previousClose, close) - 1, close }
+    candle("11:45", held, held),
+    candle("11:50", held, held),
+    candle("11:55", held, excursion),
+    candle("12:00", excursion, reclaim)
   ];
 }
 
-function reading({ previousClose, close, direction = "BULLISH", grid = "half", rMultiple = 3 }) {
+function reading({ level, direction = "BULLISH", grid = "half", rMultiple = 3 }) {
+  const side = direction === "BEARISH" ? "short" : "long";
   return strategy.buildPlan({
     symbol: "US100.cash",
     direction,
     levels: LEVELS,
-    bars: barsCrossing({ previousClose, close }),
+    bars: barsReclaiming(level, side),
     point: 0.01,
     nowMs: NOW,
     grid,
@@ -79,7 +93,7 @@ test("the full grid is the marked ladder untouched, so lane 1 reads what it alwa
 });
 
 test("long from a marked level: the limit goes back to it, the target is the midpoint above, the stop a third", () => {
-  const row = reading({ previousClose: 99.5, close: 101 });
+  const row = reading({ level: 100 });
   assert.equal(row.stage, "confirmed");
   assert.equal(row.grid, "half");
   assert.equal(row.plan.entry, 100);
@@ -93,7 +107,7 @@ test("long from a marked level: the limit goes back to it, the target is the mid
 });
 
 test("long from a midpoint: the entry is the midpoint the candle cleared, the target the mark above", () => {
-  const row = reading({ previousClose: 104, close: 106 });
+  const row = reading({ level: 105 });
   assert.equal(row.stage, "confirmed");
   assert.equal(row.plan.entry, 105);
   assert.equal(row.level.price, 105);
@@ -103,7 +117,7 @@ test("long from a midpoint: the entry is the midpoint the candle cleared, the ta
 });
 
 test("short from a marked level: the limit goes back to it, the target the midpoint below, the stop a third", () => {
-  const row = reading({ previousClose: 110.5, close: 109, direction: "BEARISH" });
+  const row = reading({ level: 110, direction: "BEARISH" });
   assert.equal(row.stage, "confirmed");
   assert.equal(row.side, "short");
   assert.equal(row.plan.entry, 110);
@@ -113,7 +127,7 @@ test("short from a marked level: the limit goes back to it, the target the midpo
 });
 
 test("short from a midpoint: the entry is the midpoint the candle cleared, the target the mark below", () => {
-  const row = reading({ previousClose: 115.5, close: 114, direction: "BEARISH" });
+  const row = reading({ level: 115, direction: "BEARISH" });
   assert.equal(row.stage, "confirmed");
   assert.equal(row.plan.entry, 115);
   assert.equal(row.level.role, "midpoint");
@@ -123,10 +137,10 @@ test("short from a midpoint: the entry is the midpoint the candle cleared, the t
 
 test("in all four cases the stop is exactly one third of the entry-to-target distance", () => {
   const cases = [
-    { previousClose: 99.5, close: 101, direction: "BULLISH" },
-    { previousClose: 104, close: 106, direction: "BULLISH" },
-    { previousClose: 110.5, close: 109, direction: "BEARISH" },
-    { previousClose: 115.5, close: 114, direction: "BEARISH" }
+    { level: 100, direction: "BULLISH" },
+    { level: 105, direction: "BULLISH" },
+    { level: 110, direction: "BEARISH" },
+    { level: 115, direction: "BEARISH" }
   ];
   cases.forEach(one => {
     const row = reading(one);
@@ -137,7 +151,7 @@ test("in all four cases the stop is exactly one third of the entry-to-target dis
 });
 
 test("lane 1 keeps five to one on the same bars: the midpoint is not a line for it", () => {
-  const laneOne = reading({ previousClose: 99.5, close: 101, grid: "full", rMultiple: 5 });
+  const laneOne = reading({ level: 100, grid: "full", rMultiple: 5 });
   assert.equal(laneOne.plan.entry, 100);
   assert.equal(laneOne.plan.target, 110, "the next marked level, not the midpoint");
   assert.equal(laneOne.plan.stop, 98);
@@ -169,7 +183,7 @@ test("a reading on the half grid states its grid, so a page can draw the lines t
       symbol: "US100.cash",
       dashboard_asset: "NQ",
       levels: LEVELS,
-      m5: { bars: barsCrossing({ previousClose: 99.5, close: 101 }) },
+      m5: { bars: barsReclaiming(100, "long") },
       point: 0.01
     }],
     positions: [],
@@ -197,4 +211,5 @@ test("the published ladder gains exactly one line per gap, and every midpoint si
     assert.ok(half.some(marked => marked.role !== "midpoint" && marked.price < level.price));
   });
 });
+
 

@@ -34,6 +34,16 @@
  *   - a path that never filled is not a trade. `no_fill` and `open` are reported beside the account, never
  *     compounded into the balance as a zero.
  *
+ * Two more are stated about *which* balance and *which* currency:
+ *
+ *   - the account is carried, not restarted. `openingAccounts` is the map a previous morning returned in
+ *     `accounts`, so a run that walks four mornings sizes the fourth against the balance the third ended with,
+ *     exactly as `contracts.ACCOUNT.sizing_rule` requires. Each module carries its own balance, so two rules
+ *     never share one.
+ *   - a market's PnL is struck in the currency the market declares (`pnl_currency`) and the account holds the
+ *     contract's currency. `accounting` is the dataset's declared conversion policy, passed straight to
+ *     `accountFor`; when a required conversion is missing the account refuses the money and keeps the R.
+ *
  * Nothing here reads the network, a broker, a live account or a production path, and nothing here decides which
  * level to trade: every level, tape and setup below comes from a dataset that declares itself synthetic.
  */
@@ -201,7 +211,9 @@ function runSessionTradePaths({
   marketDefinitions = [],
   callDirection = null,
   window = null,
-  costModel = "fixture_costs"
+  costModel = "fixture_costs",
+  openingAccounts = null,
+  accounting: accountingDeclaration = null
 } = {}) {
   const tradePaths = session && session.trade_paths && typeof session.trade_paths === "object" ? session.trade_paths : null;
   if (!tradePaths) return null;
@@ -249,15 +261,21 @@ function runSessionTradePaths({
     const trades = [];
     const refused = [];
     const ladders = [];
+    const undeclaredPnl = [];
     for (const row of rows) {
       for (const path of row.paths) paths.push(path);
       for (const refusal of row.refused) refused.push(refusal);
       if (row.ladder) ladders.push({ market: row.market, ladder: row.ladder });
-      // The account sizes a trade against its own market's contract size, so each market's paths are adapted
-      // together and the account is run once over the resulting fill order.
-      for (const trade of accounting.tradesFromPaths(row.paths, { market: row.market })) trades.push(trade);
+      // The account sizes a trade against its own market's contract size and strikes its money in the market's
+      // own PnL currency, so each market's paths are adapted together and the account is run once over the
+      // resulting fill order. A market that declares no PnL currency is named rather than assumed.
+      const definition = definitions.get(row.market) || null;
+      const pnlCurrency = definition && definition.pnl_currency ? String(definition.pnl_currency) : null;
+      if (row.paths.length > 0 && !pnlCurrency) undeclaredPnl.push(row.market);
+      for (const trade of accounting.tradesFromPaths(row.paths, { market: row.market, pnlCurrency })) trades.push(trade);
     }
     const summary = l2lSimulation.summarisePaths(paths);
+    const opening = openingAccounts && typeof openingAccounts === "object" ? openingAccounts[module.id] || null : null;
     return {
       id: module.id,
       ordinal: module.ordinal === undefined ? null : module.ordinal,
@@ -269,7 +287,10 @@ function runSessionTradePaths({
       summary,
       paths,
       refusals: refused,
-      account: trades.length > 0 ? accounting.accountFor({ trades, costs: schedule }) : null,
+      undeclared_pnl_currency: undeclaredPnl,
+      account: trades.length > 0
+        ? accounting.accountFor({ trades, costs: schedule, opening, fx: accountingDeclaration, at: cutoff })
+        : null,
       note:
         trades.length > 0
           ? null
@@ -277,6 +298,10 @@ function runSessionTradePaths({
     };
   });
 
+  const accounts = {};
+  for (const row of moduleRows) {
+    if (row.account && row.account.closed) accounts[row.id] = row.account.closed;
+  }
   return {
     schema_version: TRADE_PATH_VERSION,
     date: session.date || null,
@@ -289,10 +314,25 @@ function runSessionTradePaths({
     cost_model: { id: schedule.id, label: schedule.label, label_statement: schedule.label_statement || null },
     modules: moduleRows,
     paths: moduleRows.reduce((total, row) => total + row.paths.length, 0),
+    // The state each module's balance ended this morning in, keyed by module id, for the next morning to open
+    // with. `carried` says whether this morning opened on a balance an earlier morning left behind.
+    accounts,
+    account_policy: {
+      account_currency: accounting.SIZING.currency,
+      opening: Object.fromEntries(
+        moduleRows.map((row) => [
+          row.id,
+          { opening_equity: row.account ? row.account.opening.equity : null, carried: row.account ? row.account.opening.carried : false }
+        ])
+      ),
+      conversions_declared: accountingDeclaration && accountingDeclaration.conversions ? accountingDeclaration.conversions.length : 0
+    },
     note:
       "two frozen geometries over the declared levels and the declared tape. Levels, setups and candles are data: " +
       "no level is chosen, no ladder is adjusted and no direction is guessed here. Costs are charged once, in the " +
-      "account, so r_gross is the rule's own geometry and r_net is what the account reports."
+      "account, so r_gross is the rule's own geometry and r_net is what the account reports. The balance is carried " +
+      "in `accounts` for the next morning, and a market whose PnL currency has no declared conversion refuses the " +
+      "money rather than converting at 1:1."
   };
 }
 

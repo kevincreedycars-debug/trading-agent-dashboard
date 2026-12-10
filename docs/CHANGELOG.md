@@ -1,4 +1,50 @@
 # Changelog
+## 2026-12-10 (the engine's account is one account, its money has a currency, and the page runs it)
+
+- **The period, not the morning.** `execution_accounting.accountFor` now takes the state a previous morning ended in
+  (`opening`) and returns the state this one ends in (`closed`), so `run_store.executeRun` carries one balance from a
+  run's first fill to its last, and `runBacktest` does the same inside a single multi-date call. Sizing is 1% of that
+  running balance, which is what `contracts.ACCOUNT.sizing_rule` always said ("never of the starting balance"). Each
+  selected test module carries its own balance, so two rules never share an equity curve. Hand-checked across two
+  mornings of the tape fixture: 5R then a stop is GBP 100,000 -> 104,820 -> **103,583.72**; 3R then 3R is
+  100,000 -> 102,820 -> **105,718.09**.
+- **The currency, not a 1:1 assumption.** A market now declares `pnl_currency` (all four committed markets are
+  USD-quoted), the account holds `contracts.ACCOUNT.currency` (GBP), and the conversion between them is a *declared*
+  input - `{pair, base, quote, rate, as_of, source}` - with the latest rate at or before the morning's own cutoff
+  used and the policy bound into the dataset digest and the run identity. A missing, undated or malformed conversion
+  **refuses the monetary result** for that account (no equity, no drawdown, no balance, `monetary.status: refused`)
+  and leaves the R column standing; nothing is ever converted at 1:1. The tape fixture declares two dated rates
+  (1.25 then 1.30) so the binding is visible: USD 6,250 gross less USD 225 cost is USD 6,025 = **GBP 4,820**, with R
+  unchanged at 4.82.
+- **The page runs the engine.** `backtest-engine-v2.html` gains a panel whose controls call
+  `scripts/serve_engine_control_room.js`, which calls the same functions the command line calls: selection, dataset,
+  test selection, start, progress, cancel, save, reopen and analysis. Served as a static copy the panel says it is
+  static, names `npm run preview:engine` and disables every control. `backtest_engine_v2.run.browser.test.js`
+  (Chromium, 3/3) drives the real journey and compares the page's run id with `run_l1_engine.js`'s for the same
+  declaration; it also proves that a cancelled run's partial record saves while its completed twin's save is refused
+  with `record_would_be_overwritten`.
+- **The reclaim-rule test debt is paid.** The 22 assertions failing at `HEAD` in `tests/l2l_strategy.test.js` (15) and
+  `tests/l2l_half_grid.test.js` (7) were obsolete expectations of the pre-reclaim reading, not defective code: the
+  module implements the owner's three-leg reclaim documented in `LIVE_L2L_BLIND_RULESET.md` §4-§5. The fixtures now
+  carry the held leg the rule requires (`held -> excursion -> reclaim`) and no assertion was weakened - several were
+  added, on the deviation legs the reader is shown. `l2l_strategy` 38/38, `l2l_half_grid` 12/12, `l2l_levels` 50/50.
+  The live-trading lane's own `live_trading_lane2` / `live_trading_deviation_sequence` fixtures have the same cause
+  and are left to that lane, with the reason recorded.
+- **What was searched for and not found, so it stays a question.** No backtest document defines *which* ladder line a
+  morning arms, or which line its stop sits behind; the live lane's reclaim-at-two-watched-rungs rule is deliberately
+  not imported. The exact question, the references read and the tests it will move are in
+  `ENGINE_ACCEPTANCE_20261210.md` §C1.
+- **DXY, measured rather than assumed.** The ICE licence is not a precondition for test 1 as selected: its outcome
+  contract is the labelled broker-CFD proxy (`dxy_direction_broker_cfd`, H1-A01), already computed at 284 directional
+  sessions / 48.94% with a 43.18% lower bound, over a tape whose digest is pinned in `ice.json`. The official ICE lane
+  stays blocked and unscored. `receipted` remains 0 of 725 on the *legacy* replay population, which is not the
+  candidate's 521-session denominator and is never mixed with it.
+- **Delivery corrected.** The earlier claim that the merge had reached `main` was wrong: the merge lived only on
+  `codex/challenger-input-consumer`. `origin/main` (`0ffb966ec`) was merged into that branch and the branch was pushed
+  for a pull request; the deployed-source identity is unchanged (`BUNDLE_SHA256 4488ec74...`, rebuilt, **not
+  deployed** - no Cloud credential in this environment). No `verified_at` was filled: an offline reproduction is not a
+  deployment receipt.
+
 ## 2026-12-10 (FTMO 2's replacement fix has fired for real: one EURUSD replacement, twenty-seven minutes after the copy)
 
 - **The event the record was waiting on arrived at 07:56:35.043Z.** Lane 2's `place` row reads `event`

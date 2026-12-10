@@ -184,6 +184,66 @@ reproduction test is the acceptance: the same declaration must rebuild the same 
 - Not a benchmark, a score or a verdict. `analyseRunRecord` describes one saved file and `compareRuns` compares two runs of
   the same question; neither turns a count into an accuracy claim about any model.
 - Not a repair tool. If a record and its summary disagree, the analysis names the disagreement over 34 named facts and
+
+## 11. The page's engine panel, and the server behind it
+
+`backtest-engine-v2.html` used to be a *status viewer*: it drew the evidence path from published artefacts and its
+buttons only zoomed. It now also carries the engine itself, in a panel above the drawing, and the two halves are
+deliberately different proofs:
+
+- the drawing is evidence *about* the engine, read from the twelve artefacts;
+- the panel *is* the engine: its controls call `scripts/serve_engine_control_room.js`, which calls exactly the
+  functions this guide's command line calls.
+
+**Starting it**
+
+```
+npm run preview:engine          # node scripts/serve_engine_control_room.js 4174
+# then open http://127.0.0.1:4174/backtest-engine-v2.html
+```
+
+Served any other way - GitHub Pages, a downloaded file, a plain static server - there is no `/api/engine`, and the
+panel says so in as many words, disables every control and names this command. It never pretends to have run
+anything, which is why the published page remains safe to read.
+
+**The endpoints, and the function each one calls**
+
+| Control | Request | Calls |
+| --- | --- | --- |
+| (page load) | `GET /api/engine/registry` | `registry.publicRegistry({ resolveAdapters: true })` |
+| Start run | `POST /api/engine/runs` `{asset, dataset, tests, validation, cancel_after, run_dir}` | `registry.resolveRun` then `store.executeRun` (in the next tick, so progress can be watched) |
+| (polling) | `GET /api/engine/runs/<session>` | the session's own event log - one event per morning, as the store emitted it |
+| Cancel | `POST /api/engine/runs/<session>/cancel` | the run's `AbortSignal`; `cancel_after` does the same thing deterministically |
+| Save | `POST /api/engine/runs/<session>/save` | `store.saveRunRecord` |
+| Reopen | `GET /api/engine/runs/<session>/open` | `store.openRunRecord` (recomputes the identity from the file) |
+| Analyse | `GET /api/engine/runs/<session>/analyse` | `analysis.analyseRunRecord`, with `provenance.reopened` attached |
+
+**Four things the panel will not do**
+
+- It cannot invent a declaration: the asset, the dataset and the test list come from the registry, and a request
+  naming an unregistered one is refused with the registry's own code.
+- It cannot silently default a run: starting with no test module selected is refused with a sentence, not run as
+  "all of them".
+- It cannot show a success for a refusal: a refusal's `code`, `stage` and first reason are printed where the result
+  would be.
+- It cannot replace a stored record in another state: the save that would do it is refused with
+  `record_would_be_overwritten`, and the page prints that code.
+
+**The tests that hold it**
+
+`backtester/tests/backtest_engine_v2.run.browser.test.js` (Chromium) starts the server on a free port with a
+temporary run directory and drives the page through selection -> dataset -> test selection -> start -> progress ->
+save -> reopen -> analysis, then through a cancellation into the save refusal, then asserts the static-copy state.
+It compares the page's run id with `run_l1_engine.js`'s for the same declaration, so a page that ever stopped
+calling the engine would fail it.
+
+**Account state, which the panel also shows**
+
+A run's period account is reported per module (`closing_equity:<module>`) and survives save/reopen. It is one
+balance per selected module, carried from the run's first morning to its last, converted into the account's
+currency at the rate the dataset declares, and refused (not zeroed, not 1:1) when that declaration is missing. See
+`ENGINE_ACCEPTANCE_20261210.md` §A1-A8.
+
   leaves both sides where it found them.
 - Not wired into live anything. Nothing in the live Layer 1 path, the gatherer, a workflow or a dashboard page imports
   these files, and no committed record is read back into a decision.
