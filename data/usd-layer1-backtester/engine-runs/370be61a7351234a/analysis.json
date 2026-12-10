@@ -1,0 +1,595 @@
+{
+  "schema_version": "layer1-engine-run-analysis-v1",
+  "run_id": "370be61a7351234a",
+  "state": "completed",
+  "decisions_complete": null,
+  "provenance": {
+    "record_schema_version": "usd-l1-backtest-run-record-v1",
+    "asset": "USD",
+    "backtest": {
+      "id": "usd-l1-engine-demo-synthetic",
+      "label": "Synthetic end-to-end engine demonstration",
+      "synthetic": true
+    },
+    "model": {
+      "id": "usd-l1-synthetic-demo-model",
+      "version": "usd-l1-synthetic-demo-model-v1",
+      "identity": "usd-l1-synthetic-demo-model@usd-l1-synthetic-demo-model-v1",
+      "role": "fixture",
+      "fixture": true,
+      "source": "backtester/lib/usd_layer1_backtester/demo_model.js"
+    },
+    "requirements": {
+      "id": "usd-l1-engine-demo-inputs",
+      "version": "v1",
+      "contract_version": "usd-l1-synthetic-demo-input-contract-v1",
+      "input_keys": [
+        "broad_dollar_d5_pct",
+        "broad_dollar_d20_pct"
+      ]
+    },
+    "dataset": {
+      "path": "backtester/fixtures/engine-demo/synthetic-dataset-v1.json",
+      "digest": "f9f977cc94775a590d092df342ec0b688a30871532e7f0d809ba1bbeefa83af9",
+      "synthetic": true,
+      "schema_version": "usd-l1-synthetic-demo-dataset-v1",
+      "run_version": "usd-l1-synthetic-demo-r1",
+      "generated_at": null,
+      "sessions": 8
+    },
+    "period": {
+      "from": "2025-12-01",
+      "to": "2025-12-10",
+      "trading_days": 8,
+      "dates": [
+        "2025-12-01",
+        "2025-12-02",
+        "2025-12-03",
+        "2025-12-04",
+        "2025-12-05",
+        "2025-12-08",
+        "2025-12-09",
+        "2025-12-10"
+      ]
+    },
+    "configuration": {
+      "validation_mode": "structural",
+      "test_modules": [
+        "four_markets"
+      ],
+      "scoring": {
+        "claim": "proxy",
+        "published": false
+      }
+    },
+    "session_contract": null,
+    "code": {
+      "controller_version": "usd-l1-backtest-controller-v1",
+      "registry_version": "usd-l1-model-registry-v1"
+    },
+    "scoring": {
+      "claim": "proxy",
+      "published": false,
+      "reason": "a proxy measurement is not a score: the registered books run, their accuracy is reported as a proxy, and no number from them is published as USD-L1-LONDON-PIT-CONDITIONAL's result"
+    },
+    "labels": {
+      "synthetic": true,
+      "research_only": true,
+      "statement": "SYNTHETIC DEMONSTRATION - this result was produced from a labelled synthetic dataset by a registered test fixture. It illustrates that the engine runs end to end; it is not evidence about the USD model and is excluded from production readiness, collection coverage and every historical performance claim.",
+      "excluded_from": [
+        "production_readiness",
+        "collection_coverage",
+        "historical_performance"
+      ]
+    },
+    "reopened": {
+      "file": "<published>/370be61a7351234a.json",
+      "identity_reproduces": true,
+      "dataset_digest_matches": null,
+      "complete": true
+    }
+  },
+  "sessions": {
+    "planned": 8,
+    "recorded": 8,
+    "stored": 8,
+    "dates": [
+      "2025-12-01",
+      "2025-12-02",
+      "2025-12-03",
+      "2025-12-04",
+      "2025-12-05",
+      "2025-12-08",
+      "2025-12-09",
+      "2025-12-10"
+    ]
+  },
+  "statuses": {
+    "derived": {
+      "allowed": 5,
+      "abstained": 3,
+      "blocked": 0,
+      "other": 0
+    },
+    "stored": {
+      "blocked": 0,
+      "allowed": 5,
+      "abstained": 3
+    }
+  },
+  "markets": [
+    {
+      "market": "BTCUSD",
+      "hit": 3,
+      "miss": 0,
+      "flat": 1,
+      "no_outcome": 1,
+      "no_call": 3,
+      "unrecognised": 0
+    },
+    {
+      "market": "EURUSD",
+      "hit": 5,
+      "miss": 0,
+      "flat": 0,
+      "no_outcome": 0,
+      "no_call": 3,
+      "unrecognised": 0
+    },
+    {
+      "market": "NAS100",
+      "hit": 4,
+      "miss": 1,
+      "flat": 0,
+      "no_outcome": 0,
+      "no_call": 3,
+      "unrecognised": 0
+    },
+    {
+      "market": "XAUUSD",
+      "hit": 4,
+      "miss": 1,
+      "flat": 0,
+      "no_outcome": 0,
+      "no_call": 3,
+      "unrecognised": 0
+    }
+  ],
+  "pooled": {
+    "hit": 16,
+    "miss": 2,
+    "flat": 1,
+    "no_outcome": 1,
+    "no_call": 12
+  },
+  "participation": {
+    "stored": 0.625,
+    "note": "carried from the run; participation is the run's own figure and is not recomputed here"
+  },
+  "validation": {
+    "structural_accepted": 8,
+    "structural_blocked": 0,
+    "receipted_complete": 0,
+    "receipted_incomplete": 8
+  },
+  "days": [
+    {
+      "date": "2025-12-01",
+      "status": "abstained",
+      "direction": "NO_CALL",
+      "conviction": null,
+      "raw_score": null,
+      "markets_scored": 4,
+      "markets": {
+        "EURUSD": "no_call",
+        "XAUUSD": "no_call",
+        "NAS100": "no_call",
+        "BTCUSD": "no_call"
+      },
+      "cutoff_at_utc": "2025-12-01T05:00:00.000Z",
+      "contract_cutoff_at_utc": "2025-12-01T05:00:00.000Z",
+      "receipted_complete": false,
+      "warning_codes": [
+        "unclocked_inputs"
+      ],
+      "reason": "synthetic_demo_model: the morning carries no broad_dollar_d20_pct, so fewer than 20 prior trading days are present in its own snapshot and the model is still in warm-up",
+      "missing_inputs": [
+        "broad_dollar_d20_pct"
+      ],
+      "blocked_codes": [],
+      "module_states": {
+        "four_markets": "no_outcome"
+      }
+    },
+    {
+      "date": "2025-12-02",
+      "status": "allowed",
+      "direction": "BULLISH",
+      "conviction": 2,
+      "raw_score": 0.42,
+      "markets_scored": 4,
+      "markets": {
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      },
+      "cutoff_at_utc": "2025-12-02T05:00:00.000Z",
+      "contract_cutoff_at_utc": "2025-12-02T05:00:00.000Z",
+      "receipted_complete": false,
+      "warning_codes": [
+        "unclocked_inputs"
+      ],
+      "reason": "synthetic_demo_model: broad_dollar_d5_pct +0.42% is outside the declared +/-0.2% dead band and the broad_dollar_d20_pct warm-up input is present, so the model calls BULLISH at conviction 2",
+      "missing_inputs": [],
+      "blocked_codes": [],
+      "module_states": {
+        "four_markets": "scored"
+      }
+    },
+    {
+      "date": "2025-12-03",
+      "status": "allowed",
+      "direction": "BEARISH",
+      "conviction": 1,
+      "raw_score": -0.25,
+      "markets_scored": 4,
+      "markets": {
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "miss",
+        "BTCUSD": "hit"
+      },
+      "cutoff_at_utc": "2025-12-03T05:00:00.000Z",
+      "contract_cutoff_at_utc": "2025-12-03T05:00:00.000Z",
+      "receipted_complete": false,
+      "warning_codes": [
+        "unclocked_inputs"
+      ],
+      "reason": "synthetic_demo_model: broad_dollar_d5_pct -0.25% is outside the declared +/-0.2% dead band and the broad_dollar_d20_pct warm-up input is present, so the model calls BEARISH at conviction 1",
+      "missing_inputs": [],
+      "blocked_codes": [],
+      "module_states": {
+        "four_markets": "scored"
+      }
+    },
+    {
+      "date": "2025-12-04",
+      "status": "abstained",
+      "direction": "NO_CALL",
+      "conviction": null,
+      "raw_score": null,
+      "markets_scored": 4,
+      "markets": {
+        "EURUSD": "no_call",
+        "XAUUSD": "no_call",
+        "NAS100": "no_call",
+        "BTCUSD": "no_call"
+      },
+      "cutoff_at_utc": "2025-12-04T05:00:00.000Z",
+      "contract_cutoff_at_utc": "2025-12-04T05:00:00.000Z",
+      "receipted_complete": false,
+      "warning_codes": [
+        "unclocked_inputs"
+      ],
+      "reason": "synthetic_demo_model: the broad_dollar_d5_pct reading 0.05 is inside the declared +/-0.2% dead band, so there is no directional call to make",
+      "missing_inputs": [],
+      "blocked_codes": [],
+      "module_states": {
+        "four_markets": "no_outcome"
+      }
+    },
+    {
+      "date": "2025-12-05",
+      "status": "abstained",
+      "direction": "NO_CALL",
+      "conviction": null,
+      "raw_score": null,
+      "markets_scored": 4,
+      "markets": {
+        "EURUSD": "no_call",
+        "XAUUSD": "no_call",
+        "NAS100": "no_call",
+        "BTCUSD": "no_call"
+      },
+      "cutoff_at_utc": "2025-12-05T05:00:00.000Z",
+      "contract_cutoff_at_utc": "2025-12-05T05:00:00.000Z",
+      "receipted_complete": false,
+      "warning_codes": [
+        "unclocked_inputs"
+      ],
+      "reason": "synthetic_demo_model: the morning carries no saved broad_dollar_d5_pct, so the model abstains instead of inventing a reading",
+      "missing_inputs": [
+        "broad_dollar_d5_pct"
+      ],
+      "blocked_codes": [],
+      "module_states": {
+        "four_markets": "no_outcome"
+      }
+    },
+    {
+      "date": "2025-12-08",
+      "status": "allowed",
+      "direction": "BULLISH",
+      "conviction": 3,
+      "raw_score": 0.68,
+      "markets_scored": 4,
+      "markets": {
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "flat"
+      },
+      "cutoff_at_utc": "2025-12-08T05:00:00.000Z",
+      "contract_cutoff_at_utc": "2025-12-08T05:00:00.000Z",
+      "receipted_complete": false,
+      "warning_codes": [
+        "unclocked_inputs"
+      ],
+      "reason": "synthetic_demo_model: broad_dollar_d5_pct +0.68% is outside the declared +/-0.2% dead band and the broad_dollar_d20_pct warm-up input is present, so the model calls BULLISH at conviction 3",
+      "missing_inputs": [],
+      "blocked_codes": [],
+      "module_states": {
+        "four_markets": "scored"
+      }
+    },
+    {
+      "date": "2025-12-09",
+      "status": "allowed",
+      "direction": "BEARISH",
+      "conviction": 2,
+      "raw_score": -0.44,
+      "markets_scored": 4,
+      "markets": {
+        "EURUSD": "hit",
+        "XAUUSD": "miss",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      },
+      "cutoff_at_utc": "2025-12-09T05:00:00.000Z",
+      "contract_cutoff_at_utc": "2025-12-09T05:00:00.000Z",
+      "receipted_complete": false,
+      "warning_codes": [
+        "unclocked_inputs"
+      ],
+      "reason": "synthetic_demo_model: broad_dollar_d5_pct -0.44% is outside the declared +/-0.2% dead band and the broad_dollar_d20_pct warm-up input is present, so the model calls BEARISH at conviction 2",
+      "missing_inputs": [],
+      "blocked_codes": [],
+      "module_states": {
+        "four_markets": "scored"
+      }
+    },
+    {
+      "date": "2025-12-10",
+      "status": "allowed",
+      "direction": "BULLISH",
+      "conviction": 1,
+      "raw_score": 0.22,
+      "markets_scored": 4,
+      "markets": {
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "no_outcome"
+      },
+      "cutoff_at_utc": "2025-12-10T05:00:00.000Z",
+      "contract_cutoff_at_utc": "2025-12-10T05:00:00.000Z",
+      "receipted_complete": false,
+      "warning_codes": [
+        "unclocked_inputs"
+      ],
+      "reason": "synthetic_demo_model: broad_dollar_d5_pct +0.22% is outside the declared +/-0.2% dead band and the broad_dollar_d20_pct warm-up input is present, so the model calls BULLISH at conviction 1",
+      "missing_inputs": [],
+      "blocked_codes": [],
+      "module_states": {
+        "four_markets": "scored"
+      }
+    }
+  ],
+  "abstentions": {
+    "total": 3,
+    "by_reason": [
+      {
+        "key": "synthetic_demo_model: the broad_dollar_d5_pct reading 0.05 is inside the declared +/-0.2% dead band, so there is no directional call to make",
+        "count": 1
+      },
+      {
+        "key": "synthetic_demo_model: the morning carries no broad_dollar_d20_pct, so fewer than 20 prior trading days are present in its own snapshot and the model is still in warm-up",
+        "count": 1
+      },
+      {
+        "key": "synthetic_demo_model: the morning carries no saved broad_dollar_d5_pct, so the model abstains instead of inventing a reading",
+        "count": 1
+      }
+    ],
+    "missing_inputs": [
+      {
+        "key": "broad_dollar_d20_pct",
+        "count": 1
+      },
+      {
+        "key": "broad_dollar_d5_pct",
+        "count": 1
+      }
+    ]
+  },
+  "blocks": {
+    "total": 0,
+    "by_code": []
+  },
+  "tests": {
+    "declared": [
+      "four_markets"
+    ],
+    "defaulted": false,
+    "modules": [
+      {
+        "id": "four_markets",
+        "ordinal": 2,
+        "simulation": null,
+        "states": {
+          "no_outcome": 3,
+          "scored": 5
+        },
+        "markets": [
+          "BTCUSD",
+          "EURUSD",
+          "NAS100",
+          "XAUUSD"
+        ],
+        "reasons": [
+          {
+            "key": "no selected market had a readable outcome for this morning",
+            "count": 3
+          }
+        ]
+      }
+    ],
+    "scored_markets": [
+      "EURUSD",
+      "XAUUSD",
+      "NAS100",
+      "BTCUSD"
+    ],
+    "simulations": [],
+    "market_matrix": {
+      "id": "usd-l1-synthetic-demo-matrix-v1",
+      "fingerprint": null,
+      "primary_market": "DXY",
+      "additional_markets": [
+        "EURUSD",
+        "XAUUSD",
+        "NAS100",
+        "BTCUSD"
+      ],
+      "combination_count": 4,
+      "tests": [
+        "direction"
+      ],
+      "source": "dataset.market_matrix (the artefact the run fetched)"
+    },
+    "unrecorded": []
+  },
+  "reconciliation": {
+    "checked": true,
+    "matches": true,
+    "mismatches": [],
+    "compared": [
+      "sessions.recorded",
+      "statuses.allowed",
+      "statuses.abstained",
+      "statuses.blocked",
+      "market:EURUSD.hit",
+      "market:EURUSD.miss",
+      "market:EURUSD.flat",
+      "market:EURUSD.no_outcome",
+      "market:EURUSD.no_call",
+      "market:EURUSD.scored",
+      "market:XAUUSD.hit",
+      "market:XAUUSD.miss",
+      "market:XAUUSD.flat",
+      "market:XAUUSD.no_outcome",
+      "market:XAUUSD.no_call",
+      "market:XAUUSD.scored",
+      "market:NAS100.hit",
+      "market:NAS100.miss",
+      "market:NAS100.flat",
+      "market:NAS100.no_outcome",
+      "market:NAS100.no_call",
+      "market:NAS100.scored",
+      "market:BTCUSD.hit",
+      "market:BTCUSD.miss",
+      "market:BTCUSD.flat",
+      "market:BTCUSD.no_outcome",
+      "market:BTCUSD.no_call",
+      "market:BTCUSD.scored",
+      "pooled.hit",
+      "pooled.miss",
+      "pooled.flat",
+      "pooled.no_outcome",
+      "pooled.no_call",
+      "pooled.scored"
+    ],
+    "not_compared": [
+      "accuracy and wilson_lower_95: derived statistics of the stored counts, not count-vs-decision facts, and the analysis does not recompute a statistic",
+      "participation, validation: carried verbatim, not recomputed"
+    ],
+    "scored_basis": "scored is compared as hit + miss, which is what every market of the committed demonstrations implies"
+  },
+  "unrecognised_results": [],
+  "stored_summary": {
+    "sessions": 8,
+    "statuses": {
+      "blocked": 0,
+      "allowed": 5,
+      "abstained": 3
+    },
+    "validation": {
+      "structural_accepted": 8,
+      "structural_blocked": 0,
+      "receipted_complete": 0,
+      "receipted_incomplete": 8
+    },
+    "blocked_reasons": {},
+    "markets": {
+      "EURUSD": {
+        "hit": 5,
+        "miss": 0,
+        "flat": 0,
+        "no_outcome": 0,
+        "no_call": 3,
+        "scored": 5,
+        "accuracy": 1,
+        "wilson_lower_95": 0.5655
+      },
+      "XAUUSD": {
+        "hit": 4,
+        "miss": 1,
+        "flat": 0,
+        "no_outcome": 0,
+        "no_call": 3,
+        "scored": 5,
+        "accuracy": 0.8,
+        "wilson_lower_95": 0.3755
+      },
+      "NAS100": {
+        "hit": 4,
+        "miss": 1,
+        "flat": 0,
+        "no_outcome": 0,
+        "no_call": 3,
+        "scored": 5,
+        "accuracy": 0.8,
+        "wilson_lower_95": 0.3755
+      },
+      "BTCUSD": {
+        "hit": 3,
+        "miss": 0,
+        "flat": 1,
+        "no_outcome": 1,
+        "no_call": 3,
+        "scored": 3,
+        "accuracy": 1,
+        "wilson_lower_95": 0.4385
+      }
+    },
+    "pooled": {
+      "hit": 16,
+      "miss": 2,
+      "flat": 1,
+      "no_outcome": 1,
+      "no_call": 12,
+      "scored": 18,
+      "accuracy": 0.8889,
+      "wilson_lower_95": 0.672
+    },
+    "participation": 0.625
+  },
+  "notes": [
+    "every count below was decomposed from the saved decisions; no call, outcome or score was recomputed, so the arithmetic can be checked against the record by hand",
+    "the run's own summary is carried verbatim under stored_summary and cross-checked under reconciliation; a disagreement is reported, never repaired here",
+    "the decomposed counts agree with the summary the run published",
+    "synthetic demonstration: every figure describes a typed-in dataset, so none of it is evidence about any model, any candidate or any historical performance",
+    "descriptive only: this is not a benchmark, a score, a verdict or a comparison against a baseline"
+  ]
+}

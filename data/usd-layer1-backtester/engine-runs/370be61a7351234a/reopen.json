@@ -1,0 +1,271 @@
+{
+  "ok": true,
+  "label": "SYNTHETIC DEMONSTRATION - this result was produced from a labelled synthetic dataset by a registered test fixture. It illustrates that the engine runs end to end; it is not evidence about the USD model and is excluded from production readiness, collection coverage and every historical performance claim.",
+  "file": "<published>/370be61a7351234a.json",
+  "run_id": "370be61a7351234a",
+  "state": "completed",
+  "reopen": {
+    "identity_reproduces": true,
+    "backtest": "usd-l1-engine-demo-synthetic",
+    "model": "usd-l1-synthetic-demo-model",
+    "dataset_digest_matches": null,
+    "complete": true
+  },
+  "asset": "USD",
+  "backtest": {
+    "id": "usd-l1-engine-demo-synthetic",
+    "label": "Synthetic end-to-end engine demonstration",
+    "synthetic": true,
+    "production": false
+  },
+  "model": {
+    "id": "usd-l1-synthetic-demo-model",
+    "identity": "usd-l1-synthetic-demo-model@usd-l1-synthetic-demo-model-v1",
+    "label": "Synthetic test model - broad-dollar momentum (not a research model)",
+    "version": "usd-l1-synthetic-demo-model-v1",
+    "role": "fixture",
+    "kind": "fixture",
+    "fixture": true,
+    "source": "backtester/lib/usd_layer1_backtester/demo_model.js"
+  },
+  "requirements": {
+    "id": "usd-l1-engine-demo-inputs",
+    "version": "v1",
+    "contract_version": "usd-l1-synthetic-demo-input-contract-v1",
+    "input_keys": [
+      "broad_dollar_d5_pct",
+      "broad_dollar_d20_pct"
+    ]
+  },
+  "dataset": {
+    "path": "backtester/fixtures/engine-demo/synthetic-dataset-v1.json",
+    "digest": "f9f977cc94775a590d092df342ec0b688a30871532e7f0d809ba1bbeefa83af9",
+    "synthetic": true,
+    "schema_version": "usd-l1-synthetic-demo-dataset-v1",
+    "run_version": "usd-l1-synthetic-demo-r1",
+    "generated_at": null,
+    "sessions": 8
+  },
+  "period": {
+    "from": "2025-12-01",
+    "to": "2025-12-10",
+    "trading_days": 8,
+    "dates": [
+      "2025-12-01",
+      "2025-12-02",
+      "2025-12-03",
+      "2025-12-04",
+      "2025-12-05",
+      "2025-12-08",
+      "2025-12-09",
+      "2025-12-10"
+    ]
+  },
+  "progress": {
+    "expected": 8,
+    "completed": 8,
+    "cancelled": null
+  },
+  "summary": {
+    "sessions": 8,
+    "statuses": {
+      "blocked": 0,
+      "allowed": 5,
+      "abstained": 3
+    },
+    "validation": {
+      "structural_accepted": 8,
+      "structural_blocked": 0,
+      "receipted_complete": 0,
+      "receipted_incomplete": 8
+    },
+    "blocked_reasons": {},
+    "markets": {
+      "EURUSD": {
+        "hit": 5,
+        "miss": 0,
+        "flat": 0,
+        "no_outcome": 0,
+        "no_call": 3,
+        "scored": 5,
+        "accuracy": 1,
+        "wilson_lower_95": 0.5655
+      },
+      "XAUUSD": {
+        "hit": 4,
+        "miss": 1,
+        "flat": 0,
+        "no_outcome": 0,
+        "no_call": 3,
+        "scored": 5,
+        "accuracy": 0.8,
+        "wilson_lower_95": 0.3755
+      },
+      "NAS100": {
+        "hit": 4,
+        "miss": 1,
+        "flat": 0,
+        "no_outcome": 0,
+        "no_call": 3,
+        "scored": 5,
+        "accuracy": 0.8,
+        "wilson_lower_95": 0.3755
+      },
+      "BTCUSD": {
+        "hit": 3,
+        "miss": 0,
+        "flat": 1,
+        "no_outcome": 1,
+        "no_call": 3,
+        "scored": 3,
+        "accuracy": 1,
+        "wilson_lower_95": 0.4385
+      }
+    },
+    "pooled": {
+      "hit": 16,
+      "miss": 2,
+      "flat": 1,
+      "no_outcome": 1,
+      "no_call": 12,
+      "scored": 18,
+      "accuracy": 0.8889,
+      "wilson_lower_95": 0.672
+    },
+    "participation": 0.625
+  },
+  "trading_days": [
+    {
+      "date": "2025-12-01",
+      "labelled": "synthetic",
+      "status": "abstained",
+      "direction": "NO_CALL",
+      "conviction": null,
+      "reason": "synthetic_demo_model: the morning carries no broad_dollar_d20_pct, so fewer than 20 prior trading days are present in its own snapshot and the model is still in warm-up",
+      "missing_inputs": [
+        "broad_dollar_d20_pct"
+      ],
+      "gate": [],
+      "markets": {
+        "EURUSD": "no_call",
+        "XAUUSD": "no_call",
+        "NAS100": "no_call",
+        "BTCUSD": "no_call"
+      }
+    },
+    {
+      "date": "2025-12-02",
+      "labelled": "synthetic",
+      "status": "allowed",
+      "direction": "BULLISH",
+      "conviction": 2,
+      "reason": "synthetic_demo_model: broad_dollar_d5_pct +0.42% is outside the declared +/-0.2% dead band and the broad_dollar_d20_pct warm-up input is present, so the model calls BULLISH at conviction 2",
+      "missing_inputs": [],
+      "gate": [],
+      "markets": {
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2025-12-03",
+      "labelled": "synthetic",
+      "status": "allowed",
+      "direction": "BEARISH",
+      "conviction": 1,
+      "reason": "synthetic_demo_model: broad_dollar_d5_pct -0.25% is outside the declared +/-0.2% dead band and the broad_dollar_d20_pct warm-up input is present, so the model calls BEARISH at conviction 1",
+      "missing_inputs": [],
+      "gate": [],
+      "markets": {
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "miss",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2025-12-04",
+      "labelled": "synthetic",
+      "status": "abstained",
+      "direction": "NO_CALL",
+      "conviction": null,
+      "reason": "synthetic_demo_model: the broad_dollar_d5_pct reading 0.05 is inside the declared +/-0.2% dead band, so there is no directional call to make",
+      "missing_inputs": [],
+      "gate": [],
+      "markets": {
+        "EURUSD": "no_call",
+        "XAUUSD": "no_call",
+        "NAS100": "no_call",
+        "BTCUSD": "no_call"
+      }
+    },
+    {
+      "date": "2025-12-05",
+      "labelled": "synthetic",
+      "status": "abstained",
+      "direction": "NO_CALL",
+      "conviction": null,
+      "reason": "synthetic_demo_model: the morning carries no saved broad_dollar_d5_pct, so the model abstains instead of inventing a reading",
+      "missing_inputs": [
+        "broad_dollar_d5_pct"
+      ],
+      "gate": [],
+      "markets": {
+        "EURUSD": "no_call",
+        "XAUUSD": "no_call",
+        "NAS100": "no_call",
+        "BTCUSD": "no_call"
+      }
+    },
+    {
+      "date": "2025-12-08",
+      "labelled": "synthetic",
+      "status": "allowed",
+      "direction": "BULLISH",
+      "conviction": 3,
+      "reason": "synthetic_demo_model: broad_dollar_d5_pct +0.68% is outside the declared +/-0.2% dead band and the broad_dollar_d20_pct warm-up input is present, so the model calls BULLISH at conviction 3",
+      "missing_inputs": [],
+      "gate": [],
+      "markets": {
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2025-12-09",
+      "labelled": "synthetic",
+      "status": "allowed",
+      "direction": "BEARISH",
+      "conviction": 2,
+      "reason": "synthetic_demo_model: broad_dollar_d5_pct -0.44% is outside the declared +/-0.2% dead band and the broad_dollar_d20_pct warm-up input is present, so the model calls BEARISH at conviction 2",
+      "missing_inputs": [],
+      "gate": [],
+      "markets": {
+        "EURUSD": "hit",
+        "XAUUSD": "miss",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2025-12-10",
+      "labelled": "synthetic",
+      "status": "allowed",
+      "direction": "BULLISH",
+      "conviction": 1,
+      "reason": "synthetic_demo_model: broad_dollar_d5_pct +0.22% is outside the declared +/-0.2% dead band and the broad_dollar_d20_pct warm-up input is present, so the model calls BULLISH at conviction 1",
+      "missing_inputs": [],
+      "gate": [],
+      "markets": {
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "no_outcome"
+      }
+    }
+  ]
+}

@@ -4,6 +4,236 @@
   "note": "Each entry is one run the engine executed and saved through backtester/scripts/run_l1_engine.js. The page reads these files; it recomputes nothing. Every asset here is a labelled synthetic fixture and no run is a published selection or an accuracy claim.",
   "runs": [
     {
+      "run_id": "370be61a7351234a",
+      "asset": "USD",
+      "asset_key": "usd-engine-demo",
+      "backtest": {
+        "id": "usd-l1-engine-demo-synthetic",
+        "label": "Synthetic end-to-end engine demonstration",
+        "synthetic": true,
+        "production": false
+      },
+      "model": {
+        "id": "usd-l1-synthetic-demo-model",
+        "identity": "usd-l1-synthetic-demo-model@usd-l1-synthetic-demo-model-v1",
+        "label": "Synthetic test model - broad-dollar momentum (not a research model)",
+        "version": "usd-l1-synthetic-demo-model-v1",
+        "role": "fixture",
+        "kind": "fixture",
+        "fixture": true,
+        "source": "backtester/lib/usd_layer1_backtester/demo_model.js"
+      },
+      "dataset": {
+        "key": "backtester/fixtures/engine-demo/synthetic-dataset-v1.json",
+        "digest": "f9f977cc94775a590d092df342ec0b688a30871532e7f0d809ba1bbeefa83af9"
+      },
+      "tests": [
+        "four_markets"
+      ],
+      "validation": "structural",
+      "scoring": {
+        "claim": "proxy",
+        "published": false
+      },
+      "period": {
+        "from": "2025-12-01",
+        "to": "2025-12-10",
+        "trading_days": 8,
+        "dates": [
+          "2025-12-01",
+          "2025-12-02",
+          "2025-12-03",
+          "2025-12-04",
+          "2025-12-05",
+          "2025-12-08",
+          "2025-12-09",
+          "2025-12-10"
+        ]
+      },
+      "state": "completed",
+      "progress": {
+        "expected": 8,
+        "completed": 8,
+        "events": [
+          {
+            "index": 0,
+            "date": "2025-12-01",
+            "status": "abstained",
+            "direction": "NO_CALL",
+            "completed": 1,
+            "expected": 8
+          },
+          {
+            "index": 1,
+            "date": "2025-12-02",
+            "status": "allowed",
+            "direction": "BULLISH",
+            "completed": 2,
+            "expected": 8
+          },
+          {
+            "index": 2,
+            "date": "2025-12-03",
+            "status": "allowed",
+            "direction": "BEARISH",
+            "completed": 3,
+            "expected": 8
+          },
+          {
+            "index": 3,
+            "date": "2025-12-04",
+            "status": "abstained",
+            "direction": "NO_CALL",
+            "completed": 4,
+            "expected": 8
+          },
+          {
+            "index": 4,
+            "date": "2025-12-05",
+            "status": "abstained",
+            "direction": "NO_CALL",
+            "completed": 5,
+            "expected": 8
+          },
+          {
+            "index": 5,
+            "date": "2025-12-08",
+            "status": "allowed",
+            "direction": "BULLISH",
+            "completed": 6,
+            "expected": 8
+          },
+          {
+            "index": 6,
+            "date": "2025-12-09",
+            "status": "allowed",
+            "direction": "BEARISH",
+            "completed": 7,
+            "expected": 8
+          },
+          {
+            "index": 7,
+            "date": "2025-12-10",
+            "status": "allowed",
+            "direction": "BULLISH",
+            "completed": 8,
+            "expected": 8
+          }
+        ],
+        "cancelled": null
+      },
+      "labels": {
+        "synthetic": true,
+        "research_only": true,
+        "statement": "SYNTHETIC DEMONSTRATION - this result was produced from a labelled synthetic dataset by a registered test fixture. It illustrates that the engine runs end to end; it is not evidence about the USD model and is excluded from production readiness, collection coverage and every historical performance claim.",
+        "excluded_from": [
+          "production_readiness",
+          "collection_coverage",
+          "historical_performance"
+        ]
+      },
+      "summary": {
+        "sessions": 8,
+        "statuses": {
+          "blocked": 0,
+          "allowed": 5,
+          "abstained": 3
+        },
+        "validation": {
+          "structural_accepted": 8,
+          "structural_blocked": 0,
+          "receipted_complete": 0,
+          "receipted_incomplete": 8
+        },
+        "blocked_reasons": {},
+        "markets": {
+          "EURUSD": {
+            "hit": 5,
+            "miss": 0,
+            "flat": 0,
+            "no_outcome": 0,
+            "no_call": 3,
+            "scored": 5,
+            "accuracy": 1,
+            "wilson_lower_95": 0.5655
+          },
+          "XAUUSD": {
+            "hit": 4,
+            "miss": 1,
+            "flat": 0,
+            "no_outcome": 0,
+            "no_call": 3,
+            "scored": 5,
+            "accuracy": 0.8,
+            "wilson_lower_95": 0.3755
+          },
+          "NAS100": {
+            "hit": 4,
+            "miss": 1,
+            "flat": 0,
+            "no_outcome": 0,
+            "no_call": 3,
+            "scored": 5,
+            "accuracy": 0.8,
+            "wilson_lower_95": 0.3755
+          },
+          "BTCUSD": {
+            "hit": 3,
+            "miss": 0,
+            "flat": 1,
+            "no_outcome": 1,
+            "no_call": 3,
+            "scored": 3,
+            "accuracy": 1,
+            "wilson_lower_95": 0.4385
+          }
+        },
+        "pooled": {
+          "hit": 16,
+          "miss": 2,
+          "flat": 1,
+          "no_outcome": 1,
+          "no_call": 12,
+          "scored": 18,
+          "accuracy": 0.8889,
+          "wilson_lower_95": 0.672
+        },
+        "participation": 0.625
+      },
+      "accounting": null,
+      "artifacts": {
+        "record": "370be61a7351234a/record.json",
+        "reopen": "370be61a7351234a/reopen.json",
+        "analysis": "370be61a7351234a/analysis.json"
+      },
+      "reopen": {
+        "identity_reproduces": true,
+        "backtest": "usd-l1-engine-demo-synthetic",
+        "model": "usd-l1-synthetic-demo-model",
+        "dataset_digest_matches": null,
+        "complete": true
+      },
+      "analysis": {
+        "reconciliation_matches": true,
+        "sessions_recorded": 8
+      },
+      "source": {
+        "kind": "dispatch",
+        "workflow": "engine-run",
+        "workflow_file": ".github/workflows/engine-run.yml",
+        "run_id": "48531526875",
+        "run_attempt": "1",
+        "repository": "kevincreedycars-debug/trading-agent-dashboard",
+        "url": "https://github.com/kevincreedycars-debug/trading-agent-dashboard/actions/runs/48531526875"
+      },
+      "declaration": {
+        "tests_resolved": [
+          "four_markets"
+        ]
+      },
+      "published_at_utc": "2026-12-10T11:04:09.844Z"
+    },
+    {
       "run_id": "79384c37309ccd16",
       "asset": "USD",
       "asset_key": "usd-tape-demo",
