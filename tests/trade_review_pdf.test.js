@@ -4507,6 +4507,28 @@ test("a later fill no placement row classifies is stated as an unclassified fill
   assert.deepEqual(outside.reentries_unmarked, []);
 });
 
+// A chart can hold more than one such fill, and then the sentence has to keep each fill's own reason with that fill: the
+// reasons are said of one row and one fill ("does not mark it a re-entry"), so gathering them behind a single "they are not
+// marked" would put every fill's finding on every other. Each fill is named with its own reason, in its own brackets.
+test("a chart holding two unclassified fills keeps each fill's own reason with that fill", () => {
+  const sentence = review.chartUnmarked({
+    trade: { digits: 2 },
+    reentries_unmarked: [
+      { ticket: 311700011, filled_utc: "2026-11-30T14:00:00.000Z", price: null, reason: "the placement row that became this fill does not mark it a re-entry" },
+      { ticket: 311700012, filled_utc: "2026-11-30T14:05:00.000Z", price: null, reason: "the lane's placement rows carry no order ticket that became this fill" }
+    ]
+  });
+  assert.match(sentence, /^2 later fills inside this chart carry no R - /);
+  assert.match(sentence, /ticket 311700011 \(the placement row that became this fill does not mark it a re-entry\)/);
+  assert.match(sentence, /ticket 311700012 \(the lane's placement rows carry no order ticket that became this fill\)/);
+  assert.match(sentence, /and none of them is marked: a fill is not a re-entry, so nothing is drawn; the chart's silence on them is this sentence, not an absence\.$/);
+  // The one-fill sentence is unchanged, and keeps the singular it has always used.
+  const one = review.chartUnmarked({ trade: { digits: 2 }, reentries_unmarked: [{ ticket: 311700013, filled_utc: "2026-11-30T14:00:00.000Z", price: null, reason: "the placement row that became this fill does not mark it a re-entry" }] });
+  assert.match(one, /^One later fill inside this chart carries no R - /);
+  assert.match(one, /and it is not marked: the placement row that became this fill does not mark it a re-entry\./);
+  assert.equal(review.chartUnmarked({ trade: { digits: 2 }, reentries_unmarked: [] }), null);
+});
+
 // The version on the page: the bytes that drew it are named by their hash, and the checkout's commit is a separate claim,
 // compared only where git could answer - a build from an edited or reverted tree must not read as the commit's own.
 test("the builder's own bytes and the checkout's commit are stated on the appendix, and compared where git can answer", () => {

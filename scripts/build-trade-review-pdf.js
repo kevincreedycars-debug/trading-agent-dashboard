@@ -3990,9 +3990,23 @@ function injectSideStackFault(html) {
 function chartUnmarked(caseDoc) {
   const fills = Array.isArray(caseDoc.reentries_unmarked) ? caseDoc.reentries_unmarked : [];
   if (!fills.length) return null;
-  const described = fills.map(fill => `a fill at ${stamp(fill.filled_utc)} on ticket ${fill.ticket}${Number.isFinite(Number(fill.price)) ? ` at ${fmt(fill.price, caseDoc.trade.digits ?? 2)}` : ""}`);
-  const why = [...new Set(fills.map(fill => fill.reason).filter(Boolean))];
-  return `${fills.length === 1 ? "One later fill inside this chart carries no R" : `${fills.length} later fills inside this chart carry no R`} - ${described.join(", ")} - and ${fills.length === 1 ? "it is" : "they are"} not marked: ${why.join("; ")}. A fill is not a re-entry, so nothing is drawn; the chart's silence on it is this sentence, not an absence.`;
+  const describe = fill => {
+    // A null price is "no price on the record", and `Number(null)` is 0: the guard has to name the null, or the page would
+    // state a fill at 0.00 that the record never carried.
+    const price = fill.price === null || fill.price === undefined || fill.price === "" ? NaN : Number(fill.price);
+    const at = Number.isFinite(price) ? ` at ${fmt(price, caseDoc.trade.digits ?? 2)}` : "";
+    return `a fill at ${stamp(fill.filled_utc)} on ticket ${fill.ticket}${at}`;
+  };
+  if (fills.length === 1) {
+    const [fill] = fills;
+    const why = fill.reason ? `: ${fill.reason}` : "";
+    return `One later fill inside this chart carries no R - ${describe(fill)} - and it is not marked${why}. A fill is not a re-entry, so nothing is drawn; the chart's silence on it is this sentence, not an absence.`;
+  }
+  // More than one: each fill carries its own reason in brackets, because a reason such as "does not mark it a re-entry" is
+  // said of one row and one fill. A sentence that gathered those reasons behind "they are not marked" would attribute to
+  // every fill the finding that only one of them carries.
+  const described = fills.map(fill => `${describe(fill)}${fill.reason ? ` (${fill.reason})` : ""}`);
+  return `${fills.length} later fills inside this chart carry no R - ${described.join(", ")} - and none of them is marked: a fill is not a re-entry, so nothing is drawn; the chart's silence on them is this sentence, not an absence.`;
 }
 
 
