@@ -23,10 +23,13 @@ copy, and the build that turns one into the other.
 | `Trading_Model_SOP_Draft_for_Approval_v1.0_20261205.pdf` | Version 1.0, kept unchanged as the record of what was first reviewed. |
 | `scripts/build-trade-model-sop-pdf.js` | The reproducible build: HTML &rarr; Chromium &rarr; PDF, with layout guards. |
 
-Both PDFs are committed, so they are served by GitHub Pages from this repository like any other
-file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf`
-(the approved copy) and `…/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.11_20261210.pdf`
-(the 10 December draft).
+Both PDFs are committed, so they are served by GitHub Pages from this repository like any other file. Each is labelled
+by its status here and in its own cover - the draft carries no approval on any page:
+
+- **Approved v1.9 - approved by the owner on 7 December 2026, and still the copy that is in force:**
+  `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf`
+- **Latest draft v1.11 - awaiting approval, says "not approved" on its cover, and changes nothing on any account:**
+  `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.11_20261210.pdf`
 
 ## What changed for the draft of 10 December 2026, and why
 
