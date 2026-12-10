@@ -32,6 +32,21 @@ function sourceWords() {
   return found[0];
 }
 
+// The legend reads the whole requirement block, not only its word list: the definitions live beside the words.
+function requirementBlock() {
+  const found = [];
+  (function walk(node) {
+    if (!node || typeof node !== "object") { return; }
+    if (node.source_words && node.source_words.means && node.engine_words && node.engine_words.means) {
+      found.push(node);
+      return;
+    }
+    Object.values(node).forEach(walk);
+  })(MANIFEST);
+  assert.equal(found.length, 1, "the manifest must declare exactly one block that defines both word families");
+  return found[0];
+}
+
 // The shape the panel passes in: the word list from the manifest, plus a register row keyed by its own label.
 function spec() {
   const words = sourceWords();
@@ -147,3 +162,46 @@ test("the words the panel prints are the words the manifest declares", () => {
   assert.match(words.means.in_progress, /terms allow storage/);
   assert.match(words.means.in_progress, /not mean the values were collected|value was collected/);
 });
+
+// The legend is four terms and no fifth, and each definition is the requirement set's own sentence. A legend that
+// wrote its own prose would be a second opinion about the column; this one can only repeat it. The engine term is
+// the one that is not simply the printed word, so the test holds the word the column prints beside it.
+test("the legend defines four words with the requirement set's own sentences", () => {
+  const block = requirementBlock();
+  const terms = checklist.legendTerms(block);
+  assert.equal(terms.length, 4, "the legend is the three source words and the one engine word");
+  assert.deepEqual(terms.map((term) => term.key), ["identified", "in_progress", "not_identified", "engine_ready"]);
+  assert.deepEqual(
+    terms.map((term) => term.term),
+    ["Identified", "In progress", "Not identified", "Engine input ready"]
+  );
+  // The chips in the legend carry the tones the row chips carry, so word and tone agree.
+  assert.deepEqual(terms.map((term) => term.tone), ["done", "part", "none", "done"]);
+  // The first three are the printed word itself; the fourth names its column and repeats the word that column
+  // prints, because "Ready" is shorter than "Engine input ready" and the row must not look like a different word.
+  assert.deepEqual(terms.map((term) => term.printed), ["Identified", "In progress", "Not identified", "Ready"]);
+  // No sentence is new: every definition appears verbatim in the manifest the panel reads.
+  const raw = fs.readFileSync(path.join(ROOT, "backtester/assets/backtest-engine-v2.manifest.json"), "utf8");
+  const declared = {
+    identified: block.source_words.means.identified,
+    in_progress: block.source_words.means.in_progress,
+    not_identified: block.source_words.means.not_identified,
+    engine_ready: block.engine_words.means.ready
+  };
+  terms.forEach((term) => {
+    assert.equal(term.meaning, declared[term.key], `the ${term.key} definition must be the declared sentence`);
+    assert.ok(raw.includes(term.meaning), `the ${term.key} definition must be read from the manifest, not written here`);
+  });
+  // A word the legend does not define is not smuggled in under another name.
+  assert.equal(terms.some((term) => term.key === "unreported"), false);
+});
+
+// A requirement set that declares no definitions draws no legend, rather than four empty lines.
+test("a requirement set without declared meanings draws no legend terms", () => {
+  const terms = checklist.legendTerms({
+    source_words: { identified: "Identified", in_progress: "In progress", not_identified: "Not identified", means: {} },
+    engine_words: {}
+  });
+  assert.deepEqual(terms, []);
+});
+

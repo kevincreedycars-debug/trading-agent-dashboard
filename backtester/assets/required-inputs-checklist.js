@@ -9,7 +9,10 @@
 
   The Source word is one of three - Identified, In progress or Not identified - and the Engine input word is
   Ready or Not ready. A factor no artefact reports reads "Not yet reported" rather than as a negative
-  measurement, and no source word claims a value was collected, permitted, verified or loaded. One press on a
+  measurement, and no source word claims a value was collected, permitted, verified or loaded. Under the four
+  column names one legend defines the words a reader is about to meet - the three source words and the engine
+  word - and it defines them with the requirement set's own declared sentences, so a definition can never
+  drift from the row it explains. One press on a
   row opens what is missing and the next action, with the series, the register requirement behind it and the
   artefacts it was read from kept behind a closed "Technical details" disclosure. Everything technical about
   the panel as a whole - the counts, the storage, export and engine stages, the source routes, the register's
@@ -411,6 +414,59 @@
     // The four columns are the card's whole visible state, so they are named once, in the same words the rows use.
     columns.forEach(function (label) { head.append(el("span", "ri-col", label)); });
     return head;
+  }
+
+  // --- The four words, defined once where the rows are read --------------
+  // A legend may not say more than the row it explains, so the four meanings are the requirement set's own
+  // declared sentences (source_words.means and engine_words.means) rather than prose written here. The words are
+  // the manifest's labels too, so a renamed word renames in both places or fails in neither. Four terms and no
+  // fifth: the three source words a row prints in the Source column, and the one engine word that closes a row -
+  // named by its column, because the column prints the short word "Ready" and the legend is about the column.
+  function legendTerms(spec) {
+    var source = (spec && spec.source_words) || {};
+    var engine = (spec && spec.engine_words) || {};
+    var words = wordsFor(spec);
+    var means = source.means || {};
+    var engineMeans = engine.means || {};
+    return [
+      { key: "identified", term: words.identified, printed: words.identified, tone: "done", meaning: means.identified },
+      { key: "in_progress", term: words.in_progress, printed: words.in_progress, tone: "part", meaning: means.in_progress },
+      { key: "not_identified", term: words.not_identified, printed: words.not_identified, tone: "none", meaning: means.not_identified },
+      { key: "engine_ready", term: "Engine input ready", printed: words.ready, tone: "done", meaning: engineMeans.ready }
+    ].filter(function (entry) { return Boolean(entry.meaning); });
+  }
+
+  // One line per word, directly under the four column names: the chip carries the same word and the same tone the
+  // row carries, and the fourth says which column prints it, so a reader matches legend to row by word, by tone
+  // and by column instead of guessing. A requirement set that declares no meanings draws no legend at all.
+  function legendBlock(spec) {
+    var terms = legendTerms(spec);
+    if (!terms.length) { return null; }
+    var columns = (spec && spec.columns) || [];
+    var wrap = el("section", "ri-legend");
+    wrap.setAttribute("aria-label", "What the four words mean");
+    wrap.append(el("h3", "ri-block-title", "What the four words mean"));
+    var list = el("dl", "ri-legend-list");
+    terms.forEach(function (entry) {
+      var item = el("div", "ri-legend-item");
+      item.setAttribute("data-term", entry.key);
+      var head = el("dt", null);
+      var word = el("span", "ri-word", entry.term);
+      word.setAttribute("data-tone", entry.tone);
+      word.setAttribute("data-legend-word", entry.key);
+      head.append(word);
+      // The engine column prints "Ready", not "Engine input ready", so the legend says so rather than leaving a
+      // reader to notice that the word in the row is shorter than the word in the definition.
+      if (entry.printed && entry.printed !== entry.term) {
+        head.append(el("span", "ri-legend-print",
+          "printed as \u201c" + entry.printed + "\u201d in the " + (columns[2] || "Engine input") + " column"));
+      }
+      item.append(head);
+      item.append(el("dd", "ri-legend-meaning", entry.meaning));
+      list.append(item);
+    });
+    wrap.append(list);
+    return wrap;
   }
 
   // --- The three source words and the two engine words -------------------
@@ -935,12 +991,16 @@
 
     if (result.ctx.staleness && result.ctx.staleness.stale) { staleNote(host, result.ctx); }
 
-    // The 25 factor rows are this card's requirements view, so they come first and nothing is drawn above them.
-    // A selection with no rows says so rather than leaving an empty list that might read as ready.
+    // The 25 factor rows are this card's requirements view, and they come first: the four column names and the one
+    // legend that defines those columns' words are the only things drawn above them, and nothing that counts,
+    // stages or advises is. A selection with no rows says so rather than leaving an empty list that might read as
+    // ready.
     if (!result.rows.length) {
       notRegistered(host, spec, words);
     } else {
       host.append(columnsHead(spec.columns || []));
+      var legend = legendBlock(spec);
+      if (legend) { host.append(legend); }
       var list = el("ul", "ri-list");
       list.id = "riChecklist";
       var feed = result.ctx && result.ctx.collection;
@@ -974,7 +1034,10 @@
     // The two words about the source column, exported so a node test can hold the amber distinction without a
     // document: "In progress" is work under way with a candidate in hand, and it is never "Identified".
     sourceState: sourceState,
-    feedFactor: feedFactor
+    feedFactor: feedFactor,
+    // The four legend terms, pure and therefore testable in node: the words and the meanings are the requirement
+    // set's own, so the test can hold them to the manifest without a document.
+    legendTerms: legendTerms
   };
 
   if (root) { root.RequiredInputs = api; }
