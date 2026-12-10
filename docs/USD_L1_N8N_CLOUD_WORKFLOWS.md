@@ -232,7 +232,7 @@ makes one bounded call, `--capture` replays it, `--claim candidate` proves the r
 
 The bounded call is parent execution **7834**, child **7837**, `2024-01-10`, `fixture_constant`, `claim: proxy`; the
 panel URL is pinned to commit `4aa97638` and the answer carries `bundle_sha256 4488ec74…`. Binding it gives engine run
-`42b2b22db84c9e10`, which records the deployed model/version, the child's `stoppedAt` as the decision instant, the
+`0b1619d595313e59`, which records the deployed model/version, the child's `stoppedAt` as the decision instant, the
 input join and both executions. The capture is
 `data/usd-layer1-backtester/n8n/engine-controller-integration-20261210T155550Z.json`; the run is saved to a temporary
 directory and is not published.

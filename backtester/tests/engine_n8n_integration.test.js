@@ -228,7 +228,7 @@ test("the engine records the deployed identity, the executions and the decision 
   const bound = probe.bindRun({
     capture,
     dataset,
-    datasetPath: path.join(ROOT, probe.DATASET),
+    datasetPath: probe.DATASET,
     saveDir
   });
   assert.equal(bound.ok, true);
@@ -256,13 +256,18 @@ test("the engine records the deployed identity, the executions and the decision 
   // The record was saved into the temp run directory, not a committed one.
   assert.ok(bound.run.saved.startsWith(saveDir));
   assert.deepEqual(fs.readdirSync(saveDir), [`${bound.run.run_id}.json`]);
+  // The identity carries the root-relative dataset path, so the same capture gives the same run id in another
+  // checkout; an absolute path would make the id a fact about the machine.
+  const saved = JSON.parse(fs.readFileSync(bound.run.saved, "utf8"));
+  assert.equal(saved.identity.dataset.path, probe.DATASET);
+  assert.equal(path.isAbsolute(saved.identity.dataset.path), false);
 });
 
 test("a candidate claim is refused at both ends, before a webhook opens and before a record exists", () => {
   const saveDir = fs.mkdtempSync(path.join(os.tmpdir(), "engine-n8n-claim-"));
   const report = probe.candidateRefusal({
     dataset,
-    datasetPath: path.join(ROOT, probe.DATASET),
+    datasetPath: probe.DATASET,
     saveDir,
     capture
   });
