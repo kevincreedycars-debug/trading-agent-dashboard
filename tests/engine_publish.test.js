@@ -56,6 +56,15 @@ test("a published run carries the account and no path from the machine that prod
     }
   }
   const record = readJson(path.join(PUBLISHED_DIR, entry.artifacts.record));
+  // No separator from the operating system that published a run survives either: the documents are committed and
+  // re-derived by `--check` in whatever checkout runs it, so `<published>\<run>.json` written on Windows read as a
+  // stale document against the same run recomputed on Linux, and the reverse.
+  for (const run of index.runs) {
+    for (const file of Object.values(run.artifacts)) {
+      const text = fs.readFileSync(path.join(PUBLISHED_DIR, file), "utf8");
+      assert.ok(!text.includes("<published>\\"), `${file} carries the separator of the system that published it`);
+    }
+  }
   // The money is the record's, not the index's: the index summarises, and the two agree.
   assert.equal(record.identity.configuration.scoring.published, false);
   assert.equal(record.labels.synthetic, true);
@@ -206,6 +215,28 @@ test("each eligibility rule refuses on its own, and the committed record passes 
   }
   const escaping = publisher.publicationProblems(record, { out: path.join(ROOT, "docs"), publishedDir: PUBLISHED_DIR });
   assert.deepEqual(escaping.map((problem) => problem.code), ["out_of_tree"], "a write outside the tree was allowed");
+  // A checkout that itself lives under the operating system's temporary directory must not turn "under temp" into a
+  // licence to write inside its own tree: a CI container builds under it, and so does a verification worktree, and
+  // either one would otherwise exempt docs/ and every fixture tree from the rule this gate exists to enforce.
+  const simulatedRoot = path.join(os.tmpdir(), "engine-checkout-under-temp");
+  const inTemporaryCheckout = publisher.publicationProblems(record, {
+    out: path.join(simulatedRoot, "docs"),
+    publishedDir: PUBLISHED_DIR,
+    root: simulatedRoot
+  });
+  assert.deepEqual(
+    inTemporaryCheckout.map((problem) => problem.code),
+    ["out_of_tree"],
+    "a checkout under the temporary directory exempted its own tree"
+  );
+  // And the exemption still holds where it is meant to: a temporary directory outside the checkout is allowed, so a
+  // run can be published somewhere it is thrown away.
+  const temporaryOutside = publisher.publicationProblems(record, {
+    out: path.join(os.tmpdir(), "engine-temporary-run"),
+    publishedDir: PUBLISHED_DIR,
+    root: simulatedRoot
+  });
+  assert.deepEqual(temporaryOutside, [], "a temporary directory outside the checkout was refused");
 });
 
 test("a saved record published through the gate is the committed run, and the gate guards the directory", () => {
@@ -219,6 +250,13 @@ test("a saved record published through the gate is the committed run, and the ga
   // The check over the same directory agrees, so `--record` writes exactly what the CLI route writes.
   const checked = publisher.publish({ record: recordFile, out, check: true });
   assert.deepEqual(checked.problems, []);
+  // The documents must not depend on the operating system that wrote them, whichever one runs this suite.
+  for (const file of Object.values(republished.files)) {
+    assert.ok(
+      !fs.readFileSync(file, "utf8").includes("<published>\\"),
+      `${path.basename(file)} carries the publisher's own path separator`
+    );
+  }
   // And the gate refuses a directory this route has no business writing into.
   assert.throws(
     () => publisher.publish({ record: recordFile, out: path.join(ROOT, "docs") }),

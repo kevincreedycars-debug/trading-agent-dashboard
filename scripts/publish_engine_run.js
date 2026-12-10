@@ -156,7 +156,15 @@ function machinePaths(tmp) {
   const pairs = [];
   for (const absolute of [ROOT, tmp]) {
     const replacement = absolute === ROOT ? "." : "<published>";
-    for (const form of [absolute, absolute.split(path.sep).join("/"), absolute.split(path.sep).join("\\")]) {
+    const forms = [absolute, absolute.split(path.sep).join("/"), absolute.split(path.sep).join("\\")];
+    // The separator *after* a machine path is part of what is written, so it is normalised with the prefix rather
+    // than left as whatever the publishing operating system used: a document published on Windows and re-derived on
+    // Linux (or the reverse) must read the same, and `<published>\<run>.json` did not.
+    for (const form of forms) {
+      const trailing = `${form}${path.sep}`;
+      if (!pairs.some(([from]) => from === trailing)) pairs.push([trailing, `${replacement}/`]);
+    }
+    for (const form of forms) {
       if (!pairs.some(([from]) => from === form)) pairs.push([form, replacement]);
     }
   }
@@ -207,9 +215,13 @@ function carriesCandles(value) {
  * publication itself, and the record must not carry a tape. A research record - licensed prices, a real ladder, any
  * dataset under a tape directory - fails here whatever its labels say elsewhere.
  *
+ * `root` is the checkout the rule reads its tree from. It is a parameter only so a test can ask what the rule says
+ * about a checkout that sits inside the operating system's temporary directory (a CI container, or a verification
+ * worktree under `%TEMP%`); every caller passes the module's own ROOT.
+ *
  * @returns {Array<{code: string, problem: string}>} every reason it may not be published; empty when it may.
  */
-function publicationProblems(record, { out, publishedDir = path.resolve(ROOT, DEFAULT_OUT) } = {}) {
+function publicationProblems(record, { out, publishedDir = path.resolve(ROOT, DEFAULT_OUT), root = ROOT } = {}) {
   const problems = [];
   const identity = (record && record.identity) || {};
   const dataset = identity.dataset || {};
@@ -250,13 +262,20 @@ function publicationProblems(record, { out, publishedDir = path.resolve(ROOT, DE
     refuse("record_carries_candles", "the record carries a candle series: a tape is not a published summary");
   }
   if (out !== undefined && out !== null) {
+    // "A temporary directory" means a directory where a run is thrown away, which is why it is allowed. It cannot mean
+    // "anywhere under os.tmpdir()", because a checkout may itself live there - a CI container builds under it, and so
+    // does a verification worktree under %TEMP% - and that would exempt the repository's own docs, fixtures and every
+    // sibling directory from the rule this gate exists to enforce. The tree is therefore decided first: inside the
+    // checkout, only the published directory may be written; outside it, the published directory and a temporary
+    // directory are both allowed.
     const target = path.resolve(out);
     const tmp = path.resolve(os.tmpdir());
-    if (!isInside(publishedDir, target) && !isInside(tmp, target)) {
+    const insideTree = isInside(root, target);
+    if (!isInside(publishedDir, target) && (insideTree || !isInside(tmp, target))) {
       refuse(
         "out_of_tree",
-        `${target} is neither under the published directory ${publishedDir} nor under a temporary directory: ` +
-          "this route writes only where GitHub Pages serves or where a run is thrown away"
+        `${target} is neither under the published directory ${publishedDir} nor a temporary directory outside the ` +
+          "checkout: this route writes only where GitHub Pages serves or where a run is thrown away"
       );
     }
   }

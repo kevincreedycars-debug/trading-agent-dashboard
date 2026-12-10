@@ -415,7 +415,7 @@ fact rather than a sentence:
 | `dataset_not_a_committed_fixture` | a dataset path outside `backtester/fixtures/` - so a tape under `backtester/tmp/` can never be published, whatever the record says |
 | `publication_not_withheld` | a record whose `scoring.published` is not `false`, i.e. one that asks to be read as a published result |
 | `record_carries_candles` | a record carrying a price tape inside `decisions` - the committed records carry the fixture's *input values*, never a candle array and never licensed data |
-| `out_of_tree` | an output directory that is neither the published directory nor a temporary one - so a caller cannot write this route's files into `docs/`, a fixture tree or a checkout beside it |
+| `out_of_tree` | an output directory that is neither the published directory nor a temporary directory *outside the checkout* - so a caller cannot write this route's files into `docs/`, a fixture tree or a checkout beside it, and a checkout that itself sits under the temporary directory (a CI container, or a verification worktree) does not exempt its own tree |
 
 The record itself is the evidence: `identity.dataset.path` and its digest, the ten compared counts in
 `analysis.json`'s `reconciliation`, and `reopen.json`'s `identity_reproduces`. Nothing in the published tree is a
