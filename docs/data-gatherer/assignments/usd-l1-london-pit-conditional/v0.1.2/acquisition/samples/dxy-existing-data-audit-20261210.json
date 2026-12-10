@@ -313,5 +313,15 @@
     "that the 2025-06 export hole is a venue closure: it is a hole, and the file has bars either side of it",
     "that any factor value, score or regime has been computed here: this audit measured coverage only",
     "that a storage read occurred: the stored dxy_level figures are the register's, quoted as such"
-  ]
+  ],
+  "register_requirement_check": {
+    "checked_against": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/20_SOURCE_SETUP_RECONCILIATION_20261209.md, section 1",
+    "f11_requirement_quoted": "Official ICE DXY cash observations at trailing endpoints, intraday granularity",
+    "f12_requirement_quoted": "DXY observations in the frozen window plus the cutoff quote C",
+    "f13_requirement_quoted": "DXY observations on the frozen sampling grid",
+    "sharpening_1": "the word 'Official' cannot be met by a broker CFD at any granularity, so reusing the tape does not close CH-F11, CH-F12 or CH-F13. It can only supply a lane labelled PROXY_BROKER_DXY under the separation rule enforced in gold-and-scoring-reference-v1.json. DXY-1 is 'build a labelled proxy lane beside an official requirement that stays UNRESOLVED', not 'accept a substitute'.",
+    "sharpening_2": "doc 20's F12 row says 'no intraday source held'. That is correct for official sources and literally out of date: an intraday dollar-index source is held (the broker H1 tape, 479 priced sessions). What is not held is an official intraday source. The access and A-07 model blockers are unchanged.",
+    "granularity": "F11 asks for intraday granularity. One-hour bars are intraday at the coarsest admissible resolution; the ICE methodology's one-second publication is a publisher property that this tape does not and cannot match.",
+    "effect_on_this_audit": "the measurements, the usable counts and the exact gap lists stand; no factor status moves from UNRESOLVED and the bottom line reads 'buildable as labelled proxy lanes', not 'closable'."
+  }
 }

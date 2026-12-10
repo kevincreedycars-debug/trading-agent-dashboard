@@ -255,3 +255,32 @@ node -e "console.log(require('./data/usd-layer1-backtester/h1-v1/broad.json').re
 - That any factor value, score, regime or accuracy figure was produced here: this audit measured coverage.
 - That a storage read occurred: the stored `dxy_level` figures are the register's, quoted as such.
 - That the F11–F13 instrument question is settled: it is raised as DXY-1 and left to the owner.
+
+## 13. Amendment, same day — checked against the register's own requirement text
+
+After §1–§12 were committed, the register-side record of what each factor asks for was read in
+`20_SOURCE_SETUP_RECONCILIATION_20261209.md` §1, and two of this audit's sentences need sharpening. The
+measurements do not change; the reading of them does.
+
+**The requirement, quoted.** F11 is "Official ICE DXY cash observations at trailing endpoints, **intraday
+granularity**", source ICE US Dollar Index (S7), with the published methodology read as one-second
+publication and a 17:00 Eastern cessation. F12 is "DXY observations in the frozen window plus the cutoff
+quote C". F13 is "DXY observations on the frozen sampling grid".
+
+**Sharpening 1 — the word "official".** §5 called F11 "compatible with the broker CFD as the same source".
+That is true of the *data shape* and false of the *requirement*: a requirement that says "Official ICE"
+cannot be met by a broker CFD at any granularity. Reusing the tape therefore does **not** close CH-F11,
+CH-F12 or CH-F13 — it can only supply a lane that is labelled `PROXY_BROKER_DXY` under the separation rule
+already enforced in `gold-and-scoring-reference-v1.json`. DXY-1 is therefore not "accept a substitute for the
+requirement"; it is "build a labelled proxy lane beside an official requirement that stays UNRESOLVED".
+
+**Sharpening 2 — "no intraday source held".** Doc 20's F12 row records "shares F11's access position; no
+intraday source held". Read as a statement about *official* sources it is correct. Read literally it is now
+out of date: an intraday dollar-index source **is** held — the broker H1 tape, 2024-12-10 onwards, 479 priced
+sessions. What is not held is an official intraday source. The blocker on F12 is unchanged — entitlement
+(access) plus the A-07 session-boundary / quote-C convention (model) — but the sentence "no intraday source
+held" should be read as "no official intraday source held" from here on.
+
+**What this changes in the bottom line.** §1.4 said F11–F13 are "buildable now, from data already held". They
+are buildable as labelled proxy lanes; they are not closable as register requirements. The exact missing dates
+in §8 stand, the usable counts stand, and no factor status moves from UNRESOLVED.

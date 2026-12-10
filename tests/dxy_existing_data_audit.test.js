@@ -173,3 +173,17 @@ test("every factor verdict is stated and no verdict claims ICE as held", () => {
   const tape = audit.artefacts.find((a) => a.id === "ftmo_dxy_cash_h1_csv");
   assert.equal(tape.rights_recorded, "NONE_IN_THIS_REPOSITORY", "the absence of a right is recorded as an absence");
 });
+
+test("the register's own wording is quoted, and no verdict claims to close it", () => {
+  const check = audit.register_requirement_check;
+  assert.match(check.f11_requirement_quoted, /^Official ICE DXY cash observations/);
+  assert.match(check.f12_requirement_quoted, /cutoff quote C/);
+  assert.match(check.f13_requirement_quoted, /frozen sampling grid/);
+  assert.match(check.sharpening_1, /does not close CH-F11/);
+  assert.match(check.effect_on_this_audit, /UNRESOLVED/);
+  // Whatever is reusable is a labelled proxy lane, never the official series.
+  for (const entry of audit.compatibility) {
+    if (entry.factor === "F5") continue;
+    assert.match(entry.verdict, /broker CFD|HOURLY GRID|hourly resolution/i);
+  }
+});
