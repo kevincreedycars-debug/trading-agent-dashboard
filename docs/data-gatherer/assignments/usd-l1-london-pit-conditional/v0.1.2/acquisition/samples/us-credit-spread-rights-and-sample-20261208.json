@@ -1,0 +1,481 @@
+{
+  "schema_version": 1,
+  "deliverable": "us-credit-spread-rights-and-sample-20261208.json",
+  "assignment_id": "usd-25f-credit-001",
+  "worker_id": "usd-25f-credit",
+  "branch": "workers/usd-25f-credit-20261208",
+  "base_commit": "51d791131f71740b0d2f449defe57d884f450acd",
+  "generated_at_utc": "2026-12-08T15:49:01.137Z",
+  "status": "blocked",
+  "note": "The rights answer as published, brought back unsent, plus every print this checkout could evidence. Two things are load-bearing. First, the licensor's own terms page does not grant a storage right: it forbids storing the content in a database or retrieval system without IDI's prior written permission, while the FRED-carried notice says the same data is for internal use only. Internal use is not the same permission as storage, and nothing on either page resolves that gap. Second, the ten-print sample is five prints: the 2026-11-23..2026-11-27 window is held in this checkout and the 2023, 2024 and 2025 prints are held nowhere and could not be fetched, because the only permitted live route to them returned no HTTP response at all within this assignment's budget of eight GETs.",
+  "rights_questions": [
+    {
+      "id": "R1",
+      "question": "Which entity licenses the index?",
+      "answer": "ICE Data Indices, LLC (\"IDI\" / \"ICE Data\"), a subsidiary of Intercontinental Exchange, Inc. ICE Data Indices is named as the owner of the index data and information and as the entity that receives compensation for licensing its indices to third parties. The BofA name in the series title is a separate trademark licensed from Bank of America Corporation and is not ICE's to grant.",
+      "verbatim": [
+        "ICE retains exclusive ownership of the ICE Indices, including the ICE BofA Indexes, and the analytics used to create this analysis.",
+        "IDI receives compensation in connection with the licensing of its indices to third parties.",
+        "Certain indices and index data included in FRED are the property of ICE Data Indices, LLC (\u201cICE DATA\u201d) and used under license."
+      ]
+    },
+    {
+      "id": "R2",
+      "question": "What do the public redistribution terms say?",
+      "answer": "Both surfaces prohibit redistribution absent written permission. ICE's page forbids use, sharing, transmission, publication, distribution, dissemination, scraping or commercialisation of the index data absent a relevant agreement, states that the analysis is for internal use only and that redistribution to third parties is expressly prohibited, and adds that nothing may be published, reproduced, copied, disclosed or used without ICE's express written consent. The FRED-carried notice is narrower in wording but the same in effect: reproduction in any form is prohibited except with the prior written permission of ICE Data Indices, and the Top Level Data may not be published, distributed or furnished to any third party without ICE Data's prior written approval.",
+      "verbatim": [
+        "except as provided in a relevant agreement, you may not use, share, disclose, transmit, publish, distribute, disseminate, scrape, or commercialize, either in whole or in part, either directly or indirectly through any third parties, the index data or information contained herein.",
+        "The information in this analysis is for internal use only and redistribution of this information to third parties is expressly prohibited.",
+        "This document and the Content shall not be published, reproduced, copied, disclosed or used without the express written consent of Intercontinental Exchange, Inc. (\u201cICE\u201d), nor shall it be used for any unlawful or unauthorized purposes.",
+        "Reproduction of this data in any form is prohibited except with the prior written permission of ICE Data Indices.",
+        "The end of day Index values, Index returns, and Index statistics (\u201cTop Level Data\u201d) are being provided for your internal use only and you are not authorized or permitted to publish, distribute or otherwise furnish Top Level Data to any third-party without prior written approval of ICE Data."
+      ]
+    },
+    {
+      "id": "R3",
+      "question": "May a subscriber retain the values internally?",
+      "answer": "Not on the strength of these public pages, and the two surfaces pull in different directions. ICE's own page says the analysis is \"for internal use only\", which reads as permission to hold it for internal use, but the same page's storage clause forbids any part of the content from being \"stored in a database or retrieval system\" without IDI's prior written permission. The FRED-carried notice likewise says the Top Level Data is provided \"for your internal use only\". Reading \"internal use only\" as a storage licence, while a specific clause forbids storage in a database without written permission, would resolve a conflict in the reader's favour, which is exactly what a rights record must not do. The published position therefore is: internal display and use is the stated scope, database retention is conditioned on IDI's prior written permission, and no public page grants that permission. A subscriber's own contract is the only place the answer can come from, and no contract was read, requested or discussed.",
+      "verbatim": [
+        "No content contained in these materials (including index data, ratings, credit-related analyses and data, model, software or other application or output therefrom) or any part thereof (\u201cContent\u201d) may be modified, reverse-engineered, reproduced or distributed in any form by any means, or stored in a database or retrieval system, without the prior written permission of IDI.",
+        "The information in this analysis is for internal use only and redistribution of this information to third parties is expressly prohibited.",
+        "Access to the Top Level Data is subject to termination in the event that any agreement between FRED and ICE Data terminates for any reason."
+      ],
+      "conflict_stated_not_resolved": "ICE page item 19 (internal use only) against ICE page item 13 (no storage in a database or retrieval system without prior written permission), and the FRED-carried notice's own \"internal use only\". The artifact records both and decides neither."
+    }
+  ],
+  "rights_sources": [
+    {
+      "id": "S1",
+      "what": "the licensor's own public terms and disclaimers page",
+      "url": "https://indices.ice.com/termsAndDisclaimers",
+      "http_status": 200,
+      "body_bytes": 23550,
+      "body_sha256": "e5b62d54141858d9069376767972401b7af98ca5d115acf202e802a15c9ec1a6",
+      "requested_at_utc": "2026-12-08T15:36:30.612Z",
+      "received_at_utc": "2026-12-08T15:36:31.906Z",
+      "client": "node:https",
+      "server_header": "cloudflare",
+      "budget_position": "GET 8 of 8",
+      "how_the_terms_were_recovered": "the page renders its terms from a server-embedded JavaScript object declared as \"let disclaimerData = {\". That literal was located in the captured bytes and scanned with a quote-aware brace matcher (a plain indexOf(';') split truncated the first item, because the entity &nbsp; contains a semicolon), then each item's HTML was flattened to plain text. 25 items were recovered, from \"Index Platform Terms\" to \"ABOUT ICE DATA SERVICES\". The raw body stays in the gitignored .local/staging/usd-25f-credit/08-ice-terms.body; the extracted items are in gitignored tmp/ice-terms-items.json and tmp/ice-terms-plain.json.",
+      "reached_after": "GET 7 (https://indices.ice.com/html/ICEDisclaimer.htm, 200, 169 bytes, sha256 54a8f09041c65c55e80bfa93b463e3458d736d77d373a2e89a6ee28e42d0522d) answered with a JavaScript bounce that calls window.location.replace(\"/termsAndDisclaimers\") rather than content"
+    },
+    {
+      "id": "S2",
+      "what": "the notice the licensor requires the redistributor to carry",
+      "url": "https://api.stlouisfed.org/fred/series?series_id=BAMLH0A0HYM2&api_key=%5BREDACTED%5D&file_type=json",
+      "http_status": "not observed by this assignment",
+      "retrieved_at_utc": "2026-12-01T11:43:05.610Z",
+      "file": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/fred-series-metadata.json",
+      "file_sha256": "3334edb0227b2a42910a502d4fe8baf5bac832e6722aec876ec516070f015211",
+      "field": "series.BAMLH0A0HYM2.series.notes",
+      "availability_line": "read from the checkout capture of 2026-12-01, not re-fetched; this assignment made no FRED API call and used no API key",
+      "why_this_is_a_rights_source": "the licensor's conditions are embedded in the series notes and travel with the mirrored series, so the redistributor's notice is where a user of the FRED route actually meets ICE's terms"
+    }
+  ],
+  "licensor_and_marks": {
+    "index_administrator": "ICE Data Indices, LLC (\"IDI\"), part of Intercontinental Exchange (NYSE: ICE) via ICE Data Services",
+    "administrator_verbatim": "ABOUT ICE DATA SERVICES. ICE Data Services is part of Intercontinental Exchange (NYSE: ICE) and offers end-to-end solutions for information, analytics index services and connectivity, with a range of proprietary data and tools for global markets across fixed income, equities, commodities, FX and options.",
+    "ownership_verbatim": [
+      "ICE retains exclusive ownership of the ICE Indices, including the ICE BofA Indexes, and the analytics used to create this analysis.",
+      "ICE Data, their affiliates or their third party suppliers have exclusive proprietary rights in the Top Level Data and any information and software received in connection therewith."
+    ],
+    "marks": {
+      "ice_mark_verbatim": "Trademarks of ICE and/or its affiliates include: Intercontinental Exchange, ICE, ICE block design, NYSE, ICE Data Services, New York Stock Exchange, Intellidex, StrataQuant and Interactive Data.",
+      "bofa_mark_verbatim": "BofA? is a registered trademark of Bank of America Corporation licensed by Bank of America Corporation and its affiliates (\"BofA\") and may not be used without BofA's prior written approval.",
+      "bofa_mark_defect_noted": "the \"?\" is literal in the page as served: the captured bytes read \"BofA? is a registered\" with no &reg; entity and no U+00AE character at that offset, so the licensor's own page appears to have lost its registered-mark symbol. The FRED-carried copy of the same clause is upper-case and spells it \"BOFA\u00ae\".",
+      "consequence_for_this_project": "any committed artifact, dashboard, model status line or public derived result that prints \"ICE BofA US High Yield Index\" carries both a BofA approval condition and ICE's no-redistribution condition; that is a constraint on publication, separate from whether the value may be stored"
+    },
+    "further_prohibitions": [
+      {
+        "topic": "creating products on the index",
+        "verbatim": "The development or creation of any financial product that is based on, developed in connection with, or uses directly or indirectly any index of IDI, including any bi-lateral contract, fund, investment vehicle or issue of securities (an \u201cInvestable Product\u201d), is prohibited without the prior written consent of IDI.",
+        "variant_verbatim": "You shall not use any Indices as a reference index for the purpose of creating financial products (including but not limited to any exchange-traded fund or other passive index-tracking fund, or any other financial instrument whose objective or return is linked in any way to any Index) without prior written approval of ICE Data."
+      },
+      {
+        "topic": "continuity of the index itself",
+        "verbatim": "IDI is under no obligation to maintain or calculate any Index and may cancel or cease to calculate any Index without notice, subject to applicable regulation and its policies and procedures.",
+        "why_it_matters": "the series can be discontinued without notice, so a model that consumes F22 needs a defined absence path rather than an assumption of continuity"
+      },
+      {
+        "topic": "no warranty and no endorsement of the redistributor",
+        "verbatim": "ICE DATA, ITS AFFILIATES AND THEIR RESPECTIVE THIRD PARTY SUPPLIERS DO NOT SPONSOR, ENDORSE, OR RECOMMEND FRED, OR ANY OF ITS PRODUCTS OR SERVICES."
+      },
+      {
+        "topic": "enforcement by a non-party to the redistributor's terms",
+        "verbatim": "ICE Data may enforce its rights against you as the third-party beneficiary of the FRED Services Terms of Use, even though ICE Data is not a party to the FRED Services Terms of Use."
+      },
+      {
+        "topic": "lawful-purpose and termination",
+        "verbatim": [
+          "You shall not use or permit anyone to use the Top Level Data for any unlawful or unauthorized purpose.",
+          "Access to the Top Level Data is subject to termination in the event that any agreement between FRED and ICE Data terminates for any reason."
+        ]
+      }
+    ]
+  },
+  "lane_classification": {
+    "source_key": "ice_bofa_hy_oas",
+    "matrix_file": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/rights-lane-matrix.json",
+    "matrix_file_left_unedited": true,
+    "method": "each lane the matrix already carries is restated with the matrix's own value, then marked CONFIRMED, SHARPENED or STILL_UNRESOLVED against what S1 and S2 actually say. A lane is not promoted to READY on public readability alone.",
+    "lanes": [
+      {
+        "lane": "retrieval_and_private_research",
+        "matrix_value": "FRED_TERMS_PLUS_ICE_PERMISSION",
+        "this_session": "CONFIRMED",
+        "basis": "the FRED-carried notice frames the Top Level Data as being provided for internal use only, and ICE's page repeats that the analysis is for internal use only. Both are conditional on the FRED/ICE agreement staying in force (\"Access to the Top Level Data is subject to termination in the event that any agreement between FRED and ICE Data terminates for any reason\")."
+      },
+      {
+        "lane": "storage_in_supabase",
+        "matrix_value": "ICE_WRITTEN_PERMISSION_REQUIRED",
+        "this_session": "CONFIRMED_AND_SHARPENED",
+        "basis": "the matrix rested on the FRED-carried copyright sentence; ICE's own page adds an explicit storage clause, \"or stored in a database or retrieval system, without the prior written permission of IDI\". A Postgres table is a database, so the condition is met head on and no reading of \"internal use only\" removes it.",
+        "consequence": "D5 cannot be closed from public pages. Storing F22 without ICE's written permission is unsupported by anything captured here."
+      },
+      {
+        "lane": "public_raw_redistribution",
+        "matrix_value": "PROHIBITED_WITHOUT_ICE_PERMISSION",
+        "this_session": "CONFIRMED",
+        "basis": "ICE's page forbids use, sharing, transmission, publication, distribution, dissemination, scraping or commercialisation absent a relevant agreement and calls redistribution to third parties expressly prohibited; the FRED-carried notice forbids reproduction in any form except with prior written permission and furnishing Top Level Data to any third party without prior written approval."
+      },
+      {
+        "lane": "public_derived_results_and_status",
+        "matrix_value": "UNRESOLVED",
+        "this_session": "STILL_UNRESOLVED",
+        "basis": "the storage clause reaches \"model, software or other application or output therefrom\" and ICE's page forbids using the index as a reference index for a financial product without approval, which together leave a public status line saying \"HY OAS rose 5 bp\" undecided: it is neither plainly permitted nor plainly barred by the text captured. No page captured this session resolves it."
+      }
+    ],
+    "overall": "three of four lanes are now evidenced by the licensor's own words rather than by the mirror's summary of them; the lane that matters for this project's storage step is the one that moved from a copyright sentence to an explicit no-database clause, and it moved against storage."
+  },
+  "sample": {
+    "asked_for": {
+      "window": "2023-12-01 to 2026-11-30",
+      "prints": 10,
+      "year_distribution_target": {
+        "2023": 2,
+        "2024": 3,
+        "2025": 3,
+        "2026": 2
+      },
+      "rules": "one print per settled observation date, no interpolation, no reconstruction, no computed spread anywhere in the chain"
+    },
+    "delivered": {
+      "prints": 5,
+      "year_distribution_actual": {
+        "2023": 0,
+        "2024": 0,
+        "2025": 0,
+        "2026": 5
+      },
+      "short_by": 5,
+      "years_missing_entirely": [
+        2023,
+        2024,
+        2025
+      ]
+    },
+    "held_capture": {
+      "file": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/fred-public-macro-sample.json",
+      "file_bytes": 9486,
+      "file_sha256": "097d9ba2bf76ada69561cffdd2de054ba47014cf810ffde284df39df3e5f8145",
+      "series_key": "series.BAMLH0A0HYM2",
+      "request_url": "https://api.stlouisfed.org/fred/series/observations?series_id=BAMLH0A0HYM2&observation_start=2026-11-23&observation_end=2026-11-27&sort_order=asc&limit=5&api_key=%5BREDACTED%5D&file_type=json",
+      "retrieved_at_utc": "2026-12-01T11:43:07.627Z",
+      "realtime_start": "2026-12-01",
+      "realtime_end": "2026-12-01",
+      "captured_by": "a prior session on 2026-12-01, before this assignment existed",
+      "used_here_as": "an archived capture read from the checkout; this assignment issued no request for these rows and used no API key"
+    },
+    "unit_rule": {
+      "as_published": "Percent",
+      "basis": "the series' own units field is \"Percent\", and the observation rows are plain decimals; a high yield OAS quoted as 3.63 is 3.63 percent, i.e. 363 basis points",
+      "conversion_is_the_reader_s": "the bp figures below are arithmetical restatements of the published percent values (x100), labelled per row and never stored as if the publisher had issued them in bp"
+    },
+    "prints": [
+      {
+        "index": 1,
+        "observation_date": "2026-11-23",
+        "value_as_published": 3.63,
+        "raw_value": "3.63",
+        "unit_as_published": "Percent",
+        "reader_conversion_bp": 363,
+        "realtime_start": "2026-12-01",
+        "realtime_end": "2026-12-01",
+        "per_release_record": false,
+        "provenance": "row 1 of held_capture; no live request by this assignment"
+      },
+      {
+        "index": 2,
+        "observation_date": "2026-11-24",
+        "value_as_published": 3.72,
+        "raw_value": "3.72",
+        "unit_as_published": "Percent",
+        "reader_conversion_bp": 372,
+        "realtime_start": "2026-12-01",
+        "realtime_end": "2026-12-01",
+        "per_release_record": false,
+        "provenance": "row 2 of held_capture; no live request by this assignment"
+      },
+      {
+        "index": 3,
+        "observation_date": "2026-11-25",
+        "value_as_published": 3.77,
+        "raw_value": "3.77",
+        "unit_as_published": "Percent",
+        "reader_conversion_bp": 377,
+        "realtime_start": "2026-12-01",
+        "realtime_end": "2026-12-01",
+        "per_release_record": false,
+        "provenance": "row 3 of held_capture; no live request by this assignment"
+      },
+      {
+        "index": 4,
+        "observation_date": "2026-11-26",
+        "value_as_published": 3.77,
+        "raw_value": "3.77",
+        "unit_as_published": "Percent",
+        "reader_conversion_bp": 377,
+        "realtime_start": "2026-12-01",
+        "realtime_end": "2026-12-01",
+        "per_release_record": false,
+        "provenance": "row 4 of held_capture; no live request by this assignment",
+        "anomaly": "see grid_anomaly below"
+      },
+      {
+        "index": 5,
+        "observation_date": "2026-11-27",
+        "value_as_published": 3.68,
+        "raw_value": "3.68",
+        "unit_as_published": "Percent",
+        "reader_conversion_bp": 368,
+        "realtime_start": "2026-12-01",
+        "realtime_end": "2026-12-01",
+        "per_release_record": false,
+        "provenance": "row 5 of held_capture; no live request by this assignment"
+      }
+    ],
+    "per_release_record_convention": "false on every row. The only date attached to these rows is the API's default real-time window (2026-12-01 to 2026-12-01), which says when FRED served the row, not when ICE released the value. No publisher as-of or release statement was read for any of the five.",
+    "grid_anomaly_2026_11_26": {
+      "date": "2026-11-26",
+      "weekday": "Thursday",
+      "calendar_note": "fourth Thursday of November 2026, i.e. US Thanksgiving Day, a day on which the US fixed-income market is conventionally closed",
+      "what_the_same_capture_shows": {
+        "DGS2": ".",
+        "DGS10": ".",
+        "DFII10": ".",
+        "DTWEXBGS": ".",
+        "VIXCLS": "26.8 (a value distinct from 2026-11-25's 28.29)",
+        "BAMLH0A0HYM2": "3.77 (byte-identical to 2026-11-25's 3.77)"
+      },
+      "the_question_it_raises": "the high yield series carries a settled-looking print on a date where four of the six series captured alongside it carry FRED's missing-value marker, and that print happens to equal the previous day's value to the last digit. Two readings fit equally well: ICE calculated a real print for that date and it coincided with the prior day's, or the mirror carried the prior day's value forward. The captured rows do not distinguish them, and nothing captured in this assignment does.",
+      "why_it_is_recorded_anyway": "it is direct evidence that the F22 date grid is not the Treasury business-day grid, so a model that joins F22 to a Treasury curve by date will find a row where one leg is missing and the other is present. Any cutoff or staleness rule needs to be written against that, and the 2026-11-25/26 pair is the example to test with.",
+      "not_concluded": "no cause is assigned, no row is dropped, and no value is adjusted"
+    },
+    "not_obtainable": {
+      "prints_missing": 5,
+      "years_missing": [
+        2023,
+        2024,
+        2025
+      ],
+      "why": "no 2023, 2024 or 2025 BAMLH0A0HYM2 observation is present anywhere in this checkout, and the only permitted live route to them - the FRED API - returned no HTTP response at all, on all four attempts of the budget.",
+      "the_four_attempts": [
+        {
+          "n": 1,
+          "client": "node 22 global fetch (undici)",
+          "outcome": "TypeError: fetch failed after ~70s",
+          "http_response": "none",
+          "tls_handshake": "succeeded"
+        },
+        {
+          "n": 2,
+          "client": "node:https",
+          "outcome": "socket timeout at 60s",
+          "http_response": "none",
+          "tls_handshake": "succeeded"
+        },
+        {
+          "n": 3,
+          "client": "Invoke-WebRequest (PowerShell)",
+          "outcome": "operation timed out after 45s",
+          "http_response": "none",
+          "tls_handshake": "succeeded"
+        },
+        {
+          "n": 4,
+          "client": "node:http2",
+          "outcome": "NGHTTP2_INTERNAL_ERROR",
+          "http_response": "none",
+          "tls_handshake": "succeeded"
+        }
+      ],
+      "budget_effect": "4 of the 4 permitted FRED GETs are spent and all four failed, so no retry is available inside this assignment. The failure is in the request/response exchange, not in name resolution or the TLS layer, and it is consistent across four independent HTTP stacks on one host.",
+      "refused_alternatives": [
+        "the ICE indices site publishes index levels behind a login, so it is not a permissible public route and was not used",
+        "no figure was reconstructed from a secondary source, an ETF proxy, a news article, a chart, or a model"
+      ]
+    },
+    "held_but_not_used": "the checkout also holds an ALFRED vintage-availability sample for this series (fred-alfred-vintage-availability-sample.json), which describes vintage structure only. It carries no observation values and was used for availability facts alone, so it does not add a sixth print."
+  },
+  "cutoff_question": {
+    "the_question": "can a print dated D be relied on at a 05:00 Europe/London decision on D+1, i.e. is the publisher's release instant early enough that the previous day's close is in hand before the London morning",
+    "answer": "UNRESOLVED. Nothing captured in this assignment pins the publisher's release instant, and the one instant that is known is a mirror write time that cannot be decomposed into 'when the value first appeared' versus 'when the series was last touched'.",
+    "what_is_actually_known": {
+      "observation_clock": "the series is published as Daily, Close, so the date on a row is the observation date",
+      "last_updated": "2026-11-30 09:21:41-06:00, i.e. 2026-11-30 15:21:41 UTC, which in late November is also 15:21:41 Europe/London",
+      "observation_end": "2026-11-27",
+      "gap_between_last_observation_and_last_mirror_write": "about 3.3 days: the newest row is dated 2026-11-27 and the series was last written at 15:21:41 UTC on 2026-11-30",
+      "alfred_last_vintage": "2026-11-27, i.e. the vintage series stops on the observation date itself, whereas the Treasury series captured in the same read have last_vintage 2026-11-30",
+      "alfred_vintage_count": "784 vintages spanning 2023-12-01 to 2026-11-27, which is roughly one vintage per business day over that window"
+    },
+    "why_that_does_not_answer_it": "a last_updated stamp is the moment the series was last touched on the mirror. If the 2026-11-27 value arrived with that 2026-11-30 write, then a 05:00 Europe/London decision on 2026-11-30 would not have seen it and one on 2026-12-01 would. If instead the value arrived on the evening of 2026-11-27 and the 2026-11-30 write was something else, both decisions would have seen it. The capture cannot separate the two cases, and no release calendar or publisher as-of statement was read.",
+    "what_a_pit_rule_must_do_until_this_is_settled": "carry a conservative lag rather than assume a same-night publication, and record per row which of the two regimes was assumed, so a backtest cannot silently use a print that a London 05:00 decision could not have held",
+    "related_evidence": "the grid_anomaly_2026_11_26 entry in the sample: the F22 date grid is not the Treasury business-day grid, so any lag rule also has to say what happens on a date where one leg of the intended comparison is missing"
+  },
+  "request_ledger": {
+    "gets_allowed": 8,
+    "gets_used": 8,
+    "per_host": {
+      "fred.stlouisfed.org": 4,
+      "indices.ice.com": 4
+    },
+    "full_chronological_list": "requests.chronological in us-credit-spread-identity-20261208.json, including both recorder defects disclosed there",
+    "summary": [
+      {
+        "n": 1,
+        "host": "fred.stlouisfed.org",
+        "path": "/series/BAMLH0A0HYM2",
+        "client": "undici fetch",
+        "status": null,
+        "bytes": 0,
+        "error": "fetch failed"
+      },
+      {
+        "n": 2,
+        "host": "fred.stlouisfed.org",
+        "path": "/series/BAMLH0A0HYM2",
+        "client": "node:https",
+        "status": null,
+        "bytes": 0,
+        "error": "socket timeout after 60s"
+      },
+      {
+        "n": 5,
+        "host": "fred.stlouisfed.org",
+        "path": "/series/BAMLH0A0HYM2",
+        "client": "node:http2",
+        "status": null,
+        "bytes": 0,
+        "error": "Stream closed with error code NGHTTP2_INTERNAL_ERROR"
+      },
+      {
+        "n": 4,
+        "host": "fred.stlouisfed.org",
+        "path": "/series/BAMLH0A0HYM2",
+        "client": "Invoke-WebRequest",
+        "status": null,
+        "bytes": 0,
+        "error": "The operation has timed out."
+      },
+      {
+        "n": 3,
+        "host": "indices.ice.com",
+        "path": "/",
+        "client": "node:https",
+        "status": 200,
+        "bytes": 36770
+      },
+      {
+        "n": 6,
+        "host": "indices.ice.com",
+        "path": "/publications",
+        "client": "node:https",
+        "status": 302,
+        "bytes": 0,
+        "note": "Location header was not recorded and the redirect was not followed; following it would have been a fifth request to the host"
+      },
+      {
+        "n": 7,
+        "host": "indices.ice.com",
+        "path": "/html/ICEDisclaimer.htm",
+        "client": "node:https",
+        "status": 200,
+        "bytes": 169
+      },
+      {
+        "n": 8,
+        "host": "indices.ice.com",
+        "path": "/termsAndDisclaimers",
+        "client": "node:https",
+        "status": 200,
+        "bytes": 23550
+      }
+    ],
+    "why_all_four_fred_gets_went_to_the_series_page": "the first attempt failed at the transport layer with no HTTP response at all, so the choice of resource path could not be the cause and a different path could not help. The remaining three attempts changed HTTP stack rather than URL, to establish whether the failure was client-specific. It was not.",
+    "tls_evidence_without_spending_budget": "raw TCP connect plus TLS handshake probes (no HTTP request line, so they issued no GET) succeeded against fred.stlouisfed.org, which places the failure in the request/response exchange rather than in name resolution or the certificate chain."
+  },
+  "unsent_declaration": {
+    "message_sent": false,
+    "enquiry_sent": false,
+    "contact_form_submitted": false,
+    "trial_requested": false,
+    "subscription_started": false,
+    "purchase_made": false,
+    "login_attempted": false,
+    "account_created": false,
+    "email_or_call_made": false,
+    "rate_limiter_evaded": false,
+    "statement": "no question was put to ICE, to BofA, to FRED, or to any account manager or sales contact during this assignment. The rights position above is what public pages say, read and quoted, and nothing more. Where the pages conflict or fall silent, this record says so rather than asking anyone to resolve it."
+  },
+  "what_this_record_does_not_establish": [
+    "that any storage of F22 values is permitted. The opposite is closer to the text: ICE's page conditions database storage on IDI's prior written permission and no page captured here grants it.",
+    "that publication of a derived high yield spread signal, or a status line quoting it, is permitted. That lane stays UNRESOLVED, as the matrix already had it.",
+    "that the FRED mirror and ICE's own series agree value for value on any date. No ICE value was read, so no such comparison was made.",
+    "that the ten-print sample exists. Five prints exist, all in one week of 2026.",
+    "that any print here is point-in-time safe for a 05:00 Europe/London decision. The release instant was not established.",
+    "that ICE's terms page as captured on 2026-12-08 is the whole of the licensor's terms. It is the public page, 25 items recovered from its embedded data block; a subscriber's agreement is a different document that was not read, and it would govern where the two differ.",
+    "that this artifact is legal advice. It is a record of what public pages say, quoted, with the conflicts left visible."
+  ],
+  "cross_references": {
+    "instrument_record": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/us-credit-spread-identity-20261208.json",
+    "rights_lane_matrix": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/rights-lane-matrix.json",
+    "observation_capture": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/fred-public-macro-sample.json",
+    "series_metadata_capture": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/fred-series-metadata.json",
+    "vintage_availability_capture": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/fred-alfred-vintage-availability-sample.json",
+    "extracted_terms_wording": "gitignored tmp/ice-terms-plain.json and tmp/ice-terms-items.json (25 items, plain text and HTML-flattened); the raw page body is gitignored at .local/staging/usd-25f-credit/08-ice-terms.body",
+    "note": "the identity artifact already reports this file as the provenance for the five held prints, so the two records agree by construction rather than by assertion"
+  },
+  "blockers": [
+    {
+      "id": "B1",
+      "what": "the FRED route returned no HTTP response, so nothing live could be read",
+      "detail": "four GETs, four independent HTTP stacks, zero response bytes to fred.stlouisfed.org while indices.ice.com answered 200 on every well-formed request in the same minutes; TLS handshakes succeeded on both hosts",
+      "consequence": "no live print, no live as-of line, and no way to close the 2023-2025 gap inside this assignment"
+    },
+    {
+      "id": "B2",
+      "what": "the sample is 5 of 10, with 2023, 2024 and 2025 empty",
+      "detail": "the five held prints are all from 2026-11-23..2026-11-27 and were captured on 2026-12-01, before this assignment existed",
+      "consequence": "the requested year distribution of 2/3/3/2 is not met; the delivered distribution is 0/0/0/5"
+    },
+    {
+      "id": "B3",
+      "what": "the daily-to-05:00-Europe/London cutoff question stays open",
+      "detail": "only a mirror last_updated instant is known (2026-11-30 15:21:41 UTC), which cannot be split into arrival time and last-touch time",
+      "consequence": "F22 cannot be declared point-in-time aligned to that cutoff on this evidence"
+    },
+    {
+      "id": "B4",
+      "what": "decision D5 remains open",
+      "detail": "owner_decision stays null. This session adds the licensor's own no-database clause to the record, which makes D5 harder rather than easier to close, but it does not close it in either direction.",
+      "consequence": "no storage lane is approved and none is refused by this artifact; the refusal, if any, belongs to the owner's decision"
+    },
+    {
+      "id": "B5",
+      "what": "the public terms contradict themselves on internal retention",
+      "detail": "ICE's page says the analysis is for internal use only and, in a separate item, that no part of the content may be stored in a database or retrieval system without prior written permission. FRED's carried notice likewise says internal use only.",
+      "consequence": "the answer a subscriber actually needs cannot be derived from public pages. Only the subscriber's own agreement, or ICE's written permission, resolves it, and neither was sought"
+    }
+  ],
+  "status_reason": "the rights position is recorded as published and the five held prints are reported with provenance, but five prints are unreachable, the cutoff question is open, and the storage question cannot be answered from public pages. Nothing here was sent to anyone."
+}

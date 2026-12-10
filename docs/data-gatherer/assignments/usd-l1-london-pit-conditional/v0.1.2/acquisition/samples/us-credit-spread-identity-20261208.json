@@ -1,0 +1,423 @@
+{
+  "schema_version": 1,
+  "deliverable": "us-credit-spread-identity-20261208.json",
+  "assignment_id": "usd-25f-credit-001",
+  "worker_id": "usd-25f-credit",
+  "branch": "workers/usd-25f-credit-20261208",
+  "base_commit": "51d791131f71740b0d2f449defe57d884f450acd",
+  "generated_at_utc": "2026-12-08T15:38:58.043Z",
+  "status": "blocked",
+  "note": "Names the F22 candidate instrument (FRED BAMLH0A0HYM2, ICE BofA US High Yield Index Option-Adjusted Spread) to the level F22 needs: rating universe, maturity band, weighting, unit, basis and exact series title. The naming is complete; the fresh read is not. The public FRED series page is unreachable from this host (four GETs, four HTTP clients, zero HTTP responses), so every identity field below is quoted from a publisher response already captured in the checkout on 2026-12-01 and is labelled that way. No value in this file was computed, differenced, interpolated or averaged, and no Treasury or real-yield leg was fetched.",
+  "requests": {
+    "ordering_note": "Listed in the order the requests physically left this host. Two recorder defects are disclosed rather than hidden: request 2 was logged with a string-concatenated request_index (\"1[object Object]1\"), and the Invoke-WebRequest attempt (physical request 4) was only recorded after its UTF-8-BOM metadata stub was stripped and re-read, so its recorded index (5) reads higher than the HTTP/2 attempt's (4). Neither defect changes the physical count: four GETs to fred.stlouisfed.org, four to indices.ice.com, eight in total, which is exactly the assignment budget.",
+    "chronological": [
+      {
+        "n": 1,
+        "recorded_index": 1,
+        "label": "fred-series-page-BAMLH0A0HYM2",
+        "url": "https://fred.stlouisfed.org/series/BAMLH0A0HYM2",
+        "http_client": "undici fetch",
+        "client_note": "the http_client field is absent from this one receipt row; the client is the recorder's first code path",
+        "requested_at_utc": "2026-12-08T15:25:33.864Z",
+        "received_at_utc": "2026-12-08T15:26:44.321Z",
+        "http_status": null,
+        "body_bytes": 0,
+        "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error": "fetch failed",
+        "outcome": "no HTTP response"
+      },
+      {
+        "n": 2,
+        "recorded_index": "1[object Object]1",
+        "label": "fred-series-page-BAMLH0A0HYM2-retry",
+        "url": "https://fred.stlouisfed.org/series/BAMLH0A0HYM2",
+        "http_client": "node:https",
+        "requested_at_utc": "2026-12-08T15:27:32.430Z",
+        "received_at_utc": "2026-12-08T15:28:32.546Z",
+        "http_status": null,
+        "body_bytes": 0,
+        "error": "socket timeout after 60s",
+        "outcome": "no HTTP response"
+      },
+      {
+        "n": 3,
+        "recorded_index": 3,
+        "label": "ice-root",
+        "url": "https://indices.ice.com/",
+        "http_client": "node:https",
+        "requested_at_utc": "2026-12-08T15:29:09.850Z",
+        "received_at_utc": "2026-12-08T15:29:11.361Z",
+        "http_status": 200,
+        "body_bytes": 36770,
+        "body_sha256": "256c4483735d57f1b6ed307431a4f457c7eb2f1a8739ba028a91e3134ccf1781",
+        "header_server": "cloudflare",
+        "outcome": "captured"
+      },
+      {
+        "n": 4,
+        "recorded_index": 5,
+        "label": "fredpage-iwr",
+        "url": "https://fred.stlouisfed.org/series/BAMLH0A0HYM2",
+        "http_client": "powershell Invoke-WebRequest (WinHTTP)",
+        "requested_at_utc": "2026-12-08T15:29:10.196Z",
+        "received_at_utc": "2026-12-08T15:29:55.280Z",
+        "http_status": null,
+        "body_bytes": 0,
+        "error": "The operation has timed out.",
+        "outcome": "no HTTP response"
+      },
+      {
+        "n": 5,
+        "recorded_index": 4,
+        "label": "fredpage-h2",
+        "url": "https://fred.stlouisfed.org/series/BAMLH0A0HYM2",
+        "http_client": "node:http2",
+        "requested_at_utc": "2026-12-08T15:30:19.409Z",
+        "received_at_utc": "2026-12-08T15:30:19.592Z",
+        "http_status": null,
+        "body_bytes": 0,
+        "error": "Stream closed with error code NGHTTP2_INTERNAL_ERROR",
+        "outcome": "no HTTP response"
+      },
+      {
+        "n": 6,
+        "recorded_index": 6,
+        "label": "ice-publications",
+        "url": "https://indices.ice.com/publications",
+        "http_client": "node:https",
+        "requested_at_utc": "2026-12-08T15:35:59.331Z",
+        "received_at_utc": "2026-12-08T15:35:59.605Z",
+        "http_status": 302,
+        "body_bytes": 0,
+        "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "header_server": "cloudflare",
+        "header_content_length": "0",
+        "outcome": "redirect with an empty body; that client did not record the Location header and did not follow it, because following it would have cost a ninth GET"
+      },
+      {
+        "n": 7,
+        "recorded_index": 7,
+        "label": "ice-disclaimer",
+        "url": "https://indices.ice.com/html/ICEDisclaimer.htm",
+        "http_client": "node:https",
+        "requested_at_utc": "2026-12-08T15:36:00.359Z",
+        "received_at_utc": "2026-12-08T15:36:00.666Z",
+        "http_status": 200,
+        "body_bytes": 169,
+        "body_sha256": "54a8f09041c65c55e80bfa93b463e3458d736d77d373a2e89a6ee28e42d0522d",
+        "outcome": "captured; the body is a JavaScript bounce that calls window.location.replace(\"/termsAndDisclaimers\")"
+      },
+      {
+        "n": 8,
+        "recorded_index": 8,
+        "label": "ice-terms",
+        "url": "https://indices.ice.com/termsAndDisclaimers",
+        "http_client": "node:https",
+        "requested_at_utc": "2026-12-08T15:36:30.612Z",
+        "received_at_utc": "2026-12-08T15:36:31.906Z",
+        "http_status": 200,
+        "body_bytes": 23550,
+        "body_sha256": "e5b62d54141858d9069376767972401b7af98ca5d115acf202e802a15c9ec1a6",
+        "outcome": "captured; carries the licensor's 25-item terms and disclaimers set server-side, quoted in us-credit-spread-rights-and-sample-20261208.json"
+      }
+    ]
+  },
+  "budget_and_cleanliness": {
+    "gets_allowed_by_assignment": 8,
+    "gets_observed_total": 8,
+    "per_host_observed": {
+      "fred.stlouisfed.org": {
+        "used": 4,
+        "limit": 4,
+        "spent": true
+      },
+      "indices.ice.com": {
+        "used": 4,
+        "limit": 4,
+        "spent": true
+      }
+    },
+    "api_key_used": false,
+    "fred_or_alfred_api_called": false,
+    "no_form_no_login_no_trial_no_purchase": true,
+    "storage_read": false,
+    "storage_write": false,
+    "computed_spread_or_delta": false,
+    "treasury_or_real_yield_leg_fetched": false,
+    "hosts_touched": [
+      "fred.stlouisfed.org",
+      "indices.ice.com"
+    ],
+    "raw_bodies_kept_in": ".local/staging/usd-25f-credit/ (gitignored; nothing raw is committed)"
+  },
+  "instrument": {
+    "register_series_key": "BAMLH0A0HYM2",
+    "exact_series_title": "ICE BofA US High Yield Index Option-Adjusted Spread",
+    "series_title_basis": "quoted field-for-field from the publisher's own series record, not paraphrased and not abbreviated to \"HY OAS\"",
+    "fred_series_id": "BAMLH0A0HYM2",
+    "fred_release": {
+      "id": 209,
+      "name": "ICE BofA Indices",
+      "press_release": false
+    },
+    "index_administrator": "ICE Data Indices, LLC (\"ICE Data\" / \"IDI\")",
+    "index_administrator_evidence": "indices.ice.com terms page, item 1 and item 20 (both quoted in the rights artifact); ICE Data Indices, LLC is named as the owner of the index data and as the entity whose written permission is required",
+    "trademark_position": "The BofA name in the title is not ICE's to give. The licensor's terms page states: \"BofA? is a registered trademark of Bank of America Corporation licensed by Bank of America Corporation and its affiliates (\"BofA\") and may not be used without BofA's prior written approval.\" The \"?\" is literal in the page as served on 2026-12-08 (a mis-encoded registered-mark symbol; the page contains no &reg; entity and no U+00AE character at that point). The FRED-carried notice of the same clause spells it \"BOFA® IS A REGISTERED TRADEMARK OF BANK OF AMERICA CORPORATION LICENSED BY BANK OF AMERICA CORPORATION AND ITS AFFILIATES (\"BOFA\") AND MAY NOT BE USED WITHOUT BOFA'S PRIOR WRITTEN APPROVAL.\" Any artifact, dashboard or status line that prints the index name carries that condition.",
+    "mirror_vs_source": {
+      "source": "ICE Data Indices, LLC administers and calculates the index; the platform at indices.ice.com is the publisher's own surface.",
+      "mirror": "FRED redistributes the series as BAMLH0A0HYM2 under release 209 \"ICE BofA Indices\". FRED is a redistributor here, not the source.",
+      "not_interchangeable": "the two surfaces are not interchangeable evidence: the FRED route is a rolling 3-year mirror of the ICE series (see series_history_window), and the FRED-carried copyright line is ICE's, not FRED's."
+    },
+    "rating_universe": {
+      "headline": "below investment grade: the index holds bonds \"that are below investment grade (those rated BB or below)\"",
+      "verbatim": "The ICE BofA High Yield Master II OAS uses an index of bonds that are below investment grade (those rated BB or below).",
+      "per_security_rule_verbatim": "To qualify for inclusion in the index, securities must have a below investment grade rating (based on an average of Moody's, S&P, and Fitch) and an investment grade rated country of risk (based on an average of Moody's, S&P, and Fitch foreign currency long term sovereign debt ratings).",
+      "rating_agency_aggregation": "the rating test is an average of Moody's, S&P and Fitch, not any single agency's rating",
+      "country_of_risk_rule": "the issuer's country of risk must itself be investment grade on the same three-agency averaging",
+      "exclusions_verbatim": "DRD-eligible and defaulted securities are excluded from the Index.",
+      "not_this": [
+        "not the high-yield-2% cap index and not a euro or global HY index: this is the US High Yield index of US-dollar-denominated debt issued in the US domestic market",
+        "not investment grade, and not the crossover/BB-only subset: BB and below is the whole universe",
+        "not a rating of the instrument being forecast: the rating universe qualifies the bonds inside the spread's index"
+      ]
+    },
+    "maturity_band": {
+      "lower_bound_verbatim": "Each security must have greater than 1 year of remaining maturity",
+      "band": "greater than 1 year of remaining maturity, with no upper bound stated in the publisher's description",
+      "perpetual_and_structured_cases_verbatim": "Callable perpetual securities qualify provided they are at least one year from the first call date. Fixed-to-floating rate securities also qualify provided they are callable within the fixed rate period and are at least one year from the last call prior to the date the bond transitions from a fixed to a floating rate security.",
+      "not_this": [
+        "not a constant-maturity point on a curve: the band is \">1 year remaining\", not \"5-year\" or \"10-year\"",
+        "not a duration-matched tenor: no tenor is published for this series"
+      ]
+    },
+    "weighting": {
+      "verbatim": "An OAS index is constructed using each constituent bond's OAS, weighted by market capitalization.",
+      "methodology_verbatim": "Index constituents are capitalization-weighted based on their current amount outstanding.",
+      "amount_outstanding_floor_verbatim": "and a minimum amount outstanding of $100 million",
+      "rebalancing_verbatim": "The Index is rebalanced on the last calendar day of the month, based on information available up to and including the third business day before the last business day of the month.",
+      "cash_handling_verbatim": "Cash flows from bond payments that are received during the month are retained in the index until the end of the month and then are removed as part of the rebalancing. Cash does not earn any reinvestment income while it is held in the Index.",
+      "not_this": [
+        "not equal-weighted and not price-weighted",
+        "not rebalanced daily: constituents change at month end, so the weighting of a given print is the month-end one"
+      ]
+    },
+    "unit_and_basis": {
+      "unit_as_published": "Percent",
+      "unit_verbatim_field": "\"units\": \"Percent\"",
+      "basis": "option-adjusted spread: the series measures a spread, already computed by the index administrator, between its OAS index and a spot Treasury curve. It is a percentage-point spread, not a yield.",
+      "basis_verbatim": "The ICE BofA Option-Adjusted Spreads (OASs) are the calculated spreads between a computed OAS index of all bonds in a given rating category and a spot Treasury curve.",
+      "basis_points_relationship": "one publisher unit = 100 basis points (3.63 percent = 363 basis points). The publisher states the series in Percent and does not state it in basis points; the basis-point figure is a unit conversion performed by the reader, recorded as such wherever it appears.",
+      "whose_calculation_is_the_treasury_leg": "ICE's. The spot Treasury curve inside the OAS is part of the administrator's calculation and is not read here. This assignment fetched no Treasury and no real-yield series (see treasury_and_real_leg_exclusion), and no spread was recomputed from a yield.",
+      "not_this": [
+        "not a yield and not a yield spread quoted as a yield difference between two named tenors",
+        "not a price, a return, a total return or an index level",
+        "not a basis-point field: a value of 3.63 means 3.63 percent, i.e. 363 bp, and reading 3.63 as \"3.63 bp\" understates the series by a factor of 100",
+        "not a risk premium, an expected default loss or a probability of default"
+      ]
+    },
+    "observation_clock": {
+      "frequency_as_published": "Daily, Close",
+      "seasonal_adjustment_as_published": "Not Seasonally Adjusted",
+      "what_close_means_here": "the daily close of a US-dollar corporate bond index; the publisher's own words for the distributed figure are \"end of day Index values\" (FRED-carried ICE notice: \"The end of day Index values, Index returns, and Index statistics (\"Top Level Data\")\").",
+      "month_end_weekend_note_verbatim": "When the last calendar day of the month takes place on the weekend, weekend observations will occur as a result of month ending accrued interest adjustments.",
+      "accrued_interest_note_verbatim": "With the exception of U.S. mortgage pass-throughs and U.S. structured products (ABS, CMBS and CMOs), accrued interest is calculated assuming next-day settlement.",
+      "gap_that_cannot_be_closed_here": "the exact intraday instant at which ICE stamps the daily close, and the exact time of day FRED loads the value, are not stated on any page this session could read; the FRED series page, which would carry any as-of note, never answered (see blockers). The question itself is stated, unanswered, in us-credit-spread-rights-and-sample-20261208.json."
+    },
+    "universe_composition": {
+      "market_verbatim": "This data represents the ICE BofA US High Yield Index value, which tracks the performance of US dollar denominated below investment grade rated corporate debt publicly issued in the US domestic market",
+      "currency_and_market": "US-dollar-denominated, publicly issued in the US domestic market",
+      "instrument_types_admitted_verbatim": "Original issue zero coupon bonds, \"global\" securities (debt issued simultaneously in the eurobond and US domestic bond markets), 144a securities and pay-in-kind securities, including toggle notes, qualify for inclusion in the Index.",
+      "coupon_requirement_verbatim": "a fixed coupon schedule"
+    },
+    "series_history_window": {
+      "publisher_note_verbatim": "Starting in April 2026, this series will only include 3 years of observations. For more data, go to the source.",
+      "observation_start": "2023-12-01",
+      "observation_end": "2026-11-27",
+      "last_updated": "2026-11-30 09:21:41-06",
+      "vintage_count": 784,
+      "first_vintage": "2023-12-01",
+      "last_vintage": "2026-11-27",
+      "consequence_for_the_requested_sample": "the FRED mirror keeps a rolling three-year window and the earliest observation is currently 2023-12-01, i.e. the very start of the requested window. The 2023-12 and 2024 prints the assignment asks for are therefore inside the mirror today but age out continuously; older history has to come from ICE under a licence, not from FRED. The 784 vintages for about 784 business days say each date is re-issued as its own vintage, so a print is revisable.",
+      "requested_range": "2023-12-01..2026-11-30",
+      "requested_range_fully_inside_what_the_publisher_serves": true,
+      "requested_range_end_note": "the mirror currently ends at 2026-11-27, three calendar days before the requested end date, so 2026-11-30 itself is not yet served by this route"
+    }
+  },
+
+  "identity_provenance": {
+    "why_this_section_exists": "the assignment asks for the fields \"from the publisher's own page\". The publisher's own response is quoted, but the response was captured on 2026-12-01 by an earlier assignment and is taken from this checkout; this session's attempt to read the same publisher surface live failed four times. Both facts are stated so a reviewer can price the evidence correctly.",
+    "primary_source_file": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/fred-series-metadata.json",
+    "primary_source_file_sha256": "3334edb0227b2a42910a502d4fe8baf5bac832e6722aec876ec516070f015211",
+    "primary_source_capture": {
+      "publisher": "Federal Reserve Bank of St. Louis (FRED) redistributing ICE Data Indices content",
+      "request_url_as_archived": "https://api.stlouisfed.org/fred/series?series_id=BAMLH0A0HYM2&api_key=%5BREDACTED%5D&file_type=json",
+      "retrieved_at_utc": "2026-12-01T11:43:05.610Z",
+      "api_key": "present in that earlier capture and redacted there; no key was used or needed by this assignment",
+      "reuse_status": "one of the four files the assignment names under \"Existing data to reuse (do not re-download)\"; read, not overwritten"
+    },
+    "secondary_source_file": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/fred-alfred-vintage-availability-sample.json",
+    "secondary_source_used_for": "observation_start / observation_end / last_updated / vintage_count / first_vintage / last_vintage for BAMLH0A0HYM2",
+    "fresh_attempt_this_session": {
+      "url": "https://fred.stlouisfed.org/series/BAMLH0A0HYM2",
+      "gets": 4,
+      "http_responses": 0,
+      "result": "nothing was read live, so no field below is presented as a fresh read"
+    },
+    "field_by_field": [
+      {
+        "field": "exact_series_title",
+        "value": "ICE BofA US High Yield Index Option-Adjusted Spread",
+        "source": "primary_source_file, series.BAMLH0A0HYM2.series.title",
+        "availability_line": "read from the checkout capture of 2026-12-01; the live page that would re-confirm it did not answer in four attempts on 2026-12-08"
+      },
+      {
+        "field": "rating_universe",
+        "source": "primary_source_file, series.BAMLH0A0HYM2.series.notes",
+        "availability_line": "the notes are the publisher's own series description attached to the series record, captured 2026-12-01; not re-read live"
+      },
+      {
+        "field": "maturity_band",
+        "source": "primary_source_file, series.BAMLH0A0HYM2.series.notes",
+        "availability_line": "as above"
+      },
+      {
+        "field": "weighting",
+        "source": "primary_source_file, series.BAMLH0A0HYM2.series.notes (the passage the publisher introduces as \"ICE BofA Explains the Construction Methodology of this series as:\")",
+        "availability_line": "as above"
+      },
+      {
+        "field": "unit",
+        "value": "Percent",
+        "source": "primary_source_file, series.BAMLH0A0HYM2.series.units",
+        "availability_line": "as above"
+      },
+      {
+        "field": "basis",
+        "source": "primary_source_file, series.BAMLH0A0HYM2.series.notes",
+        "availability_line": "as above"
+      },
+      {
+        "field": "index_administrator / licensor",
+        "source": "indices.ice.com/termsAndDisclaimers, captured live by this assignment (GET 8 of 8)",
+        "availability_line": "public page, HTTP 200, 23,550 bytes, received 2026-12-08T15:36:31.906Z"
+      },
+      {
+        "field": "frequency / seasonal adjustment",
+        "value": "Daily, Close / Not Seasonally Adjusted",
+        "source": "primary_source_file, series.BAMLH0A0HYM2.series.frequency and .seasonal_adjustment",
+        "availability_line": "as above"
+      },
+      {
+        "field": "series_history_window",
+        "source": "primary_source_file (observation_start, observation_end, last_updated, notes) and secondary_source_file (vintage_count, first_vintage, last_vintage)",
+        "availability_line": "both are checkout captures dated 2026-12-01; no live re-read"
+      }
+    ],
+    "what_a_live_read_would_have_added": [
+      "the publisher's own as-of line on the public series page, if it carries one",
+      "confirmation that the title, units and notes had not been edited since 2026-12-01",
+      "the page's own statement of the release time, which is the input to the cutoff question"
+    ]
+  },
+  "factors": [
+    {
+      "code": "F22",
+      "id": "rates.credit-spread-delta",
+      "name": "Credit spread delta",
+      "requirement_ids": [
+        "CH-F22"
+      ],
+      "requirement_status": "CH-F22:UNRESOLVED",
+      "inventory_state": "absent",
+      "required_variables": [
+        "named HY OAS series with rating, maturity, composition and rights",
+        "level in bp",
+        "delta(K) in bp"
+      ],
+      "legs_mapped_here": [
+        "us_hy_oas (candidate: FRED BAMLH0A0HYM2 / ICE BofA US High Yield Index Option-Adjusted Spread)"
+      ],
+      "named_here_not_collected_here": "this artifact names the series and fixes its unit. It does not collect F22 and does not compute the level or the delta(K); a series titled with a spread is evidence, not a factor value."
+    }
+  ],
+  "treasury_and_real_leg_exclusion": {
+    "statement": "No Treasury leg and no real leg was fetched, read or written by this assignment.",
+    "named_as_out_of_scope": [
+      "us_2y_yield",
+      "us_5y_yield",
+      "us_10y_yield",
+      "us_10y_real_yield (DFII10)",
+      "us_5y_real_yield (DFII5)"
+    ],
+    "why_this_section_exists": "these legs are owned by batch-1 workers and are already stored. A credit row produced here must never be mistaken for a Treasury row, and the OAS series is the one series in F22 whose description mentions a Treasury curve.",
+    "how_the_legs_differ_from_this_series": "a Treasury or real-yield series is a YIELD in percent per annum; this series is a SPREAD already computed by ICE against a spot Treasury curve, in percent. They are not the same object and are not interchangeable at any tenor.",
+    "evidence_of_absence": "all four fred.stlouisfed.org GETs in this session went to https://fred.stlouisfed.org/series/BAMLH0A0HYM2 and nothing else; no DGS2, DGS5, DGS10, DFII5 or DFII10 URL was requested; no home.treasury.gov, federalreserve.gov or other host was contacted; no spread was computed from a yield, and no index was differenced against anything.",
+    "computation_absence": "no subtraction, no spread, no delta, no interpolation and no averaging was performed on any value in either artifact. The only arithmetic recorded anywhere is the unit statement 3.63 percent = 363 basis points, which is a statement about the unit, not about an observation."
+  },
+  "availability_summary": {
+    "freshly_read_this_session": [
+      "indices.ice.com/ (HTTP 200, 36,770 bytes)",
+      "indices.ice.com/html/ICEDisclaimer.htm (HTTP 200, 169 bytes)",
+      "indices.ice.com/termsAndDisclaimers (HTTP 200, 23,550 bytes)"
+    ],
+    "attempted_and_unavailable_this_session": [
+      "fred.stlouisfed.org/series/BAMLH0A0HYM2 (4 GETs, 4 clients, 0 HTTP responses, 0 bytes)"
+    ],
+    "redirected_and_not_followed": [
+      "indices.ice.com/publications (HTTP 302, 0 bytes, Location not recorded, not followed: a ninth GET was not available)"
+    ],
+    "read_from_the_checkout_not_fetched": [
+      "series title, notes, units, frequency for BAMLH0A0HYM2 (capture of 2026-12-01)",
+      "observation_start / observation_end / last_updated / vintage counts for BAMLH0A0HYM2 (capture of 2026-12-01)"
+    ],
+    "behind_a_login_and_therefore_not_read": [
+      "indices.ice.com/bondIndexAnalysis/showIndexViewerPage?pageTitle=Index Viewer",
+      "indices.ice.com/dataDownload/showFixedIncomeDataDownloadPage?pageTitle=Fixed Income Download",
+      "indices.ice.com/securityViewer/showSecurityViewerPage?pageTitle=Security Viewer",
+      "the bond index methodology PDF, reached on the platform only through a JavaScript call downloadMethodologyFile('INDEX_METHODOLOGY','70','pdf') with no static href to follow"
+    ]
+  },
+  "blockers": [
+    {
+      "id": "B1",
+      "what": "the public FRED series page is not reachable from this host",
+      "detail": "https://fred.stlouisfed.org/series/BAMLH0A0HYM2 was requested four times with four independent HTTP clients (undici fetch, node:https, PowerShell Invoke-WebRequest/WinHTTP, node:http2). Every attempt completed a valid TLS handshake and then produced no HTTP response at all: 'fetch failed' after about 70 s, 'socket timeout after 60 s', 'The operation has timed out.' after 45 s, and NGHTTP2_INTERNAL_ERROR. Zero response bytes were received in all four cases.",
+      "not_a_bad_url_or_method": "the same minutes saw indices.ice.com answer 200 on every well-formed request, and raw TCP+TLS handshakes to both hosts succeeded with valid certificates and TLS 1.3; the failure sits in the request/response exchange, not in the name, the path or the client.",
+      "consequence": "no live value, no live as-of line and no live confirmation of the series page could be read; the FRED budget of 4 is spent, so the failure cannot be retried inside this assignment",
+      "options_for_the_owner": [
+        "an environment whose egress reaches fred.stlouisfed.org",
+        "the licensed ICE route for the values, which also removes the rolling three-year window problem",
+        "a decision to accept the 2026-12-01 capture as the identity record"
+      ]
+    },
+    {
+      "id": "B2",
+      "what": "the ten-print sample is short: 5 of 10",
+      "detail": "five prints toward section 3 are held in the checkout at docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/fred-public-macro-sample.json (observation dates 2026-11-23..2026-11-27, one FRED observations call captured 2026-12-01T11:43:07.627Z) and are reported with provenance in us-credit-spread-rights-and-sample-20261208.json. The 2023, 2024 and 2025 prints are held nowhere in this checkout and could not be fetched, because the only permitted live route to them was fred.stlouisfed.org and that route returned nothing. The ICE values sit behind the platform login, which the assignment forbids me to use.",
+      "consequence": "the year distribution asked for in section 3 (2 in 2023, 3 in 2024, 3 in 2025, 2 in 2026) is not met: 0 / 0 / 0 / 5"
+    },
+    {
+      "id": "B3",
+      "what": "the daily-to-cutoff question stays open",
+      "detail": "stated as open, with the observed instants, in the sample artifact; the publisher's release instant could not be read because the page that would state it never answered",
+      "consequence": "F22 cannot be declared point-in-time aligned to a 05:00 Europe/London cutoff on this evidence"
+    },
+    {
+      "id": "B4",
+      "what": "decision D5 remains open",
+      "detail": "owner_decision stays null. Naming the instrument and reading a public terms page neither closes D5 nor approves any rights lane; the rights artifact records the observed positions only."
+    }
+  ],
+  "limits": [
+    "The rating universe, maturity band, weighting, unit and title are the publisher's own words, but they were captured on 2026-12-01 rather than re-read on 2026-12-08; the extraction of that capture is quoted verbatim so it can be re-checked against the source file without any network access.",
+    "The publisher's description names the rated universe as BB and below on a three-agency average. It does not publish the current constituent list on any page this session could read, so the composition of any given print is not verified here.",
+    "No basis-point figure is published for this series. Every basis-point number in these artifacts is the percent figure multiplied by 100 and is labelled as a conversion.",
+    "The observation clock is stated only to the resolution the publisher publishes ('Daily, Close', 'end of day Index values', last_updated 2026-11-30 09:21:41-06). No intraday instant is asserted.",
+    "The rolling three-year window is taken from the publisher's own note and from observation_start 2023-12-01; it is not an inference from missing data.",
+    "Nothing here establishes that FRED's mirror and ICE's own series agree value-for-value on any date. No such comparison was possible: no ICE value was read."
+  ]
+}
+
+
+
+
