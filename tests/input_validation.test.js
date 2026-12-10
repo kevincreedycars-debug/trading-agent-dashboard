@@ -182,12 +182,16 @@ test("the committed artefact is what a rebuild produces, and its own checks pass
   assert.equal(payload.totals.ready + payload.totals.blocked, payload.totals.sessions);
   assert.equal(payload.totals.eligible_cells <= payload.totals.cells, true);
 
-  // The two inputs with no bundle block every morning; nothing is filled in for them.
-  for (const key of ["gold", "calendar"]) {
-    const input = payload.inputs.find((entry) => entry.key === key);
-    assert.equal(input.eligible, 0, key);
-    assert.equal(input.blocked, payload.totals.sessions, key);
-  }
+  // The calendar has no bundle, so it blocks every morning and nothing is filled in for it.
+  const calendar = payload.inputs.find((entry) => entry.key === "calendar");
+  assert.equal(calendar.eligible, 0, "calendar");
+  assert.equal(calendar.blocked, payload.totals.sessions, "calendar");
+  // Gold now carries an imported bundle under amendment H1-A03. Its coverage is the bundle's, and the blocked
+  // mornings are the venue closures with no 05:00 bar: nothing is borrowed from a neighbouring hour.
+  const gold = payload.inputs.find((entry) => entry.key === "gold");
+  assert.equal(gold.eligible + gold.blocked, payload.totals.sessions, "gold reconciles over the window");
+  assert.equal(gold.eligible > 0, true, "gold should carry the approved proxy's evidence");
+  assert.deepEqual(gold.codes, [{ code: "missing_value", sessions: gold.blocked }], "gold is blocked only where a bar is absent");
   // A control over one complete input passes on every morning: the blocked result is the evidence's.
   assert.equal(payload.demonstration.valid.ready, payload.demonstration.valid.sessions);
   assert.equal(payload.demonstration.blocked.available, true);

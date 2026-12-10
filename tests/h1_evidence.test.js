@@ -173,7 +173,7 @@ test("a mismatch between the declared instrument and the package contract is ref
   assert.match(checked.errors.join(" "), /instrument/);
 });
 
-test("the two amendments replace only what they name and leave the supplied package text intact", () => {
+test("the three amendments replace only what they name and leave the supplied package text intact", () => {
   const {
     amendContracts,
     assertReplacementsHold,
@@ -206,16 +206,29 @@ test("the two amendments replace only what they name and leave the supplied pack
   assert.equal(CONTRACTS.real.hours, SUPPLIED_CONTRACTS.real.hours);
   assert.equal(REAL_AMENDMENT.kind, "publisher_of_record");
 
-  assert.equal(VERSION, "v0.1.2");
-  assert.deepEqual(SOURCE_AMENDMENTS.map((amendment) => amendment.id), ["H1-A01", "H1-A02"]);
+  assert.equal(VERSION, "v0.1.3");
+  assert.deepEqual(SOURCE_AMENDMENTS.map((amendment) => amendment.id), ["H1-A01", "H1-A02", "H1-A03"]);
   for (const amendment of SOURCE_AMENDMENTS) {
     assert.equal(amendment.preserves, "USD-L1-25F-H1-v0.1.0");
   }
   assert.equal(SOURCE_AMENDMENTS[0].instrument.sha256.length, 64);
   assert.equal(SOURCE_AMENDMENTS[1].input, "real");
 
+  // H1-A03 binds the owner-approved OANDA XAU/USD proxy in place of the licensed LBMA auction. The transform
+  // keeps the five completed intervals it was declared with; only the instrument and the sampling change.
+  assert.equal(CONTRACTS.gold.source, "OANDA Corporation");
+  assert.match(CONTRACTS.gold.instrument, /XAU\/USD/);
+  assert.equal(CONTRACTS.gold.hours, SUPPLIED_CONTRACTS.gold.hours);
+  assert.equal(CONTRACTS.gold.identity_state, "amended_source");
+  assert.equal(SOURCE_AMENDMENTS[2].input, "gold");
+  assert.equal(SOURCE_AMENDMENTS[2].status, "accepted_by_owner");
+  assert.throws(
+    () => amendContracts({ ...SUPPLIED_CONTRACTS, gold: { ...SUPPLIED_CONTRACTS.gold, source: "COMEX" } }),
+    /the amendment replaces "LBMA"/
+  );
+
   // Every other input is carried over untouched.
-  for (const key of ["vix", "front", "spread", "broad", "gold", "qqq", "calendar"]) {
+  for (const key of ["vix", "front", "spread", "broad", "qqq", "calendar"]) {
     assert.deepEqual(CONTRACTS[key], { ...SUPPLIED_CONTRACTS[key] });
   }
 

@@ -132,8 +132,8 @@ test("H1 historical readiness is the measured nine-input audit, not a legacy sco
   const amended = h1.coverage.inputs.filter((input) => input.amended);
   assert.deepEqual(
     amended.map((input) => input.key),
-    ["real", "ice"],
-    "the real and ice inputs are the two the audit evaluates under an amendment"
+    ["real", "ice", "gold"],
+    "the real, ice and gold inputs are the three the audit evaluates under an amendment"
   );
   assert.equal(byKey.get("ice").eligible, 455);
   assert.equal(byKey.get("ice").blocked, 270);
@@ -143,7 +143,8 @@ test("H1 historical readiness is the measured nine-input audit, not a legacy sco
   assert.equal(byKey.get("real").supplied_contract.source, "Federal Reserve H.15", "H1-A02 names the publisher of record");
   assert.equal(byKey.get("real").source, "U.S. Department of the Treasury");
   // The imported evidence reaches every morning for four inputs, most of them for the broad dollar and the
-  // spread, and none for the two inputs that are still absent.
+  // spread, and gold now carries the owner-approved proxy's evidence on most mornings. The calendar is still
+  // absent, which is why no morning is ready.
   for (const [key, eligible] of [
     ["front", 725],
     ["real", 725],
@@ -152,7 +153,7 @@ test("H1 historical readiness is the measured nine-input audit, not a legacy sco
     ["broad", 564],
     ["ice", 455],
     ["spread", 697],
-    ["gold", 0],
+    ["gold", 479],
     ["calendar", 0],
   ]) {
     assert.equal(byKey.get(key).eligible, eligible, `${key} must report its own measured eligibility`);

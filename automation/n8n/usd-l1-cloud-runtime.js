@@ -8,7 +8,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
   const BUNDLE_VERSION = "usd-l1-cloud-runtime-v3";
-  const BUNDLE_SHA256 = "7e9aec1cfc29ca1cfae805c3308930fc70f5d0a2802da43ebe27c669d1ede30a";
+  const BUNDLE_SHA256 = "96049572b7fa8740e082713b2b8ef1f3fedb736c3d2925043e0669e83e380239";
   const SOURCE_FILES = [
   {
     "path": "backtester/lib/usd_layer1_backtester/backtest_controller.js",
@@ -22,7 +22,7 @@
   },
   {
     "path": "backtester/lib/usd_layer1_backtester/model_registry.js",
-    "sha256": "cf210ac68321e93a53b7ddfdd0e65fa5bb7e8ec62e59cf26708d9459205fdffb",
+    "sha256": "5a8d66911d55b2c1ba1d785ab3e3a447b20d9a2b20fea01e303dd6c14fd91276",
     "stub": false
   },
   {
@@ -1845,6 +1845,22 @@
       const currentModel = require("./current_model");
       const fixtureConstant = require("./fixture_constant");
       
+      /**
+       * The selected 25-factor model's registration facts, stated here rather than required at load time.
+       *
+       * The n8n Cloud bundle is generated from a pinned module list, and this model is registered with
+       * `cloud: false` because its inputs are not in the committed morning panel. Requiring its module at the top
+       * of this file would force the bundle to carry a package the runtime must never run, so the module is
+       * resolved inside `evaluate` and the four facts below are literals. `tests/model_registry_twenty_five_factor.test.js`
+       * asserts they still match the adapter, so a version bump cannot leave this file describing a stale model.
+       */
+      const TWENTY_FIVE_FACTOR = Object.freeze({
+        key: "usd_l1_25f_h1",
+        version: "USD-L1-25F-H1-v0.1.0",
+        source: "backtester/packages/USD-L1-25F-H1-v0.1.0/models.js",
+        input_keys: Object.freeze(["vix", "front", "spread", "real", "broad", "ice", "gold", "qqq", "calendar"])
+      });
+      
       const REGISTRY_VERSION = "usd-l1-model-registry-v1";
       const INPUT_CONTRACT_VERSION = "usd-l1-model-input-contract-v2";
       const SOURCE_CATALOGUE = "lib/layer1_backtesting/input_sources.js";
@@ -1974,6 +1990,34 @@
           input_keys: challengerV1.MECHANISMS.map((mechanism) => mechanism.input),
           mechanisms: challengerV1.MECHANISMS,
           evaluate: (payload) => challengerV1.evaluate({ values: JSON.parse(JSON.stringify(payload.values || {})) })
+        }),
+        entry({
+          key: TWENTY_FIVE_FACTOR.key,
+          identity: TWENTY_FIVE_FACTOR.version,
+          label: "USD Layer 1 25-factor H1 (the selected research model)",
+          role: "challenger",
+          kind: "research",
+          cloud: false,
+          version: TWENTY_FIVE_FACTOR.version,
+          source: TWENTY_FIVE_FACTOR.source,
+          score_field: "raw_score",
+          score_basis: "raw_score (mean of the three family votes, -1..+1)",
+          minimum_inputs: 9,
+          input_keys: TWENTY_FIVE_FACTOR.input_keys,
+          mechanisms: null,
+          cloud_note:
+            "The selected 25-factor model is registered here so a run, a comparison and a readiness page name it, but it is " +
+            "not bundled into the n8n Cloud runtime: its inputs are the sealed package plus the DXY.cash and XAU/USD evidence " +
+            "bundles and a release calendar, none of which the committed morning panel carries. It is also not a default " +
+            "selection, so adding it changes no existing run.",
+          evaluate: (payload) => {
+            // Resolved here, not at load time: see the note on TWENTY_FIVE_FACTOR above.
+            const adapter = require("./twenty_five_factor_h1");
+            return adapter.evaluate({
+              date: payload.date,
+              values: JSON.parse(JSON.stringify(payload.values || {}))
+            });
+          }
         }),
         entry({
           key: "fixture_constant",
