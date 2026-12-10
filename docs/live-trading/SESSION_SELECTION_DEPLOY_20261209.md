@@ -98,4 +98,12 @@ one. The approved copy of v1.9 is untouched and nothing in the draft is marked a
   path and the tests assert that the decision no longer touches the state's arrays; the two identical rows already in the
   file are left as they are rather than edited by hand - they carry the same values in every field, the newest row is the
   one read, and nothing in the decision changes because of them.
+  **Closed on 10 December 2026, without a test trade.** No third row was written by any tick of the
+  `409592f2…` / `980d3081…` file: lane 1's `tmp\live-trading-trader-state.json` (mtime `2026-12-10T09:11:32.541Z`) holds
+  eight selection rows - the same identical `US100.cash` pair, still exactly two, plus six written once each: `EURUSD`
+  `23:41:30.012Z`, `BTCUSD` `01:16:30.008Z` and `XAUUSD` `01:21:30.009Z` on 9 December, then `XAUUSD` `07:06:30.003Z`
+  and `EURUSD` / `BTCUSD` `08:36:30.015Z` on 10 December. The deployed file reads the pair through `frozenSelection()`,
+  which returns the newest of the rows the session holds, so the duplicate is one decision recorded twice rather than two
+  decisions, and it cannot be compounded: the decision site keeps the rows it establishes in its own list and leaves the
+  writing to `runOnce`. Nothing on the account was touched to establish any of this.
 

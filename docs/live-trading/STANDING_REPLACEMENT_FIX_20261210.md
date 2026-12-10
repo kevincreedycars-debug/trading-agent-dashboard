@@ -304,4 +304,25 @@ only working order on its account at that read. Neither row is the replacement r
 `--standing held`, and both are recorded here only so that "no other lane moved at 07:56" is not mistaken for "nothing else
 happened on the day".
 
+## 10. Where the illustrated rulebook now carries it
+
+The owner asked for this observation to be illustrated for review, so the draft SOP became **version 1.11 of
+10 December 2026** (`docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.11_20261210.pdf`, 37 pages, 34
+charts, 4,269,675 bytes, sha256 `ed7d52da…85a0d9`, build `problems: []`, status `ok`) and **no rule changed with it**:
+
+- **Page 28, new - *The first replacement the market gave, and how it ended*.** One chart of the four recorded instants
+  (confirmation on the 07:50 bar, the placement at `07:56:35.043Z` on request `3357631286` / order `208606573`, the
+  target `1.08519` reached at an ask of `1.08517` on the 08:15 bar, and the cancel at `08:16:34.978Z`), each numbered
+  and coloured to match the timeline row beneath it; the line selected and its target kept in their own rows, apart from
+  the permitted entry boundaries `1.08519` to `1.09361`; and two notes - the two paths this walks, and what it is not.
+- **Page 35** gains one FTMO 2 checklist line, **page 37** one bullet under *What this document could not verify*, and
+  the references and footers past the new page move on.
+- **What the page refuses to claim:** that this was a trade, that it says anything about post-fill stop management (no
+  position ever existed), or that it is evidence for or against the replacement rule - the same reached target would
+  have taken a full-grid limit out in the same way, which §9 says in this file's own words.
+- **FTMO 2 keeps its turn.** The reached target retired that set-up and nothing else: the instrument-wide lock recorded
+  for FTMO 1 on 9 December 2026 is FTMO 1's alone, the page says so, and the pair stays free to select another
+  qualifying line inside the same frozen range.
+- The approved copy of v1.9 and the 9 December draft are untouched; nothing in v1.11 is marked approved.
+
 

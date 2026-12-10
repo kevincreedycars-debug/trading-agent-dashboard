@@ -5,8 +5,9 @@ copy, and the build that turns one into the other.
 
 | file | what it is |
 | --- | --- |
-| `trade-model-sop.html` | **The editable source of the draft.** Text, page layout and every chart's numbers live here. It now carries version 1.10 (draft, revised 9 December 2026). |
-| `Trading_Model_SOP_Draft_for_Approval_v1.10_20261209.pdf` | **The 9 December draft.** 36 pages, 33 charts, 4,067,380 bytes, sha256 `2835009ac8525b98504905b53a7e9b533cd1cc2a86c831a3a80f3b86085d90f1`, built from `trade-model-sop.html` with the build below. It keeps the 8 December page (*What a level holds, once the market has left it*, now page 21) and adds one page — **page 22, *An earlier session's level is not today's*** — for the owner's two corrections of 9 December 2026 to FTMO 1, plus the rows and cross-references those corrections need. **It is a draft: the approved copy of 1.9 is still what is approved.** |
+| `trade-model-sop.html` | **The editable source of the draft.** Text, page layout and every chart's numbers live here. It now carries version 1.11 (draft, revised 10 December 2026). |
+| `Trading_Model_SOP_Draft_for_Approval_v1.11_20261210.pdf` | **The 10 December draft.** 37 pages, 34 charts, 4,269,675 bytes, sha256 `ed7d52da376b2d7604dc23d6c0cc222335991fb5163f10b1a2fecfd7db85a0d9`, built from `trade-model-sop.html` with the build below. It keeps every page of the 9 December draft and adds one - **page 28, *The first replacement the market gave, and how it ended*** - which illustrates the live FTMO 2 replacement of 10 December 2026 and the pre-fill target invalidation that ended it, plus the checklist and sign-off lines that observation needs. **It is a draft: the approved copy of 1.9 is still what is approved.** |
+| `Trading_Model_SOP_Draft_for_Approval_v1.10_20261209.pdf` | **The 9 December draft, archived unchanged** as the record of what was shown before the live replacement: 36 pages, 33 charts, 4,067,380 bytes, sha256 `2835009ac8525b98504905b53a7e9b533cd1cc2a86c831a3a80f3b86085d90f1`. Its source is the same `trade-model-sop.html` at commit `bc32fd776`. It keeps the 8 December page (*What a level holds, once the market has left it*, now page 21) and adds **page 22, *An earlier session's level is not today's*** for the owner's two corrections of 9 December 2026 to FTMO 1. |
 | `Trading_Model_SOP_Draft_for_Approval_v1.10_20261208.pdf` | The 8 December draft, kept unchanged as the record of what was shown before the two corrections: 35 pages, 33 charts, 4,059,393 bytes, sha256 `5ff630852b781a9d0bfbe8a78ad44e6655453b2b36402256b8569379bb331bfd`. |
 | `trade-model-sop-approved-v1.9.html` | **The approved copy's source.** The same document with only its approval and status wording changed (see *What changed for the approval*); every rule, chart and page position is identical to the draft's. |
 | `Trading_Model_SOP_Approved_v1.9_20261207.pdf` | **The approved deliverable.** Approved by the owner on 7 December 2026. 34 pages, 33 charts, 4,049,258 bytes. |
@@ -24,8 +25,44 @@ copy, and the build that turns one into the other.
 
 Both PDFs are committed, so they are served by GitHub Pages from this repository like any other
 file: `https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/live-trading/sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf`
-(the approved copy) and `…/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261209.pdf`
-(the 9 December draft).
+(the approved copy) and `…/docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.11_20261210.pdf`
+(the 10 December draft).
+
+## What changed for the draft of 10 December 2026, and why
+
+The live FTMO 2 replacement the rule was waiting for arrived on 10 December 2026 at `07:56:35.043Z`, and the same
+session took the order back out at `08:16:34.978Z` before it filled - recorded from the lane's own files in
+`../STANDING_REPLACEMENT_FIX_20261210.md` §8 and §9. This draft illustrates that observation; **no rule changed**, no
+decision was answered and no stop stage moved. Five edits, and no others:
+
+1. **Page 28, new.** *The first replacement the market gave, and how it ended* - one chart of the four recorded instants
+   (confirmation 07:50, placement `07:56:35.043Z` on request `3357631286` / order `208606573`, the target `1.08519`
+   reached at an ask of `1.08517` on the 08:15 bar, and the cancel at `08:16:34.978Z`), the selected entry and target
+   `1.087295` / `1.08519` kept separate from the permitted entry boundaries `1.08519` to `1.09361`, and two notes: what
+   the event proves (the live replacement path and the pre-fill target-invalidation path) and what it is not (not an
+   executed trade, no evidence of post-fill stop management, and no evidence for or against the rule itself).
+2. **Page 35.** One line added under FTMO 2 - the replacement, first seen live on 10 December 2026 - and the two page
+   references past the new page moved on (`28`→`29`, `30-31`→`31-32`, `9, 29-31`→`9, 30-32`, `page 36`→`page 37`).
+3. **Page 37.** One bullet under *What this document could not verify*: no replacement has yet filled and carried a
+   position; the version and date rows read 1.11 and 10 December 2026.
+4. **Cover.** Version 1.11 (draft), 10 December 2026, the *This version* line naming the one change, and the *Charts*
+   line excepting page 28, which plots one real order's recorded instants.
+5. **Contents and every page footer.** Section 5 `20-29`, section 6 `30-34`, section 7 `35-37`; each footer reads
+   `version 1.11 · 10 December 2026`.
+
+```bash
+node scripts/build-trade-model-sop-pdf.js \
+  --source docs/live-trading/sop/trade-model-sop.html \
+  --out docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.11_20261210.pdf
+```
+
+The build's own guards passed with no problems: 37 pages, 34 charts, every page with a footer, nothing overflowing
+sideways or downwards, and nothing running into a footer. The approved copy of 1.9 and its draft are untouched, and
+the 9 December draft is kept beside this one rather than rebuilt over.
+
+The dashboard's **Live Trade Logic** tab links the **approved** file under the heading *The written rulebook, as a PDF*
+(`LIVE_TRADE_LOGIC_SOP` in `script.js`), and the 10 December draft beside it, labelled as a draft. The card's tag still
+reads *Approved 7 December 2026*.
 
 ## What changed for the draft of 9 December 2026, and why
 
