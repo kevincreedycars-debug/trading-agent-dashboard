@@ -1,3 +1,24 @@
+2026-12-10 (the illustrated SOP becomes v1.11 with the live replacement on page 28), live-trading lane - **The owner
+asked for the 10 December FTMO 2 observation to be illustrated as a draft, and the draft is the only thing that changed.**
+`Trading_Model_SOP_Draft_for_Approval_v1.11_20261210.pdf` (37 pages, 34 charts, 4,269,675 bytes, sha256 `ed7d52da…`,
+build `problems: []`, status `ok`) keeps every page of the 9 December draft and adds page 28: one chart with the four
+recorded instants numbered and coloured apart - the 07:50 confirmation, the placement at `07:56:35.043Z` on request
+`3357631286` / order `208606573`, the target `1.08519` reached at an ask of `1.08517` on the 08:15 bar, and the cancel at
+`08:16:34.978Z` - the selected line `1.087295` with its stop and target in their own table rows, kept apart from the
+permitted entry boundaries `1.08519` to `1.09361`, and a timeline row under the chart that names each instant in the same
+colour. **What the page refuses to say** is as deliberate as what it says: it is not an executed trade, it carries no
+evidence about post-fill stop management because no position existed, and it is not evidence for or against the
+replacement rule - a full-grid limit at 1.08098 would have been taken out by the same reached target - while the pair's
+own freedom to select again inside its frozen range is stated, since the instrument-wide lock belongs to FTMO 1. Page 35
+gains one FTMO 2 checklist line, page 37 one bullet under *What this document could not verify*, and the cover, contents
+(`20-29` / `30-34` / `35-37`), every footer (`version 1.11 · 10 December 2026`) and six page references move on; v1.9's
+approved copy and draft are untouched and nothing in v1.11 is marked approved. `LIVE_TRADE_LOGIC_SOP.next_href`,
+`tests/live_trade_logic_tab.browser.test.js` (5 of 5, both anchors asserted by href) and `index.html`'s cache key follow
+the file. **The duplicate `US100.cash` selection row is closed in the same pass, with no test trade:** lane 1's state file
+at `2026-12-10T09:11:32.541Z` carries exactly two identical rows - one decision recorded twice by the first tick of the 9
+December build - no third row from any tick of the deployed `409592f2…` file, and six selections since, one row each. The
+record is `STANDING_REPLACEMENT_FIX_20261210.md` §10 and `SESSION_SELECTION_DEPLOY_20261209.md` §6; the folder's README
+carries the version list.
 2026-12-10 (the fix fired: FTMO 2 replaced its standing EURUSD level 27 minutes after the copy), live-trading lane - **The
 event this record had left to the market arrived on the tick but one after the earlier read-back, and it arrived in the
 shape the rule promised.** Lane 2's `07:56:35.043Z` row is `event` `replacement-of-standing-level`: EURUSD short at

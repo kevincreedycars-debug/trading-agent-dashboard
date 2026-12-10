@@ -35,6 +35,32 @@
   decision does **not** block the selected tests, because the agreed four are EURUSD, XAUUSD, BTCUSD and NAS100 and
   the three are broader-matrix markets recorded apart.
 
+## 2026-12-10 (the illustrated rulebook shows the first live replacement, as a draft for approval)
+
+- **Version 1.11 of the SOP, published as a draft.** `docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.11_20261210.pdf`
+  - 37 pages, 34 charts, 4,269,675 bytes, sha256 `ed7d52da376b2d7604dc23d6c0cc222335991fb5163f10b1a2fecfd7db85a0d9`,
+  built by `scripts/build-trade-model-sop-pdf.js` with `problems: []` and status `ok` - adds **page 28, *The first
+  replacement the market gave, and how it ended***: one chart of the four recorded instants (confirmation on the 07:50
+  bar, placement at `07:56:35.043Z` on request `3357631286` / order `208606573`, the target `1.08519` reached at an ask of
+  `1.08517` on the 08:15 bar, and the cancel at `08:16:34.978Z`), the selected line and its target in their own rows apart
+  from the permitted entry boundaries `1.08519` to `1.09361`, and two notes - the live replacement path and the pre-fill
+  target-invalidation path it walks, and what the event is not (no executed trade, no post-fill stop management, no
+  evidence for or against the rule). No rule changed.
+- **The pages around it.** Page 35 gains one FTMO 2 checklist line, page 37 one bullet under *What this document could not
+  verify*, the cover reads 1.11 / 10 December 2026 with a *Charts* line excepting page 28, the contents move to
+  `20-29` / `30-34` / `35-37`, every footer reads `version 1.11 · 10 December 2026`, and the six page references past the
+  new page move on by one. The approved v1.9 copy and its draft are untouched, and the 9 December draft is archived beside
+  the new one rather than rebuilt over.
+- **The dashboard's link follows.** `LIVE_TRADE_LOGIC_SOP.next_href` in `script.js` now opens v1.11 labelled *draft for
+  approval*, `index.html` carries the cache key `20261210-sop-v111-draft`, and `node --test
+  tests/live_trade_logic_tab.browser.test.js` reads 5 of 5 with the draft still asserted by href beside the approved copy.
+- **The duplicate `US100.cash` selection row is closed without a test trade.** Lane 1's state file at
+  `2026-12-10T09:11:32.541Z` still holds the identical pair and no third row, and the six selections written since are one
+  row each; the deployed `409592f2…` / `980d3081…` file keeps the rows it establishes in its own list and leaves the
+  writing to `runOnce` (`SESSION_SELECTION_DEPLOY_20261209.md` §6).
+- **Nothing live moved.** No code, configuration, task, lane file or account was touched for this version; the pages
+  describe the rule the three lanes already run, and the one observation they add is the market's own.
+
 ## 2026-12-10 (the engine's account is one account, its money has a currency, and the page runs it)
 
 - **The period, not the morning.** `execution_accounting.accountFor` now takes the state a previous morning ended in

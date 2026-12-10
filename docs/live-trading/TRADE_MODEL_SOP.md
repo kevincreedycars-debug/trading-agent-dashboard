@@ -656,7 +656,10 @@ past the row's own target on the `08:15` bar, and the `08:16:32Z` tick took the 
 already in force (`action` 8, `TRADE_RETCODE_DONE`, `cancelled_at_utc` `08:16:34.978Z`), which confirms the placement's
 prices were the market's and says nothing about whether a replacement fills - that is still unobserved. The written record,
 what remains unproven and the deployment step are
-[`STANDING_REPLACEMENT_FIX_20261210.md`](STANDING_REPLACEMENT_FIX_20261210.md) §7, §8 and §9.
+[`STANDING_REPLACEMENT_FIX_20261210.md`](STANDING_REPLACEMENT_FIX_20261210.md) §7, §8 and §9; the observation is
+illustrated for the owner on **page 28** of the draft SOP v1.11 of 10 December 2026
+(`sop/Trading_Model_SOP_Draft_for_Approval_v1.11_20261210.pdf`), which states the four recorded instants apart from the
+permitted entry boundaries and marks nothing approved (`sop/README.md`, `STANDING_REPLACEMENT_FIX_20261210.md` §10).
 
 ## 5. Evidence: tests, records, and how to read them
 
