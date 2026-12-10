@@ -539,7 +539,12 @@ opening price 47291.59, reference **46741.91**, range **45287.04 to 48196.78**.
 than the one the pair is standing on: the arithmetic, the refusal outside the range, the freeze across a restart and
 the duplicate-order guard are all proven by tests and by the lane's own state file, but a broker event of this shape is
 still owed. The same is true of the pair of words this instruction did **not** touch: the retention on FTMO 1 is
-unchanged, and lane 1's rows must keep reading exactly as they read before it.
+unchanged, and lane 1's rows must keep reading exactly as they read before it. **The owed event arrived on 2026-12-10 at
+07:56:35Z** - EURUSD on FTMO 2, a short limit at 1.087295 replacing the standing level 1.08098 inside the frozen range
+1.08519-1.09361, order `208606573`, `TRADE_RETCODE_DONE` - and it ended at `08:16:34.978Z` when that same limit was taken
+back out under the existing target-reached rule (the ask reached 1.08517 past the 1.08519 the row named, and the order had
+not filled), so the shape is now observed at both of its ends; the record of it is
+[`STANDING_REPLACEMENT_FIX_20261210.md`](STANDING_REPLACEMENT_FIX_20261210.md) §8 and §9.
 
 ### 4.14 Correction of 2026-12-09: FTMO 1's morning selection is the session's, and a reached target locks the instrument
 
@@ -635,16 +640,27 @@ individually, so a `confirmed` reading that arrives without them still prices no
 untouched. Not a lane-1 change: `--standing held` is the default and its rows are unchanged, and the blind lane's own
 readings never reach this path.
 
-**Status: implemented and tested, not deployed.** `tests/live_trading_trader.test.js` now builds the reading with
-`buildPlan()` over the loop's own ladder and bars and asserts four end-to-end cases through `decide()` - a confirmed
-set-up replacing the pair, an unconfirmed one pricing nothing, a short at the range's own upper end, and a pair already
-carrying exposure - and `tests/live_trading_lane1_session.test.js` asserts the fix where it used to assert the gap. The
-written record, what is still unproven and the deployment step are
-[`STANDING_REPLACEMENT_FIX_20261210.md`](STANDING_REPLACEMENT_FIX_20261210.md).
+**Status: implemented, tested and deployed on 2026-12-10, and it has fired once on a live account.** The trader file
+(blob `409592f2…`, sha256 `980d3081…`, 390,260 bytes) was copied into `C:\live-trading\runtime`, `C:\ftmo2` and
+`C:\ftmo3` at `07:29:33Z` behind a blob-identity gate, each lane's previous file kept at
+`tmp\rollback-20261210-072933\`, and every later tick reads that digest back. `tests/live_trading_trader.test.js` builds
+its readings with `buildPlan()` over the loop's own ladder and bars and asserts four end-to-end cases through `decide()` -
+a confirmed set-up replacing the pair, an unconfirmed one pricing nothing, a short at the range's own upper end, and a pair
+already carrying exposure - and reads 106 of 106, with three further half-grid cases that cross FTMO 2's ladder both ways
+through `strategyReadings()`; `tests/live_trading_lane1_session.test.js` asserts the fix where it used to assert the gap.
+**The first live event** is FTMO 2's `07:56:35Z` tick: EURUSD short limit at 1.087295, stop 1.087997, target 1.08519, risk
+0.000702, `event` `replacement-of-standing-level`, `replaced_standing.level` 1.08098 (ticket 206654059, 4 December), the
+frozen range 1.08519-1.09361 read back into the row, order `208606573`, `TRADE_RETCODE_DONE`, with the pair's one working
+slot then holding and no second order priced. **And it ended there too:** that limit never filled, the ask reached 1.08517
+past the row's own target on the `08:15` bar, and the `08:16:32Z` tick took the order back out under the target-reached rule
+already in force (`action` 8, `TRADE_RETCODE_DONE`, `cancelled_at_utc` `08:16:34.978Z`), which confirms the placement's
+prices were the market's and says nothing about whether a replacement fills - that is still unobserved. The written record,
+what remains unproven and the deployment step are
+[`STANDING_REPLACEMENT_FIX_20261210.md`](STANDING_REPLACEMENT_FIX_20261210.md) §7, §8 and §9.
 
 ## 5. Evidence: tests, records, and how to read them
 
-- **Trader suite** (`node --test tests/live_trading_trader.test.js`): 103 tests, 103 passing, including "a trade the
+- **Trader suite** (`node --test tests/live_trading_trader.test.js`): 106 tests, 106 passing, including "a trade the
   market stopped out is still the level's own, and it is put back", "a spent signal bar is not a second trade",
   "the level a trade was triggered at stays the entry", the target / hand-close / call-changed endings, the far-side
   skip, the breakeven and trail amendments, and - added for §4.13 - "the morning boundary is the main line nearest the
@@ -661,7 +677,11 @@ written record, what is still unproven and the deployment step are
   built by `buildPlan()` itself: "the set-up the live planner confirms takes the pair the market has left, end to end",
   "a live reading the candles have not confirmed prices no replacement, end to end", "a short set-up at the upper end of
   the morning range replaces the level the market has walked away from", and "a pair that already carries exposure
-  prices no replacement, however confirmed the reading is".
+  prices no replacement, however confirmed the reading is" - and, added on 2026-12-10 beside the deployed file, three
+  cases that cross FTMO 2's own half grid through `strategyReadings()` rather than a hand-built reading: "on the half grid
+  a midpoint takes the pair from a main line, and a main line takes it back from a midpoint", "a main line takes the pair
+  back from a midpoint the market has left, and the ticket aims at that midpoint", and "a sequence the candles never
+  completed prices no replacement, and a target retired in an earlier session retires nothing today".
 - **Post-fill and session retirement** (`tests/live_trading_post_fill.test.js`): 20 passing, including "a stop the
   terminal already holds past the trail's level is left where it stands" and "the trail never walks a stop back,
   whatever price this run reads" (long and short, held stops and prices crossed).

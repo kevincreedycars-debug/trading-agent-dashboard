@@ -1,3 +1,43 @@
+2026-12-10 (the fix fired: FTMO 2 replaced its standing EURUSD level 27 minutes after the copy), live-trading lane - **The
+event this record had left to the market arrived on the tick but one after the earlier read-back, and it arrived in the
+shape the rule promised.** Lane 2's `07:56:35.043Z` row is `event` `replacement-of-standing-level`: EURUSD short at
+**1.087295**, stop 1.087997, target 1.08519, risk 0.000702 (`r_multiple` 3), `comment` `l2l-rule-eur`, and
+`replaced_standing` naming **1.08098**, ticket `206654059`, placed `2026-12-04T04:36:35.540Z`. The request left at
+`07:56:34.959Z` as a sell limit for 0.01 lots and the account answered `TRADE_RETCODE_DONE` with order **`208606573`**; the
+published copy of that tick carried `status` `placed`. **And it ended inside the rules that were already there:** that limit
+never filled, the ask reached **1.08517** at the `08:15` bar - two points past the 1.08519 the row itself named as its target -
+and the `08:16:32Z` tick took the order back out under the target-reached cancel rule (`basis` `target-reached`,
+`reached_at_utc` `08:15:00Z`, `action` 8 on the order's own ticket, `TRADE_RETCODE_DONE` at `08:16:34.978Z`, `request_id`
+3357631287, published `status` `cancelled` with `invalidations.outcomes` `{"cancel-confirmed": 1}`), leaving the pair's slot
+empty with `entries_today` 1. So the market confirmed the replacement's prices and the order was never the thing that traded;
+the ending is the ordinary cancel rule meeting a replacement's ticket, and it says nothing about the replacement rule either
+way. **The range
+is what judged it, and the row says so with the frozen row's own numbers:** today's EURUSD `state.boundaries` row was written
+at `05:01:31.973Z` from the 05:00 opening bar - price 1.08768, nearest main line 1.0894, spacing 0.00421, entries 1.08519 to
+1.09361 both ends included - and all five of those numbers are in the placement row, so the freeze was read back rather than
+asked again. The level the pair gave up, 1.08098, is below that range and was the *lower end of the 9 December range*: a
+level the market had left, which is the premise of the rule. The new line is the exact midpoint of 1.0894 and 1.08519 -
+(1.0894 + 1.08519) / 2 = 1.087295 - and its risk is half the 0.001403 the same pair carried on the full grid on 4 December,
+so FTMO 2's half grid is visible in the ticket's own arithmetic rather than only in its configuration. **Nothing was
+cancelled to make room and nothing else moved.** The lane read `orders 0, positions 0` at 07:46:33Z and 07:51:33Z, ticket
+`206654059` had filled on 4 December (a position from 12:51:34Z that day), and lane 2's `cancellations` rows had stopped on
+7 December before this one. After the placement, the `08:01:34Z`, `08:06:33Z`, `08:11:34Z` and `08:16:33Z` reads each carry
+`orders_open` 1, `positions_open` 0 with the new limit itself in the snapshot, so the one-trade-per-pair guard priced nothing
+over it. Lane 1's state file kept
+mtime `07:06:32.940Z` with its own XAUUSD limit `315318278` at 3783.11 resting from before the copy; lane 3's kept
+`04:56:33.697Z` while the XAUUSD buy it had been carrying left the account between the 07:51 and 07:56 reads with no close
+row and 9,783.97 of balance becoming 9,769.66 - an exit on the account's side, and no lane-3 row written by it. **The deploy
+was re-read in the same session,** which closes the gap the earlier entry left open: at 08:11:30Z-08:11:32Z all three
+`tmp\live-trading-trader-status.json` files, all three published copies and each lane's on-disk
+`scripts\run-live-trading-trader.js` report blob `409592f2…` / sha256 `980d3081…`, and the same three sources read the same
+pair of digests once more at `08:31:33Z`. **What is still owed is observation, not
+work:** a replacement that fills and carries a position to its stop or target, and the range rule's two boundary instants,
+which have never occurred live. One event in one session, observed at both ends - placed, then taken back out by a reached
+target - is the first observation of the shape. Record:
+`docs/live-trading/STANDING_REPLACEMENT_FIX_20261210.md` §8 and §9, with §7 for the deploy; `TRADE_MODEL_SOP.md` §4.13, §4.15
+and §5 follow it, and `STRATEGY_LIVE.md` §61 and §62.
+
+
 2026-12-10 (deploy and read-back of the FTMO 2 replacement fix), live-trading lane - **The copy was made and the lanes
 read it back.** Everything the entry below left owed was done over the host's own SSH route (`Administrator@158.220.87.240`,
 key `.local\vps-access\id_ed25519`, script piped to the host's `powershell -Command -`), and the host's own files are the

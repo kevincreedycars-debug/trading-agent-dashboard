@@ -1,5 +1,42 @@
-2026-12-10 (FTMO 2's replacement is deployed and read back; no live event yet), live-trading lane - **Where it stands.**
-All three lanes run `scripts/run-live-trading-trader.js` blob `409592f236ea4f51130a03a59d851664c6a25d6c` (sha256
+2026-12-10 (the fix is deployed and it has now fired on FTMO 2: one live replacement, no other lane touched), live-trading
+lane - **Where it stands.** All three lanes run `scripts/run-live-trading-trader.js` blob
+`409592f236ea4f51130a03a59d851664c6a25d6c` (sha256 `980d3081525c2235e61bc7d1c11ed15355a393beabbc2869128c308b8398a29a`,
+390,260 bytes), copied on `2026-12-10T07:29:33Z` behind a blob-identity gate with each lane's previous file kept at
+`tmp\rollback-20261210-072933\`, and the read-back was taken again at `08:11:30Z`-`08:11:32Z` and once more at `08:31:33Z`:
+that blob and digest in all
+three `tmp\live-trading-trader-status.json` files, in the three published copies
+`live-trading-trader.ftmo-{1,2,3}.json`, and from each lane's on-disk file hash. **The event the record was waiting on
+came at `07:56:35Z`, twenty-seven minutes after the copy.** Lane 2 priced EURUSD short as
+`event` `replacement-of-standing-level`: new line 1.087295, stop 1.087997, target 1.08519, risk 0.000702 at `r_multiple` 3,
+`replaced_standing` the level 1.08098 (ticket `206654059`, placed `2026-12-04T04:36:35.540Z`), the request a sell limit for
+0.01 lots at `07:56:34.959Z`, the answer `TRADE_RETCODE_DONE` order `208606573`. The range that judged it was today's frozen
+EURUSD row written at `05:01:31.973Z` - opening bar 1.08768, nearest main line 1.0894, spacing 0.00421, entries 1.08519 to
+1.09361 - and every one of those numbers is in the placement row, so the row was read back rather than recomputed. 1.08098
+sits below that range (it was the lower end of the 9 December range), which is the premise of the rule; the new line
+1.087295 is the exact midpoint of 1.0894 and 1.08519, and its risk is half the 0.001403 the same pair carried on the full
+grid - FTMO 2's half grid in the ticket's own arithmetic. **Nothing was cancelled to make room:** the lane read `orders 0,
+positions 0` at 07:46:33Z and 07:51:33Z, ticket `206654059` had filled on 4 December, and lane 2's `cancellations` rows
+stopped on 7 December before this one. **Nothing else moved at the time:** the 08:01:34Z, 08:06:33Z, 08:11:34Z and 08:16:33Z
+reads each carry `orders_open` 1, `positions_open` 0 with the new limit itself in the snapshot, so no second order was priced
+over it; lane 1's state file kept mtime `07:06:32.940Z` with its own XAUUSD limit `315318278` resting from before the copy,
+and lane 3's kept `04:56:33.697Z` while the XAUUSD buy it had been carrying left the account between the 07:51 and 07:56 reads
+with no close row (balance 9,783.97 to 9,769.66) - an exit on the account's side. **And it ended the way the rules say:** the
+limit never filled; at the 08:15 bar the ask reached 1.08517, two points past the row's own 1.08519 target, and the 08:16:32Z
+tick took the order out under the target-reached rule (`basis` `target-reached`, `reached_at_utc` 08:15:00Z, `action` 8 on
+ticket `208606573`, `TRADE_RETCODE_DONE` at 08:16:34.978Z, published `status` `cancelled`, pair slot empty again with
+`entries_today` 1). The market confirmed the replacement's prices; the order was never the thing that traded. **What is still
+not proven:** a replacement that fills and carries a position to its stop or target, and the range rule's two boundary
+instants (`== lower`, `== upper`) have never occurred live; one event in one session, observed at both ends, is not a record of
+the rule. Coverage as recorded: `tests/live_trading_trader.test.js`
+106 of 106 (three half-grid cases driven through `strategyReadings()`), the whole local suite 1,972 passing / 47 failing / 4
+skipped, the two largest live-trading groups failing in the same counts against the pre-copy file. No task re-registered, no
+config row edited, lane 1's retention and instrument lock, lane 3's blind behaviour, the stop-management rules, the
+one-trade-per-pair guard and approved SOP v1.9 all as approved. Record: `docs/live-trading/STANDING_REPLACEMENT_FIX_20261210.md`
+§7 (deploy), §8 (the live event) and §9 (how it ended), rule `docs/live-trading/TRADE_MODEL_SOP.md` §4.15, build `docs/live-trading/STRATEGY_LIVE.md`
+§61 and §62.
+
+2026-12-10 (FTMO 2's replacement is deployed and read back; the live event was still owed when this was written),
+live-trading lane - **Where it stood.** All three lanes run `scripts/run-live-trading-trader.js` blob `409592f236ea4f51130a03a59d851664c6a25d6c` (sha256
 `980d3081525c2235e61bc7d1c11ed15355a393beabbc2869128c308b8398a29a`, 390,260 bytes), copied on 2026-12-10T07:29:33Z over
 the host's SSH route behind a blob gate, with the 9 December file kept at
 `tmp\rollback-20261210-072933\run-live-trading-trader.js` (sha256 `f970c99b…`, 387,289 bytes) in each checkout. The
@@ -13,10 +50,11 @@ running file is the version the tests cover - `tests/live_trading_trader.test.js
 half-grid cases that read FTMO 2's ladder through `strategyReadings()` and cross it both ways (a midpoint taking the pair
 from a main line at 84000 aiming at 84500, a main line taking it back at 83500 aiming at 84000), plus the never-completed
 sequence and the prior-session retirement that retires nothing today; the whole local suite reads 1,972 passing / 47
-failing / 4 skipped, the two largest live-trading groups failing in the same counts against the pre-copy file. **What
-is not proven:** no live FTMO 2 replacement
-has been made; neither tick after the copy found a confirmed set-up inside a frozen range, so the first `place` row whose
-`event` is `replacement-of-standing-level` is still the market's to give. Nothing else moved: no task re-registered, no
+failing / 4 skipped, the two largest live-trading groups failing in the same counts against the pre-copy file. **What was
+not proven as this was written:** no live FTMO 2 replacement had
+been made; neither tick after the copy found a confirmed set-up inside a frozen range, so the first `place` row whose
+`event` is `replacement-of-standing-level` was still the market's to give - and it arrived at `07:56:35Z`, on the tick but
+one after these, which is the entry above. Nothing else moved: no task re-registered, no
 config row edited, lane 1's retention and instrument lock, lane 3's blind behaviour, the stop-management rules, the
 one-trade-per-pair guard and approved SOP v1.9 all as approved. Record: `docs/live-trading/STANDING_REPLACEMENT_FIX_20261210.md`
 §7, rule `docs/live-trading/TRADE_MODEL_SOP.md` §4.15, build `docs/live-trading/STRATEGY_LIVE.md` §61.

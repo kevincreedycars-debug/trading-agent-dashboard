@@ -1,4 +1,30 @@
 # Changelog
+## 2026-12-10 (FTMO 2's replacement fix has fired for real: one EURUSD replacement, twenty-seven minutes after the copy)
+
+- **The event the record was waiting on arrived at 07:56:35.043Z.** Lane 2's `place` row reads `event`
+  `replacement-of-standing-level`: EURUSD short at 1.087295, stop 1.087997, target 1.08519, risk 0.000702 at `r_multiple`
+  3, `replaced_standing` level 1.08098 with ticket `206654059` (placed `2026-12-04T04:36:35.540Z`). The request left at
+  07:56:34.959Z as a sell limit for 0.01 lots and the account answered `TRADE_RETCODE_DONE`, order `208606573`; the
+  published copy of that tick carried `status` `placed`.
+- **It ended inside the rules already in force, without filling.** The limit was never hit; the ask reached 1.08517 at the
+  08:15 bar, past the row's own 1.08519 target, and the 08:16:32Z tick cancelled ticket `208606573` under the target-reached
+  rule (`basis` `target-reached`, `reached_at_utc` 08:15:00Z, `action` 8, `TRADE_RETCODE_DONE` at 08:16:34.978Z, published
+  `status` `cancelled`, `invalidations.outcomes` `{"cancel-confirmed": 1}`). The market confirmed the replacement's prices;
+  the order was never the thing that traded, so a replacement that fills is still unobserved.
+- **The frozen range is what judged it, and the row carries the range's own numbers.** Today's EURUSD row, written at
+  05:01:31.973Z from the 05:00 opening bar: 1.08768, nearest main line 1.0894, spacing 0.00421, entries 1.08519 to 1.09361.
+  The replaced level 1.08098 sits below that range - it was the lower end of the 9 December range, a level the market had
+  left - and the new line is the exact midpoint of 1.0894 and 1.08519, with risk half the 0.001403 the pair carried on the
+  full grid on 4 December.
+- **Nothing was cancelled to make room, and no other lane moved.** The lane read `orders 0, positions 0` before the placement
+  (the make-room question), and 08:01:34Z / 08:06:33Z / 08:11:34Z / 08:16:33Z each carry `orders_open` 1,
+  `positions_open` 0 with the new limit in the snapshot. Lane 1 kept its state mtime 07:06:32.940Z and its XAUUSD limit
+  `315318278`; lane 3 kept 04:56:33.697Z while its XAUUSD buy left the account on the account's side (no close row, 9,783.97
+  to 9,769.66). The deploy was re-read at 08:11:30Z-08:11:32Z in all three status files, all three published copies and three
+  on-disk files: blob `409592f2...`, sha256 `980d3081...`.
+- **What remains owed is observation, not work:** a replacement that fills and carries a position, and the range rule's two
+  boundary instants, which have not occurred live. Record: `docs/live-trading/STANDING_REPLACEMENT_FIX_20261210.md` §8 and
+  §9, `TRADE_MODEL_SOP.md` §4.13 and §4.15, `STRATEGY_LIVE.md` §62.
 ## 2026-12-10 (FTMO 2's replacement fix is deployed, and every lane reads it back)
 
 - **The copy is made, over the host's own SSH route, behind a blob gate.** `scripts/run-live-trading-trader.js` blob
