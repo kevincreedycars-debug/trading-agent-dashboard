@@ -1,0 +1,196 @@
+{
+  "schema_version": "usd-l1-documented-l2l-dataset-v1",
+  "synthetic": true,
+  "research_only": true,
+  "asset": "USD",
+  "generated_at": null,
+  "backtest": {
+    "id": "usd-l1-documented-l2l-synthetic",
+    "label": "Documented L2L reclaim acceptance fixture (synthetic, two mornings)",
+    "production": false,
+    "note": "This is not the USD model's backtest. It exists to prove that the documented reclaim sequence - held, left, reclaimed on closed M5 candles - arms a limit at the line, aims at the next marked line and derives the stop at one fifth of that distance."
+  },
+  "models": {
+    "selection": ["usd-l1-documented-l2l-model"],
+    "note": "one fixture model: the same typed-in broad-dollar rule as the tape demonstration, re-declared so an acceptance record can never be read as the tape demonstration's. Its call sets the trade direction through the engine's documented mapping; the reclaim itself reads only closes."
+  },
+  "requirements": {
+    "id": "usd-l1-documented-l2l-inputs",
+    "version": "v1",
+    "note": "the same two declared call inputs as the engine demonstration. The ladder, the tape, the grid point and the arming mode are pre-setup data for the rule, not inputs to the call."
+  },
+  "run": {
+    "run_version": "usd-l1-documented-l2l-r1",
+    "artefact_version": "usd-l1-documented-l2l-dataset-v1"
+  },
+  "labels": {
+    "synthetic": "SYNTHETIC ACCEPTANCE FIXTURE - every price, level and candle below was typed in to exercise the documented rule, not collected.",
+    "not_evidence": "Nothing here is a measurement of the strategy's edge, of the USD model, or of any market. It is excluded from production readiness, collection coverage and every historical performance claim.",
+    "trading_day": "Each trading day runs from 05:00 London to 05:00 London on the next local date. Both mornings fall after the March 2026 clock change, so the cutoff instant is 04:00Z.",
+    "rule": "lib/layer1_backtesting/l2l_reclaim.js, version l2l-reclaim-backtest-v1. The sequence, the next-line target and the reward/5 stop are the owner's; the choice between one setup per pair and independent setups per line is declared per market and is not settled."
+  },
+  "input_source_legend": [
+    "synthetic call fixture: two saved values declared in this file",
+    "synthetic tape and ladder fixture: declared in this file, not retrieved from any provider"
+  ],
+  "trade_path_provenance": {
+    "EURUSD": {
+      "tape": {
+        "provider": "synthetic fixture (typed in for this acceptance test)",
+        "symbol": "EURUSD",
+        "timeframe": "M5",
+        "clock": "UTC",
+        "bar_open_convention": true,
+        "kind": "mid",
+        "window": { "from_utc": "2026-03-30T04:00:00Z", "to_utc": "2026-03-31T04:00:00Z" },
+        "retrieved_at_utc": "2026-12-10T00:00:00Z",
+        "source": "backtester/fixtures/engine-demo/documented-l2l-dataset-v1.json"
+      },
+      "ladder": {
+        "instrument": "EURUSD",
+        "source": "synthetic fixture (typed in for this acceptance test)",
+        "artifact": "backtester/fixtures/engine-demo/documented-l2l-dataset-v1.json",
+        "marked_at_utc": "2026-03-27T21:00:00Z",
+        "available_at_utc": "2026-03-27T21:00:00Z",
+        "seed_high": 1.10421,
+        "seed_low": 1.1,
+        "spacing_price": 0.00421,
+        "point": 0.00001,
+        "steps_above": 1,
+        "steps_below": 1
+      }
+    }
+  },
+  "market_matrix": {
+    "id": "usd-l1-documented-l2l-matrix-v1",
+    "schema_version": "usd-l1-market-matrix-v1",
+    "fingerprint": null,
+    "primary_market": "DXY",
+    "additional_markets": ["EURUSD"],
+    "market_count": 2,
+    "test_count": 1,
+    "combination_count": 1,
+    "tests": [{ "id": "direction", "label": "Directional accuracy", "ordinal": 1 }],
+    "markets": [
+      {
+        "key": "DXY",
+        "role": "primary",
+        "label": "USD index (not scored)",
+        "quote_convention": "index points",
+        "quote_direction": "call_asset_is_the_index",
+        "outcome_units": "index points",
+        "usd_bullish_predicts": "UP",
+        "digits": 3,
+        "series_file": null
+      },
+      {
+        "key": "EURUSD",
+        "role": "additional",
+        "label": "EUR/USD",
+        "quote_convention": "USD per EUR",
+        "quote_direction": "call_asset_is_quote_currency",
+        "outcome_units": "per cent move",
+        "usd_bullish_predicts": "DOWN",
+        "pnl_currency": "USD",
+        "digits": 5,
+        "series_file": null
+      }
+    ]
+  },
+  "accounting": {
+    "account_currency": "GBP",
+    "declared_by": "dataset.accounting - the run's own accounting declaration, bound into the dataset digest",
+    "labels": {
+      "synthetic": "SYNTHETIC CONVERSION - both rates below were typed in to demonstrate that a trade's dollars are converted into the account's pounds at a declared, dated rate. Neither is a market quote."
+    },
+    "conversions": [
+      {
+        "pair": "GBPUSD",
+        "base": "GBP",
+        "quote": "USD",
+        "rate": 1.25,
+        "as_of": "2026-03-30T04:00:00Z",
+        "source": "synthetic fixture rate for 2026-03-30, typed in for this acceptance fixture"
+      },
+      {
+        "pair": "GBPUSD",
+        "base": "GBP",
+        "quote": "USD",
+        "rate": 1.3,
+        "as_of": "2026-03-31T04:00:00Z",
+        "source": "synthetic fixture rate for 2026-03-31, typed in for this acceptance fixture"
+      }
+    ]
+  },
+  "sessions": [
+    {
+      "date": "2026-03-30",
+      "cutoff_at_utc": "2026-03-30T04:00:00.000Z",
+      "endpoint_at_utc": "2026-03-31T04:00:00.000Z",
+      "saved_inputs": {
+        "broad_dollar_d5_pct": -0.55,
+        "broad_dollar_d20_pct": -1.2
+      },
+      "input_meta": [
+        ["broad_dollar_d5_pct", "2026-03-27T21:00:00Z", 1, 0],
+        ["broad_dollar_d20_pct", "2026-03-27T21:00:00Z", 1, 0]
+      ],
+      "outcomes": {
+        "EURUSD": { "direction": "DOWN", "move_pct": -0.4, "flat_band_pct": 0.1 }
+      },
+      "note": "BEARISH USD call, so EURUSD is traded long. The long reclaim at 1.10000 is held at 04:05, left at 04:10 and reclaimed at 04:15; the limit fills at 04:20 and the next line 1.10421 is reached at 04:30.",
+      "trade_paths": {
+        "markets": ["EURUSD"],
+        "EURUSD": {
+          "point": 0.00001,
+          "levels": [1.09579, 1.1, 1.10421, 1.10842],
+          "arming": "per_line",
+          "candles": [
+            { "time_utc": "2026-03-30T03:55:00Z", "open": 1.0994, "high": 1.1006, "low": 1.0993, "close": 1.1005 },
+            { "time_utc": "2026-03-30T04:00:00Z", "open": 1.0994, "high": 1.1005, "low": 1.0993, "close": 1.0998 },
+            { "time_utc": "2026-03-30T04:05:00Z", "open": 1.0998, "high": 1.1004, "low": 1.0997, "close": 1.1002 },
+            { "time_utc": "2026-03-30T04:10:00Z", "open": 1.1002, "high": 1.1003, "low": 1.0997, "close": 1.0998 },
+            { "time_utc": "2026-03-30T04:15:00Z", "open": 1.0998, "high": 1.1006, "low": 1.10005, "close": 1.1003 },
+            { "time_utc": "2026-03-30T04:20:00Z", "open": 1.1003, "high": 1.1004, "low": 1.0999, "close": 1.1001 },
+            { "time_utc": "2026-03-30T04:25:00Z", "open": 1.1001, "high": 1.103, "low": 1.1, "close": 1.1028 },
+            { "time_utc": "2026-03-30T04:30:00Z", "open": 1.1028, "high": 1.1044, "low": 1.1027, "close": 1.1041 },
+            { "time_utc": "2026-03-31T04:00:00Z", "open": 1.1041, "high": 1.11, "low": 1.104, "close": 1.1099 }
+          ]
+        }
+      }
+    },
+    {
+      "date": "2026-03-31",
+      "cutoff_at_utc": "2026-03-31T04:00:00.000Z",
+      "endpoint_at_utc": "2026-04-01T04:00:00.000Z",
+      "saved_inputs": {
+        "broad_dollar_d5_pct": 0.65,
+        "broad_dollar_d20_pct": 1.2
+      },
+      "input_meta": [
+        ["broad_dollar_d5_pct", "2026-03-30T20:00:00Z", 1, 0],
+        ["broad_dollar_d20_pct", "2026-03-30T20:00:00Z", 1, 0]
+      ],
+      "outcomes": {
+        "EURUSD": { "direction": "DOWN", "move_pct": -0.5, "flat_band_pct": 0.1 }
+      },
+      "note": "BULLISH USD call, so EURUSD is traded short. The short reclaim at 1.10421 is held at 04:05, left at 04:10 and reclaimed at 04:15 - a candle whose high also trades through the entry, which must not fill because the limit did not exist until that close. It fills at 04:20 and stops at 04:25.",
+      "trade_paths": {
+        "markets": ["EURUSD"],
+        "EURUSD": {
+          "point": 0.00001,
+          "levels": [1.09579, 1.1, 1.10421, 1.10842],
+          "arming": "per_line",
+          "candles": [
+            { "time_utc": "2026-03-31T04:00:00Z", "open": 1.105, "high": 1.1051, "low": 1.1046, "close": 1.1048 },
+            { "time_utc": "2026-03-31T04:05:00Z", "open": 1.1048, "high": 1.1049, "low": 1.1039, "close": 1.104 },
+            { "time_utc": "2026-03-31T04:10:00Z", "open": 1.104, "high": 1.1047, "low": 1.10395, "close": 1.1046 },
+            { "time_utc": "2026-03-31T04:15:00Z", "open": 1.1046, "high": 1.10465, "low": 1.1038, "close": 1.1039 },
+            { "time_utc": "2026-03-31T04:20:00Z", "open": 1.1039, "high": 1.1044, "low": 1.1038, "close": 1.1043 },
+            { "time_utc": "2026-03-31T04:25:00Z", "open": 1.1043, "high": 1.1052, "low": 1.104, "close": 1.105 }
+          ]
+        }
+      }
+    }
+  ]
+}

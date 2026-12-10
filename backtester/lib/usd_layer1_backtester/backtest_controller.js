@@ -214,7 +214,7 @@ function normaliseCall(adapter, fresh) {
     ? (finite(fresh.conviction_raw) ? fresh.conviction_raw : null)
     : (finite(fresh.raw_score) ? fresh.raw_score : null);
 
-  return {
+  const call = {
     direction: fresh.direction === "BULLISH" || fresh.direction === "BEARISH" ? fresh.direction : "NO_CALL",
     direction_label: fresh.direction_label || fresh.direction || null,
     conviction: finite(fresh.conviction) ? fresh.conviction : null,
@@ -231,6 +231,10 @@ function normaliseCall(adapter, fresh) {
     model: fresh.model || adapter.id,
     version: fresh.version || adapter.version
   };
+  // A decision that arrived over a transport names the executions that produced it. The field is added only when the
+  // adapter supplies one, so every existing decision record (and every saved run's bytes) is unchanged.
+  if (fresh.transport && typeof fresh.transport === "object") call.transport = fresh.transport;
+  return call;
 }
 
 function issue(code, message, extra = {}) {

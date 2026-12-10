@@ -1,0 +1,516 @@
+{
+  "schema_version": "layer1-n8n-controller-transport-v1",
+  "contract": {
+    "version": "usd-l1-paired-controller-webhook-v1",
+    "header": "X-USD-L1-Token",
+    "webhook_path": "usd-l1-paired-controller",
+    "parent_workflow_id": "89uk5JnPbWPL5lGD",
+    "method": "POST"
+  },
+  "instance": "https://silver17.app.n8n.cloud",
+  "captured_at_utc": "2026-12-10T15:55:44.969Z",
+  "request": {
+    "dates": [
+      "2024-01-10"
+    ],
+    "models": [
+      "fixture_constant"
+    ],
+    "validation": "structural",
+    "tests": [
+      "four_markets"
+    ],
+    "claim": "proxy",
+    "dataset_url": "https://raw.githubusercontent.com/kevincreedycars-debug/trading-agent-dashboard/4aa97638b5ceb498e8188f86d9878e4fcc958dd4/data/usd-layer1-backtester/run-v1.json"
+  },
+  "activation": {
+    "managed": true,
+    "before": false,
+    "after": false
+  },
+  "response": [
+    {
+      "schema_version": "usd-l1-n8n-cloud-execution-v2",
+      "generated_at": "2026-12-10T15:55:50.015Z",
+      "date": "2024-01-10",
+      "validation_mode": "structural",
+      "selection": [
+        "fixture_constant"
+      ],
+      "registry": {
+        "version": "usd-l1-model-registry-v1",
+        "fingerprint": "a8ed771c975c9cd02b3b880b34e73448bafdd997700c387e448f10a43a343719"
+      },
+      "dataset": {
+        "path": "https://raw.githubusercontent.com/kevincreedycars-debug/trading-agent-dashboard/4aa97638b5ceb498e8188f86d9878e4fcc958dd4/data/usd-layer1-backtester/run-v1.json",
+        "schema_version": "usd-layer1-backtester-panel-v1",
+        "run_version": "usd-l1-backtester-r1",
+        "generated_at": "2026-11-23T22:10:00.000Z",
+        "sessions": 1
+      },
+      "models": {
+        "fixture_constant": {
+          "identity": "usd-layer1-fixture-constant-v0",
+          "label": "Fixture - constant USD bullish (not a research model)",
+          "role": "fixture",
+          "kind": "fixture",
+          "fixture": true,
+          "model_version": "usd-layer1-fixture-constant-v0",
+          "source": "backtester/lib/usd_layer1_backtester/fixture_constant.js",
+          "workflow_id": "kaWqy2iYIz8UzPRS",
+          "workflow_name": "USD Layer 1 - Fixture - constant USD bullish (not a research model) (Cloud adapter)",
+          "execution_id": "7837",
+          "execution_url": "https://silver17.app.n8n.cloud/execution/7837",
+          "decision": {
+            "date": "2024-01-10",
+            "model": "fixture_constant",
+            "model_label": "Fixture - constant USD bullish (not a research model)",
+            "model_version": "usd-layer1-fixture-constant-v0",
+            "status": "allowed",
+            "call": {
+              "direction": "BULLISH",
+              "direction_label": "Bullish USD",
+              "conviction": 1,
+              "raw_score": 1,
+              "score_basis": "raw_score (fixture constant)",
+              "raw_score_detail": null,
+              "factors_live": null,
+              "usable_mechanisms": 1,
+              "agreement": null,
+              "participation": null,
+              "missing_inputs": [],
+              "reason": "fixture_constant: a deliberately trivial constant used to prove the registry and the schema accept a third model",
+              "model": "usd-layer1-fixture-constant-v0",
+              "version": "usd-layer1-fixture-constant-v0"
+            },
+            "validation": {
+              "mode": "structural",
+              "accepted": true,
+              "structural_accepted": true,
+              "reasons": [],
+              "warnings": [
+                {
+                  "code": "unclocked_inputs",
+                  "message": "1 of 1 consumed inputs carry no full timestamp before the cutoff",
+                  "keys": [
+                    "vix_level"
+                  ]
+                }
+              ],
+              "cutoff_at_utc": "2024-01-10T05:00:00.000Z",
+              "contract_cutoff_at_utc": "2024-01-10T05:00:00.000Z",
+              "inputs": {
+                "declared": 1,
+                "present": 1,
+                "missing": 0,
+                "missing_keys": [],
+                "stamped_before_cutoff": 0
+              },
+              "receipted": {
+                "complete": false,
+                "complete_inputs": 0,
+                "required_inputs": 1,
+                "unclocked_keys": [
+                  "vix_level"
+                ]
+              }
+            },
+            "tests": {
+              "modules": [
+                "four_markets"
+              ],
+              "scored_markets": [
+                "EURUSD",
+                "XAUUSD",
+                "XAGUSD",
+                "NAS100",
+                "BTCUSD",
+                "WTIUSD",
+                "GBPUSD"
+              ],
+              "states": [
+                {
+                  "id": "four_markets",
+                  "ordinal": 2,
+                  "state": "scored",
+                  "markets": [
+                    "EURUSD",
+                    "XAUUSD",
+                    "XAGUSD",
+                    "NAS100",
+                    "BTCUSD",
+                    "WTIUSD",
+                    "GBPUSD"
+                  ],
+                  "reason": null
+                }
+              ]
+            },
+            "results": {
+              "EURUSD": "miss",
+              "XAUUSD": "miss",
+              "XAGUSD": "no_outcome",
+              "NAS100": "miss",
+              "BTCUSD": "flat",
+              "WTIUSD": "no_outcome",
+              "GBPUSD": "no_outcome"
+            },
+            "outcomes": {
+              "EURUSD": {
+                "direction": "UP",
+                "move_pct": 0.4217,
+                "flat_band_pct": 0.1,
+                "present": true,
+                "reason": null
+              },
+              "XAUUSD": {
+                "direction": "UP",
+                "move_pct": 0.3103,
+                "flat_band_pct": 0.152,
+                "present": true,
+                "reason": null
+              },
+              "XAGUSD": {
+                "direction": null,
+                "move_pct": null,
+                "flat_band_pct": null,
+                "present": false,
+                "reason": "undefined is not cached in this checkout"
+              },
+              "NAS100": {
+                "direction": "UP",
+                "move_pct": 1.0377,
+                "flat_band_pct": 0.21,
+                "present": true,
+                "reason": null
+              },
+              "BTCUSD": {
+                "direction": "FLAT",
+                "move_pct": 0.2045,
+                "flat_band_pct": 0.553,
+                "present": true,
+                "reason": null
+              },
+              "WTIUSD": {
+                "direction": null,
+                "move_pct": null,
+                "flat_band_pct": null,
+                "present": false,
+                "reason": "undefined is not cached in this checkout"
+              },
+              "GBPUSD": {
+                "direction": null,
+                "move_pct": null,
+                "flat_band_pct": null,
+                "present": false,
+                "reason": "undefined is not cached in this checkout"
+              }
+            }
+          }
+        }
+      },
+      "input_availability": {
+        "cutoff_at_utc": "2024-01-10T05:00:00.000Z",
+        "contract_cutoff_at_utc": "2024-01-10T05:00:00.000Z",
+        "structural_accepted": true,
+        "accepted": true,
+        "reasons": [],
+        "declared_inputs": 1,
+        "present_inputs": 1,
+        "missing_inputs": 0,
+        "missing_keys": [],
+        "stamped_before_cutoff": 0,
+        "receipted_complete": false,
+        "unclocked_keys": [
+          "vix_level"
+        ]
+      },
+      "input_availability_by_model": {
+        "fixture_constant": {
+          "cutoff_at_utc": "2024-01-10T05:00:00.000Z",
+          "contract_cutoff_at_utc": "2024-01-10T05:00:00.000Z",
+          "structural_accepted": true,
+          "accepted": true,
+          "reasons": [],
+          "declared_inputs": 1,
+          "present_inputs": 1,
+          "missing_inputs": 0,
+          "missing_keys": [],
+          "stamped_before_cutoff": 0,
+          "receipted_complete": false,
+          "unclocked_keys": [
+            "vix_level"
+          ]
+        }
+      },
+      "comparison": {
+        "models": {
+          "fixture_constant": "BULLISH"
+        },
+        "convictions": {
+          "fixture_constant": 1
+        },
+        "statuses": {
+          "fixture_constant": "allowed"
+        },
+        "research_models": [],
+        "fixture_models": [
+          "fixture_constant"
+        ],
+        "same_direction": null,
+        "distinct_research_directions": [],
+        "note": "Agreement across the selected research models is a reproduction observation, not a performance claim. Fixtures are excluded from the research agreement figure."
+      },
+      "identity": {
+        "schema_version": "usd-l1-experiment-identity-v1",
+        "selection": [
+          "fixture_constant"
+        ],
+        "models": {
+          "fixture_constant": {
+            "identity": "usd-layer1-fixture-constant-v0",
+            "version": "usd-layer1-fixture-constant-v0",
+            "role": "fixture",
+            "kind": "fixture",
+            "source": "backtester/lib/usd_layer1_backtester/fixture_constant.js",
+            "input_contract_version": "usd-l1-model-input-contract-v2",
+            "input_keys": [
+              "vix_level"
+            ]
+          }
+        },
+        "code": {
+          "bundle_version": "usd-l1-cloud-runtime-v3",
+          "bundle_sha256": "4488ec7425f35d20de493e1f89ef4d8acb9ab7c8c4f1730a0f89d6b40ffd5662",
+          "controller_version": "usd-l1-backtest-controller-v1",
+          "source_files": [
+            {
+              "path": "backtester/lib/usd_layer1_backtester/backtest_controller.js",
+              "sha256": "515b385d800a047f3ba922f0c4c2f68fa236ba21fcd96ec157e72767a8a12ffe",
+              "stub": false
+            },
+            {
+              "path": "backtester/lib/usd_layer1_backtester/contracts.js",
+              "sha256": "02c8eb26a2355c62e0416395ca87e1ec09ee805a610b3eee0438906cc341f62e",
+              "stub": false
+            },
+            {
+              "path": "backtester/lib/usd_layer1_backtester/model_registry.js",
+              "sha256": "cf210ac68321e93a53b7ddfdd0e65fa5bb7e8ec62e59cf26708d9459205fdffb",
+              "stub": false
+            },
+            {
+              "path": "backtester/lib/usd_layer1_backtester/fixture_constant.js",
+              "sha256": "c5dfa5d2c8edc014bdec89e1f68df6950d5f131c0e57e85df9995aabc5f5cdd4",
+              "stub": false
+            },
+            {
+              "path": "backtester/lib/usd_layer1_backtester/challenger.js",
+              "sha256": "5d4f91ccc3f03a5e0f03bb5369c5a3d68e2caf1d95f2f5156717764911248151",
+              "stub": false
+            },
+            {
+              "path": "backtester/lib/usd_layer1_backtester/challenger_v1.js",
+              "sha256": "269bfdf4e1649456d89863718e1bd1c25440de24296a81d190af594a1b8d154f",
+              "stub": false
+            },
+            {
+              "path": "lib/layer1_backtesting/test_modules.js",
+              "sha256": "a3e6663fdfd5f4592d782caf5cd52a356e4c88e75e8a460f0d828d902b9bf013",
+              "stub": false
+            },
+            {
+              "path": "backtester/lib/usd_layer1_backtester/model_identity.js",
+              "sha256": "9f33862b764badaa7615ef284efcacc1e874820fc741d61f9b990072140cf682",
+              "stub": false
+            },
+            {
+              "path": "lib/layer1_backtesting/target_model_identity.js",
+              "sha256": "82dce1eb46793e6d531669e09562aaf6dde9585c683bc25c45ad5e39692dc264",
+              "stub": false
+            },
+            {
+              "path": "lib/usd_l1_votes.js",
+              "sha256": "76c2eae8a2fad079ea988615d7d6d212bcdd1b285f09c3e3920c2533aa218f23",
+              "stub": false
+            },
+            {
+              "path": "backtester/lib/usd_session_engine_interface.js",
+              "sha256": "7ef1e2a632ba5e1e9660c13d6cdd9c9c8ca51fa86594ec8469c17b37c0328cad",
+              "stub": false
+            },
+            {
+              "path": "backtester/lib/usd_layer1_backtester/current_model.js",
+              "sha256": "dad0fb69d13ac9f72b14f0d307c6584d00650653e138f841544f2a50b6c94ab4",
+              "stub": true
+            },
+            {
+              "path": "automation/n8n/templates/usd-l1-cloud-runtime.tmpl",
+              "sha256": "1bdaae863e31c8fda26f8fc3d78ae787e94c9b9300be67d681a03ae59168b172",
+              "stub": false
+            },
+            {
+              "path": "automation/n8n/templates/usd-l1-parent-config.js",
+              "sha256": "91cd66987ff0f717ecc5c0232084457013a3c2afee71a8bd5d3e89940c50be6e",
+              "stub": false
+            },
+            {
+              "path": "automation/n8n/templates/usd-l1-parent-select.js",
+              "sha256": "43cf4fbad7d84e0f55f3b3fe99e527b53fde4b7687dfbe5070115ef44da86a6d",
+              "stub": false
+            },
+            {
+              "path": "automation/n8n/templates/usd-l1-parent-bind.js",
+              "sha256": "335afdbe844f5ff5f1a24e597a12545003fcb58360f50d87c05f11b30f33e8d0",
+              "stub": false
+            },
+            {
+              "path": "automation/n8n/templates/usd-l1-parent-combine.js",
+              "sha256": "4fbedd1b168b98490f648ff3a3509131cbcce384cb5f1d7ab7f7256127cc63fb",
+              "stub": false
+            },
+            {
+              "path": "automation/n8n/templates/usd-l1-child-wrapper.js",
+              "sha256": "b56e011ea00e080a23ecba189b90bb42ffc1c605757eeb2eaf0f2568475ad54b",
+              "stub": false
+            }
+          ]
+        },
+        "input": {
+          "dataset_path": "https://raw.githubusercontent.com/kevincreedycars-debug/trading-agent-dashboard/4aa97638b5ceb498e8188f86d9878e4fcc958dd4/data/usd-layer1-backtester/run-v1.json",
+          "dataset_run_version": null,
+          "dataset_generated_at": null,
+          "dates": [
+            "2024-01-10"
+          ],
+          "date_count": 1,
+          "batch_requested_dates": [
+            "2024-01-10"
+          ]
+        },
+        "cutoff": {
+          "cutoff_at_utc": "2024-01-10T05:00:00.000Z",
+          "contract_cutoff_at_utc": "2024-01-10T05:00:00.000Z"
+        },
+        "validation_policy": {
+          "mode": "structural",
+          "gate": "structural accepts an internally consistent morning whose stamped prints do not sit after the cutoff; receipted additionally requires a full timestamp before the cutoff on every input the model reads"
+        },
+        "test_configuration": {
+          "schema_version": "usd-l1-test-configuration-v1",
+          "modules": [
+            "four_markets"
+          ],
+          "requested": [
+            "four_markets"
+          ],
+          "defaulted": false,
+          "scored_markets": [
+            "EURUSD",
+            "XAUUSD",
+            "XAGUSD",
+            "NAS100",
+            "BTCUSD",
+            "WTIUSD",
+            "GBPUSD"
+          ],
+          "market_matrix": {
+            "id": "usd-l1-matrix-1f943a83989d",
+            "fingerprint": "1f943a83989d2ec65ba31b4f01ff85515fc3e94473b5c4f9204de9215590f06f",
+            "primary_market": "DXY",
+            "additional_markets": [
+              "EURUSD",
+              "XAUUSD",
+              "XAGUSD",
+              "NAS100",
+              "BTCUSD",
+              "WTIUSD",
+              "GBPUSD"
+            ],
+            "combination_count": 24,
+            "tests": [
+              "direction",
+              "l2l_full_5r",
+              "l2l_half_3r"
+            ],
+            "source": "dataset.market_matrix (the artefact the run fetched)"
+          },
+          "simulations": [],
+          "applied_by": "the controller that evaluated the morning",
+          "statement": "The selection is executed, not annotated: only the markets the selected modules consume are scored, and a selected module this record cannot carry is recorded as not_run or blocked_on_history."
+        }
+      },
+      "n8n": {
+        "execution_id": "7834",
+        "execution_url": "https://silver17.app.n8n.cloud/execution/7834",
+        "workflow_id": "89uk5JnPbWPL5lGD",
+        "workflow_name": "USD Layer 1 - paired controller (Cloud)"
+      },
+      "labels": {
+        "research_only": "Research only. This is a replayed historical morning, not a live call.",
+        "replay_not_performance": "Agreement between models or with a stored call is reproduction evidence. It is not accuracy, edge, or historical validity beyond the validation gate named here.",
+        "fixtures_excluded": "Any fixture model in this record is a test double. Its calls are reported but never pooled into a research comparison or a performance figure.",
+        "h1_not_invoked": "USD-L1-25F-H1-v0.1.0 is a separate, unscored model identity and is not one of these children."
+      }
+    }
+  ],
+  "http_status": 200,
+  "executions": {
+    "7834": {
+      "execution_id": "7834",
+      "workflow_id": "89uk5JnPbWPL5lGD",
+      "status": "running",
+      "started_at_utc": "2026-12-10T15:55:46.917Z",
+      "stopped_at_utc": null,
+      "mode": "webhook"
+    },
+    "7837": {
+      "execution_id": "7837",
+      "workflow_id": "kaWqy2iYIz8UzPRS",
+      "status": "success",
+      "started_at_utc": "2026-12-10T15:55:49.798Z",
+      "stopped_at_utc": "2026-12-10T15:55:49.873Z",
+      "mode": "integrated"
+    }
+  },
+  "input_link": {
+    "panel": "data/usd-layer1-backtester/run-v1.json",
+    "panel_commit": "4aa97638b5ceb498e8188f86d9878e4fcc958dd4",
+    "panel_sha256": "90800e10572ac47e83a233c94212953ea43b10f09b4f2add262d4c6b823ebf39",
+    "engine_dataset": "backtester/fixtures/engine-demo/n8n-fixture-dataset-v1.json",
+    "engine_dataset_sha256": "048a44d986dd08e2b15f16df085fbdc4bc89d06cb8d9659660f9f742ff3ad2b1",
+    "session_date": "2024-01-10",
+    "engine_values": {
+      "vix_level": 12.76
+    },
+    "panel_values": {
+      "vix_level": 12.76,
+      "vix_d5_chg": -0.44,
+      "us_2y_d5_bps": 3,
+      "us_10y_real_d5_bps": 6,
+      "broad_dollar_d5_pct": 0.8167,
+      "gold_d5_pct": -1.8119,
+      "nasdaq100_d5_pct": 0.8374,
+      "eurusd_d5_pct": -0.9492,
+      "usdjpy_d5_pct": 2.5546,
+      "usdjpy_d1_pct": 0,
+      "usdchf_d1_pct": 0,
+      "us_2y_yield": 4.36,
+      "de_2y_yield": 2.53,
+      "us_de_2y_spread": 1.83,
+      "us_de_2y_spread_d5_bps": -10,
+      "us_10y_real_yield": 1.8,
+      "us_10y_yield": 4.02,
+      "us_10y_d5_bps": 7,
+      "vix_d1_chg": -0.32,
+      "broad_dollar": 119.388,
+      "broad_dollar_d1_pct": 0,
+      "gold_price": 2026.745,
+      "gold_d1_pct": -0.3006,
+      "nasdaq100_price": 16690.4,
+      "nasdaq100_d1_pct": 0.3125
+    },
+    "engine_cutoff_at_utc": "2024-01-10T05:00:00.000Z",
+    "panel_cutoff_at_utc": "2024-01-10T05:00:00.000Z"
+  }
+}

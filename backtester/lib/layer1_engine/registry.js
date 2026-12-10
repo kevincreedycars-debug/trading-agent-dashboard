@@ -582,6 +582,33 @@ registerAsset({
     "question must be named before it runs and must never be part of what an unnamed run reports."
 });
 
+registerAsset({
+  key: "usd-documented-l2l",
+  asset: "USD",
+  backtest: "usd-l1-documented-l2l-synthetic",
+  kind: "fixture",
+  label: "Documented L2L reclaim acceptance fixture (held, left, reclaimed)",
+  adapter: () => require("./documented_l2l_model").adapter,
+  adapter_source: "backtester/lib/layer1_engine/documented_l2l_model.js",
+  datasets: [
+    {
+      key: "standard",
+      path: "backtester/fixtures/engine-demo/documented-l2l-dataset-v1.json",
+      label: "Two synthetic mornings with a declared ladder, grid point and closed-M5 reclaim sequence"
+    }
+  ],
+  default_dataset: "standard",
+  tests: ["l2l_documented_reclaim", "l2l_documented_half"],
+  default_tests: ["l2l_documented_reclaim", "l2l_documented_half"],
+  labels: { synthetic: true, published: false, documented_rule: true, acceptance_fixture: true },
+  note:
+    "The acceptance asset for the rule the owner stated: a closed M5 candle held, left and reclaimed a marked line; " +
+    "a limit at that line; the next marked line as target; the stop at reward/5 (or reward/3 on the half grid). Its " +
+    "two modules are declared extensions and are never part of the four-module default selection. The fixture declares " +
+    "`arming: per_line`; the choice between one setup per pair and independent setups per line is not settled and is " +
+    "reported with every documented result rather than assumed away."
+});
+
 module.exports = {
   REGISTRY_VERSION,
   RegistryRefused,

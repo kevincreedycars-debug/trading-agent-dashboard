@@ -49,7 +49,12 @@ test("the registry lists every registered asset, their datasets and their test s
     "l2l_full_5r",
     "l2l_half_3r"
   ]);
-  assert.deepEqual(listed.assets.map((entry) => entry.key), ["usd-engine-demo", "chf-engine-demo", "usd-tape-demo"]);
+  assert.deepEqual(listed.assets.map((entry) => entry.key), [
+    "usd-engine-demo",
+    "chf-engine-demo",
+    "usd-tape-demo",
+    "usd-documented-l2l"
+  ]);
 
   const [usd, chfEntry, tape] = listed.assets;
   assert.deepEqual(
@@ -92,7 +97,8 @@ test("the registry lists every registered asset, their datasets and their test s
     [
       ["usd-engine-demo", "usd-l1-synthetic-demo-model", "usd-l1-synthetic-demo-model-v1"],
       ["chf-engine-demo", "chf-l1-synthetic-demo-model", "chf-l1-synthetic-demo-model-v1"],
-      ["usd-tape-demo", "usd-l1-tape-demo-model", "usd-l1-tape-demo-model-v1"]
+      ["usd-tape-demo", "usd-l1-tape-demo-model", "usd-l1-tape-demo-model-v1"],
+      ["usd-documented-l2l", "usd-l1-documented-l2l-model", "usd-l1-documented-l2l-model-v1"]
     ]
   );
 });
@@ -210,7 +216,8 @@ test("the command line refuses what the registry does not declare, and never inv
   assert.deepEqual(listed.doc.registry.assets.map((entry) => entry.adapter.id), [
     "usd-l1-synthetic-demo-model",
     "chf-l1-synthetic-demo-model",
-    "usd-l1-tape-demo-model"
+    "usd-l1-tape-demo-model",
+    "usd-l1-documented-l2l-model"
   ]);
   const help = runCli(["--help"]);
   assert.equal(help.status, 0);

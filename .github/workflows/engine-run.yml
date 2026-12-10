@@ -28,6 +28,11 @@
 # registry already declares, and the adapter it reaches is the committed fixture one. A dispatch therefore
 # demonstrates the controller, the engine and the publication path on synthetic data, and it exercises no deployed
 # model. That is a stated limitation rather than an oversight (see `ENGINE_ACCEPTANCE_20261210.md` §K and §M).
+# The explicit controller-to-n8n route is the separate, local controlled probe
+# (`backtester/scripts/run_engine_n8n_probe.js`): it activates the deployed parent for one bounded call, binds the
+# child's decision to a synthetic engine run and never publishes it. Keeping the two routes apart is deliberate -
+# a published record must stay reproducible from committed fixtures, while an integration proof must name a live
+# execution.
 #
 # Cancelling, precisely. "Cancel workflow" in the GitHub UI kills this job: it is a GitHub-level cancellation, and
 # this file claims nothing about what a killed job leaves on disk. The engine's own cooperative stop is the
@@ -60,6 +65,7 @@ on:
           - usd-tape-demo
           - usd-engine-demo
           - chf-engine-demo
+          - usd-documented-l2l
       dataset:
         description: "Dataset the asset registers: 'standard' everywhere, and 'dst' on the CHF asset"
         type: choice
@@ -79,7 +85,10 @@ on:
           - four_markets
           - l2l_full_5r
           - l2l_half_3r
+          - l2l_documented_reclaim
+          - l2l_documented_half
           - "l2l_full_5r,l2l_half_3r"
+          - "l2l_documented_reclaim,l2l_documented_half"
       validation:
         description: "structural (the committed replay) or receipted (refused where a print has no stamp)"
         type: choice

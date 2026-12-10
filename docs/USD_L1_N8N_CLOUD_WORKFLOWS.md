@@ -221,3 +221,29 @@ that names the n8n instance, and it holds no credentials and makes no API call.
 - H1 stays a separate identity with its own evidence contract; a challenger answer is never reported as
   H1 and H1 is never reported as a challenger.
 
+## The engine's controller-to-n8n seam (2026-12-10)
+
+The engine now has the other end of this wire. `backtester/lib/layer1_engine/n8n_layer1_client.js` speaks the same
+`POST /webhook/usd-l1-paired-controller` contract as `run_usd_l1_n8n_sweep.js` (header `X-USD-L1-Token`), opens and
+closes the webhook, reads the parent/child execution timings, and refuses an answer whose model, version, date,
+validation mode or panel is not the one it requested. `n8n_fixture_adapter.js` presents the deployed
+`fixture_constant` child to `run_store`, and `backtester/scripts/run_engine_n8n_probe.js` is the only caller: `--fetch`
+makes one bounded call, `--capture` replays it, `--claim candidate` proves the refusal.
+
+The bounded call is parent execution **7834**, child **7837**, `2024-01-10`, `fixture_constant`, `claim: proxy`; the
+panel URL is pinned to commit `4aa97638` and the answer carries `bundle_sha256 4488ec74…`. Binding it gives engine run
+`42b2b22db84c9e10`, which records the deployed model/version, the child's `stoppedAt` as the decision instant, the
+input join and both executions. The capture is
+`data/usd-layer1-backtester/n8n/engine-controller-integration-20261210T155550Z.json`; the run is saved to a temporary
+directory and is not published.
+
+**Deployment state, kept separate from repository state.** Changing the shared test catalogue
+(`lib/layer1_backtesting/test_modules.js`) required rebuilding the checked-in Cloud bundle; it is now
+`7e9aec1c…`. The instance still runs `4488ec74…`, which is what the capture names. The probe reports both side by side
+(`bundle_identity.deployed`, `.repository`, `.in_sync`) and does not imply that a rebuild is a deployment. A redeploy
+is an explicit host action and has not been performed.
+
+The dispatch route is unchanged: it still runs only committed fixture adapters, never the deployed pair. The probe is
+the explicit, local exception; it needs an API key to activate the parent and deactivates it in a `finally`. Nothing
+here publishes a record, places an order or widens the publication gate.
+
