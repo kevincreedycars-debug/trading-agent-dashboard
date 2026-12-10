@@ -117,6 +117,7 @@ The remaining rows may be prepared independently. They do not wait for model coe
 
 Nothing in this checklist is approved. The target remains unresolved, the source plan remains proposed and bulk collection remains disabled. The requested period is fixed at **2024-12-01 to 2026-11-30**. The next gate is `SOURCES_RESOLVED`, and it opens only when the source plan version, access terms and sample evidence are recorded.
 
+
 The 2026-12-01 evidence read in `06_SOURCE_ACCESS_EVIDENCE.md` narrows the position: official ICE cash
 access is absent but a direct licensing route and `NYICDX` record are identified; the configured Forex
 Factory path returns HTTP 403 and Trading Economics documents a point-in-time route that still needs a
@@ -124,3 +125,18 @@ sample; official schedules are readable and dated captures prove prior schedules
 reschedule, but there is no general publisher vintage API; FRED/ALFRED, Treasury and Cboe public series are
 readable, and FRED `BAMLH0A0HYM2` observations from 2023-12-01 cover the two-year window plus warm-up.
 None of those findings approves a source.
+
+## Update 2026-12-10 — what changed, per source
+
+Detail in `27_FRAME_REBUILD_AND_IMPORT_20261210.md`. Only the storage lane moved; no approval is implied.
+
+| Source | Position on 2026-12-10 |
+|---|---|
+| Federal Reserve H.15 / H.10 (via FRED) | **stored**: `us_3m_yield`, breakevens, EFFR, SOFR and the eight H.10 series, 13,567 rows, lane `PUBLIC_GOVERNMENT_DATA` |
+| Bundesbank 2Y (`ZAR`) | already stored, 2018-01-02..2026-11-30; nothing new imported |
+| FRED third-party redistributions (Cboe VIX, ICE BofA, Nasdaq-100, S&P 500) | **not stored**; retrieval is not a storage right, and each lane is still `UNRESOLVED` or permission-gated |
+| ICE cash DXY | unchanged: licence required, not requested. The broker proxy lane `USD-L1-25F-PROXY-DXY-v1.0.0` stands in, marked non-official |
+| IBA / LBMA gold | unchanged: licence required, not requested |
+| Broker tape (FTMO `DXY.cash`) | cause of every named gap now attributed from the bytes: 96 Fridays are the **model window**, the 16 June sessions are an **export hole**, 6 are **half-days**, 5 are **venue closures** |
+| Calendar / consensus | unchanged: no point-in-time consensus, so F7/F25 stay unresolved |
+
