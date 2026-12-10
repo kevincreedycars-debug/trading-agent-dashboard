@@ -4,6 +4,152 @@
   "note": "Each entry is one run the engine executed and saved through backtester/scripts/run_l1_engine.js. The page reads these files; it recomputes nothing. Every asset here is a labelled synthetic fixture and no run is a published selection or an accuracy claim.",
   "runs": [
     {
+      "run_id": "09607b8bc293f308",
+      "asset": "USD",
+      "asset_key": "usd-tape-demo",
+      "backtest": {
+        "id": "usd-l1-tape-demo-synthetic",
+        "label": "Synthetic end-to-end demonstration of the two frozen path rules",
+        "synthetic": true,
+        "production": false
+      },
+      "model": {
+        "id": "usd-l1-tape-demo-model",
+        "identity": "usd-l1-tape-demo-model@usd-l1-tape-demo-model-v1",
+        "label": "Synthetic tape demonstration model - broad-dollar momentum (not a research model)",
+        "version": "usd-l1-tape-demo-model-v1",
+        "role": "fixture",
+        "kind": "fixture",
+        "fixture": true,
+        "source": "backtester/lib/layer1_engine/tape_demo_model.js"
+      },
+      "dataset": {
+        "key": "backtester/fixtures/engine-demo/trade-path-dataset-v1.json",
+        "digest": "85a88e32861107aa334b3722b18594a7c533abcca5ca381a4f82b5bf7ed23a34"
+      },
+      "tests": [
+        "l2l_full_5r"
+      ],
+      "validation": "structural",
+      "scoring": {
+        "claim": "proxy",
+        "published": false
+      },
+      "period": {
+        "from": "2026-03-30",
+        "to": "2026-03-31",
+        "trading_days": 2,
+        "dates": [
+          "2026-03-30",
+          "2026-03-31"
+        ]
+      },
+      "state": "completed",
+      "progress": {
+        "expected": 2,
+        "completed": 2,
+        "events": [
+          {
+            "index": 0,
+            "date": "2026-03-30",
+            "status": "allowed",
+            "direction": "BULLISH",
+            "completed": 1,
+            "expected": 2
+          },
+          {
+            "index": 1,
+            "date": "2026-03-31",
+            "status": "allowed",
+            "direction": "BEARISH",
+            "completed": 2,
+            "expected": 2
+          }
+        ],
+        "cancelled": null
+      },
+      "labels": {
+        "synthetic": true,
+        "research_only": true,
+        "statement": "SYNTHETIC DEMONSTRATION - this result was produced from a labelled synthetic dataset by a registered test fixture. It illustrates that the engine runs end to end; it is not evidence about the USD model and is excluded from production readiness, collection coverage and every historical performance claim.",
+        "excluded_from": [
+          "production_readiness",
+          "collection_coverage",
+          "historical_performance"
+        ]
+      },
+      "summary": {
+        "sessions": 2,
+        "statuses": {
+          "blocked": 0,
+          "allowed": 2,
+          "abstained": 0
+        },
+        "validation": {
+          "structural_accepted": 2,
+          "structural_blocked": 0,
+          "receipted_complete": 2,
+          "receipted_incomplete": 0
+        },
+        "blocked_reasons": {},
+        "markets": {},
+        "pooled": {
+          "hit": 0,
+          "miss": 0,
+          "flat": 0,
+          "no_outcome": 0,
+          "no_call": 0,
+          "scored": 0,
+          "accuracy": null,
+          "wilson_lower_95": null
+        },
+        "participation": 1,
+        "scored_markets": []
+      },
+      "accounting": {
+        "currency": "GBP",
+        "cost_model": "fixture_costs",
+        "modules": [
+          {
+            "module": "l2l_full_5r",
+            "closing_equity": 103583.72,
+            "monetary_refused": false
+          }
+        ]
+      },
+      "artifacts": {
+        "record": "09607b8bc293f308/record.json",
+        "reopen": "09607b8bc293f308/reopen.json",
+        "analysis": "09607b8bc293f308/analysis.json"
+      },
+      "reopen": {
+        "identity_reproduces": true,
+        "backtest": "usd-l1-tape-demo-synthetic",
+        "model": "usd-l1-tape-demo-model",
+        "dataset_digest_matches": null,
+        "complete": true
+      },
+      "analysis": {
+        "reconciliation_matches": true,
+        "sessions_recorded": 2
+      },
+      "source": {
+        "kind": "dispatch",
+        "workflow": "engine-run",
+        "workflow_file": ".github/workflows/engine-run.yml",
+        "run_id": "48553651417",
+        "run_attempt": "1",
+        "repository": "kevincreedycars-debug/trading-agent-dashboard",
+        "url": "https://github.com/kevincreedycars-debug/trading-agent-dashboard/actions/runs/48553651417"
+      },
+      "declaration": {
+        "tests_resolved": [
+          "l2l_full_5r"
+        ]
+      },
+      "published_at_utc": "2026-12-10T13:12:21.320Z"
+    },
+    {
       "run_id": "370be61a7351234a",
       "asset": "USD",
       "asset_key": "usd-engine-demo",
