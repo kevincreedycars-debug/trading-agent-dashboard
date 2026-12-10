@@ -1710,12 +1710,12 @@ it, and what is still not evidenced:
 
 | requirement | where it is evidenced | verified | remaining gap |
 | --- | --- | --- | --- |
-| the stop is drawn as the levels it actually held, not as one placed price | every ticket page's step line and its **Stop history** line: `rebuild-r2` p.3, p.5, pp.7–19 | yes | none of 9 December's own 17 positions had its stop amended, so on that day every page reads `no amendment recorded for this ticket`; the eleven-amendment case is evidenced from 4 December, below |
+| the stop is drawn as the levels it actually held, not as one placed price | every ticket page's step line and its **Stop history** line: `rebuild-r2` p.3, p.5, pp.7–19 | yes | none of 9 December's own 17 positions had its stop amended **in that build's reading of the record**, so on that day every page read `no amendment recorded for this ticket`; the eleven-amendment case is evidenced from 4 December, below. `rebuild-r3`, which was handed each lane's own state, is the build that reads the amendments: 8 of the 16 FTMO positions rest on one |
 | the risk a position was placed at is drawn as guides from the fill to the ladder's own R levels | p.3 (FTMO 1: `1R` and `2R` of five), p.5 (FTMO 2: `1R`, `1.5R`, `2R`), p.7 and pp.8, 10, 12–19 (all five lines), p.9 (three), p.11 (four) | yes | none for a guide line: each is drawn from the lane's own config (`r_multiple`, `rungs.breakeven_r`, `rungs.trail_from_r`) and from the stop the position was accepted with. A multiple's *word* is placed only where it clears the marks - p.7 draws five guide lines and prints four words, and `data-guide-labels` on the figure says so - because a word moved off its own line would label the wrong level; the one position open at the cutoff (p.20) draws no guide, having no realised R to divide |
 | the key names only what the chart drew | p.3 `(2 of 5 drawn: 3 sit outside this window's price range)`, p.5 `(3 of 4 drawn: one sits outside …)`, p.9 `(3 of 5 drawn: 2 sit outside …)`, p.11 `(4 of 5 drawn: one sits outside …)`, and p.7 with no clause because all five were drawn | yes | none: `chartLegend` reads the figure's own `data-guides` / `data-guides-off-scale` and cannot name a level the drawing omitted |
-| a re-entry is marked where it was placed and where it filled (`RP`, `RT`) | 4 December preview p.3 and p.4; the fixture `.local/tmp/evidence/shots/fixture-rp-rt.png` | yes, from another day's record and from a fixture | 9 December holds **no** re-entry the record can verify: no page of that day carries the mark, and p.22 states why - `ftmo-1`'s record holds no later fill at all, `ftmo-2` and `ftmo-3` supplied no placement row, and `ftmo-3`'s 13 later fills inside its candles and 13 outside them are counted as unproved rather than marked |
+| a re-entry is marked where it was placed and where it filled (`RP`, `RT`) | 4 December preview p.3 and p.4; the fixture `.local\evidence\trade-review\2026-12-09\from-local-tmp-evidence\shots\fixture-rp-rt.png` (copied out of `.local\tmp\evidence\shots\`, which is scratch) | yes, from another day's record and from a fixture | 9 December holds **no** re-entry the record can verify: no page of that day carries the mark, and p.22 states why - `ftmo-1`'s record holds no later fill at all, `ftmo-2` and `ftmo-3` supplied no placement row, and `ftmo-3`'s 13 later fills inside its candles and 13 outside them are counted as unproved rather than marked |
 | every event label stands on its own vertical leader, and a page that breaks the rule is not printed | `rebuild-r2`'s `-annotations.json` (`charts: 48`, `ok: true`, `problems: []`) and the 4 December preview's (`charts: 9`, `ok: true`) | yes | none |
-| no candle, fill, stop amendment or valuation from at or after 21:00 | `.local/tmp/evidence/cutoff-check.txt`, computed from `rebuild-r2`'s JSON | yes | none: 0 candles at/after the cutoff, 0 stop segments ending after it, 0 state amendments counted after it, 0 fills or placements at/after it, `totals.closed_after_cutoff` 0. The trader state is the host's cumulative file (read 2026-12-10T07:20Z), so it holds rows written after the cutoff; the builder drops those and counts them, every position of this day reports `stops.after_cutoff` 0, and p.23 prints the file's own instant rather than the review's |
+| no candle, fill, stop amendment or valuation from at or after 21:00 | `.local\evidence\trade-review\2026-12-09\rebuild-r3-evidence\cutoff-check.txt`, computed from this build's JSON (the copy it was first computed in, `.local\tmp\evidence\cutoff-check.txt`, is kept byte-identically under `from-local-tmp-evidence\`) | yes | none: 0 candles at/after the cutoff, 0 stop segments ending after it, 0 state amendments counted after it, 0 fills or placements at/after it, `totals.closed_after_cutoff` 0. The trader state is the host's cumulative file (read 2026-12-10T07:20Z), so it holds rows written after the cutoff; the builder drops those and counts them, every position of this day reports `stops.after_cutoff` 0, and p.23 prints the file's own instant rather than the review's |
 | a recovered record that is not this run's is refused rather than merged | `tests/trade_review_pdf.test.js` (a file naming the wrong lane and a file read to the wrong cutoff are both refused, and both lanes fall back to their snapshot alone), and the wrapper's own emptying of the history directory | yes | none |
 | each account's stop evidence says which record the stop came from | appendix p.23 (counts by account and by record, and the files with their hashes) | yes | 15 of the 17 positions rest on the account's own record alone, because FTMO 2 and FTMO 3 supplied no trader state on 9 December; p.23 says so and the lane notes repeat it |
 | whether the ticket reached the cTrader account is stated on the ticket's own page | the relay block on p.3, p.5 and pp.7–19; the relay's own page 21; the rolling-30 note on p.25 | yes | the relay's rolling 30 days still states cash, count and win rate and no R: 6 earlier copies have no evidenced original stop (four placed on the destination before the copier started, two setup tests) |
@@ -1750,7 +1750,7 @@ node scripts/build-trade-review-pdf.js --date 2026-12-04 \
 | p.4, `ftmo-1` ticket 313717750 | the key's partial-drawing clause on a 10-second trade: `1R–5R, 2R = the stop's floor, 3R = its trail (3 of 5 drawn: 2 sit outside this window's price range)` | `data-guides="3"`, `data-guides-off-scale="2"` in the figure's own markup |
 | p.6, `ftmo-2` ticket 206681702 | the half-grid lane's ladder, `1R`/`2R`/`3R`, over a stop that was amended once | `stops.segments` 2, `stops.accepted` 1 |
 
-The preview is in `.local/tmp/evidence/rebuild-1204` - HTML `a32ef82e157b`, PDF `f8b2c3d65e7e` (226,329 bytes, 11 pages),
+The preview is in `.local\evidence\trade-review\2026-12-09\from-local-tmp-evidence\rebuild-1204` (copied out of `.local\tmp\evidence\rebuild-1204`, which is scratch) - HTML `a32ef82e157b`, PDF `f8b2c3d65e7e` (226,329 bytes, 11 pages),
 case JSON `6a101acbf09e`, annotations `9 charts, ok: true` - and it is a `--only` preview: it states no week, month or
 rolling 30 days, and its own pages say so.
 
@@ -1852,4 +1852,129 @@ The single-fill sentence is unchanged, and both are pinned by `a chart holding t
 own reason with that fill` in `tests/trade_review_pdf.test.js`. The same change fixed a formatting bug beside it: a fill
 whose price was absent printed `at 0.00`, because `Number(null)` is `0`, so the price is now printed only when the
 snapshot states a finite one.
+
+
+## The 9 December close-out: the branch, what each account retains, and where the proof now lives (2026-12-10T13:24Z)
+
+This close-out is about the reporting lane only: what is on the branch, what each account's record
+retains, which bytes drew the pages, and where the evidence sits now that `.local\tmp` has stopped
+being a place anything is kept. Nothing was sent, nothing was merged into `main`, no delivered file,
+marker or `deliveries.jsonl` line was touched, and the approved chart work and the original delivered
+report are exactly where they were.
+
+### The branch, and what is not on main
+
+`agent/daily-trade-reports` is at `7cb2c13cc` - *trade-review: the 9 December chapter names the build
+that committed it, and the sentence each fill carries* - and `git ls-remote origin
+refs/heads/agent/daily-trade-reports` returns that same object: the remote head **is** the local
+reporting history, not behind it and not ahead. `main` is `56c82b6c8` and does not carry any of this;
+the branch is pushed and deliberately not merged. Behind that head sit the day's builds and their
+corrections - `8eb97d5aa` (the sentence each fill carries), `8a3a7af01` (the open figure's own instant
+and each lane's own state), `c62081ea0` (the stop's own path and the risk guides), `5f5bb6c1b` (a
+relay's gap belongs to the period the copy closed in), `f767ec404` (a label on its own vertical
+leader) - and the documentation commits above them do not touch the builder, the wrapper or any
+input.
+
+### Retention, account by account
+
+Seventeen positions stand on the pages: 1 FTMO 1, 1 FTMO 2, 14 FTMO 3 and 1 relay copy. What each
+account's own record retains, read from `rebuild-r3`'s case JSON and from the three state files that
+build was given, is `retention\retention.txt`:
+
+| | FTMO 1 | FTMO 2 | FTMO 3 | relay |
+| --- | --- | --- | --- | --- |
+| accepted placements in the window | 1 (314876855) | 1 (208121807) | 14 | copies, not placements |
+| the placement row's own re-entry flag | `reentry: true`, `event: re-entry-after-exit` | `reentry: true`, `event: re-entry-after-exit` | **no `reentry` field**; every row is `event: fresh-entry` | `source_ticket` where the copier mapped one |
+| later fills the lane's record holds | 0 | 0 | 26 (13 inside these candles, 13 outside) | 1 copy in the window, tied to 314876855 |
+| actual fills and original accepted stops | 1 of 1 names its placement row | 1 of 1 | 14 of 14 (`accepted_evidenced: 14`) | 1 of 1 in the window; 6 of 78 in the rolling 30 days have no source ticket |
+| accepted stop amendments, with effective instants | 0 | 0 | 20, each with its own instant | none, and none possible |
+| proved or merely unrecorded | proven, record begins 2026-11-04 05:51:33Z | proven, begins 2026-11-10 23:21:34Z | 8 amended, 6 proven silence (begins 2026-11-16 14:41:33Z), 0 unproven | not applicable, stated as such |
+| original size, conversion inputs, actual costs | 0.01 lots × contract 1; 5512 pts = 0.55 USD; costs 0.00 | 0.01 × 1; 4596 pts = 0.46 USD; costs 0.00 | 0.01 lots × contract (1 BTC/US100, 100 XAUUSD, 100000 EURUSD); costs −0.06 to −0.32 | 0.01 lots, the destination's own net per copy |
+
+### A silence, and a gap, said apart
+
+Of the sixteen FTMO positions, 8 rest on an amendment and 8 on a proven silence; **none** is left
+unproven. `no amendment made` names the instant the record begins and says the lane's file holds every
+amendment it has made since then; `no amendment recorded` is the sentence for a record that does not
+reach back before the placement. No page of 9 December says the second. The one thing the pages could
+not do is name a re-entry that happened: FTMO 3's placement rows never carry a `reentry` flag, so 13
+later fills are held unmarked, each with its own reason in its own brackets, rather than guessed at.
+
+
+
+### The open figure is an observation, not a valuation
+
+`+4.76 open, read 21:00:21Z`. The printed sentence is the account row's own: *"The position still open
+at the cutoff is stated at +4.76, read 21:00:21Z (22 seconds after the cutoff): floating, not realised,
+and out of every figure on this page."* The note under the open position says the cutoff stays at 21:00
+and "the figure is labelled with the instant it was observed at". The built HTML carries that instant in
+three places (account row, the open position's note, the caption), and the case JSON states it as data:
+`exact_at_cutoff: false`, `read_utc: 2026-12-09T21:00:21.577965+00:00`, `seconds_after_cutoff: 22`,
+`reason: "… not a valuation made at 21:00"`. Nothing on any page reads as a 21:00 valuation, and the
+figure is out of the realised total, the periods, the win rate and R.
+
+### Which bytes drew it, and which head is which
+
+Four different things get called "the version", so the appendix and this record state them apart:
+
+| | value | what it is |
+| --- | --- | --- |
+| the builder's bytes | `scripts\build-trade-review-pdf.js`, sha256 `49dfa5f5cae7422b4d6241a67dc3185c023ed073a29669728a7ed0ede43171d2`, 609,619 bytes | **the authoritative version of the artifact**; the file on disk still hashes this today |
+| the checkout the build ran from | commit `8eb97d5aaeb8`, `repository_blob` = `working_blob` = `c3ee8c7da70a…`, `matches_repository_head: true` | true of the build's own minute: the commit names the checkout, the hash names the bytes |
+| the branch head when this was filed | `7cb2c13cc` | documentation only; it does not touch the builder, so the identity above did not move |
+| the pair deployed on the host | builder `82c019dd640b…` (587,501 bytes), wrapper `694a4955…` (27,295 bytes) | what the scheduled task runs tonight, and it predates the per-lane `-State` resolution that made `rebuild-r3` possible |
+
+Read the appendix as it is written: *"Drawn by scripts/build-trade-review-pdf.js at sha256
+49dfa5f5cae7422b…, from a checkout at commit 8eb97d5aaeb8; those bytes are exactly that commit's, so the
+code that drew this is the code in the repository. The builder's sha256 is the authoritative version of
+this artifact: the commit names the checkout, the hash names the bytes."*
+
+### Where the proof lives now
+
+`.local\evidence\trade-review\2026-12-09\` - outside the scratch folder, private, gitignored, and the
+same convention as the copy taken of the 1 December delivery. Sixty-one files, 4,603,309 bytes:
+
+| folder | what it is | checked |
+| --- | --- | --- |
+| `rebuild-r3-evidence\` | the seven evidence texts and six scripts `rebuild-r3` wrote, copied verbatim | 13 of 13 match `rebuild-r3\SHA256SUMS.txt` |
+| `from-local-tmp-evidence\` | the former `.local\tmp\evidence` tree - the 4 December preview, the RP/RT fixture, the page shots and the scratch scripts | 45 of 45 byte-identical to what was in `.local\tmp` |
+| `retention\` | `retention.txt` (per-account retention, generated) and the script that makes it | re-run reproduces it |
+| `README.md`, `SHA256SUMS.txt` | provenance, the gaps, and the manifest of all sixty-one | `sha256sum -c SHA256SUMS.txt` → 61 entries, 0 problems |
+
+The two references that pointed into `.local\tmp` in the chapters above now point here (the r2 cutoff
+check and the 4 December preview fixture), and each says which scratch path it was copied from.
+
+### Still not evidenced - the precise list
+
+1. **FTMO 3's placement rows carry no re-entry flag** (no `reentry`, `last_exit_utc`, `crossing` or
+   `replacement_of`, which FTMO 1's and FTMO 2's rows carry), so the 13 later fills inside that lane
+   cannot be tied to a re-entry. A capture gap in the lane's own record; the review states it per fill.
+2. **Six relay copies in the rolling 30 days have no source ticket** (four placed on the destination
+   before the copier started, two setup tests), so their accepted stops are not evidenced and the
+   rolling window states no R. The week's and the month's R are stated.
+3. **The relay document has no later read**, so the 23 seconds between its 21:00:23.286Z read and the
+   cutoff are not covered (`coverage.verified: false`); the page prints the document's own instant.
+4. **The ledger's `costs` cell on the open position reads −4.76.** The row computes `net_profit - profit`
+   and an open position's `net_profit` is null, so `Number(null)` makes it `0 - 4.76`. No printed figure
+   depends on it (every cost column and total is over closed rows, and the row states no net and says
+   why), but the CSV cell should be null; the fix is one line in `ledgerRows()` and was not made here,
+   because it would change the artifact's bytes and every hash in this folder for a cell no figure reads.
+5. **The host still runs the 08:42Z pair**, so tonight's scheduled build would state FTMO 2's and
+   FTMO 3's placements as not recorded again. Carrying `49dfa5f5…` and the current wrapper over is a
+   deployment, not a reporting change, and it was not done here.
+
+### The files a reader is pointed at
+
+The revised 9 December report of record is the chart build, and the later build beside it is the same
+day with each lane's own state:
+
+| build | PDF | HTML |
+| --- | --- | --- |
+| `rebuild-r2` (the approved chart changes) | `D:\trading-agent-trade-reports\reports\trade-review\2026-12-09\rebuild-r2\trade-review-2026-12-09.pdf` - 658,466 bytes, 25 pages, sha256 `3565af893110a75f2f51485e04617d3cc5b043d3f18ca7e8e7c06eea5f602085` | `D:\trading-agent-trade-reports\reports\trade-review\2026-12-09\rebuild-r2\trade-review-2026-12-09.html` - 924,645 bytes, sha256 `1ccf3c5b8a4fcc86181cb3deca1730588c430ee2a77208fb4d02b766ec0a6c5f` |
+| `rebuild-r3` (each lane's own state; supersedes r2's silence on FTMO 2 and FTMO 3) | `D:\trading-agent-trade-reports\reports\trade-review\2026-12-09\rebuild-r3\trade-review-2026-12-09.pdf` - 660,806 bytes, 25 pages, sha256 `1d0a4b5bb4c41f9b9dbe601c07f381bab63c822307e9dd06524c93b5193d6d79` | `D:\trading-agent-trade-reports\reports\trade-review\2026-12-09\rebuild-r3\trade-review-2026-12-09.html` - 940,055 bytes, sha256 `af7cddbe6f7182dabd5762e6cbdad6529e967fb67e6e1a798eff6fe95f43e3c5` |
+
+The delivered 9 December review, its marker and `deliveries.jsonl` are untouched beside them, and no
+`.eml` was written. The schedule (`TradeReviewDaily`, every 15 minutes from 2026-12-02T00:01:00, running
+the deployed wrapper as SYSTEM with `-Send`) and the duplicate protection (`.built-<day>` /
+`.delivered-<day>` markers and `deliveries.jsonl`) were not touched.
 
