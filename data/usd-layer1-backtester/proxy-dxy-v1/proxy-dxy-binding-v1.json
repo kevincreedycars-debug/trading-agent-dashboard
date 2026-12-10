@@ -1,0 +1,1533 @@
+{
+  "schema_version": "usd-l1-proxy-dxy-version-v1",
+  "research_only": true,
+  "version": "USD-L1-25F-PROXY-DXY-v1.0.0",
+  "variant": "usd_25f_research_backtest__proxy_broker_dxy",
+  "label": "PROXY_BROKER_DXY",
+  "declared_on": "2026-12-10",
+  "lineage": "USD-L1-25F-H1-v0.1.2",
+  "preserves": [
+    "USD-L1-25F-H1-v0.1.0",
+    "USD-L1-25F-H1-v0.1.1-dxy-cash",
+    "USD-L1-25F-H1-v0.1.2"
+  ],
+  "package_unchanged": "USD-L1-25F-H1-v0.1.0",
+  "owner_decision": {
+    "id": "OD-6",
+    "dated_on": "2026-12-10",
+    "quoted": [
+      "FTMO DXY is approved as the labelled PROXY_BROKER_DXY input for this backtest variant.",
+      "Record this decision and coordinate the versioned model/requirements binding.",
+      "Preserve the original official-ICE requirement and its historical results.",
+      "No ICE purchase or enquiry is needed for this variant.",
+      "This is not blanket approval to substitute other instruments."
+    ],
+    "scope": "the USD 25-factor research backtest variant named by VARIANT, and no other model, lane or instrument",
+    "does_not_license": [
+      "reporting a PROXY_BROKER_DXY figure as the ICE cash index, or as test 1's official answer",
+      "moving CH-F5, CH-F11, CH-F12 or CH-F13 off UNRESOLVED for the official variant",
+      "substituting any other instrument, ETF or index (gold, a QQQ proxy for a cash index, or another broker feed)",
+      "treating this approval as a redistribution or storage right granted by the broker",
+      "dropping a factor, or turning historical consensus into actuals only"
+    ]
+  },
+  "label_policy": {
+    "label": "PROXY_BROKER_DXY",
+    "applies_to": "every field, record, document, table cell and screen tile that carries a DXY value under this version",
+    "forbidden": "the bare name 'DXY', 'the dollar index' or 'ICE' as the value's own name; those may appear only as what this input is not",
+    "reason": "the register states that momentum must be measured on the same official source as the label and that a proxy may be named but cannot become the label, so the proxy is named in full wherever it is used",
+    "test_1_effect": "test 1 keeps the official requirement and its published history; this variant's figure is a separate, labelled lane"
+  },
+  "instrument": {
+    "available": true,
+    "id": "dxy_cash_broker_cfd",
+    "symbol": "DXY.cash",
+    "label": "DXY.cash (FTMO spot CFD)",
+    "provider": "FTMO Global Markets Ltd",
+    "kind": "broker_cfd",
+    "is_official_cash_dxy": false,
+    "file": "backtester/tmp/ftmo_dxy_cash_h1.csv",
+    "sha256": "c68757cbbfb202c35cc477e71a22cb7649b54758321cd9aa138e4231bde40d5f",
+    "bars": 10052,
+    "first_bar_utc": "2024-12-10T13:00:00.000Z",
+    "last_bar_utc": "2026-11-11T20:00:00.000Z",
+    "what_it_is_not": "not the ICE cash index (no official settlement print, broker hours and broker spread) and not FRED DTWEXBGS (a lagged broad trade-weighted index)",
+    "why_it_cannot_be_reported_as_test_1": "a broker CFD's 05:00 print is one broker's quote rather than the licensed index, so a figure from it cannot be reported as test 1's answer; the official lane stays blocked and this lane is labelled"
+  },
+  "read_rule": {
+    "adopted": {
+      "id": "close_of_the_bar_ending_at_the_boundary",
+      "shift_hours": 1,
+      "observable_at": "the boundary itself",
+      "why": "the tape stamps bars by opening instant, so the bar stamped boundary-1h closes at the boundary: it is the last print a reader has when the cutoff arrives"
+    },
+    "tolerance_minutes": 60,
+    "reproduced_for_sealed_history": {
+      "id": "close_of_the_bar_opening_at_the_boundary",
+      "shift_hours": 0,
+      "observable_at": "one hour after the boundary",
+      "why": "run-v1's inputs.priceAtHour returns the close of the bar stamped at the boundary, which only completes an hour later; published for reproduction and to size the leak, not admissible at a decision instant"
+    },
+    "assertion": {
+      "violations": 0,
+      "sample": [],
+      "admissible": true
+    },
+    "dst": {
+      "rule": "the cutoff is an absolute UTC instant resolved per date from Europe/London; the bar grid is UTC, so the read is always one hour before the cutoff",
+      "cutoff_utc_hour_mix_over_priced_sessions": {
+        "05:00Z": 142,
+        "04:00Z": 218
+      },
+      "transitions": [
+        {
+          "date": "2025-03-31",
+          "from_utc_hour": "05:00",
+          "to_utc_hour": "04:00"
+        },
+        {
+          "date": "2025-10-27",
+          "from_utc_hour": "04:00",
+          "to_utc_hour": "05:00"
+        },
+        {
+          "date": "2026-03-30",
+          "from_utc_hour": "05:00",
+          "to_utc_hour": "04:00"
+        }
+      ],
+      "note": "a 04:00Z cutoff is the 05:00 London cutoff under BST and reads the 03:00Z bar; a 05:00Z cutoff is the same local time under GMT and reads the 04:00Z bar, so the rule is unchanged across both switches"
+    }
+  },
+  "coverage": {
+    "available": true,
+    "population": "run-v1's 725 declared sessions (2024-01-02..2026-10-12)",
+    "sessions": 725,
+    "sessions_inside_the_tape_window": 480,
+    "sessions_before_the_tape": 245,
+    "priced": 360,
+    "unpriced": 365,
+    "unpriced_by_cause": {
+      "before_the_instruments_first_bar": 245,
+      "no_completed_bar_at_the_cutoff": 18,
+      "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut": 96,
+      "no_completed_bar_at_the_endpoint": 6
+    },
+    "structural_absences": {
+      "before_the_instruments_first_bar": "the broker serves no bars before 2024-12-10, so these sessions cannot be priced by any re-export",
+      "friday_endpoint": "a Friday session ends at Saturday 05:00 London, when the venue is shut"
+    },
+    "genuine_gap_runs": [
+      {
+        "from": "2024-12-10",
+        "to": "2024-12-10",
+        "sessions": 1,
+        "causes": [
+          "no_completed_bar_at_the_cutoff"
+        ]
+      },
+      {
+        "from": "2024-12-24",
+        "to": "2024-12-25",
+        "sessions": 2,
+        "causes": [
+          "no_completed_bar_at_the_cutoff",
+          "no_completed_bar_at_the_endpoint"
+        ]
+      },
+      {
+        "from": "2024-12-31",
+        "to": "2025-01-01",
+        "sessions": 2,
+        "causes": [
+          "no_completed_bar_at_the_cutoff",
+          "no_completed_bar_at_the_endpoint"
+        ]
+      },
+      {
+        "from": "2025-04-17",
+        "to": "2025-04-17",
+        "sessions": 1,
+        "causes": [
+          "no_completed_bar_at_the_endpoint"
+        ]
+      },
+      {
+        "from": "2025-06-09",
+        "to": "2025-06-12",
+        "sessions": 4,
+        "causes": [
+          "no_completed_bar_at_the_cutoff"
+        ]
+      },
+      {
+        "from": "2025-06-16",
+        "to": "2025-06-19",
+        "sessions": 4,
+        "causes": [
+          "no_completed_bar_at_the_cutoff"
+        ]
+      },
+      {
+        "from": "2025-06-23",
+        "to": "2025-06-26",
+        "sessions": 4,
+        "causes": [
+          "no_completed_bar_at_the_cutoff"
+        ]
+      },
+      {
+        "from": "2025-06-30",
+        "to": "2025-06-30",
+        "sessions": 1,
+        "causes": [
+          "no_completed_bar_at_the_cutoff"
+        ]
+      },
+      {
+        "from": "2025-12-24",
+        "to": "2025-12-25",
+        "sessions": 2,
+        "causes": [
+          "no_completed_bar_at_the_cutoff",
+          "no_completed_bar_at_the_endpoint"
+        ]
+      },
+      {
+        "from": "2025-12-31",
+        "to": "2026-01-01",
+        "sessions": 2,
+        "causes": [
+          "no_completed_bar_at_the_cutoff",
+          "no_completed_bar_at_the_endpoint"
+        ]
+      },
+      {
+        "from": "2026-04-02",
+        "to": "2026-04-02",
+        "sessions": 1,
+        "causes": [
+          "no_completed_bar_at_the_endpoint"
+        ]
+      }
+    ],
+    "gap_note": "a dated hole is reported as runs of non-Friday sessions; a Friday inside a hole is counted once under the Friday cause because it is unpriced in every month on this contract, so the June-2025 hole is 13 reported sessions plus its 3 Fridays = the 16 sessions a re-export would close",
+    "first_priced": "2024-12-11",
+    "last_priced": "2026-10-12",
+    "boundaries_moved_by_the_correction": 360,
+    "unpriced_runs": [
+      {
+        "from": "2024-01-02",
+        "to": "2024-01-05",
+        "sessions": 4,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-01-08",
+        "to": "2024-01-12",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-01-15",
+        "to": "2024-01-19",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-01-22",
+        "to": "2024-01-26",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-01-29",
+        "to": "2024-02-02",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-02-05",
+        "to": "2024-02-09",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-02-12",
+        "to": "2024-02-16",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-02-19",
+        "to": "2024-02-23",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-02-26",
+        "to": "2024-03-01",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-03-04",
+        "to": "2024-03-08",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-03-11",
+        "to": "2024-03-15",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-03-18",
+        "to": "2024-03-22",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-03-25",
+        "to": "2024-03-29",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-04-01",
+        "to": "2024-04-05",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-04-08",
+        "to": "2024-04-12",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-04-15",
+        "to": "2024-04-19",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-04-22",
+        "to": "2024-04-26",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-04-29",
+        "to": "2024-05-03",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-05-06",
+        "to": "2024-05-10",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-05-13",
+        "to": "2024-05-17",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-05-20",
+        "to": "2024-05-24",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-05-27",
+        "to": "2024-05-31",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-06-03",
+        "to": "2024-06-07",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-06-10",
+        "to": "2024-06-14",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-06-17",
+        "to": "2024-06-21",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-06-24",
+        "to": "2024-06-28",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-07-01",
+        "to": "2024-07-05",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-07-08",
+        "to": "2024-07-12",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-07-15",
+        "to": "2024-07-19",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-07-22",
+        "to": "2024-07-26",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-07-29",
+        "to": "2024-08-02",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-08-05",
+        "to": "2024-08-09",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-08-12",
+        "to": "2024-08-16",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-08-19",
+        "to": "2024-08-23",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-08-26",
+        "to": "2024-08-30",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-09-02",
+        "to": "2024-09-06",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-09-09",
+        "to": "2024-09-13",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-09-16",
+        "to": "2024-09-20",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-09-23",
+        "to": "2024-09-27",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-09-30",
+        "to": "2024-10-04",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-10-07",
+        "to": "2024-10-11",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-10-14",
+        "to": "2024-10-18",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-10-21",
+        "to": "2024-10-25",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-10-28",
+        "to": "2024-11-01",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-11-04",
+        "to": "2024-11-08",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-11-11",
+        "to": "2024-11-15",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-11-18",
+        "to": "2024-11-22",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-11-25",
+        "to": "2024-11-29",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-12-02",
+        "to": "2024-12-06",
+        "sessions": 5,
+        "causes": [
+          "before_the_instruments_first_bar"
+        ]
+      },
+      {
+        "from": "2024-12-09",
+        "to": "2024-12-10",
+        "sessions": 2,
+        "causes": [
+          "before_the_instruments_first_bar",
+          "no_completed_bar_at_the_cutoff"
+        ]
+      },
+      {
+        "from": "2024-12-13",
+        "to": "2024-12-13",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2024-12-20",
+        "to": "2024-12-20",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2024-12-24",
+        "to": "2024-12-25",
+        "sessions": 2,
+        "causes": [
+          "no_completed_bar_at_the_cutoff",
+          "no_completed_bar_at_the_endpoint"
+        ]
+      },
+      {
+        "from": "2024-12-27",
+        "to": "2024-12-27",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2024-12-31",
+        "to": "2025-01-01",
+        "sessions": 2,
+        "causes": [
+          "no_completed_bar_at_the_cutoff",
+          "no_completed_bar_at_the_endpoint"
+        ]
+      },
+      {
+        "from": "2025-01-03",
+        "to": "2025-01-03",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-01-10",
+        "to": "2025-01-10",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-01-17",
+        "to": "2025-01-17",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-01-24",
+        "to": "2025-01-24",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-01-31",
+        "to": "2025-01-31",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-02-07",
+        "to": "2025-02-07",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-02-14",
+        "to": "2025-02-14",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-02-21",
+        "to": "2025-02-21",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-02-28",
+        "to": "2025-02-28",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-03-07",
+        "to": "2025-03-07",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-03-14",
+        "to": "2025-03-14",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-03-21",
+        "to": "2025-03-21",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-03-28",
+        "to": "2025-03-28",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-04-04",
+        "to": "2025-04-04",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-04-11",
+        "to": "2025-04-11",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-04-17",
+        "to": "2025-04-18",
+        "sessions": 2,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut",
+          "no_completed_bar_at_the_endpoint"
+        ]
+      },
+      {
+        "from": "2025-04-25",
+        "to": "2025-04-25",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-05-02",
+        "to": "2025-05-02",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-05-09",
+        "to": "2025-05-09",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-05-16",
+        "to": "2025-05-16",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-05-23",
+        "to": "2025-05-23",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-05-30",
+        "to": "2025-05-30",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-06-06",
+        "to": "2025-06-06",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-06-09",
+        "to": "2025-06-13",
+        "sessions": 5,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut",
+          "no_completed_bar_at_the_cutoff"
+        ]
+      },
+      {
+        "from": "2025-06-16",
+        "to": "2025-06-20",
+        "sessions": 5,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut",
+          "no_completed_bar_at_the_cutoff"
+        ]
+      },
+      {
+        "from": "2025-06-23",
+        "to": "2025-06-27",
+        "sessions": 5,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut",
+          "no_completed_bar_at_the_cutoff"
+        ]
+      },
+      {
+        "from": "2025-06-30",
+        "to": "2025-06-30",
+        "sessions": 1,
+        "causes": [
+          "no_completed_bar_at_the_cutoff"
+        ]
+      },
+      {
+        "from": "2025-07-04",
+        "to": "2025-07-04",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-07-11",
+        "to": "2025-07-11",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-07-18",
+        "to": "2025-07-18",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-07-25",
+        "to": "2025-07-25",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-08-01",
+        "to": "2025-08-01",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-08-08",
+        "to": "2025-08-08",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-08-15",
+        "to": "2025-08-15",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-08-22",
+        "to": "2025-08-22",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-08-29",
+        "to": "2025-08-29",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-09-05",
+        "to": "2025-09-05",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-09-12",
+        "to": "2025-09-12",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-09-19",
+        "to": "2025-09-19",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-09-26",
+        "to": "2025-09-26",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-10-03",
+        "to": "2025-10-03",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-10-10",
+        "to": "2025-10-10",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-10-17",
+        "to": "2025-10-17",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-10-24",
+        "to": "2025-10-24",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-10-31",
+        "to": "2025-10-31",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-11-07",
+        "to": "2025-11-07",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-11-14",
+        "to": "2025-11-14",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-11-21",
+        "to": "2025-11-21",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-11-28",
+        "to": "2025-11-28",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-12-05",
+        "to": "2025-12-05",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-12-12",
+        "to": "2025-12-12",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-12-19",
+        "to": "2025-12-19",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2025-12-24",
+        "to": "2025-12-26",
+        "sessions": 3,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut",
+          "no_completed_bar_at_the_cutoff",
+          "no_completed_bar_at_the_endpoint"
+        ]
+      },
+      {
+        "from": "2025-12-31",
+        "to": "2026-01-02",
+        "sessions": 3,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut",
+          "no_completed_bar_at_the_cutoff",
+          "no_completed_bar_at_the_endpoint"
+        ]
+      },
+      {
+        "from": "2026-01-09",
+        "to": "2026-01-09",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-01-16",
+        "to": "2026-01-16",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-01-23",
+        "to": "2026-01-23",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-01-30",
+        "to": "2026-01-30",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-02-06",
+        "to": "2026-02-06",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-02-13",
+        "to": "2026-02-13",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-02-20",
+        "to": "2026-02-20",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-02-27",
+        "to": "2026-02-27",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-03-06",
+        "to": "2026-03-06",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-03-13",
+        "to": "2026-03-13",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-03-20",
+        "to": "2026-03-20",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-03-27",
+        "to": "2026-03-27",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-04-02",
+        "to": "2026-04-03",
+        "sessions": 2,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut",
+          "no_completed_bar_at_the_endpoint"
+        ]
+      },
+      {
+        "from": "2026-04-10",
+        "to": "2026-04-10",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-04-17",
+        "to": "2026-04-17",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-04-24",
+        "to": "2026-04-24",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-05-01",
+        "to": "2026-05-01",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-05-08",
+        "to": "2026-05-08",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-05-15",
+        "to": "2026-05-15",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-05-22",
+        "to": "2026-05-22",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-05-29",
+        "to": "2026-05-29",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-06-05",
+        "to": "2026-06-05",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-06-12",
+        "to": "2026-06-12",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-06-19",
+        "to": "2026-06-19",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-06-26",
+        "to": "2026-06-26",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-07-03",
+        "to": "2026-07-03",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-07-10",
+        "to": "2026-07-10",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-07-17",
+        "to": "2026-07-17",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-07-24",
+        "to": "2026-07-24",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-07-31",
+        "to": "2026-07-31",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-08-07",
+        "to": "2026-08-07",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-08-14",
+        "to": "2026-08-14",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-08-21",
+        "to": "2026-08-21",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-08-28",
+        "to": "2026-08-28",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-09-04",
+        "to": "2026-09-04",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-09-11",
+        "to": "2026-09-11",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-09-18",
+        "to": "2026-09-18",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-09-25",
+        "to": "2026-09-25",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-10-02",
+        "to": "2026-10-02",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      },
+      {
+        "from": "2026-10-09",
+        "to": "2026-10-09",
+        "sessions": 1,
+        "causes": [
+          "friday_endpoint_is_saturday_05:00Z_when_the_broker_is_shut"
+        ]
+      }
+    ],
+    "population_note": "the panel's population ends before the tape's last bar, so the tape's own tail is available for the next run but is not part of this coverage figure"
+  },
+  "recovery_requests": {
+    "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/dxy-existing-data-audit-20261210.json exact_gaps.genuine_data_gaps_on_the_broker_tape",
+    "route": "existing authorised broker access only (a re-export from the same terminal account); no purchase, no trial, no enquiry",
+    "windows": {
+      "head": "2024-12-02..2024-12-10 (7 sessions): the instrument has no bars before 2024-12-10T13:00Z",
+      "export_hole": "2025-06-09..2025-06-30 (16 sessions): zero bars in the export; a re-export from the same terminal account would close it, which is a re-read of an existing entitlement and not a purchase",
+      "venue_closures": "2024-12-25, 2025-01-01, 2025-04-18, 2025-12-25, 2026-01-01, 2026-04-03 (6 sessions): no venue, so no value exists for any instrument",
+      "tail": "2026-11-12..2026-11-30 (13 sessions): the export stops at 2026-11-11T20:00Z"
+    },
+    "not_attempted_here": "the MT5 python package is installed in this window but no terminal session connects (terminal_info() is None), so recovery is routed to the credential-equipped collector with the exact windows above"
+  },
+  "requirements_binding": {
+    "register": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json",
+    "register_assignment_version": "v0.1.2",
+    "register_updated_at": "2026-12-01",
+    "rows": [
+      {
+        "requirement": "CH-F5",
+        "register_status": "UNRESOLVED",
+        "register_statement": "FRED DTWEXBGS is a broad trade-weighted dollar index, explicitly not ICE DXY. It may be acquired as its own named series; its availability follows H.10 release, not the row date.",
+        "variant_use": "read as the PROXY_BROKER_DXY input lane; the register row is not edited by this version",
+        "official_status_unchanged": true,
+        "closes_requirement": false
+      },
+      {
+        "requirement": "CH-F11",
+        "register_status": "UNRESOLVED",
+        "register_statement": "Momentum must be measured on the same official DXY source as the label, from declared trailing endpoints with admissibility evidence. A proxy feature may be named but cannot become the label.",
+        "variant_use": "read as the PROXY_BROKER_DXY input lane; the register row is not edited by this version",
+        "official_status_unchanged": true,
+        "closes_requirement": false
+      },
+      {
+        "requirement": "CH-F12",
+        "register_status": "UNRESOLVED",
+        "register_statement": "Same-source DXY observations in (t0-L_RANGE, t0] with an admissible cutoff quote C are required. H=max, L=min; RP=(C-L)/(H-L), RW=(H-L)/C; reject H<=L; RP outside [0,1] is bad data, never clipped; DU and DL are derived identities, not independent inputs.",
+        "variant_use": "read as the PROXY_BROKER_DXY input lane; the register row is not edited by this version",
+        "official_status_unchanged": true,
+        "closes_requirement": false
+      },
+      {
+        "requirement": "CH-F13",
+        "register_status": "UNRESOLVED",
+        "register_statement": "Same-source DXY log returns on a frozen sampling grid are required to compute RV = sqrt(sum r_i^2) over a frozen pre-cutoff window, unannualised as declared. This is an optional abstention-gate input, not a directional sensor.",
+        "variant_use": "read as the PROXY_BROKER_DXY input lane; the register row is not edited by this version",
+        "official_status_unchanged": true,
+        "closes_requirement": false
+      }
+    ],
+    "summary": "this version adds a labelled proxy lane beside the register; it moves no requirement off UNRESOLVED and closes none"
+  },
+  "rights": {
+    "lane_recorded": false,
+    "matrix": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/rights-lane-matrix.json",
+    "lanes": [
+      "retrieval_and_private_research",
+      "storage_in_supabase",
+      "public_raw_redistribution",
+      "public_derived_results_and_status"
+    ],
+    "policy": {
+      "public_raw_redistribution_is_not_a_prerequisite_for_private_collection": true,
+      "storage_and_derived_publication_are_separate_decisions": true,
+      "a_public_page_read_does_not_approve_a_lane": true
+    },
+    "position": "no broker lane is recorded in the rights matrix, so the tape has no recorded usage right for any of the four lanes",
+    "owner_approval_is_not_third_party_permission": true,
+    "terms_document_held": false
+  },
+  "evidence": {
+    "sealed_untouched": [
+      "datasets/front.v6.seal.json",
+      "data/usd-layer1-backtester/run-v1.json",
+      "data/usd-layer1-backtester/h1-v1/ice.json",
+      "data/usd-layer1-backtester/h1-v1/candidate-dxy-cash.json"
+    ],
+    "digests": {
+      "data/usd-layer1-backtester/run-v1.json": "90800e10572ac47e83a233c94212953ea43b10f09b4f2add262d4c6b823ebf39",
+      "data/usd-layer1-backtester/h1-v1/ice.json": "54f55828095e3c59f302962aae9af0a25c8cd60a5bafe426206e289c9eb685a2",
+      "data/usd-layer1-backtester/h1-v1/candidate-dxy-cash.json": "bacd13865763ee1241b4d238cdb440e3a9845874dfcc3a80aae8ff3626a44be1",
+      "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json": "2cc710fb09245dc44a295d88e05fd40794651db9aa60e529184794c2a4fba7e9",
+      "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/dxy-existing-data-audit-20261210.json": "e0f3086836fc1cc0f857e3924ea4f37ff9a2a57fc39a3496128e3681387fcb06",
+      "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/rights-lane-matrix.json": "64c475c6794f9cfab310eec78d48af7412a202283c06df8f919206a4e8e2d62d"
+    },
+    "ice_report": {
+      "records": 455,
+      "sessions": 725,
+      "excluded": 270,
+      "vintage": "ftmo-dxy-cash-h1 export 2026-11-11T20:50:59.567035+00:00 · sha256 c68757cbbfb202c35cc477e71a22cb7649b54758321cd9aa138e4231bde40d5f"
+    }
+  },
+  "storage": {
+    "dataset_version": 1,
+    "policy": "additive; a changed package needs a higher version and never overwrites a sealed dataset",
+    "overwrites": null,
+    "sealed_untouched": [
+      "datasets/front.v6.seal.json",
+      "data/usd-layer1-backtester/run-v1.json",
+      "data/usd-layer1-backtester/h1-v1/ice.json",
+      "data/usd-layer1-backtester/h1-v1/candidate-dxy-cash.json"
+    ]
+  },
+  "engine_handoff": {
+    "input_validation_only": true,
+    "full_performance_backtest_run": false,
+    "why": "the read rule, the tape and the binding are provable from this checkout; a performance figure needs the sealed dataset imported and read back, which this window cannot do without storage credentials"
+  }
+}
