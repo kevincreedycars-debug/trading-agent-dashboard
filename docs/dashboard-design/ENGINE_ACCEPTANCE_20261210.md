@@ -126,23 +126,32 @@ window is **521 sessions**, and a historical reconstruction uses its declared av
 priced on the broker tape; 486 of 521 for the broad dollar) rather than requiring an original receipt for every
 morning. The two counts are never mixed.
 
-## E. Deployment limitations
+## E. Deployment
 
-**E1. The code is merged and pushed** (identity in §F). **The n8n Cloud bundle is rebuilt but not deployed.** The
-bundle is regenerated from source (`npm run build:usd-l1-n8n`), which this pass did because the controller and
-contracts changed: `BUNDLE_SHA256 4488ec74...` (was `75a2eb16...`). No workflow was activated and no parent was
-left running. A redeploy needs the Cloud credential, which is not in this environment: `N8N_API_KEY` is not set.
+**E1. The Cloud pair was deployed, read back, exercised and left inactive.** This pass used the established
+authorised bounded procedure - `node scripts/verify_usd_l1_test_selection.js --upload`, which PUTs the three pinned
+children and the parent, activates the parent for its calls and deactivates it in a `finally` block - because the
+controller and contracts changed and the committed bundle was therefore stale.
 
-**E2. `verified_at: null` on `parity-v1.json` and `model-comparison-v1.json`.** Investigated rather than filled:
+| Check | Evidence |
+| --- | --- |
+| Deployed source equals the checkout | `data/usd-layer1-backtester/n8n/cloud-deployed-source-20261210.json`: for each of `giGJKNQw5WLh1xbX` (challenger v0), `42sxXHScRvE3qSTX` (v1) and `kaWqy2iYIz8UzPRS` (fixture), every Code node's `jsCode` hashes to the local file's hash, and the deployed runtime declares `BUNDLE_SHA256 4488ec7425f35d20de493e1f89ef4d8acb9ab7c8c4f1730a0f89d6b40ffd5662` - the manifest's pin. Parent `89uk5JnPbWPL5lGD`, `active: false` after the run |
+| The changed path executed | `data/usd-layer1-backtester/n8n/test-selection-verification-20261210.json`, verdict **pass**: `tests=four_markets` scored the agreed four (EURUSD, XAUUSD, BTCUSD, NAS100) plus three broader markets recorded apart, and `tests=l2l_full_5r,l2l_half_3r` returned no market result with both modules `blocked_on_history` - the engine declining to trade without a tape and a ladder, on the deployed pair |
+| A candidate claim is refused without approved rules | `data/usd-layer1-backtester/n8n/cloud-candidate-refusal-20261210.json`, parent execution **7811** (status `error`): "this run may only make the proxy claim: the candidate's rule evidence is not available to the n8n Cloud runtime, so a candidate claim is refused rather than reported as a proxy result". No proxy number is returned under the candidate's name |
+| The deployed engine reproduces the committed call | `data/usd-layer1-backtester/n8n/cloud-parity-readback-20261210.json`, execution **7816**: `2024-01-10`, challenger v1, fresh `BULLISH / 2 / 2.5` equals the committed `run-v1.json` row exactly |
+| Nothing is left running | the parent is read back as `active: false` after the last call, and its webhook only exists while it is active |
 
-| Artefact | What `verified_at` would mean | What is actually true |
+**E2. `verified_at` - what the two artefacts actually publish.** Both were investigated rather than stamped.
+
+| Artefact | The contract | What is true |
 | --- | --- | --- |
-| `parity-v1.json` | a live read-back compared the deployed engine's stored calls with a fresh replay, and the two agreed | the *offline* parity check exists and is runnable (`run_usd_l1_backtest_controller.js --parity`, and `checkParity` in the controller), and it reproduces the committed calls from `saved_inputs`. What has **not** happened is a read-back from a deployed workflow, so the field stays null: an offline reproduction is not a deployment receipt |
-| `model-comparison-v1.json` | the same for a model-to-model comparison | no comparison artefact is committed at all, so there is nothing to stamp |
+| `data/usd-layer1-backtester/parity-v1.json` | `BACKTEST_ENGINE_V2_STATUS_CONTRACT.md` §1: timestamp field "none published (`verified_at: null`)" | the artefact carries no `verified_at` field by design, so the page prints "read - no timestamp published", which is accurate. A **deployed read-back now exists** (E1, execution 7816, one morning, one model) and is committed beside the artefact. A stamp covering all 725 mornings and all three models is not claimed: that is a full deployed sweep, not this pass |
+| `data/usd-layer1-backtester/model-comparison-v1.json` | same contract row | the artefact is committed and carries no timestamp field; it is a model-to-model comparison, and nothing in this pass changed any model, so there is nothing new to verify |
 
-Filling either timestamp without that evidence would be inventing a receipt. The precise remaining step is: deploy
-the bundle, run one morning through the Cloud parent, read the child's execution back, and only then stamp
-`verified_at` with that instant.
+No timestamp was written into either artefact: adding a field the producer does not emit would break the contract
+the page reads, and writing a value into a field that does not exist is not a receipt. The evidence lives beside
+them, at the three paths above, and is referenced here.
+
 
 ## F. Merge and delivery identity
 
@@ -150,14 +159,37 @@ the bundle, run one morning through the Cloud parent, read the child's execution
 | --- | --- |
 | Branch | `codex/challenger-input-consumer` |
 | Base merged in | `origin/main` at `0ffb966ec` ("data-gatherer: quote the register's own DXY wording, and stop calling a proxy a closure (#87)") |
-| Merge commit onto the branch | `dd69b0d26` |
-| Pull request | see the delivery note below |
-| Remote `main` | only after the PR merges; the branch is not `main` until then |
+| Merge commit on the branch | `dd69b0d26` |
+| Engine work commit | `1345151f2` ("engine: one account per run, money with a currency, and the page that drives it") |
+| Pull request | **#88**, `codex/challenger-input-consumer` -> `main`, merged 2026-12-10T09:20:11Z |
+| **Authoritative `main` after the merge** | **`fddb1c25fb90b496eb0bf4202533c7c6f717caa2`** - "engine: one account per run, money with a currency, and the page that drives it (#88)" |
+| Deployment evidence | PR #89 (`data/usd-layer1-backtester/n8n/cloud-*-20261210.json`, this section) |
 
-The earlier claim in this table's first version - that the merge had reached `main` - was wrong: `git branch -r
---contains 6fcb0d255` returns nothing, so the merge lived only on `codex/challenger-input-consumer`. This pass
-pushed that branch and opened the PR whose merge is the delivery; the merge commit's identity is recorded in the
-delivery note at the end of this pass, and no timestamp here is written before it exists.
+The first version of this table claimed the merge had reached `main` when it had not: `git branch -r --contains
+6fcb0d255` returned nothing, so the merge lived only on `codex/challenger-input-consumer`. That is corrected here
+with the identities above, and `git --no-pager log --oneline origin/main` now reads:
+
+```
+fddb1c25f engine: one account per run, money with a currency, and the page that drives it (#88)
+58f4c941d live-trading: publish the cTrader copier read for 2026-12-10T09:10:22.909Z, data file only
+```
+
+Two things that landed with it, stated so a reader is not surprised: the branch also carried the live-trading
+lane's own commits `5f754d654` and `679f85e3b` (the FTMO 2 replacement deploy record and its read-back), which are
+committed work by the same repository owner and were not changed by this pass.
+
+## J. What remains outside this lane
+
+| Deliverable | Owner | Where the engine receives it |
+| --- | --- | --- |
+| The level-arming rule for tests 3 and 4 (C1) | research owner | a dataset's `trade_paths[market].setups[]`, one `{entry, stop}` per armed line; the engine walks exactly those |
+| The candidate's own rule and approval (C2) | research owner | a registered rule artefact with an approval and a digest, read by the scoring gate; until then a `candidate` claim is refused |
+| The distribution decision for XAG / WTI / GBP (C3) | research owner | the market matrix's `outcome_units` and the screen's readiness cells |
+| A 5-minute bid/ask tape and a pre-setup level ladder (D1) | data lane | `session.trade_paths[market].candles` and `.levels`; until then both path modules report `blocked_on_history` |
+| The 42 missing sessions and the H.10 tail (D2) | data lane | the DXY series a run reads; no purchase needed |
+| Stamped prints for the `receipted` gate (D3) | data lane | `session.input_meta[][observed_at]`; the gate refuses a morning without one |
+| A full deployed parity sweep (E2) | ops / this lane, on request | `run-v1.json` versus the deployed pair; one morning is verified today (execution 7816) |
+
 
 ## G. The related test failures, resolved
 
@@ -208,7 +240,11 @@ failures named above. Before this pass the same suite had 38.
 | `backtest_engine_v2.browser.test.js` + `backtest_engine_v2.build_tree.browser.test.js` (Chromium) | 23/23 - the drawing still presents, at five widths including 390px |
 | `npm run test:unit` | 1863 tests, 1843 pass, 16 pre-existing failures |
 | `report:layer1:check`, `screen:backtesting:check`, `check:usd-l1-market-readiness` | all reproduce |
-| `npm run build:usd-l1-n8n` | bundle rebuilt deterministically, `BUNDLE_SHA256 4488ec74...`; **not deployed** |
+| `npm run build:usd-l1-n8n` | bundle rebuilt deterministically, `BUNDLE_SHA256 4488ec74...` |
+| `node scripts/verify_usd_l1_test_selection.js --upload` | deployed the three children and the parent, two bounded calls, verdict **pass**, parent deactivated; transcript `data/usd-layer1-backtester/n8n/test-selection-verification-20261210.json` |
+| Deployed-source read-back | all Code nodes byte-identical to the checkout; `cloud-deployed-source-20261210.json` |
+| Candidate refusal on the deployed pair | execution **7811** refused the claim with its reason; `cloud-candidate-refusal-20261210.json` |
+| Deployed parity read-back | execution **7816** reproduces `run-v1.json`'s `2024-01-10` challenger v1 call; `cloud-parity-readback-20261210.json` |
 
 ## I. Where the guide is
 

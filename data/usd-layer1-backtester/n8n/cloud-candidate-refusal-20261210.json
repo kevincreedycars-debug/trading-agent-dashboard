@@ -1,0 +1,66 @@
+{
+  "schema_version": "usd-l1-cloud-candidate-refusal-v1",
+  "captured_at_utc": "2026-12-10T09:22:02.782Z",
+  "parent_workflow_id": "89uk5JnPbWPL5lGD",
+  "request": {
+    "dates": [
+      "2024-01-10"
+    ],
+    "models": [
+      "challenger_v1"
+    ],
+    "tests": [
+      "four_markets"
+    ],
+    "claim": "candidate"
+  },
+  "http_status": 500,
+  "http_body": "{\"message\":\"Error in workflow\"}",
+  "executions": [
+    {
+      "id": "7811",
+      "status": "error",
+      "startedAt": "2026-12-10T09:21:48.341Z",
+      "stoppedAt": "2026-12-10T09:21:49.892Z",
+      "mode": "webhook"
+    },
+    {
+      "id": "7807",
+      "status": "success",
+      "startedAt": "2026-12-10T09:21:07.486Z",
+      "stoppedAt": "2026-12-10T09:21:08.575Z",
+      "mode": "webhook"
+    },
+    {
+      "id": "7803",
+      "status": "success",
+      "startedAt": "2026-12-10T09:21:04.032Z",
+      "stoppedAt": "2026-12-10T09:21:07.190Z",
+      "mode": "webhook"
+    },
+    {
+      "id": "7762",
+      "status": "success",
+      "startedAt": "2026-12-09T19:47:31.237Z",
+      "stoppedAt": "2026-12-09T19:47:33.411Z",
+      "mode": "webhook"
+    },
+    {
+      "id": "7758",
+      "status": "success",
+      "startedAt": "2026-12-09T19:47:14.828Z",
+      "stoppedAt": "2026-12-09T19:47:15.962Z",
+      "mode": "webhook"
+    }
+  ],
+  "execution_read": {
+    "id": "7811",
+    "status": "error",
+    "startedAt": "2026-12-10T09:21:48.341Z",
+    "candidate_refusal_messages": [
+      "this run may only make the proxy claim: the candidate's rule evidence is not available to the n8n Cloud runtime, so a candidate claim is refused rather than reported as a proxy result [line 34]"
+    ]
+  },
+  "verdict": "refused_with_reason_in_the_execution_record",
+  "note": "The parent is manual/webhook only and was activated for this single call and deactivated immediately afterwards. A candidate claim is refused inside the child's scoring gate, which surfaces as a workflow error rather than a decision: no proxy number is returned under the candidate's name."
+}
