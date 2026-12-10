@@ -361,7 +361,17 @@ function Resolve-LaneDir([string]$Base, [string]$Root) {
 # every snapshot the lane has held, newest reading of each row winning. A lane it cannot read is passed as it is and the run
 # says so; retention never fails the review.
 $retainScript = Join-Path $repo 'scripts\retain-trade-review-state.js'
-$retainArchive = Join-Path $repo '.local\tmp\trade-review\state-archive'
+# The authoritative archive, and why it is not in this checkout's temporary tree: a `.local\tmp` folder is scratch - a host
+# clean-up or a checkout that moves can take it - and the rows in it are the only copy of placements, amendments and
+# cancellations the publisher's history does not hold. It lives outside the working tree, beside the host's own state, and it
+# is where the five-minute capture (scripts\run-trade-review-capture.ps1) writes as well, so this merge reads the rows the
+# day's captures kept and not only what the state file happens to hold at 21:00. $env:TRADE_REVIEW_ARCHIVE overrides it; a
+# development checkout, which has no host, keeps its own folder under .local (gitignored) rather than inventing a host path.
+$retainArchive = $env:TRADE_REVIEW_ARCHIVE
+if (-not $retainArchive) {
+  $retainArchive = if (Test-Path -LiteralPath 'C:\live-trading\state') { 'C:\live-trading\trade-review-archive' } else { Join-Path $repo '.local\trade-review-archive' }
+}
+[void](Write-Log ('retention archive: ' + $retainArchive))
 function Retain-LaneState([string]$LaneId, [string]$StateFile) {
   if (-not (Test-Path -LiteralPath $retainScript)) {
     [void](Write-Log ('retention: ' + $LaneId + ' not retained (' + $retainScript + ' is not in this checkout), so this run reads the state file as the trader left it'))

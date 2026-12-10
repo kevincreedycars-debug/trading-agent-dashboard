@@ -89,6 +89,67 @@ function slicesOf(doc) {
   return out;
 }
 
+// The capture log's rows, when the five-minute capture has been running beside the evening build. They are the folder's
+// oldest evidence - a row is written the first time it is seen - so they are merged before the snapshots and the live file,
+// and a row the state file has since rolled away is still in the review because of them. A torn line is skipped here and
+// counted by the capture's own status, which is where a capture failure belongs.
+function captureEventsFor(archiveDir) {
+  const file = path.join(archiveDir, "capture", "events.jsonl");
+  const out = { rowsBySlice: {}, events: 0, file };
+  if (!fs.existsSync(file)) return out;
+  for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    let doc = null;
+    try {
+      doc = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (!doc || !SLICES.includes(doc.slice) || !doc.row) continue;
+    out.events += 1;
+    (out.rowsBySlice[doc.slice] || (out.rowsBySlice[doc.slice] = [])).push(doc.row);
+  }
+  return out;
+}
+
+// What the capture last said about this lane, in the review's own words: its cadence, whether the state file was read, the
+// journal's chain, and every finding it raised. The evening run states these rather than the review calling a quiet night a
+// complete one.
+function captureStatusFor(archiveDir) {
+  const file = path.join(archiveDir, "capture", "status.json");
+  if (!fs.existsSync(file)) return null;
+  let status = null;
+  try {
+    status = readJson(file);
+  } catch {
+    return { path: file, readable: false };
+  }
+  const journal = status.journal || null;
+  return {
+    path: file,
+    taken_at_utc: status.taken_at_utc || null,
+    cadence_seconds: status.cadence_seconds || null,
+    ok: Boolean(status.ok),
+    absent: Boolean(status.absent),
+    failed: Boolean(status.failed),
+    error: status.error || null,
+    state_age_seconds: status.state && Number.isFinite(Number(status.state.age_seconds)) ? Number(status.state.age_seconds) : null,
+    journal: journal
+      ? {
+        path: journal.path || null,
+        offset: journal.offset,
+        size: journal.size,
+        chunks: journal.chunks,
+        actions: journal.actions || {},
+        first_line_utc: journal.first_line_utc || null,
+        last_line_utc: journal.last_line_utc || null,
+        resets: journal.resets
+      }
+      : null,
+    findings: Array.isArray(status.findings) ? status.findings.map(finding => finding.kind) : []
+  };
+}
+
 // The archive's snapshots, oldest first, and the live file last: the merge is oldest to newest so that the newest reading of
 // a row is the one kept.
 function archiveSnapshots(dir) {
@@ -124,12 +185,22 @@ function mergeLane({ lane, statePath, archiveDir, now = new Date() }) {
   fs.writeFileSync(snapshotPath, `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
 
   const snapshots = archiveSnapshots(archiveDir);
+  const captureEvents = captureEventsFor(archiveDir);
+  const captureStatus = captureStatusFor(archiveDir);
   const merged = {};
   const onlyInArchive = {};
   const rowsRead = {};
+  const rowsFromCapture = {};
   for (const slice of SLICES) {
     const rows = new Map();
     let read = 0;
+    // The capture log first: it is the oldest reading this folder holds, and a row it logged is a row the state file held at
+    // some instant even if neither the snapshots nor the live file holds it now.
+    for (const row of captureEvents.rowsBySlice[slice] || []) {
+      rows.set(identityOf(slice, row), { row, from: "capture" });
+      read += 1;
+    }
+    rowsFromCapture[slice] = rows.size;
     for (const entry of snapshots) {
       const list = entry.doc && entry.doc.state && Array.isArray(entry.doc.state[slice]) ? entry.doc.state[slice] : [];
       for (const row of list) { rows.set(identityOf(slice, row), { row, from: entry.name }); read += 1; }
@@ -169,7 +240,10 @@ function mergeLane({ lane, statePath, archiveDir, now = new Date() }) {
       previous_newest_utc: priorNewest,
       // The same rule read the other way: a newest instant that went *backwards* is the same loss as a count that fell.
       newest_went_back: Boolean(priorNewest && liveNewest && Date.parse(liveNewest) < Date.parse(priorNewest)),
-      rows_only_in_archive: onlyInArchive[slice] || 0
+      rows_only_in_archive: onlyInArchive[slice] || 0,
+      // How many of the merged rows the capture log holds: the five-minute capture's own contribution, which is what keeps an
+      // event the buffer rolled away at 09:00 in the evening's review.
+      rows_from_capture: rowsFromCapture[slice] || 0
     };
   });
 
@@ -194,6 +268,12 @@ function mergeLane({ lane, statePath, archiveDir, now = new Date() }) {
       // A snapshot whose count fell is a state file that lost rows between two runs: the merge still holds them, and the
       // review can say so rather than reading the shorter file as the whole record.
       regressions: continuity.filter(entry => entry.regression || entry.newest_went_back).map(entry => entry.slice),
+      // The capture beside this: its cadence, what it last said, and the journal chain it holds. Named here so the review can
+      // state that an event was watched for all day rather than read once at 21:00, and so a capture failure is visible beside
+      // the rows rather than only in the host's task history.
+      capture: captureStatus
+        ? { ...captureStatus, events_read: captureEvents.events, log: captureEvents.file }
+        : { events_read: captureEvents.events, log: captureEvents.file, status: null },
       note: "an append-only copy of this lane's reporting rows: every placement, stop amendment, cancellation, close and retired cycle the state file has held, merged newest-wins. A state file's age proves nothing about what it holds; this does"
     }
   };
@@ -239,4 +319,4 @@ function main(argv = process.argv.slice(2)) {
 
 if (require.main === module) process.exitCode = main();
 
-module.exports = { identityOf, main, mergeLane, newestOf, slicesOf, SLICES };
+module.exports = { identityOf, main, mergeLane, newestOf, slicesOf, SLICES, STAMPS };
