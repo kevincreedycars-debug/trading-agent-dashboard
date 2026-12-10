@@ -1343,6 +1343,106 @@ function stopAt(stops, instantMs) {
   return hit ? hit.price : null;
 }
 
+// The stop rungs a lane trades, as its own lanes-file row states them.
+//
+// The lane file is the record of which lattice an account runs: `r_multiple` is the target it aims at, and `rungs`
+// says where its stop goes to the floor and where it starts to trail. A lane that states no rungs trades the module's
+// defaults, which are lane 1's 2R and 3R - the file says so itself, and the blind lane follows lane 1's stop
+// management. Nothing here is assumed for a lane file that will not read: `stated` says which numbers the file gave.
+const LADDER_DEFAULTS = { target_r: 5, breakeven_r: 2, trail_from_r: 3 };
+function laneRungs(strategy) {
+  const rungs = strategy && typeof strategy.rungs === "object" && strategy.rungs ? strategy.rungs : {};
+  const positive = value => (Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null);
+  return {
+    target_r: positive(strategy && strategy.r_multiple),
+    breakeven_r: positive(rungs.breakeven_r),
+    trail_from_r: positive(rungs.trail_from_r),
+    stated: Boolean(strategy && (strategy.r_multiple !== undefined || strategy.rungs))
+  };
+}
+
+// The original-risk guides a chart draws: the R multiples inside the trade's own shaded span.
+//
+// The distance is the same one the position's result is divided by - the fill to the stop the position was accepted
+// with, taken from `rMultiple`'s own evidence - so a guide can never be placed from a stop the position was not
+// placed at, and an open position (whose R is not stated at all) carries none. A long guides upwards from its fill
+// and a short downwards: 1R sits one risk distance from the fill, and each further multiple beyond it.
+//
+// The lane's own rungs are carried as trigger guides, because a lane's stop does not move at an arbitrary multiple:
+// lane 1 and lane 3 take the stop to the floor at 2R and trail from 3R, and lane 2's floor is 1R with its trail from
+// 1.5R, all in its own R. Those are read from the lane's row rather than restated here.
+//
+// The relay is not a lane of its own: its copies are drawn on the lane-1 pages they mirror, so the ladder that
+// applies to them is the source lane's, and `lane` says which row supplied it. This build draws no chart on the
+// destination's account, and the JSON states that rather than leaving a reader to infer a range the relay never had.
+function riskGuides({ trade, status = "closed", stopEvidence = null, lane }) {
+  const rules = laneRungs(lane && lane.strategy);
+  const evidence = stopEvidence || null;
+  // A case's trade block calls the fill `entry_price`; the account's raw row calls it `price_open`. Both are the price
+  // this position was filled at, and a guide placed from anything else would not be its own risk.
+  const entry = statedNumber(trade && (trade.entry_price ?? trade.price_open));
+  const stop = evidence ? statedNumber(evidence.price) : null;
+  const out = {
+    available: false,
+    reason: null,
+    basis: null,
+    lane: lane && lane.id ? String(lane.id) : null,
+    rules: {
+      target_r: rules.target_r,
+      breakeven_r: rules.breakeven_r,
+      trail_from_r: rules.trail_from_r,
+      stated: rules.stated
+    },
+    entry: entry,
+    stop,
+    stop_kind: evidence ? evidence.kind : null,
+    risk_price: null,
+    direction: null,
+    guides: []
+  };
+  if (entry === null) return { ...out, reason: "the record states no fill, so no risk multiple can be placed from it" };
+  if (stop === null) return { ...out, reason: "the position's original stop is not evidenced, so no risk multiple can be placed" };
+  // A position the cutoff caught carries the level it was holding, not the level it was accepted with, and it has no
+  // realised R to measure against: no ladder is drawn on it.
+  if (status === "open") {
+    return { ...out, reason: "the position was still open at the cutoff, so the stop on the record is the level it was carrying rather than the one it was accepted with" };
+  }
+  const risk = Math.abs(entry - stop);
+  if (!(risk > 0)) return { ...out, reason: "the fill sits on its own stop, so there is no risk distance to multiply" };
+  const long = /^(buy|long)$/i.test(String(trade && trade.side ? trade.side : ""));
+  const direction = long ? 1 : -1;
+  const target = rules.target_r !== null ? rules.target_r : LADDER_DEFAULTS.target_r;
+  const triggers = [
+    { value: rules.breakeven_r !== null ? rules.breakeven_r : LADDER_DEFAULTS.breakeven_r, kind: "breakeven" },
+    { value: rules.trail_from_r !== null ? rules.trail_from_r : LADDER_DEFAULTS.trail_from_r, kind: "trail" }
+  ].filter(row => Number.isFinite(row.value) && row.value > 0);
+  // One line per multiple: a rung that falls on a whole R is drawn once and named as the trigger it is, so a chart
+  // cannot print two guides on one price.
+  const byMultiple = new Map();
+  for (let multiple = 1; multiple <= target; multiple += 1) {
+    byMultiple.set(multiple, { r: multiple, kind: "target" });
+  }
+  for (const trigger of triggers) {
+    byMultiple.set(trigger.value, { r: trigger.value, kind: trigger.kind });
+  }
+  const guides = [...byMultiple.values()]
+    .sort((a, b) => a.r - b.r)
+    .map(guide => ({
+      r: guide.r,
+      kind: guide.kind,
+      label: `${guide.r}R`,
+      price: entry + direction * guide.r * risk
+    }));
+  return {
+    ...out,
+    available: true,
+    basis: `the lane's own ladder: a ${target}R target, the stop floor at ${triggers.find(row => row.kind === "breakeven") ? triggers.find(row => row.kind === "breakeven").value : LADDER_DEFAULTS.breakeven_r}R and its trail from ${triggers.find(row => row.kind === "trail") ? triggers.find(row => row.kind === "trail").value : LADDER_DEFAULTS.trail_from_r}R${rules.stated ? "" : ", the module's defaults for a lane whose row states none"}`,
+    risk_price: risk,
+    direction: long ? "up" : "down",
+    guides
+  };
+}
+
 // A later re-entry the original trade's chart may mark with one R, and nothing else.
 //
 // The evidence is the trader's own placement record: a row that says it is a re-entry (`reentry: true`), that was sent
@@ -1391,6 +1491,13 @@ function reentriesFor({ state, trade, feed, magic, rows, fillMs, exitMs, cutoffM
       level: Number.isFinite(Number(entry.row.level)) ? Number(entry.row.level) : null,
       order_ticket: Number(entry.row.order_ticket),
       placement_utc: entry.row.placed_at_utc || null,
+      // The price the accepted order was placed at, on the row's own terms: the level it names, or the entry it
+      // carries where no level is stated. It is what the RP mark stands on, and it is drawn only where the row
+      // states one - a placement with no price is not placed at a price this page may invent.
+      placement_price: Number.isFinite(Number(entry.row.level ?? entry.row.entry)) ? Number(entry.row.level ?? entry.row.entry) : null,
+      // The row's own acceptance, carried rather than assumed: a request the tool refused, or one that was never
+      // sent, is not a placement and is never drawn as one.
+      accepted: entry.row.placed === true && entry.row.sent !== false && entry.row.refused !== true,
       // Where this claim comes from, so the JSON states it rather than the page.
       source: "the trader's placement row marks it a re-entry and its order ticket became a filled entry in the lane's snapshot"
     }));
@@ -2352,6 +2459,22 @@ function relayHistoryRows({ relay, lanes, fromMs, toMs }) {
     };
     out.rows.push(periodRow);
     if (!source) {
+      // The precise gap, with what the destination's own record does state. The missing field is the same one for every
+      // row here - the stop the position was accepted with - and a copy can be short of it in two different ways: a
+      // mapping that names a ticket the source lane does not hold, or no mapping row at all (a position the copier
+      // found already placed, or a standalone setup test). Naming which of those it is matters, because "before the
+      // copier started" is a provenance and not a reason the destination's own stop is unreadable: the copier's store
+      // keeps `stop_price` only for the orders it sent, and the destination's closed-trade row states the fill, the size
+      // and the money but never the stop. So the evidence is listed, field by field, instead of asserted.
+      const preCopier = relay.pre_copier_positions && relay.pre_copier_positions.has(String(positionId));
+      const setupTest = String(row.copy_kind || "") === "setup-test";
+      const provenance = mapping
+        ? "mapped copy whose source ticket this review does not hold"
+        : preCopier
+          ? "destination position placed before the copier started"
+          : setupTest
+            ? "standalone setup test on the destination"
+            : "destination close with no mapping row";
       out.gaps.push({
         position_id: positionId,
         ticket,
@@ -2361,7 +2484,38 @@ function relayHistoryRows({ relay, lanes, fromMs, toMs }) {
         closed_ms: ms,
         reason: ticket
           ? `the copy on position ${positionId} names source ticket ${ticket}, which ${sourceLane.name || sourceLane.id}'s record does not hold`
-          : `the copy on position ${positionId} has no source ticket in the copier's mapping store${relay.pre_copier_positions && relay.pre_copier_positions.has(String(positionId)) ? " - it was placed on the destination before the copier started -" : ""}, so the stop it was accepted with is not evidenced`
+          : `the copy on position ${positionId} has no source ticket in the copier's mapping store${preCopier ? " - it was placed on the destination before the copier started -" : setupTest ? " - it is a standalone setup test on the destination -" : ""}, so the stop it was accepted with is not evidenced`,
+        // What the destination's own record states, so the gap is checkable rather than a sentence: the fill, the size,
+        // the money and the two instants are all there, and the one field that is not is named.
+        destination: {
+          provenance,
+          copy_kind: row.copy_kind || null,
+          order_id: row.order_id !== undefined && row.order_id !== null ? String(row.order_id) : null,
+          fill: Number.isFinite(Number(row.price_open)) ? Number(row.price_open) : null,
+          close: Number.isFinite(Number(row.price_close)) ? Number(row.price_close) : null,
+          size: Number.isFinite(Number(row.volume_lots)) ? Number(row.volume_lots) : null,
+          net_profit: Number.isFinite(Number(row.net_profit)) ? Number(row.net_profit) : null,
+          opened_utc: row?.opened?.time_utc || null,
+          closed_utc: row?.closed?.time_utc || null,
+          mapping: mapping
+            ? {
+                source_ticket: mapping.source_ticket !== undefined && mapping.source_ticket !== null ? String(mapping.source_ticket) : null,
+                stop_price: Number.isFinite(Number(mapping.stop_price)) ? Number(mapping.stop_price) : null,
+                copied_utc: mapping.copied_utc || null
+              }
+            : null
+        },
+        missing_field: "the stop the position was accepted with",
+        sources_checked: [
+          "the copier's mapping store (`mappings[].stop_price`), which states the stop only for the orders the copier sent",
+          "the destination's own closed trade, which states the fill, the size, the money and both instants and no stop",
+          ticket
+            ? `source ticket ${ticket} in ${sourceLane.name || sourceLane.id}'s recovered record`
+            : "the source lane's recovered record, which has no ticket to look up for this position"
+        ],
+        // Stated rather than implied: no record this build holds carries the level, and its cash, its count and its win
+        // rate are still in the period.
+        stop_recoverable: false
       });
     } else if (r.available !== true) {
       out.gaps.push({ position_id: positionId, ticket, closed_ms: ms, reason: r.reason });
@@ -2694,6 +2848,9 @@ function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, 
   const accountCurrency = feed && feed.account && feed.account.currency ? String(feed.account.currency).toUpperCase() : null;
   const stopEvidence = originalStopEvidence({ trade, state, level: line.level });
   const r = rMultiple({ trade, instrument, accountCurrency, status, stopEvidence });
+  // The original-risk ladder this page may draw inside the trade's own span: the lane's own multiples, from the same
+  // evidenced stop the R is divided by. Stated on the case so the page, the JSON and the chart are one reading.
+  const guides = riskGuides({ trade, status, stopEvidence, lane });
   // The copy this ticket became, and the R of that copy: its own fill, its own size and its own charges over the money
   // it was placed at risk with. Stated on the copy beside the lane ticket's own R, never mixed into it.
   const relayCopy = relayCopyFor(relay, trade, laneId);
@@ -2710,6 +2867,9 @@ function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, 
         grid: gridName,
         grid_label: gridName === "half" ? "0.5L2L" : "L2L",
         r_multiple: Number.isFinite(Number(lane?.strategy?.r_multiple)) ? Number(lane.strategy.r_multiple) : null,
+        // The rungs this lane's own row states: where its stop goes to the floor and where it trails from. Carried
+        // here so a chart can draw the triggers the lane really trades rather than a ladder this page invented.
+        ladder: laneRungs(lane?.strategy),
         blind: lane?.strategy?.blind === true
       },
       account: [lane.account_login_masked, lane.account_server].filter(Boolean).join(" / ") || null,
@@ -2765,6 +2925,9 @@ function buildCase({ trade, status = "closed", instrument, levelsDoc, lanesDoc, 
     // position still open at the cutoff, a ticket with no recorded stop, and an instrument whose contract size or profit
     // currency is not stated all carry `available: false` and the reason, and the page prints `Unavailable` for them.
     r,
+    // The risk ladder the chart draws inside the beige span - 1R to the lane's own target, with the lane's stop
+    // triggers named - and the reason it is absent where the denominator is not evidenced.
+    risk_guides: guides,
     level: {
       price: line.level,
       spacing: line.spacing === null ? null : round(line.spacing, 6),
@@ -2925,7 +3088,11 @@ const INK = {
   navy: "#0f1b35",
   // The stop's own path: red, and dashed where it is drawn - a colour and a style that no placed price, no candle body
   // and no sell marker uses, so a reader never mistakes a trailed stop for a level or for a target.
-  stop: "#8c1c1c"
+  stop: "#8c1c1c",
+  // The original-risk guides inside the trade's beige span: a grey quiet enough to read as a background scale rather
+  // than a price, and one shade firmer where the lane's own row says its stop moves (its floor and its trail).
+  guide: "#cdc6b9",
+  guideTrigger: "#a89e8d"
 };
 
 const esc = value => String(value === null || value === undefined ? "" : value)
@@ -3345,9 +3512,11 @@ function chartFrame({
     return null;
   }
 
-  // A label that has to sit inside the plot - the R of a later re-entry, which stays one small mark - is placed
-  // against the boxes already reserved, and only where it touches nothing.
-  function inlineLabel({ anchor, text, colour, size = 9, candidates = [], reservedBoxes = [] }) {
+  // A label that has to sit inside the plot - the R of a later re-entry, or the small multiple beside a risk guide,
+  // which stays one small mark - is placed against the boxes already reserved, and only where it touches nothing. Its
+  // `kind` travels in the markup so an audit and a test can tell a guide's label from an event's; `quiet` is for the
+  // guide labels, whose line is drawn whether or not there was room for the word beside it.
+  function inlineLabel({ anchor, text, colour, size = 9, candidates = [], reservedBoxes = [], kind = "inline", quiet = false }) {
     const boxWidth = 3 + String(text).length * size * 0.62;
     const boxHeight = size + 3;
     for (const candidate of candidates) {
@@ -3363,16 +3532,40 @@ function chartFrame({
       // a letter sitting on one reads as part of that other callout.
       if (leaders.some(lead => segmentCrossesBox(lead.from, lead.to, rect))) continue;
       const index = labels.length;
-      labels.push({ index, kind: "inline", rect, band: "plot", row: 0, panel: home.index, text, colour, size, masked: false, x: candidate.x, y: candidate.y, anchorSide });
+      labels.push({ index, kind, rect, band: "plot", row: 0, panel: home.index, text, colour, size, masked: false, x: candidate.x, y: candidate.y, anchorSide });
       return rect;
     }
-    noteDrop(`the label "${text}" found no room inside the plot`);
+    if (!quiet) noteDrop(`the label "${text}" found no room inside the plot`);
     return null;
   }
 
   // Every label is painted here, after every mark, leader and line: each stands on its own white ground, so one callout's
   // hairline is masked where it passes behind another callout's number rather than printed across it.
   function paint() {
+    // A leader that reaches its own event may pass behind a label that is not a callout's - a guide's small multiple,
+    // a re-entry's RP or RT - and every label here stands on its own white ground, so the line is interrupted rather
+    // than printed across the number. Those are marked as masked here, once every leader is known; a leader that runs
+    // through another *callout* is still a failure, because two event labels read as one.
+    // The decision is made on the numbers the markup prints, not on the frame's full-precision ones: the audit reads
+    // each box and leader back from `data-box` and the line's own attributes, both rounded to a tenth of a pixel, and a
+    // hairline that grazes an edge at one precision must not read as crossing at the other.
+    const auditOf = value => Math.round(value * 10) / 10;
+    for (const entry of labels) {
+      if (entry.kind === "callout" || entry.masked) continue;
+      const box = {
+        x: auditOf(entry.rect.x),
+        y: auditOf(entry.rect.y),
+        width: auditOf(entry.rect.width),
+        height: auditOf(entry.rect.height)
+      };
+      const crossing = leaders.filter(lead => segmentCrossesBox(
+        { x: auditOf(lead.from.x), y: auditOf(lead.from.y) },
+        { x: auditOf(lead.to.x), y: auditOf(lead.to.y) },
+        box,
+        1
+      ));
+      if (crossing.length) entry.masked = true;
+    }
     for (const entry of labels) {
       const { rect } = entry;
       // `data-kind` is the label's own kind, stated in the markup so the audit can hold each one to the rule that kind
@@ -3616,6 +3809,11 @@ function chartAudit(svg) {
 // The two detail windows and every crowded multi-pane chart are included by construction: the scan is over every `<svg>`
 // in the document, so a renderer that corrected its main chart and left a fallback in a detail window is caught here.
 function auditAnnotations(html) {
+  if (process.env.TRADE_REVIEW_CHART_DUMP) {
+    // A finished document, written out before the gate reads it: a chart that fails the audit can then be inspected as
+    // the markup the reader would have received. Off unless the variable is set, and it writes one file.
+    try { fs.writeFileSync(process.env.TRADE_REVIEW_CHART_DUMP, String(html), "utf8"); } catch (error) { /* a dump is a courtesy */ }
+  }
   const charts = [...String(html).matchAll(/<svg[\s\S]*?<\/svg>/g)].map(match => match[0]);
   const problems = [];
   charts.forEach((svg, index) => {
@@ -3643,7 +3841,7 @@ function injectSideStackFault(html) {
 
 // The chart's own key, in one short line under it: what each mark and each line style is. Kept out of the plot, so no key
 // has to stand on a candle either, and it is the one place the triangles and the R are named.
-function chartLegend(caseDoc) {
+function chartLegend(caseDoc, chart = null) {
   // A page names only the marks its chart draws. A position the cutoff caught has no exit bar inside its window, so no
   // exit triangle is drawn: the key names the circle as the last observation and says in the same line that there was no
   // exit, so the circle cannot be read as one. The exit is named only where an exit price is on the record.
@@ -3653,11 +3851,34 @@ function chartLegend(caseDoc) {
   const marks = ["\u25b2 fill"];
   if (exitDrawn) marks.push("\u25bc exit");
   if (open) marks.push("\u25cf last observation (no exit: still open at the cutoff)");
-  if (Array.isArray(caseDoc.reentries) && caseDoc.reentries.length) marks.push("R = later re-entry");
+  const reentries = Array.isArray(caseDoc.reentries) ? caseDoc.reentries : [];
+  if (reentries.length) {
+    // The two words are named only where the chart can draw them: RT is the fill the lane's record holds, and RP is
+    // the accepted placement row that names the order ticket it came from. Nothing here claims the other.
+    const placements = reentries.filter(entry => entry.accepted !== false && Number.isFinite(Number(entry.placement_price)) && Number.isFinite(Date.parse(entry.placement_utc || "")));
+    if (placements.length) marks.push("\u25a1 RP = re-entry placed (accepted order)");
+    marks.push("\u25cb RT = re-entry filled");
+  }
   const entries = ["solid thin = main L2L line"];
   if (caseDoc.levels && caseDoc.levels.grid === "half") entries.push("dashed thin = halfway (0.5 L2L) line");
   entries.push("heavier = the line this trade was triggered on");
   entries.push("red dashed step: the stop it actually held");
+  // The guides, named by the ladder's own numbers so the key cannot drift from the chart: the lane's target multiple,
+  // its stop floor and the multiple its trail starts from.
+  const guides = caseDoc.risk_guides && caseDoc.risk_guides.available === true ? caseDoc.risk_guides : null;
+  if (guides) {
+    const target = guides.rules && guides.rules.target_r !== null ? guides.rules.target_r : 5;
+    const floor = guides.rules && guides.rules.breakeven_r !== null ? guides.rules.breakeven_r : 2;
+    const trail = guides.rules && guides.rules.trail_from_r !== null ? guides.rules.trail_from_r : 3;
+    // What the figure actually drew, read back from its own markup: a guide further from the trade than the window's
+    // candles reach is left off the chart, and a key that named it anyway would be naming a line the reader cannot see.
+    const drawn = chart ? Number((chart.match(/data-guides="(\d+)"/) || [])[1]) : null;
+    const offScale = chart ? Number((chart.match(/data-guides-off-scale="(\d+)"/) || [])[1]) : null;
+    const partial = Number.isFinite(drawn) && Number.isFinite(offScale) && offScale > 0
+      ? ` (${drawn} of ${drawn + offScale} drawn: ${offScale === 1 ? "one sits" : `${offScale} sit`} outside this window's price range)`
+      : "";
+    entries.push(`faint grey: original-risk guides 1R\u2013${target}R${floor === trail ? `, ${floor}R = the stop's floor and its trail` : `, ${floor}R = the stop's floor, ${trail}R = its trail`}${partial}`);
+  }
   // The numbers are the setup's own three closes and nothing else. The order and the fill have their own marks and their
   // own words down the page, and a reader who took "1" for an order or a fill would be reading a different trade.
   const events = "1 held \u00b7 2 left \u00b7 3 reclaimed = the setup's three closes, never the order and never the fill";
@@ -3686,6 +3907,18 @@ function chartSvg(caseDoc) {
   const candleHigh = bars.reduce((most, bar) => Math.max(most, Number(bar.high)), -Infinity);
   const candleLow = bars.reduce((least, bar) => Math.min(least, Number(bar.low)), Infinity);
   const candleSpan = (candleHigh - candleLow) || 1;
+  // The original-risk guides this chart can place without moving its own scale. A multiple further out than the
+  // candles' own reach by more than six tenths of their span is left off, exactly as a distant target is, because a
+  // chart scaled to a 5R guide eighty points away draws the trade as a flat line. What is left off is counted, not
+  // silently dropped, and the JSON carries the whole ladder either way.
+  const guidesDoc = caseDoc.risk_guides && caseDoc.risk_guides.available === true ? caseDoc.risk_guides : null;
+  const guideReach = candleSpan * 0.6;
+  const guidesDrawn = (guidesDoc && Array.isArray(guidesDoc.guides) ? guidesDoc.guides : []).filter(guide =>
+    Number.isFinite(Number(guide.price)) &&
+    Number(guide.price) <= candleHigh + guideReach &&
+    Number(guide.price) >= candleLow - guideReach);
+  const guidesOffScale = (guidesDoc && Array.isArray(guidesDoc.guides) ? guidesDoc.guides.length : 0) - guidesDrawn.length;
+  for (const guide of guidesDrawn) marks.push(Number(guide.price));
   // The target is often a whole ladder step away: it is drawn only when it sits within six tenths of the window's
   // height of the candles, because a chart scaled to a target 80 points away leaves the candles a flat line.
   const targetDrawn = stated(trade.target) && Number(trade.target) <= candleHigh + candleSpan * 0.6 && Number(trade.target) >= candleLow - candleSpan * 0.6;
@@ -3716,6 +3949,8 @@ function chartSvg(caseDoc) {
   // The trade itself, shaded from the fill bar to the exit bar - or to the last candle for a position the cutoff caught.
   const closedAfterCutoff = caseDoc.coverage && caseDoc.coverage.closed_after_cutoff === true;
   const shadeTo = exitIndex !== -1 ? exitIndex : isOpen || closedAfterCutoff ? bars.length - 1 : -1;
+  // The span each pane shades, kept so the risk guides can be clipped to the same beige area they belong to.
+  const shadeSpans = [];
   if (fillIndex !== -1 && shadeTo >= fillIndex) {
     for (const panel of geom) {
       const from = Math.max(fillIndex, panel.start);
@@ -3724,6 +3959,79 @@ function chartSvg(caseDoc) {
       const x1 = panel.xBar(from) - panel.width / 2;
       const x2 = panel.xBar(to) + panel.width / 2;
       frame.rect(x1, panel.top, x2 - x1, panel.bottom - panel.top, INK.gold, 0.08);
+      shadeSpans.push({ panel, x1, x2 });
+    }
+  }
+
+  // The original-risk guides, inside the beige area and only there: a faint grey run from the fill's own bar to the
+  // bar the trade ended on, with a small multiple at its left edge. They are drawn before the candles so a candle
+  // body stays readable where one crosses a guide, and they carry no label anywhere else - the numbers that matter on
+  // this chart are in the gutter, and these are a background scale rather than a price.
+  //
+  // A lane's own stop triggers are drawn one shade firmer and dashed differently, because they are not an arbitrary
+  // multiple: they are where that lane's record says its stop moves, and the key under the chart says so.
+  // The points a guide's small multiple has to step around. The fill and exit triangles, the three leg badges and each
+  // re-entry mark stand in the same part of the pane the guide's number does, and a number printed over one of them is
+  // exactly the fault the chart audit exists to catch - so the boxes are gathered here, before the labels are placed.
+  const markBoxes = [];
+  const pushBox = (index, price, box) => {
+    if (index === -1 || !stated(price)) return;
+    const panel = frame.panelOfIndex(index);
+    if (!panel) return;
+    const x = panel.xBar(index);
+    const y = panel.yOf(Number(price));
+    markBoxes.push({ x: x + box.x, y: y + box.y, width: box.width, height: box.height });
+  };
+  pushBox(fillIndex, trade.entry_price, { x: -6, y: -13, width: 12, height: 14 });
+  if (!isOpen) pushBox(exitIndex, trade.exit_price, { x: -6, y: -1, width: 12, height: 14 });
+  for (const leg of [sequence.held, sequence.excursion, sequence.reclaim]) {
+    if (!leg) continue;
+    const at = bars.findIndex(row => row.time_utc === leg.time_utc);
+    if (at !== -1) pushBox(at, Number(leg.close), { x: -7.5, y: -7.5, width: 15, height: 15 });
+  }
+  for (const entry of reentries) {
+    if (!stated(entry.price)) continue;
+    const at = frame.indexOfInstant(Date.parse(entry.filled_utc));
+    pushBox(at, Number(entry.price), { x: -4.5, y: -4.5, width: 9, height: 9 });
+    if (entry.accepted === false || !stated(entry.placement_price)) continue;
+    const placedAt = frame.indexOfInstant(Date.parse(entry.placement_utc || ""));
+    pushBox(placedAt, Number(entry.placement_price), { x: -4, y: -4, width: 8, height: 8 });
+  }
+
+  const guideLabelsPlaced = [];
+  for (const guide of guidesDrawn) {
+    const trigger = guide.kind === "breakeven" || guide.kind === "trail";
+    const colour = trigger ? INK.guideTrigger : INK.guide;
+    const dash = trigger ? "3 2" : "1 3";
+    let labelled = false;
+    for (const span of shadeSpans) {
+      const y = span.panel.yOf(Number(guide.price));
+      if (y < span.panel.top + 1 || y > span.panel.bottom - 1) continue;
+      frame.line(span.x1 + 0.5, y, span.x2, y, colour, trigger ? 1 : 0.9, dash, ` data-kind="guide" data-r="${guide.r}" data-trigger="${trigger ? "1" : "0"}"`);
+      if (labelled) continue;
+      labelled = true;
+      // The multiple stands at the left edge of the beige area, above its own line, and only where it touches
+      // nothing: the line is drawn either way, and the JSON says whether the word found room.
+      const box = frame.inlineLabel({
+        anchor: { x: span.x1 + 1, y: y - 2 },
+        text: guide.label,
+        colour: INK.faint,
+        size: 7.5,
+        kind: "guide",
+        quiet: true,
+        reservedBoxes: markBoxes,
+        // Every candidate stays on the guide's own line: a multiple that stepped up or down to dodge a neighbour
+        // would read as a label for the line it moved towards. A crowd is answered by stepping along the line.
+        candidates: [
+          { x: span.x1 + 2, y: y - 2, anchor: "start" },
+          { x: span.x1 + 18, y: y - 2, anchor: "start" },
+          { x: span.x1 + 34, y: y - 2, anchor: "start" },
+          { x: span.x1 + 50, y: y - 2, anchor: "start" },
+          { x: span.x1 + 66, y: y - 2, anchor: "start" },
+          { x: span.x1 + 82, y: y - 2, anchor: "start" }
+        ]
+      });
+      guideLabelsPlaced.push({ r: guide.r, labelled: Boolean(box) });
     }
   }
 
@@ -3803,10 +4111,25 @@ function chartSvg(caseDoc) {
   };
   const fillPoint = markerAt(fillIndex, trade.entry_price);
   const exitPoint = isOpen ? null : markerAt(exitIndex, trade.exit_price);
-  const reentryPoints = reentries
+  // Each verified re-entry is two evidenced marks, not one: the accepted order's own placement (RP) and the fill it
+  // became (RT). Both stand at their own instant and price, they are paired by the order ticket the placement row
+  // carries, and neither is drawn unless the record states its instant and price inside the candles this chart already
+  // draws. A row the tool refused, or one it never sent, is not a placement and is filtered out here as well as in
+  // `reentriesFor`, so a rejected request can never be marked as an accepted one.
+  const reentryMarks = reentries
     .filter(entry => stated(entry.price))
-    .map(entry => markerAt(frame.indexOfInstant(Date.parse(entry.filled_utc)), entry.price))
+    .map(entry => {
+      const fill = markerAt(frame.indexOfInstant(Date.parse(entry.filled_utc)), entry.price);
+      if (!fill) return null;
+      const placement = entry.accepted === false ||
+        !stated(entry.placement_price) ||
+        !Number.isFinite(Date.parse(entry.placement_utc || ""))
+        ? null
+        : markerAt(frame.indexOfInstant(Date.parse(entry.placement_utc)), entry.placement_price);
+      return { entry, fill, placement };
+    })
     .filter(Boolean);
+  const reentryPoints = reentryMarks.map(mark => mark.fill);
   const lastPanel = geom[geom.length - 1];
   const openPoint = isOpen && Number.isFinite(carried)
     ? { panel: lastPanel, index: bars.length - 1, price: carried, x: lastPanel.xBar(bars.length - 1), y: lastPanel.yOf(carried) }
@@ -3829,6 +4152,10 @@ function chartSvg(caseDoc) {
   // around them. Nothing else is printed in the plot: every other label is in a band.
   for (const mark of legMarks) frame.reserve({ x: mark.x - 3, y: mark.y - 3, width: 6, height: 6 });
   for (const point of reentryPoints) frame.reserve({ x: point.x - 4.5, y: point.y - 4.5, width: 9, height: 9 });
+  for (const mark of reentryMarks) {
+    if (!mark.placement) continue;
+    frame.reserve({ x: mark.placement.x - 4, y: mark.placement.y - 4, width: 8, height: 8 });
+  }
   if (fillPoint) frame.reserve({ x: fillPoint.x - 6, y: fillPoint.y - 13, width: 12, height: 14 });
   if (exitPoint) frame.reserve({ x: exitPoint.x - 6, y: exitPoint.y - 1, width: 12, height: 14 });
   if (openPoint) frame.reserve({ x: openPoint.x - 6, y: openPoint.y - 6, width: 12, height: 12 });
@@ -3872,25 +4199,49 @@ function chartSvg(caseDoc) {
     frame.callout({ anchor: { x: openPoint.x, y: openPoint.y }, text: `last read ${carried.toFixed(digits)}`, colour: INK.navy, size: 9, panel: openPoint.panel });
   }
 
-  // One small dot and an R for each verified later re-entry, at its own fill instant and price. Nothing else of that
-  // trade is drawn: no entry line, no exit, no stop, no target, no box - its own page carries all of that. The R is the
-  // one label that stays inside the plot, because the review keeps this mark unassuming; it is placed against the
-  // boxes the marks occupy, so it never prints over one.
-  for (const point of reentryPoints) {
-    frame.circle(point.x, point.y, { r: 3.4, stroke: INK.ink });
+  // The accepted re-entry placement (RP) and the fill it became (RT), each at its own instant and price, joined by a
+  // faint dotted line because the pairing itself is evidence: the placement row names the order ticket and the lane's
+  // record shows that ticket filling. Nothing else of that trade is drawn - no entry line, no exit, no stop, no target,
+  // no box - its own page carries all of that. RP is a hollow square and RT a small ring, so a reader can tell the
+  // order from the fill at a glance, and the two words stay inside the plot because these marks are deliberately quiet.
+  for (const mark of reentryMarks) {
+    const { fill, placement, entry } = mark;
+    if (placement) {
+      frame.line(placement.x, placement.y, fill.x, fill.y, INK.faint, 0.8, "1 3", ` data-kind="reentry-link" data-order="${entry.order_ticket}"`);
+      frame.parts.push(`<rect x="${(placement.x - 3).toFixed(1)}" y="${(placement.y - 3).toFixed(1)}" width="6" height="6" fill="#ffffff" stroke="${INK.ink}" stroke-width="1.2" data-kind="rp" data-order="${entry.order_ticket}"/>`);
+      frame.inlineLabel({
+        anchor: { x: placement.x, y: placement.y },
+        text: "RP",
+        colour: INK.mid,
+        size: 8.5,
+        kind: "reentry",
+        quiet: true,
+        reservedBoxes: [{ x: placement.x - 3, y: placement.y - 3, width: 6, height: 6 }],
+        candidates: [
+          { x: placement.x, y: placement.y - 8 },
+          { x: placement.x, y: placement.y + 15 },
+          { x: placement.x + 7, y: placement.y + 4, anchor: "start" },
+          { x: placement.x - 7, y: placement.y + 4, anchor: "end" },
+          { x: placement.x, y: placement.y - 20 }
+        ]
+      });
+    }
+    frame.parts.push(`<circle cx="${fill.x.toFixed(1)}" cy="${fill.y.toFixed(1)}" r="3.4" fill="#ffffff" stroke="${INK.ink}" stroke-width="1.6" data-kind="rt" data-ticket="${fill.ticket}"/>`);
     frame.inlineLabel({
-      anchor: { x: point.x, y: point.y },
-      text: "R",
+      anchor: { x: fill.x, y: fill.y },
+      text: "RT",
       colour: INK.ink,
-      size: 9,
-      reservedBoxes: [{ x: point.x - 3.4, y: point.y - 3.4, width: 6.8, height: 6.8 }],
+      size: 8.5,
+      kind: "reentry",
+      quiet: true,
+      reservedBoxes: [{ x: fill.x - 3.4, y: fill.y - 3.4, width: 6.8, height: 6.8 }],
       candidates: [
-        { x: point.x, y: point.y - 8 },
-        { x: point.x, y: point.y + 15 },
-        { x: point.x + 7, y: point.y + 4, anchor: "start" },
-        { x: point.x - 7, y: point.y + 4, anchor: "end" },
-        { x: point.x, y: point.y - 20 },
-        { x: point.x, y: point.y + 27 }
+        { x: fill.x, y: fill.y - 8 },
+        { x: fill.x, y: fill.y + 15 },
+        { x: fill.x + 7, y: fill.y + 4, anchor: "start" },
+        { x: fill.x - 7, y: fill.y + 4, anchor: "end" },
+        { x: fill.x, y: fill.y - 20 },
+        { x: fill.x, y: fill.y + 27 }
       ]
     });
   }
@@ -3908,7 +4259,7 @@ function chartSvg(caseDoc) {
   // placed first, and then every label is painted on its own white ground over the leaders it may pass behind.
   frame.flush();
   frame.paint();
-  return `<svg viewBox="0 0 ${CHART_WIDTH} ${CHART_HEIGHT}" width="${CHART_WIDTH}" height="${CHART_HEIGHT}" role="img" data-dropped="${frame.problems.length}" data-dropped-note="${esc(frame.problems.join(" / "))}" data-labels="${frame.labels.length}" aria-label="candles, the level and its grid, the stop path in red, the target, the fill, the exit and the three legs">${frame.parts.join("")}</svg>`;
+  return `<svg viewBox="0 0 ${CHART_WIDTH} ${CHART_HEIGHT}" width="${CHART_WIDTH}" height="${CHART_HEIGHT}" role="img" data-dropped="${frame.problems.length}" data-dropped-note="${esc(frame.problems.join(" / "))}" data-labels="${frame.labels.length}" data-guides="${guidesDrawn.length}" data-guides-off-scale="${guidesOffScale}" data-guide-labels="${guideLabelsPlaced.filter(entry => entry.labelled).length}" data-reentries="${reentryMarks.length}" data-reentry-placements="${reentryMarks.filter(mark => mark.placement).length}" aria-label="candles, the level and its grid, the original-risk guides, the stop path in red, the target, the fill, the exit, the three legs, and the accepted re-entry placements and fills">${frame.parts.join("")}</svg>`;
 }
 
 // A detail window: ten candles either side of one event, drawn from the same published M5 series the big chart draws -
@@ -4675,6 +5026,9 @@ const PAGE_CSS = `
 // beside the PDF, not here.
 function pageHtml(caseDoc, { index, total, generatedAt, window: win = null }) {
   const { trade, lane } = caseDoc;
+  // The figure is built once: the key under it names exactly what this chart drew, which it can only know from the
+  // markup the drawing produced (a guide that did not fit the window's price range is not in it).
+  const chart = chartSvg(caseDoc);
   const long = trade.side === "long";
   const digits = trade.digits ?? 2;
   const computed = Number(trade.net_profit);
@@ -4713,9 +5067,9 @@ function pageHtml(caseDoc, { index, total, generatedAt, window: win = null }) {
     </header>
     <div class="body">
       <div class="chart">
-        ${chartSvg(caseDoc)}
+        ${chart}
         <p class="chart-caption">${esc(chartCoverage(caseDoc))}</p>
-        <p class="chart-legend">${esc(chartLegend(caseDoc))}</p>
+        <p class="chart-legend">${esc(chartLegend(caseDoc, chart))}</p>
         <div class="details">
           <figure class="detail">
             ${detailChartSvg(caseDoc, "entry")}
@@ -5012,7 +5366,12 @@ function summaryOf(lanes, meta = {}) {
           const example = count
             ? (count === 1 ? ` (${periodGaps[0].reason})` : ` (for example, ${periodGaps[0].reason})`)
             : "";
-          const short = `${count} earlier cop${count === 1 ? "y is" : "ies are"} not tied to the stop ${count === 1 ? "its" : "their"} source ticket${count === 1 ? " was" : "s were"} accepted with${example}`;
+          // What the period is short of, stated as the gap it is: these copies' cash, their closed count and their win
+          // rate are all stated, and what is missing is the stop each was accepted with. Saying they are "not tied to
+          // the stop their source tickets were accepted with" was wrong for the ones that have no source ticket at all -
+          // four placed before the copier started and two standalone setup tests - so the sentence names the missing
+          // field instead of a provenance that does not apply to every row.
+          const short = `${count} earlier cop${count === 1 ? "y has" : "ies have"} no evidenced original stop: the stop each was accepted with is not in the copier's store${example}`;
           notes[period.key] = {
             text: short,
             // The money, the closed count and the win rate are stated; only the multiple is not. This is the distinction
@@ -7891,6 +8250,19 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
     } catch (error) {
       console.error(`nothing was built: ${error.message}`);
       return 1;
+    }
+    // A recovered record is this run's record only if it says so. Each file names the lane it was read for and the
+    // cutoff of the window it was read to, so a file left behind by an earlier run of the same day - a rerun in which
+    // one lane's recovery failed and its old output was still sitting there - is refused here rather than merged as if
+    // it had just been written. The lane is then built from its snapshot alone and the shorter reach is stated on the
+    // page, which is the same claim the wrapper's own log makes when it reports the failure.
+    const expectedCutoff = win && Number.isFinite(Number(win.to_ms)) ? new Date(Number(win.to_ms)).toISOString() : null;
+    const statedCutoffMs = Date.parse(doc?.cutoff_utc || "");
+    const statedCutoff = Number.isFinite(statedCutoffMs) ? new Date(statedCutoffMs).toISOString() : null;
+    const laneSaid = doc && doc.lane !== undefined && doc.lane !== null ? String(doc.lane) : null;
+    if ((laneSaid && laneSaid !== String(id)) || (expectedCutoff && statedCutoff && statedCutoff !== expectedCutoff)) {
+      log(`recovered history for ${id} refused: ${file} names ${laneSaid || "no lane"} read to ${statedCutoff || "an unstated cutoff"}, where this build needs ${id} read to ${expectedCutoff}`);
+      continue;
     }
     historyByLane.set(id, doc);
     // The reads, the reach and whether the reach is continuous, so a run's log states the same claim the file proves.

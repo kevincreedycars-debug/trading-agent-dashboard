@@ -1700,3 +1700,89 @@ Nothing was sent. Both runs wrote into their own `-Out` folders, the delivered f
 2026-12-09T21:01:19Z, `deliveries.jsonl` has no new line, and no `.eml` exists anywhere under `C:\live-trading` from the
 last thirty-six hours. The PDF a reader received on 9 December is on disk, unchanged, beside its marker.
 
+
+## The 9 December pages, drawn: the stop's own path, the risk guides, and the re-entry marks (2026-12-10)
+
+The review was rebuilt once more after the chart work, into `reports/trade-review/2026-12-09/rebuild-r2` (25 pages, 48
+charts, the builder `82c019dd640b…`, from the frozen inputs and the recovered history; each page's own footer states the
+minute it was built). Nothing was mailed. The requirement each page is now answerable to, the page or file that evidences
+it, and what is still not evidenced:
+
+| requirement | where it is evidenced | verified | remaining gap |
+| --- | --- | --- | --- |
+| the stop is drawn as the levels it actually held, not as one placed price | every ticket page's step line and its **Stop history** line: `rebuild-r2` p.3, p.5, pp.7–19 | yes | none of 9 December's own 17 positions had its stop amended, so on that day every page reads `no amendment recorded for this ticket`; the eleven-amendment case is evidenced from 4 December, below |
+| the risk a position was placed at is drawn as guides from the fill to the ladder's own R levels | p.3 (FTMO 1: `1R` and `2R` of five), p.5 (FTMO 2: `1R`, `1.5R`, `2R`), p.7 and pp.8, 10, 12–19 (all five lines), p.9 (three), p.11 (four) | yes | none for a guide line: each is drawn from the lane's own config (`r_multiple`, `rungs.breakeven_r`, `rungs.trail_from_r`) and from the stop the position was accepted with. A multiple's *word* is placed only where it clears the marks - p.7 draws five guide lines and prints four words, and `data-guide-labels` on the figure says so - because a word moved off its own line would label the wrong level; the one position open at the cutoff (p.20) draws no guide, having no realised R to divide |
+| the key names only what the chart drew | p.3 `(2 of 5 drawn: 3 sit outside this window's price range)`, p.5 `(3 of 4 drawn: one sits outside …)`, p.9 `(3 of 5 drawn: 2 sit outside …)`, p.11 `(4 of 5 drawn: one sits outside …)`, and p.7 with no clause because all five were drawn | yes | none: `chartLegend` reads the figure's own `data-guides` / `data-guides-off-scale` and cannot name a level the drawing omitted |
+| a re-entry is marked where it was placed and where it filled (`RP`, `RT`) | 4 December preview p.3 and p.4; the fixture `.local/tmp/evidence/shots/fixture-rp-rt.png` | yes, from another day's record and from a fixture | 9 December holds **no** re-entry the record can verify: no page of that day carries the mark, and p.22 states why - `ftmo-1`'s record holds no later fill at all, `ftmo-2` and `ftmo-3` supplied no placement row, and `ftmo-3`'s 13 later fills inside its candles and 13 outside them are counted as unproved rather than marked |
+| every event label stands on its own vertical leader, and a page that breaks the rule is not printed | `rebuild-r2`'s `-annotations.json` (`charts: 48`, `ok: true`, `problems: []`) and the 4 December preview's (`charts: 9`, `ok: true`) | yes | none |
+| no candle, fill, stop amendment or valuation from at or after 21:00 | `.local/tmp/evidence/cutoff-check.txt`, computed from `rebuild-r2`'s JSON | yes | none: 0 candles at/after the cutoff, 0 stop segments ending after it, 0 state amendments counted after it, 0 fills or placements at/after it, `totals.closed_after_cutoff` 0. The trader state is the host's cumulative file (read 2026-12-10T07:20Z), so it holds rows written after the cutoff; the builder drops those and counts them, every position of this day reports `stops.after_cutoff` 0, and p.23 prints the file's own instant rather than the review's |
+| a recovered record that is not this run's is refused rather than merged | `tests/trade_review_pdf.test.js` (a file naming the wrong lane and a file read to the wrong cutoff are both refused, and both lanes fall back to their snapshot alone), and the wrapper's own emptying of the history directory | yes | none |
+| each account's stop evidence says which record the stop came from | appendix p.23 (counts by account and by record, and the files with their hashes) | yes | 15 of the 17 positions rest on the account's own record alone, because FTMO 2 and FTMO 3 supplied no trader state on 9 December; p.23 says so and the lane notes repeat it |
+| whether the ticket reached the cTrader account is stated on the ticket's own page | the relay block on p.3, p.5 and pp.7–19; the relay's own page 21; the rolling-30 note on p.25 | yes | the relay's rolling 30 days still states cash, count and win rate and no R: 6 earlier copies have no evidenced original stop (four placed on the destination before the copier started, two setup tests) |
+| the week, the month and the rolling 30 days are counted from the publisher's record, not from a fourteen-day snapshot | appendix p.25; `summary.accounts[*].periods[*].tally` in the case JSON | yes | none: 123 / 157 / 194 closes per lane and 78 copies for the relay, 552 in the rolling window |
+
+The day's own figures are unchanged by all of it: 16 closed, −28.61 USD, −0.28R, 50% (8/16), 1 open at +4.76.
+
+
+
+### Where the two marks 9 December cannot show were drawn instead
+
+Two of the features are about events that did not happen on the 9th, so the day's own pages cannot evidence them. Both
+were drawn by this builder from a day that did hold them, with that day's own frozen inputs, and neither is retouched:
+
+```
+node scripts/build-trade-review-pdf.js --date 2026-12-04 \
+  --lanes reports\trade-review\2026-12-04\inputs\config\live-trading-lanes.json \
+  --lane-root reports\trade-review\2026-12-04\inputs \
+  --levels reports\trade-review\2026-12-04\inputs\data\l2l-levels.json \
+  --copier reports\trade-review\2026-12-04\inputs\data\live-ctrader-copier.json \
+  --state ftmo-1=...\state\ftmo-1\live-trading-trader-state.json \
+  --state ftmo-2=...\state\ftmo-2\live-trading-trader-state.json \
+  --state ftmo-3=...\state\ftmo-3\live-trading-trader-state.json \
+  --only ftmo-1:313565343,ftmo-1:313717750,ftmo-2:206681702 \
+  --out .local\tmp\evidence\rebuild-1204
+```
+
+| page | what it draws | how it was checked |
+| --- | --- | --- |
+| p.3, `ftmo-1` ticket 313565343 | the stop as the twelve levels it actually held, `26872.17 → 26949.88 → … → 27020.64`, and **Stop history: placed 26872.17 · 11 accepted amendments · last 27020.64 from 2026-12-04 12:36Z** | the JSON's `stops.segments` has 12 spans over 12 distinct prices; `stops.accepted` 11; the page renders and was looked at at print scale |
+| p.3, the same page | `RP` at 27201.95 (the level the re-entry order was placed at, 14:36:34Z) and `RT` at 27200.88 (the price it filled at) | `reentries[0]`: `order_ticket` 313748472, `placement_price` 27201.95, `price` 27200.88, `accepted: true` |
+| p.4, `ftmo-1` ticket 313717750 | the key's partial-drawing clause on a 10-second trade: `1R–5R, 2R = the stop's floor, 3R = its trail (3 of 5 drawn: 2 sit outside this window's price range)` | `data-guides="3"`, `data-guides-off-scale="2"` in the figure's own markup |
+| p.6, `ftmo-2` ticket 206681702 | the half-grid lane's ladder, `1R`/`2R`/`3R`, over a stop that was amended once | `stops.segments` 2, `stops.accepted` 1 |
+
+The preview is in `.local/tmp/evidence/rebuild-1204` - HTML `a32ef82e157b`, PDF `f8b2c3d65e7e` (226,329 bytes, 11 pages),
+case JSON `6a101acbf09e`, annotations `9 charts, ok: true` - and it is a `--only` preview: it states no week, month or
+rolling 30 days, and its own pages say so.
+
+### Deployed: the same two files the host now runs
+
+The builder and the wrapper changed since the 9 December build, so they were carried to the host and checked there:
+
+| file | host bytes | sha256 | check |
+| --- | --- | --- | --- |
+| `scripts/build-trade-review-pdf.js` | 587,501 | `82c019dd640b8a83b78550d205f6668cb81b046dea16f4d1f02346198242c566` | identical here and on the host; `--help` exits 0 on the host; stamps `trade-review-template-3-vertical-leaders` |
+| `scripts/run-trade-review-daily.ps1` | 27,295 | `694a49559111e8fa8a0e013a78bb4626d04ab6fb06b2686236cf604b7fe6a520` | identical here and on the host; `Parser::ParseFile` reports 0 errors |
+| `lib/n8n_mail_client.js` | 9,289 | `f7f3a763a545…` | unchanged since 2026-12-08; identical here and on the host |
+| `lib/trade_review_periods.js` | 32,119 | `b111c69061da…` | unchanged since 2026-12-08; identical here and on the host |
+
+What the pair it replaced was kept as: `C:\live-trading\runtime\.local\tmp\backup-trade-review-20261210T0842Z` - builder
+`7FA8B80669A6` (561,761) and wrapper `3079D5B1FEE1` (26,710), the pair the 07:07 deployment left and the 21:01 build on the
+9th had run. The earlier 8 December pair (`571CEECF` / `38E6BAC0`) is still in `backup-trade-review-20261210T2115Z`.
+
+`TradeReviewDaily` is untouched and still runs the deployed wrapper as **SYSTEM** (`ServiceAccount`, highest, every 15
+minutes from `2026-12-02T00:01:00`, action `-File C:\live-trading\runtime\scripts\run-trade-review-daily.ps1 -Send …`);
+`LiveTradingHostBuild` still runs `C:\live-trading\logs\build-host.ps1 -Stage clone`, which keeps and restores the four
+files itself. The host's checkout reports both files as ` M` - they are delivered over the pin, as every deployment since 8
+December has been.
+
+**The scheduled path was driven end to end on the host, and nothing was sent.** A `-Force` run of the deployed wrapper for
+the 9 December window, with no `-Send`, wrote into its own `.local\tmp\trade-review\smoke-1210`:
+`recovered history: reading …` → `3 lane records` → the builder's line → `exit 0`, with
+`annotations: 48 charts audited clean by scripts/build-trade-review-pdf.js (template trade-review-template-3-vertical-leaders, sha256 82c019dd640b…, commit 411d141a3f19)`
+and `wrapper exit 0`. The folder holds `.built-2026-12-09` and **not** `.delivered-2026-12-09`; `deliveries.jsonl` still has
+9 lines, its last the 9 December delivery at 21:01:19Z; no `.eml` was written anywhere under `C:\live-trading` in the last
+day; and the delivered folder's 9 December files are exactly as the 21:01 run left them.
+
+`node --test tests/trade_review_pdf.test.js tests/trade_review_periods.test.js tests/recover_trade_history.test.js` reads
+**121 pass, 0 fail**.
+

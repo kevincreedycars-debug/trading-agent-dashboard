@@ -1005,6 +1005,65 @@ test("the run builds the day's files and sends nothing when no relay is configur
   assert.match(lines.join("\n"), /TRADE_REVIEW_SMTP_HOST/);
   assert.match(lines.join("\n"), /nothing was sent/);
 });
+// A rerun of the same day can leave a recovered file from an earlier attempt in the day's history directory. The builder
+// reads each file's own lane and cutoff before it merges anything, so a stale record is refused instead of being taken
+// as this run's - and the account is still built, with its verified snapshot figures and a shorter reach it states.
+test("a recovered history file is refused unless its own lane and cutoff are this build's", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trade-review-history-"));
+  const bars = [HELD, EXCURSION, RECLAIM];
+  const day = "2026-11-30";
+  const win = review.reviewWindow(day);
+  const laneFeed = magic => feedWith(bars, [closedTrade({ magic, closed: { time_utc: "2026-11-30T13:34:24+00:00" } })]);
+  const feedOne = path.join(dir, "live-trading.json");
+  const feedTwo = path.join(dir, "account2.json");
+  fs.writeFileSync(feedOne, JSON.stringify(laneFeed(MAGIC)), "utf8");
+  fs.writeFileSync(feedTwo, JSON.stringify(laneFeed(20261005)), "utf8");
+  const levelsPath = path.join(dir, "levels.json");
+  fs.writeFileSync(levelsPath, JSON.stringify(levels("XAUUSD", GOLD_LADDER)), "utf8");
+  const lanesPath = path.join(dir, "lanes.json");
+  fs.writeFileSync(lanesPath, JSON.stringify({
+    lanes: [
+      { id: "ftmo-1", magic: MAGIC, published: feedOne, root: ".", enabled: true, account_login_masked: "***614" },
+      { id: "ftmo-2", magic: 20261005, published: feedTwo, root: ".", enabled: true, account_login_masked: "***841" }
+    ]
+  }), "utf8");
+  const historyDir = path.join(dir, "history");
+  fs.mkdirSync(historyDir, { recursive: true });
+  const build = async () => {
+    const lines = [];
+    const code = await review.main(
+      ["--date", day, "--lanes", lanesPath, "--lane-root", dir, "--levels", levelsPath, "--history-dir", historyDir, "--out", dir],
+      { now: () => Date.parse("2026-12-01T21:00:00Z"), log: message => lines.push(String(message)), render: async (html, outPath) => { fs.writeFileSync(outPath, "PDF", "utf8"); return outPath; } }
+    );
+    return { code, said: lines.join("\n") };
+  };
+  // ftmo-1's file was read for another lane; ftmo-2's was read to another day's cutoff.
+  fs.writeFileSync(path.join(historyDir, "ftmo-1.json"), JSON.stringify({ lane: "ftmo-2", cutoff_utc: win.to_utc, trades: [], snapshots: [] }), "utf8");
+  fs.writeFileSync(path.join(historyDir, "ftmo-2.json"), JSON.stringify({ lane: "ftmo-2", cutoff_utc: "2026-11-29T21:00:00.000Z", trades: [], snapshots: [] }), "utf8");
+  const stale = await build();
+  assert.equal(stale.code, 0, stale.said);
+  assert.match(stale.said, /recovered history for ftmo-1 refused: .* names ftmo-2 read to 2026-11-30T21:00:00.000Z/);
+  assert.match(stale.said, /recovered history for ftmo-2 refused: .* read to 2026-11-29T21:00:00.000Z/);
+  assert.doesNotMatch(stale.said, /recovered history for ftmo-1: \d+ closes/, "a refused file is not merged");
+  const staleDoc = JSON.parse(fs.readFileSync(path.join(dir, `trade-review-${day}.json`), "utf8"));
+  assert.deepEqual(staleDoc.lanes.map(lane => lane.history_recovered), [null, null], "each lane is built from its own snapshot alone");
+  // What the snapshot proved is still there: a stale record costs the longer periods, never the day's own results.
+  assert.deepEqual(staleDoc.lanes.map(lane => lane.counts.closed), [1, 1]);
+  const daily = staleDoc.summary.accounts
+    .filter(account => account.id === "ftmo-1" || account.id === "ftmo-2")
+    .map(account => account.periods.find(period => period.key === "daily").tally.closed);
+  assert.deepEqual(daily, [1, 1], "the day's own result is stated for both accounts");
+  // The same file, naming its own lane and this build's cutoff, is read.
+  fs.writeFileSync(path.join(historyDir, "ftmo-1.json"), JSON.stringify({ lane: "ftmo-1", cutoff_utc: win.to_utc, trades: [], snapshots: [], coverage: { reads: 0 } }), "utf8");
+  const fresh = await build();
+  assert.equal(fresh.code, 0, fresh.said);
+  assert.doesNotMatch(fresh.said, /recovered history for ftmo-1 refused/);
+  assert.match(fresh.said, /recovered history for ftmo-1: 0 closes/);
+  const freshDoc = JSON.parse(fs.readFileSync(path.join(dir, `trade-review-${day}.json`), "utf8"));
+  assert.notEqual(freshDoc.lanes.find(lane => lane.id === "ftmo-1").history_recovered, null, "the matching record is merged");
+});
+
+
 
 test("a dry run without a send is refused, and a send names the variables it is missing", async () => {
   // A command line that cannot do what it says exits 2 with the usage line rather than building nothing quietly.
@@ -1511,8 +1570,16 @@ function crowdedCase() {
   return caseWith({ trade, bars, feed: feedWith(bars, [trade]) });
 }
 
-test("a verified later re-entry is one small R, and none of its own annotations come with it", () => {
-  const bars = [HELD, EXCURSION, RECLAIM, bar("2026-11-30T14:00:00+00:00", 3640, 3642), bar("2026-11-30T14:05:00+00:00", 3642, 3645)];
+test("a verified later re-entry is marked at its accepted placement and at its fill, and none of its own annotations come with it", () => {
+  // Two quiet candles before the 14:00 fill, so the 13:50 placement falls inside a bar this chart draws and the RP
+  // mark has an instant of its own to stand on.
+  const bars = [
+    HELD, EXCURSION, RECLAIM,
+    bar("2026-11-30T13:50:00+00:00", 3640.1, 3640.2),
+    bar("2026-11-30T13:55:00+00:00", 3640.2, 3640.4),
+    bar("2026-11-30T14:00:00+00:00", 3640, 3642),
+    bar("2026-11-30T14:05:00+00:00", 3642, 3645)
+  ];
   const feed = feedWith(bars, [closedTrade(), laterEntry()]);
   const doc = caseWith({
     // The exit sits inside a published bar, so the page has an exit marker of its own to count.
@@ -1525,18 +1592,30 @@ test("a verified later re-entry is one small R, and none of its own annotations 
   assert.equal(doc.reentries[0].ticket, 311700000);
   assert.equal(doc.reentries[0].price, 3641.5);
   assert.equal(doc.reentries[0].filled_utc, "2026-11-30T14:00:00.000Z");
+  // The two halves of the evidence travel on the row: the accepted order's own price and instant, and the fill's.
+  assert.equal(doc.reentries[0].placement_price, 3640.15);
+  assert.equal(doc.reentries[0].placement_utc, "2026-11-30T13:50:00Z");
+  assert.equal(doc.reentries[0].accepted, true);
   const svg = review.chartSvg(doc);
-  assert.match(svg, />R<\/text>/, "the mark is a dot with an R above it");
-  assert.match(svg, /r="3\.4"/, "and the dot is small");
+  assert.match(svg, />RT<\/text>/, "the fill the placement became is marked RT");
+  assert.match(svg, />RP<\/text>/, "and the accepted placement that named its order ticket is marked RP");
+  assert.match(svg, /data-kind="rp"/, "the placement is a mark of its own");
+  assert.match(svg, /data-kind="rt"/, "so is the fill");
+  assert.match(svg, /r="3\.4"/, "and the fill's ring is small");
   // The later trade's own record stays on its own page: no entry line at its fill, no stop, no target, no exit marker.
   assert.ok(!svg.includes("3630.10"), "the later trade's stop is not drawn");
   assert.ok(!svg.includes("3700.50"), "the later trade's target is not drawn");
   assert.ok(!svg.includes("3660.00"), "the later trade's exit price is not drawn");
   assert.equal((svg.match(/>fill 3639\.72<\/text>/g) || []).length, 1, "only this trade's fill is marked");
   assert.equal((svg.match(/>exit 3625\.84<\/text>/g) || []).length, 1, "only this trade's exit is marked");
-  // The key names the mark once, and only where one was drawn.
-  assert.match(review.chartLegend(doc), /R = later re-entry/);
-  assert.doesNotMatch(review.chartLegend(caseWith()), /R = later re-entry/);
+  // Each mark is drawn once: one placement row, one fill, one RP and one RT.
+  assert.equal((svg.match(/data-kind="rp"/g) || []).length, 1, "one RP for the one accepted placement");
+  assert.equal((svg.match(/data-kind="rt"/g) || []).length, 1, "one RT for the one fill");
+  // The key names each mark once, and only where one was drawn.
+  const legend = review.chartLegend(doc);
+  assert.match(legend, /RT = re-entry filled/);
+  assert.match(legend, /RP = re-entry placed \(accepted order\)/);
+  assert.doesNotMatch(review.chartLegend(caseWith()), /RT = re-entry filled/);
 });
 
 test("a placement that never became a fill, an unrelated instrument, and a re-entry outside the chart are not marked", () => {
@@ -1608,14 +1687,14 @@ test("a trade drawn in two panes marks its later re-entry in the pane that holds
   const inside = (box, plot) => box.x >= plot.x - 0.5 && box.x + box.width <= plot.x + plot.width + 0.5 &&
     box.y >= plot.y - 0.5 && box.y + box.height <= plot.y + plot.height + 0.5;
   const marks = chartMarks(svg);
-  const r = marks.label.filter(label => label.text === "R");
-  assert.equal(r.length, 1, "one R, one re-entry");
-  assert.equal(r[0].band, "plot", "and it stays inside the candles, one small mark");
-  assert.ok(inside(r[0].box, plots[1]), "the R stands in the pane the fill happened in");
-  assert.ok(!inside(r[0].box, plots[0]), "and not in the first pane");
+  const rt = marks.label.filter(label => label.text === "RT");
+  assert.equal(rt.length, 1, "one RT, one re-entry fill");
+  assert.equal(rt[0].band, "plot", "and it stays inside the candles, one small mark");
+  assert.ok(inside(rt[0].box, plots[1]), "the RT stands in the pane the fill happened in");
+  assert.ok(!inside(rt[0].box, plots[0]), "and not in the first pane");
   const dot = marks.circle.filter(circle => circle.r === 3.4);
-  assert.equal(dot.length, 1, "one dot for the one re-entry");
-  assert.ok(inside({ x: dot[0].x - 3.4, y: dot[0].y - 3.4, width: 6.8, height: 6.8 }, plots[1]), "the dot is in that pane too");
+  assert.equal(dot.length, 1, "one ring for the one re-entry fill");
+  assert.ok(inside({ x: dot[0].x - 3.4, y: dot[0].y - 3.4, width: 6.8, height: 6.8 }, plots[1]), "the ring is in that pane too");
   assert.deepEqual(review.chartAudit(svg), [], "and the two-pane chart still places every label");
 });
 
@@ -1640,18 +1719,95 @@ test("the re-entry's R stays against its dot and no event label covers it", () =
   assert.equal(doc.reentries.length, 1);
   const svg = review.chartSvg(doc);
   const marks = chartMarks(svg);
-  const r = marks.label.find(label => label.text === "R");
-  assert.ok(r, "the R is drawn");
+  const rt = marks.label.find(label => label.text === "RT");
+  assert.ok(rt, "the RT is drawn");
   const dot = marks.circle.find(circle => circle.r === 3.4);
-  // One of the six places the chart tries: eight above the dot, fifteen below, or one beside it. A reader has to be able
-  // to tell which mark the letter belongs to, so it is never pushed into a far corner to escape a label.
-  const gap = Math.min(Math.abs(r.box.y + r.box.height - (dot.y - 3.4)), Math.abs(r.box.y - (dot.y + 3.4)));
-  assert.ok(gap <= 12, `the R stands ${gap.toFixed(1)} px from its own dot`);
+  // One of the places the chart tries: eight above the ring, fifteen below, or one beside it. A reader has to be able
+  // to tell which mark the letters belong to, so they are never pushed into a far corner to escape a label.
+  const gap = Math.min(Math.abs(rt.box.y + rt.box.height - (dot.y - 3.4)), Math.abs(rt.box.y - (dot.y + 3.4)));
+  assert.ok(gap <= 12, `the RT stands ${gap.toFixed(1)} px from its own ring`);
   for (const label of marks.label) {
-    if (label.text === "R") continue;
-    assert.ok(!clash(r.box, label.box), `"${label.text}" is not printed where the R stands`);
+    if (label.text === "RT" || label.text === "RP") continue;
+    assert.ok(!clash(rt.box, label.box), `"${label.text}" is not printed where the RT stands`);
   }
   assert.deepEqual(review.chartAudit(svg), [], "and the chart places everything else around it");
+});
+
+
+
+// --- the original-risk guides, and the two halves of a re-entry -----------------------------------------------------
+
+// A window tall enough to hold a 5R ladder without moving the scale: every candle is sixty points either side of 3 640,
+// so the drawn range reaches past 5R on a trade whose own risk is 13.87 points.
+function guideBars() {
+  const at = minutes => new Date(Date.parse("2026-11-30T09:00:00Z") + minutes * 60000).toISOString();
+  const rows = [];
+  for (let index = 0; index < 48; index += 1) rows.push(bar(at(index * 5), 3640, 3640, 60));
+  rows.push(bar("2026-11-30T13:15:00+00:00", 3646, 3647.38, 60));
+  rows.push(bar("2026-11-30T13:20:00+00:00", 3642, 3639.18, 60));
+  rows.push(bar("2026-11-30T13:30:00+00:00", 3639, 3638, 60));
+  rows.push(bar("2026-11-30T15:05:00+00:00", 3640, 3641.91, 60));
+  return rows;
+}
+
+function guidesCase(laneId = "ftmo-1", lanesDoc = null, over = {}) {
+  const bars = guideBars();
+  return review.buildCase({
+    trade: closedTrade({ closed: { time_utc: "2026-11-30T13:34:24+00:00" }, duration_seconds: 565 }),
+    instrument: feedWith(bars, []).instruments[0],
+    levelsDoc: levels("XAUUSD", GOLD_LADDER),
+    lanesDoc,
+    laneId,
+    state: null,
+    feedPath: "feed.json",
+    levelsPath: "levels.json",
+    reviewWindow: review.reviewWindow("2026-11-30"),
+    feed: feedWith(bars, [closedTrade()]),
+    ...over
+  });
+}
+test("the chart draws the lane's original-risk guides inside the beige span, from the stop the position was accepted with", () => {
+  const doc = guidesCase();
+  assert.equal(doc.risk_guides.available, true, doc.risk_guides.reason || "");
+  // The distance is the same one the R is divided by: 13.87 points from the 3 639.72 fill to the 3 625.85 stop.
+  assert.equal(doc.risk_guides.stop_kind, "record");
+  assert.equal(doc.risk_guides.stop, 3625.85);
+  // A lane whose row states no rungs trades the module's defaults, which the lanes file names as lane 1's 2R and 3R.
+  assert.deepEqual(doc.risk_guides.rules, { target_r: null, breakeven_r: null, trail_from_r: null, stated: false });
+  assert.deepEqual(doc.risk_guides.guides.map(guide => guide.r), [1, 2, 3, 4, 5]);
+  assert.deepEqual(doc.risk_guides.guides.map(guide => guide.kind), ["target", "breakeven", "trail", "target", "target"]);
+  for (const guide of doc.risk_guides.guides) {
+    assert.equal(guide.price.toFixed(2), (3639.72 + guide.r * (3639.72 - 3625.85)).toFixed(2), `${guide.label} sits at the entry plus ${guide.r} risk`);
+  }
+  const svg = review.chartSvg(doc);
+  // Five lines, each clipped to the beige span the trade shades: the same x the shading starts and ends at.
+  const shade = [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="#b8841a" opacity="0.08"\/>/g)]
+    .map(match => ({ x: Number(match[1]), width: Number(match[3]) }));
+  assert.equal(shade.length, 1, "the trade's own span is shaded once");
+  const guides = [...svg.matchAll(/<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)" stroke="([^"]*)" stroke-width="([\d.]+)" stroke-dasharray="([^"]*)" data-kind="guide" data-r="([\d.]+)" data-trigger="([01])"\/>/g)]
+    .map(match => ({ x1: Number(match[1]), x2: Number(match[3]), colour: match[5], r: Number(match[8]), trigger: match[9] === "1" }));
+  assert.equal(guides.length, 5, "one line per multiple");
+  for (const guide of guides) {
+    assert.ok(Math.abs(guide.x1 - (shade[0].x + 0.5)) < 1.5, `the ${guide.r}R guide starts at the left edge of the beige span`);
+    assert.ok(Math.abs(guide.x2 - (shade[0].x + shade[0].width)) < 1.5, "and ends where the shading ends");
+  }
+  // The two rungs are the lane's stop triggers and are drawn in the firmer grey; the rest is the quiet background scale.
+  assert.deepEqual(guides.filter(guide => guide.trigger).map(guide => guide.r), [2, 3]);
+  assert.ok(guides.every(guide => guide.colour === "#cdc6b9" || guide.colour === "#a89e8d"), "the guides use the two guide greys");
+  // A small multiple at the left edge of each guide, inside the plot.
+  for (const r of [1, 2, 3, 4, 5]) {
+    assert.ok(svg.includes(`>${r}R</text>`), `the ${r}R guide carries its own multiple at the left edge`);
+  }
+  const plots = plotBoxes(svg);
+  const labels = chartMarks(svg).label.filter(label => /^\d(\.\d)?R$/.test(label.text));
+  assert.equal(labels.length, 5, "every drawn guide carries a label");
+  for (const label of labels) {
+    assert.ok(label.box.x >= plots[0].x - 0.5 && label.box.x + label.box.width <= plots[0].x + plots[0].width + 0.5, `${label.text} stays inside the plot`);
+    assert.ok(label.box.x - shade[0].x < 40, `${label.text} stands at the left edge of the span`);
+  }
+  // The key names the ladder by the numbers the chart used.
+  assert.match(review.chartLegend(doc), /faint grey: original-risk guides 1R–5R, 2R = the stop's floor, 3R = its trail/);
+  assert.deepEqual(review.chartAudit(svg), [], "the guides add no label the audit has to refuse");
 });
 
 
@@ -1660,6 +1816,94 @@ test("the re-entry's R stays against its dot and no event label covers it", () =
 // the fill. Each of this night's exits is asked, once, which fills on the same instrument and strategy comment followed
 // it, and each fill is placed against the candles the trade's chart already draws and against the cutoff. Nothing is
 // marked: `reentriesFor` needs the placement row, and this test states that the count never becomes an R by itself.
+test("FTMO 2's ladder is 1R to 3R, with its floor at 1R and the trail activation at 1.5R", () => {
+  const lanesDoc = {
+    lanes: [{
+      id: "ftmo-2",
+      label: "Live 0.5L2L Directional",
+      strategy: { grid: "half", r_multiple: 3, rungs: { breakeven_r: 1, trail_from_r: 1.5, trail_behind_r: 1.5 } },
+      account_login_masked: "***841"
+    }]
+  };
+  const doc = guidesCase("ftmo-2", lanesDoc);
+  assert.equal(doc.risk_guides.available, true);
+  assert.deepEqual(doc.risk_guides.rules, { target_r: 3, breakeven_r: 1, trail_from_r: 1.5, stated: true });
+  assert.deepEqual(doc.risk_guides.guides.map(guide => [guide.r, guide.kind]), [[1, "breakeven"], [1.5, "trail"], [2, "target"], [3, "target"]]);
+  const svg = review.chartSvg(doc);
+  // The activation is drawn at 1.5R, in its own R, and named as such.
+  assert.ok(svg.includes('data-kind="guide" data-r="1.5" data-trigger="1"'), "the 1.5R trail activation is drawn as a trigger");
+  assert.ok(svg.includes(">1.5R</text>"), "and carries its own multiple");
+  assert.ok(svg.includes('data-guides="4"'), "1R, 1.5R, 2R and 3R, and nothing beyond the lane's own target");
+  assert.match(review.chartLegend(doc), /original-risk guides 1R–3R, 1R = the stop's floor, 1.5R = its trail/);
+});
+
+test("a position with no evidenced original stop, and one still open, draw no risk guides", () => {
+  // No stop on the record: the denominator is not evidenced, so no multiple is placed from it.
+  const noStop = guidesCase("ftmo-1", null, { trade: closedTrade({ stop_loss: null, closed: { time_utc: "2026-11-30T13:34:24+00:00" } }) });
+  assert.equal(noStop.risk_guides.available, false);
+  assert.deepEqual(noStop.risk_guides.guides, []);
+  const svg = review.chartSvg(noStop);
+  assert.equal((svg.match(/data-kind="guide"/g) || []).length, 0, "no guide is drawn");
+  assert.doesNotMatch(review.chartLegend(noStop), /original-risk guides/);
+  // A position the cutoff caught states no R, so it carries no ladder either: its stop is the level it was carrying,
+  // not the level it was accepted with.
+  const bars = guideBars();
+  const openTrade = closedTrade({
+    position_id: 311628999,
+    stop_loss: 3630,
+    price_current: 3645,
+    opened: { time_utc: "2026-11-30T13:24:57+00:00" },
+    closed: { time_utc: "2026-11-30T21:30:00+00:00" }
+  });
+  const feed = feedWith(bars, [openTrade]);
+  const openCase = review.buildCase({
+    trade: openTrade,
+    status: "open",
+    instrument: feed.instruments[0],
+    levelsDoc: levels("XAUUSD", GOLD_LADDER),
+    lanesDoc: null,
+    laneId: "ftmo-1",
+    state: null,
+    feedPath: "feed.json",
+    levelsPath: "levels.json",
+    reviewWindow: review.reviewWindow("2026-11-30"),
+    snapshotUtc: "2026-11-30T20:50:21Z",
+    feed
+  });
+  assert.equal(openCase.status, "open");
+  assert.equal(openCase.risk_guides.available, false);
+  assert.match(openCase.risk_guides.reason, /still open at the cutoff/);
+  assert.equal((review.chartSvg(openCase).match(/data-kind="guide"/g) || []).length, 0);
+});
+
+test("a refused re-entry request is never marked, and one accepted order is marked once", () => {
+  const bars = [
+    HELD, EXCURSION, RECLAIM,
+    bar("2026-11-30T13:50:00+00:00", 3640.1, 3640.2),
+    bar("2026-11-30T14:00:00+00:00", 3640, 3642),
+    bar("2026-11-30T14:05:00+00:00", 3642, 3645)
+  ];
+  const trade = closedTrade({ closed: { time_utc: "2026-11-30T13:21:00+00:00" }, duration_seconds: 363 });
+  // The row says it is a re-entry that filled, and the tool refused the request: the fill is real, the placement is not.
+  const refused = reentryState({ refused: true });
+  const refusedCase = caseWith({ trade, feed: feedWith(bars, [trade, laterEntry()]), bars, state: refused });
+  assert.equal(refusedCase.reentries.length, 1, "the fill is still the lane's own record");
+  assert.equal(refusedCase.reentries[0].accepted, false);
+  const refusedSvg = review.chartSvg(refusedCase);
+  assert.equal((refusedSvg.match(/data-kind="rp"/g) || []).length, 0, "a refused request is not an accepted placement");
+  assert.equal((refusedSvg.match(/data-kind="rt"/g) || []).length, 1, "the fill it became is still marked");
+  assert.doesNotMatch(review.chartLegend(refusedCase), /RP = re-entry placed/);
+  // Two rows naming the same accepted order and the same fill are one re-entry, drawn once.
+  const twice = reentryState();
+  twice.placements.push({ ...twice.placements[0] });
+  const twiceCase = caseWith({ trade, feed: feedWith(bars, [trade, laterEntry()]), bars, state: twice });
+  assert.equal(twiceCase.reentries.length, 1, "one fill is one re-entry");
+  const twiceSvg = review.chartSvg(twiceCase);
+  assert.equal((twiceSvg.match(/data-kind="rp"/g) || []).length, 1, "and one accepted order is one RP");
+  assert.equal((twiceSvg.match(/data-kind="rt"/g) || []).length, 1, "and one RT");
+});
+
+
 test("with no placement rows the record's later fills are counted where they fall, and none becomes an R", () => {
   const bars = [HELD, EXCURSION, RECLAIM, bar("2026-11-30T14:00:00+00:00", 3640, 3642), bar("2026-11-30T14:05:00+00:00", 3642, 3645)];
   const trade = closedTrade({ closed: { time_utc: "2026-11-30T13:21:00+00:00" }, duration_seconds: 363 });
@@ -3804,7 +4048,7 @@ test("a relay gap that closed before a period opened leaves that period's R whol
   assert.equal(rows["Rolling 30 days"][4], "Unavailable");
   // One sentence, naming the one period that has the hole - not the week and the month that never held it.
   const note = review.periodRCoverageNotes(summary.periods.periods).join(" ");
-  assert.match(note, /^Net R is not stated for the rolling 30 days: the cTrader relay's copies state no original risk: 1 earlier copy is not tied to the stop its source ticket was accepted with/);
+  assert.match(note, /^Net R is not stated for the rolling 30 days: the cTrader relay's copies state no original risk: 1 earlier copy has no evidenced original stop: the stop each was accepted with is not in the copier's store/);
   // And the store's own answer, asked period by period: the 10 November close is the rolling window's hole and no part of
   // the week, the month or the day.
   const periods = review.periodsForDay(day);

@@ -263,6 +263,11 @@ if ($NoHistoryRecovery) {
     } else {
       $untilUtc = if ($cutoffUtc.AddHours(2) -lt [DateTime]::UtcNow) { $cutoffUtc.AddHours(2) } else { [DateTime]::UtcNow }
       New-Item -ItemType Directory -Force -Path $historyDir | Out-Null
+      # A rerun of the same day must not read an earlier attempt as its own. A lane whose recovery fails now would
+      # otherwise leave the file the previous run wrote, and the builder would merge a record taken before the
+      # correction as if it had just been read. The directory holds this day alone, so it is emptied before the reads
+      # start - and the builder additionally refuses a file whose own lane or cutoff is not this run's.
+      Get-ChildItem -LiteralPath $historyDir -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
       Write-Log ('recovered history: reading ' + $publisherRoot + ' for the 30 days from ' + (& $stamp $fromUtc) + ' to the cutoff ' + (& $stamp $cutoffUtc) + ', newest read ' + (& $stamp $untilUtc))
       $written = 0
       foreach ($laneDoc in @((Get-Content -LiteralPath $recoveryLanes -Raw | ConvertFrom-Json).lanes)) {
