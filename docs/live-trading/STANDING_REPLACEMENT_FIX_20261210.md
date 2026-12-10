@@ -308,13 +308,14 @@ happened on the day".
 
 The owner asked for this observation to be illustrated for review, so the draft SOP became **version 1.11 of
 10 December 2026** (`docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.11_20261210.pdf`, 37 pages, 34
-charts, 4,269,675 bytes, sha256 `ed7d52da…85a0d9`, build `problems: []`, status `ok`) and **no rule changed with it**:
+charts, 4,269,731 bytes, sha256 `95bddeb3…b36695`, build `problems: []`, status `ok`) and **no rule changed with it**:
 
 - **Page 28, new - *The first replacement the market gave, and how it ended*.** One chart of the four recorded instants
   (confirmation on the 07:50 bar, the placement at `07:56:35.043Z` on request `3357631286` / order `208606573`, the
   target `1.08519` reached at an ask of `1.08517` on the 08:15 bar, and the cancel at `08:16:34.978Z`), each numbered
   and coloured to match the timeline row beneath it; the line selected and its target kept in their own rows, apart from
-  the permitted entry boundaries `1.08519` to `1.09361`; and two notes - the two paths this walks, and what it is not.
+  the permitted entry boundaries `1.08519` to `1.09361`; two notes - the two paths this walks, and what it is not - and a
+  caption that calls the candles illustrative while the four recorded instants stay apart.
 - **Page 35** gains one FTMO 2 checklist line, **page 37** one bullet under *What this document could not verify*, and
   the references and footers past the new page move on.
 - **What the page refuses to claim:** that this was a trade, that it says anything about post-fill stop management (no

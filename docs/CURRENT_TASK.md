@@ -1,13 +1,14 @@
 2026-12-10 (the illustrated SOP carries the first live replacement as draft v1.11 for approval, and the duplicate US100 row
 is closed) - **the owner asked for the FTMO 2 observation of 10 December to be illustrated, and it is now page 28 of a
 draft he can read.** `docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.11_20261210.pdf` - 37 pages, 34
-charts, 4,269,675 bytes, sha256 `ed7d52da…85a0d9`, built with `problems: []` and status `ok` - keeps every page of the 9
+charts, 4,269,731 bytes, sha256 `95bddeb3…b36695`, built with `problems: []` and status `ok` - keeps every page of the 9
 December draft and adds *The first replacement the market gave, and how it ended*: the four recorded instants of lane 2's
 EURUSD order (confirmation on the 07:50 bar, placement at `07:56:35.043Z` on request `3357631286` / order `208606573`, the
 target `1.08519` reached at an ask of `1.08517` on the 08:15 bar, and the cancel at `08:16:34.978Z`), the selected line
 `1.087295` and its target kept in their own rows apart from the permitted entry boundaries `1.08519` to `1.09361`, and two
 notes that state the two paths it walks and refuse the three claims it cannot carry - a trade, post-fill stop management,
-or evidence for or against the replacement rule. Page 35 gains one FTMO 2 checklist line and page 37 one bullet under
+or evidence for or against the replacement rule, with the chart's caption calling the candles illustrative and the four
+instants recorded. Page 35 gains one FTMO 2 checklist line and page 37 one bullet under
 *What this document could not verify*; the cover, contents, footers and six page references move to 1.11 and 10 December
 2026, and nothing is marked approved. `script.js` (`LIVE_TRADE_LOGIC_SOP.next_href`), `tests/live_trade_logic_tab.browser.test.js`
 (5 of 5) and `index.html`'s cache key follow; the approved v1.9 copy and the 9 December draft are untouched. **Also closed,

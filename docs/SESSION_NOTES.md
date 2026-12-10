@@ -1,6 +1,6 @@
 2026-12-10 (the illustrated SOP becomes v1.11 with the live replacement on page 28), live-trading lane - **The owner
 asked for the 10 December FTMO 2 observation to be illustrated as a draft, and the draft is the only thing that changed.**
-`Trading_Model_SOP_Draft_for_Approval_v1.11_20261210.pdf` (37 pages, 34 charts, 4,269,675 bytes, sha256 `ed7d52da…`,
+`Trading_Model_SOP_Draft_for_Approval_v1.11_20261210.pdf` (37 pages, 34 charts, 4,269,731 bytes, sha256 `95bddeb3…`,
 build `problems: []`, status `ok`) keeps every page of the 9 December draft and adds page 28: one chart with the four
 recorded instants numbered and coloured apart - the 07:50 confirmation, the placement at `07:56:35.043Z` on request
 `3357631286` / order `208606573`, the target `1.08519` reached at an ask of `1.08517` on the 08:15 bar, and the cancel at
@@ -9,7 +9,8 @@ permitted entry boundaries `1.08519` to `1.09361`, and a timeline row under the 
 colour. **What the page refuses to say** is as deliberate as what it says: it is not an executed trade, it carries no
 evidence about post-fill stop management because no position existed, and it is not evidence for or against the
 replacement rule - a full-grid limit at 1.08098 would have been taken out by the same reached target - while the pair's
-own freedom to select again inside its frozen range is stated, since the instrument-wide lock belongs to FTMO 1. Page 35
+own freedom to select again inside its frozen range is stated, since the instrument-wide lock belongs to FTMO 1. The
+chart's own caption says the same: the candles are illustrative, the four instants are recorded. Page 35
 gains one FTMO 2 checklist line, page 37 one bullet under *What this document could not verify*, and the cover, contents
 (`20-29` / `30-34` / `35-37`), every footer (`version 1.11 · 10 December 2026`) and six page references move on; v1.9's
 approved copy and draft are untouched and nothing in v1.11 is marked approved. `LIVE_TRADE_LOGIC_SOP.next_href`,

@@ -38,14 +38,15 @@
 ## 2026-12-10 (the illustrated rulebook shows the first live replacement, as a draft for approval)
 
 - **Version 1.11 of the SOP, published as a draft.** `docs/live-trading/sop/Trading_Model_SOP_Draft_for_Approval_v1.11_20261210.pdf`
-  - 37 pages, 34 charts, 4,269,675 bytes, sha256 `ed7d52da376b2d7604dc23d6c0cc222335991fb5163f10b1a2fecfd7db85a0d9`,
+  - 37 pages, 34 charts, 4,269,731 bytes, sha256 `95bddeb31a8024b3e328a5c3ae88383ead830e1adae77cf0fab7da8ad1b36695`,
   built by `scripts/build-trade-model-sop-pdf.js` with `problems: []` and status `ok` - adds **page 28, *The first
   replacement the market gave, and how it ended***: one chart of the four recorded instants (confirmation on the 07:50
   bar, placement at `07:56:35.043Z` on request `3357631286` / order `208606573`, the target `1.08519` reached at an ask of
   `1.08517` on the 08:15 bar, and the cancel at `08:16:34.978Z`), the selected line and its target in their own rows apart
   from the permitted entry boundaries `1.08519` to `1.09361`, and two notes - the live replacement path and the pre-fill
   target-invalidation path it walks, and what the event is not (no executed trade, no post-fill stop management, no
-  evidence for or against the rule). No rule changed.
+  evidence for or against the rule), and its chart caption calling the candles illustrative while the four recorded
+  instants stay apart. No rule changed.
 - **The pages around it.** Page 35 gains one FTMO 2 checklist line, page 37 one bullet under *What this document could not
   verify*, the cover reads 1.11 / 10 December 2026 with a *Charts* line excepting page 28, the contents move to
   `20-29` / `30-34` / `35-37`, every footer reads `version 1.11 · 10 December 2026`, and the six page references past the
