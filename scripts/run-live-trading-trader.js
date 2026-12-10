@@ -3589,14 +3589,46 @@ function frozenBoundaries({ state, joined, sessionWindow = null, nowMs = null } 
 // answer is a reading the caller already has - the level the market has left, the tickets the account does not
 // carry, the line the candles confirmed, and the morning boundary.
 //
+// Which set-up it is asked about is the live planner's own answer, not a shape of this file's invention. `buildPlan()`
+// returns one *reading* - `{stage, level, confirmation, deviation, plan, reason}` - so the stage and the evidence that
+// earned it sit **beside** the ticket and never on it: the confirmed branch writes `stage: "confirmed"` and a `plan`
+// of `{side, entry, stop, target, target_level, risk, reward, r_multiple, ...}` with no stage of its own. Asking the
+// ticket for the stage (`plan.stage === "confirmed"`) was therefore a question no live reading could answer, which
+// left the approved replacement rule of 2026-12-08 unreachable on FTMO 2 in production while every fixture that put a
+// stage on the plan said it worked - the gap recorded in `docs/live-trading/SESSION_SELECTION_DEPLOY_20261209.md` §6.
+function confirmedSetUp(reading, plan = null) {
+  if (!reading || reading.stage !== "confirmed") return null;
+  const ticket = reading.plan || plan || null;
+  if (!ticket) return null;
+  // A plan that states a stage of its own has to agree with the reading: `confirmed` beside `waiting` is not one
+  // set-up. The live planner states none, which is the shape this reads.
+  if (ticket.stage && ticket.stage !== "confirmed") return null;
+  if (plan && plan !== ticket && plan.stage && plan.stage !== "confirmed") return null;
+  // The three legs the owner's rule of 2026-11-13 is judged on, read where `buildPlan()` states them: the close that
+  // held the level (`deviation.bar`), the excursion that left it (`deviation.excursion`), and the newest close back
+  // across it, which is the candle the ticket is authorised on (`confirmation.time_utc`). All three are required, so
+  // a reading that arrives `confirmed` without them - the deviated-reclaim lane answering with no deviation asked
+  // for, a hand-built reading, a half-read set-up - prices nothing. This is a tightening, never a loosening: nothing
+  // that was refused before is placed now, and the one thing that changes is that a real live confirmation is read.
+  const deviation = reading.deviation || null;
+  if (!deviation || deviation.left !== true) return null;
+  if (!deviation.bar || !deviation.bar.time_utc) return null;
+  if (!deviation.excursion || !deviation.excursion.time_utc) return null;
+  if (!reading.confirmation || !reading.confirmation.time_utc) return null;
+  return ticket;
+}
+
 // `ok: false` with no note is the reference model's own behaviour: nothing is being refused, the level simply holds
 // the pair, so lane 1's rows read exactly as they read before this reading existed. A note is written only where
-// the lane asked the question and the answer is worth stating in front of the ticket.
-function standingReplacement({ reading, trade, plan, boundary = null, options = {} } = {}) {
+// the lane asked the question and the answer is worth stating in front of the ticket - and a set-up the candles have
+// not confirmed to `confirmedSetUp`'s three legs is one of the silent refusals, so an unconfirmed reading leaves the
+// standing level in place without a note about a replacement that was never available.
+function standingReplacement({ reading, trade, plan = null, boundary = null, options = {} } = {}) {
   if (options?.standing !== "bounded") return { ok: false, note: null };
   if (!trade || trade.resting !== false) return { ok: false, note: null };
-  if (!plan || plan.stage !== "confirmed") return { ok: false, note: null };
-  const level = readNumber(reading?.level?.price ?? plan.entry);
+  const confirmed = confirmedSetUp(reading, plan);
+  if (!confirmed) return { ok: false, note: null };
+  const level = readNumber(reading?.level?.price ?? confirmed.entry);
   const standing = readNumber(trade.trigger_level);
   if (!Number.isFinite(level) || !Number.isFinite(standing)) return { ok: false, note: null };
   // The same line is the put-back this lane has always made, priced from the trade's own level; a replacement is
@@ -4655,7 +4687,9 @@ function decide({ readings, state, live, options, nowMs, cycles = new Map(), cal
         const attempt = standingReplacement({
           reading,
           trade,
-          plan: reading.stage === "confirmed" ? reading.plan : null,
+          // The reading *is* the confirmation, so no plan is handed in: `buildPlan()` keeps the stage and its three
+          // legs beside the ticket rather than on it, and `confirmedSetUp` reads them there. Handing in
+          // `reading.plan` alone was how this asked a question only a fixture could answer.
           boundary: boundaryFor(reading.symbol),
           options
         });
@@ -6210,6 +6244,7 @@ module.exports = {
   morningBoundary,
   frozenBoundaries,
   standingReplacement,
+  confirmedSetUp,
   decide,
   formatRunRecord,
   appendLog,

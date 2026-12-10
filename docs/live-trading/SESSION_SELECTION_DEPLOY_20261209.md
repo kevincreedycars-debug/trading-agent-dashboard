@@ -89,7 +89,9 @@ one. The approved copy of v1.9 is untouched and nothing in the draft is marked a
   one, its plans do not. Its tests pass because they hand it a plan that carries `stage`. This is FTMO 2's approved
   2026-12-08 rule not being reachable in production. It is recorded in §4.14 as owed work and asserted in
   `tests/live_trading_lane1_session.test.js`; it was **not** changed here, because the owner's instruction of 9 December
-  2026 was about FTMO 1, and it is a separate change for him to approve.
+  2026 was about FTMO 1, and it is a separate change for him to approve. **Fixed on 2026-12-10** by `confirmedSetUp`,
+  which reads the stage and the three legs off the reading itself: `STANDING_REPLACEMENT_FIX_20261210.md` and
+  `TRADE_MODEL_SOP.md` §4.15. That fix is committed and tested but not yet on any lane.
 - **One row was written twice by the first deployed tick.** Lane 1's state file carries two identical `US100.cash`
   selection rows, both `selected_at_utc 2026-12-09T20:26:30.026Z`, from the first tick of the first build: `decide()`
   pushed the row onto the state's own list and `runOnce` appended the same row again. Commit `33ae8c612` fixes the write

@@ -62,13 +62,14 @@ const {
   sessionOpeningBar,
   morningBoundary,
   frozenBoundaries,
-  standingReplacement
+  standingReplacement,
+  confirmedSetUp
 } = require("../scripts/run-live-trading-trader.js");
 
 const repoRoot = path.join(__dirname, "..");
 // The session clock the sequence window is opened on: the module's own, so the test states where a session begins
 // without restating the timezone arithmetic in the test file.
-const { sessionStartMs: SESSION_START } = require("../lib/l2l_strategy.js");
+const { buildPlan, sessionStartMs: SESSION_START } = require("../lib/l2l_strategy.js");
 const runnerPath = path.join(repoRoot, "scripts", "run-live-trading-trader.js");
 const runnerSource = fs.readFileSync(runnerPath, "utf8");
 const orderToolSource = fs.readFileSync(path.join(repoRoot, "tools", "mt5-bridge", "live-trading-order.py"), "utf8");
@@ -3399,17 +3400,51 @@ test("the morning reference is frozen for the session and read back after a rest
   assert.equal(third.written[0].session, "2026-12-09");
 });
 
+// The reading `lib/l2l_strategy.js`'s `buildPlan()` hands the trader when it states a confirmed set-up, in the shape it
+// actually returns one: the stage and the three legs (`confirmation`, `deviation`) sit *beside* the ticket, and the
+// ticket itself (`plan`) carries no stage at all. Anything that asks the plan for a stage is asking a question no live
+// reading can answer, which is the defect of 2026-12-09 this fixture now states.
+function confirmedReading(price) {
+  return {
+    stage: "confirmed",
+    side: "long",
+    level: { price },
+    confirmation: { time_utc: "2026-12-08T05:55:00Z", close: price, beyond: { points: 7 } },
+    deviation: {
+      left: true,
+      bar: { time_utc: "2026-12-08T05:20:00Z", close: price + 26.8 },
+      close: price + 26.8,
+      beyond_points: 2680,
+      excursion: { time_utc: "2026-12-08T05:40:00Z", close: price - 71.48 },
+      excursion_points: 7148,
+      session: "2026-12-08",
+      missing: null
+    },
+    plan: {
+      side: "long",
+      entry: price,
+      stop: price - 14.3,
+      target: price + 71.48,
+      risk: 14.3,
+      reward: 71.48,
+      r_multiple: 5,
+      entry_type: "limit"
+    },
+    reason: `the candles confirmed a long at ${price}`
+  };
+}
+
 test("a replacement is judged against the morning range, and the reference model asks no question", () => {
   const boundary = { lower: 3711.63, upper: 3854.59, reference_level: 3783.11, reference_price: 3775.23, spacing: 71.48 };
   const trade = { resting: false, trigger_level: 3783.11, side: "long" };
-  const plan = { stage: "confirmed", entry: 3854.59 };
-  const reading = { level: { price: 3854.59 }, side: "long" };
+  const reading = confirmedReading(3854.59);
+  const plan = reading.plan;
   const bounded = { standing: "bounded" };
   const inside = standingReplacement({ reading, trade, plan, boundary, options: bounded });
   assert.equal(inside.ok, true, "the boundary level itself is inside the range");
   assert.equal(inside.level, 3854.59);
   assert.match(inside.note, /morning range 3711\.63 to 3854\.59/);
-  const outside = standingReplacement({ reading: { level: { price: 3855.6 } }, trade, plan: { stage: "confirmed", entry: 3855.6 }, boundary, options: bounded });
+  const outside = standingReplacement({ reading: confirmedReading(3855.6), trade, boundary, options: bounded });
   assert.equal(outside.ok, false);
   assert.match(outside.note, /runs from 3711\.63 to 3854\.59/);
   assert.match(outside.note, /does not take a pair this lane has already priced/);
@@ -3417,13 +3452,50 @@ test("a replacement is judged against the morning range, and the reference model
   // The reference model asks nothing: no boundary, no note, and the put-back row reads as it always did.
   assert.deepEqual(standingReplacement({ reading, trade, plan, boundary, options: { standing: "held" } }), { ok: false, note: null });
   // Nor is a pair replaced at the level it is standing on, or while its ticket can still rest there.
-  assert.deepEqual(standingReplacement({ reading: { level: { price: 3783.11 } }, trade, plan, boundary, options: bounded }), { ok: false, note: null });
-  assert.deepEqual(standingReplacement({ reading, trade: { ...trade, resting: true }, plan, boundary, options: bounded }), { ok: false, note: null });
+  assert.deepEqual(standingReplacement({ reading: confirmedReading(3783.11), trade, boundary, options: bounded }), { ok: false, note: null });
+  assert.deepEqual(standingReplacement({ reading, trade: { ...trade, resting: true }, boundary, options: bounded }), { ok: false, note: null });
   // A boundary that could not be read says so, and keeps the standing level.
   const unread = standingReplacement({ reading, trade, plan, boundary: { missing: "the snapshot carries no opening bar" }, options: bounded });
   assert.equal(unread.ok, false);
   assert.match(unread.note, /the snapshot carries no opening bar/);
 });
+test("only a reading the candles confirmed on all three legs prices a replacement, and a plan never states the stage", () => {
+  const boundary = { lower: 3711.63, upper: 3854.59, reference_level: 3783.11, reference_price: 3775.23, spacing: 71.48 };
+  const trade = { resting: false, trigger_level: 3783.11, side: "long" };
+  const bounded = { standing: "bounded" };
+  const live = confirmedReading(3854.59);
+  // The ticket the planner hands over is the reading's own `plan`, and it carries no stage: the stage is the reading's.
+  assert.equal(live.plan.stage, undefined, "the module states the stage on the reading, never on the ticket");
+  assert.equal(confirmedSetUp(live).entry, 3854.59, "so the reading itself is what releases the pair");
+  assert.equal(standingReplacement({ reading: live, trade, boundary, options: bounded }).ok, true);
+  // A reading that has not reached `confirmed` prices nothing, whatever ticket travels with it.
+  for (const stage of ["waiting", "blocked", "no-call", "no-levels", "unavailable", null, undefined]) {
+    assert.equal(confirmedSetUp({ ...live, stage }), null, `stage ${stage} is not a confirmation`);
+    assert.equal(standingReplacement({ reading: { ...live, stage }, trade, boundary, options: bounded }).ok, false);
+  }
+  // The three legs are required one by one - held, left, reclaimed - so a sequence that has not completed one of them
+  // is a reading the crossing gate refuses rather than a replacement, however confirmed its stage says it is.
+  const cut = [
+    ["a level never left", reading => ({ ...reading, deviation: { ...reading.deviation, left: false } })],
+    ["no held close", reading => ({ ...reading, deviation: { ...reading.deviation, bar: null } })],
+    ["no excursion", reading => ({ ...reading, deviation: { ...reading.deviation, excursion: null, excursion_points: null } })],
+    ["no deviation at all", reading => ({ ...reading, deviation: null })],
+    ["no reclaim candle", reading => ({ ...reading, confirmation: null })],
+    ["a reclaim with no instant", reading => ({ ...reading, confirmation: { ...reading.confirmation, time_utc: null } })]
+  ];
+  for (const [name, breakIt] of cut) {
+    const reading = breakIt(live);
+    assert.equal(confirmedSetUp(reading), null, `${name} is not a confirmation`);
+    assert.equal(standingReplacement({ reading, trade, boundary, options: bounded }).ok, false, `${name} prices nothing`);
+  }
+  // A plan that states a stage of its own has to agree with the reading. The live planner's states none, and the
+  // module's own confirmed ticket is still read as the reading's.
+  assert.equal(confirmedSetUp(live, { ...live.plan, stage: "waiting" }), null, "confirmed beside waiting is not one set-up");
+  assert.equal(confirmedSetUp(live, { ...live.plan, stage: "confirmed" }), live.plan);
+  assert.equal(confirmedSetUp({ ...live, plan: null }), null, "a confirmation with no ticket is no set-up");
+});
+
+
 
 // One pair's standing trade as `decide` reads it: the level a stop-out left standing at 84500, with the market at
 // 84400, so the level is on the far side of it and nothing of the trade is on the account. This is the exact case
@@ -3454,8 +3526,10 @@ function standingTrade(over = {}) {
   };
 }
 
-// The reading the candles have just confirmed, priced by the ladder the fixtures carry: the entry is the line, the
-// stop a fifth of a 1000-point ladder below it and the target the line above, as the ticket the module states.
+// The reading the candles have just confirmed, in the shape `lib/l2l_strategy.js` returns one: the stage and the three
+// legs beside the ticket, and a ticket priced by the ladder the fixtures carry - the entry is the line, the stop a fifth
+// of a 1000-point ladder below it and the target the line above. The plan carries no stage, because the module never
+// puts one there.
 function confirmedAt(price, over = {}) {
   return {
     symbol: "BTCUSD",
@@ -3464,21 +3538,55 @@ function confirmedAt(price, over = {}) {
     side: "long",
     level: { price },
     confirmation: { time_utc: "2026-10-05T05:55:00Z", close: price, beyond: { points: 100 } },
-    plan: { stage: "confirmed", entry: price, stop: price - 200, target: price + 1000, risk: 200, r_multiple: 5, reason: "the candles confirmed it" },
+    deviation: {
+      left: true,
+      bar: { time_utc: "2026-10-05T05:20:00Z", close: price + 300 },
+      close: price + 300,
+      beyond_points: 30000,
+      excursion: { time_utc: "2026-10-05T05:40:00Z", close: price - 500 },
+      excursion_points: 50000,
+      session: "2026-10-05",
+      missing: null
+    },
+    plan: { entry: price, stop: price - 200, target: price + 1000, risk: 200, r_multiple: 5, reason: "the candles confirmed it" },
     reason: `the candles confirmed a long at ${price}`,
     ...over
   };
 }
 
+// The placement a stop-out leaves behind: the pair's ticket at 84500, placed this morning, never filled.
+function standingPlacement(over = {}) {
+  return {
+    symbol: "BTCUSD",
+    asset: "BTC",
+    side: "long",
+    level: 84500,
+    entry: 84500,
+    stop: 84300,
+    target: 85500,
+    risk: 200,
+    r_multiple: 5,
+    placed: true,
+    refused: false,
+    order_ticket: 278466201,
+    signal_time_utc: "2026-10-05T05:10:00Z",
+    placed_at_utc: "2026-10-05T05:10:00Z",
+    reentry: false,
+    ...over
+  };
+}
+
 // The one call the owner's 2026-12-08 reading is judged on, run through `decide` exactly as a live run runs it: the
-// state file as a placed ticket leaves it, the account flat, and the morning range this session froze.
+// state file as a placed ticket leaves it, the account flat, and the morning range this session froze. `placements`
+// and the cycle are the state file's own rows, so a case about a restart passes back what an earlier run wrote.
 function decideOn({
   reading = confirmedAt(83500),
   cycle = standingTrade(),
   boundary = { lower: 83500, upper: 85500, reference_level: 84500, reference_price: 84400, spacing: 1000 },
   standing = "bounded",
   ours = [],
-  retiredRows = []
+  retiredRows = [],
+  placements = null
 } = {}) {
   const instrument = {
     symbol: "BTCUSD",
@@ -3490,23 +3598,7 @@ function decideOn({
     m5: { bars: [] }
   };
   const state = {
-    placements: [{
-      symbol: "BTCUSD",
-      asset: "BTC",
-      side: "long",
-      level: 84500,
-      entry: 84500,
-      stop: 84300,
-      target: 85500,
-      risk: 200,
-      r_multiple: 5,
-      placed: true,
-      refused: false,
-      order_ticket: 278466201,
-      signal_time_utc: "2026-10-05T05:10:00Z",
-      placed_at_utc: "2026-10-05T05:10:00Z",
-      reentry: false
-    }],
+    placements: placements || [standingPlacement()],
     retired: retiredRows
   };
   return decide({
@@ -3572,6 +3664,166 @@ test("with no morning range read, FTMO 2 keeps its standing level and says the r
   const row = decision.rows[0];
   assert.equal(row.decision, "skip");
   assert.match(row.reason, /no boundary was taken for this pair/);
+});
+
+// --- the live planner's own reading, end to end ---------------------------------------------------------
+// Everything above hands `decide` a reading described in this file. The cases below hand it the one the *planner*
+// returns - `buildPlan()` over the loop's own ladder, the session's own bars and the call's own direction - because
+// the 2026-12-09 defect lived exactly in that gap: the fixtures stated a stage on the ticket, the planner states it
+// on the reading, and a rule that only the fixture could satisfy was never reachable on FTMO 2.
+const SESSION_AT = minutes => new Date(SESSION_START(NOW) + minutes * 60000).toISOString();
+
+// One set-up as the module reads it: the level held, left, and reclaimed in the call's direction.
+function plannedReading(direction, bars, over = {}) {
+  return {
+    ...buildPlan({
+      symbol: "BTCUSD",
+      direction,
+      levels: LEVELS,
+      bars,
+      point: 0.01,
+      rMultiple: 5,
+      nowMs: NOW,
+      requireDeviation: true,
+      ...over
+    }),
+    asset: "BTC"
+  };
+}
+
+// The morning range the run itself would freeze, read by `morningBoundary()` from the session's opening bar rather
+// than written down here: the main line nearest that price and one full spacing either side of it.
+function boundaryOf(bars) {
+  return morningBoundary({
+    symbol: "BTCUSD",
+    instrument: { symbol: "BTCUSD", digits: 2, point: 0.01, levels: LEVELS, m5: { bars } },
+    sessionStartMs: SESSION_START(NOW)
+  });
+}
+
+const LONG_SEQUENCE = sequenceBars([
+  [SESSION_AT(0), 83600, 83600],
+  [SESSION_AT(40), 83600, 83700],
+  [SESSION_AT(45), 83700, 83200],
+  [SESSION_AT(50), 83200, 83600]
+]);
+
+test("the set-up the live planner confirms takes the pair the market has left, end to end", () => {
+  const reading = plannedReading("BULLISH", LONG_SEQUENCE);
+  // The shape the defect turned on: the reading is `confirmed` with all three legs beside it, and the ticket it
+  // carries states no stage, so nothing may ask the ticket which stage it is.
+  assert.equal(reading.stage, "confirmed");
+  assert.equal(reading.plan.stage, undefined);
+  assert.equal(reading.deviation.left, true);
+  assert.equal(reading.confirmation.time_utc, SESSION_AT(50));
+  assert.equal(confirmedSetUp(reading), reading.plan, "the reading itself is what releases the pair");
+  // The morning range is the module's own reading of the same bars: the line nearest the 83600 the session opened at
+  // is 83500, and one full spacing either side makes it 82500 to 84500.
+  const boundary = boundaryOf(LONG_SEQUENCE);
+  assert.deepEqual(
+    [boundary.reference_price, boundary.reference_level, boundary.spacing, boundary.lower, boundary.upper],
+    [83600, 83500, 1000, 82500, 84500]
+  );
+  const decision = decideOn({ reading, boundary });
+  const row = decision.rows[0];
+  assert.equal(row.decision, "place", "a reading no fixture built releases the pair");
+  assert.equal(row.event, "replacement-of-standing-level");
+  assert.equal(row.level, 83500);
+  assert.equal(row.entry, 83500);
+  assert.equal(row.stop, 83300);
+  assert.equal(row.target, 84500);
+  assert.equal(row.r_multiple, 5);
+  assert.equal(row.confirmation_time_utc, SESSION_AT(50), "and the candle that authorised it is the reading's own");
+  assert.equal(row.replaced_standing.level, 84500, "the level it replaced travels with the ticket");
+  assert.equal(row.replaced_standing.ticket, 278466201);
+  assert.equal(row.replaced_standing.boundary.lower, 82500);
+  assert.equal(row.replaced_standing.boundary.upper, 84500);
+  assert.equal(decision.candidates.length, 1);
+});
+
+test("a live reading the candles have not confirmed prices no replacement, end to end", () => {
+  // The same sequence with the newest close back under 83500: the level was left and not reclaimed, so the module
+  // states a live reading rather than a ticket - and a pair whose standing level the market has left keeps it.
+  const reading = plannedReading("BULLISH", sequenceBars([
+    [SESSION_AT(0), 83600, 83600],
+    [SESSION_AT(40), 83600, 83700],
+    [SESSION_AT(45), 83700, 83200],
+    [SESSION_AT(50), 83200, 83400]
+  ]));
+  assert.equal(reading.stage, "waiting");
+  assert.equal(reading.plan, null);
+  const decision = decideOn({ reading, boundary: boundaryOf(LONG_SEQUENCE) });
+  const row = decision.rows[0];
+  assert.equal(row.decision, "skip");
+  assert.equal(decision.candidates.length, 0);
+  assert.equal(row.replaced_standing, undefined);
+  assert.match(row.reason, /far side of the market/, "the put-back's own refusal, unchanged");
+  assert.equal(/morning range/.test(row.reason), false, "an unconfirmed reading asks no question about a range");
+});
+
+test("a short set-up at the upper end of the morning range replaces the level the market has walked away from", () => {
+  // The other direction, at the other end of the range: the session opened at 84600, so the morning's line is 84500
+  // and its range runs 83500 to 85500. The candles then confirmed a short at 85500 - the range's own upper end.
+  const bars = sequenceBars([
+    [SESSION_AT(0), 84600, 84600],
+    [SESSION_AT(40), 84600, 85300],
+    [SESSION_AT(45), 85300, 85700],
+    [SESSION_AT(50), 85700, 85400]
+  ]);
+  const reading = plannedReading("BEARISH", bars);
+  assert.equal(reading.stage, "confirmed");
+  assert.equal(reading.side, "short");
+  assert.equal(reading.plan.entry, 85500);
+  assert.equal(reading.plan.stop, 85700);
+  assert.equal(reading.plan.target, 84500);
+  const boundary = boundaryOf(bars);
+  assert.deepEqual([boundary.reference_level, boundary.lower, boundary.upper], [84500, 83500, 85500]);
+  // The trade this pair is in: a sell limit at 84500 that never filled, with the market now above it.
+  const trade = standingTrade({
+    side: "short",
+    trigger_level: 84500,
+    target: 83500,
+    ticket: { entry: 84500, stop: 84700, target: 83500, risk: 200, r_multiple: 5 }
+  });
+  const decision = decideOn({ reading, boundary, cycle: trade });
+  const row = decision.rows[0];
+  assert.equal(row.decision, "place");
+  assert.equal(row.side, "short");
+  assert.equal(row.level, 85500, "the boundary's own upper end is inside the range, both ends included");
+  assert.equal(row.entry, 85500);
+  assert.equal(row.stop, 85700);
+  assert.equal(row.target, 84500);
+  assert.equal(row.replaced_standing.level, 84500);
+});
+
+test("a pair that already carries exposure prices no replacement, however confirmed the reading is", () => {
+  const reading = plannedReading("BULLISH", LONG_SEQUENCE);
+  const boundary = boundaryOf(LONG_SEQUENCE);
+  // An open position answers first and stops the reading before it can confirm anything.
+  const blocked = plannedReading("BULLISH", LONG_SEQUENCE, { position: { ticket: 278466201 } });
+  assert.equal(blocked.stage, "blocked");
+  const openPosition = decideOn({ reading: blocked, boundary });
+  assert.equal(openPosition.rows[0].decision, "skip");
+  assert.equal(openPosition.candidates.length, 0);
+  assert.equal(openPosition.rows[0].replaced_standing, undefined);
+  // A working ticket from this loop already holds the pair's slot.
+  const working = decideOn({ reading, boundary, ours: [{ symbol: "BTCUSD", ticket: 278466201, type: "ORDER_TYPE_BUY_LIMIT" }] });
+  assert.equal(working.rows[0].decision, "skip");
+  assert.match(working.rows[0].reason, /already carries a ticket from this loop/);
+  assert.equal(working.candidates.length, 0);
+  // A restart reads the row an earlier placement left in the state file, and the confirming candle that authorised it
+  // is spent: one bar authorises one placement per pair, so the same set-up cannot price a second ticket.
+  const restarted = decideOn({
+    reading,
+    boundary,
+    placements: [
+      standingPlacement(),
+      standingPlacement({ order_ticket: 278466202, signal_time_utc: reading.confirmation.time_utc })
+    ]
+  });
+  assert.equal(restarted.rows[0].decision, "skip");
+  assert.match(restarted.rows[0].reason, /has already been taken on BTCUSD/);
+  assert.equal(restarted.candidates.length, 0);
 });
 
 test("a target the session has already reached still retires the set-up a replacement would have priced", () => {

@@ -598,7 +598,8 @@ one, its plans do not. The FTMO 2 replacement therefore passes its tests, which 
 cannot fire from a reading a live run builds. That is FTMO 2's approved 2026-12-08 rule not being reachable in
 production, and it is recorded here rather than changed silently: the correction above is lane 1's, and fixing lane 2's
 guard is a separate change for the owner to approve. `tests/live_trading_lane1_session.test.js` states the gap as an
-assertion so it cannot drift unnoticed.
+assertion so it cannot drift unnoticed. **Fixed on 2026-12-10** - §4.15 - and the paragraph above is kept as the record
+of what was found on the 9th.
 
 **Status: implemented, tested and deployed to all three lanes on 2026-12-09.** Both rules are read from `ftmo-1`'s row,
 so no task was re-registered and lane 1's command line is unchanged; the eleven-file runtime closure was written into each
@@ -610,9 +611,40 @@ reached; lanes 2 and 3 record both switches false and their own rules unchanged.
 tick records, and the two things still owed are in
 [`SESSION_SELECTION_DEPLOY_20261209.md`](SESSION_SELECTION_DEPLOY_20261209.md).
 
+### 4.15 The replacement FTMO 2 was approved to make is reachable from a live reading (2026-12-10)
+
+**What was wrong.** §4.14 found that `standingReplacement` asked the *plan* for its stage (`plan.stage !==
+"confirmed"`), while `buildPlan()` in `lib/l2l_strategy.js` returns one *reading* - `{stage, level, confirmation,
+deviation, plan, reason}` - and puts the stage and the evidence that earned it **beside** the ticket. A confirmed
+reading's `plan` is `{side, entry, stop, target, target_level, risk, reward, r_multiple, ...}` with no stage on it, so
+`plan.stage` was `undefined` on every live reading and lane 2's approved 2026-12-08 rule could not fire. The tests could
+not see it because they hand-built the plan they then asserted on.
+
+**What reads it now.** `confirmedSetUp(reading, plan = null)` in `scripts/run-live-trading-trader.js` requires the
+reading's own `stage === "confirmed"`, a ticket from `reading.plan || plan`, ticket-stage agreement where a ticket
+states a stage, and all three legs the owner's rule is judged on - `deviation.left === true`, `deviation.bar.time_utc`,
+`deviation.excursion.time_utc` and `confirmation.time_utc`. `standingReplacement` passes the reading and nothing else,
+takes the level from `reading.level.price` (falling back to `confirmed.entry`), and answers `{ok: false, note: null}` for
+anything unconfirmed, so an unconfirmed reading leaves every lane's rows reading as they did and a note about the
+morning range is written only where a confirmed set-up was offered and the range refused it. `confirmedSetUp` is
+exported so the shape is asserted rather than inferred.
+
+**What it is not.** Not a loosening: nothing refused before is placed now, and the three legs are required
+individually, so a `confirmed` reading that arrives without them still prices nothing. Not a change to the range rule
+(§4.13) - the line, the freeze across restarts, the inclusion of both boundary levels and the refusals outside it are
+untouched. Not a lane-1 change: `--standing held` is the default and its rows are unchanged, and the blind lane's own
+readings never reach this path.
+
+**Status: implemented and tested, not deployed.** `tests/live_trading_trader.test.js` now builds the reading with
+`buildPlan()` over the loop's own ladder and bars and asserts four end-to-end cases through `decide()` - a confirmed
+set-up replacing the pair, an unconfirmed one pricing nothing, a short at the range's own upper end, and a pair already
+carrying exposure - and `tests/live_trading_lane1_session.test.js` asserts the fix where it used to assert the gap. The
+written record, what is still unproven and the deployment step are
+[`STANDING_REPLACEMENT_FIX_20261210.md`](STANDING_REPLACEMENT_FIX_20261210.md).
+
 ## 5. Evidence: tests, records, and how to read them
 
-- **Trader suite** (`node --test tests/live_trading_trader.test.js`): 98 tests, 98 passing, including "a trade the
+- **Trader suite** (`node --test tests/live_trading_trader.test.js`): 103 tests, 103 passing, including "a trade the
   market stopped out is still the level's own, and it is put back", "a spent signal bar is not a second trade",
   "the level a trade was triggered at stays the entry", the target / hand-close / call-changed endings, the far-side
   skip, the breakeven and trail amendments, and - added for §4.13 - "the morning boundary is the main line nearest the
@@ -625,7 +657,11 @@ tick records, and the two things still owed are in
   twice over", "with no morning range read, FTMO 2 keeps its standing level and says the range could not be read",
   "a target the session has already reached still retires the set-up a replacement would have priced", "--standing names
   the two level rules, and a lane is held to its own row", and "a bounded lane freezes the morning range in its state
-  file, and the reference model grows no such block".
+  file, and the reference model grows no such block" - and, added for §4.15, the four end-to-end cases whose reading is
+  built by `buildPlan()` itself: "the set-up the live planner confirms takes the pair the market has left, end to end",
+  "a live reading the candles have not confirmed prices no replacement, end to end", "a short set-up at the upper end of
+  the morning range replaces the level the market has walked away from", and "a pair that already carries exposure
+  prices no replacement, however confirmed the reading is".
 - **Post-fill and session retirement** (`tests/live_trading_post_fill.test.js`): 20 passing, including "a stop the
   terminal already holds past the trail's level is left where it stands" and "the trail never walks a stop back,
   whatever price this run reads" (long and short, held stops and prices crossed).
@@ -640,7 +676,7 @@ tick records, and the two things still owed are in
   late run and a summer morning both land in one session" (winter 05:00Z against summer 04:00Z, one second either side of
   the open, and an instant nobody can read), "an open position and a working limit from another session are reconciled,
   not closed or doubled", "the two lanes that state neither rule are untouched by it" (which also states the FTMO 2
-  `plan.stage` gap as an assertion), "the lane's own row states the two rules, and a command line that disagrees is
+  `plan.stage` gap as an assertion - now the fix, on a reading `buildPlan()` built), "the lane's own row states the two rules, and a command line that disagrees is
   refused", and "the state file reads the session's selection and its locks back".
 - **Lane rungs** (`tests/live_trading_lane_rungs.test.js`): 7 passing — the row's own numbers, absent keys taking the
   default, and a stated value that is not a rung being refused.
@@ -662,12 +698,17 @@ tick records, and the two things still owed are in
 - **Live Trade Logic page** (`tests/live_trade_logic_tab.browser.test.js`): 5 passing; it asserts the walkthrough's
   own numbers, that the words "20-point" are gone from it, and that the loop no longer names
   `BREAKEVEN_SLIPPAGE_POINTS`.
-- **The full local suite** (`npm test`) reads 1,971 tests: **1,926 pass, 41 fail, 4 skipped, 0 cancelled, 0 todo**
-  (1,926 + 41 + 4 = 1,971). **None of the 41 is attributable to this branch's change**: every one of them fails on the
-  commit before it as well - the stale `l2l_strategy`, `l2l_half_grid`, lane-2 and deviation-sequence fixtures, and the
-  page, data and artefact tests that fail there too; the same run on that commit reads 49 failures, the difference being
-  browser tests that passed in this one. None is in the trader, post-fill, lane-rungs, invalidation-race,
-  effective-config, registration, lane-isolation, deviation-sequence or Live Trade Logic suites.
+- **The full local suite** (`npm test`, taken twice on 2026-12-10) reads 1,822 tests (**1,781 pass, 37 fail, 4 skipped, 0
+  cancelled, 0 todo**) and 1,826 tests (**1,785 pass, 37 fail, 4 skipped**); the total drifts by a few because some files
+  generate their cases from data, and the set of failures does not drift at all. 36 of the 37 are the known pre-existing
+  failures, and **none is attributable to this change**: each was re-run on the commit before it, checked out into a
+  separate worktree, at the same counts - `l2l_strategy` 23 pass / 15 fail, `l2l_half_grid` 5 / 7, `live_trading_lane2`
+  9 / 10, `live_trading_deviation_sequence` 74 / 1, `input_reconciliation` 7 / 1 and `data_gatherer_n8n_workflow` 12 / 2.
+  They are the stale two-candle fixtures and the stale-artefact checks recorded on 2026-12-05, not regressions. The 37th
+  is "the command line analyses and compares saved runs, and never exits zero on a refusal" in
+  `backtester/tests/layer1_engine_analysis.test.js`, an untracked, uncommitted file from the layer 1 engine work in
+  progress that passes 4 of 4 on its own. Nothing fails in the trader, post-fill, lane-rungs, invalidation-race,
+  effective-config, registration, lane-isolation or Live Trade Logic suites.
 - **The deployment of 2026-12-06** (`INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md`): the merged commit's eleven runtime
   files copied into each lane from that checkout's own object store, `git diff --quiet origin/main` empty on every path on
   every lane, and each lane's next scheduled tick carrying `code.sha256 = 50b4ee61…` with its own rung set in the log.
@@ -690,6 +731,7 @@ tick records, and the two things still owed are in
 | `INVALID_FILL_AND_LANE_RUNGS_DEPLOY_20261206.md` | the deployment of §4.6, §4.7, §4.9 and §4.10 to all three lanes: per-lane hashes, lane 2's re-registered task, the fault in the first copy, and what the ticks read afterwards |
 | `LEVEL_RULES_DEPLOY_20261208.md` | the deployment of §4.13 to all three lanes on 2026-12-09: the eleven-file closure and its hashes, lane 2's task re-registered with `--standing bounded`, the unarmed probe on each lane (including the four morning ranges lane 2 read), the first armed ticks, and what is still unproved |
 | `SESSION_SELECTION_DEPLOY_20261209.md` | the deployment of §4.14 to all three lanes on 2026-12-09: the two commits and the closure's hashes (`F970C99B…` trader, `CE48AF79…` config), no task re-registered, the unarmed probes and the armed ticks that carried the three stale placements forward and locked BTCUSD, the write-once fix of `33ae8c612`, the FTMO 2 `plan.stage` gap found while testing, and what is still unproved |
+| `STANDING_REPLACEMENT_FIX_20261210.md` | §4.15: why FTMO 2's approved replacement could not fire from a live reading (`plan.stage` on a plan that never carries one), what `confirmedSetUp` reads instead, the four end-to-end cases the planner builds, and the deployment step and rollback that are still owed |
 | `sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261209.pdf` | **the 9 December draft** (36 pages, 33 charts, sha256 `2835009a…`): the 8 December draft plus page 22 (*An earlier session's level is not today's*), the two corrected rows on page 35 and decision E extended - the correction of §4.14, on FTMO 1 alone. Kept beside the approved copy; nothing in it is approved, and FTMO 1 already runs what it describes |
 | `sop/Trading_Model_SOP_Draft_for_Approval_v1.10_20261208.pdf` | **the 8 December draft** (35 pages, 33 charts, sha256 `5ff63085…`): v1.9 plus decision E, the new page 21 and the restated checklist row. Kept unchanged as the record of what was shown before the two corrections |
 | `sop/Trading_Model_SOP_Approved_v1.9_20261207.pdf` | **the approved rulebook**, approved by the owner on 2026-12-07 (34 pages, `sop/README.md` has the committed file's own record). The same document as the reviewed draft, with only approval and status wording changed (§4.11); page 33 records decisions A-D as answered and page 34 carries the approval |

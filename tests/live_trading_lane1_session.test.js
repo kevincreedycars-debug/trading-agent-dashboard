@@ -511,18 +511,23 @@ test("an open position and a working limit from another session are reconciled, 
 // --- FTMO 2 and FTMO 3 keep their own rules ------------------------------------------------------------
 test("the two lanes that state neither rule are untouched by it", () => {
   // The line between the two called lanes, at the one function that draws it: a set-up the candles confirmed inside the
-  // session's range takes a pair whose level the market has left on `bounded`, and never on `held`.
+  // session's range takes a pair whose level the market has left on `bounded`, and never on `held`. The reading is built
+  // by the module itself rather than by hand, so what is asked here is the shape the live planner actually returns.
   const trade = { resting: false, trigger_level: 3680, side: "long", ticket: { entry: 3680, stop: 3672, target: 3720, risk: 8, r_multiple: 5 } };
-  const reading = { stage: "confirmed", level: { price: 3640 } };
-  const plan = { stage: "confirmed", entry: 3640, stop: 3632, target: 3680, risk: 8, r_multiple: 5 };
   const boundary = { lower: 3560, upper: 3680, reference_level: 3640, spacing: 40 };
-  assert.equal(standingReplacement({ reading, trade, plan, boundary, options: { standing: "bounded" } }).ok, true);
-  assert.equal(standingReplacement({ reading, trade, plan, boundary, options: { standing: "held" } }).ok, false, "the reference model keeps its level");
-  // The reading the module itself builds carries no `stage` on its plan, which the deployed call still asks for: that gap
-  // is recorded in the SOP as owed work on FTMO 2 rather than quietly relied on here.
-  assert.equal(strategy.buildPlan({
+  const liveReading = strategy.buildPlan({
     symbol: "XAUUSD", direction: "BULLISH", levels: LADDER, bars: BARS_RECLAIM_3640, point: 0.01, nowMs: NOW, requireDeviation: true
-  }).plan.stage, undefined);
+  });
+  assert.equal(liveReading.stage, "confirmed");
+  assert.equal(liveReading.plan.stage, undefined, "the module states the stage on the reading, never on its plan");
+  assert.equal(liveReading.deviation.left, true, "and the three legs travel beside the ticket");
+  assert.equal(standingReplacement({ reading: liveReading, trade, boundary, options: { standing: "bounded" } }).ok, true, "so a live reading is what prices the replacement");
+  assert.equal(standingReplacement({ reading: liveReading, trade, boundary, options: { standing: "held" } }).ok, false, "the reference model keeps its level");
+  // The same fixture handed over the way the deployed call used to ask - the plan alone, as a caller might still do - is
+  // not misread: a plan with no stage is read as the reading's own ticket, and a plan that states `waiting` is refused.
+  assert.equal(standingReplacement({ reading: liveReading, trade, plan: liveReading.plan, boundary, options: { standing: "bounded" } }).ok, true);
+  assert.equal(standingReplacement({ reading: { ...liveReading, stage: "waiting" }, trade, plan: liveReading.plan, boundary, options: { standing: "bounded" } }).ok, false, "an unconfirmed reading prices nothing, whatever its ticket says");
+  assert.equal(standingReplacement({ reading: { ...liveReading, deviation: { ...liveReading.deviation, left: false } }, trade, boundary, options: { standing: "bounded" } }).ok, false, "and neither does a sequence whose level was never left");
 
   // A lane-1 state - the session's selection and an instrument lock - changes nothing on a lane that states neither.
   const loaded = { placements: [placement()], selection: [selectionRow()], locks: [lockRow()] };

@@ -1,4 +1,62 @@
 # Changelog
+## 2026-12-10 (the Layer 1 engine runs from a declaration, and a saved run can be read without being re-run)
+
+- **A currency is a declaration, not a script.** `backtester/lib/layer1_engine/registry.js` registers an asset, its
+  fixture model loader, the datasets it may read and the test selections it may ask for, and everything downstream - the
+  run, the identity digest, the save, the reopen and the analysis - reads that declaration instead of a constant inside a
+  runner. `registrationProblems` reports a whole broken declaration at once; `registerAsset` refuses a duplicate key; and
+  a registration may not relabel a dataset or a result, because `pairing_refused` reads `asset` and `backtest.id` from the
+  dataset the declaration points at. Only a registered dataset is opened (`dataset_unregistered`), only a declared test
+  module runs (`test_module_undeclared`), and no command line supplies a default asset (`asset_not_named`).
+- **One command line over both records.** `backtester/scripts/run_l1_engine.js`: `--list` (`--adapters` to load them),
+  `--asset --dataset --tests --from --to --dates --validation --backtest --abort-after --repeat --save --run-dir
+  --open --analyse --compare/--against --help`, one JSON document on stdout. Exit 0 for a document, 1 for a refusal of
+  the data or the pairing (`refused: true`, with `kind` and `stage`), 2 for an argument it did not understand
+  (`refused: false`). `--save --run-dir <dir>` reports `saved` as the path, so `--open <run_id> --run-dir <dir>` finds it
+  again. The CLI keeps its own parser, so both existing demonstration command lines are byte-for-byte unchanged.
+- **A saved run can be described without being re-run.** `backtester/lib/layer1_engine/analysis.js` decomposes a record
+  into per-morning, per-market, per-module and pooled counts, carries the published summary verbatim, and cross-checks it
+  over 34 named facts, naming each mismatch (`scope`, `field`, `derived`, `stored`) instead of repairing it. A blocked
+  morning contributes no market counter, a `NO_CALL` morning contributes `no_call`, and an unrecognised outcome or status
+  lands in its own bucket. `compareRuns` compares two records only when they read the same mornings under the same
+  backtest and the same selection, carries `not_a_benchmark`, and refuses five differences in the fixture case.
+- **Both committed records reproduce from their declarations, byte for byte.** `layer1_engine_registry.test.js` test 3
+  rebuilds `e6fb57611ce722c0` (USD) and `eee618cd679843d9` (CHF) through `resolve`/`execute` and compares the serialised
+  record, so a drift in a model, a dataset or the controller fails as a described difference. The daylight-saving `dst`
+  dataset is read through the same path: `07:00Z` before the March change, `06:00Z` after it, `06:00Z` before the October
+  change, `07:00Z` after it, with `contract_cutoff_at_utc` equal to `cutoff_at_utc` on every morning.
+- **Tests and scripts.** `npm run test:layer1-engine` (11/11: `layer1_engine_registry.test.js` 5, and
+  `layer1_engine_analysis.test.js` 6, which corrects the count recorded in the section below - that file was 4 tests when
+  it was read there) and `npm run engine:l1`. The two demonstration suites and the portability suite are unchanged at
+  25/25. Record: `docs/dashboard-design/ENGINE_CLI_DECLARATIONS_20261210.md`.
+- **Not published, not benchmarked, not live.** Both fixtures stay `synthetic`, `published_selection` is false and
+  `model_registry.js` still owns the only registry a published artefact iterates; the 5R and 3R trade-path modules remain
+  `blocked_on_history` on all eight mornings in both records, and nothing here supplies the 5-minute tape or the level
+  ladder they need.
+## 2026-12-10 (FTMO 2's approved replacement is reachable from a live reading)
+
+- **The guard asks the reading, not the ticket.** `standingReplacement` in `scripts/run-live-trading-trader.js` compared
+  `plan.stage` to `"confirmed"`, but `buildPlan()` in `lib/l2l_strategy.js` writes the stage, the confirmation and the
+  deviation on the **reading** and puts a stageless ticket under `plan`, so the comparison was `undefined !==
+  "confirmed"` on every live FTMO 2 tick and the owner's approved 2026-12-08 replacement rule could not fire - silently.
+  `confirmedSetUp(reading, plan = null)` now requires the reading's own stage, a ticket from `reading.plan || plan`,
+  ticket-stage agreement where a ticket states one, and all three legs individually; `standingReplacement` passes the
+  reading only, prices `reading.level.price` with `confirmed.entry` as its fallback, and refuses unconfirmed readings
+  silently with no note. A tightening, not a loosening.
+- **The tests were restated so they can fail.** `tests/live_trading_trader.test.js` builds its readings with
+  `buildPlan()` over the loop's own ladder and bars, reads the morning range with `morningBoundary()` from the same bars,
+  and runs four end-to-end `decide()` cases - a confirmed set-up taking the pair (asserting `reading.stage`,
+  `reading.plan.stage === undefined`, all three legs, the placed row and its candle), an unconfirmed reading pricing
+  nothing and asking no range question, a short at the range's upper end, and a pair already carrying exposure (open
+  position, own working ticket, restart on a spent confirming bar). `tests/live_trading_lane1_session.test.js` asserts the
+  fix where it asserted the gap, and its `live` fixture was renamed `liveReading`. Trader suite 103/103, lane 1 session
+  12/12, and the whole local suite taken twice, reading 1,822 and 1,826 tests with 37 failures on both: 36 the known
+  stale-fixture and stale-artefact ones, re-read on the commit before this change at the same counts, and one in an
+  untracked, uncommitted `backtester/tests/layer1_engine_analysis.test.js` that passes 4 of 4 on its own.
+- **Not deployed, and no live replacement is claimed.** The lanes still run the 9 December file; the copy, rollback
+  copies, hash and `node --check` gate and the `code.sha256` read-back are written out for the deployment step. Records:
+  `docs/live-trading/STANDING_REPLACEMENT_FIX_20261210.md`, `TRADE_MODEL_SOP.md` §4.15, `STRATEGY_LIVE.md` §61, and the
+  dated correction in `SESSION_SELECTION_DEPLOY_20261209.md` §6.
 ## 2026-12-09 (the merged controller is deployed, and a fresh execution records its own build)
 
 - **Bounded deployment of the merged source, verified and corroborated.** With PR #82 merged (`a2da93fe2`),

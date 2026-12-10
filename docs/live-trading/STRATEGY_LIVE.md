@@ -3775,3 +3775,48 @@ lane checkouts is the one step this session could not take - the work was done i
 exact copy commands, the backup names, the hash to expect and the tick to read afterwards, and the running lanes are
 stated as still being on the 2026-12-03 file until that copy is made.
 
+
+## 61. FTMO 2's approved replacement is reachable from a live reading: the guard reads the reading, not the ticket (defect found 2026-12-09, fixed 2026-12-10)
+
+**The defect.** `standingReplacement` asked the *plan* for its stage - `if (!plan || plan.stage !== "confirmed")` - and
+the plan it was handed came from `reading.plan`, the confirmed branch's ticket out of `buildPlan()` in
+`lib/l2l_strategy.js`. That ticket is `{side, entry, stop, target, target_level, risk, reward, r_multiple, ...}` and has
+no `stage` field: the planner writes `stage: "confirmed"` on the **reading**, beside the ticket, together with
+`confirmation.time_utc`, `deviation.left`, `deviation.bar` and `deviation.excursion`. So the comparison was `undefined
+!== "confirmed"` on every live FTMO 2 tick, the function returned `{ok: false, note: null}`, and the owner's approved
+2026-12-08 rule (§4.13 of `TRADE_MODEL_SOP.md`) could not fire at all. It failed silently, in the shape lane 1's
+retention takes, which is why nine days of green tests never showed it: the fixtures handed the guard the very plan they
+then asserted on, and a hand-written plan is the one plan a live run never builds.
+
+**The fix, and its boundary.** `confirmedSetUp(reading, plan = null)` requires the reading's own `stage === "confirmed"`,
+a ticket from `reading.plan || plan`, ticket-stage agreement where the ticket states a stage, and all three legs
+individually - the close that held the level, the excursion that left it, and the newest close back across it.
+`standingReplacement` now passes `reading` and nothing else, prices `reading.level.price` and falls back to
+`confirmed.entry` only where the reading states no level, and keeps its silent refusal for anything unconfirmed, so an
+unconfirmed reading leaves every lane's rows reading exactly as they read before and a note about the morning range is
+written only where a confirmed set-up was offered and the range refused it. It is a tightening and not a loosening:
+nothing refused before is placed now. The morning-range rule itself (the line, the freeze across restarts, both boundary
+levels included, the refusals outside it), lane 1's retention, the blind lane's own readings, every stop-management rule
+and the one-trade-per-pair guard are untouched, and `confirmedSetUp` is exported so a test can assert the shape rather
+than infer it.
+
+**The tests, restated so they can fail.** `tests/live_trading_trader.test.js` builds its readings with `buildPlan()`
+over the loop's own ladder (10,000 / 1,000 apart), the session's own M5 bars and the call's own direction, and reads the
+morning range back with `morningBoundary()` from those same bars, then runs four cases through `decide()`: a confirmed
+set-up taking the pair the market has left (asserting `reading.stage === "confirmed"`, `reading.plan.stage ===
+undefined`, all three legs, the placed row's level/entry/stop/target/R and the authorising candle), an unconfirmed
+reading pricing nothing and asking no question about a range, a short at the range's own upper end, and a pair already
+carrying exposure (an open position, this loop's own working ticket, and the restart that finds a spent confirming bar
+in the state file). `tests/live_trading_lane1_session.test.js` now asserts the fix where it asserted the gap, on a
+module-built reading. The trader suite reads 103 of 103; the whole local suite was taken twice, reading 1,822 and 1,826
+tests with **37 failures on both**, 36 of them the stale-fixture and stale-artefact failures recorded on 2026-12-05
+(re-read on the commit before this change, in a separate worktree, at the same counts) and the 37th in an untracked,
+uncommitted `backtester/tests/layer1_engine_analysis.test.js` that passes 4 of 4 on its own.
+
+**What is owed.** A live FTMO 2 replacement, which needs a session whose candles confirm a set-up inside the frozen
+range at a line other than the pair's own, and the deployment: the change is committed and tested but the lanes are not
+running it. The copy, the hash and `node --check` gate, the rollback copies and the `code.sha256` read-back are stated
+in `docs/live-trading/STANDING_REPLACEMENT_FIX_20261210.md` §5, and the rule itself is `TRADE_MODEL_SOP.md` §4.15; the
+finding this closes is `SESSION_SELECTION_DEPLOY_20261209.md` §6's first bullet and §4.14's "still owed" paragraph,
+both kept as written with the fix dated beside them.
+
