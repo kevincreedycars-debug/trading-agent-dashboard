@@ -8,11 +8,11 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
   const BUNDLE_VERSION = "usd-l1-cloud-runtime-v3";
-  const BUNDLE_SHA256 = "70ec9b3acb2119e0607454b34c95123aac3281b0686c01b7e10a3e17c6df159b";
+  const BUNDLE_SHA256 = "75a2eb16dac3021643bbff1b3174f9d585eb32bedd4e7485732cda2e5a7b8f1a";
   const SOURCE_FILES = [
   {
     "path": "backtester/lib/usd_layer1_backtester/backtest_controller.js",
-    "sha256": "b2c94a514a1368f918b1f8b472d361cebbbcb71ce136d74d93f081cec9d25b45",
+    "sha256": "07b56c065df11dbd30b1f0100c2675d12d8a6dbf9b9506729187c157a55a91c4",
     "stub": false
   },
   {
@@ -42,7 +42,7 @@
   },
   {
     "path": "lib/layer1_backtesting/test_modules.js",
-    "sha256": "95b91298a90fc54fb0253a2178c1b4e616250ff6f81d8f1102db4b285c6faf7d",
+    "sha256": "a3e6663fdfd5f4592d782caf5cd52a356e4c88e75e8a460f0d828d902b9bf013",
     "stub": false
   },
   {
@@ -773,6 +773,33 @@
        * markets is scored as configured rather than against a fixed four. `options.sessionContract` is the dataset's
        * declared session (or the committed default), so a morning is resolved against the contract its dataset declared.
        */
+      /**
+       * The path-rule runner, borrowed the same way the eligibility reader is.
+       *
+       * Walking a tape needs `l2l_simulation` and `execution_accounting`, neither of which is part of the n8n Cloud
+       * bundle. A runtime that cannot reach them walks no path - which is correct, because no Cloud dataset carries a
+       * tape - and the model call it did make still stands. Borrowing the module here rather than at the top of the file
+       * is what keeps this one source valid in both places instead of freezing the Cloud bundle on an older copy.
+       */
+      let tradePathRunnerModule;
+      function tradePathRunner() {
+        if (tradePathRunnerModule === undefined) {
+          try {
+            tradePathRunnerModule = require("../layer1_engine/trade_path_run");
+          } catch (error) {
+            tradePathRunnerModule = null;
+          }
+        }
+        return tradePathRunnerModule;
+      }
+      
+      /** The resolved `[cutoff, endpoint)` of one morning, in the contract its dataset declared. */
+      function sessionWindowFor(date, contract = SESSION_CONTRACT) {
+        const resolved = cutoffFor(date, contract);
+        if (!resolved || resolved.error || !resolved.cutoff_at_utc || !resolved.endpoint_at_utc) return null;
+        return { cutoff_at_utc: resolved.cutoff_at_utc, endpoint_at_utc: resolved.endpoint_at_utc };
+      }
+      
       function decideMorning(session, modelId = "current", options = {}) {
         const adapter = resolveLayer1(modelId);
         const selection = testModules.resolveModules(options.testModules);
@@ -826,6 +853,21 @@
             results: Object.keys(results).map((market) => ({ market, result: results[market] })),
             session
           });
+          // A `trade_paths` module's state is a statement about the data a morning carries. The paths themselves are
+          // walked here, once, over this morning's declared levels and tape, so the record carries executions and not
+          // only a state: entry, exit, R and the account behind every filled path. A morning with no tape, or a
+          // selection that asks for no path rule, adds nothing and leaves the decision exactly as it was.
+          const pathRunner = session.trade_paths ? tradePathRunner() : null;
+          const tradePaths = pathRunner
+            ? pathRunner.runSessionTradePaths({
+                modules: selection,
+                session,
+                marketDefinitions: definitions,
+                callDirection: call.direction,
+                window: sessionWindowFor(date, sessionContract)
+              })
+            : null;
+          if (tradePaths) base.tests.trade_paths = tradePaths;
           return Object.assign(base, {
             status: call.direction === "NO_CALL" ? "abstained" : "allowed",
             call,
@@ -2561,11 +2603,44 @@
         })
       ]);
       
+      /**
+       * The extension seam: a module that is registered, selectable and executable, and is never in the default
+       * selection.
+       *
+       * The four agreed modules above are the catalogue, and the catalogue's order is part of every defaulted run's
+       * identity - adding a fifth entry there would silently change the id of both committed demonstration records.
+       * An extension is therefore declared here instead: `resolveModules` will return it when a caller names it, the
+       * controller executes it exactly like any other module, and a run that asks for nothing still gets the four.
+       *
+       * The one committed probe reuses the frozen `half_3r` geometry rather than inventing a rule, so its paths can be
+       * checked against test 4's on the same tape. It exists to prove the catalogue can be extended without editing the
+       * controller, not to ask a fifth research question.
+       */
+      const EXTENSIONS = Object.freeze([
+        Object.freeze({
+          id: "extension_probe_half_3r",
+          ordinal: null,
+          label: "Extension probe - the frozen 3R half-grid rule over a declared tape",
+          markets: Object.freeze([]),
+          per_record: "trade_paths",
+          simulation: "half_3r",
+          requires: Object.freeze(["m5_tape", "level_ladder"]),
+          agreed: false,
+          reason:
+            "a trade path needs a 5-minute tape and a level ladder archived before the setup; this probe walks them when " +
+            "they are declared and is otherwise blocked on history like tests 3 and 4",
+          note:
+            "registered but never defaulted: it is not one of the four agreed tests, it is not published, and it asks no " +
+            "question the frozen rules do not already answer"
+        })
+      ]);
+      
       const MODULE_IDS = Object.freeze(MODULES.map((module) => module.id));
+      const EXTENSION_IDS = Object.freeze(EXTENSIONS.map((module) => module.id));
       const DEFAULT_SELECTION = MODULE_IDS;
       
       function byId(id) {
-        return MODULES.find((module) => module.id === id) || null;
+        return MODULES.find((module) => module.id === id) || EXTENSIONS.find((module) => module.id === id) || null;
       }
       
       /**
@@ -2688,6 +2763,8 @@
       module.exports = {
         MODULES,
         MODULE_IDS,
+        EXTENSIONS,
+        EXTENSION_IDS,
         DEFAULT_SELECTION,
         DEFAULT_MARKET_ORDER,
         byId,

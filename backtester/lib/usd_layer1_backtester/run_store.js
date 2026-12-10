@@ -393,7 +393,16 @@ function executeRun({
 }
 
 
-/** Write the record atomically, so an interrupted save cannot leave a half-written result. */
+/**
+ * Write the record atomically, so an interrupted save cannot leave a half-written result.
+ *
+ * A record's id is its *identity* - asset, backtest, model, dataset digest, period, validation mode, test selection -
+ * and deliberately not the state it ended in. A cancelled run and a completed run of the same declaration therefore
+ * share one id, and saving the second over the first would destroy the only copy of a partial result a reader may
+ * have analysed. So a save that would replace a record in a different state is refused, naming both states and what
+ * to do about it; a save of the same state over itself is allowed, because a deterministic re-run writes the same
+ * bytes.
+ */
 function saveRunRecord(record, { root = ROOT, runDir = DEFAULT_RUN_DIR, file = null } = {}) {
   if (!record || typeof record.run_id !== "string" || !record.run_id) {
     throw new Error("a record needs a run_id before it can be saved");
@@ -401,6 +410,28 @@ function saveRunRecord(record, { root = ROOT, runDir = DEFAULT_RUN_DIR, file = n
   const target = file
     ? resolvePath(root, file)
     : path.join(resolvePath(root, runDir), `${record.run_id}.json`);
+  if (fs.existsSync(target)) {
+    let existing = null;
+    try {
+      existing = JSON.parse(fs.readFileSync(target, "utf8").replace(/^\uFEFF/, ""));
+    } catch (error) {
+      existing = null;
+    }
+    if (existing && existing.run_id === record.run_id && existing.state !== record.state) {
+      throw new RunRefused(
+        [
+          `${displayPath(target)} already holds the ${existing.state} record of this run and this save would replace ` +
+            `it with the ${record.state} one. A run's id is its identity, not its state, so both are the same run: ` +
+            "save the second under another --run-dir or an explicit --save <path> so neither is lost"
+        ],
+        {
+          code: "record_would_be_overwritten",
+          stage: "save",
+          detail: { run_id: record.run_id, stored: existing.state, incoming: record.state }
+        }
+      );
+    }
+  }
   fs.mkdirSync(path.dirname(target), { recursive: true });
   const temporary = `${target}.tmp`;
   fs.writeFileSync(temporary, `${JSON.stringify(record, null, 2)}\n`, "utf8");
