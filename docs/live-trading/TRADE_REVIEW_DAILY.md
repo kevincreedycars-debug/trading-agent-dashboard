@@ -1593,3 +1593,110 @@ with `TRADE_REVIEW_SELFTEST_SIDE_STACK=1`, and a test that the builder names its
 audits before it prints* - and pushed to `origin` on `agent/daily-trade-reports`; the host holds that commit's two files
 byte for byte, which is the state this section is a record of.
 
+
+## 2026-12-09, rebuilt on 2026-12-10: the week and the month state R, and the rolling 30 days counts its own window
+
+The 9 December review was delivered at 21:01:19Z with the day stated - 16 closed, −28.61 USD, −0.28R, 50% - and **R
+withheld for the week, the month and the rolling 30 days**, which named 31 earlier copies the relay could not tie to a
+stop. Two separate causes sat behind that one sentence, and both are now fixed: the relay's gap was counted against every
+period at once, and the pipeline read no recovered history at all, so the rolling 30 days was a snapshot's fourteen days
+counted as thirty. The review was rebuilt on 2026-12-10 from the publisher's own record, and nothing was mailed.
+
+### A relay's gap belongs to the period the copy closed in
+
+The rule that withheld the week was blunt: if the relay's store held one copy it could not tie to a stop, no period
+stated R. A copy that closed on 12 November was making the week of 9 December unstateable - a gap in a window that had
+already ended, charged again to every window after it. A copy's rateability is now decided per period, on the instant it
+closed (`closed_ms`): untied and closed inside the period, it is that period's gap; untied and closed before the period
+opened, it is not in the period at all, and the period does not mention it.
+
+Checked against 6 December, a night whose page had stated the same reason and whose record holds both kinds of copy:
+
+| | the week to date | the month to date | the rolling 30 days |
+| --- | --- | --- | --- |
+| the rule as deployed (31 copies against all three) | 29 holes | 29 holes | 29 holes |
+| counted by the period each copy closed in | **12** | **11** | 29 |
+
+The rolling 30 days is unchanged at 29 because all 29 of those copies closed inside it - that is the check that matters:
+the change removes the copies outside the period and keeps every copy inside it. Nothing was made rateable to tidy a
+figure; the 29 that were unrateable in the rolling window still are.
+
+### What the wrapper does before it builds
+
+`run-trade-review-daily.ps1` now recovers each lane's thirty days before the build and passes the result as
+`--history-dir`, so the week, the month and the rolling 30 days are counted from the publisher's commits rather than from
+the night's snapshot. Three decisions in that path are deliberate:
+
+- **A run before 21:00 London does not recover.** The recovery bounds its newest read by the cutoff - a read at the
+  cutoff is what proves the window was read to its end - and before the cutoff no such read exists. Rather than pass a
+  bound the script will refuse, the wrapper states the reason in its log, writes nothing and passes no `--history-dir`,
+  and the page says the periods reach only as far as the published snapshot.
+- **A lane that fails is recorded, not fatal.** Each lane's recovery runs inside its own `try`/`catch`. Run without that,
+  the first lane's stderr - written while `$ErrorActionPreference` is `Stop` - ended the wrapper before the build, so one
+  account's missing history cost the whole evening's review rather than that account's week.
+- **Nothing written, nothing passed.** If no lane record was written, `$historyDir` goes back to `$null` and the builder
+  is not handed a directory of nothing.
+
+### The trader state is one of the inputs, not a detail
+
+A relay copy is rated against the stop its source ticket was accepted with. When the destination's stop is neither that
+stop nor a level the trader moved to, the trader's own placement rows are the only evidence there is, and they arrive as
+`--state`. The difference is not cosmetic: on the same nine files, without the state the relay withholds the week (1
+copy untied), the month (13) and the rolling 30 days (31), one account withholding withholds the four-account table, and
+the page states R for the day alone. With it, the relay states the day (−1.01R), the week (−1.15R) and the month
+(−7.66R), and only the rolling 30 days withholds R, naming 6 copies.
+
+
+### The rebuild, and what it states
+
+The files were frozen from the publisher's Git history at **2026-12-09T21:02:00Z** - the instant the delivered build's
+own log records it reading the snapshot published 21:00:21Z; frozen at 21:00:00Z exactly, the freeze steps back to the
+20:30 publish and reproduces a review the pipeline never built. Each file is the blob as git holds it, with no
+line-ending normalisation, and the recovered history around them reaches 30 days per lane (123, 157 and 194 closes, 34
+reads each, no hole between the reads' stated windows). The inputs, their hashes and the command of record are in
+`reports/trade-review/2026-12-09/inputs/MANIFEST.md`; run locally from those files, the builder's period rows are
+identical to the host build's, row for row.
+
+| | delivered 9 December, 21:01:19Z | this rebuild |
+| --- | --- | --- |
+| day, 24 h | 16 closed · −28.61 · −0.28R · 50% | 16 closed · −28.61 · −0.28R · 50% — unchanged |
+| week to date, 72 h | 51 closed · −93.28 · **R not stated** | 51 closed · −93.28 · **−18.72R** |
+| month to date, 216 h | 230 closed · −270.52 · **R not stated** | 230 closed · −270.52 · **−24.45R** |
+| rolling 30 days, 720 h | **318 closed** · −467.23 · R not stated | **552 closed** · −161.58 · R not stated, **6** copies untied |
+| the relay's own copies | R not stated for week, month and rolling 30 days: 31 copies untied | −1.01R day · −1.15R week · −7.66R month; rolling 30 days still withholds, 6 untied |
+
+The week's and the month's cash and closed counts are the delivered page's own, unchanged; only their R is new. The
+rolling 30 days is the one figure that moved in size - 318 closes against 552 - because the delivered page counted a
+fourteen-day snapshot window as the period, and the period is 720 hours that genuinely hold 552 closes. The 6 that
+remain tied to nothing are copies the cTrader copier placed on the destination before it started mapping, so no source
+ticket exists to carry their stop; they keep their cash, their count and their win rate, state no R, and the page names
+them rather than filling them in.
+
+### On the host: a SYSTEM task reading another account's clone
+
+The rebuild's first attempt on the host failed where the delivered review had never gone: `git -C C:/live-trading/publisher
+log` answered `fatal: detected dubious ownership in repository at 'C:/live-trading/publisher'`. The publisher's clone is
+owned by Administrator, the scheduled wrapper runs as SYSTEM, and Git refuses a repository another account owns - so the
+recovery could not read a single commit, for any lane. Fixed in SYSTEM's own configuration, not the repository's:
+`git config --system --add safe.directory C:/live-trading/publisher`. And because a `Start-Process` launched over SSH dies
+with the session, the rebuild, the rerun and the wrapper smoke test each ran as a temporary scheduled task under SYSTEM,
+deleted afterwards.
+
+### Deployed, and what is not
+
+| file | host bytes | sha256 | proves |
+| --- | --- | --- | --- |
+| `build-trade-review-pdf.js` | 561,761 | `7FA8B80669A6…` | identical here and on the host; `node --check` exit 0 |
+| `run-trade-review-daily.ps1` | 26,710 | `3079D5B1FEE1…` | identical here and on the host; `Parser::ParseFile` reports 0 errors |
+| `recover-trade-history.js` | 33,511 | `B6AF2660…` | identical here and on the host; `node --check` exit 0 |
+
+`node --test tests/trade_review_pdf.test.js tests/trade_review_periods.test.js tests/recover_trade_history.test.js` reads
+**116 pass, 0 fail**, and the wrapper's whole path was proved end to end as SYSTEM on the 9 December window: the log reads
+`recovered history: reading …`, then `recovered history: 3 lane records`, then the builder's own line carrying
+`--history-dir`, then `exit 0`. The files these replaced are kept in
+`C:\live-trading\runtime\.local\tmp\backup-trade-review-20261210T2115Z`.
+
+Nothing was sent. Both runs wrote into their own `-Out` folders, the delivered folder's newest write is still
+2026-12-09T21:01:19Z, `deliveries.jsonl` has no new line, and no `.eml` exists anywhere under `C:\live-trading` from the
+last thirty-six hours. The PDF a reader received on 9 December is on disk, unchanged, beside its marker.
+

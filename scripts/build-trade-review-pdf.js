@@ -2355,12 +2355,16 @@ function relayHistoryRows({ relay, lanes, fromMs, toMs }) {
       out.gaps.push({
         position_id: positionId,
         ticket,
+        // The instant the gap's copy closed. A gap is a fact about one copy, and a copy belongs to a period by its close,
+        // so the instant travels with the gap: a period can then ask which holes are its own instead of inheriting every
+        // hole in the store (2026-12-09).
+        closed_ms: ms,
         reason: ticket
           ? `the copy on position ${positionId} names source ticket ${ticket}, which ${sourceLane.name || sourceLane.id}'s record does not hold`
           : `the copy on position ${positionId} has no source ticket in the copier's mapping store${relay.pre_copier_positions && relay.pre_copier_positions.has(String(positionId)) ? " - it was placed on the destination before the copier started -" : ""}, so the stop it was accepted with is not evidenced`
       });
     } else if (r.available !== true) {
-      out.gaps.push({ position_id: positionId, ticket, reason: r.reason });
+      out.gaps.push({ position_id: positionId, ticket, closed_ms: ms, reason: r.reason });
     }
   }
   // Two completeness answers, because they rest on different evidence and only one of them is about money. The cash is
@@ -2374,6 +2378,20 @@ function relayHistoryRows({ relay, lanes, fromMs, toMs }) {
   out.r_complete = out.gaps.length === 0;
   if (!out.complete) out.cash_note = `${cashMissing.length} closed cop${cashMissing.length === 1 ? "y" : "ies"} in the store states no money or no instant, so its cash is not a whole period's`;
   return out;
+}
+
+// The copies whose R is a gap *inside one period*: a gap names the close it belongs to, and a close's instant is what puts
+// it in a period - the same rule the rows themselves are read with. A gap this build cannot date is answered as a gap in
+// every period, because nothing then says which period it belongs to; that is the conservative reading and it keeps a
+// store read without the field from claiming a period it cannot prove.
+function relayGapsInPeriod(history, period) {
+  const gaps = history && Array.isArray(history.gaps) ? history.gaps : [];
+  if (!gaps.length) return [];
+  if (gaps.some(gap => !Number.isFinite(Number(gap && gap.closed_ms)))) return gaps;
+  const from = Number(period && period.from_ms);
+  const to = Number(period && period.to_ms);
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return gaps;
+  return gaps.filter(gap => Number(gap.closed_ms) >= from && Number(gap.closed_ms) < to);
 }
 
 // measured; nothing is inferred silently, and every field the artifacts cannot answer is null with the reason stated
@@ -4958,6 +4976,10 @@ function summaryOf(lanes, meta = {}) {
   // copy to the stop its source ticket was accepted with states the period's cash, its counts and its win rate and no R.
   // The second is the common case: the destination's closes are its own recorded trades, and the denominator for a
   // multiple is the one thing a copy's destination record cannot supply on its own.
+  //
+  // The R limit is asked of the period, not of the store: a copy that closed on 10 November states no hole in the week
+  // that opened on 6 December. Reading `r_complete` as one whole-history answer withheld WTD and MTD R on 9 December 2026
+  // over copies that had closed a month earlier - a period's multiple withheld by a gap the period never held.
   const periodProse = key => (key === "wtd" ? "week to date" : key === "mtd" ? "month to date" : key === "roll30" ? "rolling 30 days" : String(key));
   const periodNameList = list => (list.length <= 1 ? String(list[0] || "") : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`);
   const relayPeriods = (() => {
@@ -4968,7 +4990,8 @@ function summaryOf(lanes, meta = {}) {
     if (relay && relay.available) {
       for (const period of longer) {
         const cashWhole = Boolean(relayHistory && relayHistory.complete === true && Number.isFinite(Number(relayHistory.from_ms)));
-        const rWhole = Boolean(cashWhole && relayHistory.r_complete === true);
+        const periodGaps = relayGapsInPeriod(relayHistory, period);
+        const rWhole = Boolean(cashWhole && periodGaps.length === 0);
         if (!cashWhole) {
           const gapReason = relayHistory && Array.isArray(relayHistory.gaps) && relayHistory.gaps.length
             ? relayHistory.gaps[0].reason
@@ -4985,9 +5008,9 @@ function summaryOf(lanes, meta = {}) {
         }
         cashStated.push(period.key);
         if (!rWhole) {
-          const count = relayHistory.gaps.length;
-          const example = relayHistory.gaps.length
-            ? (count === 1 ? ` (${relayHistory.gaps[0].reason})` : ` (for example, ${relayHistory.gaps[0].reason})`)
+          const count = periodGaps.length;
+          const example = count
+            ? (count === 1 ? ` (${periodGaps[0].reason})` : ` (for example, ${periodGaps[0].reason})`)
             : "";
           const short = `${count} earlier cop${count === 1 ? "y is" : "ies are"} not tied to the stop ${count === 1 ? "its" : "their"} source ticket${count === 1 ? " was" : "s were"} accepted with${example}`;
           notes[period.key] = {
@@ -8367,6 +8390,7 @@ module.exports = {
   instrumentShort,
   originalStopEvidence,
   relayHistoryRows,
+  relayGapsInPeriod,
   rSplitTableHtml,
   // The two corrections this build carries, exposed so a test can state them without a document: the charges as a
   // multiple of each position's own risk, and the counts of which record each original stop came from.

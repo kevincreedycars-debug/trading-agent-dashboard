@@ -66,6 +66,15 @@ param(
   # hand run render from the same files. Empty leaves Playwright's own resolution alone, which is right for a person's
   # checkout on a machine where that is where the browser was installed.
   [string]$BrowsersPath = "",
+  # The publisher's read-only git clone, which is where the week, the month and the rolling 30 days come from: the
+  # snapshots it has committed reach back past the fourteen days the bridge reads, and that is the record each copy's
+  # original stop is taken from. Default: the lane root when one is named, else the folder above the lanes file's own
+  # config directory, else this checkout.
+  [string]$Publisher = "",
+  # A run that must not read recovered history at all - a host with no clone of the publisher's repository, or a build
+  # whose subject is the snapshot alone. The longer periods then reach exactly as far as the snapshots that were
+  # published, and the log says so rather than leaving the shorter reach to be inferred from the page.
+  [switch]$NoHistoryRecovery,
   [switch]$Force
 )
 
@@ -92,15 +101,19 @@ function Write-Log([string]$message) {
 # Europe/London as the host can name it. The IANA id resolves on most Windows builds through ICU, and the Windows id
 # - which is the UK's own zone and does follow BST - is the fallback. A host that knows neither is a stated failure
 # rather than a silent skip: a review that never sends because a clock cannot be read is worse than a broken run.
-function Get-LondonTime {
+function Get-LondonZone {
   foreach ($id in @('Europe/London', 'GMT Standard Time')) {
     try {
-      return [System.TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, $id)
+      return [System.TimeZoneInfo]::FindSystemTimeZoneById($id)
     } catch {
       continue
     }
   }
   throw 'this host carries no Europe/London time zone (neither the IANA id nor "GMT Standard Time"), so 21:00 UK cannot be computed and no review is built.'
+}
+
+function Get-LondonTime {
+  return [System.TimeZoneInfo]::ConvertTimeFromUtc([DateTime]::UtcNow, (Get-LondonZone))
 }
 
 # Everything below is inside one try, so a run that throws puts its reason in the log instead of leaving the task with a
@@ -202,6 +215,93 @@ if ($BrowsersPath) {
   Write-Log ('chromium: ' + $env:PLAYWRIGHT_BROWSERS_PATH)
 }
 
+# --- the record behind the week, the month and the rolling 30 days -----------------------------------------------------
+#
+# The published snapshot holds only the bounded window its bridge read (fourteen days), so the oldest close a lane's
+# snapshot states is that window's edge and not the account's first trade. The longer periods are read from the same
+# record, and so is every relay copy's original stop - a copy is matched to the lane row it copied, and the denominator
+# for its R is on that row. This is why the 9 December 2026 review had no WTD, MTD or rolling-30-day R for the cTrader
+# relay: every copy that closed before 25 November had no source row in the snapshot, so 31 copies stated cash and no
+# multiple, and one gap anywhere in the store withheld R from all three periods.
+#
+# `scripts/recover-trade-history.js` reads the publisher's own commits over the rolling-30-day window, merges the windows
+# each read states into the spans they cover, and writes one file per lane: the record's own row, with its own fill, stop,
+# money and instants, and the commit it was read from. The builder merges that file into the lane's history (`--history-dir`)
+# and states the provenance on the page. It reads a read-only clone with git: no broker, no order function, no network.
+#
+# The reads are bounded *above* by the cutoff, not by today: a correction of an older day must read the snapshots written
+# around that day's 21:00, or the recovered record would describe a book the review never saw. `--until` is therefore the
+# cutoff plus two hours when that has passed and now when it has not - the cutoff itself cannot be the newest read of a
+# snapshot written before it.
+$node = (Get-Command node -ErrorAction Stop).Source
+$historyDir = $null
+if ($NoHistoryRecovery) {
+  Write-Log ('recovered history: not read (-NoHistoryRecovery), so the week, the month and the rolling 30 days reach only as far as the snapshots that were published')
+} elseif ($Feed) {
+  Write-Log ('recovered history: not read, because a single-lane run names its snapshot and no lanes file, so the lane whose history would be recovered is not named')
+} else {
+  $recoveryLanes = if ($Lanes) { $Lanes } else { Join-Path $repo 'config\live-trading-lanes.json' }
+  $publisherRoot = if ($Publisher) { $Publisher } elseif ($LaneRoot) { $LaneRoot } else { Split-Path -Parent (Split-Path -Parent $recoveryLanes) }
+  $recoveryScript = Join-Path $repo 'scripts\recover-trade-history.js'
+  if (-not (Test-Path -LiteralPath $recoveryScript)) {
+    Write-Log ('note: recovered history not read: ' + $recoveryScript + ' is not in this checkout, so the week, the month and the rolling 30 days reach only as far as the snapshots that were published')
+  } elseif (-not (Test-Path -LiteralPath (Join-Path $publisherRoot '.git'))) {
+    Write-Log ('note: recovered history not read: ' + $publisherRoot + ' is not a git clone of the publisher, so there is no record of earlier snapshots to read' + $(if ($Publisher) { '' } else { ' (name one with -Publisher)' }))
+  } else {
+    $zone = Get-LondonZone
+    $cutoffUtc = [System.TimeZoneInfo]::ConvertTimeToUtc([datetime]::ParseExact(($reviewDay + ' 21:00'), 'yyyy-MM-dd HH:mm', $null), $zone)
+    $fromUtc = $cutoffUtc.AddDays(-30)
+    $stamp = { param($when) $when.ToString('yyyy-MM-ddTHH:mm:ssZ') }
+    $historyDir = Join-Path $repo ('.local\tmp\trade-review\history\' + $reviewDay)
+    if ([DateTime]::UtcNow -le $cutoffUtc) {
+      # A -Force run before 21:00 London asks for a day whose window is still open. The recovery bounds its reads above by the
+      # cutoff - a read at the cutoff is what proves the window was read to its end - and no such read exists yet, so the
+      # script refuses the bound rather than bending it. That refusal is right, and it is not a failure: the periods reach
+      # only as far as the published snapshot, which is what the page then says.
+      Write-Log ('recovered history: not read, because the cutoff ' + (& $stamp $cutoffUtc) + ' has not happened yet, so no published read can speak for the window it closes')
+      $historyDir = $null
+    } else {
+      $untilUtc = if ($cutoffUtc.AddHours(2) -lt [DateTime]::UtcNow) { $cutoffUtc.AddHours(2) } else { [DateTime]::UtcNow }
+      New-Item -ItemType Directory -Force -Path $historyDir | Out-Null
+      Write-Log ('recovered history: reading ' + $publisherRoot + ' for the 30 days from ' + (& $stamp $fromUtc) + ' to the cutoff ' + (& $stamp $cutoffUtc) + ', newest read ' + (& $stamp $untilUtc))
+      $written = 0
+      foreach ($laneDoc in @((Get-Content -LiteralPath $recoveryLanes -Raw | ConvertFrom-Json).lanes)) {
+        if (-not $laneDoc.id) { continue }
+        $publishedPath = if ($laneDoc.published) { [string]$laneDoc.published } elseif ($laneDoc.feed) { [string]$laneDoc.feed } else { '' }
+        if (-not $publishedPath) {
+          Write-Log ('note: recovered history for ' + $laneDoc.id + ' not read: its lanes-file row names no published snapshot')
+          continue
+        }
+        $target = Join-Path $historyDir ([string]$laneDoc.id + '.json')
+        $recoveryArgs = @($recoveryScript, '--lane', [string]$laneDoc.id, '--file', $publishedPath, '--publisher', $publisherRoot, '--until', (& $stamp $untilUtc), '--cutoff', (& $stamp $cutoffUtc), '--from', (& $stamp $fromUtc), '--out', $target)
+        if ($laneDoc.magic) { $recoveryArgs += @('--magic', [string]$laneDoc.magic) }
+        # A lane that cannot be read is stated and left behind: one account's missing history must not cost the day's review.
+        # Without the catch, the child's own stderr - written while $ErrorActionPreference is Stop - ends the run here, before
+        # the build, and the wrapper's whole purpose (a review every evening, with its gaps named) fails silently at 21:00.
+        $recoveryExit = 1
+        try {
+          & $node @recoveryArgs *>&1 | ForEach-Object { Write-Log ('  ' + [string]$_) }
+          $recoveryExit = $LASTEXITCODE
+        } catch {
+          Write-Log ('  ' + [string]$_.Exception.Message)
+          $recoveryExit = if ($null -ne $LASTEXITCODE) { [int]$LASTEXITCODE } else { 1 }
+        }
+        if ($recoveryExit -eq 0 -and (Test-Path -LiteralPath $target)) {
+          $written++
+        } else {
+          Write-Log ('FAIL recovered history for ' + $laneDoc.id + ' could not be written (exit ' + $recoveryExit + '): its week, month and rolling 30 days reach only as far as its published snapshot, and a relay copy matched to one of its rows states no R')
+        }
+      }
+      if (-not $written) {
+        Write-Log ('note: recovered history not read: no lane record was written, so the week, the month and the rolling 30 days reach only as far as the snapshots that were published')
+        $historyDir = $null
+      } else {
+        Write-Log ('recovered history: ' + $written + ' lane record' + $(if ($written -eq 1) { '' } else { 's' }) + ' in ' + $historyDir)
+      }
+    }
+  }
+}
+
 $arguments = @((Join-Path $repo 'scripts\build-trade-review-pdf.js'), '--date', $reviewDay)
 if ($Feed) {
   # A single-lane run: the snapshot and the magic named here, outside the lanes file.
@@ -220,6 +320,8 @@ if ($Feed) {
   }
 }
 if ($Levels) { $arguments += @('--levels', $Levels) }
+# The recovered lane records, when they were read. Absent, the builder reaches exactly as far as the snapshots and says so.
+if ($historyDir) { $arguments += @('--history-dir', $historyDir) }
 $statePath = if ($State) { $State } else { Join-Path $repo 'tmp\live-trading-trader-state.json' }
 if ($statePath -and (Test-Path -LiteralPath $statePath)) { $arguments += @('--state', $statePath) }
 if ($missedDays.Count) { $arguments += @('--missed-days', ($missedDays -join ',')) }
@@ -235,7 +337,6 @@ if ($Send) {
   if ($DryRun) { $arguments += '--dry-run' }
 }
 Write-Log ('run: node ' + ($arguments -join ' '))
-$node = (Get-Command node -ErrorAction Stop).Source
 & $node @arguments *>&1 | ForEach-Object { Write-Log ([string]$_) }
 $code = $LASTEXITCODE
 Write-Log ('exit ' + $code)

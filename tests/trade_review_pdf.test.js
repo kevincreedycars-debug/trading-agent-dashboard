@@ -3697,7 +3697,9 @@ function relayWithUnratedHistory(over = {}) {
       horizon_from_ms: Date.parse("2026-11-04T20:50:00Z"),
       complete: true,
       r_complete: false,
-      gaps: [{ position_id: "61828068", ticket: null, reason: gap }],
+      // A gap names the close it belongs to: the instant is what puts the hole in a period, exactly as it puts the copy
+      // in one. This copy closed on 2 December, inside the week, the month and the thirty days alike.
+      gaps: [{ position_id: "61828068", ticket: null, closed_ms: Date.parse("2026-12-02T10:00:00Z"), reason: gap }],
       ...over
     }
   };
@@ -3753,6 +3755,68 @@ test("the relay's reach is the horizon it read, not the oldest copy in it", () =
   assert.equal(history.rows[0].net, 40, "the copy's money is on its row");
   assert.equal(history.rows[0].r, null, "and its R is not");
   assert.match(history.gaps[0].reason, /no source ticket/);
+  assert.equal(history.gaps[0].closed_ms, Date.parse("2026-12-02T10:00:00Z"), "and the gap carries the instant of the close it belongs to");
+});
+
+// A hole the period does not hold is not the period's hole. The 9 December 2026 review stated no WTD, MTD or rolling-30-day
+// R for the cTrader relay while one copy that had closed in the first half of November had no source row to take its
+// original stop from: `r_complete` was read as one answer about the whole store, so a gap from a month earlier withheld
+// the multiple of a week that opened on 6 December. The gaps name the closes they belong to, so each period is asked
+// about the copies that closed inside it - and a period that holds no hole states its own R.
+test("a relay gap that closed before a period opened leaves that period's R whole, and the period holding it states the hole", () => {
+  const day = "2026-12-04";
+  const gap = "the copy on position 61800001 has no source ticket in the copier's mapping store, so the stop it was accepted with is not evidenced";
+  const earlyClose = Date.parse("2026-11-10T10:00:00Z");
+  const lane = laneOf([], {
+    period_rows: [recordRow(1, "2026-12-04T09:00:00Z", 100, 1)],
+    history_from_ms: Date.parse("2026-11-01T00:00:00Z")
+  });
+  // One unrated copy, closed on 10 November: outside the week (which opened on 6 December) and outside the month (which
+  // opened on 30 November), inside the rolling 30 days, which opened on 4 November.
+  const relay = relayWithUnratedHistory({
+    rows: [{
+      account: "relay", ticket: "61800001", symbol: "XAUUSD", status: "closed", closed_ms: earlyClose, net: 25,
+      r: null, r_exact: null, r_before: null, r_before_exact: null, costs_r: null, costs_r_exact: null,
+      r_reason: gap, position_id: "61800001", source_ticket: null, source_lane: "ftmo-1", stop_evidence: null, copy: {}
+    }],
+    oldest_ms: earlyClose,
+    r_complete: false,
+    gaps: [{ position_id: "61800001", ticket: null, closed_ms: earlyClose, reason: gap }]
+  });
+  const meta = { ...metaFor(day, [lane]), periods: review.periodsForDay(day), relay };
+  const summary = review.summaryOf([lane], meta);
+  const relayPeriods = summary.periods.accounts.find(entry => entry.id === "relay").periods;
+  const coverage = key => relayPeriods.find(period => period.key === key).coverage;
+  // The week and the month hold no unrated copy, so the relay states its R in them and nothing stands outside their totals.
+  assert.equal(coverage("wtd").stated_by.r, true, JSON.stringify(coverage("wtd").reason_by));
+  assert.equal(coverage("mtd").stated_by.r, true, JSON.stringify(coverage("mtd").reason_by));
+  // The rolling 30 days holds the copy, and states its cash, its closed count and its win rate and no multiple - in words.
+  assert.equal(coverage("roll30").stated, true);
+  assert.equal(coverage("roll30").stated_by.r, false);
+  assert.match(coverage("roll30").reason_by.r, /no original risk/);
+  // Read back off the cover: the week's figures are whole, and the rolling window keeps both closes' money and no multiple.
+  const rows = periodRowsOf(coverOf(review.documentHtml([lane], meta)));
+  assert.equal(rows.WTD[1], "1");
+  assert.equal(rows.WTD[4], "+1.00R");
+  assert.equal(rows.MTD[4], "+1.00R");
+  assert.equal(rows["Rolling 30 days"][1], "2");
+  assert.equal(rows["Rolling 30 days"][3], "+125.00");
+  assert.equal(rows["Rolling 30 days"][4], "Unavailable");
+  // One sentence, naming the one period that has the hole - not the week and the month that never held it.
+  const note = review.periodRCoverageNotes(summary.periods.periods).join(" ");
+  assert.match(note, /^Net R is not stated for the rolling 30 days: the cTrader relay's copies state no original risk: 1 earlier copy is not tied to the stop its source ticket was accepted with/);
+  // And the store's own answer, asked period by period: the 10 November close is the rolling window's hole and no part of
+  // the week, the month or the day.
+  const periods = review.periodsForDay(day);
+  const gapsIn = key => review.relayGapsInPeriod(relay.history, periods.find(period => period.key === key));
+  assert.deepEqual(gapsIn("wtd"), []);
+  assert.deepEqual(gapsIn("mtd"), []);
+  assert.deepEqual(gapsIn("daily"), []);
+  assert.deepEqual(gapsIn("roll30").map(entry => entry.position_id), ["61800001"]);
+  // A gap this build cannot date belongs to every period, because nothing then says which period it belongs to.
+  const undated = { gaps: [{ position_id: "1", reason: "a hole with no instant" }] };
+  assert.deepEqual(review.relayGapsInPeriod(undated, periods.find(period => period.key === "wtd")).map(entry => entry.position_id), ["1"]);
+  assert.deepEqual(review.relayGapsInPeriod({ gaps: [] }, periods.find(period => period.key === "wtd")), []);
 });
 
 
