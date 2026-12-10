@@ -173,13 +173,41 @@ to be built:
 | What may not be claimed | No figure from that tape may be reported as test 1's **official** answer. The official ICE lane stays blocked (D2 in the data-gatherer's register) and stays unscored with its reason |
 | What is genuinely missing | Nothing that needs a purchase: the 42 sessions with no admissible read are `D3`, and the H.10 tail is `D4` |
 
-**D6. Stamped prints for the `receipted` gate - and why that is not a universal prerequisite.** The committed replay is
-`structural` on **725 of 725** mornings and `receipted` on **0 of 725**, because most macro prints are saved with a
-date only. Those figures are a *legacy* count on the 725-session replay population and are not the candidate's
-denominator: the candidate's confirmed window is **521 sessions**, and a historical reconstruction uses its declared
-availability policy (479 of 521 priced on the broker tape; 486 of 521 for the broad dollar) rather than requiring an
-original receipt for every morning. The two counts are never mixed, and **a reconstruction does not wait on
-receipts**: the receipted gate is the stricter mode a run may ask for, not the baseline a run needs.
+### D6. Stamped prints for the `receipted` gate - not a universal prerequisite
+
+The committed replay is `structural` on **725 of 725** mornings and `receipted` on **0 of 725**, because most macro
+prints are saved with a date only. Those figures are a *legacy* count on the 725-session replay population and are
+not the candidate's denominator: the candidate's confirmed window is **521 sessions**, and a historical
+reconstruction uses its declared availability policy (479 of 521 priced on the broker tape; 486 of 521 for the broad
+dollar) rather than requiring an original receipt for every morning. The two counts are never mixed, and **a
+reconstruction does not wait on receipts**: the receipted gate is the stricter mode a run may ask for, not the
+baseline a run needs.
+
+### D7. The seven verifications that need git-ignored tapes - and whether acceptance waits on them
+
+`backtester/tmp/` is git-ignored (`.gitignore:18`), so a fresh checkout has no tapes. Seven assertions in the wider
+suite therefore fail there while passing in the canonical checkout, where the tapes are present. They are named here
+so the difference between "a clone is incomplete" and "the engine is unverified" is not left to a reader's
+inference:
+
+| Test | File | What it needs | Required for this engine's acceptance? |
+| --- | --- | --- | --- |
+| "every check passes and the committed artefact is a rebuild of the committed inputs" | `tests/input_reconciliation.test.js` | the outcome tapes the artifact is rebuilt from | **no** - reconciliation of input status, not the engine |
+| "both committed artefacts and the rendered table are what the inputs produce" | `tests/layer1_backtest_report.test.js` | the same tapes, through the report builder | **no** - the rendered backlog table |
+| "the built record agrees with the committed one and with the rendered document" | `tests/outcome_session_scorability.test.js` | `backtester/tmp/oanda_xau_usd_h1.csv`, `oanda_nas100_usd_h1.csv`, `oanda_eur_usd_h1.csv` | **no** - session scorability, a data question |
+| "28 of 35 sessions are scorable in every declared market, and the 7 that are not are the Fridays" | same | the same three tapes | **no** - as above |
+| "the one session on which the two endpoint rules disagree is named, not smoothed over" | same | the same three tapes | **no** - as above |
+| "a scorable count is not an accuracy figure and the provisional floor stays provisional" | same | the same three tapes | **no** - as above |
+| "the committed candidate reproduces from run-v1, the tape and the evidence bundles" | `tests/h1_candidate_dxy_cash.test.js` | `backtester/tmp/ftmo_dxy_cash_h1.csv` (770,380 bytes, sha256 `c68757cb...`, 10,052 bars, all three pinned in `ice.json`) | **no** - the candidate's data proof, not the engine |
+
+None of the seven loads `run_store`, `execution_accounting`, `trade_path_run`, `layer1_engine/registry`, the page or
+the n8n bundle, so none of them is evidence about the engine; that is the whole of the claim here. **Their
+prerequisite is reproducible and authorised, not blocked in principle:** the tapes are produced by
+`node scripts/fetch_oanda_outcome_tapes.js` and `node scripts/acquire_oanda_h1_series.js`, which read credentials from
+the encrypted local store and never write them into the repository, and by the DXY.cash export whose size, digest and
+bar count are pinned in `ice.json`. No fixture was fabricated to make them pass, no assertion was weakened, and no
+private input was copied into public git. Status: **blocked in a pristine worktree until those commands are run; not
+blocked for this engine's acceptance, and green in the canonical checkout.**
 
 ## E. Deployment
 
