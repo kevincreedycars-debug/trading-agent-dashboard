@@ -3756,6 +3756,120 @@ test("the ledger recomputes each position from its own fields, states a disagree
   assert.equal(totals.agrees, false);
 });
 
+test("an open position's ledger row states no realised cost, and its floating figure cannot become one", () => {
+  // The 9 December defect, reproduced exactly: a position still open at the cutoff whose record carries `profit: 4.76`
+  // and no net. `Number(null)` is 0 and finite, so a guard written on it subtracted 4.76 from nothing and wrote a cost
+  // of -4.76 into the ledger JSON for a position that had not closed, while its gross read +4.76.
+  const day = "2026-12-04";
+  const openTrade = openPosition({
+    ticket: 208460488,
+    price_open: 49650.64,
+    stop_loss: 49360.68,
+    volume: 0.01,
+    profit: 4.76,
+    commission: null,
+    swap: null,
+    net_profit: null,
+    closed: undefined,
+    opened: { time_utc: "2026-12-09T20:32:02+00:00" }
+  });
+  const stillOpen = openCaseFor({ trade: openTrade, day, snapshotUtc: "2026-12-09T21:00:21Z" });
+  const closedCase = rCase({
+    day,
+    trade: closedTrade({
+      position_id: 801,
+      price_open: 3640,
+      stop_loss: 3630,
+      volume: 0.1,
+      profit: 250,
+      commission: -2.5,
+      swap: -2.5,
+      net_profit: 245,
+      opened: { time_utc: "2026-12-04T08:00:00+00:00" },
+      closed: { time_utc: "2026-12-04T09:00:00+00:00" }
+    })
+  });
+  const lane = laneOf([closedCase, stillOpen], { history: new Map(), period_rows: [] });
+  const { entries } = review.ledgerRows({ lanes: [lane], relay: null, periods: review.periodsForDay(day) });
+
+  const openRow = entries.find(entry => entry.ticket === 208460488);
+  assert.ok(openRow, "the open position is a ledger row");
+  assert.equal(openRow.realised, false);
+  assert.equal(openRow.costs, null, "no realised cost is stated for a position that has not closed");
+  assert.equal(openRow.gross_profit, null, "and no realised result either");
+  assert.equal(openRow.net_profit, null);
+  assert.equal(openRow.net_r, null);
+  assert.equal(openRow.floating_profit, 4.76, "the floating figure is kept, in its own field, as observed");
+  assert.match(openRow.floating_source, /floating/);
+  assert.match(openRow.unavailable, /still open at the cutoff/);
+
+  // Independently evidenced costs on a closed row are untouched: 250.00 gross less 245.00 net is the venue's 5.00.
+  const closedRow = entries.find(entry => entry.ticket === 801);
+  assert.equal(closedRow.realised, true);
+  assert.equal(closedRow.costs, -5);
+  assert.equal(closedRow.net_profit, 245);
+
+  // The day's totals count one closed position and its own cost; the open position adds no cost and no result.
+  const totals = review.ledgerTotals(entries);
+  assert.equal(totals.closed, 1);
+  assert.equal(totals.open, 1);
+  assert.equal(totals.costs, -5);
+  assert.equal(totals.net, 245);
+
+  // The conversion itself, at the point the defect was: a missing figure stays missing, and a stated pair still gives
+  // its own difference.
+  assert.equal(review.costsOf(null, 4.76), null);
+  assert.equal(review.costsOf(undefined, -12), null);
+  assert.equal(review.costsOf(8, null), null);
+  assert.equal(review.costsOf(245, 250), -5);
+  assert.ok(Math.abs(review.costsOf("0.20", "0.25") + 0.05) < 1e-12, "a stated net and gross are still read as figures");
+});
+
+test("a lane whose placements carry no re-entry flag marks a put-back from the identities, and not a stacked entry", () => {
+  const bars = [HELD, EXCURSION, RECLAIM, bar("2026-11-30T14:00:00+00:00", 3640, 3642), bar("2026-11-30T14:05:00+00:00", 3642, 3645)];
+  const trade = closedTrade({ closed: { time_utc: "2026-11-30T13:21:00+00:00" } });
+  // No `reentry` field at all, which is the shape FTMO 3's trader writes: the silence is not a statement that the entry
+  // was fresh, so the relationship is read from the order ticket that became the fill and the book around it.
+  const silent = reentryState({ reentry: undefined });
+  const flat = caseWith({ trade, feed: feedWith(bars, [trade, laterEntry()]), bars, state: silent });
+  assert.equal(flat.reentries.length, 1, `the fill after the exit, with the pair flat, is this trade's put-back: ${JSON.stringify(flat.reentries)}`);
+  assert.equal(flat.reentries[0].derived, true);
+  assert.equal(flat.reentries[0].follows_ticket, trade.position_id);
+  assert.equal(flat.reentries[0].accepted, true);
+  assert.match(flat.reentries[0].source, /carries no re-entry flag/);
+  assert.equal(flat.reentries_unmarked.length, 0, "and it is no longer described as unmarked");
+
+  // The same fill with another position of the pair still open: the identities do not support a put-back, so nothing is
+  // drawn and the chart is told which position stood in the way rather than going silent.
+  const overlapping = caseWith({
+    trade,
+    feed: feedWith(bars, [
+      trade,
+      laterEntry({ position_id: 311700050, opened: { time_utc: "2026-11-30T13:40:00+00:00" }, closed: { time_utc: "2026-11-30T15:00:00+00:00" } }),
+      laterEntry()
+    ]),
+    bars,
+    state: silent
+  });
+  assert.equal(overlapping.reentries.length, 0);
+  const blocked = overlapping.reentries_unmarked.find(entry => entry.ticket === 311700000);
+  assert.ok(blocked, `the fill whose row exists is stated: ${JSON.stringify(overlapping.reentries_unmarked)}`);
+  assert.match(blocked.reason, /second position on the pair/);
+  assert.deepEqual(blocked.pair_open_at_fill, [311700050]);
+  assert.equal(blocked.lane_writes_reentry_flag, false);
+  // The position standing in the way has no placement row of its own, so it is unmarked for its own reason: the two
+  // findings are kept apart rather than folded into one sentence.
+  const noRow = overlapping.reentries_unmarked.find(entry => entry.ticket === 311700050);
+  assert.match(noRow.reason, /carry no order ticket that became this fill/);
+
+  // A lane that does write the flag is read on the flag alone: an explicit `false` is a finding, and the identities do
+  // not overrule it.
+  const flagged = caseWith({ trade, feed: feedWith(bars, [trade, laterEntry()]), bars, state: reentryState({ reentry: false }) });
+  assert.equal(flagged.reentries.length, 0);
+  assert.equal(flagged.reentries_unmarked.length, 1);
+  assert.equal(flagged.reentries_unmarked[0].lane_writes_reentry_flag, true);
+});
+
 test("the appendix's ledger page follows the definitions and precedes the longer periods", () => {
   const day = "2026-12-04";
   const winner = rCase({ day, trade: closedTrade({ position_id: 801, ...PLUS_2_45, opened: { time_utc: "2026-12-04T08:00:00+00:00" }, closed: { time_utc: "2026-12-04T09:00:00+00:00" } }) });
@@ -3920,7 +4034,7 @@ test("the ledger carries each position's cost R and proves gross R plus cost R i
 // has no multiple and every bit as much money, so the period keeps its cash, its closed count and its win rate and
 // states Unavailable for R - with the subtotal over the accounts that do state one, never as the period's own figure.
 function relayWithUnratedHistory(over = {}) {
-  const gap = "the copy on position 61828068 has no source ticket in the copier's mapping store - it was placed on the destination before the copier started -, so the stop it was accepted with is not evidenced";
+  const gap = "the copy on position 61828068 has no source ticket (its closed_trades[].source_ticket is null) and the copier's mapping store holds no row for the position - it was placed on the destination before the copier started -, so mappings[].stop_price, the only record of the stop a copy was sent with, is absent: the stop it was accepted with is not evidenced, and none is inferred";
   const row = {
     account: "relay",
     ticket: "61828068",
@@ -4051,7 +4165,7 @@ test("the relay's reach is the horizon it read, not the oldest copy in it", () =
 // about the copies that closed inside it - and a period that holds no hole states its own R.
 test("a relay gap that closed before a period opened leaves that period's R whole, and the period holding it states the hole", () => {
   const day = "2026-12-04";
-  const gap = "the copy on position 61800001 has no source ticket in the copier's mapping store, so the stop it was accepted with is not evidenced";
+  const gap = "the copy on position 61800001 has no source ticket (its closed_trades[].source_ticket is null) and the copier's mapping store holds no row for the position, so mappings[].stop_price, the only record of the stop a copy was sent with, is absent: the stop it was accepted with is not evidenced, and none is inferred";
   const earlyClose = Date.parse("2026-11-10T10:00:00Z");
   const lane = laneOf([], {
     period_rows: [recordRow(1, "2026-12-04T09:00:00Z", 100, 1)],
@@ -4090,7 +4204,11 @@ test("a relay gap that closed before a period opened leaves that period's R whol
   assert.equal(rows["Rolling 30 days"][4], "Unavailable");
   // One sentence, naming the one period that has the hole - not the week and the month that never held it.
   const note = review.periodRCoverageNotes(summary.periods.periods).join(" ");
-  assert.match(note, /^Net R is not stated for the rolling 30 days: the cTrader relay's copies state no original risk: 1 earlier copy has no evidenced original stop: the stop each was accepted with is not in the copier's store/);
+  assert.match(note, /^Net R is not stated for the rolling 30 days: the cTrader relay's copies state no original risk: 1 earlier copy has no evidenced original stop: `mappings\[\]\.stop_price` - the stop each was accepted with - is absent from the copier's store \(the copy on position \d+ has no source ticket \(its closed_trades\[\]\.source_ticket is null\)/);
+  // ...and the same sentence says what the destination's own row does state, so a missing stop is not read as a missing
+  // copy: the fill, size and money are counted, and nothing is inferred to fill the hole.
+  assert.match(note, /The destination's own row states each copy's fill, size and money, and those are counted/);
+  assert.match(note, /no stop is inferred/);
   // And the store's own answer, asked period by period: the 10 November close is the rolling window's hole and no part of
   // the week, the month or the day.
   const periods = review.periodsForDay(day);

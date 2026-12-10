@@ -29,6 +29,13 @@ param(
   # checkout (root '.'), because another lane's trader writes a different file and one lane's placement rows read
   # against another's tickets would put a limit that account never placed into its page.
   [string]$State = "",
+  # The relay's own document (the copier's read of the cTrader account) and, when a build is made from a frozen read taken
+  # before the cutoff, the first read of that same document written after it. The second is used only to prove the relay's
+  # record covers the minutes to 21:00 - never to restate a copy's money - and a build that names none states its coverage as
+  # unproven rather than assuming the interval quiet. Empty means the builder's own default for the first; a host that
+  # publishes the document elsewhere names it.
+  [string]$Copier = "",
+  [string]$CopierLater = "",
   # The lanes file: every lane in it is on the review, and the cover names each one - including a lane whose snapshot
   # or trader state is not on this host, which is stated as unavailable rather than left out. Empty means this
   # checkout's own config file.
@@ -325,10 +332,61 @@ if ($Feed) {
   }
 }
 if ($Levels) { $arguments += @('--levels', $Levels) }
+if ($Copier) { $arguments += @('--copier', $Copier) }
+if ($CopierLater) { $arguments += @('--copier-later', $CopierLater) }
 # The recovered lane records, when they were read. Absent, the builder reaches exactly as far as the snapshots and says so.
 if ($historyDir) { $arguments += @('--history-dir', $historyDir) }
 $statePath = if ($State) { $State } else { Join-Path $repo 'tmp\live-trading-trader-state.json' }
-if ($statePath -and (Test-Path -LiteralPath $statePath)) { $arguments += @('--state', $statePath) }
+# Where a lane's own files live: the layout the lanes file means first, then one ancestor at a time. The intended layout is
+# <lane root>/<root>, and on the trading host it is not - the lanes file the task reads sits in C:\live-trading\publisher,
+# its rows say ../ftmo2 and ../ftmo3, and the files are at C:\ftmo2 and C:\ftmo3. Resolving only the intended layout is why
+# the 9 December review stated FTMO 2's and FTMO 3's placements as unrecorded while the files that record them sat unread.
+# The walk is bounded at three ancestors, says the level it found the lane at, and leaves a layout that already works
+# untouched.
+function Resolve-LaneDir([string]$Base, [string]$Root) {
+  $first = $null
+  $at = $Base
+  for ($level = 0; $level -lt 4; $level++) {
+    if (-not $at) { break }
+    $candidate = [System.IO.Path]::GetFullPath((Join-Path $at $Root))
+    if (-not $first) { $first = $candidate }
+    if (Test-Path -LiteralPath $candidate) { return [pscustomobject]@{ Dir = $candidate; Level = $level; First = $first } }
+    $at = Split-Path -Parent $at
+  }
+  return [pscustomobject]@{ Dir = $null; Level = $null; First = $first }
+}
+# The reporting rows a state file holds - placements, stop amendments, cancellations, closes and retired cycles - survive a
+# state file being replaced only if something keeps a copy of them, because the publisher's history keeps published
+# snapshots rather than the trader's own rows. This is that copy, and the file the builder reads: the live state merged with
+# every snapshot the lane has held, newest reading of each row winning. A lane it cannot read is passed as it is and the run
+# says so; retention never fails the review.
+$retainScript = Join-Path $repo 'scripts\retain-trade-review-state.js'
+$retainArchive = Join-Path $repo '.local\tmp\trade-review\state-archive'
+function Retain-LaneState([string]$LaneId, [string]$StateFile) {
+  if (-not (Test-Path -LiteralPath $retainScript)) {
+    Write-Log ('retention: ' + $LaneId + ' not retained (' + $retainScript + ' is not in this checkout), so this run reads the state file as the trader left it')
+    return $StateFile
+  }
+  try {
+    & $node $retainScript --lane $LaneId --state $StateFile --archive $retainArchive *>&1 | ForEach-Object { Write-Log ('  ' + [string]$_) }
+    $merged = Join-Path $retainArchive ($LaneId + '\retained.json')
+    if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $merged)) {
+      Write-Log ('trader state: ' + $LaneId + ' read from ' + $merged + ' (the live file ' + $StateFile + ' merged with every snapshot it has held)')
+      return $merged
+    }
+    Write-Log ('retention: ' + $LaneId + ' wrote no merged file (exit ' + $LASTEXITCODE + '), so this run reads the live state file')
+  } catch {
+    Write-Log ('retention: ' + $LaneId + ' failed (' + $_.Exception.Message + '), so this run reads the live state file')
+  }
+  return $StateFile
+}
+$lanesRows = @()
+if (Test-Path -LiteralPath $lanesPath) { $lanesRows = @((Get-Content -LiteralPath $lanesPath -Raw | ConvertFrom-Json).lanes) }
+$ownLane = @($lanesRows | Where-Object { [string]$_.root -eq '.' } | ForEach-Object { [string]$_.id })
+$ownLaneId = if ($ownLane.Count) { $ownLane[0] } else { 'ftmo-1' }
+if ($statePath -and (Test-Path -LiteralPath $statePath)) {
+  $arguments += @('--state', (Retain-LaneState $ownLaneId $statePath))
+}
 # Every lane keeps its own trader state under its own root, and that file is where this account's placement instants and
 # its stop's amendments are written down. Only this checkout's file was passed before, so the other accounts' pages stated
 # a stop's silence as unproven - and read their own placements as unrecorded - while the file that could prove both sat on
@@ -338,17 +396,24 @@ if ($statePath -and (Test-Path -LiteralPath $statePath)) { $arguments += @('--st
 if (-not $Feed) {
   $lanesBase = if ($LaneRoot) { $LaneRoot } else { Split-Path -Parent (Split-Path -Parent $lanesPath) }
   try {
-    foreach ($laneDef in @((Get-Content -LiteralPath $lanesPath -Raw | ConvertFrom-Json).lanes)) {
+    foreach ($laneDef in $lanesRows) {
       if (-not $laneDef.id -or -not $laneDef.root) { continue }
       # This checkout's own lane is the bare path passed above; naming it twice would only restate the same file.
       if ([string]$laneDef.root -eq '.') { continue }
-      $laneState = Join-Path ([System.IO.Path]::GetFullPath((Join-Path $lanesBase ([string]$laneDef.root)))) 'tmp\live-trading-trader-state.json'
+      $resolved = Resolve-LaneDir $lanesBase ([string]$laneDef.root)
+      if (-not $resolved.Dir) {
+        Write-Log ('trader state: ' + $laneDef.id + ' has no lane folder at ' + $resolved.First + ' or under three ancestors of it, so its placements and its stop amendments are stated as not recorded')
+        continue
+      }
+      if ($resolved.Level -gt 0) {
+        Write-Log ('trader state: ' + $laneDef.id + ' lane folder resolved at ' + $resolved.Dir + ' (' + $resolved.Level + ' ancestor' + $(if ($resolved.Level -eq 1) { '' } else { 's' }) + ' above ' + $resolved.First + ')')
+      }
+      $laneState = Join-Path $resolved.Dir 'tmp\live-trading-trader-state.json'
       if (-not (Test-Path -LiteralPath $laneState)) {
         Write-Log ('trader state: ' + $laneDef.id + ' has none at ' + $laneState + ', so its placements and its stop amendments are stated as not recorded')
         continue
       }
-      $arguments += @('--state', ([string]$laneDef.id + '=' + $laneState))
-      Write-Log ('trader state: ' + $laneDef.id + ' read from ' + $laneState)
+      $arguments += @('--state', ([string]$laneDef.id + '=' + (Retain-LaneState ([string]$laneDef.id) $laneState)))
     }
   } catch {
     Write-Log ('note: per-lane trader state not read (' + $_.Exception.Message + '), so every account but this checkout''s own states its placements and stop amendments as not recorded')

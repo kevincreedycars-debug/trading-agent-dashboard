@@ -1506,8 +1506,16 @@ function reentriesFor({ state, trade, feed, magic, rows, fillMs, exitMs, cutoffM
   const lastMs = rows.length ? Date.parse(rows[rows.length - 1].time_utc) + BAR_MS : Number.NaN;
   const own = Number(trade?.position_id ?? trade?.ticket);
   const seen = new Set();
+  // A lane whose trader writes no `reentry` flag at all is not a lane that says its entries were fresh: every row is
+  // silent, so the silence carries no finding. Where that is the shape of the rows, the relationship is read from the
+  // identities the rows and the account's own record do hold - the order ticket that became a fill, its instant, and
+  // the book around it. The rule both callers' lanes run is one trade at a time on a pair, so a fill on this instrument
+  // and strategy that opens after this trade's exit with nothing else of the pair open is this trade's put-back; one
+  // that opens while another position of the pair is still open is a second position, and it is left unmarked.
+  const recordsFlag = placements.some(row => row && typeof row.reentry === "boolean");
+  const openAt = ms => [...filled.values()].filter(fill => fill.opened_ms <= ms && (fill.closed_ms === null || fill.closed_ms > ms));
   return placements
-    .filter(row => row && row.placed === true && row.sent !== false && row.reentry === true)
+    .filter(row => row && row.placed === true && row.sent !== false && (row.reentry === true || (!recordsFlag && row.reentry === undefined)))
     .filter(row => row.symbol === trade.symbol && String(row.comment || "") === String(trade.comment || ""))
     .filter(row => Number(row.order_ticket) !== own && row.order_ticket !== null && row.order_ticket !== undefined)
     .map(row => ({ row, fill: filled.get(String(row.order_ticket)) || null }))
@@ -1515,6 +1523,8 @@ function reentriesFor({ state, trade, feed, magic, rows, fillMs, exitMs, cutoffM
     .filter(entry => entry.fill.opened_ms > exitMs)
     .filter(entry => !Number.isFinite(cutoffMs) || entry.fill.opened_ms < cutoffMs)
     .filter(entry => entry.fill.opened_ms >= firstMs && entry.fill.opened_ms <= lastMs)
+    .map(entry => ({ ...entry, derived: entry.row.reentry !== true, others: openAt(entry.fill.opened_ms).filter(fill => fill.ticket !== entry.fill.ticket && fill.ticket !== own) }))
+    .filter(entry => !entry.derived || entry.others.length === 0)
     .filter(entry => (seen.has(String(entry.fill.ticket)) ? false : seen.add(String(entry.fill.ticket))))
     .sort((a, b) => a.fill.opened_ms - b.fill.opened_ms)
     .map(entry => ({
@@ -1533,7 +1543,11 @@ function reentriesFor({ state, trade, feed, magic, rows, fillMs, exitMs, cutoffM
       // sent, is not a placement and is never drawn as one.
       accepted: entry.row.placed === true && entry.row.sent !== false && entry.row.refused !== true,
       // Where this claim comes from, so the JSON states it rather than the page.
-      source: "the trader's placement row marks it a re-entry and its order ticket became a filled entry in the lane's snapshot"
+      source: entry.derived
+        ? "the placement row that became this fill carries no re-entry flag (this lane's trader writes none), and the lane's own record shows the position this fill follows - the chart's own trade, exited before the fill - with no other position of the pair open when it filled"
+        : "the trader's placement row marks it a re-entry and its order ticket became a filled entry in the lane's snapshot",
+      derived: entry.derived,
+      follows_ticket: entry.derived ? own : null
     }));
 }
 
@@ -1548,7 +1562,16 @@ function laneFillsFor({ trade, feed, magic }) {
     const ticket = row.position_id ?? row.ticket;
     const openedMs = Date.parse(row?.opened?.time_utc || "");
     if (ticket === undefined || ticket === null || !Number.isFinite(openedMs)) return;
-    filled.set(String(ticket), { ticket: Number(ticket), opened_ms: openedMs, price: Number(row.price_open), side: row.side || null });
+    // `closed_ms` is null for a position still open: it is what tells a put-back after an exit from a second position
+    // stacked on a pair that was already in a trade, so it is carried rather than left to be re-read per chart.
+    const closedMs = Date.parse(row?.closed?.time_utc || "");
+    filled.set(String(ticket), {
+      ticket: Number(ticket),
+      opened_ms: openedMs,
+      closed_ms: Number.isFinite(closedMs) ? closedMs : null,
+      price: Number(row.price_open),
+      side: row.side || null
+    });
   };
   for (const row of Array.isArray(feed.closed_trades) ? feed.closed_trades : []) {
     if (Number(row?.magic) === Number(magic) && String(row?.comment || "") === String(trade.comment || "")) add(row);
@@ -1577,23 +1600,30 @@ function unmarkedFillsFor({ state, trade, feed, magic, rows, fillMs, exitMs, cut
   const own = Number(trade?.position_id ?? trade?.ticket);
   const firstMs = Date.parse(record[0].time_utc);
   const lastMs = Date.parse(record[record.length - 1].time_utc) + BAR_MS;
+  // The same shape of evidence `reentriesFor` reads: a lane whose rows carry no `reentry` field at all is silent rather
+  // than negative, so a fill it leaves unmarked is one the identities do not support - the pair was still in a trade
+  // when this fill happened - and the sentence says that instead of blaming a flag this lane never writes.
+  const recordsFlag = placements.some(row => row && typeof row.reentry === "boolean");
+  const fills = [...laneFillsFor({ trade, feed, magic }).values()];
+  const openAt = ms => fills.filter(fill => fill.opened_ms <= ms && (fill.closed_ms === null || fill.closed_ms > ms));
   const kept = [];
-  for (const fill of laneFillsFor({ trade, feed, magic }).values()) {
+  for (const fill of fills) {
     if (fill.ticket === own || marked.has(String(fill.ticket))) continue;
     if (!(fill.opened_ms > exitMs)) continue;
     if (Number.isFinite(cutoffMs) && fill.opened_ms >= cutoffMs) continue;
     if (!(fill.opened_ms >= firstMs && fill.opened_ms <= lastMs)) continue;
     const row = byTicket.get(String(fill.ticket)) || null;
+    const others = openAt(fill.opened_ms).filter(other => other.ticket !== fill.ticket && other.ticket !== own);
     kept.push({
       ticket: fill.ticket,
       filled_utc: new Date(fill.opened_ms).toISOString(),
       price: Number.isFinite(fill.price) ? fill.price : null,
       side: fill.side,
       // Why no R is drawn for it. The cases are different findings, and the page prints which one it is rather than one
-      // catch-all: a row that is missing, a row that says the order was never placed or sent, a row that is not a
-      // re-entry, a row for another instrument, and a lane that supplied no rows at all. A request the broker refused is
-      // not in this list: the fill it names is still the lane's own record, so its page marks the fill and states that no
-      // placement was accepted (see `reentriesFor`).
+      // catch-all: a row that is missing, a row that says the order was never placed or sent, a row for another
+      // instrument, a second position on a pair that was already trading, and a lane that supplied no rows at all. A
+      // request the broker refused is not in this list: the fill it names is still the lane's own record, so its page
+      // marks the fill and states that no placement was accepted (see `reentriesFor`).
       reason: !state
         ? "no trader state from this lane is among the files this review was built from, so nothing here says a re-entry was placed"
         : !row
@@ -1602,10 +1632,15 @@ function unmarkedFillsFor({ state, trade, feed, magic, rows, fillMs, exitMs, cut
             ? "the placement row that would have opened it says the order was never placed or never sent"
             : row.symbol !== trade.symbol || String(row.comment || "") !== String(trade.comment || "")
               ? "the placement row that became this fill is for another instrument or another strategy, so it is not this trade's re-entry"
-              : row.reentry !== true
-                ? "the placement row that became this fill does not mark it a re-entry"
-                : "the placement row for this fill states no instant this page can draw it at",
-      classified: false
+              : row.reentry !== true && !recordsFlag && others.length
+                ? `another position on ${trade.symbol} under the same strategy (ticket ${others[0].ticket}) was open when this fill happened, so this fill is a second position on the pair and not this trade's put-back`
+                : row.reentry !== true
+                  ? "the placement row that became this fill does not mark it a re-entry"
+                  : "the placement row for this fill states no instant this page can draw it at",
+      classified: false,
+      // What the identities could and could not establish, so the JSON carries the finding rather than the sentence.
+      pair_open_at_fill: others.map(other => other.ticket),
+      lane_writes_reentry_flag: recordsFlag
     });
   }
   kept.sort((a, b) => Date.parse(a.filled_utc) - Date.parse(b.filled_utc));
@@ -1879,6 +1914,26 @@ function relayCoverage({ doc, laterDoc, win }) {
   // close the frozen read held is still there unchanged, no close inside this window is missing, no ticket was sent in the
   // gap, the open count did not rise, and no money moved between the two reads.
   const insideAdds = coverage.closed.added.filter(entry => entry.inside_window);
+  // What the two reads say about the interval itself, apart from whether the money in it is final: no ticket mapped, no
+  // position closed, none dropped. A later settlement of an *earlier* row (a commission revised at 21:10 on a November
+  // close) leaves this quiet while still meaning the frozen read's cash is not the settled one, and the two findings are
+  // kept apart rather than folded into one "not covered".
+  coverage.events = {
+    copies_added: coverage.copies.added.length,
+    closes_added: coverage.closed.added.length,
+    closes_added_inside_window: insideAdds.length,
+    closes_dropped: coverage.closed.dropped.length,
+    closes_revised: coverage.closed.revised.length
+  };
+  coverage.interval_quiet = coverage.events.copies_added === 0 && coverage.events.closes_added === 0 && coverage.events.closes_dropped === 0;
+  coverage.revised = coverage.closed.revised.map(entry => ({
+    position_id: entry.position_id,
+    frozen_net: entry.frozen.net_profit,
+    later_net: entry.later.net_profit,
+    difference: Number.isFinite(Number(entry.later.net_profit)) && Number.isFinite(Number(entry.frozen.net_profit))
+      ? round(Number(entry.later.net_profit) - Number(entry.frozen.net_profit), 2)
+      : null
+  }));
   const { balance: frozenBalance } = coverage.cash.frozen;
   const { balance: laterBalance } = coverage.cash.later;
   if (!Number.isFinite(readMs)) {
@@ -2230,7 +2285,7 @@ function relayDocument({ copierPath, win, nowMs = Date.now(), laterDoc = null })
       });
     } else {
       relay.notes.push({
-        text: `the relay's record is not proven to cover the cutoff: ${c.reason}`,
+        text: `the relay's record is not proven to cover the cutoff: ${c.reason}${c.events && c.interval_quiet ? `. The two reads do agree on the interval itself: between ${stamp(c.frozen_read_utc)} and ${stamp(c.read_utc)} no ticket was mapped, no position closed and none was dropped (${c.events.closes_added} closes added, ${c.events.closes_dropped} dropped, ${c.events.copies_added} tickets newly mapped, by event time), so what the later read changes is an earlier row's amount rather than what happened after 21:00` : ""}`,
         quiet: false
       });
     }
@@ -2376,10 +2431,40 @@ function copyRisk({ copy, trade, moves = [], stopEvidence = null }) {
     after_costs: null,
     before_costs_exact: null,
     after_costs_exact: null,
+    // What the destination's own record does evidence, field by field, so a copy with no original risk is a stated
+    // absence rather than an unexplained one. Every input here is the destination's: the copy's fill, its lot size, the
+    // destination's lot units for the symbol and the money the venue charged and paid. The stop is the one field that
+    // comes from the copier's store, and it is named rather than inferred: a level derived from the fill and the money
+    // would be a stop no record holds.
+    evidence: {
+      fill: copy && Number.isFinite(Number(copy.price_open)) ? Number(copy.price_open) : null,
+      fill_source: "the destination's own closed-trade row for this position (`closed_trades[].price_open`)",
+      size: copy && Number.isFinite(Number(copy.volume)) ? Number(copy.volume) : null,
+      size_source: "the destination's own closed-trade row (`closed_trades[].volume_lots`)",
+      monetary_value: copy && copy.spec && Number.isFinite(Number(copy.spec.lot_units)) ? Number(copy.spec.lot_units) : null,
+      monetary_value_source: "the destination's stated lot units for the symbol (`symbols[].lot_units`)",
+      stop_field: "mappings[].stop_price",
+      stop_present: Boolean(copy && Number.isFinite(Number(copy.stop)) && Number(copy.stop) > 0),
+      source_ticket: copy ? copy.source_ticket : null,
+      sources_checked: [
+        "the copier's mapping store, keyed by the destination position (`mappings[].stop_price`)",
+        "the destination's own closed-trade row for the position (`closed_trades[]`: fill, close, size, commission, swap, money and both instants, and no stop field)",
+        "the copier's list of positions it found already placed on the destination (`pre_copier.position_ids`)",
+        "the source lane's own record for the ticket the mapping names, where the mapping names one"
+      ],
+      inferred_stop: false
+    },
     text: "Unavailable"
   };
   const unavailable = reason => ({ ...base, reason });
   if (!copy) return unavailable("the relay carries no copy of this ticket, so no copy's result is realised");
+  // A copy with no source ticket has no `mappings` row at all, so the one field that could evidence the stop it was
+  // accepted with is absent, and the destination's own closed-trade row states the fill, the size, the money and the
+  // instants but never a stop. That is a missing field in a named record, not a missing relationship: the copy is this
+  // position's own, and its cash is counted. Only its multiple is unstated, and no stop is inferred to state one.
+  if ((copy.source_ticket === null || copy.source_ticket === undefined) && !base.evidence.stop_present) {
+    return unavailable(`the copy on position ${copy.position_id} has no source ticket (its \`closed_trades[].source_ticket\` is null) and the copier's mapping store holds no row for the position, so \`mappings[].stop_price\` - the only record of the stop a copy was sent with - is absent. The destination's own row states the fill, the lot size and the money, and those are counted; the stop it was accepted with is not evidenced, and none is inferred from them`);
+  }
   if (copy.state === "copied_open" || copy.state === "copied_closed_later") {
     return unavailable("the copy was still open at the cutoff, so no result is realised and no R is stated");
   }
@@ -2594,7 +2679,22 @@ function relayHistoryRows({ relay, lanes, fromMs, toMs }) {
         closed_ms: ms,
         reason: ticket
           ? `the copy on position ${positionId} names source ticket ${ticket}, which ${sourceLane.name || sourceLane.id}'s record does not hold`
-          : `the copy on position ${positionId} has no source ticket in the copier's mapping store${preCopier ? " - it was placed on the destination before the copier started -" : setupTest ? " - it is a standalone setup test on the destination -" : ""}, so the stop it was accepted with is not evidenced`,
+          : `the copy on position ${positionId} has no source ticket (its closed_trades[].source_ticket is null) and the copier's mapping store holds no row for the position${preCopier ? " - it was placed on the destination before the copier started -" : setupTest ? " - it is a standalone setup test on the destination -" : ""}, so mappings[].stop_price, the only record of the stop a copy was sent with, is absent: the stop it was accepted with is not evidenced, and none is inferred`,
+        // The precise field that is missing, where it was looked for, and what the destination's own record does state -
+        // so the gap is a named absence rather than a summary. The copy's cash, size and fill are all evidenced here and
+        // are counted in the period; only the multiple is unstated.
+        missing: {
+          field: "mappings[].stop_price",
+          value: null,
+          why: "the copier writes a stop price only for the orders it sent, and this position has no mapping row because it was not sent by the copier"
+        },
+        sources_checked: [
+          "the copier's mapping store, keyed by the destination position (`mappings[].stop_price`)",
+          "the destination's own closed-trade row for the position (`closed_trades[]`: fill, close, size, commission, swap, money and both instants, and no stop field)",
+          "the copier's list of positions it found already placed on the destination (`pre_copier.position_ids`)",
+          "the source lane's own record for the ticket the mapping names, where the mapping names one"
+        ],
+        risk: { available: false, inferred_stop: false, reason: "no accepted stop is in either record, so the copy's original risk and its R are Unavailable; its cash is counted" },
         // What the destination's own record states, so the gap is checkable rather than a sentence: the fill, the size,
         // the money and the two instants are all there, and the one field that is not is named.
         destination: {
@@ -5577,7 +5677,7 @@ function summaryOf(lanes, meta = {}) {
           // the stop their source tickets were accepted with" was wrong for the ones that have no source ticket at all -
           // four placed before the copier started and two standalone setup tests - so the sentence names the missing
           // field instead of a provenance that does not apply to every row.
-          const short = `${count} earlier cop${count === 1 ? "y has" : "ies have"} no evidenced original stop: the stop each was accepted with is not in the copier's store${example}`;
+          const short = `${count} earlier cop${count === 1 ? "y has" : "ies have"} no evidenced original stop: \`mappings[].stop_price\` - the stop each was accepted with - is absent from the copier's store${example}. The destination's own row states each copy's fill, size and money, and those are counted; only the multiple is not, and no stop is inferred`;
           notes[period.key] = {
             text: short,
             // The money, the closed count and the win rate are stated; only the multiple is not. This is the distinction
@@ -7053,6 +7153,16 @@ function appendixPeriodsHtml(summary, meta) {
   </section>`;
 }
 
+// The charges a record states: its net less its gross, and only where it states both. `Number(null)` is 0 and finite, so
+// a guard written on `Number.isFinite(Number(value))` reads a missing net as zero and turns an open position's floating
+// figure into a cost - which is exactly how -4.76 reached the 9 December ledger. `statedNumber` is the one conversion
+// that keeps a missing figure missing, and `costsOf` is the one place a ledger row's costs are derived.
+function costsOf(netValue, grossValue) {
+  const net = statedNumber(netValue);
+  const gross = statedNumber(grossValue);
+  return net === null || gross === null ? null : net - gross;
+}
+
 // --- the audit ledger: every position, and the calculation behind its R ------------------------------------------------
 //
 // A table of R values that was set from the same field the page was set from proves nothing: it is one reading printed
@@ -7068,7 +7178,7 @@ function appendixPeriodsHtml(summary, meta) {
 function ledgerEntryFor(facts) {
   const {
     page, account, name, currency, positionId, ticket, symbol, side, openedUtc, closedUtc, status,
-    fill, stop, stopEvidence, size, unit, unitLabel, gross, costs, net, reportR, deals, source, periods
+    fill, stop, stopEvidence, size, unit, unitLabel, gross, costs, net, floating, floatingSource, reportR, deals, source, periods
   } = facts;
   const closed = status !== "open";
   const riskPrice = Number.isFinite(fill) && Number.isFinite(stop) ? Math.abs(fill - stop) : null;
@@ -7115,9 +7225,16 @@ function ledgerEntryFor(facts) {
     },
     risk_price: riskPrice === null ? null : round(riskPrice, 6),
     risk_money: riskMoney === null ? null : round(riskMoney, 2),
-    gross_profit: Number.isFinite(gross) ? round(gross, 2) : null,
-    costs: Number.isFinite(costs) ? round(costs, 2) : null,
-    net_profit: Number.isFinite(net) ? round(net, 2) : null,
+    // Realised money only. A position still open at the cutoff has realised nothing: the figure its record carries is
+    // the floating result on the last read of it, and it is stated in `floating` with the read it came from. Reading
+    // `Number(null)` as a figure is how that floating 4.76 became a fabricated cost of -4.76 on 2026-12-09, so the
+    // money fields are gated on the row having closed.
+    gross_profit: closed && Number.isFinite(gross) ? round(gross, 2) : null,
+    costs: closed && Number.isFinite(costs) ? round(costs, 2) : null,
+    net_profit: closed && Number.isFinite(net) ? round(net, 2) : null,
+    realised: closed,
+    floating_profit: closed || !Number.isFinite(floating) ? null : round(floating, 2),
+    floating_source: closed || floatingSource === null || floatingSource === undefined ? null : floatingSource,
     gross_r: grossR === null ? null : round(grossR, 2),
     net_r: netR === null ? null : round(netR, 2),
     costs_r: costsR === null ? null : round(costsR, 2),
@@ -7173,6 +7290,10 @@ function ledgerRows({ lanes, relay, periods }) {
       const record = history.get(String(ticket)) || null;
       const stopEvidence = entry.r && entry.r.stop_evidence ? entry.r.stop_evidence : record ? record.stopEvidence : null;
       const accepted = stopEvidence ? statedNumber(stopEvidence.price) : null;
+      // A position the cutoff caught realises nothing. Its record's `profit` is the floating figure on the read the
+      // snapshot was taken at, so it is passed as `floating` and the realised fields stay empty - the page prints this
+      // row's money columns as em dashes, and the ledger's JSON says the same rather than inventing a cost from null.
+      const rowClosed = Boolean(trade.closed_utc) && entry.status !== "open";
       entries.push(ledgerEntryFor({
         page: true,
         account: lane.id,
@@ -7191,9 +7312,13 @@ function ledgerRows({ lanes, relay, periods }) {
         size: Number(trade.volume),
         unit: Number(trade.contract_size),
         unitLabel: "contract_size",
-        gross: statedNumber(trade.profit),
-        costs: Number.isFinite(Number(trade.net_profit)) && Number.isFinite(Number(trade.profit)) ? Number(trade.net_profit) - Number(trade.profit) : null,
-        net: statedNumber(trade.net_profit),
+        gross: rowClosed ? statedNumber(trade.profit) : null,
+        costs: rowClosed ? costsOf(trade.net_profit, trade.profit) : null,
+        net: rowClosed ? statedNumber(trade.net_profit) : null,
+        floating: rowClosed ? null : statedNumber(trade.profit),
+        floatingSource: rowClosed
+          ? null
+          : "the floating result the account's own record states for a position still open at the cutoff, on the read this review was built from: it is not realised, is in no period and is in no cost",
         reportR: entry.r || null,
         deals: record ? record.row.deal_count : null,
         source: record ? "the lane's own record for this ticket" : "the review's page for this ticket",
@@ -7225,7 +7350,7 @@ function ledgerRows({ lanes, relay, periods }) {
         unit: Number(record.contract_size),
         unitLabel: "contract_size",
         gross: statedNumber(row.profit),
-        costs: Number.isFinite(Number(row.net_profit)) && Number.isFinite(Number(row.profit)) ? Number(row.net_profit) - Number(row.profit) : null,
+        costs: costsOf(row.net_profit, row.profit),
         net: statedNumber(row.net_profit),
         reportR: periodRow ? { available: periodRow.r !== null, after_costs: periodRow.r, before_costs: periodRow.r_before } : null,
         deals: row.deal_count,
@@ -7295,9 +7420,13 @@ function ledgerRelayEntries({ lanes, relay, periods }) {
       size: Number(copy.volume),
       unit: Number(copy.spec && copy.spec.lot_units),
       unitLabel: "lot_units",
-      gross: statedNumber(copy.profit),
-      costs: Number.isFinite(Number(copy.net_profit)) && Number.isFinite(Number(copy.profit)) ? Number(copy.net_profit) - Number(copy.profit) : null,
-      net: statedNumber(copy.net_profit),
+      gross: copy.state === "copied_open" ? null : statedNumber(copy.profit),
+      costs: copy.state === "copied_open" ? null : costsOf(copy.net_profit, copy.profit),
+      net: copy.state === "copied_open" ? null : statedNumber(copy.net_profit),
+      floating: copy.state === "copied_open" ? statedNumber(copy.profit) : null,
+      floatingSource: copy.state === "copied_open"
+        ? "the copy's floating result on the destination's own read, for a position still open at the cutoff: not realised, and in no total"
+        : null,
       reportR,
       deals: copy.deal_count,
       source: "the destination account's own record, matched to its source ticket by the copier's mapping store",
@@ -8442,6 +8571,52 @@ function buildLane({ def, laneRoot, levelsDoc, levelsPath, win, statePath, state
   return lane;
 }
 
+// What the stop paths and the re-entry marks were drawn from, as counts a reader can check against the document itself: how
+// many pages carry amendments, how many amendment segments were drawn, how many of those took effect inside the day, and how
+// many re-entry marks rest on a placement row's own flag rather than on the identities around it. It is written into every
+// build, revised or not, so the day's own review states it too.
+function stopAndReentryEvidence({ cases, lanes, window }) {
+  const list = Array.isArray(cases) ? cases : [];
+  const stopPages = list.filter(entry => entry.stops && entry.stops.drawn > 0);
+  const incomplete = list.filter(entry => entry.stops && entry.stops.complete === false);
+  const from = Number(window && window.from_ms);
+  const to = Number(window && window.to_ms);
+  return {
+    stop_history: {
+      pages_with_amendments: stopPages.length,
+      accepted_amendments: stopPages.reduce((total, entry) => total + (Number(entry.stops.drawn) || 0), 0),
+      // A segment after the first is an amendment, and its `from_utc` is the instant it took effect. The 9 December build
+      // draws 21 amendment segments over 8 FTMO 3 pages, of which 20 took effect inside the day: one was made at 16:01Z on
+      // 8 December, before the window opened.
+      amendments_in_window: stopPages.reduce((total, entry) => {
+        const segments = Array.isArray(entry.stops.segments) ? entry.stops.segments.slice(1) : [];
+        return total + segments.filter(segment => {
+          const at = Date.parse(segment.from_utc || "");
+          return Number.isFinite(at) && Number.isFinite(from) && Number.isFinite(to) && at >= from && at < to;
+        }).length;
+      }, 0),
+      pages_by_lane: Object.fromEntries((Array.isArray(lanes) ? lanes : [])
+        .map(lane => [lane.id, (lane.cases || []).filter(entry => entry.stops && entry.stops.drawn > 0).length])
+        .filter(entry => entry[1] > 0)),
+      refused_or_planned_not_drawn: list.reduce((total, entry) => total + (entry.stops?.rejected || 0) + (entry.stops?.planned || 0), 0),
+      states_used: [...new Set((Array.isArray(lanes) ? lanes : []).filter(lane => lane.state_file).map(lane => path.basename(lane.state_file)))],
+      // A page whose lane had no trader state cannot draw a path, and says so; the count is stated here so the build's own
+      // limits travel with it rather than being discovered page by page.
+      pages_stated_incomplete: incomplete.length,
+      lanes_stated_incomplete: [...new Set((Array.isArray(lanes) ? lanes : []).filter(lane => (lane.cases || []).some(entry => entry.stops && entry.stops.complete === false)).map(lane => lane.id))],
+      source: "the lane's trader state file: its `moves` rows, accepted only where the row says the stop was moved, drawn as the thin dashed stepped line at the instant each took effect"
+    },
+    reentries: {
+      markers: list.reduce((total, entry) => total + (Array.isArray(entry.reentries) ? entry.reentries.length : 0), 0),
+      pages: list.filter(entry => Array.isArray(entry.reentries) && entry.reentries.length).length,
+      marked_by_placement_row: list.reduce((total, entry) => total + (Array.isArray(entry.reentries) ? entry.reentries.filter(mark => mark.derived !== true).length : 0), 0),
+      derived_from_identities: list.reduce((total, entry) => total + (Array.isArray(entry.reentries) ? entry.reentries.filter(mark => mark.derived === true).length : 0), 0),
+      unmarked_fills: list.reduce((total, entry) => total + (Array.isArray(entry.reentries_unmarked) ? entry.reentries_unmarked.length : 0), 0),
+      source: "the trader's placement rows marked reentry, paired by order ticket to a filled entry in the same lane's snapshot, inside the chart's own post-exit candles and before the cutoff; where the lane's trader writes no reentry flag at all, the same pairing plus the account's own record of the pair being flat between the exit and the fill"
+    }
+  };
+}
+
 async function main(argv = process.argv.slice(2), { now = () => Date.now(), log = message => console.log(message), render = renderPdf } = {}) {
   let options;
   try {
@@ -8866,37 +9041,20 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
   // mail states, and exactly which stop and re-entry evidence the new drawing used and which pages state a limit on it.
   // This is the "document newly sourced evidence separately" the revision exists for - the prices and the tickets above
   // it are unchanged, and a reader can diff the two case documents and see only this block and the chart's coverage.
+  const cases = lanes.flatMap(lane => lane.cases);
   if (options.revised) {
-    const cases = lanes.flatMap(lane => lane.cases);
-    const stopPages = cases.filter(entry => entry.stops && entry.stops.drawn > 0);
-    const incomplete = cases.filter(entry => entry.stops && entry.stops.complete === false);
-    const states = [...new Set(lanes.filter(lane => lane.state_file).map(lane => path.basename(lane.state_file)))];
     casesDoc.revision = {
       revised: true,
       of: `trade-review-${day}.pdf`,
       subject: options.subject || null,
       send_key: options.mailKey || null,
       note: revisionSentence(day, options.revisionNote),
-      evidence: {
-        stop_history: {
-          pages_with_amendments: stopPages.length,
-          accepted_amendments: stopPages.reduce((total, entry) => total + (Number(entry.stops.drawn) || 0), 0),
-          refused_or_planned_not_drawn: cases.reduce((total, entry) => total + (entry.stops?.rejected || 0) + (entry.stops?.planned || 0), 0),
-          states_used: states,
-          // A page whose lane had no trader state cannot draw a path, and says so; the count is stated here so the
-          // revision's own limits travel with it rather than being discovered page by page.
-          pages_stated_incomplete: incomplete.length,
-          lanes_stated_incomplete: [...new Set(lanes.filter(lane => lane.cases.some(entry => entry.stops && entry.stops.complete === false)).map(lane => lane.id))],
-          source: "the lane's trader state file: its `moves` rows, accepted only where the row says the stop was moved"
-        },
-        reentries: {
-          markers: cases.reduce((total, entry) => total + (Array.isArray(entry.reentries) ? entry.reentries.length : 0), 0),
-          pages: cases.filter(entry => Array.isArray(entry.reentries) && entry.reentries.length).length,
-          source: "the trader's placement rows marked reentry, paired by order ticket to a filled entry in the same lane's snapshot, inside the chart's own post-exit candles and before the cutoff"
-        }
-      }
+      evidence: stopAndReentryEvidence({ cases, lanes, window: casesDoc.window })
     };
   }
+  // The same counts on every build, revised or not, so the day's own document states how many stop amendments it drew and
+  // how many re-entry marks it read from identities rather than from a placement row's flag.
+  casesDoc.evidence = stopAndReentryEvidence({ cases, lanes, window: casesDoc.window });
   fs.writeFileSync(`${base}.json`, `${JSON.stringify(casesDoc, null, 2)}\n`, "utf8");
   // The ledger as its own file beside the JSON: the same entries, in the form a spreadsheet opens, so a reader can check
   // any figure in the PDF against the fields it was calculated from without parsing a 4 MB document.
@@ -9059,6 +9217,7 @@ module.exports = {
   // The two corrections this build carries, exposed so a test can state them without a document: the charges as a
   // multiple of each position's own risk, and the counts of which record each original stop came from.
   costsInR,
+  costsOf,
   evidenceCounts,
   evidenceHtml,
   ledgerEntryFor,
