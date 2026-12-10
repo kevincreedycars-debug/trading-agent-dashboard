@@ -4313,9 +4313,11 @@ function chartSvg(caseDoc) {
     if (!spots.length) continue;
     // The multiple stands at the left edge of the beige area, above its own line, and only where it touches nothing: the
     // line is drawn either way, and the JSON says whether the word found room. Every candidate is on the guide's own
-    // line and inside the span the line is drawn across - a number that stepped away from its line, or past either end
-    // of it, would read as the label of whatever it moved towards. A crowd is answered by stepping along the line, from
-    // either end, and only then by the same line read from below, which still belongs to this line alone.
+    // line - a number that stepped up or down away from it would read as the label of the line it moved towards. Inside
+    // the span the line is drawn across first, from either end; then the same line read from below, which still belongs
+    // to this line alone; and, because a trade that lasted a candle or two shades a span narrower than the word itself,
+    // the multiple may hang past either end of its line on the line's own row rather than be dropped. A line is drawn
+    // whether or not the word beside it found room, and the number that names it is information, not decoration.
     const width = 3 + String(guide.label).length * 7.5 * 0.62;
     const candidates = [];
     for (const below of [false, true]) {
@@ -4323,6 +4325,15 @@ function chartSvg(caseDoc) {
         const row = below ? spot.y + 9.5 : spot.y - 2;
         for (let x = spot.left + 2; x + width <= spot.right + 1; x += 8) candidates.push({ x, y: row, anchor: "start" });
         for (let x = spot.right; x - width >= spot.left - 1; x -= 8) candidates.push({ x, y: row, anchor: "end" });
+      }
+    }
+    for (const below of [false, true]) {
+      for (const spot of spots) {
+        const row = below ? spot.y + 9.5 : spot.y - 2;
+        for (let step = 2; step <= 96; step += 8) {
+          candidates.push({ x: spot.left + step, y: row, anchor: "start" });
+          candidates.push({ x: spot.right - step, y: row, anchor: "end" });
+        }
       }
     }
     frame.guideLabel({ r: guide.r, text: guide.label, colour: INK.faint, size: 7.5, candidates, reservedBoxes: markBoxes });

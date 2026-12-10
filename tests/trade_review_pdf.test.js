@@ -1919,6 +1919,36 @@ test("a guide's multiple steps along its own line rather than printing over a ma
   assert.deepEqual(review.chartAudit(svg), [], "and the gate the 10 December review failed on passes this chart");
 });
 
+// A trade that lasted a single candle shades a span narrower than the word that names its ladder - five pixels, against a
+// twelve-pixel multiple. The line is drawn either way, so the number must stand past the end of its own line rather than be
+// dropped: a reader shown a faint 3R run has to be able to read which run it is. This is the shape the 10 December review
+// turned up on its chart 91 (position 208735215), where a span of 5.3 px left all five multiples unlabelled until the
+// candidates were allowed past the span's ends.
+test("a multiple is printed past the end of its line when the span is narrower than the word", () => {
+  const bars = denseGuideBars();
+  const trade = closedTrade({ stop_loss: 3625.85, opened: { time_utc: "2026-11-30T13:25:10+00:00" }, closed: { time_utc: "2026-11-30T13:27:00+00:00" } });
+  const doc = caseWith({ trade, bars, feed: feedWith(bars, [trade]) });
+  assert.equal(doc.risk_guides.available, true);
+  const svg = review.chartSvg(doc);
+  assert.ok(svg.includes('data-guides="5"'), "five guides are drawn");
+  const shade = [...svg.matchAll(/<rect x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="#b8841a" opacity="0.08"\/>/g)]
+    .map(match => ({ x: Number(match[1]), width: Number(match[3]) }))[0];
+  assert.ok(shade.width < 12, `the trade shades a span narrower than a multiple: ${shade.width.toFixed(1)} px`);
+  assert.ok(svg.includes('data-guide-labels="5"'), "and all five multiples are printed anyway");
+  const guides = [...svg.matchAll(/<line x1="(-?[\d.]+)" y1="(-?[\d.]+)"[^>]*data-kind="guide" data-r="([\d.]+)"/g)]
+    .map(match => ({ r: Number(match[3]), y: Number(match[2]) }));
+  const labels = chartMarks(svg).label.filter(label => /^\d(\.\d)?R$/.test(label.text));
+  assert.equal(labels.length, 5);
+  for (const label of labels) {
+    const own = guides.find(guide => `${guide.r}R` === label.text);
+    assert.ok(own, `${label.text} names a guide this chart draws`);
+    const gap = Math.min(Math.abs(label.box.y + label.box.height - (own.y + 1)), Math.abs(label.box.y - (own.y + 2)));
+    assert.ok(gap <= 3, `${label.text} still stands on its own line, ${gap.toFixed(1)} px from it`);
+  }
+  assert.ok(labels.every(label => label.box.x + label.box.width > shade.x + shade.width + 1), "each multiple hangs past the end of the span, on its own row");
+  assert.deepEqual(review.chartAudit(svg), [], "and the chart still passes the gate");
+});
+
 test("FTMO 2's ladder is 1R to 3R, with its floor at 1R and the trail activation at 1.5R", () => {
   const lanesDoc = {
     lanes: [{
