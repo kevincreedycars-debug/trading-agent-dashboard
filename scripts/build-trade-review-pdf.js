@@ -3547,6 +3547,12 @@ function chartFrame({
   const leaders = [];
   const problems = [];
   const pending = [];
+  // A guide's own multiple, queued rather than placed while its line is drawn: the marks it must not cover - every
+  // event's dot, the fill and exit triangles, the leg badges, a re-entry's ring - stand only once the callouts that own
+  // them have been placed, which is after the guides. Queued here and placed by `flush`, the number reads the finished
+  // ledger of boxes, so it can never be printed over a mark that was drawn later.
+  const guideQueue = [];
+  const guidePlaced = [];
   const debug = Boolean(process.env.TRADE_REVIEW_CHART_DEBUG);
   const noteDrop = message => {
     problems.push(message);
@@ -3760,8 +3766,11 @@ function chartFrame({
   // A label that has to sit inside the plot - the R of a later re-entry, or the small multiple beside a risk guide,
   // which stays one small mark - is placed against the boxes already reserved, and only where it touches nothing. Its
   // `kind` travels in the markup so an audit and a test can tell a guide's label from an event's; `quiet` is for the
-  // guide labels, whose line is drawn whether or not there was room for the word beside it.
-  function inlineLabel({ anchor, text, colour, size = 9, candidates = [], reservedBoxes = [], kind = "inline", quiet = false }) {
+  // guide labels, whose line is drawn whether or not there was room for the word beside it. `leadersMayPass` is for
+  // those same multiples: one stands on its own line and a leader may run behind it, because the label is painted last
+  // on its own white ground and `paint` marks it masked - the approved look. An event label is never allowed that, so
+  // the default refuses a slot a leader runs through.
+  function inlineLabel({ anchor, text, colour, size = 9, candidates = [], reservedBoxes = [], kind = "inline", quiet = false, leadersMayPass = false }) {
     const boxWidth = 3 + String(text).length * size * 0.62;
     const boxHeight = size + 3;
     for (const candidate of candidates) {
@@ -3775,7 +3784,7 @@ function chartFrame({
       if (clashAny(rect)) continue;
       // A leader already drawn is a line this label may not be printed across: the leader belongs to another label, and
       // a letter sitting on one reads as part of that other callout.
-      if (leaders.some(lead => segmentCrossesBox(lead.from, lead.to, rect))) continue;
+      if (!leadersMayPass && leaders.some(lead => segmentCrossesBox(lead.from, lead.to, rect))) continue;
       const index = labels.length;
       labels.push({ index, kind, rect, band: "plot", row: 0, panel: home.index, text, colour, size, masked: false, x: candidate.x, y: candidate.y, anchorSide });
       return rect;
@@ -3864,10 +3873,27 @@ function chartFrame({
     },
     flush: () => {
       pending.splice(0).forEach(spec => (spec.line ? lineLabel(spec.line) : callout(spec.callout)));
+      // The guide multiples go last of all, after every callout and every deferred stop label is on the chart: placed
+      // against that finished ledger, a number cannot be printed over a dot, a triangle, a badge or another label,
+      // however crowded the pane. A leader may pass behind one - the multiple belongs on its own line, at the span's
+      // left edge - and `paint` marks it masked, which is the approved look and what the audit reads.
+      for (const spec of guideQueue.splice(0)) {
+        const box = inlineLabel({ ...spec, kind: "guide", quiet: true, leadersMayPass: true });
+        guidePlaced.push({ r: spec.r, text: spec.text, box, labelled: Boolean(box) });
+      }
     },
     callout,
     lineLabel,
     inlineLabel,
+    // A guide's multiple, queued for `flush`: the caller says where the number may stand (every candidate on its own
+    // line, inside the beige span it is drawn across), and the frame says whether one was free.
+    guideLabel: spec => {
+      guideQueue.push(spec);
+      return guideQueue.length;
+    },
+    // What became of each queued multiple, in the order they were queued: the chart's own JSON and markup state how many
+    // of its drawn guides carried their number, and a test reads the same list.
+    guidePlacements: () => guidePlaced.slice(),
     paint,
     reserve: box => {
       reserved.push(box);
@@ -4269,41 +4295,37 @@ function chartSvg(caseDoc) {
     pushBox(placedAt, Number(entry.placement_price), { x: -4, y: -4, width: 8, height: 8 });
   }
 
-  const guideLabelsPlaced = [];
   for (const guide of guidesDrawn) {
     const trigger = guide.kind === "breakeven" || guide.kind === "trail";
     const colour = trigger ? INK.guideTrigger : INK.guide;
     const dash = trigger ? "3 2" : "1 3";
-    let labelled = false;
+    // Every pane this line is drawn in, drawn now: its multiple is queued, not placed, because the marks it must not
+    // cover are drawn after the guides. The 2026-12-10 review failed its audit on exactly that order - chart 94 carried
+    // "1R" over the dot at 376,278, a stop's own callout dot eight pixels above the guide, which did not exist yet when
+    // the number was placed.
+    const spots = [];
     for (const span of shadeSpans) {
       const y = span.panel.yOf(Number(guide.price));
       if (y < span.panel.top + 1 || y > span.panel.bottom - 1) continue;
       frame.line(span.x1 + 0.5, y, span.x2, y, colour, trigger ? 1 : 0.9, dash, ` data-kind="guide" data-r="${guide.r}" data-trigger="${trigger ? "1" : "0"}"`);
-      if (labelled) continue;
-      labelled = true;
-      // The multiple stands at the left edge of the beige area, above its own line, and only where it touches
-      // nothing: the line is drawn either way, and the JSON says whether the word found room.
-      const box = frame.inlineLabel({
-        anchor: { x: span.x1 + 1, y: y - 2 },
-        text: guide.label,
-        colour: INK.faint,
-        size: 7.5,
-        kind: "guide",
-        quiet: true,
-        reservedBoxes: markBoxes,
-        // Every candidate stays on the guide's own line: a multiple that stepped up or down to dodge a neighbour
-        // would read as a label for the line it moved towards. A crowd is answered by stepping along the line.
-        candidates: [
-          { x: span.x1 + 2, y: y - 2, anchor: "start" },
-          { x: span.x1 + 18, y: y - 2, anchor: "start" },
-          { x: span.x1 + 34, y: y - 2, anchor: "start" },
-          { x: span.x1 + 50, y: y - 2, anchor: "start" },
-          { x: span.x1 + 66, y: y - 2, anchor: "start" },
-          { x: span.x1 + 82, y: y - 2, anchor: "start" }
-        ]
-      });
-      guideLabelsPlaced.push({ r: guide.r, labelled: Boolean(box) });
+      spots.push({ left: span.x1, right: span.x2, y });
     }
+    if (!spots.length) continue;
+    // The multiple stands at the left edge of the beige area, above its own line, and only where it touches nothing: the
+    // line is drawn either way, and the JSON says whether the word found room. Every candidate is on the guide's own
+    // line and inside the span the line is drawn across - a number that stepped away from its line, or past either end
+    // of it, would read as the label of whatever it moved towards. A crowd is answered by stepping along the line, from
+    // either end, and only then by the same line read from below, which still belongs to this line alone.
+    const width = 3 + String(guide.label).length * 7.5 * 0.62;
+    const candidates = [];
+    for (const below of [false, true]) {
+      for (const spot of spots) {
+        const row = below ? spot.y + 9.5 : spot.y - 2;
+        for (let x = spot.left + 2; x + width <= spot.right + 1; x += 8) candidates.push({ x, y: row, anchor: "start" });
+        for (let x = spot.right; x - width >= spot.left - 1; x -= 8) candidates.push({ x, y: row, anchor: "end" });
+      }
+    }
+    frame.guideLabel({ r: guide.r, text: guide.label, colour: INK.faint, size: 7.5, candidates, reservedBoxes: markBoxes });
   }
 
   // The grid the trade was read against, drawn but not labelled line by line: the trade's own line carries the one
@@ -4526,9 +4548,12 @@ function chartSvg(caseDoc) {
   }
 
   frame.timeAxis();
-  // Everything deferred - the stop's levels - is printed now, around the badges and the fill and exit labels that were
-  // placed first, and then every label is painted on its own white ground over the leaders it may pass behind.
+  // Everything deferred - the stop's levels, then the guides' multiples - is printed now, around the badges and the fill
+  // and exit labels that were placed first, and then every label is painted on its own white ground over the leaders it
+  // may pass behind. The multiples are read back after the flush, because that is when the frame knows which of them
+  // found a place on their own line.
   frame.flush();
+  const guideLabelsPlaced = frame.guidePlacements();
   frame.paint();
   return `<svg viewBox="0 0 ${CHART_WIDTH} ${CHART_HEIGHT}" width="${CHART_WIDTH}" height="${CHART_HEIGHT}" role="img" data-dropped="${frame.problems.length}" data-dropped-note="${esc(frame.problems.join(" / "))}" data-labels="${frame.labels.length}" data-guides="${guidesDrawn.length}" data-guides-off-scale="${guidesOffScale}" data-guide-labels="${guideLabelsPlaced.filter(entry => entry.labelled).length}" data-reentries="${reentryMarks.length}" data-reentry-placements="${reentryMarks.filter(mark => mark.placement).length}" aria-label="candles, the level and its grid, the original-risk guides, the stop path in red, the target, the fill, the exit, the three legs, and the accepted re-entry placements and fills">${frame.parts.join("")}</svg>`;
 }

@@ -2047,14 +2047,28 @@ close's commission (61743714: -0.18 to -0.12, net -23.86 to -23.80), so `coverag
 The trader writes one cumulative state file per lane and replaces it whole on every tick; its arrays are 200-row ring buffers
 that repeat an event many times and roll the oldest away. The publisher's git history keeps published snapshots, so fills and
 money survive; the placements, stop amendments, cancellations and retired cycles do not. `scripts/retain-trade-review-state.js`
-now writes an append-only snapshot of those rows per lane per run and merges every snapshot with the live file, newest reading
-of each event winning, into `<repo>\.local\tmp\trade-review\state-archive\<lane>\retained.json` - the file the wrapper gives the
-builder. It states the continuity it checks: rows read, repeats folded, distinct events held, rows only the archive still holds,
+writes an append-only snapshot of those rows per lane per run and merges every snapshot with the live file, newest reading of
+each event winning, into **`C:\live-trading\trade-review-archive\<lane>\retained.json`** - the file the wrapper gives the
+builder. That folder is the authoritative copy and it lives **outside the working tree on purpose**: a `.local\tmp` path is
+scratch, and a host clean-up or a checkout that moves takes it with it. `scripts/capture-trade-review-state.js`, run every five
+minutes by the `TradeReviewCapture` task, writes the same rows into the same folder, so a state file replaced between two
+evening runs still leaves the rows the publisher's history does not hold; `$env:TRADE_REVIEW_ARCHIVE` overrides the path, and a
+development checkout with no host keeps its own folder under `.local` (gitignored) rather than inventing a host path.
+
+**There is no off-host backup of that archive.** `C:\live-trading\backups` holds code backups only; the rows live on the
+trading host alone, and losing the host loses them. That is stated here rather than implied, because the archive is the only
+copy of the placements, amendments and cancellations the publisher's history never held.
+
+The merge states the continuity it checks: rows read, repeats folded, distinct events held, rows only the archive still holds,
 and a count that fell between snapshots as a regression. On the host's first two runs: ftmo-1 `cancellations 200 rows / 15
 events`, `closes 200 rows / 2 events`; ftmo-3 `placements 200 rows / 201 events` - one placement the ring buffer has already
-rolled past, kept by the archive. `tests/trade_review_retention.test.js` holds the merge: a shrunk file keeps every row it
-held, the live reading wins a row both hold, a ring buffer's repeats fold once, and a row with no identity fields is its own
-event rather than one key.
+rolled past, kept by the archive. The 10 December system run read `411` events for ftmo-1, `314` for ftmo-2 and `429` for
+ftmo-3 out of the same 200-row buffers, every one of them distinct. `tests/trade_review_retention.test.js` holds the merge: a
+shrunk file keeps every row it held, the live reading wins a row both hold, a ring buffer's repeats fold once, and a row with
+no identity fields is its own event rather than one key. `tests/trade_review_capture.test.js` holds the five-minute capture:
+each lane's own files, the journal's last line as the idle/stale evidence, the head window and its 4 KB anchor, the rollover
+count, and the per-lane completeness.
+
 
 
 ### The authoritative revision, and what a reader opens
@@ -2107,6 +2121,9 @@ accepted amendment is written down with the instant it took effect.
 | `C:\live-trading\runtime\lib\n8n_mail_client.js` | `f7f3a763...` | unchanged |
 | `C:\live-trading\runtime\lib\trade_review_periods.js` | `b111c690...` | unchanged |
 
+**The builder in this table was superseded on 2026-12-10** by `87435103c50e...` (626,973 B), the fix for the chart-94 failure
+recorded in the next section but one; the wrapper, the retention script and the two libraries are still the bytes below.
+
 Hashes were read back from the host after each copy; `node --check` exits 0 on both JavaScript files, the wrapper parses with
 0 errors, and `--help` exits 0 on the host. Backups of every replaced file are under
 `C:\live-trading\runtime\.local\tmp\backup-trade-review-20261210T161629Z\` (the 08:42Z pair), `...T162008Z` (the first
@@ -2133,6 +2150,97 @@ task removed afterwards (recorded in `evidence\system-verify.txt`):
   `.eml` exists under `C:\live-trading`. The schedule, the recipient, the transport and the duplicate protection are as they
   were.
 
+### The 10 December failure: a guide's multiple printed over a dot
+
+The 10 December review was refused by its own annotation gate twice before it shipped:
+
+| run | finding |
+| --- | --- |
+| 19:29Z, from the archive's retained state | `chart 94: "1R" is printed over a mark at 443,295` |
+| 21:01Z, the 21:00 catch-up with 30 days of recovered history | `chart 94: "1R" is printed over a mark at 376,278` |
+
+126 charts each time, one problem, exit 1, no PDF, no `.delivered-` marker, no mail. The figure is FTMO 3's ticket
+**208849289**: US100.cash short from 26,379.78 at 16:26:40Z to 26,354.48 at 16:55:02Z, one pane, five original-risk guides, one
+verified re-entry. The mark was that position's own stop label for the level it held at the end, 26,354.78 - 27.7 points, or
+8.4 px, above the 1R guide (26,327.11, the entry less its 52.67-point risk). The multiple's box stands 9.5 px above its line with
+a 10.5 px height, so the two boxes overlapped by 4.6 px across and 3.4 px down.
+
+The cause was the drawing's order, not its information. The multiple was placed while the guide line itself was drawn, and the
+frame gathered only the marks it already knew - the fill and exit triangles, the leg badges, the re-entry rings. Every callout's
+own dot joins the frame's reserved ledger later, when the callout is placed, so a guide's number could be printed over a dot that
+did not exist yet. On this chart the dot was the stop's.
+
+The fix is in `chartFrame`: a guide's multiple is now queued and placed by `flush`, after every callout and every deferred stop
+label is on the chart, so the number is placed against the finished ledger of boxes and cannot cover a mark drawn later. Its
+candidates are every position along its own line inside the beige span, from either end, above the line first and under it only
+when the line has no room above; `inlineLabel` gained `leadersMayPass`, used only by the multiples, so one still stands on its
+own line where a leader may pass behind it (the approved look, marked masked). No mark moved, no label was dropped, the faint
+guides, the dashed stepped stop path, RP/RT at their own instants and the leaders are unchanged, and nothing in the fix names a
+chart, a ticket or a price. On the reprinted chart `1R` moved from `368.5,276.5` to `360.5,276.5`, the same row on its own line;
+`2R`-`5R` and `RP`/`RT` are identical in place.
+
+`tests/trade_review_pdf.test.js` holds the case: a short trade whose beige span is four candles wide with its stop amended to
+just off the 1R guide, so the dot of that amendment's own label stands on the line the multiple is printed above. The test
+asserts the audit is clean, that all five multiples are printed, that a dot really does stand on the 1R guide inside the span
+(the failing case and not a merely crowded one), that no multiple is printed over any mark, and that each still stands on its own
+line inside the span.
+
+| what | evidence |
+| --- | --- |
+| the root cause, the position and the before/after boxes | `reports\trade-review\2026-12-10\evidence\chart-94.txt`, with 8x crops of the same corner in `shots\` |
+| the failing document itself | the 21:01 build's HTML, 2,147,519 bytes, 126 charts, refused at 21:01:55 |
+| the repaired chart | the delivered HTML's chart 94: `1R` at 360.5,276.5, all five multiples printed, every dot whole |
+
+### The deployment, and the run that proves it
+
+| file | before | now |
+| --- | --- | --- |
+| `C:\live-trading\runtime\scripts\build-trade-review-pdf.js` | `3057796CF649...` 624,170 B | `87435103C50E...` 626,973 B |
+
+The previous bytes are kept at `C:\live-trading\backups\trade-review-20261210T211406Z\scripts__build-trade-review-pdf.js`
+(624,170 bytes, `3057796CF649D5B762147D3A61B56CA2FE3AD1AFD7EAAA62056A41657F39B184`), beside the wrapper and the five libraries the
+review runs on. The deployed file's hash was read back from the host after the copy
+(`87435103C50E07D6237F34CF5C089BBA8D8E1B36AD67C1E31CFED7D16E148BE5`, 626,973 bytes) and `node --check` exits 0 on it. Nothing
+else was replaced: the wrapper, the retention and capture scripts and the two libraries are byte-identical to what the 21:01 run
+used.
+
+The host's code-preservation guard (`C:\live-trading\logs\build-host.ps1`) holds seven review files outside the tree across a
+`git checkout` of its pin and puts them back by hash; its own functions were exercised on the deployed builder without running the
+checkout - the file was deleted (as a checkout of the pin, whose tree has no builder, would leave it) and then replaced by the
+pre-fix bytes - and both round trips restored `87435103C50E`, with the guard's own line `review pipeline intact: builder
+87435103C50E, wrapper 15955647A89F` (`reports\trade-review\2026-12-10\evidence\preserve-guard.txt`).
+
+The scheduled route was then run as **SYSTEM**, with `TradeReviewDaily`'s own arguments, without `-Send` and without
+`-MailConfig`, into its own folder and under its own `-MailKey`, under a temporary task that was unregistered afterwards
+(`reports\trade-review\2026-12-10\evidence\system-verify.txt`):
+
+- it finished in 45 s with result 0, and its files are owned by `NT AUTHORITY\SYSTEM`;
+- it consumed each lane's own retained state from `C:\live-trading\trade-review-archive\<lane>\retained.json` (ftmo-2 and
+  ftmo-3's lane folders resolved at `C:\ftmo2` and `C:\ftmo3`) and the recovered history for all three lanes (131, 171 and 208
+  closes over 34 sampled reads each, no hole between them), and gave the builder `--state` for each;
+- the builder printed `sha256 87435103c50e...`, **126 charts, 0 annotation problems**, exit 0;
+- nothing was mailed and nothing was recorded as delivered: no new `.delivered-` marker (the real one stayed at 21:16:56.359Z),
+  `deliveries.jsonl` unchanged at its 10 lines, the delivered PDF unchanged, and no `.eml` anywhere under `C:\live-trading`.
+
+### The evening's delivery
+
+The 21:00 catch-up fired at 21:16:02Z with the corrected builder in place and delivered the day. The record
+(`deliveries.jsonl`, 21:16:56.190Z) states one attempt, no duplicate, message id `1a261d0fdcc1f7d9` to `a17@live.co.uk`, and the
+workflow's own confirmation of the attachment's hash:
+
+| file | bytes | sha256 |
+| --- | --- | --- |
+| `trade-review-2026-12-10.pdf` | 1,384,735 | `382A6A587BFE971612BDC615DF7E367DD8F3E98F9B687DBE43D6986C2F710346` |
+| `trade-review-2026-12-10.html` | 2,232,825 | `C9B39D2E7EF51FBB5A4BF6BA5B6CCC4DD335E62216E81AEB173D2264A48F38B3` |
+
+The day it reviews: 52 entered, 48 closed, 5 open at the cutoff across four accounts, realised +87.87 USD, win rate 29% (14/48),
+Net R **+1.95** after costs (+4.62 before), 126 charts audited clean. `.delivered-2026-12-10` was written at 21:16:56.359Z, so
+the quarter-hourly catch-up will not send it again. The full record is in
+`reports\trade-review\2026-12-10\evidence\delivery.txt`.
+
+The 9 December revision (`rebuild-r4`) was not rebuilt, re-sent or touched: this change belongs to the 10 December night and to
+the builder that draws every night after it.
+
 ### What is still unresolved
 
 1. **Six earlier relay copies state no original risk**: `mappings[].stop_price` is absent because the destination's own row
@@ -2143,4 +2251,7 @@ task removed afterwards (recorded in `evidence\system-verify.txt`):
 3. **One FTMO 3 placement the live ring buffer has rolled past** is held by the retention archive (201 events against 200 rows)
    but has no fill of its own, so nothing is drawn for it.
 
-No known bug is left in place, and the production deployment is the corrected code, not the 08:42Z pair.
+No known bug is left in place, and the production deployment is the corrected code: the pair deployed on 2026-12-10T16:16Z was
+replaced at 21:14Z the same evening by the builder that draws a guide's multiple after its marks (`87435103C50E...`), and that
+builder drew and delivered the 10 December review. Nothing on this host is the 08:42Z pair, and nothing is the builder that
+misfiled the chart-94 multiple.

@@ -401,10 +401,17 @@ things changed on 2026-12-10, and one earlier claim was withdrawn.
 | where the corrected notes live | `reports/` is gitignored (`/reports/`), so `rebuild-r4`'s corrected README and its three new evidence files are in the folder, not in the repository | the folder's own `SHA256SUMS.txt` covers 28 files and every sum was re-verified; the repository carries the capture script, its wrapper, the retention change, the tests and this table |
 | nothing sent | no mail and no delivery marker from any run | `deliveries.jsonl`'s last line is still 2026-12-09T21:01:19Z, no `.delivered-2026-12-10` exists, no new `.eml` |
 
-**A defect found while verifying, which this work does not fix.** The build-only SYSTEM run resolved all three lanes from the
+**The defect found while verifying, fixed the same evening.** The 19:31Z build-only SYSTEM run resolved all three lanes from the
 new archive and read their retained state, then the builder's own chart audit refused today's window: `chart 94: "1R" is
-printed over a mark at 443,295`, 123 charts, exit 1, no marker, no mail. The same build with the **live state files alone and
-no archive** reproduces it exactly, so it is a pre-existing layout defect on a dense day and not a consequence of the retained
-rows. It will make the next delivered review wait: the 21:00 run will refuse to deliver and leave the slot free, which is the
-gate doing its job, until the annotation placement is fixed in the builder. Nothing about `rebuild-r4` changes because of it.
+printed over a mark at 443,295`, 123 charts, exit 1, no marker, no mail. The same build with the live state files alone and no
+archive reproduced it (the 21:01Z catch-up failed again, at 376,278), so it was a pre-existing layout defect on a dense day and
+not a consequence of the retained rows: a guide's multiple was placed while its line was drawn, before the callouts that draw
+the dots it must not cover. It was fixed the same evening - the multiple is now queued and placed after every mark, along its
+own line inside the beige span - and the corrected builder `87435103C50E...` (626,973 B) was deployed at 21:14Z with the previous
+bytes kept in `C:\live-trading\backups\trade-review-20261210T211406Z`. The 21:16Z catch-up then drew the day's 126 charts
+clean and delivered it (PDF `382A6A587BFE...`, 1,384,735 B, message id `1a261d0fdcc1f7d9`, `.delivered-2026-12-10` written), and a
+SYSTEM no-send run of the same route proved the build without writing a marker or mailing anything. The fix, the affected
+position and the before/after drawings are in `docs/live-trading/TRADE_REVIEW_DAILY.md` (*The 10 December failure*) and in
+`reports\trade-review\2026-12-10\evidence\` (`chart-94.txt`, `system-verify.txt`, `delivery.txt`, `preserve-guard.txt`, `shots\`).
+Nothing about `rebuild-r4` changes because of it.
 

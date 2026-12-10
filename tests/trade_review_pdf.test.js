@@ -1858,6 +1858,67 @@ test("the chart draws the lane's original-risk guides inside the beige span, fro
 // the fill. Each of this night's exits is asked, once, which fills on the same instrument and strategy comment followed
 // it, and each fill is placed against the candles the trade's chart already draws and against the cutoff. Nothing is
 // marked: `reentriesFor` needs the placement row, and this test states that the count never becomes an R by itself.
+// The 10 December 2026 review failed its own gate on chart 94: "1R" printed over a mark at 376,278, where a stop's
+// callout dot stood eight pixels above the guide inside a beige span thirty-nine pixels wide. The multiple was placed
+// while the guide itself was drawn - before the callout that owns that dot existed - so it could not see the mark it
+// covered. This is that geometry: a trade whose fill and exit span four candles, with its stop amended to just off the
+// 1R guide, so the dot of that amendment's own label stands on the line 1R is printed above.
+function denseGuideBars() {
+  const rows = [];
+  const at = minutes => new Date(Date.parse("2026-11-30T09:00:00Z") + minutes * 60000).toISOString().replace(".000Z", "+00:00");
+  for (let index = 0; index < 48; index += 1) rows.push(bar(at(index * 5), 3640, 3640, 60));
+  rows.push(bar("2026-11-30T13:15:00+00:00", 3646, 3647.38, 60));
+  rows.push(bar("2026-11-30T13:20:00+00:00", 3642, 3639.18, 60));
+  for (let index = 0; index < 12; index += 1) rows.push(bar(at(49 * 5 + index * 5), 3640, 3640.5, 60));
+  rows.push(bar("2026-11-30T15:05:00+00:00", 3640, 3641.91, 60));
+  return rows;
+}
+
+test("a guide's multiple steps along its own line rather than printing over a mark drawn after it", () => {
+  const bars = denseGuideBars();
+  const trade = closedTrade({ stop_loss: 3634.5, closed: { time_utc: "2026-11-30T13:34:24+00:00" } });
+  const doc = caseWith({
+    trade,
+    bars,
+    feed: feedWith(bars, [trade]),
+    state: { moves: [{ ticket: 311628131, held_stop: 3634.5, new_stop: 3645.69, moved_at_utc: "2026-11-30T13:26:00Z", decision: "move", sent: true, moved: true }] }
+  });
+  assert.equal(doc.risk_guides.available, true);
+  assert.deepEqual(doc.risk_guides.guides.map(guide => guide.r), [1, 2, 3, 4, 5]);
+  const svg = review.chartSvg(doc);
+  const marks = chartMarks(svg);
+  const guides = [...svg.matchAll(/<line x1="(-?[\d.]+)" y1="(-?[\d.]+)" x2="(-?[\d.]+)" y2="(-?[\d.]+)" stroke="[^"]*" stroke-width="[\d.]+" stroke-dasharray="[^"]*" data-kind="guide" data-r="([\d.]+)"/g)]
+    .map(match => ({ r: Number(match[5]), left: Number(match[1]), right: Number(match[3]), y: Number(match[2]) }));
+  const shade = [...svg.matchAll(/<rect x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="#b8841a" opacity="0.08"\/>/g)]
+    .map(match => ({ x: Number(match[1]), width: Number(match[3]) }))[0];
+  const labels = marks.label.filter(label => /^\d(\.\d)?R$/.test(label.text));
+  assert.equal(labels.length, 5, "every drawn guide still carries its multiple");
+  assert.ok(svg.includes('data-guide-labels="5"'), "and the chart says all five found a place");
+  // This is chart 94's case and not a merely crowded one: a dot of a callout stands inside the beige span, within a few
+  // pixels of the 1R line, which is where that multiple is printed.
+  const oneR = guides.find(guide => guide.r === 1);
+  const onTheLine = marks.circle.filter(circle => circle.r === 2.3 &&
+    circle.x > shade.x && circle.x < shade.x + shade.width && Math.abs(circle.y - oneR.y) < 5);
+  assert.ok(onTheLine.length > 0, "a stop's own dot stands on the 1R guide inside the beige span");
+  // The failure the old placement shipped: a multiple printed over one of those dots. Every mark is checked, not just
+  // the one that happened to be over 1R on the night.
+  for (const label of labels) {
+    for (const circle of marks.circle) {
+      assert.ok(!clash(label.box, circleBox(circle)), `"${label.text}" is not printed over the dot at ${circle.x.toFixed(0)},${circle.y.toFixed(0)}`);
+    }
+  }
+  // And the multiple is still the guide's own: on its own line, above it or under it, inside the span the line is drawn
+  // across - never pushed to another line or another part of the pane to escape a mark.
+  for (const label of labels) {
+    const own = guides.find(guide => `${guide.r}R` === label.text);
+    assert.ok(own, `${label.text} names a guide this chart draws`);
+    const gap = Math.min(Math.abs(label.box.y + label.box.height - (own.y + 1)), Math.abs(label.box.y - (own.y + 2)));
+    assert.ok(gap <= 3, `${label.text} stands on its own line, ${gap.toFixed(1)} px from it`);
+    assert.ok(label.box.x >= shade.x - 1 && label.box.x <= shade.x + shade.width + 1, `${label.text} starts inside the beige span its line is drawn across`);
+  }
+  assert.deepEqual(review.chartAudit(svg), [], "and the gate the 10 December review failed on passes this chart");
+});
+
 test("FTMO 2's ladder is 1R to 3R, with its floor at 1R and the trail activation at 1.5R", () => {
   const lanesDoc = {
     lanes: [{
