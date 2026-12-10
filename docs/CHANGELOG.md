@@ -1,4 +1,39 @@
 # Changelog
+## 2026-12-10 (the published page has a route, and the deployed paths have a boundary)
+
+- **A published page can run the engine without a local process.** `backtest-engine-v2.html` was detached on GitHub
+  Pages - correctly, because Pages runs no Node - but that left no route at all. `.github/workflows/engine-run.yml`
+  is that route: `workflow_dispatch` only, `contents: write`, Node 22, six inputs (asset, dataset, tests, validation,
+  `abort_after`, publish), **no secret**, and `[skip ci]` on the commit it makes. It runs
+  `scripts/publish_engine_run.js`, which runs the engine's own command line (`--save`, then `--open`, then
+  `--analyse`) and commits `<run_id>/record.json`, `<run_id>/reopen.json`, `<run_id>/analysis.json` and one entry in
+  `data/usd-layer1-backtester/engine-runs/index.json`. The page gains a *Published runs* block that reads that index,
+  links each run's three documents and states no number of its own. `tests/engine_publish.test.js` 6/6 (the
+  committed run is what the checkout reproduces, no machine path reaches a published file, a republication keeps one
+  entry, a mutated index fails `--check`, the workflow is dispatch-only with no secret, the page reads the register);
+  the Chromium journey test renders one row per published run and compares the balance with the record's.
+- **What the deployed pair does *not* compute is now measured, not assumed.** `scripts/verify_usd_l1_changed_paths.js`
+  runs three legs and 41 checks, 0 failed: the checkout walks both frozen path rules over the committed tape,
+  converts each trade at its morning's own declared rate and carries the balance - every figure re-derived from
+  prices, lots and rates (`gross = |exit - entry| x lots x contract`, `net = gross - cost`, `net_account = net / rate`,
+  `equity_after = opening + net_account`) - closing at **103,583.72** and **105,718.09 GBP** from 100,000 at 1.25 then
+  1.30; the deployed runtime's own source, asked the same morning with a tape attached, returns the call and
+  `state: scored` with **no** `trade_paths`, `closing_equity`, `net_account` or `account_currency`; and one live call
+  to the deployed webhook (activated for the call, deactivated after) is checked the same way. The boundary:
+  simulation, conversion and carry execute in Node under `run_store.executeRun`, never in n8n Cloud.
+- **The stale fresh-call proof is repaired.** `fresh-call-v1.json` still named the pre-change bundle
+  (`70ec9b3a...`) while the checkout and the deployment were both `4488ec74...`, which is why
+  `tests/usd_l1_fresh_call.test.js` failed 2 of 7. One execution was captured from the deployed pair (execution
+  **7818**, children 7819/7820, recorded in `execution-7818-fresh-call.json`) and the proof rebuilt from it:
+  7/7 now, with the deployment corroborated by an execution that ran it rather than by a claim.
+- **The remaining-dependency register is separated.** The acceptance table's data section no longer groups a tape, a
+  ladder, a DXY session gap and an H.10 tail: `D1` is the five-minute tape per instrument and session (3 sessions x 4
+  instruments of mid-price bars, **0** bid/ask series), `D2` the ladder that must be marked before the session it
+  prices (one snapshot, dated a month early), `D3` the 42 sessions with no admissible 05:00 read, `D4` the H.10 tail
+  (43 weekdays captured, not imported), `D6` stamped prints - and `C3` now records that the XAG/WTI/GBP distribution
+  decision does **not** block the selected tests, because the agreed four are EURUSD, XAUUSD, BTCUSD and NAS100 and
+  the three are broader-matrix markets recorded apart.
+
 ## 2026-12-10 (the engine's account is one account, its money has a currency, and the page runs it)
 
 - **The period, not the morning.** `execution_accounting.accountFor` now takes the state a previous morning ended in

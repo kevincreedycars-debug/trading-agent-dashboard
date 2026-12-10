@@ -12,6 +12,12 @@
 //     including its refusals, verbatim.
 (function attachEngineRunner() {
   const API = "/api/engine";
+  // The published route is not an API: it is three committed JSON documents per run plus the index under
+  // `data/usd-layer1-backtester/engine-runs/`, written by scripts/publish_engine_run.js inside a dispatch of
+  // .github/workflows/engine-run.yml. A static page can read them, so this half works whether or not the engine
+  // server is attached - and it states nothing the files do not say.
+  const PUBLISHED_INDEX = "data/usd-layer1-backtester/engine-runs/index.json";
+  const PUBLISHED_ROOT = "data/usd-layer1-backtester/engine-runs/";
 
   const nodes = {};
   const ids = [
@@ -30,7 +36,9 @@
     "crRunProgress",
     "crRunRunId",
     "crRunLog",
-    "crRunResult"
+    "crRunResult",
+    "crPublishedStatus",
+    "crPublishedList"
   ];
   for (const id of ids) nodes[id] = document.getElementById(id);
   if (!nodes.crRunPanel) return;
@@ -368,7 +376,127 @@
     }
   }
 
+  /** One published run: the engine's record, its reopen and its analysis, read and linked, never recomputed. */
+  function publishedRow(run) {
+    const row = document.createElement("article");
+    row.className = "cr-published-row";
+    row.setAttribute("data-run-id", run.run_id || "");
+
+    const heading = document.createElement("h3");
+    heading.textContent = `${run.run_id} \u00b7 ${run.asset_key || run.asset || "asset not recorded"}`;
+    row.append(heading);
+
+    const facts = document.createElement("dl");
+    const fact = (label, value, name) => {
+      const dt = document.createElement("dt");
+      dt.textContent = label;
+      const dd = document.createElement("dd");
+      // Prefixed so a published field can never be mistaken for, or collide with, a field the live panel wrote.
+      dd.setAttribute("data-field", `published:${name}`);
+      dd.textContent = value === null || value === undefined ? "\u2014" : String(value);
+      facts.append(dt, dd);
+    };
+    fact("Dataset", run.dataset ? run.dataset.key : null, "dataset");
+    fact("Tests", Array.isArray(run.tests) ? run.tests.join(", ") : null, "tests");
+    fact("Period", run.period ? `${run.period.from} to ${run.period.to} (${run.period.trading_days} mornings)` : null, "period");
+    fact("State", run.state, "state");
+    fact("Validation", run.validation, "validation");
+    fact("Claim", run.scoring ? run.scoring.claim : null, "claim");
+    for (const module of (run.accounting && run.accounting.modules) || []) {
+      fact(
+        `Closing \u00b7 ${module.module}`,
+        module.closing_equity === null || module.closing_equity === undefined
+          ? "refused"
+          : `${module.closing_equity} ${run.accounting.currency || ""}`.trim(),
+        `closing_equity:${module.module}`
+      );
+    }
+    fact("Reopen", run.reopen ? `identity reproduces: ${run.reopen.identity_reproduces === true}` : null, "reopen");
+    fact(
+      "Analysis",
+      run.analysis ? `reconciled: ${run.analysis.reconciliation_matches === true}` : null,
+      "analysis"
+    );
+    fact("Published", run.published_at_utc, "published_at_utc");
+    row.append(facts);
+
+    const links = document.createElement("p");
+    links.className = "cr-published-links";
+    for (const [label, file, field] of [
+      ["record", run.artifacts && run.artifacts.record, "record"],
+      ["reopen", run.artifacts && run.artifacts.reopen, "reopen_file"],
+      ["analysis", run.artifacts && run.artifacts.analysis, "analysis_file"]
+    ]) {
+      if (!file) continue;
+      const anchor = document.createElement("a");
+      anchor.href = PUBLISHED_ROOT + file;
+      anchor.textContent = label;
+      anchor.setAttribute("data-artifact", field);
+      links.append(anchor);
+    }
+    if (run.source && run.source.kind === "dispatch" && run.source.url) {
+      const execution = document.createElement("a");
+      execution.href = run.source.url;
+      execution.textContent = `execution ${run.source.run_id || ""}`.trim();
+      execution.setAttribute("data-artifact", "execution");
+      links.append(execution);
+    } else if (run.source) {
+      const note = document.createElement("span");
+      note.textContent = "local publication (no hosted execution claimed)";
+      links.append(note);
+    }
+    row.append(links);
+    return row;
+  }
+
+  /** The register, read from the committed index. A missing index is a sentence, not an error. */
+  async function loadPublished() {
+    let response = null;
+    try {
+      response = await fetch(PUBLISHED_INDEX, { cache: "no-store" });
+    } catch (error) {
+      response = null;
+    }
+    if (!response || !response.ok) {
+      if (nodes.crPublishedStatus) {
+        nodes.crPublishedStatus.textContent =
+          "No published run register is readable from here yet. Runs are published by the engine-run dispatch, which writes " +
+          "data/usd-layer1-backtester/engine-runs/index.json.";
+        nodes.crPublishedStatus.setAttribute("data-tone", "warn");
+      }
+      return;
+    }
+    let index = null;
+    try {
+      index = await response.json();
+    } catch (error) {
+      index = null;
+    }
+    if (!index || !Array.isArray(index.runs)) {
+      if (nodes.crPublishedStatus) {
+        nodes.crPublishedStatus.textContent = "The published run register could not be read as an index of runs.";
+        nodes.crPublishedStatus.setAttribute("data-tone", "warn");
+      }
+      return;
+    }
+    if (nodes.crPublishedList) {
+      nodes.crPublishedList.textContent = "";
+      for (const run of index.runs) nodes.crPublishedList.append(publishedRow(run));
+    }
+    if (nodes.crPublishedStatus) {
+      const count = index.runs.length;
+      nodes.crPublishedStatus.textContent = count === 0
+        ? "The register is published and empty: no dispatch has published a run yet."
+        : `${count} published run${count === 1 ? "" : "s"}, read from ${PUBLISHED_INDEX}. Each one was executed by the ` +
+          "engine-run dispatch, which saved, reopened and analysed it before committing it.";
+      nodes.crPublishedStatus.setAttribute("data-tone", count === 0 ? "warn" : "ok");
+    }
+  }
+
   async function init() {
+    // The published register is read first and unconditionally: it is what a reader of the static page has, and
+    // it must not depend on whether an engine server happens to be attached.
+    loadPublished();
     let answer = null;
     try {
       answer = await request("GET", "/registry");
@@ -377,9 +505,11 @@
     }
     if (!answer || answer.status !== 200 || !answer.body || answer.body.attached !== true) {
       detached(
-        "This copy of the page is static, so its controls cannot run the engine. Serve it with " +
-          "`npm run preview:engine` (scripts/serve_engine_control_room.js) to drive the real engine, or use " +
-          "`node backtester/scripts/run_l1_engine.js` for the same journey from a terminal."
+        "This copy of the page is static, so these controls cannot run the engine: there is no `/api/engine` behind a " +
+          "GitHub Pages deployment. Serve the page with `npm run preview:engine` (scripts/serve_engine_control_room.js) " +
+          "to drive the real engine, or use `node backtester/scripts/run_l1_engine.js` for the same journey from a " +
+          "terminal. The published runs listed below are readable from here: each was executed by the engine-run " +
+          "dispatch and committed, so their records, reopens and analyses are the files this page is reading."
       );
       return;
     }

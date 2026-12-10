@@ -1,0 +1,370 @@
+{
+  "schema_version": "usd-l1-changed-paths-verification-v1",
+  "captured_at_utc": "2026-12-10T11:01:23.032Z",
+  "question": "The engine gained trade simulation, currency conversion and a period account carry. Does the deployed execution route support them, or do they execute somewhere else?",
+  "answer": "They execute somewhere else, and both halves are shown: the checkout walks both frozen path rules, converts each trade at its morning's declared rate and carries the balance (leg 1, every figure re-derived from prices and rates); the deployed Cloud runtime reports the path state and returns no execution, no account and no currency (leg 2, and leg 3 when --live), because the simulation and the accounting are not part of the bundle.",
+  "fixture": {
+    "path": "backtester/fixtures/engine-demo/tape-on-committed-morning-v1.json",
+    "sha256": "d2a4c437d9033c211c14b1ad3e5ae0cf9611bab8d1c3a0a76e7c5e107c696d25",
+    "committed": true,
+    "matches_derivation": true,
+    "dataset_url": "https://raw.githubusercontent.com/kevincreedycars-debug/trading-agent-dashboard/main/backtester/fixtures/engine-demo/tape-on-committed-morning-v1.json"
+  },
+  "legs": [
+    {
+      "leg": "local",
+      "service": "backtester/scripts/run_l1_engine.js (the command line the control room and the dispatch both call)",
+      "command": [
+        "--asset",
+        "usd-tape-demo",
+        "--save"
+      ],
+      "run_id": "79384c37309ccd16",
+      "dataset": "backtester/fixtures/engine-demo/trade-path-dataset-v1.json",
+      "currency": "GBP",
+      "modules": [
+        {
+          "date": "2026-03-30",
+          "module": "l2l_full_5r",
+          "paths": 1,
+          "setups_declared": 1,
+          "opening": 100000,
+          "final_equity": 104820,
+          "rows": [
+            {
+              "id": "EURUSD-1",
+              "rate": 1.25,
+              "net": 6025,
+              "net_account": 4820,
+              "r_net": 4.82
+            }
+          ]
+        },
+        {
+          "date": "2026-03-30",
+          "module": "l2l_half_3r",
+          "paths": 1,
+          "setups_declared": 1,
+          "opening": 100000,
+          "final_equity": 102820,
+          "rows": [
+            {
+              "id": "EURUSD-1",
+              "rate": 1.25,
+              "net": 3525,
+              "net_account": 2820,
+              "r_net": 2.82
+            }
+          ]
+        },
+        {
+          "date": "2026-03-31",
+          "module": "l2l_full_5r",
+          "paths": 1,
+          "setups_declared": 1,
+          "opening": 104820,
+          "final_equity": 103583.72,
+          "rows": [
+            {
+              "id": "EURUSD-1",
+              "rate": 1.3,
+              "net": -1607.16,
+              "net_account": -1236.28,
+              "r_net": -1.18
+            }
+          ]
+        },
+        {
+          "date": "2026-03-31",
+          "module": "l2l_half_3r",
+          "paths": 1,
+          "setups_declared": 1,
+          "opening": 102820,
+          "final_equity": 105718.09,
+          "rows": [
+            {
+              "id": "EURUSD-1",
+              "rate": 1.3,
+              "net": 3767.52,
+              "net_account": 2898.09,
+              "r_net": 2.82
+            }
+          ]
+        }
+      ],
+      "closing": [
+        {
+          "module": "l2l_full_5r",
+          "closing_equity": 103583.72
+        },
+        {
+          "module": "l2l_half_3r",
+          "closing_equity": 105718.09
+        }
+      ],
+      "checks": [
+        {
+          "id": "trade_paths_present:2026-03-30",
+          "ok": true,
+          "detail": "2 module(s), 2 path(s)"
+        },
+        {
+          "id": "gross:2026-03-30:EURUSD-1",
+          "ok": true,
+          "detail": "6250 vs 6250.00 from 0.004999999999999449 x 12.5 x 100000"
+        },
+        {
+          "id": "cost:2026-03-30:EURUSD-1",
+          "ok": true,
+          "detail": "225 vs 225.00"
+        },
+        {
+          "id": "net:2026-03-30:EURUSD-1",
+          "ok": true,
+          "detail": "6025 vs 6025.00"
+        },
+        {
+          "id": "r_net:2026-03-30:EURUSD-1",
+          "ok": true,
+          "detail": "4.82 vs 4.820000"
+        },
+        {
+          "id": "conversion:2026-03-30:EURUSD-1",
+          "ok": true,
+          "detail": "USD->GBP at 1.25, 6025 x 0.8 = 4820"
+        },
+        {
+          "id": "equity_after:2026-03-30:EURUSD-1",
+          "ok": true,
+          "detail": "104820 vs 100000 + 4820"
+        },
+        {
+          "id": "period_total:2026-03-30:l2l_full_5r",
+          "ok": true,
+          "detail": "104820 vs 100000 + 4820.00 over 1 trade(s)"
+        },
+        {
+          "id": "gross:2026-03-30:EURUSD-1",
+          "ok": true,
+          "detail": "3750 vs 3750.00 from 0.0029999999999996696 x 12.5 x 100000"
+        },
+        {
+          "id": "cost:2026-03-30:EURUSD-1",
+          "ok": true,
+          "detail": "225 vs 225.00"
+        },
+        {
+          "id": "net:2026-03-30:EURUSD-1",
+          "ok": true,
+          "detail": "3525 vs 3525.00"
+        },
+        {
+          "id": "r_net:2026-03-30:EURUSD-1",
+          "ok": true,
+          "detail": "2.82 vs 2.820000"
+        },
+        {
+          "id": "conversion:2026-03-30:EURUSD-1",
+          "ok": true,
+          "detail": "USD->GBP at 1.25, 3525 x 0.8 = 2820"
+        },
+        {
+          "id": "equity_after:2026-03-30:EURUSD-1",
+          "ok": true,
+          "detail": "102820 vs 100000 + 2820"
+        },
+        {
+          "id": "period_total:2026-03-30:l2l_half_3r",
+          "ok": true,
+          "detail": "102820 vs 100000 + 2820.00 over 1 trade(s)"
+        },
+        {
+          "id": "trade_paths_present:2026-03-31",
+          "ok": true,
+          "detail": "2 module(s), 2 path(s)"
+        },
+        {
+          "id": "carry:2026-03-31:l2l_full_5r",
+          "ok": true,
+          "detail": "opened 104820, previous morning closed 104820"
+        },
+        {
+          "id": "gross:2026-03-31:EURUSD-1",
+          "ok": true,
+          "detail": "-1362 vs -1362.00 from -0.001000000000000112 x 13.62 x 100000"
+        },
+        {
+          "id": "cost:2026-03-31:EURUSD-1",
+          "ok": true,
+          "detail": "245.16 vs 245.16"
+        },
+        {
+          "id": "net:2026-03-31:EURUSD-1",
+          "ok": true,
+          "detail": "-1607.16 vs -1607.16"
+        },
+        {
+          "id": "r_net:2026-03-31:EURUSD-1",
+          "ok": true,
+          "detail": "-1.18 vs -1.180000"
+        },
+        {
+          "id": "conversion:2026-03-31:EURUSD-1",
+          "ok": true,
+          "detail": "USD->GBP at 1.3, -1607.16 x 0.7692307692 = -1236.28"
+        },
+        {
+          "id": "equity_after:2026-03-31:EURUSD-1",
+          "ok": true,
+          "detail": "103583.72 vs 104820 + -1236.28"
+        },
+        {
+          "id": "period_total:2026-03-31:l2l_full_5r",
+          "ok": true,
+          "detail": "103583.72 vs 104820 + -1236.28 over 1 trade(s)"
+        },
+        {
+          "id": "carry:2026-03-31:l2l_half_3r",
+          "ok": true,
+          "detail": "opened 102820, previous morning closed 102820"
+        },
+        {
+          "id": "gross:2026-03-31:EURUSD-1",
+          "ok": true,
+          "detail": "4008 vs 4008.00 from 0.0030000000000003357 x 13.36 x 100000"
+        },
+        {
+          "id": "cost:2026-03-31:EURUSD-1",
+          "ok": true,
+          "detail": "240.48 vs 240.48"
+        },
+        {
+          "id": "net:2026-03-31:EURUSD-1",
+          "ok": true,
+          "detail": "3767.52 vs 3767.52"
+        },
+        {
+          "id": "r_net:2026-03-31:EURUSD-1",
+          "ok": true,
+          "detail": "2.82 vs 2.820000"
+        },
+        {
+          "id": "conversion:2026-03-31:EURUSD-1",
+          "ok": true,
+          "detail": "USD->GBP at 1.3, 3767.52 x 0.7692307692 = 2898.09"
+        },
+        {
+          "id": "equity_after:2026-03-31:EURUSD-1",
+          "ok": true,
+          "detail": "105718.09 vs 102820 + 2898.09"
+        },
+        {
+          "id": "period_total:2026-03-31:l2l_half_3r",
+          "ok": true,
+          "detail": "105718.09 vs 102820 + 2898.09 over 1 trade(s)"
+        },
+        {
+          "id": "each_morning_priced_at_its_own_rate",
+          "ok": true,
+          "detail": "rates used: 1.25, 1.3"
+        },
+        {
+          "id": "currency_is_declared_on_both_sides",
+          "ok": true,
+          "detail": "account GBP, 2 module(s)"
+        }
+      ]
+    },
+    {
+      "leg": "bundle",
+      "service": "automation/n8n/usd-l1-cloud-runtime.js (the generated Cloud runtime; the deployed pair runs this source)",
+      "bundle_version": "usd-l1-cloud-runtime-v3",
+      "bundle_sha256": "4488ec7425f35d20de493e1f89ef4d8acb9ab7c8c4f1730a0f89d6b40ffd5662",
+      "manifest_bundle_sha256": "4488ec7425f35d20de493e1f89ef4d8acb9ab7c8c4f1730a0f89d6b40ffd5662",
+      "date": "2024-01-10",
+      "model": "challenger_v1",
+      "tests": [
+        "l2l_full_5r",
+        "l2l_half_3r"
+      ],
+      "local_call": {
+        "status": "allowed",
+        "direction": "BULLISH",
+        "conviction": 2,
+        "states": [
+          [
+            "l2l_full_5r",
+            "scored"
+          ],
+          [
+            "l2l_half_3r",
+            "scored"
+          ]
+        ],
+        "trade_paths": true
+      },
+      "deployed_execution": {
+        "status": "allowed",
+        "direction": "BULLISH",
+        "conviction": 2,
+        "states": [
+          [
+            "l2l_full_5r",
+            "scored"
+          ],
+          [
+            "l2l_half_3r",
+            "scored"
+          ]
+        ],
+        "trade_paths": false
+      },
+      "boundary": "The Cloud pair computes the call, the conviction and each module's state from the morning's inputs. It cannot walk a tape, convert a currency or carry a balance, because trade_path_run.js and execution_accounting.js are not part of the bundle; that work executes in Node, under run_store.executeRun, reached by run_l1_engine.js.",
+      "checks": [
+        {
+          "id": "bundle_is_the_deployed_source",
+          "ok": true,
+          "detail": "bundle 4488ec7425f35d20de493e1f89ef4d8acb9ab7c8c4f1730a0f89d6b40ffd5662, manifest 4488ec7425f35d20de493e1f89ef4d8acb9ab7c8c4f1730a0f89d6b40ffd5662"
+        },
+        {
+          "id": "the_deployed_runtime_answers_the_same_call",
+          "ok": true,
+          "detail": "local allowed BULLISH/2, bundle allowed BULLISH/2"
+        },
+        {
+          "id": "the_deployed_runtime_reports_the_path_state",
+          "ok": true,
+          "detail": "l2l_full_5r=scored, l2l_half_3r=scored"
+        },
+        {
+          "id": "the_deployed_runtime_walks_no_path",
+          "ok": true,
+          "detail": "no trade_paths block, no execution"
+        },
+        {
+          "id": "the_deployed_runtime_carries_no_account_and_no_currency",
+          "ok": true,
+          "detail": "no closing_equity, net_account or account_currency anywhere in the answer"
+        },
+        {
+          "id": "the_checkout_walks_the_same_morning",
+          "ok": true,
+          "detail": "2 module(s) walked"
+        },
+        {
+          "id": "the_two_agree_on_the_state_and_differ_only_on_the_execution",
+          "ok": true,
+          "detail": "local l2l_full_5r=scored, l2l_half_3r=scored vs bundle l2l_full_5r=scored, l2l_half_3r=scored"
+        }
+      ]
+    },
+    {
+      "leg": "live",
+      "skipped": true,
+      "note": "run with --live to spend one bounded execution on the deployed pair"
+    }
+  ],
+  "checks": 41,
+  "failed": [],
+  "verdict": "pass"
+}
