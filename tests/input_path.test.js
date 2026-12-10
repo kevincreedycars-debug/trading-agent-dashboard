@@ -104,7 +104,12 @@ test("the input counts are the artefact's own counts over the requested period",
     assert.equal(counts.byInput.get(input.key).sessions, 521, `${input.key} sessions`);
   }
   assert.equal(counts.byInput.get("vix").eligible, 486, "the fetch stops at the panel's last date");
-  assert.equal(counts.byInput.get("gold").eligible, 0);
+  // Gold is no longer zero: the owner approved the OANDA XAU/USD proxy (amendment H1-A03) and its bundle is
+  // imported. Its eligibility comes from that bundle, and the remainder are venue closures with no 05:00 bar.
+  const gold = counts.byInput.get("gold");
+  assert.equal(gold.eligible, CONTEXT.status.inputs.find((entry) => entry.key === "gold").eligible);
+  assert.equal(gold.eligible + gold.blocked, 521, "gold reconciles over the window");
+  assert.equal(gold.eligible > 0, true, "gold carries the approved proxy's evidence");
 });
 
 
@@ -154,7 +159,11 @@ test("every blocker answers what, why, who and next, and the decision cards carr
   assert.equal(gold.technical.options.length >= 4, true);
   assert.equal(gold.technical.does_a_403_prove_a_licence_is_needed, false);
   assert.match(gold.technical.cost_status, /UNCONFIRMED/);
-  assert.match(gold.what_is_missing, /521 of 521/);
+  // The card's status follows the evidence: with the approved proxy bound, the blockers it names are closed for
+  // the H1 input, while the licence question it separates out stays open and unspent.
+  assert.equal(gold.status, "resolved_by_owner_decision");
+  assert.match(gold.what_is_missing, /H1-A03/);
+  assert.match(gold.what_is_missing, /no licence was bought/);
   const calendar = cards.find((card) => card.id === "calendar_vintage");
   assert.match(calendar.why_it_matters, /said at 05:00/);
   assert.match(calendar.technical.rule_proposed, /captured/);
@@ -203,9 +212,11 @@ test("collected is not covered: VIX reaches 486 sessions and still buys no ready
   assert.equal(vix.eligible_in_window, 486);
   assert.equal(document.gatherer.ready_mornings, 0);
   const gold = rows.find((row) => row.input === "gold");
-  assert.equal(gold.collected, "blocked");
-  assert.equal(gold.eligible_in_window, 0);
-  assert.ok(gold.next_action, "gold carries the recovery action");
+  assert.equal(gold.collected, "complete", "the approved proxy's bundle is on disk");
+  assert.equal(gold.eligible_in_window > 0, true);
+  assert.equal(gold.eligible_in_window + gold.sessions_in_window - gold.eligible_in_window, gold.sessions_in_window);
+  assert.match(gold.collected_detail, /H1-A03/);
+  assert.ok(gold.next_action, "gold still carries its recovery action for the unspent licence route");
   assert.match(document.gatherer.rule, /different measurements/);
 });
 

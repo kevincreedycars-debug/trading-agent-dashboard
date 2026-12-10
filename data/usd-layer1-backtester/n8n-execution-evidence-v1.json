@@ -3,7 +3,7 @@
   "generated_at": "2026-11-23T22:10:00.000Z",
   "research_only": true,
   "repository": {
-    "head": "3c05475d06f9ab86d2766a75d74e9293af27977c",
+    "head": "3020f3bc489ec8b15cfbf1e3dbbba27e4525d1a2",
     "manifest": "automation/n8n/usd-l1-cloud-workflows.manifest.json"
   },
   "instance": {
@@ -14,22 +14,22 @@
     "schema_version": "usd-l1-cloud-workflows-v2",
     "bundle_version": "usd-l1-cloud-runtime-v3",
     "bundle_path": "automation/n8n/usd-l1-cloud-runtime.js",
-    "bundle_sha256": "70ec9b3acb2119e0607454b34c95123aac3281b0686c01b7e10a3e17c6df159b",
-    "bundle_bytes": 214086,
+    "bundle_sha256": "96049572b7fa8740e082713b2b8ef1f3fedb736c3d2925043e0669e83e380239",
+    "bundle_bytes": 229045,
     "source_files": [
       {
         "path": "backtester/lib/usd_layer1_backtester/backtest_controller.js",
-        "sha256": "b2c94a514a1368f918b1f8b472d361cebbbcb71ce136d74d93f081cec9d25b45",
+        "sha256": "d1ca54d7844705d942dc23470024e754b926d7bf3cce45703168d832e504ef9f",
         "stub": false
       },
       {
         "path": "backtester/lib/usd_layer1_backtester/contracts.js",
-        "sha256": "dbc8ffdf386ef593b8a28d5893576afddbe1d81a3bee0852686c96bdeb437628",
+        "sha256": "02c8eb26a2355c62e0416395ca87e1ec09ee805a610b3eee0438906cc341f62e",
         "stub": false
       },
       {
         "path": "backtester/lib/usd_layer1_backtester/model_registry.js",
-        "sha256": "cf210ac68321e93a53b7ddfdd0e65fa5bb7e8ec62e59cf26708d9459205fdffb",
+        "sha256": "5a8d66911d55b2c1ba1d785ab3e3a447b20d9a2b20fea01e303dd6c14fd91276",
         "stub": false
       },
       {
@@ -49,7 +49,7 @@
       },
       {
         "path": "lib/layer1_backtesting/test_modules.js",
-        "sha256": "95b91298a90fc54fb0253a2178c1b4e616250ff6f81d8f1102db4b285c6faf7d",
+        "sha256": "ea092a9c51573b2d0f74532255fb5bed0ec76f6371b117cdbec68b1013c5ae6e",
         "stub": false
       },
       {
@@ -542,6 +542,97 @@
           "cloud_note": null
         },
         {
+          "key": "usd_l1_25f_h1",
+          "identity": "USD-L1-25F-H1-v0.1.0",
+          "label": "USD Layer 1 25-factor H1 (the selected research model)",
+          "role": "challenger",
+          "kind": "research",
+          "version": "USD-L1-25F-H1-v0.1.0",
+          "source": "backtester/packages/USD-L1-25F-H1-v0.1.0/models.js",
+          "cloud": false,
+          "score_field": "raw_score",
+          "minimum_inputs": 9,
+          "input_keys": [
+            "vix",
+            "front",
+            "spread",
+            "real",
+            "broad",
+            "ice",
+            "gold",
+            "qqq",
+            "calendar"
+          ],
+          "input_contract": {
+            "contract_version": "usd-l1-model-input-contract-v2",
+            "retrieval": "declared_sources_with_reconstruction_disclosure",
+            "retrieval_statement": "This model reads the values saved in the committed morning panel. Each key is resolved through the declared source catalogue (provider, series, transform and publication lag) and every value carries either a contemporaneous capture with a receipt taken at or before the cutoff, or an explicit reconstruction digest. The n8n Cloud child replays the saved values; it does not fetch history, so a replay alone never establishes historical availability.",
+            "source_catalogue": "lib/layer1_backtesting/input_sources.js",
+            "source_clock_policy": "contemporaneous only when a capture at or before the cutoff matches the replayed value and carries a receipt id; otherwise reconstructed_panel with no receipt",
+            "missing_input_policy": "abstain_or_block",
+            "fill_policy": "the controller never fills a missing value and never estimates one",
+            "keys": [
+              {
+                "key": "vix",
+                "factor": null,
+                "rule": null,
+                "threshold": null
+              },
+              {
+                "key": "front",
+                "factor": null,
+                "rule": null,
+                "threshold": null
+              },
+              {
+                "key": "spread",
+                "factor": null,
+                "rule": null,
+                "threshold": null
+              },
+              {
+                "key": "real",
+                "factor": null,
+                "rule": null,
+                "threshold": null
+              },
+              {
+                "key": "broad",
+                "factor": null,
+                "rule": null,
+                "threshold": null
+              },
+              {
+                "key": "ice",
+                "factor": null,
+                "rule": null,
+                "threshold": null
+              },
+              {
+                "key": "gold",
+                "factor": null,
+                "rule": null,
+                "threshold": null
+              },
+              {
+                "key": "qqq",
+                "factor": null,
+                "rule": null,
+                "threshold": null
+              },
+              {
+                "key": "calendar",
+                "factor": null,
+                "rule": null,
+                "threshold": null
+              }
+            ]
+          },
+          "fixture": false,
+          "fixture_statement": null,
+          "cloud_note": "The selected 25-factor model is registered here so a run, a comparison and a readiness page name it, but it is not bundled into the n8n Cloud runtime: its inputs are the sealed package plus the DXY.cash and XAU/USD evidence bundles and a release calendar, none of which the committed morning panel carries. It is also not a default selection, so adding it changes no existing run."
+        },
+        {
           "key": "fixture_constant",
           "identity": "usd-layer1-fixture-constant-v0",
           "label": "Fixture - constant USD bullish (not a research model)",
@@ -577,7 +668,7 @@
           "cloud_note": null
         }
       ],
-      "fingerprint": "a8ed771c975c9cd02b3b880b34e73448bafdd997700c387e448f10a43a343719",
+      "fingerprint": "3f540bbbcfbb5f34bf550e02e8a2271c46e8e6e767c8352adbdf4967bfbc15dc",
       "file": "backtester/lib/usd_layer1_backtester/model_registry.js"
     },
     "children": [
@@ -634,27 +725,27 @@
     "local_build": {
       "role": "current_local_build",
       "bundle_version": "usd-l1-cloud-runtime-v3",
-      "bundle_sha256": "70ec9b3acb2119e0607454b34c95123aac3281b0686c01b7e10a3e17c6df159b",
-      "bundle_bytes": 214086,
+      "bundle_sha256": "96049572b7fa8740e082713b2b8ef1f3fedb736c3d2925043e0669e83e380239",
+      "bundle_bytes": 229045,
       "built_from": "automation/n8n/usd-l1-cloud-runtime.js and the sources the manifest pins",
       "note": "the checkout's build. Nothing in this document shows Cloud serving it."
     },
     "observed_deployment": {
       "role": "observed_deployed_build",
       "bundle_version": "usd-l1-cloud-runtime-v3",
-      "bundle_sha256": "70ec9b3acb2119e0607454b34c95123aac3281b0686c01b7e10a3e17c6df159b",
-      "bundle_bytes": 214086,
-      "observed_at": "2026-12-09T19:47:06.778Z",
+      "bundle_sha256": "96049572b7fa8740e082713b2b8ef1f3fedb736c3d2925043e0669e83e380239",
+      "bundle_bytes": 229045,
+      "observed_at": "2026-12-10T09:20:59.729Z",
       "observed_at_source": "data/usd-layer1-backtester/n8n/test-selection-verification-20261209.json#uploaded[0].updated_at",
       "basis": "the upload record: the workflow bodies were PUT from this checkout, and the fresh capture then recorded the same build, so the deployment is corroborated by the execution rather than only claimed",
       "differs_from_local_build": false
     },
     "execution_builds": [
       {
-        "execution_id": "7762",
-        "captured_at": "2026-12-09T19:47:33Z",
+        "execution_id": "7818",
+        "captured_at": "2026-12-10T10:52:06Z",
         "bundle_version": "usd-l1-cloud-runtime-v3",
-        "bundle_sha256": "70ec9b3acb2119e0607454b34c95123aac3281b0686c01b7e10a3e17c6df159b",
+        "bundle_sha256": "4488ec7425f35d20de493e1f89ef4d8acb9ab7c8c4f1730a0f89d6b40ffd5662",
         "controller_version": "usd-l1-backtest-controller-v1",
         "established": "recorded_in_the_capture",
         "basis": "the capture's own identity.code block. This is the execution the fresh-call proof compares against, and it is the deployed code answering rather than a claim about it."
@@ -36385,6 +36476,21 @@
         "no_call": 1470
       },
       {
+        "model": "usd_l1_25f_h1",
+        "identity": "USD-L1-25F-H1-v0.1.0",
+        "label": "USD Layer 1 25-factor H1 (the selected research model)",
+        "role": "challenger",
+        "fixture": false,
+        "included_in_research_comparison": false,
+        "scored": 0,
+        "accuracy": null,
+        "wilson_lower_95": null,
+        "hit": 0,
+        "miss": 0,
+        "flat": 0,
+        "no_call": 5075
+      },
+      {
         "model": "fixture_constant",
         "identity": "usd-layer1-fixture-constant-v0",
         "label": "Fixture - constant USD bullish (not a research model)",
@@ -38077,8 +38183,8 @@
     "replay_build": {
       "checked_decisions": 1450,
       "mismatches": 0,
-      "bundle_sha256": "70ec9b3acb2119e0607454b34c95123aac3281b0686c01b7e10a3e17c6df159b",
-      "bundle_bytes": 214086,
+      "bundle_sha256": "96049572b7fa8740e082713b2b8ef1f3fedb736c3d2925043e0669e83e380239",
+      "bundle_bytes": 229045,
       "execution_build": "unknown",
       "note": "The generated Cloud bundle, executed locally, reproduced the Node controller for both challengers over all 725 mornings. This is a replay under the checkout's build; it is not a capture, and the build Cloud served during any historical execution is recorded in build_identities, never inferred from this one."
     }
