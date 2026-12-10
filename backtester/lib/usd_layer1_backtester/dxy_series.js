@@ -115,18 +115,82 @@ function loadSeries(file) {
 }
 
 /**
+ * The two admissible ways to read "the price at the boundary", versioned so a figure can always be traced.
+ *
+ * `admissible` is the rule this module now applies by default: the close of the bar that *ends* at the
+ * boundary, the last print a reader has when the boundary arrives.
+ *
+ * `as_published` is the read `run-v1` shipped (`inputs.priceAtHour`), which takes the close of the bar that
+ * *opens* at the boundary and therefore completes an hour later. It is kept because sealed artefacts were
+ * produced with it, and because a corrected figure should be reported beside the number it replaces.
+ *
+ * The tape is open-labelled. `lib/layer1_backtesting/h1_candidate_dxy_cash.js` establishes that against the
+ * open-labelled OANDA EUR/USD H1 (same-shift log-return correlation -0.97, every other shift |r| < 0.02), so
+ * the conversion from a bin boundary to a bar stamp is 1 hour, not 0.
+ */
+const READ_RULES = Object.freeze({
+  admissible: Object.freeze({
+    id: "close_of_the_bar_ending_at_the_boundary",
+    shift_hours: 1,
+    observable_at: "the boundary itself",
+    why:
+      "the tape stamps bars by opening instant, so the bar stamped boundary-1h closes at the boundary: it is the " +
+      "last print a reader has when the cutoff arrives"
+  }),
+  as_published: Object.freeze({
+    id: "close_of_the_bar_opening_at_the_boundary",
+    shift_hours: 0,
+    observable_at: "one hour after the boundary",
+    why:
+      "run-v1's inputs.priceAtHour returns the close of the bar stamped at the boundary, which only completes an " +
+      "hour later; published for reproduction and to size the leak, not admissible at a decision instant"
+  })
+});
+
+const HOUR_MS = 3600000;
+
+function readRuleById(rule) {
+  if (rule === undefined || rule === null) return READ_RULES.admissible;
+  if (typeof rule === "object" && Number.isInteger(rule.shift_hours)) return rule;
+  const named = READ_RULES[rule];
+  if (!named) {
+    throw new Error(`unknown read rule ${JSON.stringify(rule)}; use one of ${Object.keys(READ_RULES).join(", ")}`);
+  }
+  return named;
+}
+
+/** How far a chosen bar's close sits after the boundary it is used at, in hours (0 = admissible). */
+function leakHours(barCloseUtc, boundaryIso) {
+  if (!barCloseUtc || !boundaryIso) return null;
+  const close = Date.parse(barCloseUtc);
+  const boundary = Date.parse(boundaryIso);
+  if (!Number.isFinite(close) || !Number.isFinite(boundary)) return null;
+  return Math.round((close - boundary) / HOUR_MS);
+}
+
+/**
  * Price each session at both 05:00 London endpoints from the broker tape.
  *
- * The open is the close of the one-hour bar opening at the cutoff and the close is the close of the bar
- * opening at the next cutoff, exactly as the four markets are read, so the two lanes answer the same
- * question. A missing bar is reported as missing rather than borrowed from a neighbouring hour.
+ * By default both boundaries are read with `READ_RULES.admissible`: the close of the bar that ends at the
+ * boundary. That makes the open of one session exactly the close of the one before it, so a chain of sessions
+ * cannot hide a gap, and no value is read that was not printed by the cutoff.
+ *
+ * Passing `readRule: "as_published"` reproduces the run-v1 reading (one hour of lookahead) and is the only way
+ * to obtain it. Every price record carries the rule it was read with, the bar it used, that bar's close
+ * instant and `leak_hours`, so a caller never has to trust a description of the rule.
+ *
+ * A missing bar is reported as missing rather than borrowed from a neighbouring hour; the completed-bar walk
+ * only moves backwards, and a borrowed print carries its `lag_minutes`.
  *
  * @param {object} options
  * @param {Array} options.sessions `{ date, cutoff_at_utc, endpoint_at_utc }`
  * @param {object} options.series the tape from `loadSeries`.
- * @returns {object} `{ date: { open, close, move_pct, present, open_bar, close_bar, reason } }`
+ * @param {object|string} [options.readRule] default `READ_RULES.admissible`; `"as_published"` for run-v1.
+ * @param {number} [options.toleranceMinutes] how far before a boundary a completed bar may be taken (default 60).
+ * @returns {object} `{ date: { open, close, move_pct, present, open_bar, close_bar, leak_hours, read_rule, reason } }`
  */
-function buildSessionPrices({ sessions, series }) {
+function buildSessionPrices({ sessions, series, readRule = READ_RULES.admissible, toleranceMinutes = 60 }) {
+  const rule = readRuleById(readRule);
   const prices = {};
   for (const session of sessions) {
     if (!series) {
@@ -135,18 +199,43 @@ function buildSessionPrices({ sessions, series }) {
         close: null,
         move_pct: null,
         present: false,
+        read_rule: rule.id,
+        leak_hours: null,
         reason: `${INSTRUMENT.symbol} is not exported in this checkout`
       };
       continue;
     }
-    const open = inputs.priceAtHour(series, session.cutoff_at_utc);
-    const close = inputs.priceAtHour(series, session.endpoint_at_utc);
+    const read =
+      rule.shift_hours === 1
+        ? (instant) => inputs.priceAtCompletedBar(series, instant, toleranceMinutes)
+        : (instant) => {
+            // The run-v1 helper reports the bar's opening stamp only; its close is one hour later, and that
+            // close is what `leak_hours` must measure, so it is derived here rather than left unknown.
+            const result = inputs.priceAtHour(series, instant, toleranceMinutes);
+            return {
+              ...result,
+              bar_close_utc: result.bar ? new Date(Date.parse(result.bar) + HOUR_MS).toISOString() : null
+            };
+          };
+    const open = read(session.cutoff_at_utc);
+    const close = read(session.endpoint_at_utc);
+    const openLeak = leakHours(open.bar_close_utc, session.cutoff_at_utc);
+    const closeLeak = leakHours(close.bar_close_utc, session.endpoint_at_utc);
+    const leak = Math.max(openLeak === null ? 0 : openLeak, closeLeak === null ? 0 : closeLeak);
     if (!Number.isFinite(open.price) || !Number.isFinite(close.price)) {
       prices[session.date] = {
         open: open.price,
         close: close.price,
         move_pct: null,
         present: false,
+        open_bar: open.bar || null,
+        close_bar: close.bar || null,
+        open_bar_close_utc: open.bar_close_utc || null,
+        close_bar_close_utc: close.bar_close_utc || null,
+        open_lag_minutes: open.lag_minutes === undefined ? null : open.lag_minutes,
+        close_lag_minutes: close.lag_minutes === undefined ? null : close.lag_minutes,
+        read_rule: rule.id,
+        leak_hours: leak,
         reason: !Number.isFinite(open.price)
           ? `no opening bar: ${open.reason}`
           : `no closing bar: ${close.reason}`
@@ -156,14 +245,44 @@ function buildSessionPrices({ sessions, series }) {
     prices[session.date] = {
       open: open.price,
       open_bar: open.bar,
+      open_bar_close_utc: open.bar_close_utc || null,
+      open_lag_minutes: open.lag_minutes === undefined ? null : open.lag_minutes,
       close: close.price,
       close_bar: close.bar,
+      close_bar_close_utc: close.bar_close_utc || null,
+      close_lag_minutes: close.lag_minutes === undefined ? null : close.lag_minutes,
       move_pct: outcomes.round(((close.price / open.price) - 1) * 100, 4),
       present: true,
+      read_rule: rule.id,
+      leak_hours: leak,
       reason: null
     };
   }
   return prices;
+}
+
+/**
+ * Every price whose chosen bar closes after the boundary it is used at. Admissible reads return none; the
+ * run-v1 read returns one per priced boundary. This is an assertion the caller can run, not a description.
+ *
+ * @param {object} prices the `buildSessionPrices` map.
+ * @returns {{violations: number, sample: object[], admissible: boolean}}
+ */
+function assertNoLookahead(prices) {
+  const violations = [];
+  for (const [date, entry] of Object.entries(prices)) {
+    if (!entry || entry.leak_hours === null || entry.leak_hours === undefined) continue;
+    if (entry.leak_hours > 0) {
+      violations.push({
+        date,
+        read_rule: entry.read_rule,
+        open_bar_close_utc: entry.open_bar_close_utc || null,
+        close_bar_close_utc: entry.close_bar_close_utc || null,
+        leak_hours: entry.leak_hours
+      });
+    }
+  }
+  return { violations: violations.length, sample: violations.slice(0, 5), admissible: violations.length === 0 };
 }
 
 /**
@@ -190,8 +309,10 @@ function freezeFlatBand(prices, developmentDates) {
 module.exports = {
   INSTRUMENT,
   SCORED_WINDOW,
+  READ_RULES,
   scoredWindow,
   loadSeries,
   buildSessionPrices,
+  assertNoLookahead,
   freezeFlatBand
 };

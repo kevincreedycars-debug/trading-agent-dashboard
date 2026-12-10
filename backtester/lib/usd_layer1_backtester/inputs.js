@@ -121,8 +121,11 @@ function readInventory(file = INVENTORY_PATH) {
 }
 
 /**
- * Read a cached one-hour series. The timestamp column is the bar's opening instant in UTC, so the close
- * of the bar opening at the cutoff hour is the price at the cutoff.
+ * Read a cached one-hour series. The timestamp column is the bar's opening instant in UTC.
+ *
+ * A bar stamped `05:00` covers 05:00-06:00, so its close is the price at **06:00**, not at 05:00. That is why
+ * `priceAtHour` (kept below for sealed-artefact reproduction) reads one hour past the instant it is given, and
+ * why anything read at a decision instant must use `priceAtCompletedBar` instead.
  */
 function readHourlySeries(file) {
   const absolute = path.resolve(file);
@@ -157,6 +160,11 @@ function readHourlySeries(file) {
  * Price at the hour beginning at `instantIso`. A bar must open at that hour or within the declared
  * tolerance before it; a wider gap means the market was shut, and the price is reported as missing
  * rather than borrowed from another session.
+ *
+ * KEPT FOR SEALED-ARTEFACT REPRODUCTION ONLY. The bar it returns opens at the instant it is asked about and
+ * therefore closes one hour later: the value is not knowable at `instantIso`. `run-v1` and every artefact
+ * derived from it were produced with this read, and `h1_candidate_dxy_cash.js` measures the resulting leak
+ * (823 of 823 boundary reads completed an hour after the boundary). Do not use it at a decision instant.
  */
 function priceAtHour(series, instantIso, toleranceMinutes = 60) {
   if (!series) return { price: null, reason: "series not cached" };
@@ -168,6 +176,66 @@ function priceAtHour(series, instantIso, toleranceMinutes = 60) {
     if (Number.isFinite(price)) return { price, bar: stamp, lag_minutes: offset };
   }
   return { price: null, reason: `no bar opens within ${toleranceMinutes} minutes of ${instantIso}` };
+}
+
+const HOUR_MS = 3600000;
+
+/**
+ * Price from the last bar that has **completed** at or before `instantIso`.
+ *
+ * The rule is the one the decision instants need: a bar is admissible only when its close instant is at or
+ * before the instant being priced, so nothing is read that a reader could not have seen. With a one-hour grid
+ * that means the bar stamped `instant - 1h`, whose close lands exactly on `instant`.
+ *
+ * Daylight saving is handled by construction rather than by an offset table. Callers pass an absolute UTC
+ * instant resolved from `Europe/London` (`sessionEndpoints` does this per date), and the bar grid is UTC, so
+ * the step from an instant to the bar that closed at it is always one hour - whatever the local clock says.
+ * When London is on BST the 05:00 London cutoff is `04:00Z` and this reads the `03:00Z` bar; on GMT it is
+ * `05:00Z` and this reads the `04:00Z` bar. A 23- or 25-hour local day changes the *instants*, never the rule.
+ *
+ * A missing bar is not borrowed from after the instant. The walk goes backwards only, within
+ * `toleranceMinutes`, and every result reports how stale the print was (`lag_minutes`, 0 when the bar closed
+ * exactly at the instant) so a gap shows up as staleness rather than as a silent substitution.
+ *
+ * @param {object} series the `readHourlySeries` result (bars keyed by opening instant).
+ * @param {string} instantIso the UTC instant to price, e.g. `2025-06-02T04:00:00.000Z`.
+ * @param {number} [toleranceMinutes] how far before the instant a completed bar may be taken.
+ * @returns {{price: number|null, bar: string|null, bar_close_utc: string|null, lag_minutes: number|null,
+ *   lookahead_minutes: number, reason: string|null}}
+ */
+function priceAtCompletedBar(series, instantIso, toleranceMinutes = 60) {
+  if (!series) {
+    return { price: null, bar: null, bar_close_utc: null, lag_minutes: null, lookahead_minutes: 0, reason: "series not cached" };
+  }
+  const target = Date.parse(instantIso);
+  if (!Number.isFinite(target)) {
+    return { price: null, bar: null, bar_close_utc: null, lag_minutes: null, lookahead_minutes: 0, reason: "unparseable instant" };
+  }
+  for (let offset = 0; offset <= toleranceMinutes; offset += 60) {
+    const openMs = Math.floor(target / HOUR_MS) * HOUR_MS - HOUR_MS - offset * 60000;
+    const closeMs = openMs + HOUR_MS;
+    if (closeMs > target) continue; // structurally impossible here; asserted so a future edit cannot leak
+    const stamp = new Date(openMs).toISOString();
+    const price = series.closes.get(stamp);
+    if (Number.isFinite(price)) {
+      return {
+        price,
+        bar: stamp,
+        bar_close_utc: new Date(closeMs).toISOString(),
+        lag_minutes: Math.round((target - closeMs) / 60000),
+        lookahead_minutes: 0,
+        reason: null
+      };
+    }
+  }
+  return {
+    price: null,
+    bar: null,
+    bar_close_utc: null,
+    lag_minutes: null,
+    lookahead_minutes: 0,
+    reason: `no bar completes within ${toleranceMinutes} minutes before ${instantIso}`
+  };
 }
 
 /**
@@ -211,5 +279,6 @@ module.exports = {
   readInventory,
   readHourlySeries,
   priceAtHour,
+  priceAtCompletedBar,
   sessionEndpoints
 };
