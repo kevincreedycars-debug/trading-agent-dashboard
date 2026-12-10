@@ -34,6 +34,16 @@
   `4488ec74…` (09:22Z), merged `96049572…` (#103), rebuilt `b81c7088…` with this change - reported, not deployed. And an
   approved executable research model now exists (`usd_l1_25f_h1`, #103) but is not an engine asset and carries no
   trade authority; the missing artefacts are the F11/F12/F7-F25 rule definitions and the calendar gate.
+- **The published host was read over HTTP after the merge, not inferred from the checkout.** The live `index.json`
+  lists six runs and the three new ones carry `dataset_digest_matches: true` / `execution_digest_matches: true`; the
+  live `journey.json` template carries `{arming}` and only `usd-documented-l2l` exposes scopes; the live page serves
+  both selects; and a headless Chromium read of the published page shows the documented asset withholding the command
+  and the deep link until a scope is chosen, then stating `-f arming="first_per_pair"` and a link carrying
+  `arming=first_per_pair`, with the two scoped rows reading `per_line (named by the run)` and
+  `first_per_pair (named by the run)` and **0** page errors - while the engine controls stay disabled on that host.
+  **Hosted integrated control is still open**: the page hands off, it does not drive. The three runs published before
+  this change keep `dataset_digest_matches: null` and are left as they were: "not checked when published" is not a
+  match, and rewriting artefacts an earlier pass signed would not make it one.
 
 ## 2026-12-10 (the published page has a route, and the deployed paths have a boundary)
 
