@@ -13,7 +13,7 @@
   entry, a mutated index fails `--check`, the workflow is dispatch-only with no secret, the page reads the register);
   the Chromium journey test renders one row per published run and compares the balance with the record's.
 - **What the deployed pair does *not* compute is now measured, not assumed.** `scripts/verify_usd_l1_changed_paths.js`
-  runs three legs and 41 checks, 0 failed: the checkout walks both frozen path rules over the committed tape,
+  runs three legs and 45 checks, 0 failed: the checkout walks both frozen path rules over the committed tape,
   converts each trade at its morning's own declared rate and carries the balance - every figure re-derived from
   prices, lots and rates (`gross = |exit - entry| x lots x contract`, `net = gross - cost`, `net_account = net / rate`,
   `equity_after = opening + net_account`) - closing at **103,583.72** and **105,718.09 GBP** from 100,000 at 1.25 then
@@ -21,6 +21,7 @@
   `state: scored` with **no** `trade_paths`, `closing_equity`, `net_account` or `account_currency`; and one live call
   to the deployed webhook (activated for the call, deactivated after) is checked the same way. The boundary:
   simulation, conversion and carry execute in Node under `run_store.executeRun`, never in n8n Cloud.
+- **The route was then exercised, and the live leg added.** Dispatch **48531526875** (usd-engine-demo, our_markets) ran green and committed **dd74a978d** (run 370be61a7351234a); GitHub Pages served an index with two runs, and a headless read of the live page returned HTTP 200 with the panel detached, every control disabled, **2** published rows (103583.72 GBP / 105718.09 GBP for the tape run) and **0** page errors. The live leg of the changed-paths check spent one execution on the deployed pair (parent **7830**, child 7832): llowed, BULLISH / 2, both modules scored, no 	rade_paths, no monetary field, undle_sha256 4488ec74..., deactivated afterwards.
 - **The stale fresh-call proof is repaired.** `fresh-call-v1.json` still named the pre-change bundle
   (`70ec9b3a...`) while the checkout and the deployment were both `4488ec74...`, which is why
   `tests/usd_l1_fresh_call.test.js` failed 2 of 7. One execution was captured from the deployed pair (execution
