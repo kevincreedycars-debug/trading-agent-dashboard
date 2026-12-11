@@ -8,7 +8,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
   const BUNDLE_VERSION = "usd-l1-cloud-runtime-v3";
-  const BUNDLE_SHA256 = "b81c7088febcfc3dfdb6f25cac12106ac0380bb1e847c1bf02f919732d19d205";
+  const BUNDLE_SHA256 = "85470d1fe588627ba2c8bdb5ecd7fe002201a9a1dc0c3634a1efcb88712cbf66";
   const SOURCE_FILES = [
   {
     "path": "backtester/lib/usd_layer1_backtester/backtest_controller.js",
@@ -52,7 +52,7 @@
   },
   {
     "path": "lib/layer1_backtesting/target_model_identity.js",
-    "sha256": "82dce1eb46793e6d531669e09562aaf6dde9585c683bc25c45ad5e39692dc264",
+    "sha256": "2dc52ccbecdb5bdd626c80396fc766994a70041a44e1ce29c86bb21bc1ca09bf",
     "stub": false
   },
   {
@@ -4050,6 +4050,212 @@
         };
       }
       
+      /**
+       * The shared selection contract, and the four points a run has to pass through it.
+       *
+       * The incident this section exists for is the one recorded on 2026-12-10: the page detected H1 progress under
+       * the selected model, and H1 was executed anyway. The detection was a rendering decision; nothing refused the
+       * run. The contract itself was never missing - it is published in the manifest's `requirements.binding` and in
+       * the requirement register - so this section reads it rather than restating it, and refuses an executable that
+       * does not match it at the four points a run can enter: collection, dataset assembly, engine start and result
+       * publication.
+       *
+       * It is deliberately not another registry. The models are looked up in the one shared registry the backtester
+       * already uses, and a model being registered - validly, with its own version and its own nine input keys - is
+       * exactly what must *not* be enough to make it valid for a selection that names another model.
+       */
+      const SELECTION_STAGES = Object.freeze(["collection", "dataset_assembly", "engine_start", "result_publication"]);
+      const SELECTION_MANIFEST = "backtester/assets/backtest-engine-v2.manifest.json";
+      const SELECTION_WINDOW = "data/usd-layer1-inputs/window-v1.json";
+      const SELECTED_BACKTEST = Object.freeze({ asset: "USD", backtest: "usd-25-factor-research" });
+      
+      /**
+       * The filesystem is resolved lazily rather than at load time.
+       *
+       * This module is executed twice: by Node here, and by the n8n Cloud runtime, which has no filesystem and refuses
+       * an external `require`. A top-level `require("node:fs")` makes the whole Cloud bundle unloadable - every Cloud
+       * test fails with "external require is not bundled" before a single decision is taken - so the reads below ask
+       * for the modules only when a caller actually needs disk. A caller that passes its own `manifest` and `window`
+       * never does, and the bundle stays loadable in a runtime that has neither.
+       */
+      let fileIoCache = null;
+      function fileIo() {
+        if (!fileIoCache) fileIoCache = { fs: require("node:fs"), path: require("node:path") };
+        return fileIoCache;
+      }
+      
+      function readJsonFrom(root, relative) {
+        const io = fileIo();
+        return JSON.parse(io.fs.readFileSync(io.path.join(root, relative), "utf8"));
+      }
+      
+      /**
+       * The selection as the published artefacts state it: the manifest's binding for the one registered
+       * `usd-25-factor-research` backtest, plus the registered period. Nothing is defaulted: a missing binding or a
+       * missing window throws, because a selection that cannot be read cannot be checked.
+       */
+      function selectionBinding({ root = null, manifest = null, window = null } = {}) {
+        const read = (relative) => readJsonFrom(root || fileIo().path.resolve(__dirname, "..", ".."), relative);
+        const document = manifest || read(SELECTION_MANIFEST);
+        const assets = ((document.build || {}).assets) || [];
+        const asset = assets.find((entry) => entry.id === SELECTED_BACKTEST.asset);
+        if (!asset) throw new Error(`${SELECTION_MANIFEST} carries no ${SELECTED_BACKTEST.asset} asset`);
+        const backtest = (asset.backtests || []).find((entry) => entry.id === SELECTED_BACKTEST.backtest);
+        if (!backtest) throw new Error(`${SELECTION_MANIFEST} carries no ${SELECTED_BACKTEST.backtest} backtest`);
+        const binding = backtest.requirements && backtest.requirements.binding;
+        if (!binding) {
+          throw new Error(
+            `${SELECTION_MANIFEST}#${SELECTED_BACKTEST.backtest}.requirements.binding is absent; a selected backtest ` +
+              "that declares no binding cannot be run or reported"
+          );
+        }
+        const registered = window || read(SELECTION_WINDOW);
+        const period = registered.window || {};
+        return {
+          asset: binding.asset,
+          backtest: binding.backtest,
+          candidate: binding.candidate,
+          candidate_version: binding.candidate_version,
+          model: { id: binding.model.id, version: binding.model.version },
+          assignment: { id: binding.assignment.id, version: binding.assignment.version },
+          requirements: {
+            version: binding.requirements.version,
+            chains: binding.requirements.chains,
+            requirements: binding.requirements.requirements,
+          },
+          dataset: { id: binding.dataset.id, version: String(binding.dataset.version) },
+          period: {
+            start: period.requested_start || period.start || null,
+            end: period.requested_end || period.end || null,
+            first_session: period.first_session || null,
+            last_session: period.last_session || null,
+            sessions: period.session_count === undefined ? null : period.session_count,
+          },
+          sources: { manifest: SELECTION_MANIFEST, window: SELECTION_WINDOW },
+        };
+      }
+      
+      /**
+       * Compare a proposed executable against the selection and answer with every disagreement, not the first one.
+       *
+       * The failure modes are kept apart because each has a different fix: a model the registry does not carry is a
+       * registration gap, a registered model that is not the selection's is the substitution this guard exists to
+       * stop, an input contract that belongs to another book is an adapter reading the wrong keys, and a dataset or
+       * period mismatch is a run on another population. `ok` is true only when the list is empty.
+       */
+      function assessSelection({ stage, selection, executable = {}, registry = null } = {}) {
+        if (SELECTION_STAGES.indexOf(stage) === -1) {
+          throw new Error(
+            `unknown selection stage ${JSON.stringify(stage)}; the contract is enforced at ${SELECTION_STAGES.join(", ")}`
+          );
+        }
+        const models = registry || require("../../backtester/lib/usd_layer1_backtester/model_registry");
+        const problems = [];
+        const sel = selection || {};
+      
+        if (!sel.model || !sel.model.id || !sel.dataset || !sel.period || !sel.period.sessions) {
+          problems.push(
+            "the selection declares no complete binding (model, dataset, period); an unregistered view cannot carry a run"
+          );
+        }
+      
+        const entry = executable.model_key ? models.getModel(executable.model_key) : null;
+        if (!executable.model_key) {
+          problems.push("the executable names no model key, so nothing can be compared with the selection");
+        } else if (!entry) {
+          problems.push(
+            `the executable names ${JSON.stringify(executable.model_key)}, which the shared registry does not carry ` +
+              `(registered: ${models.MODEL_IDS.join(", ")})`
+          );
+        }
+      
+        if (entry && sel.model) {
+          // A registered model is not the selection's model. This is the exact incident: `usd_l1_25f_h1` is a valid
+          // registration, and it is not what `usd-25-factor-research` binds.
+          const named = entry.identity === sel.model.id || entry.key === sel.model.id;
+          const versioned = !executable.model_version || executable.model_version === entry.identity;
+          if (!named || !versioned) {
+            problems.push(
+              `the selection binds model ${sel.model.id} ${sel.model.version || ""}`.trim() +
+                `, and the executable would run ${entry.key} (${entry.identity})` +
+                (versioned ? "" : ` at version ${JSON.stringify(executable.model_version)}`)
+            );
+            const refused = REFUSED_SUBSTITUTES.find((item) => item.key === entry.key || item.book === entry.identity);
+            if (refused) {
+              problems.push(`${entry.key} is refused as the executable for this selection: it is ${refused.short}`);
+              problems.push(...refused.why_not.map((line) => `${refused.book}: ${line}`));
+            }
+          } else if (executable.input_keys) {
+            const expected = entry.input_keys.slice().sort();
+            const received = executable.input_keys.slice().sort();
+            if (expected.length !== received.length || expected.some((key, index) => key !== received[index])) {
+              problems.push(
+                `the executable would read ${received.join(", ")} where ${entry.key} declares ${expected.join(", ")}; ` +
+                  "an adapter may not swap one book's input contract for another's"
+              );
+            }
+          }
+        }
+      
+        const datasetVersion = executable.dataset_version === undefined ? null : String(executable.dataset_version);
+        if (sel.dataset && datasetVersion === null) {
+          problems.push(
+            `stage ${stage} must name the dataset version it reads; the selection binds ${sel.dataset.id} version ${sel.dataset.version}`
+          );
+        } else if (sel.dataset && datasetVersion !== String(sel.dataset.version)) {
+          problems.push(
+            `the selection binds dataset ${sel.dataset.id} version ${sel.dataset.version}, and the executable would ` +
+              `use version ${datasetVersion}`
+          );
+        }
+      
+        if (sel.period && sel.period.sessions) {
+          const period = executable.period || null;
+          if (!period || period.sessions === undefined) {
+            problems.push(
+              `stage ${stage} must name the period it runs; the selection binds ${sel.period.start}..${sel.period.end}, ` +
+                `${sel.period.sessions} sessions`
+            );
+          } else {
+            const same =
+              String(period.start) === String(sel.period.start) &&
+              String(period.end) === String(sel.period.end) &&
+              Number(period.sessions) === Number(sel.period.sessions);
+            if (!same) {
+              problems.push(
+                `the selection binds ${sel.period.start}..${sel.period.end} (${sel.period.sessions} sessions), and the ` +
+                  `executable would run ${period.start}..${period.end} (${period.sessions} sessions)`
+              );
+            }
+          }
+        }
+      
+        return {
+          ok: problems.length === 0,
+          stage,
+          selection: sel,
+          executable: {
+            model_key: executable.model_key || null,
+            model_version: executable.model_version || null,
+            dataset_version: datasetVersion,
+            period: executable.period || null,
+          },
+          problems,
+        };
+      }
+      
+      /** The same verdict, as a refusal: a run that does not match the selection does not start. */
+      function requireSelection(args) {
+        const verdict = assessSelection(args);
+        if (!verdict.ok) {
+          throw new Error(
+            `the run does not match the selected backtest at ${verdict.stage}, so it is refused before any request, ` +
+              `write or execution:\n- ${verdict.problems.join("\n- ")}`
+          );
+        }
+        return verdict;
+      }
+      
       module.exports = {
         IDENTITY_VERSION,
         CANDIDATE,
@@ -4057,9 +4263,14 @@
         MISSING_RULE_REQUIREMENTS,
         RULES_VERDICT,
         REFUSED_SUBSTITUTES,
+        SELECTION_STAGES,
+        SELECTED_BACKTEST,
         missingRules,
         binding,
-        assessBinding
+        assessBinding,
+        selectionBinding,
+        assessSelection,
+        requireSelection,
       };
       
       

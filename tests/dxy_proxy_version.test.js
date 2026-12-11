@@ -72,8 +72,15 @@ test("the owner decision is quoted, not paraphrased, and carries what it does no
   );
   assert.ok(binding.owner_decision.does_not_license.some((line) => /moving CH-F5, CH-F11/.test(line)));
   // The screen's five-decision panel (OD-1..OD-5) is a published artefact and is deliberately not extended here:
-  // this decision binds a version, it does not add a dashboard section.
-  assert.deepEqual(ownerDecisions().map((entry) => entry.id), ["OD-1", "OD-2", "OD-3", "OD-4", "OD-5"]);
+  // this decision binds a version, it does not add a dashboard section. OD-6 and OD-7 are appended to the shared
+  // file without disturbing the five, and the screen keeps publishing exactly those five.
+  const panel = ownerDecisions().map((entry) => entry.id);
+  assert.deepEqual(panel.slice(0, 5), ["OD-1", "OD-2", "OD-3", "OD-4", "OD-5"]);
+  assert.deepEqual(
+    panel.slice(5),
+    ["OD-6", "OD-7"],
+    "the only decisions added after the published five are OD-6 and OD-7; anything else would reorder a sealed panel"
+  );
 });
 
 test("a new version never overwrites a sealed dataset, and names what it leaves untouched", () => {

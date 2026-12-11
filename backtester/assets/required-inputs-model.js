@@ -22,6 +22,15 @@
   green: a missing measurement stays missing, and a status artefact that does not describe this period is
   discarded rather than drawn.
 
+  Each row also carries the gatherer's own record of the factor (collectionView().factors), because the two
+  columns are two different bottlenecks and the feed is the only artefact that states both for the same
+  factor: its access word and sentence say what is missing on the collection side, its engine_input word and
+  sentence say what the engine has not loaded, its owner says whose move it is and its next_action says what
+  that move is. The row quotes the record rather than paraphrasing it, and it prefers the record's next action
+  to the generic "name one provider" sentence the model would otherwise derive: that sentence is true only
+  while no candidate exists, and it is stale the moment a decision, an approved proxy or a withheld storage
+  right is recorded against the factor.
+
   A claim of identification is only counted when the artefacts support it. supportFor() below is that test:
   the contract's own record of the series (a provider and an instrument, an H1 input), at least one of the
   book fields or H1 inputs the status says it measures, and the published identity map as a further tie. A
@@ -346,6 +355,31 @@
     (feed.factors || []).forEach(function (row) {
       if (row && row.identity_gap && row.code) { identityGaps[row.code] = row.identity_gap; }
     });
+    // Every factor's own record, keyed by the factor's number: the access state and its sentence, the engine
+    // input's state and its sentence, the owners the feed names and the one action it records next. The panel
+    // quotes this rather than re-describing it, so the Source and Engine input columns can say which of the two
+    // sides is holding the factor back, and the row can say whose move it is. Only the fields the panel prints
+    // are carried, so a feed that grows a field cannot quietly become page copy.
+    var byCode = {};
+    (feed.factors || []).forEach(function (row) {
+      if (!row || !row.code) { return; }
+      byCode[row.code] = {
+        code: row.code,
+        access: row.access
+          ? { state: row.access.state || "", word: row.access.word || "", words: row.access.words || "" }
+          : null,
+        engine_input: row.engine_input
+          ? {
+            state: row.engine_input.state || "",
+            word: row.engine_input.word || "",
+            words: row.engine_input.words || ""
+          }
+          : null,
+        owner: (row.owner || []).slice(),
+        next_action: row.next_action || "",
+        decision: row.decision ? { status: row.decision.status || "" } : null
+      };
+    });
     var bySeries = {};
     (feed.factors || []).forEach(function (row) {
       var col = row && row.collection;
@@ -368,6 +402,9 @@
       // They are carried beside the storage position because both come from the same feed, and both say what the
       // artefacts record rather than what the page would prefer to print.
       identityGaps: identityGaps,
+      // The feed's whole record of each factor, keyed by its number (F1, F2 ...). A row quotes it; no row invents
+      // a state the feed does not carry.
+      factors: byCode,
       vocabulary: feed.vocabulary || null,
       reconciliation: feed.reconciliation || null
     };
@@ -395,6 +432,12 @@
     var identityGap = (ctx.collectionView && ctx.collectionView.identityGaps &&
       chain && chain.label && ctx.collectionView.identityGaps[chain.label]) || null;
     if (identityGap) { identified = false; }
+
+    // The gatherer's own record of this factor, when the feed carries one: the access word and sentence, the
+    // engine input word and sentence, the owners it names and the action it records next. Read by the factor's
+    // number, so a feed for another requirement set matches nothing and no row inherits its state.
+    var recorded = (ctx.collectionView && ctx.collectionView.factors &&
+      chain && chain.label && ctx.collectionView.factors[chain.label]) || null;
 
     var counts = legs.map(function (leg) { return leg.sessions; }).filter(function (n) { return typeof n === "number"; });
     var measuredSessions = counts.length ? Math.min.apply(null, counts) : null;
@@ -476,6 +519,9 @@
       // The declared input with no identity on record, or null. Kept on the row so the panel, the reason and the
       // next action all quote one record instead of each re-deriving it.
       identityGap: identityGap,
+      // The feed's own record of this factor, or null. The Source column, the Engine input column and the row's
+      // bottleneck block read it; the reason and the next action prefer its next action to a derived one.
+      recorded: recorded,
       measuredSessions: measuredSessions,
       packagedSessions: packagedSessions,
       packagedVersion: packagedVersion,
@@ -1296,6 +1342,11 @@
       if (row.identityGap) {
         return row.identityGap.next_action;
       }
+      // The gatherer's own record answers before the derived sentence does. "Name one provider and one series"
+      // describes a factor nobody has looked at; it is stale the moment a tested route, an owner decision or a
+      // withheld storage right is recorded against the factor (F3's ZAR decision, F6's approved proxy, F22's
+      // zero-byte route). The derived sentence stays as the fallback for a factor the feed does not carry.
+      if (row.recorded && row.recorded.next_action) { return row.recorded.next_action; }
       return row.owner.label + " must name one provider and one series for this " + noun +
         (row.kind === "chain" && (row.requirementIds || []).length
           ? ", record it against " + row.requirementIds.join(", ") + " in the register, and register that identity in the assignment."

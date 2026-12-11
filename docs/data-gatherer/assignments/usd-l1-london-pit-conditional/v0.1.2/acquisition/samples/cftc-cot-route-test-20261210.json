@@ -1,0 +1,77 @@
+{
+  "schema_version": "cftc-cot-route-test-v1",
+  "generated_at_utc": "2026-12-10T00:00:00.000Z",
+  "research_only": true,
+  "generated_by": "historical data gatherer, on the owner's instruction to continue authorised collection with existing access",
+  "request_budget": {
+    "http_requests": 2,
+    "provider_requests": 0,
+    "purchases": 0,
+    "trials": 0,
+    "api_keys_used": 0,
+    "note": "the CFTC public reporting API only; no key, no account, no trial, no purchase, and no registration"
+  },
+  "routes": [
+    {
+      "factor": "F16",
+      "series": "CFTC Commitments of Traders, USD INDEX - ICE FUTURES U.S.",
+      "role": "the weekly positioning report for the ICE US Dollar Index futures contract. It is a futures positioning record, not the DXY cash index and not a spot series.",
+      "request": {
+        "url": "https://publicreporting.cftc.gov/resource/gpe5-46if.json?$limit=5000&$select=report_date_as_yyyy_mm_dd,market_and_exchange_names,open_interest_all,dealer_positions_long_all,dealer_positions_short_all&$where=report_date_as_yyyy_mm_dd between '2024-12-02T00:00:00' and '2026-11-30T00:00:00' and market_and_exchange_names like '%USD INDEX%'&$order=report_date_as_yyyy_mm_dd",
+        "method": "GET",
+        "dataset": "Legacy Futures Only (publicreporting.cftc.gov, dataset gpe5-46if)",
+        "requested_at_utc": "2026-12-10T00:00:00.000Z",
+        "status": 200,
+        "bytes": 22334,
+        "sha256": "0ae2b1186b2a01e48aa4e8a8453892eceacec9b22af1688d90d6b9d44a537fe1",
+        "content_type": "application/json",
+        "elapsed_ms": 1228,
+        "error": null
+      },
+      "observations": {
+        "rows": 104,
+        "distinct_report_dates": 104,
+        "first_report_date": "2024-12-03",
+        "last_report_date": "2026-11-24",
+        "contract_market_name": "USD INDEX - ICE FUTURES U.S.",
+        "fields_present": [
+          "report_date_as_yyyy_mm_dd",
+          "market_and_exchange_names",
+          "open_interest_all",
+          "dealer_positions_long_all",
+          "dealer_positions_short_all"
+        ]
+      },
+      "requested_window": {
+        "start": "2024-12-02",
+        "end": "2026-11-30"
+      },
+      "window_covered": true,
+      "cutoff_profile": {
+        "report_date_convention": "the report date is the Tuesday the positions were held at the close",
+        "publication_clock": "Friday 15:30 ET for the Tuesday report, as the Commission publishes it",
+        "publication_clock_status": "DECLARED_NOT_MEASURED",
+        "why_not_measured": "the API returns the report date, not the instant the row was first public; no receipt or capture timestamp inside the window exists in this checkout, so the clock is declared from the release convention and is not verified",
+        "consequence_at_a_05_00_london_cutoff": "the Tuesday report is published on the following Friday, so a session uses a report whose positions are at least two and up to nine calendar days old; the age is computable per session from the report date and never assumed"
+      },
+      "retrieval_status": "RETRIEVED",
+      "storage_rights": {
+        "lane_recorded_in_matrix": false,
+        "reading": "the Commitments of Traders reports are U.S. Government publications, and the rights matrix records no lane for them; the matrix's own rule is that a public page read does not approve a lane, so nothing was stored",
+        "storage_in_supabase": "NO_LANE_RECORDED",
+        "public_raw_redistribution": "NO_LANE_RECORDED"
+      },
+      "what_this_establishes": [
+        "the CFTC public reporting API answers from this host without a key, an account or a purchase",
+        "the ICE US Dollar Index futures contract carries 104 weekly positioning reports inside the requested window, 2024-12-03 to 2026-11-24, with no month missing",
+        "the report date is the Tuesday of the positions and the publication convention is the following Friday, so an age can be computed for every session rather than assumed"
+      ],
+      "what_this_does_not_establish": [
+        "that the row was public before the report date's following Friday: the clock is declared, not measured",
+        "that this contract is the positioning input F16 declares - the register names positioning, open interest or options skew without naming a contract",
+        "any storage, derived-reuse or redistribution right: no lane is recorded",
+        "that a positioning value is a factor value: nothing was staged, packaged or read by an engine"
+      ]
+    }
+  ]
+}
