@@ -18,6 +18,14 @@ Dashboard Writer
 GitHub Pages Dashboard
 ```
 
+## Architecture Documents
+
+- **Backtest Engine — architecture SSOT (v1.1):**
+  [`docs/backtester-architecture/backtest-engine-architecture-v1.0.html`](backtester-architecture/backtest-engine-architecture-v1.0.html)
+  (rendered PDF beside it; evidence and rebuild commands in
+  [`backtester-architecture/README.md`](backtester-architecture/README.md)). Fourteen pages,
+  every claim attributed to a committed artefact under `data/usd-layer1-backtester/`.
+
 ## Platform Components
 
 ### GitHub
