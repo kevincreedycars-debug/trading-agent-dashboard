@@ -92,7 +92,10 @@ test("the published gatherer state is building, not ready and not complete", () 
   assert.equal(status.deployment.verified, true);
   assert.equal(status.progress.ready, false);
   assert.ok(status.progress.ready_blockers.length >= 10);
-  assert.match(status.progress.ready_blockers.join(" "), /lbma_gold_pm_usd carries a value on 0 of 521/);
+  // The gold row moved when the approved proxy was bound: 514 requested sessions now carry a measured value from
+  // that proxy, while the source the contract itself names is still unmeasured, which is what keeps gold on the
+  // blocker list. The blocker therefore names the unmeasured contract source rather than counting zero sessions.
+  assert.match(status.progress.ready_blockers.join(" "), /lbma_gold_pm_usd has no measurement of the source the contract names/);
   assert.equal(status.progress.legacy.run_version, "usd-l1-backtester-r1");
 });
 
