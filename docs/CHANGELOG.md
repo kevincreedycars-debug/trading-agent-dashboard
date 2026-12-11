@@ -1,4 +1,36 @@
 # Changelog
+## 2026-12-11 (the architecture document is now a manual a reader can follow, and a promise an agent can test)
+
+- **The Backtest Engine architecture SSOT was rewritten, not re-worded.** `docs/backtester-architecture/backtest-engine-architecture-v2.0.html`
+  (thirty landscape pages, rendered beside it as `backtest-engine-architecture-v2.0.pdf`) replaces the fourteen-page
+  technical document with a main guide written for the reader and appendices written for the build. The narrative now
+  follows a reader's questions - what the engine does, the process, the choices, the data, one day, the tests, the
+  period, the results, operating it, errors, extending it, open items - and no file name, hash, command line or
+  internal identifier appears anywhere in pages 1 to 24. Version 1.0 and its 1.1 revision remain in the folder,
+  unedited, as the technical record behind the rewrite.
+- **Every behaviour now carries a label and a reference.** Forty promises - `R-A1` to `R-L1` - each appear once, in a
+  green box on the page that owns them, and once in Appendix 3 beside the code that keeps them and the suite that
+  exercises them. Each is also labelled `Working now`, `Still to build`, `Waiting for data` or `Decision needed`, so
+  an agreed behaviour that is not implemented is visible rather than blurred; nothing was rewritten to match the
+  implementation, and no settled rule was reopened.
+- **Every number is now checkable with one command.** `scripts/check-backtest-engine-manual-claims.js` re-reads all
+  forty-four counts the manual prints from the six artefacts that publish them, prints a line per claim, writes
+  `evidence/claims-v2.0.json`, and fails when one has moved; it also proves all nineteen task-board cards the manual
+  cites still exist. It reports `44 of 44 claims hold; 19 of 19 cited cards exist`.
+- **The rewrite is guarded, so it cannot quietly become technical again.** `tests/backtest_engine_manual.test.js` 5/5
+  holds four things: the document is complete (thirty closed pages, a footer and a number on each, the printed count
+  matching the page count), every one of the thirteen figures is captioned and numbered in order with its image on
+  disk, the main guide carries no file name, path, URL, hash, code span or internal identifier, and the references in
+  the green boxes are exactly the rows of Appendix 3 with no duplicates on either side. The fifth test runs the claims
+  script, so a drifted number fails here rather than in a reader's head.
+- **The figures are reused and honestly labelled.** The same seven captures of the live dashboard are cropped to the
+  part under discussion and annotated with numbered callouts keyed to the caption; six paragraphs that were doing a
+  diagram's job became drawn diagrams, and every caption says which it is. The build still refuses to write the PDF if
+  a page overflows, a footer is missing, content runs behind the footer, or an image failed to load; the report is
+  `evidence/pdf-report-v2.0.json`, `problems: []`, thirty pages, thirteen figures.
+- **Reachable from the index, and from the PDF.** `docs/ARCHITECTURE.md` now names v2.0 as the current SSOT with v1.0
+  kept as history, and `docs/backtester-architecture/README.md` names the source, the rendered PDF, the claims report
+  and the page images, so a reader lands on the current version rather than the archived one.
 ## 2026-12-11 (the work that is left has one page, and that page is generated)
 
 - **The remaining work is one read-only page, generated from eight lane-owned files.** `backtest-engine-board.html`

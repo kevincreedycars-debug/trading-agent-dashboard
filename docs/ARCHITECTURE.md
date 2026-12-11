@@ -20,11 +20,19 @@ GitHub Pages Dashboard
 
 ## Architecture Documents
 
-- **Backtest Engine — architecture SSOT (v1.1):**
-  [`docs/backtester-architecture/backtest-engine-architecture-v1.0.html`](backtester-architecture/backtest-engine-architecture-v1.0.html)
-  (rendered PDF beside it; evidence and rebuild commands in
-  [`backtester-architecture/README.md`](backtester-architecture/README.md)). Fourteen pages,
-  every claim attributed to a committed artefact under `data/usd-layer1-backtester/`.
+- **Backtest Engine — user manual and source of truth (v2.0, current):**
+  [`docs/backtester-architecture/backtest-engine-architecture-v2.0.pdf`](backtester-architecture/backtest-engine-architecture-v2.0.pdf)
+  (PDF, thirty landscape pages) and its editable source
+  [`backtest-engine-architecture-v2.0.html`](backtester-architecture/backtest-engine-architecture-v2.0.html).
+  A plain-English main guide for the reader — what the engine does, one historical day, what each test measures, how
+  to read a result, how to operate it, what is still missing — followed by appendices that map each of its forty
+  promises to the code and test that keep it. Every number is re-readable with
+  `node scripts/check-backtest-engine-manual-claims.js`; evidence, figures and rebuild commands are in
+  [`backtester-architecture/README.md`](backtester-architecture/README.md).
+- **Backtest Engine — architecture, versions 1.0 and 1.1 (history, unchanged):**
+  [`backtest-engine-architecture-v1.0.html`](backtester-architecture/backtest-engine-architecture-v1.0.html)
+  and its rendered PDF. The technical document the v2.0 manual was rewritten from; kept so the derivation of every
+  finding stays readable.
 
 ## Platform Components
 
