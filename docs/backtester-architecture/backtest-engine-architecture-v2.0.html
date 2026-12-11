@@ -1,0 +1,1748 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>The Backtest Engine | user manual and source of truth | v2.0</title>
+<meta name="description" content="Plain-English user manual and single source of truth for the Layer 1 Backtest Engine and the USD 25-factor backtest: what it does, what it measures, how to read a result, how to operate it, and what is still missing.">
+<style>
+@page { size: A4 landscape; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #fff; }
+body {
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  color: #1b2330; font-size: 10pt; line-height: 1.42;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  counter-reset: pg;
+}
+.page { position: relative; width: 297mm; height: 210mm; padding: 9mm 12mm 13mm; page-break-after: always; break-after: page; overflow: hidden; }
+.page:last-child { page-break-after: auto; break-after: auto; }
+.kick { font-size: 7.8pt; letter-spacing: .15em; text-transform: uppercase; color: #6b7a8a; margin: 0 0 1.6mm; font-weight: 700; }
+h1 { font-size: 21pt; line-height: 1.12; margin: 0 0 2mm; font-weight: 650; letter-spacing: -.01em; }
+h2 { font-size: 15pt; line-height: 1.15; margin: 0 0 2.4mm; padding-bottom: 1.6mm; border-bottom: 2px solid #1f5fa9; }
+h3 { font-size: 10.8pt; margin: 2.6mm 0 1.1mm; color: #12202f; }
+h4 { font-size: 8.3pt; margin: 2.2mm 0 .9mm; color: #25313f; text-transform: uppercase; letter-spacing: .07em; }
+p { margin: 0 0 2mm; }
+ul, ol { margin: 0 0 2mm; padding-left: 4.6mm; }
+li { margin: 0 0 .8mm; }
+.lead { font-size: 11pt; color: #25313f; line-height: 1.38; }
+.muted { color: #5d6b7a; }
+.small { font-size: 8.6pt; line-height: 1.36; }
+.tiny { font-size: 7.4pt; line-height: 1.32; }
+strong { font-weight: 650; }
+em { font-style: normal; background: #eef3f9; padding: 0 .5mm; border-radius: .7mm; }
+code, .mono { font-family: Consolas, "Courier New", monospace; font-size: 8.2pt; background: #f3f5f8; padding: 0 .5mm; border-radius: .7mm; }
+.small code, .tiny code { font-size: 7.4pt; }
+hr.rule { border: 0; border-top: 1px solid #e3e8ee; margin: 2.4mm 0; }
+.cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; align-items: start; }
+.cols-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4.5mm; align-items: start; }
+.split-l { display: grid; grid-template-columns: 1.5fr 1fr; gap: 6mm; align-items: start; }
+.split-r { display: grid; grid-template-columns: 1fr 1.5fr; gap: 6mm; align-items: start; }
+.split-e { display: grid; grid-template-columns: 1fr 1.85fr; gap: 6mm; align-items: start; }
+.card { border: 1px solid #dbe2ea; border-radius: 1.6mm; padding: 2.2mm 2.6mm; background: #fbfcfe; }
+.card h4 { margin-top: 0; }
+.card > :last-child { margin-bottom: 0; }
+.note { border-left: 2.6px solid #1f5fa9; background: #f4f8fd; padding: 2mm 2.6mm; margin: 0 0 2.2mm; }
+.warn { border-left: 2.6px solid #b3261e; background: #fdf4f3; padding: 2mm 2.6mm; margin: 0 0 2.2mm; }
+.ok { border-left: 2.6px solid #1f7a44; background: #f2f9f4; padding: 2mm 2.6mm; margin: 0 0 2.2mm; }
+.quote { border-left: 2.6px solid #25313f; background: #f6f8fa; padding: 2mm 2.6mm; margin: 0 0 2.2mm; }
+.quote p { margin: 0; font-size: 8.6pt; line-height: 1.4; }
+.quote p.src { margin-top: 1.2mm; font-size: 7pt; color: #5d6b7a; }
+table.tbl { width: 100%; border-collapse: collapse; font-size: 8.4pt; line-height: 1.32; margin: 0 0 2.2mm; }
+.tbl th, .tbl td { border-bottom: 1px solid #dfe4ea; padding: 1.3mm 1.8mm; text-align: left; vertical-align: top; }
+.tbl thead th { background: #f2f5f9; font-size: 7.5pt; text-transform: uppercase; letter-spacing: .05em; color: #41505f; border-bottom: 1.2px solid #c9d3de; }
+.tbl td.k, .tbl tbody th { font-weight: 650; background: #fafbfd; }
+.tbl.compact th, .tbl.compact td { padding: .9mm 1.4mm; font-size: 7.9pt; }
+.tbl.nb td, .tbl.nb th { border-bottom: 0; }
+figure.shot { margin: 0 0 1.4mm; }
+.figwrap { position: relative; display: block; }
+.figwrap img { display: block; width: 100%; border: 1px solid #d3dae2; border-radius: 1.4mm; }
+figure.shot figcaption, figure.map figcaption { font-size: 7.5pt; color: #5d6b7a; margin-top: 1.1mm; line-height: 1.34; }
+figure.shot figcaption b, figure.map figcaption b { color: #25313f; }
+figure.map { margin: 0 0 2mm; }
+figure.map svg { display: block; width: 100%; height: auto; }
+/* numbered callouts over a screenshot: percentages so they scale with the image */
+.pin { position: absolute; width: 5.2mm; height: 5.2mm; border-radius: 50%; background: #1f5fa9; color: #fff;
+  font: 700 7.2pt/5.2mm "Segoe UI", Arial; text-align: center; border: .45mm solid #fff;
+  box-shadow: 0 0 0 .22mm rgba(0,0,0,.35); transform: translate(-50%,-50%); }
+.pin.g { background: #1f7a44; }
+.pin.a { background: #a5720a; }
+.pin.d { background: #5b3fd1; }
+/* availability chips */
+.av { display: inline-block; font-weight: 700; font-size: 7pt; letter-spacing: .04em; text-transform: uppercase;
+  padding: .7mm 1.7mm; border-radius: 1mm; border: 1.1px solid; white-space: nowrap; }
+.av-now { background: #e8f4ec; color: #125c33; border-color: #1f7a44; }
+.av-build { background: #eaf1fb; color: #14477e; border-color: #1f5fa9; }
+.av-data { background: #fdf3e3; color: #7a4d00; border-color: #a5720a; }
+.av-decide { background: #f4eefb; color: #4a2c86; border-color: #5b3fd1; }
+.av-example { background: #fff; color: #4a2c86; border-color: #5b3fd1; border-style: dashed; }
+/* the seven-line component block */
+.comp { border: 1px solid #dbe2ea; border-radius: 1.6mm; background: #fbfcfe; padding: 2mm 2.6mm 1.4mm; margin: 0 0 2mm; }
+.comp h4 { margin: 0 0 1.2mm; color: #1f5fa9; }
+.comp dl { display: grid; grid-template-columns: 25mm 1fr; gap: .9mm 2.6mm; margin: 0; font-size: 8.7pt; line-height: 1.35; }
+.comp dt { font-weight: 700; color: #41505f; }
+.comp dd { margin: 0; }
+/* behaviour-to-confirm box */
+.confirm { border: 1.2px solid #1f7a44; border-left-width: 3.2px; background: #f4faf6; border-radius: 1.2mm;
+  padding: 1.8mm 2.4mm 1.2mm; margin: 0 0 2mm; }
+.confirm h4 { margin: 0 0 1.1mm; color: #125c33; }
+.confirm ul { margin: 0; padding: 0; list-style: none; }
+.confirm li { margin: 0 0 1.1mm; font-size: 8.8pt; line-height: 1.36; padding-left: 13.5mm; position: relative; }
+.confirm li:last-child { margin-bottom: 0; }
+.confirm .ref { position: absolute; left: 0; top: .15mm; font: 700 7pt/1.5 Consolas, monospace; color: #125c33;
+  background: #e2f0e7; border: 1px solid #b9d8c5; border-radius: .8mm; padding: .25mm 1mm; }
+/* ordered steps for the operating instructions */
+.steps { counter-reset: st; margin: 0 0 2mm; padding: 0; list-style: none; }
+.steps li { counter-increment: st; position: relative; padding-left: 8mm; margin: 0 0 1.6mm; font-size: 9.2pt; line-height: 1.38; }
+.steps li::before { content: counter(st); position: absolute; left: 0; top: -.1mm; width: 5.4mm; height: 5.4mm; border-radius: 50%;
+  background: #1f5fa9; color: #fff; font: 700 7.6pt/5.4mm "Segoe UI", Arial; text-align: center; }
+.toc { display: grid; grid-template-columns: 1fr 1fr; gap: 0 9mm; font-size: 9.2pt; }
+.toc div { display: flex; justify-content: space-between; gap: 4mm; border-bottom: 1px dotted #cfd7e0; padding: 1mm 0; }
+.toc div span:last-child { color: #5d6b7a; font-variant-numeric: tabular-nums; }
+.toc .grp { font-weight: 700; color: #1f5fa9; border-bottom: 1.6px solid #1f5fa9; text-transform: uppercase;
+  font-size: 7.6pt; letter-spacing: .09em; padding-top: 2mm; display: block; }
+.legend { display: flex; gap: 4mm; flex-wrap: wrap; font-size: 8.4pt; align-items: center; }
+.cover { display: flex; flex-direction: column; height: 100%; }
+.cover .top { flex: 1; }
+.cover h1 { font-size: 30pt; line-height: 1.05; margin: 0 0 3mm; }
+.cover .sub { font-size: 12pt; color: #2b3a4a; line-height: 1.34; margin: 0 0 3.4mm; max-width: 215mm; }
+.cover .badges { display: flex; gap: 2.4mm; flex-wrap: wrap; margin-bottom: 3.4mm; }
+.meta { display: grid; grid-template-columns: 32mm 1fr 32mm 1fr; gap: 1.1mm 3mm; font-size: 8.2pt; margin: 0; }
+.meta dt { font-weight: 700; color: #41505f; }
+.meta dd { margin: 0; }
+.foot { position: absolute; left: 12mm; right: 12mm; bottom: 5mm; display: flex; justify-content: space-between;
+  align-items: baseline; font-size: 7.2pt; color: #7c8896; border-top: 1px solid #e3e8ee; padding-top: 1mm; }
+.pg::before { content: "Page " counter(pg) " of 30"; }
+.pg { counter-increment: pg; }
+.tree { font-family: Consolas, "Courier New", monospace; font-size: 7.4pt; line-height: 1.38; background: #f7f9fb;
+  border: 1px solid #e0e6ec; border-radius: 1.4mm; padding: 2mm 2.4mm; margin: 0 0 2mm; white-space: pre; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.6mm; margin: 0 0 2.2mm; }
+.kpi { border: 1px solid #dbe2ea; border-radius: 1.4mm; padding: 1.8mm 2mm; background: #fbfcfe; }
+.kpi .n { font-size: 16pt; font-weight: 650; line-height: 1.05; display: block; }
+.kpi .l { font-size: 7.2pt; color: #5d6b7a; text-transform: uppercase; letter-spacing: .05em; }
+.kpi.good .n { color: #125c33; }
+.kpi.bad .n { color: #8c1d18; }
+.kpi.wait .n { color: #7a4d00; }
+.kpi.blue .n { color: #14477e; }
+</style>
+</head>
+<body>
+<!-- ============================== 1 COVER ============================== -->
+<section class="page">
+  <div class="cover">
+    <div class="top">
+      <p class="kick">The Backtest Engine &middot; what it does, what it measures, how to check it</p>
+      <h1>How the backtest engine works,<br>explained so you can check it</h1>
+      <p class="sub"><strong>This is the user manual for the Backtest Engine, and the one document that says what the engine is required to do.</strong> It starts with the plain question &mdash; could this trading model have called the past correctly? &mdash; and ends with the exact places where the answer is still missing. Everything you need in order to understand and confirm the engine is in the main pages. The technical detail an engineer or an agent needs is in the appendices at the back.</p>
+      <div class="badges">
+        <span class="av av-now">Version 2.0 &middot; 11 December 2026</span>
+        <span class="av av-build">Replaces version 1.1 &mdash; rewritten for a human reader</span>
+        <span class="av av-decide">Research only &mdash; no verdict</span>
+        <span class="av av-data">Six demonstration runs, all simulated</span>
+      </div>
+      <dl class="meta">
+        <dt>What it covers</dt><dd>The engine, the &ldquo;USD 25-factor backtest&rdquo; it is asked to explain, and the six steps from choosing a model to reading a result</dd>
+        <dt>Who it is for</dt><dd>You, to confirm the behaviour; and any engineer or agent implementing or testing it</dd>
+        <dt>How it was checked</dt><dd>Every figure was read from a published file, a captured screen or a saved run record &mdash; page 26 names which, for each one</dd>
+        <dt>What it will not do</dt><dd>It makes no claim about accuracy, edge, readiness or profit for the selected backtest</dd>
+        <dt>Figures</dt><dd>Seven photographs of the live dashboard, numbered so you can find each part on screen; the diagrams are drawn, and each says so</dd>
+        <dt>Status labels</dt><dd>Every behaviour is marked <em>working now</em>, <em>still to build</em>, <em>waiting for data</em> or <em>decision needed</em></dd>
+        <dt>Companion</dt><dd>The task board lists every open item as a card you can read and accept</dd>
+        <dt>History</dt><dd>Versions 1.0 and 1.1 remain in this folder, unedited, as the technical record behind this rewrite</dd>
+      </dl>
+      <div class="kpis" style="margin-top:4mm">
+        <div class="kpi blue"><span class="n">6</span><span class="l">steps, in a fixed order</span></div>
+        <div class="kpi blue"><span class="n">9</span><span class="l">inputs checked every morning</span></div>
+        <div class="kpi blue"><span class="n">521</span><span class="l">London trading days in the period</span></div>
+        <div class="kpi wait"><span class="n">0</span><span class="l">mornings that pass the readiness check today</span></div>
+      </div>
+    </div>
+    <div>
+      <p class="kick">What you can do with it</p>
+      <div class="cols-2 small">
+        <div>
+          <p><strong>Understand.</strong> Read pages 4 to 24 in order. Each answers a question you would naturally ask, in the words the dashboard itself uses.</p>
+          <p><strong>Confirm.</strong> Each main section ends with a green <em>Behaviour to confirm</em> box. Those boxes are the reviewable promises; nothing else here is one.</p>
+        </div>
+        <div>
+          <p><strong>Check a number.</strong> Page 29 lists every figure with its published source, and gives the single command that re-reads them all.</p>
+          <p><strong>Build.</strong> Pages 25 to 30 map each promise to the code that keeps it and the test that proves it, so an agent never has to guess.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; user manual and source of truth &middot; version 2.0 &middot; 11 December 2026</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 2 HOW TO USE ============================== -->
+<section class="page">
+  <p class="kick">Before you start</p>
+  <h2>How to use this manual</h2>
+  <p class="lead">Two readers share this document. You want to know what the engine does and whether the description is right. An engineer or agent wants to know exactly what to build and how to prove it. Both are served here, but not on the same pages.</p>
+  <div class="cols-2">
+    <div>
+      <h4>Which pages to read</h4>
+      <table class="tbl compact">
+        <thead><tr><th style="width:44mm">If you want to&hellip;</th><th>Read</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Understand the engine and confirm it</td><td>Pages 4 to 24, in order. No technical knowledge is assumed and no file names appear.</td></tr>
+          <tr><td class="k">Find the one thing you must decide</td><td>Page 23. Six decisions, each with the board card that tracks it.</td></tr>
+          <tr><td class="k">Know what is not built yet</td><td>Page 24, and the label on each behaviour inside the sections.</td></tr>
+          <tr><td class="k">Implement or test a behaviour</td><td>Appendix 3 (pages 27&ndash;28): every promise, the code that keeps it, the test that proves it.</td></tr>
+          <tr><td class="k">Re-check a number in this document</td><td>Appendix 4 (page 29): every figure, its source, and one command that re-reads them all.</td></tr>
+        </tbody>
+      </table>
+      <h4>The four labels you will see throughout</h4>
+      <table class="tbl compact nb">
+        <tbody>
+          <tr><td style="width:34mm"><span class="av av-now">Working now</span></td><td>Built, running, and observed in a published file or on the live dashboard.</td></tr>
+          <tr><td><span class="av av-build">Still to build</span></td><td>Agreed behaviour that is not implemented yet. The requirement stands; the code does not.</td></tr>
+          <tr><td><span class="av av-data">Waiting for data</span></td><td>Nothing in the repository can supply what is missing. Work or a purchase is needed before this can run.</td></tr>
+          <tr><td><span class="av av-decide">Decision needed</span></td><td>A person has to choose something. More engineering would not settle it.</td></tr>
+        </tbody>
+      </table>
+      <p class="tiny muted">A behaviour can be labelled <em>working now</em> and still be blocked: the engine checks every morning, and every morning fails the check because a dataset is missing. The check works; the data does not exist.</p>
+    </div>
+    <div>
+      <h4>What a &ldquo;Behaviour to confirm&rdquo; box is</h4>
+      <div class="ok small">
+        <p style="margin:0 0 1.4mm">Each main section ends with one. It lists, in plain sentences, the behaviour the engine must show. Those sentences are the reviewable promises in this document; ordinary prose is not.</p>
+        <p style="margin:0">Each one carries a short reference such as <strong>R-E2</strong> in the margin. The reference is the bridge to the appendix where an engineer finds the code and the test. It is deliberately quiet on the page.</p>
+      </div>
+      <table class="tbl compact nb">
+        <tbody>
+          <tr><td class="k" style="width:36mm">Not an approval</td><td>A box records agreed behaviour. Nothing in this version is marked approved unless an approval is already recorded elsewhere, and this rewrite does not ask you to re-approve rules you have already agreed.</td></tr>
+          <tr><td class="k">Not a promise about results</td><td>A box says what the engine must do. It never says a model works.</td></tr>
+          <tr><td class="k">Not rewritten to fit</td><td>Where the engine falls short of an agreed behaviour, the behaviour is stated and labelled, not quietly weakened.</td></tr>
+        </tbody>
+      </table>
+      <h4>Three habits that keep the document honest</h4>
+      <ul class="small">
+        <li><strong>Numbers come from files, not from this page.</strong> Every count has a published source, named in Appendix 4. If a source changes, this document is out of date and says so rather than being re-worded.</li>
+        <li><strong>Screens are photographs, diagrams are drawings.</strong> Each caption says which it is. A diagram never pretends to be a capture of a running system.</li>
+        <li><strong>Absence is reported.</strong> Where something was never observed, or cannot be answered from the repository at all, you will read that sentence rather than a blank space or a guess.</li>
+      </ul>
+      <h4>What changed from version 1.1</h4>
+      <p class="small">The technical content was reconciled last time and has not been altered here. What changed is who the document is for. Identifiers, file paths, commands and hashes left the narrative and moved to the appendices; the sections now follow the order of your questions; each behaviour carries a label and a reference; and the pages are larger-typed and illustrated with numbered callouts drawn over the real dashboard. Version 1.1 remains in this folder unchanged for anyone who needs the earlier technical framing.</p>
+    </div>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; how to use this manual</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 3 CONTENTS ============================== -->
+<section class="page">
+  <p class="kick">Contents</p>
+  <h2>What is where</h2>
+  <div class="cols-2">
+    <div>
+      <div class="toc" style="grid-template-columns:1fr">
+        <div class="grp">The main guide &mdash; written for you</div>
+        <div><span><b>A</b> &nbsp;What this engine does</span><span>4</span></div>
+        <div><span><b>B</b> &nbsp;The whole process at a glance</span><span>5</span></div>
+        <div><span><b>C</b> &nbsp;What we choose before a run</span><span>6</span></div>
+        <div><span><b>D</b> &nbsp;Where the information comes from</span><span>7</span></div>
+        <div><span>&nbsp;&nbsp;&nbsp;&nbsp;how far that process has got</span><span>8</span></div>
+        <div><span><b>E</b> &nbsp;What happens on one historical day</span><span>9</span></div>
+        <div><span>&nbsp;&nbsp;&nbsp;&nbsp;the checks, the call, the missing information</span><span>10</span></div>
+        <div><span><b>F</b> &nbsp;What each backtest measures</span><span>11</span></div>
+        <div><span>&nbsp;&nbsp;&nbsp;&nbsp;trade paths, targets, stops and &ldquo;R&rdquo;</span><span>12</span></div>
+        <div><span>&nbsp;&nbsp;&nbsp;&nbsp;accuracy is not profitability</span><span>13</span></div>
+        <div><span><b>G</b> &nbsp;What happens across the whole period</span><span>14</span></div>
+        <div><span>&nbsp;&nbsp;&nbsp;&nbsp;money, costs, currency, cancellation, saving</span><span>15</span></div>
+        <div><span><b>H</b> &nbsp;How to read the results</span><span>16</span></div>
+        <div><span>&nbsp;&nbsp;&nbsp;&nbsp;what the numbers do and do not say</span><span>17</span></div>
+        <div><span><b>I</b> &nbsp;How to operate the system</span><span>18</span></div>
+        <div><span>&nbsp;&nbsp;&nbsp;&nbsp;the screens, step by step</span><span>19</span></div>
+        <div><span>&nbsp;&nbsp;&nbsp;&nbsp;what needs another route</span><span>20</span></div>
+        <div><span><b>J</b> &nbsp;When something is wrong</span><span>21</span></div>
+        <div><span><b>K</b> &nbsp;Adding another model, currency or test</span><span>22</span></div>
+        <div><span><b>L</b> &nbsp;What still needs a decision</span><span>23</span></div>
+        <div><span>&nbsp;&nbsp;&nbsp;&nbsp;what is waiting on work or on data</span><span>24</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="toc" style="grid-template-columns:1fr">
+        <div class="grp">Appendices &mdash; written for the build</div>
+        <div><span><b>1</b> &nbsp;Names and identifiers</span><span>25</span></div>
+        <div><span><b>2</b> &nbsp;Where things live, and the data contract</span><span>26</span></div>
+        <div><span><b>3</b> &nbsp;Behaviour, code and test &mdash; all forty promises</span><span>27&ndash;28</span></div>
+        <div><span><b>4</b> &nbsp;Verification, rebuilding and the figures</span><span>29</span></div>
+        <div><span><b>5</b> &nbsp;Glossary, version history, what changed</span><span>30</span></div>
+      </div>
+      <h4>How the pages fit together</h4>
+      <p class="small">Sections A to C set the scene: what a backtest can tell us, the six steps, and the five things we choose before a run. D to E follow one piece of information from where it is published to one historical morning. F to H turn the run into numbers and then into sentences you can check. I to K are about using and extending the thing. L gathers every open item in one place.</p>
+      <p class="small">The appendices do not repeat the prose. They hold what a reader does not need in order to understand the engine but an implementer cannot work without: the identifiers behind the friendly names, where each file and service sits, the data each step receives and hands on, the mapping from every promise to its code and its test, the evidence behind every figure, and the commands that rebuild this document.</p>
+      <div class="note small"><strong>A word about what this document is not.</strong> It is not a description of the trading strategy &mdash; the model's own versioned rule specification governs that, and Appendix 1 points to it. It is not a results report: the figures in Section H are the accounting of one research run, printed together with the run's own refusal to call them an edge. And it is not an approval record: where a decision is still open, the page says so and names the board card that holds it.</div>
+      <h4>The one paragraph version</h4>
+      <p class="small">The engine takes a trading model, gives it only the information that was genuinely available at 05:00 London on each trading day, records the call it makes, waits for the next 24 hours to become history, and scores that call in ways that cannot flatter it. It then refuses to describe the score as a profit, an edge or a forecast. Most of what is missing is not code: it is data that was never archived and decisions only you can take.</p>
+    </div>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; contents</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 4 A WHAT THIS ENGINE DOES ============================== -->
+<section class="page">
+  <p class="kick">Section A</p>
+  <h2>What this engine does</h2>
+  <div class="split-l">
+    <div>
+      <p class="lead">A backtest asks one question about the past, honestly: <strong>if this trading model had been given only what a trader could have known at five o'clock in the morning on each trading day, what would it have said &mdash; and would it have been right?</strong></p>
+      <p>The engine exists to make that question answerable without the two things that make most backtests flattering. It will not let the model see anything published after the decision time, and it will not quietly fill a gap to keep a day alive. Everything else in this document is a consequence of those two refusals.</p>
+      <h3>What a backtest can tell us</h3>
+      <ul>
+        <li><strong>Whether the model could decide at all.</strong> On how many mornings did it have everything it needed, and on how many did it have to stand aside?</li>
+        <li><strong>Whether its direction was right more often than chance.</strong> Measured over hundreds of mornings and several markets, so that a lucky month cannot pass for skill.</li>
+        <li><strong>What it would have traded, if the trade rules were applied.</strong> Kept strictly separate from the direction score, because a model can be right about direction and still lose money.</li>
+        <li><strong>What is missing, precisely.</strong> Not "some data", but which input, on which morning, and who was going to supply it.</li>
+      </ul>
+      <h3>What it cannot establish</h3>
+      <ul>
+        <li><strong>It is not a forecast.</strong> A backtest describes what would have happened; it never says what will happen next.</li>
+        <li><strong>It is not a profit.</strong> The run described here claims no trade at all, so it cannot report a balance, a return or a drawdown.</li>
+        <li><strong>It is not proof of an edge.</strong> A score close to one half is what an honest coin looks like. An edge would need a result comfortably and repeatably above that line.</li>
+        <li><strong>It is not a verdict on live trading.</strong> The live rules include gates, costs and risk limits that a research run deliberately keeps out of the decision.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="card">
+        <h4>The backtest this manual is about</h4>
+        <table class="tbl compact nb">
+          <tbody>
+            <tr><td class="k" style="width:26mm">Asset</td><td>The US dollar (USD)</td></tr>
+            <tr><td class="k">Name on screen</td><td><strong>USD 25-factor backtest</strong> &mdash; the only research backtest offered for any asset</td></tr>
+            <tr><td class="k">Model on screen</td><td><strong>USD 25-factor model</strong></td></tr>
+            <tr><td class="k">What the model does</td><td>Watches 25 related measures of dollar strength and risk, written down in advance as a research assignment, and votes to a direction and a conviction</td></tr>
+            <tr><td class="k">Period</td><td>1 December 2024 to 30 November 2026 &mdash; <strong>521 London trading days</strong></td></tr>
+            <tr><td class="k">One day</td><td>05:00 London to 05:00 London the next day</td></tr>
+            <tr><td class="k">Status</td><td>Research only. The dashboard will not present it as anything else, and neither does this document</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note small"><strong>Why five o'clock in the morning?</strong> Because it is the moment the trading day is defined for this model, and it is the same moment every day: five in the morning in London is midnight in New York, in summer and in winter alike. Each trading day is therefore exactly 24 hours long, and the model always decides at the same point on the clock.</div>
+      <div class="warn small"><strong>One complication, stated on the first page rather than buried.</strong> The registered backtest points at the USD 25-factor model. The long run of results we actually have &mdash; 521 mornings of calls and scores &mdash; was produced by an earlier research model built to the same design. Both names are in Appendix 1, and page 17 says exactly what that substitution does and does not affect. It is disclosed here so that nothing later reads as a surprise.</div>
+    </div>
+  </div>
+  <div class="confirm">
+    <h4>Behaviour to confirm</h4>
+    <ul>
+      <li><span class="ref">R-A1</span>The engine reports what a model would have done, and never what a market will do. No result is described as a forecast or as a recommendation.</li>
+      <li><span class="ref">R-A2</span>A direction score is never presented as a profit or as proof of an edge. Where a run claims no trade, no balance, return or drawdown is shown for it.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; what this engine does</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 5 B PROCESS AT A GLANCE ============================== -->
+<section class="page">
+  <p class="kick">Section B</p>
+  <h2>The whole process at a glance</h2>
+  <p class="lead">Six steps, always in this order. Two of them are yours; one belongs to the data team; three are the engine working on its own. Nothing in this document needs you to hold more than this picture in your head.</p>
+  <figure class="map">
+    <svg viewBox="0 0 1000 140" role="img" aria-label="The six steps: choose a model, prepare its data, check each historical day, make the daily call, run the selected tests, review the results">
+      <defs>
+        <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#5d6b7a"/>
+        </marker>
+      </defs>
+      <style>
+        .b { fill:#fbfcfe; stroke:#9aa7b5; stroke-width:1.3; }
+        .you { fill:#f3f7fd; stroke:#1f5fa9; stroke-width:1.6; }
+        .dat { fill:#fdf8ef; stroke:#a5720a; stroke-width:1.6; }
+        .n { font:700 10px 'Segoe UI',Arial; fill:#8fa0b1; }
+        .t { font:650 13px 'Segoe UI',Arial; fill:#12202f; }
+        .s { font:400 9.6px 'Segoe UI',Arial; fill:#4b5a69; }
+        .w { font:700 8.4px 'Segoe UI',Arial; letter-spacing:.08em; }
+        .ln { stroke:#5d6b7a; stroke-width:1.6; fill:none; marker-end:url(#arw); }
+      </style>
+      <rect class="you" x="2" y="10" width="150" height="96" rx="3"/>
+      <text class="n" x="12" y="28">1</text>
+      <text class="t" x="12" y="52">Choose a</text>
+      <text class="t" x="12" y="68">model</text>
+      <text class="w" x="12" y="94" fill="#1f5fa9">YOU</text>
+      <line class="ln" x1="154" y1="58" x2="172" y2="58"/>
+      <rect class="dat" x="174" y="10" width="150" height="96" rx="3"/>
+      <text class="n" x="184" y="28">2</text>
+      <text class="t" x="184" y="52">Prepare its</text>
+      <text class="t" x="184" y="68">data</text>
+      <text class="w" x="184" y="94" fill="#a5720a">DATA GATHERING</text>
+      <line class="ln" x1="326" y1="58" x2="344" y2="58"/>
+      <rect class="b" x="346" y="10" width="150" height="96" rx="3"/>
+      <text class="n" x="356" y="28">3</text>
+      <text class="t" x="356" y="52">Check each</text>
+      <text class="t" x="356" y="68">historical day</text>
+      <text class="w" x="356" y="94" fill="#41505f">ENGINE</text>
+      <line class="ln" x1="498" y1="58" x2="516" y2="58"/>
+      <rect class="b" x="518" y="10" width="150" height="96" rx="3"/>
+      <text class="n" x="528" y="28">4</text>
+      <text class="t" x="528" y="52">Make the</text>
+      <text class="t" x="528" y="68">daily call</text>
+      <text class="w" x="528" y="94" fill="#41505f">ENGINE</text>
+      <line class="ln" x1="670" y1="58" x2="688" y2="58"/>
+      <rect class="b" x="690" y="10" width="150" height="96" rx="3"/>
+      <text class="n" x="700" y="28">5</text>
+      <text class="t" x="700" y="52">Run the</text>
+      <text class="t" x="700" y="68">selected tests</text>
+      <text class="w" x="700" y="94" fill="#41505f">ENGINE</text>
+      <line class="ln" x1="842" y1="58" x2="860" y2="58"/>
+      <rect class="you" x="862" y="10" width="136" height="96" rx="3"/>
+      <text class="n" x="872" y="28">6</text>
+      <text class="t" x="872" y="52">Review the</text>
+      <text class="t" x="872" y="68">results</text>
+      <text class="w" x="872" y="94" fill="#1f5fa9">YOU</text>
+      <text class="s" x="2" y="128" fill="#5d6b7a">Blue: a person chooses. Amber: the data team supplies. Grey: the engine runs unattended once a person has started it.</text>
+    </svg>
+    <figcaption><b>Figure 1.</b> A drawn diagram, not a screenshot. It is the agreed order of work, and it is the same six steps for any model, currency or test. Sections C to H take one step at a time.</figcaption>
+  </figure>
+  <table class="tbl compact">
+    <thead><tr><th style="width:6mm">#</th><th style="width:44mm">Step</th><th>What actually happens</th><th style="width:32mm">Who acts</th><th style="width:42mm">Where you are needed</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td class="k">Choose a model</td><td>Pick the asset and the research backtest. Today the page offers exactly one research backtest, and it refuses to present its demonstrations as research.</td><td>You, on the dashboard</td><td>The only step that decides what gets tested</td></tr>
+      <tr><td>2</td><td class="k">Prepare its data</td><td>The data team collects and checks each required input, one package per trading day, sealed with a fingerprint so a changed package is detected rather than trusted.</td><td>The data team</td><td>Only when a source, a licence or a substitute needs deciding</td></tr>
+      <tr><td>3</td><td class="k">Check each historical day</td><td>For every morning the engine asks: was every input published before the decision time, and is it intact? A morning that fails is recorded as blocked, never patched.</td><td>The engine</td><td>Not needed</td></tr>
+      <tr><td>4</td><td class="k">Make the daily call</td><td>The model turns the inputs it was given into a direction and a conviction, or stands aside. The call is written down before anything about the day's outcome is read.</td><td>The engine, using the model</td><td>Not needed</td></tr>
+      <tr><td>5</td><td class="k">Run the selected tests</td><td>Each chosen test scores the calls in its own way, over the markets it declares. A test with no history behind it is recorded as blocked, not as a zero.</td><td>The engine</td><td>You choose the tests, at step 1</td></tr>
+      <tr><td>6</td><td class="k">Review the results</td><td>The run is saved with its declaration, then reopened and re-checked, so the numbers can be reproduced rather than remembered.</td><td>You, on the dashboard</td><td>This is where you accept or query a result</td></tr>
+    </tbody>
+  </table>
+  <div class="confirm">
+    <h4>Behaviour to confirm</h4>
+    <ul>
+      <li><span class="ref">R-B1</span>The six steps always happen in this order. A run cannot score a morning whose inputs were never checked, and no step may be skipped to make a result appear.</li>
+      <li><span class="ref">R-B2</span>A person starts every run. The published dashboard can show, hand off and refresh its evidence, but it cannot start, cancel, save or publish anything on its own.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; six steps, one order</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 6 C WHAT WE CHOOSE ============================== -->
+<section class="page">
+  <p class="kick">Section C</p>
+  <h2>What we choose before a run</h2>
+  <p class="lead">Five things are settled before a single morning is replayed. On the published dashboard you choose the first two and read the rest; when a run is started from another route, the other three are chosen there and written into the run's own record.</p>
+  <figure class="shot" style="width:66%">
+    <div class="figwrap">
+      <img src="evidence/01-live-selection.png" alt="The live dashboard's asset and backtest choices, with the sentence it prints for the selected asset">
+      <span class="pin" style="left:17%;top:49%">1</span>
+      <span class="pin" style="left:39%;top:49%">2</span>
+      <span class="pin" style="left:66%;top:49%">3</span>
+      <span class="pin d" style="left:40%;top:62%">4</span>
+    </div>
+    <figcaption><b>Figure 2.</b> A photograph of the live dashboard, 11 December 2026. <b>1</b> the asset. <b>2</b> the research backtest &mdash; for USD there is exactly one. <b>3</b> re-read the published evidence. <b>4</b> the page's own sentence: one research backtest is registered, and the demonstrations are not offered as research.</figcaption>
+  </figure>
+  <table class="tbl compact">
+    <thead><tr><th style="width:34mm">What is chosen</th><th>What it means in plain words</th><th style="width:52mm">Where you choose it</th></tr></thead>
+    <tbody>
+      <tr><td class="k">The model</td><td>Which trading model is being tested. The interesting part is not its name but the written research assignment behind it: the 25 measures it watches, and the 62 requirements it needs to be able to answer at all.</td><td>The asset and backtest menus on the dashboard (callouts 1 and 2)</td></tr>
+      <tr><td class="k">The period</td><td>The two years of history to replay. It is fixed in advance by the research assignment, not shortened to whatever data happens to exist &mdash; what was actually achieved is reported beside it.</td><td>Fixed by the assignment. Shown, not editable</td></tr>
+      <tr><td class="k">The dataset</td><td>Which sealed set of daily input packages the engine is allowed to read. The set the engine reads today is not the newest set that has been delivered, and the difference is tracked rather than glossed over.</td><td>Chosen when a run starts, from the datasets registered for that asset</td></tr>
+      <tr><td class="k">The tests</td><td>Which of the four agreed ways of scoring to run. Choosing a different test changes what is computed &mdash; which markets are scored and which tests are recorded as not run.</td><td>In the run controls, or as the test selection of a run started from another route</td></tr>
+      <tr><td class="k">The settings</td><td>How strictly inputs are validated, which arming scope applies to a line-to-line trade test, and whether the run should stop early. These belong to the run, not to the model.</td><td>In the run controls on the local control room (page 20)</td></tr>
+    </tbody>
+  </table>
+  <div class="cols-2">
+    <div class="note small"><strong>What is fixed for you, and never a choice.</strong> The trading day is 05:00 London to 05:00 London. Nothing published after that moment may be used. A missing value is never filled. A move smaller than the market's declared noise band is not counted as a hit. These are described in Sections E to G, and they are the reason two different runs of the same declaration produce the same numbers.</div>
+    <div class="confirm" style="margin-bottom:0">
+      <h4>Behaviour to confirm</h4>
+      <ul>
+        <li><span class="ref">R-C1</span>Model, period, dataset, tests and settings are written into the run's record when it starts. A later reader never has to guess what a run was given.</li>
+        <li><span class="ref">R-C2</span>A choice cannot change while a run is in progress: the declaration is frozen at the start, so a selection moving in a browser changes nothing about the run already under way.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; what we choose before a run</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 7 D WHERE INFORMATION COMES FROM ============================== -->
+<section class="page">
+  <p class="kick">Section D</p>
+  <h2>Where the information comes from</h2>
+  <p class="lead">The engine never goes looking for data. It reads evidence that somebody else has published for it. Between a fact existing in the world and the engine being allowed to use it there are six stops, and each one has an owner.</p>
+  <figure class="map">
+    <svg viewBox="0 0 1000 132" role="img" aria-label="Six stops from research to a published dataset: research, find the source, get access, gather each day, prepare and check, store and publish">
+      <defs>
+        <marker id="arw2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#5d6b7a"/>
+        </marker>
+      </defs>
+      <style>
+        .g { fill:#fbfcfe; stroke:#9aa7b5; stroke-width:1.3; }
+        .g1 { fill:#f4f8fd; stroke:#1f5fa9; stroke-width:1.5; }
+        .g2 { fill:#fdf8ef; stroke:#a5720a; stroke-width:1.5; }
+        .gt { font:650 11.6px 'Segoe UI',Arial; fill:#12202f; }
+        .gs { font:400 9.2px 'Segoe UI',Arial; fill:#4b5a69; }
+        .gw { font:700 8.2px 'Segoe UI',Arial; letter-spacing:.06em; }
+        .gl { stroke:#5d6b7a; stroke-width:1.5; fill:none; marker-end:url(#arw2); }
+      </style>
+      <rect class="g1" x="2" y="8" width="152" height="84" rx="3"/>
+      <text class="gt" x="12" y="30">Research</text>
+      <text class="gs" x="12" y="48">what the model</text>
+      <text class="gs" x="12" y="61">needs, written down</text>
+      <text class="gw" x="12" y="80" fill="#1f5fa9">YOU AND RESEARCH</text>
+      <line class="gl" x1="156" y1="50" x2="170" y2="50"/>
+      <rect class="g2" x="172" y="8" width="152" height="84" rx="3"/>
+      <text class="gt" x="182" y="30">Find the source</text>
+      <text class="gs" x="182" y="48">which publisher, which</text>
+      <text class="gs" x="182" y="61">series, which release</text>
+      <text class="gw" x="182" y="80" fill="#a5720a">DATA TEAM</text>
+      <line class="gl" x1="326" y1="50" x2="340" y2="50"/>
+      <rect class="g1" x="342" y="8" width="152" height="84" rx="3"/>
+      <text class="gt" x="352" y="30">Get access</text>
+      <text class="gs" x="352" y="48">licence, connection</text>
+      <text class="gs" x="352" y="61">and permitted use</text>
+      <text class="gw" x="352" y="80" fill="#1f5fa9">YOU DECIDE</text>
+      <line class="gl" x1="496" y1="50" x2="510" y2="50"/>
+      <rect class="g" x="512" y="8" width="152" height="84" rx="3"/>
+      <text class="gt" x="522" y="30">Gather each day</text>
+      <text class="gs" x="522" y="48">one package per</text>
+      <text class="gs" x="522" y="61">trading day</text>
+      <text class="gw" x="522" y="80" fill="#41505f">AUTOMATED</text>
+      <line class="gl" x1="666" y1="50" x2="680" y2="50"/>
+      <rect class="g" x="682" y="8" width="152" height="84" rx="3"/>
+      <text class="gt" x="692" y="30">Prepare and</text>
+      <text class="gt" x="692" y="44">check</text>
+      <text class="gs" x="692" y="64">transform, date, seal</text>
+      <text class="gw" x="692" y="80" fill="#41505f">AUTOMATED</text>
+      <line class="gl" x1="836" y1="50" x2="850" y2="50"/>
+      <rect class="g2" x="852" y="8" width="146" height="84" rx="3"/>
+      <text class="gt" x="862" y="30">Store and</text>
+      <text class="gt" x="862" y="44">publish</text>
+      <text class="gs" x="862" y="64">declare it engine input</text>
+      <text class="gw" x="862" y="80" fill="#a5720a">DATA TEAM</text>
+      <text class="gs" x="2" y="120" fill="#5d6b7a">The engine sits to the right of this line. It can only read what the last stop publishes, never the storage behind it.</text>
+    </svg>
+    <figcaption><b>Figure 3.</b> A drawn diagram. The first three stops are about permission and meaning; the last three are about machinery. Most of the delay in this programme happens in the first three.</figcaption>
+  </figure>
+  <div class="split-l">
+    <div>
+      <div class="comp">
+        <h4>Gathering one trading day &mdash; the step that produces what the engine reads</h4>
+        <dl>
+          <dt>Purpose</dt><dd>To turn each morning's public numbers into a record the engine can check, without anyone retyping them.</dd>
+          <dt>Receives</dt><dd>The list of measures the model needs, each with its publisher, its release schedule and the transformation allowed.</dd>
+          <dt>Does</dt><dd>Fetches each series, applies the declared transformation, dates every value, and packs one day's values into a single sealed package.</dd>
+          <dt>Produces</dt><dd>One package per trading day, each carrying a fingerprint, plus a delivery note that counts them and says whether the engine has consumed them.</dd>
+          <dt>If missing</dt><dd>The package records the absence. Nothing is filled, interpolated or carried forward from an earlier day.</dd>
+          <dt>Your part</dt><dd>None, per day. You are needed only when a source, a licence or a substitute has to be decided.</dd>
+          <dt>Completion</dt><dd>Packages stored equals fingerprints reproduced, and no value is dated after the session it belongs to.</dd>
+        </dl>
+      </div>
+    </div>
+    <div>
+      <h4>The three services, in one sentence each</h4>
+      <table class="tbl compact nb">
+        <tbody>
+          <tr><td class="k" style="width:29mm">The workflow service<br><span class="tiny muted">n8n</span></td><td>A cloud service that runs a sequence of steps on a schedule and can write what it finds into a database. The gathering runs here.</td></tr>
+          <tr><td class="k">The database<br><span class="tiny muted">Supabase</span></td><td>Where gathered packages are stored and counted. The engine is deliberately not allowed to read it.</td></tr>
+          <tr><td class="k">The repository<br><span class="tiny muted">GitHub</span></td><td>Where every file, record and change is kept, with its history. The engine reads published files from here, and a website host called GitHub Pages serves the dashboard from the same place.</td></tr>
+        </tbody>
+      </table>
+      <div class="warn small"><strong>Why the split matters.</strong> Because the engine cannot reach the database, &ldquo;the data exists&rdquo; and &ldquo;the engine can use the data&rdquo; are two different statements. A delivered dataset that has not been published as engine input is refused before a single value is read &mdash; and that is exactly what is blocking the newest delivery today.</div>
+    </div>
+  </div>
+  <div class="note small"><strong>Where the six stops leave a trace.</strong> The first stop produces a written research assignment and a register of requirements. The fourth and fifth produce a package per day and a delivery note. The sixth produces the dataset the engine is allowed to read. Sections E and beyond deal only with that last artefact &mdash; everything before it is somebody else's evidence, and the engine trusts it exactly as far as its declarations allow.</div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; where the information comes from</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 8 D STATUS TODAY ============================== -->
+<section class="page">
+  <p class="kick">Section D &middot; continued</p>
+  <h2>Where that process has got to today</h2>
+  <div class="split-r">
+    <div>
+      <figure class="shot">
+        <div class="figwrap">
+          <img src="evidence/06-live-inputs-detail.png" alt="The required-inputs panel on the live dashboard, showing the status words, the factor rows, the engine-input column and the responsible agent for each">
+          <span class="pin" style="left:12%;top:16%">1</span>
+          <span class="pin g" style="left:8%;top:45%">2</span>
+          <span class="pin a" style="left:73%;top:41%">3</span>
+          <span class="pin d" style="left:86%;top:41%">4</span>
+          <span class="pin d" style="left:46%;top:5%">5</span>
+        </div>
+        <figcaption><b>Figure 4.</b> A photograph of the live dashboard, 11 December 2026, cropped to the top <b>740</b> pixels of a 2,752-pixel panel &mdash; the list continues below what the crop shows. <b>1</b> what the four status words mean. <b>2</b> a factor and its status. <b>3</b> whether the engine's inputs are ready. <b>4</b> who answers for that factor. <b>5</b> the panel's own warning that the two model names on this page differ.</figcaption>
+      </figure>
+    </div>
+    <div>
+      <h4>What the panel's four words mean, in its own words</h4>
+      <table class="tbl compact nb">
+        <tbody>
+          <tr><td class="k" style="width:32mm">Identified</td><td>An exact source is on record for every series this factor needs. It does <em>not</em> mean the values were collected, or that the terms allow them.</td></tr>
+          <tr><td class="k">In progress</td><td>Work is under way and a candidate source is in hand. Whatever is blocking it is printed underneath the word, in plain text.</td></tr>
+          <tr><td class="k">Not identified</td><td>No candidate source is on record, so no collector can be pointed at it yet.</td></tr>
+          <tr><td class="k">Engine input ready</td><td>Every declared input is packaged on every requested trading day <em>and</em> a run of this model selected that dataset version.</td></tr>
+        </tbody>
+      </table>
+      <div class="kpis">
+        <div class="kpi bad"><span class="n">0</span><span class="l">of 521 mornings ready</span></div>
+        <div class="kpi"><span class="n">3,759</span><span class="l">of 4,689 values with original evidence</span></div>
+        <div class="kpi good"><span class="n">521</span><span class="l">packages sealed and fingerprint-checked</span></div>
+        <div class="kpi good"><span class="n">0</span><span class="l">rows using a value from the future</span></div>
+      </div>
+      <table class="tbl compact">
+        <thead><tr><th style="width:40mm">What is measured</th><th>What it says</th><th style="width:30mm">State</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Input readiness<br><span class="tiny muted">per morning</span></td><td><strong>0 of 521</strong> mornings have every input ready; all 521 are recorded as blocked, and the first blocked morning is the first of the period.</td><td><span class="av av-data">Waiting for data</span></td></tr>
+          <tr><td class="k">The delivered dataset<br><span class="tiny muted">newest</span></td><td>521 packages stored, 521 fingerprints reproduced, no value dated after its own session &mdash; and it is <strong>not</strong> declared as engine input, so the engine refuses it before reading a value.</td><td><span class="av av-build">Still to build</span></td></tr>
+          <tr><td class="k">The dataset the engine reads<br><span class="tiny muted">older</span></td><td>Version 3 carries <strong>six</strong> package rows against <strong>25</strong> declared chains. This is why nothing can be ready yet.</td><td><span class="av av-build">Still to build</span></td></tr>
+          <tr><td class="k">Readiness of the tests<br><span class="tiny muted">market by test</span></td><td>24 combinations (8 markets &times; 3 tests): <strong>0 ready</strong>, 4 scored, 1 proxy-scored, 8 measured by tick replay, 11 blocked.</td><td><span class="av av-now">Working now</span></td></tr>
+        </tbody>
+      </table>
+      <p class="tiny muted">The readiness measurement is dated 23 November 2026 and the backtest selection 10 December 2026. They agree on the subject, not on the moment, so both dates stay visible.</p>
+    </div>
+  </div>
+  <div class="confirm">
+    <h4>Behaviour to confirm</h4>
+    <ul>
+      <li><span class="ref">R-D1</span>Every value the engine reads carries its source and the moment it became available. A value that cannot say both is not usable.</li>
+      <li><span class="ref">R-D2</span>The engine reads only a dataset published for it, never the storage behind it. A delivery that is not declared as engine input is refused before any value is read.</li>
+      <li><span class="ref">R-D3</span>A dataset version names a particular set of packages, not a run of the gatherer. <span class="av av-build">Still to build</span></li>
+      <li><span class="ref">R-D4</span>Where no evidence answers a requirement, the dashboard shows it as not yet checked rather than guessing a state. <span class="av av-now">Working now</span></li>
+    </ul>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; where the process has got to</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 9 E ONE DAY: WHAT IT KNOWS ============================== -->
+<section class="page">
+  <p class="kick">Section E</p>
+  <h2>What happens on one historical day</h2>
+  <p class="lead" style="margin-bottom:1.6mm">A period of 521 mornings is only a number. The engine actually does one small, checkable sequence, five hundred and twenty-one times. To see it, take a single morning.</p>
+  <div class="legend" style="margin-bottom:2.4mm">
+    <span class="av av-example">Illustrative example &mdash; invented values</span>
+    <span class="small muted">The morning below is Tuesday 4 March 2025. The checks and the rules are real; the numbers are made up for this page, and no historical result is implied by them.</span>
+  </div>
+  <div class="split-l">
+    <div>
+      <h3>What the engine knows at 05:00 London</h3>
+      <p class="small">Nine measures, all of them things a person could have read on a screen at that moment. Each one arrives with its source and the time it became public; the engine keeps both, because a value without them cannot be defended later.</p>
+      <table class="tbl compact">
+        <thead><tr><th style="width:44mm">The measure</th><th>What the model takes from it</th></tr></thead>
+        <tbody>
+          <tr><td class="k">US equity nervousness (VIX)</td><td>How much risk the market is pricing on the day it decides</td></tr>
+          <tr><td class="k">Two-year US Treasury yield</td><td>What the market expects from the Federal Reserve over two years</td></tr>
+          <tr><td class="k">US&ndash;Germany two-year spread</td><td>How much more the US pays than Germany for the same horizon</td></tr>
+          <tr><td class="k">Ten-year real US yield</td><td>The long-term rate after removing expected inflation</td></tr>
+          <tr><td class="k">Broad dollar index</td><td>The dollar against a wide basket of trading partners</td></tr>
+          <tr><td class="k">Tradable dollar index at 05:00</td><td>The dollar index a trader can actually transact, morning to morning</td></tr>
+          <tr><td class="k">Gold, afternoon fix</td><td>Demand for the oldest safe asset, standing in for one that is not licensed</td></tr>
+          <tr><td class="k">US technology index close</td><td>Risk appetite in the most dollar-sensitive equity market</td></tr>
+          <tr><td class="k">The day's official release calendar</td><td>Which official numbers are scheduled to land inside the coming 24 hours</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h3>What it must not know</h3>
+      <ul class="small">
+        <li><strong>Anything published after 05:00 London.</strong> Not even a figure that would make the answer look better.</li>
+        <li><strong>How the day turned out.</strong> The prices used for scoring are opened only after the call has been written down.</li>
+        <li><strong>A later revision of a number.</strong> The engine uses the value that was on the screen, not the value it later became.</li>
+        <li><strong>What another model said.</strong> Each model answers alone; one is never allowed to lean on another.</li>
+      </ul>
+      <div class="note small"><strong>This is the check people call &ldquo;point-in-time&rdquo;.</strong> In plain words: <em>was this information actually available at the time?</em> A release schedule is not enough on its own, because schedules slip and data is revised. The engine therefore compares the value's own publication time with the decision time, and refuses the value when the publication is later.</div>
+      <div class="quote">
+        <p>&ldquo;No verified clock: the macro values rest on a declared publication rule and the tape inputs on a bar-completion clock; neither is a recipient receipt.&rdquo;</p>
+        <p class="src">The run's own record, in its list of what it does not claim. It is repeated on page 17.</p>
+      </div>
+    </div>
+  </div>
+  <div class="confirm">
+    <h4>Behaviour to confirm</h4>
+    <ul>
+      <li><span class="ref">R-E1</span>The trading day is 05:00 London to 05:00 London the next calendar day, Monday to Friday, in summer and winter alike.</li>
+      <li><span class="ref">R-E2</span>The engine may use only information published before the decision time. A release published after it may not be used, even where the later value is the more accurate one.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; one historical day, what the engine knows</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 10 E ONE DAY: THE CALL ============================== -->
+<section class="page">
+  <p class="kick">Section E &middot; continued</p>
+  <h2>The checks, the call, and what happens when something is missing</h2>
+  <figure class="map">
+    <svg viewBox="0 0 1000 186" role="img" aria-label="One trading day: freeze the inputs at 05:00, check them, let the model vote, derive the consequences for four markets, let the day pass, then score the call at 05:00 the next day">
+      <defs>
+        <marker id="arw3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#5d6b7a"/>
+        </marker>
+      </defs>
+      <style>
+        .e { fill:#fbfcfe; stroke:#9aa7b5; stroke-width:1.3; }
+        .e1 { fill:#f4f8fd; stroke:#1f5fa9; stroke-width:1.5; }
+        .e2 { fill:#f2f9f4; stroke:#1f7a44; stroke-width:1.5; }
+        .et { font:650 11.4px 'Segoe UI',Arial; fill:#12202f; }
+        .es { font:400 9.2px 'Segoe UI',Arial; fill:#4b5a69; }
+        .ex { font:400 8.8px 'Segoe UI',Arial; fill:#8c1d18; }
+        .el { stroke:#5d6b7a; stroke-width:1.5; fill:none; marker-end:url(#arw3); }
+        .etm { font:700 8.6px 'Segoe UI',Arial; fill:#41505f; letter-spacing:.04em; }
+      </style>
+      <rect class="e1" x="0" y="6" width="152" height="60" rx="3"/>
+      <text class="etm" x="10" y="22">05:00 LONDON</text>
+      <text class="et" x="10" y="40">The day starts</text>
+      <text class="es" x="10" y="55">nine measures freeze</text>
+      <line class="el" x1="154" y1="36" x2="166" y2="36"/>
+      <rect class="e" x="168" y="6" width="152" height="60" rx="3"/>
+      <text class="etm" x="178" y="22">CHECK</text>
+      <text class="et" x="178" y="40">Nine inputs</text>
+      <text class="es" x="178" y="55">published in time? intact?</text>
+      <line class="el" x1="322" y1="36" x2="334" y2="36"/>
+      <rect class="e" x="336" y="6" width="152" height="60" rx="3"/>
+      <text class="etm" x="346" y="22">THE MODEL</text>
+      <text class="et" x="346" y="40">Votes to a call</text>
+      <text class="es" x="346" y="55">direction and conviction</text>
+      <line class="el" x1="490" y1="36" x2="502" y2="36"/>
+      <rect class="e" x="504" y="6" width="152" height="60" rx="3"/>
+      <text class="etm" x="514" y="22">CONSEQUENCES</text>
+      <text class="et" x="514" y="40">Four markets</text>
+      <text class="es" x="514" y="55">derived, not chosen</text>
+      <line class="el" x1="658" y1="36" x2="670" y2="36"/>
+      <rect class="e" x="672" y="6" width="152" height="60" rx="3"/>
+      <text class="etm" x="682" y="22">24 HOURS PASS</text>
+      <text class="et" x="682" y="40">The day happens</text>
+      <text class="es" x="682" y="55">nothing is decided here</text>
+      <line class="el" x1="826" y1="36" x2="838" y2="36"/>
+      <rect class="e2" x="840" y="6" width="158" height="60" rx="3"/>
+      <text class="etm" x="850" y="22">05:00 NEXT DAY</text>
+      <text class="et" x="850" y="40">The call is scored</text>
+      <text class="es" x="850" y="55">hit, miss, or not counted</text>
+      <text class="ex" x="168" y="88">If a value is missing or late: the morning is recorded as an</text>
+      <text class="ex" x="168" y="101">insufficient-data morning, the missing input is named, and no</text>
+      <text class="ex" x="168" y="114">number is filled in to rescue it.</text>
+      <text class="es" x="504" y="88">The four market consequences come from the call</text>
+      <text class="es" x="504" y="101">and the market's own quote convention. No market</text>
+      <text class="es" x="504" y="114">is given a direction that contradicts the call.</text>
+      <text class="es" x="840" y="88">Four possible verdicts, all printed: hit, miss, a</text>
+      <text class="es" x="840" y="101">move too small to count, or no price at all.</text>
+      <line x1="0" y1="132" x2="998" y2="132" stroke="#e3e8ee" stroke-width="1"/>
+      <text class="es" x="0" y="152" style="font-weight:700;fill:#41505f">The same call in the invented example</text>
+      <text class="es" x="0" y="168">USD bullish, conviction 4 out of 5 &rarr; EUR/USD down, gold down, technology index down, bitcoin down.</text>
+      <text class="es" x="0" y="181" style="fill:#8c7a00">Invented values, for illustration only: no such run exists and none is claimed.</text>
+    </svg>
+    <figcaption><b>Figure 5.</b> A drawn diagram of one trading day. Six moments, and two places where a day can go wrong without anyone making a mistake &mdash; a missing value, and a price that never arrives.</figcaption>
+  </figure>
+  <div class="cols-2">
+    <div>
+      <h4>The three ways a morning can end</h4>
+      <table class="tbl compact">
+        <thead><tr><th style="width:32mm">Ending</th><th>What it means</th></tr></thead>
+        <tbody>
+          <tr><td class="k">A call</td><td>The model had what it needed and chose a direction, with a conviction from 1 to 5. The call is written down before the outcome is read.</td></tr>
+          <tr><td class="k">A valid abstention</td><td>The model had what it needed and chose to stand aside. That is a decision, not a failure, and it is counted.</td></tr>
+          <tr><td class="k">An insufficient-data morning</td><td>Something was missing or late, so the model's judgement cannot be tested that day. The morning is kept, named, and never filled.</td></tr>
+        </tbody>
+      </table>
+      <p class="tiny muted">Across the period these three add up exactly: 229 calls and 226 abstentions among the 455 mornings with every scoring input, plus 66 insufficient-data mornings, make 521. Nothing is lost and nothing is counted twice.</p>
+    </div>
+    <div>
+      <h4>Why the engine refuses to fill a gap</h4>
+      <p class="small">Filling is the most common way a backtest becomes fiction. Carry yesterday's price forward and the model appears to decide on a day it could not have; interpolate a missing bond yield and a confident call appears where a trader would have had nothing to say.</p>
+      <p class="small">So the engine treats a gap as a fact about the day and keeps it visible, even though it lowers the number of mornings that can be scored.</p>
+      <div class="note small"><strong>The rule in one line.</strong> A morning without every input is not repaired; it is reported. The report names the input, the date, and the morning's status.</div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:2mm">
+    <h4>What the record holds for that morning</h4>
+    <div class="cols-3 small">
+      <div><p style="margin:0"><strong>The date and the decision time</strong><br>05:00 London, and which calendar day the session belongs to.</p></div>
+      <div><p style="margin:0"><strong>Every value used</strong><br>What it was, where it came from, and when it became public.</p></div>
+      <div><p style="margin:0"><strong>What was missing</strong><br>The named inputs that were absent or late, if any.</p></div>
+      <div><p style="margin:0"><strong>The call</strong><br>A direction and a conviction, or a recorded abstention.</p></div>
+      <div><p style="margin:0"><strong>The consequences</strong><br>What the call implies for each of the four markets.</p></div>
+      <div><p style="margin:0"><strong>The verdict</strong><br>Added 24 hours later: hit, miss, too small to count, or no price.</p></div>
+    </div>
+  </div>
+  <div class="confirm">
+    <h4>Behaviour to confirm</h4>
+    <ul>
+      <li><span class="ref">R-E3</span>A missing or late input is never filled, interpolated, rounded up or replaced by an earlier day's value. The morning is recorded, and the missing input is named.</li>
+      <li><span class="ref">R-E4</span>Every morning ends in exactly one of three states &mdash; a call, a valid abstention, or an insufficient-data morning &mdash; and the three are reported separately and add up to the whole period.</li>
+      <li><span class="ref">R-E5</span>The four market consequences are derived from the call and each market's own quote convention. No market is given a direction that contradicts the call.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; one historical day, the call</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 11 F WHAT EACH TEST MEASURES ============================== -->
+<section class="page">
+  <p class="kick">Section F</p>
+  <h2>What each backtest measures</h2>
+  <p class="lead">A test is not a label on a tab. Each of the four agreed tests asks its own question about the same calls, and each states what it needs before it can answer. Choosing a different test changes what is computed, not just what is displayed.</p>
+  <table class="tbl compact">
+    <thead><tr><th style="width:5mm">#</th><th style="width:38mm">The test</th><th>Its question, in its own words</th><th style="width:40mm">What it needs</th><th style="width:30mm">Today</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td class="k">Direction on the dollar index</td><td>&ldquo;Did the official dollar index move in the direction called, from 05:00 London to 05:00 the next calendar day?&rdquo;</td><td>The broker's own hourly dollar-index series, read once for the whole run rather than inside each morning's record</td><td><span class="av av-now">Working now</span><br><span class="tiny muted">recorded as not run inside each morning, with that reason</span></td></tr>
+      <tr><td>2</td><td class="k">Direction across four markets</td><td>&ldquo;Using the USD call alone, how often did the other markets move opposite the call over the same session?&rdquo;</td><td>One session-outcome series per market. Nothing more: this test needs no tape.</td><td><span class="av av-now">Working now</span><br><span class="tiny muted">every scored market-morning on page 16 comes from here</span></td></tr>
+      <tr><td>3</td><td class="k">The 5R trade path</td><td>&ldquo;Applying the USD-implied direction to each market's own levels, what does the 5R line-to-line trade produce?&rdquo;</td><td>A five-minute price tape and a set of levels recorded <em>before</em> the setup, for every market and morning</td><td><span class="av av-data">Waiting for data</span><br><span class="tiny muted">blocked on history, never scored as zero</span></td></tr>
+      <tr><td>4</td><td class="k">The 3R half-grid trade path</td><td>&ldquo;With one midpoint inserted between adjacent levels, what does the 3R half-grid trade produce?&rdquo;</td><td>The same two things, on a finer grid</td><td><span class="av av-data">Waiting for data</span><br><span class="tiny muted">the same block, for the same reason</span></td></tr>
+    </tbody>
+  </table>
+  <div class="cols-2">
+    <div>
+      <h4>&ldquo;Opposite the call&rdquo; &mdash; why four markets, not one</h4>
+      <p class="small">Most pairs and metals are quoted in dollars, so a call about the dollar has a consequence for each of them in the opposite direction. If the model expects the dollar to strengthen, it expects EUR/USD, gold and dollar-quoted indices to fall. That is a mechanical mapping, not four separate opinions: the model answers once, and the four markets are read as consequences of the one answer.</p>
+      <div class="note small"><strong>One honest wrinkle.</strong> The agreed version of this test names EUR/USD, gold, bitcoin and the US technology index. The long run we have also scores four markets, but one of them is the dollar index itself rather than bitcoin. Both readings are kept in the code and neither is averaged into the other, because they are not the same four markets. It is why page 16 names its markets before it names a total.</div>
+    </div>
+    <div>
+      <h4>Three more tests exist, and none of them runs unless named</h4>
+      <table class="tbl compact nb">
+        <tbody>
+          <tr><td class="k" style="width:34mm">A probe of the half grid</td><td>Reuses the frozen 3R half-grid geometry. It exists to show the catalogue can grow without editing the engine.</td></tr>
+          <tr><td class="k">Your documented rule</td><td>The line-to-line rule as you actually trade it, with its own reclaim condition. A market with no declared level is refused or blocked, never given an invented line.</td></tr>
+          <tr><td class="k">The documented half lane</td><td>The half-grid version of your rule. Declared, never assumed &mdash; and adding it here is not a statement that the half lane is switched on in live trading.</td></tr>
+        </tbody>
+      </table>
+      <p class="small">The default list is frozen on purpose. The order of the tests is part of what identifies a run, so anything beyond the four agreed tests has to be asked for by name.</p>
+    </div>
+  </div>
+  <div class="confirm">
+    <h4>Behaviour to confirm</h4>
+    <ul>
+      <li><span class="ref">R-F1</span>Each test declares the question it asks, the markets it scores and what it needs. Choosing it changes what is computed, and a run records which tests ran and which did not.</li>
+      <li><span class="ref">R-F5</span>Tests beyond the agreed four are never run by default. A run that uses one names it explicitly, and the record shows that it was named.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; what each backtest measures</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 12 F TRADE PATHS ============================== -->
+<section class="page">
+  <p class="kick">Section F &middot; continued</p>
+  <h2>Trade paths, targets, stops and &ldquo;R&rdquo;</h2>
+  <div class="split-r" style="display:block">
+    <div>
+      <p class="lead" style="font-size:10pt">A trade path is the route the price took <em>inside</em> the day, minute by minute. Direction tests do not need it. A trade does.</p>
+      <p class="small">To score a trade you must know which happened first: did the price reach the target, or the stop? An open and a close cannot tell you. If the day opened below the entry and closed above the target, a trade might still have been stopped out on the way. Without the path, every such result is a guess dressed as a number.</p>
+      <table class="tbl compact">
+        <tbody>
+          <tr><td class="k" style="width:22mm">Entry</td><td>The price at which the trade starts. It comes from the market's own levels, declared before the setup.</td></tr>
+          <tr><td class="k">Stop</td><td>The price at which the trade is abandoned as wrong.</td></tr>
+          <tr><td class="k">&ldquo;R&rdquo;</td><td>One unit of risk: the distance from entry to stop. Everything else is counted in multiples of it.</td></tr>
+          <tr><td class="k">Target</td><td>Where the trade is closed for profit &mdash; here, a multiple of the stop distance: 5R, or 3R on the finer grid.</td></tr>
+          <tr><td class="k">Half grid</td><td>One midpoint inserted between adjacent levels, so the same idea runs on half the spacing.</td></tr>
+        </tbody>
+      </table>
+      <div class="warn small"><strong>These two tests are mechanics, not your rule.</strong> They use a declared entry and stop and a fixed multiple of it. Your documented rule has its own reclaim condition and is a separate test that must be asked for by name (page 11). Describing a 5R mechanics test as &ldquo;your strategy&rdquo; would be the easiest lie in this document to tell, so it is not told.</div>
+    </div>
+      <figure class="map">
+        <svg viewBox="0 0 1000 208" role="img" aria-label="Two schematic trade paths: a full grid with a five-R target and a half grid with a three-R target">
+          <style>
+            .pk { fill:#fbfcfe; stroke:#dbe2ea; stroke-width:1.2; }
+            .pt { font:650 15px 'Segoe UI',Arial; fill:#12202f; }
+            .ps { font:400 12px 'Segoe UI',Arial; fill:#4b5a69; }
+            .ax { stroke:#9aa7b5; stroke-width:1.6; }
+            .tg { stroke:#1f7a44; stroke-width:2; }
+            .en { stroke:#1f5fa9; stroke-width:2; }
+            .st { stroke:#b3261e; stroke-width:2; }
+            .md { stroke:#a5720a; stroke-width:1.6; stroke-dasharray:5 4; }
+            .br { stroke:#41505f; stroke-width:1.4; fill:none; }
+          </style>
+          <rect class="pk" x="0" y="0" width="470" height="200" rx="3"/>
+          <text class="pt" x="14" y="22">Full grid &middot; target at 5R</text>
+          <text class="ps" x="14" y="40">take profit five times the risked distance</text>
+          <line class="ax" x1="70" y1="52" x2="70" y2="182"/>
+          <line class="tg" x1="70" y1="60" x2="250" y2="60"/>
+          <text class="ps" x="258" y="64" style="fill:#125c33;font-weight:700">target</text>
+          <line class="en" x1="70" y1="112" x2="250" y2="112"/>
+          <text class="ps" x="258" y="116" style="fill:#14477e;font-weight:700">entry</text>
+          <line class="st" x1="70" y1="168" x2="250" y2="168"/>
+          <text class="ps" x="258" y="172" style="fill:#8c1d18;font-weight:700">stop</text>
+          <line class="br" x1="88" y1="60" x2="88" y2="168"/>
+          <line class="br" x1="82" y1="60" x2="94" y2="60"/>
+          <line class="br" x1="82" y1="168" x2="94" y2="168"/>
+          <line class="br" x1="82" y1="112" x2="94" y2="112"/>
+          <text class="ps" x="100" y="90" style="font-weight:700">5R</text>
+          <text class="ps" x="100" y="146" style="font-weight:700">1R</text>
+          <text class="ps" x="70" y="196">Schematic: the vertical scale is not to scale.</text>
+          <rect class="pk" x="530" y="0" width="470" height="200" rx="3"/>
+          <text class="pt" x="544" y="22">Half grid &middot; target at 3R</text>
+          <text class="ps" x="544" y="38">a midpoint inserted between every pair of levels</text>
+          <line class="ax" x1="600" y1="52" x2="600" y2="182"/>
+          <line class="tg" x1="600" y1="60" x2="770" y2="60"/>
+          <text class="ps" x="778" y="64" style="fill:#125c33;font-weight:700">target</text>
+          <line class="md" x1="600" y1="86" x2="770" y2="86"/>
+          <text class="ps" x="778" y="90" style="fill:#7a4d00">midpoint</text>
+          <line class="en" x1="600" y1="112" x2="770" y2="112"/>
+          <text class="ps" x="778" y="116" style="fill:#14477e;font-weight:700">entry</text>
+          <line class="md" x1="600" y1="140" x2="770" y2="140"/>
+          <text class="ps" x="778" y="144" style="fill:#7a4d00">midpoint</text>
+          <line class="st" x1="600" y1="168" x2="770" y2="168"/>
+          <text class="ps" x="778" y="172" style="fill:#8c1d18;font-weight:700">stop</text>
+          <line class="br" x1="618" y1="60" x2="618" y2="168"/>
+          <line class="br" x1="612" y1="60" x2="624" y2="60"/>
+          <line class="br" x1="612" y1="168" x2="624" y2="168"/>
+          <line class="br" x1="612" y1="112" x2="624" y2="112"/>
+          <text class="ps" x="545" y="90" style="font-weight:700">3R</text>
+          <text class="ps" x="545" y="146" style="font-weight:700">1R</text>
+          <text class="ps" x="600" y="196">Same geometry, half the spacing, smaller target.</text>
+        </svg>
+        <figcaption><b>Figure 6.</b> A drawn schematic, not a price chart. Both tests hold the stop at 1R and ask where the target sits: five times the risk on the full grid, three times on the half grid.</figcaption>
+      </figure>
+      <div class="note small"><strong>Why these two are blocked, and why that is honest.</strong> Neither the five-minute tape nor the level ladder was archived for these mornings. A price path that nobody recorded cannot be reconstructed later, so the tests report <em>blocked on history</em> rather than a zero. A zero would read as &ldquo;the trade was tried and failed&rdquo;; blocked reads as &ldquo;the trade was never scored&rdquo;. Those are different statements about the model, and only one of them is true. <span class="av av-data">Waiting for data</span></div>
+  </div>
+  <div class="confirm">
+    <h4>Behaviour to confirm</h4>
+    <ul>
+      <li><span class="ref">R-F2</span>A test whose history was never archived is recorded as blocked and names what is missing. It is never reported as a zero, and it never contributes to a total.</li>
+      <li><span class="ref">R-F6</span>A level is never invented to make a trade possible. A market without a declared level is refused or blocked, not given a synthetic line.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; trade paths, targets, stops and R</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 13 F ACCURACY IS NOT PROFIT ============================== -->
+<section class="page">
+  <p class="kick">Section F &middot; continued</p>
+  <h2>Being right about direction is not the same as making money</h2>
+  <p class="lead">A hit means the market moved the way the call implied. A profit means a trade was entered, the costs were paid, and the winner was bigger than the loser. These are two different questions, and the document never lets one stand in for the other.</p>
+  <div class="cols-2">
+    <div>
+      <table class="tbl compact">
+        <thead><tr><th style="width:26mm">The question</th><th>What it needs</th><th style="width:44mm">What it cannot tell you</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Was the direction right?</td><td>The call, and the size and direction of the day's move in each market.</td><td>Whether a trade would have paid. The move could be right and still leave nothing after costs.</td></tr>
+          <tr><td class="k">Would the trade have paid?</td><td>The price path, the declared levels, the position size and the costs.</td><td>Whether the idea behind the call is sound. One good trade is not a method.</td></tr>
+        </tbody>
+      </table>
+      <h4>The noise band &mdash; why some right calls are not counted</h4>
+      <p class="small">Markets move a little every day without meaning anything. If a market's move is smaller than its own usual noise, the morning is reported as <strong>too small to count</strong> and kept out of the accuracy denominator. Otherwise a model could raise its score by being right about rounding.</p>
+      <p class="small">The band is not a number anyone chose to suit a result. It is measured from each market's earlier behaviour, before any model is scored, and then frozen for the days being tested &mdash; so it cannot favour one model over another.</p>
+      <div class="ok small"><strong>Invented illustration.</strong> Suppose a market usually moves about 0.4% between one 05:00 and the next. A call that is right by 0.1% is a right call, but it is inside the noise: it is recorded as too small to count, not as a hit. Nothing about the model changes; the denominator does.</div>
+    </div>
+    <div>
+      <h4>When money is involved, these are the rules</h4>
+      <table class="tbl compact">
+        <tbody>
+          <tr><td class="k" style="width:32mm">The account</td><td>Each trade simulation starts with <strong>GBP 100,000</strong> and risks <strong>1%</strong> of the balance it has at that moment &mdash; not 1% of the opening balance, and not 1% of the trigger price.</td></tr>
+          <tr><td class="k">Costs</td><td>Spread, slippage and commission are charged <strong>once</strong>, in the account. The price path itself is walked without spread, so a trade's raw geometry and its costed result are reported separately.</td></tr>
+          <tr><td class="k">Currency</td><td>Each market's profit is struck in its own currency and converted into the account's currency at a rate declared at the decision time. A market that cannot say what currency its profit is in cannot produce a money result at all.</td></tr>
+          <tr><td class="k">Order of events</td><td>Trades across markets are applied in the order they filled, so one market's loss affects the size of the next position. That is what a real account does.</td></tr>
+        </tbody>
+      </table>
+      <div class="warn small"><strong>So where is the balance for the run in this document?</strong> There isn't one, and that is the correct answer rather than a gap. The run claims no trade: the release-calendar gate is unsatisfied on every morning, so no morning has authority to trade. A balance would have to be invented, and this document does not invent numbers.</div>
+      <p class="small">The published demonstration runs you can see on the dashboard do print closing balances. They are labelled simulations over committed test data, and they demonstrate that the machinery works &mdash; not that a model makes money.</p>
+    </div>
+  </div>
+  <div class="confirm">
+    <h4>Behaviour to confirm</h4>
+    <ul>
+      <li><span class="ref">R-F3</span>A move smaller than the market's declared noise band is counted as too small to count, and is kept out of the accuracy denominator. The band is fixed before any model is scored.</li>
+      <li><span class="ref">R-F4</span>Directional accuracy and trading profitability are reported separately. Neither is ever converted into the other, and a run that claims no trade reports no balance, return or drawdown.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; accuracy is not profitability</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 14 G ACROSS THE PERIOD ============================== -->
+<section class="page">
+  <p class="kick">Section G</p>
+  <h2>What happens across the whole period</h2>
+  <p class="lead">The period is not replayed in one leap. The engine walks the calendar one morning at a time and keeps a record of where it has got to, so an interrupted run is still an honest one.</p>
+  <div class="split-l" style="display:block">
+    <div>
+      <div class="comp">
+        <h4>One run over the period</h4>
+        <dl>
+          <dt>Purpose</dt><dd>To test a model over enough mornings that a good month cannot pass for skill.</dd>
+          <dt>Receives</dt><dd>The declaration from page 6, and the daily packages published for that dataset.</dd>
+          <dt>Does</dt><dd>Walks the 521 mornings in order: freezes the inputs, checks them, asks the model, records the call, and scores it once the next morning's price exists.</dd>
+          <dt>Produces</dt><dd>One record per morning, a summary of the three states, and an account if any trade is claimed.</dd>
+          <dt>If missing</dt><dd>Records an insufficient-data morning and names the input. If a whole dataset is missing, every morning is blocked and the summary says so instead of showing zeros.</dd>
+          <dt>Your part</dt><dd>Choose the run, then read it. You may also stop it after a given number of mornings.</dd>
+          <dt>Completion</dt><dd>521 rows for 521 sessions, each morning in exactly one state, and the states adding up to the period.</dd>
+        </dl>
+      </div>
+    </div>
+    <div>
+      <h3>Progress, and the days that are not finished</h3>
+      <p class="small">Progress is counted in mornings, not percentages. On the live dashboard the panel shows <em>0 of ? mornings</em> because nothing can run there; a real run counts against 521 and shows the morning it is on.</p>
+      <figure class="map" style="width:86%">
+        <svg viewBox="0 0 1000 96" role="img" aria-label="Two bars over the same 521 mornings: 486 have an outcome and 35 await one; 455 have every scoring input and 66 do not">
+          <style>
+            .lb { font:650 21px 'Segoe UI',Arial; fill:#12202f; }
+            .vv { font:700 15px 'Segoe UI',Arial; fill:#fff; }
+          </style>
+          <text class="lb" x="0" y="16">486 of 521 mornings have a price to score against</text>
+          <rect x="0" y="24" width="933" height="22" rx="2" fill="#1f7a44"/>
+          <rect x="933" y="24" width="67" height="22" rx="2" fill="#a5720a"/>
+          <text class="vv" x="10" y="39">with an outcome</text>
+          <text class="lb" x="0" y="66">455 of 521 mornings had every scoring input</text>
+          <rect x="0" y="74" width="873" height="22" rx="2" fill="#1f5fa9"/>
+          <rect x="873" y="74" width="127" height="22" rx="2" fill="#9aa7b5"/>
+          <text class="vv" x="10" y="89">could answer the morning</text>
+        </svg>
+        <figcaption><b>Figure 7.</b> A drawn diagram of the same 521 mornings, counted two ways. The amber sliver is the <b>35</b> mornings awaiting an outcome; the grey sliver is the <b>66</b> mornings with something missing. Both bars are complete: nothing has been moved from one side to the other.</figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="cols-2">
+    <div>
+      <h4>Stopping a run on purpose</h4>
+      <p class="small">A run can be told to stop after a given number of mornings. It finishes the morning it is on, keeps what it has, and marks the record <strong>cancelled</strong>, saying how many mornings ran. The partial record can be reopened and analysed like any other.</p>
+      <div class="warn small"><strong>One thing that looks like stopping but is not.</strong> Using the repository host's own &ldquo;cancel workflow&rdquo; button kills the job, and promises nothing about what is left on disk. The only stop that yields a usable partial record is the engine's own.</div>
+    </div>
+    <div>
+      <h4>Saving, and re-opening</h4>
+      <p class="small">Each run is written as three files that sit beside each other: the record of what happened, a fresh rebuild of that record, and a reconciliation of the two. A reader can compare them without re-running anything.</p>
+      <p class="small">Saves are atomic, so an interruption cannot leave half a result. A save also refuses to overwrite a record that ended in a different state, and the refusal names both states.</p>
+    </div>
+  </div>
+  <div class="confirm">
+    <h4>Behaviour to confirm</h4>
+    <ul>
+      <li><span class="ref">R-G1</span>The requested period and the achieved coverage are reported separately. A morning without an outcome stays in the period and is reported as awaiting one.</li>
+      <li><span class="ref">R-G2</span>Progress is counted per morning. A run stopped early keeps a partial record marked cancelled, with the mornings that ran and the mornings that did not.</li>
+      <li><span class="ref">R-G5</span>A save never replaces a record that ended in a different state. The refusal names both states rather than overwriting one.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; across the whole period</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 15 G MONEY ============================== -->
+<section class="page">
+  <p class="kick">Section G &middot; continued</p>
+  <h2>Money, costs and currency &mdash; when a run claims trades</h2>
+  <p class="lead">The engine carries a complete money model. The run this document describes has nothing to apply it to, because it claims no trades. Knowing the rules matters anyway: they are what any future trade result will be measured by.</p>
+  <div class="cols-2">
+    <div>
+      <h4>The account</h4>
+      <table class="tbl compact">
+        <tbody>
+          <tr><td class="k" style="width:30mm">One account per market</td><td>Each market is traded in its own account, so a bad morning in one cannot quietly subsidise another.</td></tr>
+          <tr><td class="k">Starting balance</td><td><strong>GBP 100,000</strong> in each account.</td></tr>
+          <tr><td class="k">Risk per trade</td><td><strong>1% of the balance at the moment the order fills</strong> &mdash; not of the opening balance, and not measured at the trigger price. Size is rounded down to the smallest lot the broker accepts, so a balance never drifts through a fractional lot nobody could trade.</td></tr>
+          <tr><td class="k">Order of events</td><td>Trades are applied in the order they filled. One market's loss changes the size of the next position, exactly as a real account behaves.</td></tr>
+          <tr><td class="k">Drawdown</td><td>Measured as the worst fall from a peak in the balance curve, reported both as money and as a share of that peak.</td></tr>
+        </tbody>
+      </table>
+      <h4>Costs</h4>
+      <p class="small">A declared cost schedule &mdash; spread, slippage and a round-turn commission &mdash; is charged once, per filled trade, in the account. The price path itself is walked without any spread, so the raw geometry of the rule and the costed result are reported as two separate numbers. Charging a spread in both places would halve a result without anyone noticing.</p>
+    </div>
+    <div>
+      <h4>Currency</h4>
+      <p class="small">Four markets, one account currency. Each market's profit is struck in its own currency &mdash; dollars, for all four here &mdash; and converted into pounds at a rate declared at the decision time. The conversion is recorded, not assumed: the record names the rate and the moment. A market that cannot declare the currency of its own profit cannot produce a money result at all, and the engine refuses rather than guessing.</p>
+      <div class="note small"><strong>Why this belongs in a manual about a run that claims no trades.</strong> Because the moment a trade result appears, these are the questions a reader must ask: which account, how big was the risk, were costs charged once, and at what rate was the money converted. The engine answers all four in its record. A number without them is not a result.</div>
+      <h4>What the demonstration runs actually print</h4>
+      <table class="tbl compact nb">
+        <tbody>
+          <tr><td class="k" style="width:34mm">A two-morning demonstration</td><td>Two simulated accounts, starting where every account starts, closed at <strong>GBP 103,583.72</strong> on the 5R line and <strong>GBP 105,718.09</strong> on the 3R line.</td></tr>
+          <tr><td class="k">What it proves</td><td>That the machinery runs end to end and reports an account. Nothing about a model's ability.</td></tr>
+          <tr><td class="k">What it is</td><td>Two mornings of committed test data, labelled as a simulation, excluded from every performance register by the record's own labels.</td></tr>
+        </tbody>
+      </table>
+      <div class="warn small"><strong>The run in this document has no balance.</strong> Not because the account is broken, but because no morning had authority to trade: the release-calendar gate is unsatisfied throughout, so the run records <em>no trade claimed</em>. A balance here would be a fabricated number, and the engine's own record says so in as many words.</div>
+    </div>
+  </div>
+  <div class="confirm">
+    <h4>Behaviour to confirm</h4>
+    <ul>
+      <li><span class="ref">R-G3</span>Costs are charged once, per filled trade, in the account. The price path is measured without spread, and gross and net results are reported separately.</li>
+      <li><span class="ref">R-G4</span>Profit is converted into the account currency at a declared rate at the decision time, and the rate is recorded. A market that cannot declare its profit currency produces no money result.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; money, costs and currency</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 16 H DENOMINATORS ============================== -->
+<section class="page">
+  <p class="kick">Section H</p>
+  <h2>How to read the results: every count needs its denominator</h2>
+  <p class="lead">A number without a denominator is an opinion. The run reports five counts over five different denominators, and it never adds them together &mdash; because they do not count the same thing.</p>
+  <figure class="map" style="width:88%">
+    <svg viewBox="0 0 1000 236" role="img" aria-label="A cascade from 521 sessions to 455 with every input to 229 calls to 916 called market-mornings to 607 scored, with the complementary counts shown beneath">
+      <defs>
+        <marker id="arw4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#5d6b7a"/>
+        </marker>
+      </defs>
+      <style>
+        .h { fill:#fbfcfe; stroke:#9aa7b5; stroke-width:1.3; }
+        .hb { fill:#f4f8fd; stroke:#1f5fa9; stroke-width:1.4; }
+        .hg { fill:#f2f9f4; stroke:#1f7a44; stroke-width:1.4; }
+        .hn { font:700 17px 'Segoe UI',Arial; fill:#12202f; }
+        .hl { font:400 9.6px 'Segoe UI',Arial; fill:#4b5a69; }
+        .hs { font:400 9px 'Segoe UI',Arial; fill:#5d6b7a; }
+        .hl2 { stroke:#5d6b7a; stroke-width:1.5; fill:none; marker-end:url(#arw4); }
+        .hd { stroke:#9aa7b5; stroke-width:1.2; stroke-dasharray:4 3; fill:none; }
+      </style>
+      <rect class="h" x="0" y="34" width="146" height="62" rx="3"/>
+      <text class="hn" x="12" y="62">521</text>
+      <text class="hl" x="12" y="80">sessions requested</text>
+      <line class="hl2" x1="148" y1="65" x2="176" y2="65"/>
+      <rect class="hb" x="180" y="34" width="176" height="62" rx="3"/>
+      <text class="hn" x="192" y="62">455</text>
+      <text class="hl" x="192" y="80">with every scoring input</text>
+      <line class="hl2" x1="358" y1="65" x2="386" y2="65"/>
+      <rect class="hb" x="390" y="34" width="146" height="62" rx="3"/>
+      <text class="hn" x="402" y="62">229</text>
+      <text class="hl" x="402" y="80">directional calls</text>
+      <line class="hl2" x1="538" y1="65" x2="566" y2="65"/>
+      <rect class="h" x="570" y="34" width="190" height="62" rx="3"/>
+      <text class="hn" x="582" y="62">916</text>
+      <text class="hl" x="582" y="80">called market-mornings</text>
+      <line class="hl2" x1="762" y1="65" x2="790" y2="65"/>
+      <rect class="hg" x="794" y="34" width="206" height="62" rx="3"/>
+      <text class="hn" x="806" y="62">607</text>
+      <text class="hl" x="806" y="80">scored market-mornings</text>
+      <line class="hd" x1="268" y1="98" x2="268" y2="128"/>
+      <rect x="180" y="132" width="176" height="30" rx="2" fill="#f1f3f6" stroke="#c3ccd6"/>
+      <text class="hs" x="190" y="151">66 insufficient-data mornings</text>
+      <line class="hd" x1="463" y1="98" x2="463" y2="128"/>
+      <rect x="390" y="132" width="146" height="30" rx="2" fill="#f1f3f6" stroke="#c3ccd6"/>
+      <text class="hs" x="400" y="151">226 abstentions</text>
+      <line class="hd" x1="660" y1="98" x2="660" y2="128"/>
+      <rect x="570" y="132" width="190" height="30" rx="2" fill="#f1f3f6" stroke="#c3ccd6"/>
+      <text class="hs" x="580" y="151">144 too small to count</text>
+      <rect x="570" y="168" width="190" height="30" rx="2" fill="#f1f3f6" stroke="#c3ccd6"/>
+      <text class="hs" x="580" y="187">165 with no price at all</text>
+      <rect x="794" y="132" width="206" height="30" rx="2" fill="#e8f4ec" stroke="#1f7a44"/>
+      <text class="hs" x="804" y="151">310 hit &middot; 297 miss</text>
+      <text class="hs" x="0" y="222">Read the arrows left to right as narrowing, and the boxes underneath as what branched off. 607 + 144 + 165 = 916: that identity is the only sense in which these counts close.</text>
+    </svg>
+    <figcaption><b>Figure 8.</b> A drawn diagram of one run's counts. Five numbers, five denominators, no total &mdash; and the last line is the one arithmetic check that must hold.</figcaption>
+  </figure>
+  <div class="cols-2">
+    <div>
+      <table class="tbl compact">
+        <thead><tr><th style="width:40mm">The denominator</th><th style="width:14mm">Count</th><th>What it is not</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Sessions requested</td><td><b>521</b></td><td>Not the number of mornings that ran. It is the number the period asks for.</td></tr>
+          <tr><td class="k">Mornings with every scoring input</td><td><b>455</b></td><td>Not a count of calls: the model may stand aside even when it can answer.</td></tr>
+          <tr><td class="k">Directional calls</td><td><b>229</b></td><td>Not a count of markets. One call touches four markets.</td></tr>
+          <tr><td class="k">Called market-mornings</td><td><b>916</b></td><td>Not a count of scores: a market can be called and still not be counted.</td></tr>
+          <tr><td class="k">Scored market-mornings</td><td><b>607</b></td><td>Not a count of sessions. It is four markets &times; the mornings that called and were counted.</td></tr>
+        </tbody>
+      </table>
+      <div class="note small"><strong>Why no headline percentage appears anywhere.</strong> The programme also counts 25 chains, nine input bundles, 24 market&times;test combinations and 521 sessions &mdash; four different units. One percentage across them would be precise, plausible and meaningless.</div>
+    </div>
+    <div>
+      <h4>Two ratios, printed apart on purpose</h4>
+      <table class="tbl compact nb">
+        <tbody>
+          <tr><td class="k" style="width:44mm">Scored share of called market-mornings</td><td><b>0.6627</b> &mdash; of every market the calls touched, two thirds could be scored and one third could not.</td></tr>
+          <tr><td class="k">Calls share of mornings with inputs</td><td><b>0.5033</b> &mdash; of the mornings the model could answer from, it chose to call on about half.</td></tr>
+        </tbody>
+      </table>
+      <p class="small">They look alike and mean different things: one is about markets, the other about mornings. Combining them would describe nothing.</p>
+      <h4>What the run refused to say, in its own words</h4>
+      <ul class="small">
+        <li><strong>No edge.</strong> &ldquo;A lower bound under one half is not an edge however high the point estimate.&rdquo;</li>
+        <li><strong>No trade.</strong> &ldquo;The calendar gate is unsatisfied, so no morning in this run has trade authority.&rdquo;</li>
+        <li><strong>No verified clock.</strong> The values rest on a declared publication rule, not on a receipt from the publisher.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="confirm">
+    <h4>Behaviour to confirm</h4>
+    <ul>
+      <li><span class="ref">R-H1</span>Every count is published with the denominator it was measured over. Counts over different units are never added together or shown as a single percentage.</li>
+      <li><span class="ref">R-H2</span>A combination with no data names what is missing and is never shown as a scored zero.</li>
+      <li><span class="ref">R-H3</span>A readiness figure reports measurement status only. It never implies accuracy, edge or profit.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; every count needs its denominator</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 17 H WHAT THE NUMBERS SAY ============================== -->
+<section class="page">
+  <p class="kick">Section H &middot; continued</p>
+  <h2>What the numbers say, and what they do not</h2>
+  <p class="lead">One table of direction accuracy, read carefully. Then the two disclosures that decide how much weight it can carry. Nothing here is promoted to a headline, and the reason is on the page rather than in a footnote.</p>
+  <div class="split-l">
+    <div>
+      <table class="tbl compact">
+        <thead><tr><th style="width:30mm">Market</th><th style="width:15mm">Scored</th><th style="width:13mm">Hit</th><th style="width:13mm">Miss</th><th style="width:19mm">Accuracy</th><th>How to read it</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Dollar index</td><td>147</td><td>65</td><td>82</td><td>0.4422</td><td>Worse than a coin toss, and it is the market the call is actually about.</td></tr>
+          <tr><td class="k">EUR/USD</td><td>148</td><td>69</td><td>79</td><td>0.4662</td><td>Slightly worse than a coin toss.</td></tr>
+          <tr><td class="k">Gold</td><td>161</td><td>94</td><td>67</td><td>0.5839</td><td>The best of the four, on 161 observations &mdash; not enough on its own to claim skill.</td></tr>
+          <tr><td class="k">US technology index</td><td>151</td><td>82</td><td>69</td><td>0.5430</td><td>Better than a coin toss, by a margin that a few hundred more mornings could erase.</td></tr>
+          <tr style="background:#f5f8fb"><td class="k"><b>All four together</b></td><td><b>607</b></td><td>310</td><td>297</td><td><b>0.5107</b></td><td>The pooled figure. Each market of each calling morning counts once.</td></tr>
+        </tbody>
+      </table>
+      <div class="warn small"><strong>The one sentence that matters.</strong> The plausible range for that 51.1% has a lower edge of <strong>47.1%</strong>. Below one half. A result whose plausible range includes &ldquo;no better than chance&rdquo; is not evidence of skill, however high the single number looks.</div>
+    </div>
+    <div>
+      <h4>Two disclosures that travel with the table</h4>
+      <div class="card">
+        <h4 style="margin-bottom:1mm">1 &middot; Which model produced it</h4>
+        <p class="small" style="margin:0">The registered backtest names the USD 25-factor model. These figures were produced by an earlier research model of the same design. So they describe <em>that</em> model's directional layer, over 521 mornings &mdash; not the registered model, which has not answered a single morning yet because it refuses to run without a complete release calendar.</p>
+      </div>
+      <div class="card" style="margin-top:2mm">
+        <h4 style="margin-bottom:1mm">2 &middot; What the denominator hides</h4>
+        <p class="small" style="margin:0">51.1% is a share of 607 market-mornings, which is 66% of the 916 market-mornings the calls touched, which come from 229 calls out of 455 mornings where the model could answer. Each step is a choice or a gap. Reading only the last number hides all of them.</p>
+      </div>
+      <h4 style="margin-top:2.4mm">What would justify a stronger sentence</h4>
+      <ul class="small">
+        <li>A declared-model run: the release calendar staged, so the model as specified can answer.</li>
+        <li>More mornings, and a lower edge of the plausible range above one half.</li>
+        <li>The trade tests unblocked, so &ldquo;would it have paid?&rdquo; can be asked at all.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="cols-2">
+    <div class="note small"><strong>Why the four markets are not four independent tests.</strong> Every call is scored in four markets at once, so the per-market rows overlap the pooled row. Nine hundred and sixteen market-mornings are 229 decisions seen four ways, not four separate experiments. Adding the four accuracies together, or treating the best one as a discovery, would multiply one sample into four.</div>
+    <div class="note small"><strong>What nobody can tell you yet.</strong> Whether the pooled 51.1% is the model's long-run behaviour or the luck of this window. Answering that needs more history than one period, and a model that can run its declared arm. Both are work, not wording: page 23 lists them.</div>
+  </div>
+  <div class="confirm">
+    <h4>Behaviour to confirm</h4>
+    <ul>
+      <li><span class="ref">R-H4</span>An accuracy figure is always published with the count it was measured on, the plausible range around it, and the model that produced it. No accuracy figure is ever printed without all three.</li>
+      <li><span class="ref">R-H5</span>Overlapping counts are never presented as independent evidence. Four markets scored from one call are one decision, seen four ways.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; what the numbers say</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 18 I OPERATE: THE PAGE ============================== -->
+<section class="page">
+  <p class="kick">Section I</p>
+  <h2>How to operate the system</h2>
+  <p class="lead">Two different things wear the same page. One is the published dashboard you can open in any browser; the other is the way a run is actually started. This page covers the first. The next two cover how to read a run, and how to start one.</p>
+  <div class="split-l">
+    <div>
+      <h3>What the published dashboard is</h3>
+      <p class="small">It is a <strong>viewer</strong>. It reads published files and draws them. It does not calculate a result, and it cannot start anything. The reason is not caution: it is served by a website host that only hands out files, so there is nothing behind it to run the engine.</p>
+      <table class="tbl compact">
+        <thead><tr><th style="width:48mm">On the published page you can</th><th>And you cannot</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Choose the asset, then the research backtest</td><td>Start, cancel, save or publish a run</td></tr>
+          <tr><td class="k">Re-read the published evidence with one button</td><td>Change which dataset or tests a recorded run used</td></tr>
+          <tr><td class="k">Read the six published demonstration runs, row by row</td><td>See a run before it has been published by someone else</td></tr>
+          <tr><td class="k">Open the requirement panel and see who answers for each input</td><td>Edit a requirement or mark it ready</td></tr>
+          <tr><td class="k">Choose a declaration and copy the exact command for it</td><td>Run that command from the page</td></tr>
+        </tbody>
+      </table>
+      <p class="small">Refreshing evidence re-reads the published files. It never recomputes a number, so two refreshes a minute apart show the same thing unless someone published something in between &mdash; and the page does not cache its way around that.</p>
+      <div class="note small"><strong>&ldquo;0 of ? mornings&rdquo; is not a fault.</strong> The progress panel is filled in by a running engine. On the published page nothing runs, so the count has no total to divide by. The number to read there is the published runs register, not the progress bar.</div>
+    </div>
+    <div>
+      <figure class="shot">
+        <div class="figwrap">
+          <img src="evidence/02-live-flow.png" alt="The dashboard's flow drawing in three bands: configurable inputs, fixed core, and test and compare">
+          <span class="pin" style="left:8%;top:13%">1</span>
+          <span class="pin" style="left:8%;top:45%">2</span>
+          <span class="pin" style="left:8%;top:81%">3</span>
+        </div>
+        <figcaption><b>Figure 9.</b> A photograph of the live dashboard's own drawing, 11 December 2026, uncropped. <b>1</b> what you can choose. <b>2</b> the fixed core nobody edits. <b>3</b> what gets measured. Each box is read from a published description of the backtest, so the drawing cannot drift away from the backtest it describes.</figcaption>
+      </figure>
+      <p class="tiny muted">Every box carries its own state: a green dot for a step that is available, an amber one for work still pending.</p>
+    </div>
+  </div>
+  <div class="confirm">
+    <h4>Behaviour to confirm</h4>
+    <ul>
+      <li><span class="ref">R-I1</span>The published dashboard is read-only. It can show a result and hand off a declaration, but it cannot start, cancel, save or publish a run, and it holds no credential that would let it.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; how to operate the system</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 19 I READING A RUN ============================== -->
+<section class="page">
+  <p class="kick">Section I &middot; continued</p>
+  <h2>Reading a run on the dashboard</h2>
+  <div class="split-r">
+  <div>
+  <figure class="shot">
+    <div class="figwrap">
+      <img src="evidence/05-live-run-panel.png" alt="The run panel on the live dashboard: asset, dataset, validation, arming scope and cancel-after controls, five buttons, an explanation, and progress and result boxes">
+      <span class="pin" style="left:8%;top:22%">1</span>
+      <span class="pin" style="left:28%;top:22%">2</span>
+      <span class="pin" style="left:48%;top:22%">3</span>
+      <span class="pin" style="left:65%;top:22%">4</span>
+      <span class="pin" style="left:84%;top:22%">5</span>
+      <span class="pin" style="left:6%;top:38%">6</span>
+      <span class="pin a" style="left:52%;top:46%">7</span>
+      <span class="pin g" style="left:18%;top:66%">8</span>
+    </div>
+    <figcaption><b>Figure 10.</b> A photograph of the live dashboard's run panel, 11 December 2026, cropped to its first <b>620</b> pixels of 4,266 &mdash; the panel continues below. <b>1&ndash;5</b> what a run would be given. <b>6</b> the five actions. <b>7</b> the panel's own explanation of why none of it can work here. <b>8</b> progress and result, waiting for a run that never starts.</figcaption>
+  </figure>
+  </div>
+  <div>
+      <h4>The controls, and what they do when they can work</h4>
+      <table class="tbl compact">
+        <tbody>
+          <tr><td class="k" style="width:30mm">Asset, dataset</td><td>Which registered asset, and which of its published datasets, the run may read.</td></tr>
+          <tr><td class="k">Validation</td><td>How strictly each input is checked before a morning is allowed to answer. &ldquo;Structural&rdquo; is the setting used everywhere in this document.</td></tr>
+          <tr><td class="k">Arming scope</td><td>For the line-to-line trade tests only: one setup per pair, or an independent setup per line. Left empty, it is not applicable.</td></tr>
+          <tr><td class="k">Cancel after</td><td>Stop after N mornings and keep the partial record. Zero means run to the end.</td></tr>
+          <tr><td class="k">Start, cancel, save, reopen, analyse</td><td>Start a run; stop it cooperatively; write the record; rebuild it from the record; reconcile the two.</td></tr>
+        </tbody>
+      </table>
+      <p class="tiny muted">On the published page every one of them is disabled, because there is no engine behind the page to receive them. The panel says so in its own words rather than leaving you to guess.</p>
+    </div>
+  </div>
+  <div class="card">
+      <h4>How to read a published run, in order</h4>
+      <div class="cols-2">
+        <ol class="steps" style="font-size:8.8pt">
+          <li><strong>Which dataset and which tests.</strong> These two decide what the numbers can possibly mean.</li>
+          <li><strong>Period, and how many mornings.</strong> Two mornings is a demonstration; several hundred is evidence of something.</li>
+          <li><strong>State.</strong> Completed, or cancelled part-way &mdash; a cancelled run states how far it got.</li>
+          <li><strong>Claim.</strong> &ldquo;Proxy&rdquo; and &ldquo;not published&rdquo; mean the record itself says this is not a result to be quoted as production evidence.</li>
+        </ol>
+        <ol class="steps" style="font-size:8.8pt;counter-reset:st 4">
+          <li><strong>Closing balances, if any.</strong> Two lines often means two versions of the same trade rule, not two runs.</li>
+          <li><strong>Reopen and analysis.</strong> &ldquo;Identity reproduces: true&rdquo; and &ldquo;reconciled: true&rdquo; are the run proving it can be rebuilt from its own record.</li>
+          <li><strong>Published, and the route.</strong> Who put it there, and when. A local publication and a hosted run are not the same claim.</li>
+        </ol>
+      </div>
+  </div>
+  <div class="confirm">
+    <h4>Behaviour to confirm</h4>
+    <ul>
+      <li><span class="ref">R-I2</span>A record states where it came from and when. A read-back with no timestamp prints that it has none, rather than an invented time.</li>
+      <li><span class="ref">R-I3</span>A disabled control on the published page is explained on the page. It is never left looking broken, and it never pretends to have worked.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; reading a run on the dashboard</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 20 I THE TWO ROUTES ============================== -->
+<section class="page">
+  <p class="kick">Section I &middot; continued</p>
+  <h2>Starting a run: the two routes that exist</h2>
+  <p class="lead">Nothing on the published page starts a run. Two other routes do, and they prove different things. Choose by what you need to be able to say afterwards, not by which is quicker.</p>
+  <div class="cols-2">
+    <div class="card">
+      <h4>Route A &middot; the local control room, on your own machine</h4>
+      <figure class="shot" style="margin-bottom:1mm">
+        <div class="figwrap">
+          <img src="evidence/07-run-panel-local.png" alt="The same run panel served locally, with the controls enabled">
+          <span class="pin" style="left:8%;top:22%">1</span>
+          <span class="pin" style="left:8%;top:38%">2</span>
+        </div>
+        <figcaption><b>Figure 11.</b> A photograph of the same panel, served from a local control room, 11 December 2026. <b>1</b> the asset list is live. <b>2</b> the buttons work. Four demonstration fixtures are offered, and the panel says plainly that nothing here is a published selection.</figcaption>
+      </figure>
+      <table class="tbl compact nb">
+        <tbody>
+          <tr><td class="k" style="width:26mm">Use it for</td><td>Watching one morning at a time, stopping early, and seeing progress as it happens.</td></tr>
+          <tr><td class="k">You need</td><td>The project on your machine, and a browser pointed at your own computer.</td></tr>
+          <tr><td class="k">It proves</td><td>That the engine and the page work together. Nothing about the published site, because the server is yours.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h4>Route B &middot; a job on the repository host</h4>
+      <figure class="shot" style="margin-bottom:1mm">
+        <div class="figwrap">
+          <img src="evidence/04-live-journey.png" alt="The handoff block on the live dashboard: selectors, three buttons, the dispatch command and two links">
+          <span class="pin" style="left:8%;top:55%">1</span>
+          <span class="pin" style="left:22%;top:55%">2</span>
+          <span class="pin" style="left:34%;top:55%">3</span>
+          <span class="pin a" style="left:50%;top:73%">4</span>
+          <span class="pin d" style="left:66%;top:38%">5</span>
+        </div>
+        <figcaption><b>Figure 12.</b> A photograph of the handoff block, 11 December 2026, built from the same registry the run is declared from. <b>1&ndash;3</b> choose a declaration, open the local control room, or copy the command. <b>4</b> the exact command it would run. <b>5</b> the arming scope, with the explanation of why it is not applicable to this selection.</figcaption>
+      </figure>
+      <table class="tbl compact nb">
+        <tbody>
+          <tr><td class="k" style="width:26mm">Use it for</td><td>Running the engine on the host, so that the run has a public log and is not tied to your machine.</td></tr>
+          <tr><td class="k">You need</td><td>Write access to the repository. No stored secret is required, because the demonstrations use committed test data.</td></tr>
+          <tr><td class="k">It proves</td><td>That a run happened somewhere other than a laptop, with a log anyone can read.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="note small"><strong>What both routes refuse to do.</strong> Neither will publish a result that claims to be production evidence: before anything is committed, the job checks the record's own labels and refuses a run whose data is not a committed fixture, or which already claims to be published. And neither route can reach the research dataset in Section D &mdash; that is the block on page 24, not a missing button.</div>
+  <div class="confirm">
+    <h4>Behaviour to confirm</h4>
+    <ul>
+      <li><span class="ref">R-I4</span>Each route is described by what it can prove. A run started locally is never presented as a hosted execution, and a hosted run is never presented as a local test.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; the two routes that exist</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 21 J WHEN SOMETHING IS WRONG ============================== -->
+<section class="page">
+  <p class="kick">Section J</p>
+  <h2>When something is wrong</h2>
+  <p class="lead" style="margin-bottom:1.6mm">Most of what looks like a fault here is a true statement about missing data, or a sentence that has not caught up with the record. These are the cases you will actually meet.</p>
+  <div class="split-l">
+  <div>
+  <table class="tbl compact">
+    <thead><tr><th style="width:50mm">What you see</th><th style="width:60mm">What it means</th><th>Who acts</th></tr></thead>
+    <tbody>
+      <tr><td class="k">&ldquo;Not ready&rdquo; on every input, &ldquo;0 of 521 mornings ready&rdquo;</td><td>The engine can read a dataset, and it is not the newest one delivered. The newest is sealed and complete but not published as engine input.</td><td>Data collection publishes it; the engine then re-reads and the count moves. Board card <b>BT-301</b>.</td></tr>
+      <tr><td class="k">The line-to-line tests say blocked</td><td>The five-minute tape and the level ladder were never archived for these mornings. That cannot be fixed retrospectively.</td><td>Nobody, for this period. The test stays blocked and says so; a future period could archive them.</td></tr>
+      <tr><td class="k">&ldquo;local publication (no hosted execution claimed)&rdquo;</td><td>A person ran the publish step on their own machine. The run is real; the hosted execution is not.</td><td>Read it as a demonstration. The route is written in the record, so no one has to guess.</td></tr>
+      <tr><td class="k">The panel calls all six runs &ldquo;dispatch&rdquo; runs, four rows disagree</td><td>A copy defect on the page, not a data defect. The records are the authority.</td><td>Whoever owns the page copy. Fixing it changes no number.</td></tr>
+      <tr><td class="k">A save is refused: the folder already holds this run in a different state</td><td>You are about to replace a finished record with a cancelled one, or the reverse.</td><td>Save under another location, or accept the state you already have.</td></tr>
+      <tr><td class="k">A run refuses before it starts, naming a dataset or a test</td><td>The declaration was wrong, so nothing ran and nothing was written.</td><td>Correct the named item and declare again. The refusal already told you which.</td></tr>
+      <tr><td class="k">&ldquo;read &mdash; no timestamp published&rdquo;</td><td>The read-back carries no timestamp by design; printing one would be an invention.</td><td>Nothing. The capture beside the page is the evidence of when it was read.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div>
+  <figure class="shot">
+    <div class="figwrap">
+      <img src="evidence/03-live-published-runs.png" alt="The published runs panel on the live dashboard: its summary sentences and the top of the first run's row" style="height:76mm;object-fit:cover;object-position:top center">
+      <span class="pin" style="left:46%;top:11%">1</span>
+      <span class="pin d" style="left:46%;top:26%">2</span>
+    </div>
+    <figcaption><b>Figure 13.</b> A photograph of the published-runs panel, 11 December 2026, cropped to the top of a 4,266-pixel panel. <b>1</b> the panel's summary sentence. <b>2</b> the sentence that calls every row a hosted execution &mdash; which four of the six records contradict further down the same panel.</figcaption>
+  </figure>
+  </div>
+  </div>
+  <div class="note small"><strong>Why these are listed as ordinary cases.</strong> Every one of them is something the engine does deliberately: it names what is missing, it refuses before it runs, it keeps the partial record, and it prints that it has no timestamp rather than inventing one. A system that hid these would look smoother and be less trustworthy.</div>
+  <div class="confirm">
+    <h4>Behaviour to confirm</h4>
+    <ul>
+      <li><span class="ref">R-J1</span>A refusal happens before anything runs, and it names the item that was wrong rather than reporting a general failure.</li>
+      <li><span class="ref">R-J2</span>The register records, per run, whether it was published locally or executed by a hosted job. Neither is described as the other.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; when something is wrong</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 22 K EXTENDING ============================== -->
+<section class="page">
+  <p class="kick">Section K</p>
+  <h2>Adding another model, a currency or a test</h2>
+  <p class="lead">The engine was built to take more than one of each. The six steps, the session, the checks and the record do not change; what changes is what has to be supplied, and who supplies it.</p>
+  <div class="cols-3">
+    <div class="card">
+      <h4>Another model</h4>
+      <p class="small"><strong>Stays the same:</strong> the six steps, the 05:00 session, the no-fill rule, the four agreed tests and the shape of the record.</p>
+      <p class="small"><strong>Must be supplied:</strong> three things. A written research assignment that says what the model needs and how it decides; a dataset published for it with every declared input; and a <em>connection</em> &mdash; a small piece of software that puts the engine's question to the model and brings the answer back in a form the engine can check.</p>
+      <p class="small" style="margin-bottom:0"><strong>Who:</strong> you decide that the model is the one to test; research writes the assignment; data collection supplies the inputs; the engine's owner writes the connection and declares it.</p>
+    </div>
+    <div class="card">
+      <h4>Another currency</h4>
+      <p class="small"><strong>Stays the same:</strong> everything except the markets, the quote conventions and the outcome series.</p>
+      <p class="small"><strong>Must be supplied:</strong> a registered asset with its own datasets, the markets it trades, the model that answers for it, and the tests those markets support.</p>
+      <p class="small" style="margin-bottom:0"><strong>Who:</strong> the same three roles. The dashboard then offers the new asset from the same menu &mdash; and, like USD today, it will offer only the research backtests that have been registered, not the demonstrations.</p>
+    </div>
+    <div class="card">
+      <h4>Another test</h4>
+      <p class="small"><strong>Stays the same:</strong> the calls. Every test is a different question asked of the same decisions.</p>
+      <p class="small"><strong>Must be supplied:</strong> a test module that declares its question, the markets it scores, what it needs before it can answer, and how it counts a hit.</p>
+      <p class="small" style="margin-bottom:0"><strong>Who:</strong> the engine's owner writes it; you agree the question. A new test is added to the named list, never to the default one, so it can never appear in a run by accident.</p>
+    </div>
+  </div>
+  <div class="split-r">
+    <div class="note small"><strong>&ldquo;Connection&rdquo; is the plain word for what the code calls an adapter.</strong> It is the piece that lets the engine use a particular model: the engine asks its question in one format, the model answers in another, and the connection translates both ways and verifies that the answer belongs to the model that was asked.</div>
+    <div class="warn small"><strong>Two rules that keep this honest.</strong> A model reaches the engine only through a connection the engine's own registry declares, and the run record names which one answered &mdash; so a result can never be attributed to the wrong model. And a model that is not a connection is never substituted for one: the deployed cloud workflows say so in as many words about the research model whose 521 mornings are quoted on page 17.</div>
+  </div>
+  <table class="tbl compact">
+    <thead><tr><th style="width:34mm">What you would be asked</th><th>And what the answer settles</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Is this model the one to test, and against what statement of its rules?</td><td>Which model's behaviour the engine must reproduce, and which document governs its arithmetic. This document does not restate that arithmetic.</td></tr>
+      <tr><td class="k">Are the inputs this model needs obtainable, and on what terms?</td><td>Whether the test can run at all. A requirement with no source becomes a blocked morning on every date, exactly as it does today.</td></tr>
+    </tbody>
+  </table>
+  <div class="confirm">
+    <h4>Behaviour to confirm</h4>
+    <ul>
+      <li><span class="ref">R-K1</span>A model reaches the engine only through a connection the registry declares, and the run record names it. A result is never attributed to a model that did not answer.</li>
+      <li><span class="ref">R-K2</span>A model that is not a declared connection is never substituted for one, and no run presents a substitute's answer as the model's.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; adding another model, currency or test</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 23 L DECISIONS ============================== -->
+<section class="page">
+  <p class="kick">Section L</p>
+  <h2>What still needs a decision &mdash; only yours</h2>
+  <p class="lead">Six things cannot be settled by more engineering. Each one is waiting on a choice, and each one changes what the engine can be asked to prove. The board card beside each is the record of it.</p>
+  <table class="tbl compact">
+    <thead><tr><th style="width:6mm">#</th><th style="width:52mm">The question, in plain words</th><th style="width:62mm">Why it is waiting</th><th>What changes when you answer</th><th style="width:14mm">Board</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td class="k">Which single statement is the headline for this backtest?</td><td>Readiness is counted in market-and-test combinations, but no statement is named as the headline, and seven of the 25 factor rows have no input bound to them.</td><td>One denominator becomes judgeable, and the run and the readiness count are read against the same statement.</td><td><b>BT-101</b></td></tr>
+      <tr><td>2</td><td class="k">How fresh must a release schedule be to be usable at 05:00?</td><td>The release calendar is absent on all 521 mornings, and no rule is agreed for judging a schedule that is captured or bought. Without the rule, a calendar cannot be accepted.</td><td>A captured calendar can be accepted, which is the single block between this run and a declared-model result.</td><td><b>BT-102</b></td></tr>
+      <tr><td>3</td><td class="k">Is the technology index a fair stand-in for the QQQ row?</td><td>Every QQQ value in the period carries <em>not approved</em>. A morning whose inputs are not approved is refused, so this one row keeps every combination that reads it blocked.</td><td>Approving &mdash; or refusing and naming what should stand in &mdash; stops that row blocking the matrix.</td><td><b>BT-103</b></td></tr>
+      <tr><td>4</td><td class="k">Who is the publisher of record for the ten-year real yield?</td><td>Four thousand eight hundred and five records carry no arrival receipt, so the declared model cannot bind that input to a source it can prove. A proposal to name one is dated and still pending.</td><td>The series gets a named publisher, and the declared model can bind the input it currently cannot.</td><td><b>BT-104</b></td></tr>
+      <tr><td>5</td><td class="k">Do you ratify the four counting rules already applied?</td><td>Four rules were applied while the records were built. They change how mornings are counted, and none is ratified in writing &mdash; so a reader cannot tell a rule from a preference.</td><td>Each rule is marked ratified or replaced, and the records that apply them cite the ratified version.</td><td><b>BT-105</b></td></tr>
+      <tr><td>6</td><td class="k">Is any use beyond research intended?</td><td>The broker and gold feeds are licensed for research. Whether anything beyond that is needed has not been answered, and the source plan cannot cite a decision that does not exist.</td><td>The source plan cites your answer, and any licensing work follows from it rather than being guessed.</td><td><b>BT-106</b></td></tr>
+    </tbody>
+  </table>
+  <div class="cols-2">
+    <div class="note small"><strong>What this page is not asking.</strong> It is not asking you to re-approve anything already agreed. Period, the broker dollar-index substitute, the gold substitute and the research-only scope are settled and recorded elsewhere; they are not reopened here. It is also not asking for engineering: every item above would still be open if the code were perfect.</div>
+    <div class="warn small"><strong>Why the distinction is worth the page.</strong> A missing decision filed as missing data produces another meeting. Missing data filed as a decision produces a decision that changes nothing. Keeping the two apart is why this list is six items long and not sixteen.</div>
+  </div>
+  <div class="confirm">
+    <h4>Behaviour to confirm</h4>
+    <ul>
+      <li><span class="ref">R-L1</span>An open decision is recorded as open, with the person who holds it and the card that tracks it. It is never presented as approved, and no rule is re-opened simply because this document was rewritten.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; what still needs a decision</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 24 L WAITING ============================== -->
+<section class="page">
+  <p class="kick">Section L &middot; continued</p>
+  <h2>What is waiting on work, on data, or on nothing at all</h2>
+  <p class="lead" style="margin-bottom:1.8mm">Everything not listed on page 23 lives here, in the state it is actually in. Four kinds of &ldquo;not yet&rdquo; are kept apart, because they need four different people.</p>
+  <table class="tbl compact">
+    <thead><tr><th style="width:30mm">State</th><th style="width:74mm">The item</th><th>What it is waiting for</th><th style="width:14mm">Board</th></tr></thead>
+    <tbody>
+      <tr><td class="k" rowspan="4"><span class="av av-data">Waiting for data</span></td><td>An archived release calendar the rule can accept</td><td>A purchase, and the freshness rule on page 23 item 2. This is the single block between this run and a declared-model result.</td><td><b>BT-201</b></td></tr>
+      <tr><td>The 35 mornings with no outcome</td><td>An outcome source that covers 13 October to 30 November 2026; today's stops on 12 October.</td><td><b>BT-202</b></td></tr>
+      <tr><td>Publish the delivered dataset where the engine can read it</td><td>The 521 sealed packages exist. Declaring them as engine input is the join that has not been made.</td><td><b>BT-301</b></td></tr>
+      <tr><td>Read that dataset in the engine and republish the record</td><td>The step above; until then the engine reads the older set with six rows.</td><td><b>BT-303</b></td></tr>
+      <tr><td class="k" rowspan="5"><span class="av av-build">Still to build</span></td><td>A dataset version that names a package set, not a run</td><td>Design and a small amount of code. Nothing external.</td><td><b>BT-302</b></td></tr>
+      <tr><td>A real-model connection on the cloud runtime</td><td>The production connection is deliberately not shipped, because it depends on files on someone's machine.</td><td><b>BT-402</b></td></tr>
+      <tr><td>Parity proved over a period, not one morning</td><td>The connection above, then a read-back across many dates instead of one.</td><td><b>BT-403</b></td></tr>
+      <tr><td>Publish which of the 25 rows actually carried a value</td><td>Seven rows have no input bound to them; a reader cannot currently tell which rows contributed.</td><td><b>BT-702</b></td></tr>
+      <tr><td>Make a filtered board view linkable</td><td>The filters live only in the page, so a narrowed view cannot be sent to anyone.</td><td><b>BT-602</b></td></tr>
+      <tr><td class="k"><span class="av av-data">Waiting for data</span></td><td>Price the gold auction data instead of assuming it</td><td>A written price and its terms from the venue. The substitute in use is approved, so this is not blocking.</td><td><b>BT-204</b></td></tr>
+    </tbody>
+  </table>
+  <div class="cols-2">
+    <div>
+      <h4>Cannot be closed &mdash; only disclosed</h4>
+      <table class="tbl compact nb">
+        <tbody>
+          <tr><td class="k" style="width:32mm">The tapes were never archived</td><td>The five-minute price path and the pre-set level ladder do not exist for these mornings. The trade-path tests stay blocked for this period; no future work can recover them.</td></tr>
+          <tr><td class="k">Three substitutes</td><td>The broker dollar index and the gold feed stand in for licensed series and are approved. The technology index stands in for the QQQ close and is <em>not</em> approved &mdash; which is a decision, not a limit.</td></tr>
+          <tr><td class="k">The clock is declared</td><td>The values rest on a declared publication rule, not on a receipt from the publisher. Every arrival time in this document inherits that limit.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h4>Waiting on you, but not a decision</h4>
+      <div class="note small"><strong>One relay only you can do.</strong> The questions this programme has for the research side are written down in a pack. Nothing in the repository can send it, so it waits until a person carries it across and records the answers. Board card <b>BT-206</b>; the pack itself is being finished under <b>BT-205</b>.</div>
+      <div class="ok small"><strong>What would move the needle most.</strong> Two things, and neither is a rewrite. Stage an acceptable release calendar, and publish the delivered dataset as engine input. The first turns &ldquo;0 calls&rdquo; into a declared-model result; the second turns &ldquo;0 of 521 mornings ready&rdquo; into a number that means something.</div>
+    </div>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; what is waiting on work, data, or nothing</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 25 APPENDIX 1: NAMES ============================== -->
+<section class="page">
+  <p class="kick">Appendix 1</p>
+  <h2>Names and identifiers</h2>
+  <table class="tbl compact">
+    <thead><tr><th style="width:52mm">What this manual calls it</th><th style="width:62mm">The name in the records</th><th>Where it lives</th></tr></thead>
+    <tbody>
+      <tr><td class="k">The backtest</td><td><code>usd-25-factor-research</code>, label &ldquo;USD 25-factor backtest&rdquo;</td><td><code>backtester/assets/component-requirements.register.json</code>, <code>identity</code> block</td></tr>
+      <tr><td class="k">The model it registers</td><td><code>usd-layer1-challenger-v1</code>; candidate <code>USD-L1-LONDON-PIT-CONDITIONAL</code> v0.1.0</td><td>the same <code>identity</code> block</td></tr>
+      <tr><td class="k">The research model whose run we quote</td><td><code>USD-L1-25F-H1-v0.1.0</code>, key <code>usd_l1_25f_h1</code></td><td><code>backtester/packages/USD-L1-25F-H1-v0.1.0/</code>; the run in <code>data/usd-layer1-backtester/</code></td></tr>
+      <tr><td class="k">The model's own rules</td><td><code>RULEBOOK.md</code></td><td>inside that package &mdash; the authoritative arithmetic, deliberately not repeated here</td></tr>
+      <tr><td class="k">The research assignment</td><td><code>usd-l1-london-pit-conditional</code> v0.1.2 &mdash; 25 chains, 62 requirements</td><td><code>docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/</code></td></tr>
+      <tr><td class="k">The datasets</td><td>The engine reads version <b>3</b>, six package rows. The newest delivered set is version <b>6</b>: 521 sealed packages, not declared as engine input.</td><td>the register's <code>identity</code>; <code>data/usd-layer1-inputs/gatherer-delivery-note-v1.json</code></td></tr>
+      <tr><td class="k">The period</td><td>requested 2024-12-01 to 2026-11-30; first session 2024-12-02; 521 sessions</td><td><code>data/usd-layer1-inputs/window-v1.json</code></td></tr>
+      <tr><td class="k">Input readiness</td><td>0 of 521 ready, 521 blocked; 3,759 of 4,689 input-mornings with original evidence; 8 of 9 bundles valid</td><td><code>data/usd-layer1-backtester/input-status-v1.json</code></td></tr>
+      <tr><td class="k">The readiness matrix</td><td><code>usd-l1-matrix-1f943a83989d</code>, 8 markets &times; 3 tests, measured 2026-11-23T22:10:00Z</td><td><code>data/usd-layer1-backtester/market-readiness-v1.json</code></td></tr>
+      <tr><td class="k">The six published runs</td><td>index schema <code>layer1-engine-published-runs-v1</code></td><td><code>data/usd-layer1-backtester/engine-runs/index.json</code></td></tr>
+      <tr><td class="k">The deployed cloud build</td><td>bundle <code>4488ec74&hellip;</code>, parent <code>89uk5JnPbWPL5lGD</code>, observed 2026-12-10T09:22:25Z</td><td><code>data/usd-layer1-backtester/n8n/cloud-deployed-source-20261210.json</code></td></tr>
+      <tr><td class="k">The build the repository pins</td><td><code>usd-l1-cloud-runtime-v3</code> / <code>b81c7088&hellip;</code> &mdash; <strong>not deployed</strong></td><td><code>automation/n8n/usd-l1-cloud-workflows.manifest.json</code></td></tr>
+      <tr><td class="k">The dashboard</td><td><code>backtest-engine-v2.html</code></td><td>repository root, served by GitHub Pages</td></tr>
+      <tr><td class="k">The task board</td><td><code>backtest-engine-board.html</code></td><td>repository root; lanes under <code>data/backtest-engine-board/lanes/</code></td></tr>
+      <tr><td class="k">This document</td><td><code>backtest-engine-architecture-v2.0.html</code> and its PDF</td><td><code>docs/backtester-architecture/</code></td></tr>
+    </tbody>
+  </table>
+  <div class="warn small"><strong>Two similar names that are not the same thing.</strong> <code>usd-layer1-challenger-v1</code> and <code>USD-L1-25F-H1-v0.1.0</code> are two different models that happen to share a design. The first is what the backtest registers; the second is what produced the 521-morning run quoted on page 17. Any reader who treats them as two spellings of one model will misread every number in Section H.</div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; appendix 1 &middot; names and identifiers</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 26 APPENDIX 2: WHERE THINGS LIVE ============================== -->
+<section class="page">
+  <p class="kick">Appendix 2</p>
+  <h2>Where things live, and the shapes that matter</h2>
+  <div class="split-l">
+    <div>
+      <h4>The code, by the step it performs</h4>
+      <table class="tbl compact">
+        <tbody>
+          <tr><td class="k" style="width:44mm">Deciding, and reconciling a run</td><td><code>lib/layer1_backtesting/engine.js</code> &mdash; <code>decide</code>, <code>reconcile</code></td></tr>
+          <tr><td class="k">One morning</td><td><code>lib/layer1_backtesting/morning_run.js</code> &mdash; <code>buildMorningRun</code></td></tr>
+          <tr><td class="k">Checking inputs</td><td><code>lib/layer1_backtesting/input_validation.js</code> &mdash; <code>validateInputs</code>, <code>scheduleComplete</code></td></tr>
+          <tr><td class="k">Readiness</td><td><code>lib/layer1_backtesting/readiness.js</code> &mdash; <code>buildReadiness</code>, <code>readinessForDay</code></td></tr>
+          <tr><td class="k">The four tests</td><td><code>lib/layer1_backtesting/test_modules.js</code> &mdash; <code>MODULES</code>, <code>resolveModules</code></td></tr>
+          <tr><td class="k">The agreed contract</td><td><code>backtester/lib/usd_layer1_backtester/contracts.js</code> &mdash; session, markets, tests, account, flat bands</td></tr>
+          <tr><td class="k">Run records</td><td><code>backtester/lib/usd_layer1_backtester/run_store.js</code> &mdash; <code>executeRun</code>, <code>saveRunRecord</code>, <code>openRunRecord</code></td></tr>
+          <tr><td class="k">Reconciliation</td><td><code>backtester/lib/layer1_engine/analysis.js</code> &mdash; <code>analyseSavedRun</code>, <code>compareAnalyses</code></td></tr>
+          <tr><td class="k">Trade paths</td><td><code>backtester/lib/layer1_engine/trade_path_run.js</code></td></tr>
+          <tr><td class="k">Money</td><td><code>lib/layer1_backtesting/execution_accounting.js</code>, <code>backtester/lib/usd_layer1_backtester/accounts.js</code></td></tr>
+          <tr><td class="k">Model connections</td><td><code>backtester/lib/layer1_engine/registry.js</code>; the fixture connection in <code>n8n_fixture_adapter.js</code></td></tr>
+          <tr><td class="k">Publishing</td><td><code>scripts/publish_engine_run.js</code></td></tr>
+          <tr><td class="k">Exporting delivered data</td><td><code>scripts/export_engine_input_dataset.js</code></td></tr>
+          <tr><td class="k">Local control room</td><td><code>scripts/serve_engine_control_room.js</code></td></tr>
+          <tr><td class="k">The handoff block</td><td><code>scripts/build_engine_journey.js</code></td></tr>
+          <tr><td class="k">Command line</td><td><code>backtester/scripts/run_l1_engine.js</code></td></tr>
+          <tr><td class="k">The live probe</td><td><code>backtester/scripts/run_engine_n8n_probe.js</code></td></tr>
+          <tr><td class="k">The 521-morning run</td><td><code>backtester/scripts/run_usd_25f_h1_521.js</code></td></tr>
+          <tr><td class="k">This document's build</td><td><code>scripts/build-backtest-engine-architecture-pdf.js</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h4>The four shapes that carry everything</h4>
+      <table class="tbl compact">
+        <tbody>
+          <tr><td class="k" style="width:26mm">A day's inputs</td><td>One bundle per declared input. Each value carries its source, the moment it was observed and the moment it became available. An absence is a named absence, never a silent gap.</td></tr>
+          <tr><td class="k">A dataset</td><td>An identifier and a version, the number of packages it holds, and one digest per package. The version must name a set of packages, not a gathering run.</td></tr>
+          <tr><td class="k">A run record</td><td>The declaration; one row per morning, holding the inputs used, the call, its consequences and the outcome; the summary; the account if trades were claimed; the claims; and the labels that exclude it from production registers.</td></tr>
+          <tr><td class="k">A published row</td><td>Run identifier, backtest, dataset, tests, period, state, claim, closing balances if any, the reopen and analysis verdicts, the publication time and the route that produced it.</td></tr>
+        </tbody>
+      </table>
+      <div class="warn small"><strong>Three things the engine must never do.</strong> Read the gatherer's database; fetch anything during a replay; fill a missing value. Each of the three is enforced rather than promised, and each has a refusal that names what was wrong.</div>
+      <h4>Surfaces, and which are which</h4>
+      <table class="tbl compact nb">
+        <tbody>
+          <tr><td class="k" style="width:30mm">Published dashboard</td><td><code>backtest-engine-v2.html</code> on GitHub Pages. Read-only, no credential, no execution path.</td></tr>
+          <tr><td class="k">Local preview</td><td>Bound to loopback on port <b>4174</b>.</td></tr>
+          <tr><td class="k">Local control room</td><td>Bound to loopback on port <b>5810</b>. The only surface where the run controls work.</td></tr>
+          <tr><td class="k">Hosted job</td><td>A workflow-dispatch job that runs the same command line and commits the same files.</td></tr>
+          <tr><td class="k">Cloud workflows</td><td><code>silver17.app.n8n.cloud</code>, parent <code>89uk5JnPbWPL5lGD</code>. Reported through their API, never drawn.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; appendix 2 &middot; where things live</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 27 APPENDIX 3a: REQUIREMENTS ============================== -->
+<section class="page">
+  <p class="kick">Appendix 3 &middot; page 1 of 2</p>
+  <h2>Behaviour, code and the suite that exercises it</h2>
+  <p class="lead" style="margin-bottom:1.4mm">Every promise in this manual appears here once. The reference is the one printed in the green box beside it. A row marked <b>still to build</b> has no code yet and says so; nothing is described as implemented because it is desired.</p>
+  <table class="tbl compact">
+    <thead><tr><th style="width:12mm">Ref</th><th style="width:62mm">What it requires, in one line</th><th style="width:74mm">Where it is kept</th><th>Exercised by</th></tr></thead>
+    <tbody>
+      <tr><td class="k">R-A1</td><td>Results describe the past, never a forecast.</td><td><code>run_store.js</code> &mdash; <code>CLAIMS</code></td><td><code>tests/engine_publish.test.js</code></td></tr>
+      <tr><td class="k">R-A2</td><td>A score is never a profit or an edge.</td><td>the run's <code>claims</code>, <code>trade_claimed</code></td><td><code>tests/usd_25f_h1_521_run.test.js</code></td></tr>
+      <tr><td class="k">R-B1</td><td>Six steps in order; never scored before checked.</td><td><code>engine.js</code> &mdash; <code>decide</code></td><td><code>tests/layer1_morning_run.test.js</code></td></tr>
+      <tr><td class="k">R-B2</td><td>A person starts each run; the page cannot.</td><td><code>serve_engine_control_room.js</code></td><td><code>backtester/tests/backtest_engine_v2.browser.test.js</code></td></tr>
+      <tr><td class="k">R-C1</td><td>The declaration is written into the record.</td><td><code>run_store.js</code> &mdash; <code>buildIdentity</code></td><td><code>backtester/tests/engine_identity_execution_inputs.test.js</code></td></tr>
+      <tr><td class="k">R-C2</td><td>The declaration is frozen when the run starts.</td><td><code>run_store.js</code> &mdash; <code>executeRun</code></td><td><code>backtester/tests/usd_l1_backtest_controller.test.js</code></td></tr>
+      <tr><td class="k">R-D1</td><td>Every value says its source and its time.</td><td><code>input_validation.js</code> &mdash; <code>validateInputs</code></td><td><code>tests/input_validation.test.js</code></td></tr>
+      <tr><td class="k">R-D2</td><td>Only a published dataset is ever read.</td><td><code>export_engine_input_dataset.js</code></td><td><code>tests/export_engine_input_dataset.test.js</code></td></tr>
+      <tr><td class="k">R-D3</td><td>A version names a set, not a run. <b>Still to build.</b></td><td>not implemented &mdash; <b>BT-302</b></td><td>no test yet</td></tr>
+      <tr><td class="k">R-D4</td><td>No evidence means &ldquo;not yet checked&rdquo;.</td><td>the register's <code>statuses</code></td><td><code>backtester/tests/component_requirements.test.js</code></td></tr>
+      <tr><td class="k">R-E1</td><td>05:00 London, 24 hours, Monday to Friday.</td><td><code>contracts.js</code> &mdash; <code>SESSION_CONTRACT</code></td><td><code>tests/l2l_session_horizon.test.js</code></td></tr>
+      <tr><td class="k">R-E2</td><td>Nothing published after the decision time.</td><td><code>input_validation.js</code> &mdash; cutoff rules</td><td><code>tests/input_validation.test.js</code></td></tr>
+      <tr><td class="k">R-E3</td><td>A missing value is never filled.</td><td><code>input_validation.js</code></td><td><code>tests/usd_25f_h1_521_run.test.js</code></td></tr>
+      <tr><td class="k">R-E4</td><td>Three morning states, reported apart.</td><td><code>morning_run.js</code></td><td><code>tests/layer1_morning_run.test.js</code></td></tr>
+      <tr><td class="k">R-E5</td><td>Consequences derived, never chosen.</td><td><code>contracts.js</code> &mdash; <code>MARKETS</code></td><td><code>tests/test_modules.test.js</code></td></tr>
+      <tr><td class="k">R-F1</td><td>Each test declares question, markets, needs.</td><td><code>test_modules.js</code> &mdash; <code>MODULES</code></td><td><code>tests/test_modules.test.js</code></td></tr>
+      <tr><td class="k">R-F2</td><td>No history means blocked, never a zero.</td><td><code>test_modules.js</code> &mdash; <code>per_record</code></td><td><code>tests/test_modules.test.js</code></td></tr>
+      <tr><td class="k">R-F3</td><td>Moves inside the noise band are not counted.</td><td><code>contracts.js</code> &mdash; <code>FLAT_BAND</code></td><td><code>tests/usd_25f_h1_521_run.test.js</code></td></tr>
+      <tr><td class="k">R-F4</td><td>Direction and profit are reported apart.</td><td><code>run_store.js</code> &mdash; <code>CLAIMS</code></td><td><code>tests/usd_25f_h1_521_run.test.js</code></td></tr>
+      <tr><td class="k">R-F5</td><td>Extra tests never run unless named.</td><td><code>test_modules.js</code> &mdash; <code>EXTENSIONS</code></td><td><code>tests/test_modules.test.js</code></td></tr>
+      <tr><td class="k">R-F6</td><td>A level is never invented.</td><td><code>trade_path_run.js</code></td><td><code>backtester/tests/layer1_engine_trade_paths.test.js</code></td></tr>
+    </tbody>
+  </table>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; appendix 3 &middot; behaviour to code to test</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 28 APPENDIX 3b: REQUIREMENTS ============================== -->
+<section class="page">
+  <p class="kick">Appendix 3 &middot; page 2 of 2</p>
+  <h2>Behaviour, code and the suite that exercises it</h2>
+  <table class="tbl compact">
+    <thead><tr><th style="width:11mm">Ref</th><th style="width:70mm">What it requires, in one line</th><th style="width:66mm">Where it is kept</th><th>Exercised by</th></tr></thead>
+    <tbody>
+      <tr><td class="k">R-G1</td><td>Requested period and achieved coverage are separate.</td><td><code>input-status-v1.json</code> &mdash; <code>scope</code></td><td><code>tests/usd_l1_input_contract.test.js</code></td></tr>
+      <tr><td class="k">R-G2</td><td>Progress per morning; a partial run is kept and marked.</td><td><code>run_store.js</code> &mdash; <code>progress</code>, <code>cancelled</code></td><td><code>backtester/tests/usd_l1_backtest_controller.test.js</code></td></tr>
+      <tr><td class="k">R-G3</td><td>Costs are charged once; gross and net apart.</td><td><code>trade_path_run.js</code>; <code>execution_accounting.js</code></td><td><code>tests/execution_accounting.test.js</code></td></tr>
+      <tr><td class="k">R-G4</td><td>Money converts at a declared rate, and the rate is recorded.</td><td><code>execution_accounting.js</code> &mdash; <code>convertAmount</code>; <code>MARKETS.pnl_currency</code></td><td><code>tests/execution_accounting.test.js</code></td></tr>
+      <tr><td class="k">R-G5</td><td>A save never replaces a record in another state.</td><td><code>run_store.js</code> &mdash; <code>saveRunRecord</code></td><td><code>backtester/tests/usd_l1_backtest_controller.test.js</code></td></tr>
+      <tr><td class="k">R-H1</td><td>Every count carries the denominator it was measured over.</td><td><code>input-status-v1.json</code> &mdash; <code>totals</code>; <code>readiness.published.counts</code></td><td><code>tests/usd_l1_market_readiness.test.js</code></td></tr>
+      <tr><td class="k">R-H2</td><td>A blocked combination names what is missing.</td><td><code>market-readiness-v1.json</code> &mdash; <code>published.note</code></td><td><code>tests/usd_l1_market_readiness.test.js</code></td></tr>
+      <tr><td class="k">R-H3</td><td>Readiness is measurement status, not accuracy.</td><td><code>market-readiness-v1.json</code> &mdash; <code>advantage.status</code></td><td><code>tests/usd_l1_market_readiness.test.js</code></td></tr>
+      <tr><td class="k">R-H4</td><td>Accuracy always shows its count, its range and its model.</td><td>the run's <code>performance</code> and <code>model</code> blocks</td><td><code>tests/usd_25f_h1_521_run.test.js</code></td></tr>
+      <tr><td class="k">R-H5</td><td>Overlapping counts are never independent evidence.</td><td>the run's <code>performance.note</code></td><td><code>tests/usd_25f_h1_521_run.test.js</code></td></tr>
+    </tbody>
+  </table>
+  <table class="tbl compact">
+    <thead><tr><th style="width:11mm">Ref</th><th style="width:70mm">What it requires, in one line</th><th style="width:66mm">Where it is kept</th><th>Exercised by</th></tr></thead>
+    <tbody>
+      <tr><td class="k">R-I1</td><td>The published page is read-only, with no credential.</td><td><code>serve_engine_control_room.js</code>; the page ships no execution path</td><td><code>backtester/tests/backtest_engine_v2.browser.test.js</code></td></tr>
+      <tr><td class="k">R-I2</td><td>No timestamp is invented where none exists.</td><td><code>publish_engine_run.js</code> &mdash; the status contract</td><td><code>tests/engine_publish.test.js</code></td></tr>
+      <tr><td class="k">R-I3</td><td>A disabled control is explained on the page.</td><td>page copy beside the disabled controls</td><td><code>backtester/tests/backtest_engine_v2.browser.test.js</code></td></tr>
+      <tr><td class="k">R-I4</td><td>Each route is described by what it can prove.</td><td><code>publish_engine_run.js</code> &mdash; <code>source</code>; <code>build_engine_journey.js</code></td><td><code>tests/engine_publish.test.js</code></td></tr>
+      <tr><td class="k">R-J1</td><td>Refusals happen before execution and name the item.</td><td><code>run_store.js</code> &mdash; <code>RunRefused</code>, <code>refusalProblems</code></td><td><code>backtester/tests/usd_l1_backtest_controller.test.js</code></td></tr>
+      <tr><td class="k">R-J2</td><td>The register records local or hosted, per run.</td><td><code>publish_engine_run.js</code> &mdash; <code>source.kind</code></td><td><code>tests/engine_publish.test.js</code></td></tr>
+      <tr><td class="k">R-K1</td><td>A model arrives through a declared connection, named in the record.</td><td><code>registry.js</code>; <code>n8n_fixture_adapter.js</code> &mdash; <code>IDENTITY</code></td><td><code>backtester/tests/layer1_engine_registry.test.js</code></td></tr>
+      <tr><td class="k">R-K2</td><td>A non-connection is never substituted for one.</td><td>the cloud manifest's statement</td><td><code>tests/usd_l1_n8n_cloud_workflows.test.js</code></td></tr>
+      <tr><td class="k">R-L1</td><td>An open decision is recorded as open, with a card.</td><td><code>data/backtest-engine-board/lanes/*.json</code></td><td><code>tests/backtest_engine_board.test.js</code></td></tr>
+    </tbody>
+  </table>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; appendix 3 &middot; behaviour to code to test</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 29 APPENDIX 4: VERIFICATION ============================== -->
+<section class="page">
+  <p class="kick">Appendix 4</p>
+  <h2>Verification, rebuilding, and what each figure is</h2>
+  <div class="split-l">
+    <div>
+      <h4>Every number in this document, and the file behind it</h4>
+      <table class="tbl compact">
+        <thead><tr><th style="width:56mm">What it counts</th><th style="width:32mm">Value</th><th>Read from</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Mornings in the period</td><td><b>521</b></td><td><code>usd-25f-h1-521-run-v1.json</code> &mdash; <code>window</code></td></tr>
+          <tr><td class="k">Mornings with every scoring input</td><td><b>455</b></td><td>same &mdash; <code>coverage</code></td></tr>
+          <tr><td class="k">Calls, abstentions, insufficient-data mornings</td><td><b>229 / 226 / 66</b></td><td>same &mdash; <code>coverage</code>, <code>arms</code></td></tr>
+          <tr><td class="k">Called, then scored market-mornings</td><td><b>916 &rarr; 607</b></td><td>same &mdash; <code>performance.denominators</code></td></tr>
+          <tr><td class="k">Hits, misses, pooled accuracy, lower bound</td><td><b>310 / 297 / 0.5107 / 0.4710</b></td><td>same &mdash; <code>performance.pooled</code></td></tr>
+          <tr><td class="k">Mornings ready, blocked</td><td><b>0 / 521</b></td><td><code>input-status-v1.json</code> &mdash; <code>totals</code></td></tr>
+          <tr><td class="k">Input-mornings with original evidence</td><td><b>3,759 of 4,689</b></td><td>same &mdash; <code>totals</code></td></tr>
+          <tr><td class="k">Mornings with, and without, an outcome</td><td><b>486 / 35</b></td><td>same &mdash; <code>outcome_coverage</code></td></tr>
+          <tr><td class="k">Readiness: 24 combinations split</td><td><b>0 / 4 / 1 / 8 / 11</b></td><td><code>market-readiness-v1.json</code> &mdash; <code>published.counts</code></td></tr>
+          <tr><td class="k">Chains, requirements, dataset versions</td><td><b>25 / 62 / 3 &amp; 6</b></td><td>the register's <code>identity</code>; the delivery note</td></tr>
+          <tr><td class="k">Published runs</td><td><b>6</b></td><td><code>engine-runs/index.json</code></td></tr>
+        </tbody>
+      </table>
+      <h4>One command re-reads all of them</h4>
+      <div class="tree" style="margin-bottom:1.4mm">node scripts/check-backtest-engine-manual-claims.js</div>
+      <p class="small">It reads each file above, compares the value with the one printed here, prints a line per claim, and exits non-zero if any has moved. It also writes <code>evidence/claims-v2.0.json</code> beside this document. If that report and this page ever disagree, the report is right and this page is out of date.</p>
+      <h4>Rebuilding this document</h4>
+      <div class="tree">node scripts/build-backtest-engine-architecture-pdf.js \
+     --png &lt;dir&gt; --report &lt;file&gt;</div>
+      <p class="tiny muted">The build measures every page against a 297&times;210&nbsp;mm box and refuses to write the PDF if a page overflows, if a footer is missing, if content runs behind the footer, or if an image failed to load.</p>
+    </div>
+    <div>
+      <h4>The thirteen figures</h4>
+      <table class="tbl compact">
+        <thead><tr><th style="width:8mm">Fig</th><th>What it is</th><th style="width:20mm">Source</th></tr></thead>
+        <tbody>
+          <tr><td class="k">1</td><td>The six steps, drawn</td><td>drawn</td></tr>
+          <tr><td class="k">2</td><td>The asset and backtest choice, with the page's sentence</td><td>capture <code>01</code></td></tr>
+          <tr><td class="k">3</td><td>Six stops from research to a published dataset, drawn</td><td>drawn</td></tr>
+          <tr><td class="k">4</td><td>The requirement panel: status words, rows, owners</td><td>capture <code>06</code></td></tr>
+          <tr><td class="k">5</td><td>One trading day, six moments, drawn</td><td>drawn</td></tr>
+          <tr><td class="k">6</td><td>Two trade paths: 5R full grid, 3R half grid</td><td>drawn</td></tr>
+          <tr><td class="k">7</td><td>The same 521 mornings counted two ways</td><td>drawn</td></tr>
+          <tr><td class="k">8</td><td>The run's five denominators</td><td>drawn</td></tr>
+          <tr><td class="k">9</td><td>The dashboard's three bands</td><td>capture <code>02</code></td></tr>
+          <tr><td class="k">10</td><td>The published run panel, every control disabled</td><td>capture <code>05</code></td></tr>
+          <tr><td class="k">11</td><td>The same panel served locally, controls live</td><td>capture <code>07</code></td></tr>
+          <tr><td class="k">12</td><td>The handoff block and the command it prints</td><td>capture <code>04</code></td></tr>
+          <tr><td class="k">13</td><td>The published-runs panel and its summary sentences</td><td>capture <code>03</code></td></tr>
+        </tbody>
+      </table>
+      <div class="note small"><strong>Six of the seven captures are of the live published page at one moment:</strong> 11 December 2026, 11:37:59 UTC. The seventh is the same page served locally. Each capture's file, selector, crop and timestamp are in <code>evidence/shots.json</code>, and the words the page printed at that moment are in <code>evidence/states.json</code> &mdash; so a caption cannot quietly describe a screen nobody saw.</div>
+      <p class="tiny muted">Three surfaces have no figure because they were never captured: the workflow editor, the database, and the hosted job pages. Nothing here was drawn that could have been photographed, and nothing was photographed that does not exist.</p>
+    </div>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; appendix 4 &middot; verification and figures</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 30 APPENDIX 5: GLOSSARY AND HISTORY ============================== -->
+<section class="page">
+  <p class="kick">Appendix 5</p>
+  <h2>Glossary, version history, and what changed</h2>
+  <div class="split-l">
+    <div>
+      <h4>The words this manual uses, and nothing more</h4>
+      <table class="tbl compact">
+        <tbody>
+          <tr><td class="k" style="width:36mm">Abstention</td><td>The model had everything it needed and chose not to call. A decision, not a gap.</td></tr>
+          <tr><td class="k">Blocked</td><td>Something that cannot be measured, with the reason named. Never a zero.</td></tr>
+          <tr><td class="k">Call</td><td>The model's direction, with a conviction from 1 to 5, for one morning.</td></tr>
+          <tr><td class="k">Connection</td><td>What the code calls an adapter: the piece that lets the engine use one particular model.</td></tr>
+          <tr><td class="k">Dataset</td><td>A published set of daily input packages the engine is allowed to read, with a version.</td></tr>
+          <tr><td class="k">Dispatch</td><td>A job started on the repository host: a person asking once, with a public log.</td></tr>
+          <tr><td class="k">Fingerprint</td><td>A short code computed from a file's contents; if the contents change, it changes.</td></tr>
+          <tr><td class="k">Insufficient-data morning</td><td>An input was missing or late, so the model's judgement cannot be tested that day.</td></tr>
+          <tr><td class="k">Noise band</td><td>The size of move below which a result is not counted, measured before any model is scored.</td></tr>
+          <tr><td class="k">Package</td><td>One trading day's inputs, sealed with a fingerprint.</td></tr>
+          <tr><td class="k">R</td><td>One unit of risk: the distance from entry to stop. A 5R target is five times that.</td></tr>
+          <tr><td class="k">Read-back</td><td>The dashboard reading published files and drawing them. It recomputes nothing.</td></tr>
+          <tr><td class="k">Registry</td><td>The published list that says which assets, models, datasets and tests exist.</td></tr>
+          <tr><td class="k">Run record</td><td>The saved run, a rebuild of it, and a reconciliation of the two.</td></tr>
+          <tr><td class="k">Session</td><td>05:00 London to 05:00 London the next day. This manual also says &ldquo;morning&rdquo;.</td></tr>
+          <tr><td class="k">Substitute</td><td>Another instrument standing in for the one the model asks for, labelled as such and approved or refused.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h4>Version history</h4>
+      <table class="tbl compact">
+        <tbody>
+          <tr><td class="k" style="width:24mm">v1.0<br><span class="tiny muted">11 Dec 2026</span></td><td>The first reconciled architecture document: 14 landscape pages, every figure a capture, every claim attributed. <b>Kept unchanged in this folder as history.</b></td></tr>
+          <tr><td class="k">v1.1<br><span class="tiny muted">11 Dec 2026</span></td><td>A correction pass inside the same file: baseline commit, run accounting, figure crops. It is the version a technical reader was reading before this one.</td></tr>
+          <tr><td class="k">v2.0<br><span class="tiny muted">11 Dec 2026</span></td><td>This document. Rewritten for a human reader: no identifiers in the narrative, sections in the order of a reader's questions, a label on every behaviour, a reference from every promise to its code and its test, and a command that re-checks every number.</td></tr>
+        </tbody>
+      </table>
+      <h4>What changed, precisely</h4>
+      <ul class="small">
+        <li><strong>Structure.</strong> The narrative now follows A to L: what it does, the process, the choices, the data, one day, the tests, the period, the results, operating it, errors, extending it, open items.</li>
+        <li><strong>Language.</strong> File names, hashes, command lines and internal identifiers left the main pages. Technical terms were replaced by their meaning, with the original term kept in the appendix where it helps.</li>
+        <li><strong>Behaviour.</strong> Forty promises were given stable references (<b>R-A1</b> &hellip; <b>R-L1</b>), each with a green box on the page that owns it and a row in Appendix 3 that names the code and the suite.</li>
+        <li><strong>Status.</strong> Four labels &mdash; working now, still to build, waiting for data, decision needed &mdash; appear wherever behaviour and reality differ. Nothing was rewritten to match what is implemented.</li>
+        <li><strong>Evidence.</strong> Every number on page 17 and in the appendices is tied to a published file, and one command re-reads them all.</li>
+        <li><strong>Figures.</strong> The seven captures are reused, cropped and annotated with numbered callouts; six new diagrams replace paragraphs that were doing a diagram's job.</li>
+      </ul>
+      <div class="ok small"><strong>What did not change.</strong> The findings. The period, the counts, the substitutions, the blocks, the six demonstration runs and the two defects on the live page are all as they were reconciled in v1.1. If a number in this rewrite differs from that record, the rewrite is wrong &mdash; and the claims command exists to catch exactly that.</div>
+    </div>
+  </div>
+  <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; appendix 5 &middot; glossary and history</span><span class="pg"></span></div>
+</section>
+</body>
+</html>

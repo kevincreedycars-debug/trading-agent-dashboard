@@ -5,11 +5,12 @@
 //   node scripts/build-backtest-engine-architecture-pdf.js --png <dir> --report <file>
 //   node scripts/build-backtest-engine-architecture-pdf.js --source <html> --out <pdf>
 //
-// The source is docs/backtester-architecture/backtest-engine-architecture-v1.0.html:
+// The source is docs/backtester-architecture/backtest-engine-architecture-v2.0.html:
 // one A4-landscape page per <section class="page">, with every diagram either an
 // inline SVG drawn from the same file or a PNG captured from the live control room
 // by scripts/capture-backtest-engine-architecture-shots.js. Nothing here fetches
-// anything and nothing needs the network.
+// anything and nothing needs the network. The older v1.0 document still builds:
+// pass it with --source and --out.
 //
 // The build refuses to write the PDF if a page overflows its landscape box, if a
 // page is missing its footer, if content runs behind the footer, or if any image
@@ -23,9 +24,9 @@ const { pathToFileURL } = require("node:url");
 
 const REPO_ROOT = path.resolve(__dirname, "..");
 const DEFAULT_SOURCE = path.join(REPO_ROOT, "docs", "backtester-architecture",
-  "backtest-engine-architecture-v1.0.html");
+  "backtest-engine-architecture-v2.0.html");
 const DEFAULT_OUT = path.join(REPO_ROOT, "docs", "backtester-architecture",
-  "backtest-engine-architecture-v1.0.pdf");
+  "backtest-engine-architecture-v2.0.pdf");
 
 // A4 landscape at 96 dpi: the CSS page box is 297mm x 210mm, so the measuring
 // viewport has to be the same shape or every mm-based measurement is read wrong.

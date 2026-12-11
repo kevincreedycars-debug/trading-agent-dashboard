@@ -1,0 +1,488 @@
+{
+  "schema_version": "backtest-engine-manual-claims-v1",
+  "checked_at": "2026-12-11T21:55:37.747Z",
+  "document": "docs/backtester-architecture/backtest-engine-architecture-v2.0.html",
+  "sources": [
+    "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json",
+    "data/usd-layer1-backtester/input-status-v1.json",
+    "data/usd-layer1-backtester/market-readiness-v1.json",
+    "backtester/assets/component-requirements.register.json",
+    "data/usd-layer1-inputs/gatherer-delivery-note-v1.json",
+    "data/usd-layer1-backtester/engine-runs/index.json"
+  ],
+  "claims": 44,
+  "failed": 0,
+  "cards": 19,
+  "cards_missing": 0,
+  "results": [
+    {
+      "id": "sessions",
+      "page": "4, 14, 16",
+      "what": "mornings requested in the period",
+      "expected": 521,
+      "actual": 521,
+      "ok": true
+    },
+    {
+      "id": "with-every-input",
+      "page": "14, 16",
+      "what": "mornings with every scoring input",
+      "expected": 455,
+      "actual": 455,
+      "ok": true
+    },
+    {
+      "id": "calls",
+      "page": "10, 16",
+      "what": "directional calls",
+      "expected": 229,
+      "actual": 229,
+      "ok": true
+    },
+    {
+      "id": "abstentions",
+      "page": "10, 16",
+      "what": "valid abstentions",
+      "expected": 226,
+      "actual": 226,
+      "ok": true
+    },
+    {
+      "id": "insufficient",
+      "page": "12, 14",
+      "what": "insufficient-data mornings",
+      "expected": 66,
+      "actual": 66,
+      "ok": true
+    },
+    {
+      "id": "called-market-mornings",
+      "page": "16",
+      "what": "called market-mornings",
+      "expected": 916,
+      "actual": 916,
+      "ok": true
+    },
+    {
+      "id": "scored",
+      "page": "16",
+      "what": "scored market-mornings",
+      "expected": 607,
+      "actual": 607,
+      "ok": true
+    },
+    {
+      "id": "hits",
+      "page": "17",
+      "what": "hits",
+      "expected": 310,
+      "actual": 310,
+      "ok": true
+    },
+    {
+      "id": "misses",
+      "page": "17",
+      "what": "misses",
+      "expected": 297,
+      "actual": 297,
+      "ok": true
+    },
+    {
+      "id": "too-small",
+      "page": "16",
+      "what": "called market-mornings too small to count",
+      "expected": 144,
+      "actual": 144,
+      "ok": true
+    },
+    {
+      "id": "no-outcome",
+      "page": "16",
+      "what": "called market-mornings with no price",
+      "expected": 165,
+      "actual": 165,
+      "ok": true
+    },
+    {
+      "id": "accuracy",
+      "page": "17",
+      "what": "pooled accuracy",
+      "expected": 0.5107,
+      "actual": 0.5107,
+      "ok": true
+    },
+    {
+      "id": "lower-bound",
+      "page": "17",
+      "what": "lower edge of the plausible range",
+      "expected": 0.471,
+      "actual": 0.471,
+      "ok": true
+    },
+    {
+      "id": "gold-accuracy",
+      "page": "17",
+      "what": "gold accuracy",
+      "expected": 0.5839,
+      "actual": 0.5839,
+      "ok": true
+    },
+    {
+      "id": "index-accuracy",
+      "page": "17",
+      "what": "dollar-index accuracy",
+      "expected": 0.4422,
+      "actual": 0.4422,
+      "ok": true
+    },
+    {
+      "id": "mornings-ready",
+      "page": "8, 24",
+      "what": "mornings ready",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "id": "mornings-blocked",
+      "page": "8",
+      "what": "mornings blocked",
+      "expected": 521,
+      "actual": 521,
+      "ok": true
+    },
+    {
+      "id": "input-cells",
+      "page": "8",
+      "what": "input-mornings in the window",
+      "expected": 4689,
+      "actual": 4689,
+      "ok": true
+    },
+    {
+      "id": "input-cells-evidenced",
+      "page": "8",
+      "what": "input-mornings with original evidence",
+      "expected": 3759,
+      "actual": 3759,
+      "ok": true
+    },
+    {
+      "id": "bundles-declared",
+      "page": "8",
+      "what": "input bundles declared",
+      "expected": 9,
+      "actual": 9,
+      "ok": true
+    },
+    {
+      "id": "bundles-valid",
+      "page": "8",
+      "what": "input bundles valid",
+      "expected": 8,
+      "actual": 8,
+      "ok": true
+    },
+    {
+      "id": "sessions-with-outcome",
+      "page": "14",
+      "what": "mornings with an outcome",
+      "expected": 486,
+      "actual": 486,
+      "ok": true
+    },
+    {
+      "id": "sessions-without-outcome",
+      "page": "14",
+      "what": "mornings awaiting an outcome",
+      "expected": 35,
+      "actual": 35,
+      "ok": true
+    },
+    {
+      "id": "combinations",
+      "page": "8",
+      "what": "market x test combinations",
+      "expected": 24,
+      "actual": 24,
+      "ok": true
+    },
+    {
+      "id": "combinations-ready",
+      "page": "8",
+      "what": "combinations ready",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "id": "combinations-scored",
+      "page": "8",
+      "what": "combinations scored",
+      "expected": 4,
+      "actual": 4,
+      "ok": true
+    },
+    {
+      "id": "combinations-proxy",
+      "page": "8",
+      "what": "combinations proxy-scored",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "id": "combinations-tick",
+      "page": "8",
+      "what": "combinations measured by tick replay",
+      "expected": 8,
+      "actual": 8,
+      "ok": true
+    },
+    {
+      "id": "combinations-blocked",
+      "page": "8",
+      "what": "combinations blocked",
+      "expected": 11,
+      "actual": 11,
+      "ok": true
+    },
+    {
+      "id": "chains",
+      "page": "6, 8, 25",
+      "what": "declared chains",
+      "expected": 25,
+      "actual": 25,
+      "ok": true
+    },
+    {
+      "id": "requirements",
+      "page": "6, 25",
+      "what": "declared requirements",
+      "expected": 62,
+      "actual": 62,
+      "ok": true
+    },
+    {
+      "id": "dataset-engine-version",
+      "page": "8, 25",
+      "what": "dataset version the engine reads",
+      "expected": "3",
+      "actual": "3",
+      "ok": true
+    },
+    {
+      "id": "period-sessions",
+      "page": "4, 25",
+      "what": "sessions in the registered period",
+      "expected": 521,
+      "actual": 521,
+      "ok": true
+    },
+    {
+      "id": "dataset-delivered-version",
+      "page": "8, 25",
+      "what": "newest delivered dataset version",
+      "expected": "6",
+      "actual": "6",
+      "ok": true
+    },
+    {
+      "id": "packages-stored",
+      "page": "8",
+      "what": "packages in the delivered set",
+      "expected": 521,
+      "actual": 521,
+      "ok": true
+    },
+    {
+      "id": "digests-reproduced",
+      "page": "8",
+      "what": "digests reproduced",
+      "expected": 521,
+      "actual": 521,
+      "ok": true
+    },
+    {
+      "id": "cutoff-leaks",
+      "page": "8",
+      "what": "rows using a value from the future",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "id": "delivery-status",
+      "page": "8",
+      "what": "delivery status",
+      "expected": "DELIVERED_NOT_CONSUMED",
+      "actual": "DELIVERED_NOT_CONSUMED",
+      "ok": true
+    },
+    {
+      "id": "delivery-is-not-input",
+      "page": "7, 8",
+      "what": "the delivery counts as engine input",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "id": "published-runs",
+      "page": "18, 21",
+      "what": "published runs",
+      "expected": 6,
+      "actual": 6,
+      "ok": true
+    },
+    {
+      "id": "local-publications",
+      "page": "21",
+      "what": "runs published locally",
+      "expected": 4,
+      "actual": 4,
+      "ok": true
+    },
+    {
+      "id": "hosted-runs",
+      "page": "21",
+      "what": "runs executed by a hosted job",
+      "expected": 2,
+      "actual": 2,
+      "ok": true
+    },
+    {
+      "id": "closing-5r",
+      "page": "15",
+      "what": "closing balance of the 5R demonstration",
+      "expected": 103583.72,
+      "actual": 103583.72,
+      "ok": true
+    },
+    {
+      "id": "closing-3r",
+      "page": "15",
+      "what": "closing balance of the 3R demonstration",
+      "expected": 105718.09,
+      "actual": 105718.09,
+      "ok": true
+    }
+  ],
+  "card_results": [
+    {
+      "id": "BT-101",
+      "title": "Name the headline contract for the backtest",
+      "status": "waiting_on_you",
+      "ok": true
+    },
+    {
+      "id": "BT-102",
+      "title": "Decide the rule that judges a schedule input",
+      "status": "waiting_on_you",
+      "ok": true
+    },
+    {
+      "id": "BT-103",
+      "title": "Approve or refuse the index substitute for the QQQ row",
+      "status": "waiting_on_you",
+      "ok": true
+    },
+    {
+      "id": "BT-104",
+      "title": "Name the publisher of record for the real-yield series",
+      "status": "waiting_on_you",
+      "ok": true
+    },
+    {
+      "id": "BT-105",
+      "title": "Ratify the four rules the coordinator applied",
+      "status": "waiting_on_you",
+      "ok": true
+    },
+    {
+      "id": "BT-106",
+      "title": "Decide whether rights beyond research are needed",
+      "status": "waiting_on_you",
+      "ok": true
+    },
+    {
+      "id": "BT-201",
+      "title": "Stage an archived release calendar the rule can accept",
+      "status": "blocked",
+      "ok": true
+    },
+    {
+      "id": "BT-202",
+      "title": "Collect the thirty-five sessions with no outcome",
+      "status": "todo",
+      "ok": true
+    },
+    {
+      "id": "BT-204",
+      "title": "Price the auction data instead of assuming it",
+      "status": "todo",
+      "ok": true
+    },
+    {
+      "id": "BT-205",
+      "title": "Publish the requirements pack for Astra",
+      "status": "in_progress",
+      "ok": true
+    },
+    {
+      "id": "BT-206",
+      "title": "Relay the pack to Astra and bring her answers back",
+      "status": "waiting_on_you",
+      "ok": true
+    },
+    {
+      "id": "BT-301",
+      "title": "Publish the delivered dataset where the engine can read it",
+      "status": "blocked",
+      "ok": true
+    },
+    {
+      "id": "BT-302",
+      "title": "Make a dataset version name a package set",
+      "status": "todo",
+      "ok": true
+    },
+    {
+      "id": "BT-303",
+      "title": "Read the delivered dataset in the engine and republish the record",
+      "status": "blocked",
+      "ok": true
+    },
+    {
+      "id": "BT-402",
+      "title": "Give the cloud runtime a real-model adapter",
+      "status": "todo",
+      "ok": true
+    },
+    {
+      "id": "BT-403",
+      "title": "Make parity a period test, not a single date",
+      "status": "blocked",
+      "ok": true
+    },
+    {
+      "id": "BT-602",
+      "title": "Let a filtered board be linked, not just looked at",
+      "status": "todo",
+      "ok": true
+    },
+    {
+      "id": "BT-702",
+      "title": "Publish which of the twenty-five rows carried a value",
+      "status": "todo",
+      "ok": true
+    },
+    {
+      "id": "BT-801",
+      "title": "Carry the trade path and the accounts into the cloud bundle",
+      "status": "blocked",
+      "ok": true
+    }
+  ],
+  "status": "ok"
+}
