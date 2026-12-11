@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Backtest Engine | Architecture | v1.1</title>
+<meta name="description" content="Architecture of the Layer 1 Backtest Engine, centred on the backtest actually selected on the live page: usd-25-factor-research, its model, requirements, dataset, period, test catalogue and readiness.">
+<style>
+@page { size: A4 landscape; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #fff; }
+body {
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  color: #1b2330; font-size: 9.5pt; line-height: 1.4;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  counter-reset: pg;
+}
+.page { position: relative; width: 297mm; height: 210mm; padding: 9mm 12mm 13mm; page-break-after: always; break-after: page; overflow: hidden; }
+.page:last-child { page-break-after: auto; break-after: auto; }
+.kick { font-size: 7.6pt; letter-spacing: .15em; text-transform: uppercase; color: #6b7a8a; margin: 0 0 1.6mm; font-weight: 700; }
+h1 { font-size: 21pt; line-height: 1.12; margin: 0 0 2mm; font-weight: 650; letter-spacing: -.01em; }
+h2 { font-size: 14pt; line-height: 1.15; margin: 0 0 2.4mm; padding-bottom: 1.6mm; border-bottom: 2px solid #1f5fa9; }
+h3 { font-size: 10.2pt; margin: 3mm 0 1.2mm; color: #12202f; }
+h4 { font-size: 8.2pt; margin: 2.2mm 0 .9mm; color: #25313f; text-transform: uppercase; letter-spacing: .07em; }
+p { margin: 0 0 2mm; }
+ul, ol { margin: 0 0 2mm; padding-left: 4.4mm; }
+li { margin: 0 0 .8mm; }
+.lead { font-size: 10.6pt; color: #25313f; line-height: 1.36; }
+.muted { color: #5d6b7a; }
+.small { font-size: 8.2pt; line-height: 1.35; }
+.tiny { font-size: 7.2pt; line-height: 1.3; }
+strong { font-weight: 650; }
+em { font-style: normal; background: #eef3f9; padding: 0 .5mm; border-radius: .7mm; }
+code, .mono { font-family: Consolas, "Courier New", monospace; font-size: 8.2pt; background: #f3f5f8; padding: 0 .5mm; border-radius: .7mm; }
+.small code, .tiny code { font-size: 7.4pt; }
+hr.rule { border: 0; border-top: 1px solid #e3e8ee; margin: 2.6mm 0; }
+.badge { display: inline-flex; align-items: center; gap: 1.2mm; font-weight: 700; font-size: 7.8pt; padding: .9mm 2mm; border-radius: 1.2mm; border: 1.2px solid; white-space: nowrap; }
+.b-ok { background: #e8f4ec; color: #125c33; border-color: #1f7a44; }
+.b-warn { background: #fdf3e3; color: #7a4d00; border-color: #a5720a; }
+.b-no { background: #fbeceb; color: #8c1d18; border-color: #b3261e; }
+.b-mid { background: #eaf1fb; color: #14477e; border-color: #1f5fa9; }
+.b-grey { background: #f1f3f6; color: #3d4a58; border-color: #9aa7b5; }
+.b-fixture { background: #f2edf9; color: #4a2c86; border-color: #5b3fd1; }
+.cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; align-items: start; }
+.cols-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4.5mm; align-items: start; }
+.split-l { display: grid; grid-template-columns: 1.55fr 1fr; gap: 6mm; align-items: start; }
+.split-r { display: grid; grid-template-columns: 1fr 1.55fr; gap: 6mm; align-items: start; }
+.split-e { display: grid; grid-template-columns: 1fr 1.9fr; gap: 6mm; align-items: start; }
+.card { border: 1px solid #dbe2ea; border-radius: 1.6mm; padding: 2.2mm 2.6mm; background: #fbfcfe; }
+.card h4 { margin-top: 0; }
+.note { border-left: 2.6px solid #1f5fa9; background: #f4f8fd; padding: 2mm 2.6mm; margin: 0 0 2.2mm; }
+.warn { border-left: 2.6px solid #b3261e; background: #fdf4f3; padding: 2mm 2.6mm; margin: 0 0 2.2mm; }
+.ok { border-left: 2.6px solid #1f7a44; background: #f2f9f4; padding: 2mm 2.6mm; margin: 0 0 2.2mm; }
+.quote { border-left: 2.6px solid #25313f; background: #f6f8fa; padding: 2mm 2.6mm; margin: 0 0 2.2mm; }
+.quote p { margin: 0; font-size: 8.2pt; line-height: 1.4; }
+.quote p.src { margin-top: 1.2mm; font-size: 6.9pt; color: #5d6b7a; }
+.bad { border-left: 2.6px solid #8c1d18; background: #fbeceb; padding: 2mm 2.6mm; margin: 0 0 2.2mm; }
+table.tbl { width: 100%; border-collapse: collapse; font-size: 8.1pt; line-height: 1.3; margin: 0 0 2.4mm; }
+.tbl th, .tbl td { border-bottom: 1px solid #dfe4ea; padding: 1.4mm 1.8mm; text-align: left; vertical-align: top; }
+.tbl thead th { background: #f2f5f9; font-size: 7.4pt; text-transform: uppercase; letter-spacing: .05em; color: #41505f; border-bottom: 1.2px solid #c9d3de; }
+.tbl td.k, .tbl tbody th { font-weight: 650; background: #fafbfd; }
+.tbl.compact th, .tbl.compact td { padding: .85mm 1.3mm; font-size: 7.5pt; }
+.tbl.nb td, .tbl.nb th { border-bottom: 0; }
+figure.shot { margin: 0 0 1.6mm; }
+figure.shot img { display: block; width: 100%; border: 1px solid #d3dae2; border-radius: 1.4mm; }
+figure.shot figcaption, figure.map figcaption { font-size: 7.2pt; color: #5d6b7a; margin-top: 1.1mm; line-height: 1.32; }
+figure.shot figcaption b, figure.map figcaption b { color: #25313f; }
+figure.map { margin: 0 0 2mm; }
+figure.map svg { display: block; width: 100%; height: auto; }
+.cover { display: flex; flex-direction: column; height: 100%; }
+.cover .top { flex: 1; }
+.cover h1 { font-size: 29pt; line-height: 1.06; margin: 0 0 3mm; }
+.cover .sub { font-size: 11.2pt; color: #2b3a4a; line-height: 1.32; margin: 0 0 3.6mm; max-width: 210mm; }
+.cover .badges { display: flex; gap: 2.4mm; flex-wrap: wrap; margin-bottom: 3.6mm; }
+.meta { display: grid; grid-template-columns: 30mm 1fr 30mm 1fr; gap: 1.1mm 3mm; font-size: 7.9pt; margin: 0; }
+.meta dt { font-weight: 700; color: #41505f; }
+.meta dd { margin: 0; }
+.toc { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8mm; font-size: 8.5pt; }
+.toc div { display: flex; justify-content: space-between; gap: 4mm; border-bottom: 1px dotted #cfd7e0; padding: .85mm 0; }
+.tree { font-family: Consolas, "Courier New", monospace; font-size: 7.3pt; line-height: 1.36; background: #f7f9fb; border: 1px solid #e0e6ec; border-radius: 1.4mm; padding: 2mm 2.4mm; margin: 0 0 2mm; white-space: pre; }
+.legend { display: flex; gap: 4mm; flex-wrap: wrap; font-size: 7.8pt; align-items: center; }
+.legend span.sw { display: inline-block; width: 4mm; height: 2.4mm; border-radius: .6mm; margin-right: 1.2mm; vertical-align: middle; border: 1px solid rgba(0,0,0,.18); }
+.foot { position: absolute; left: 12mm; right: 12mm; bottom: 5mm; display: flex; justify-content: space-between; align-items: baseline; font-size: 7pt; color: #7c8896; border-top: 1px solid #e3e8ee; padding-top: 1mm; }
+.pg::before { content: "Page " counter(pg) " of 14"; }
+.pg { counter-increment: pg; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.6mm; margin: 0 0 2.4mm; }
+.kpi { border: 1px solid #dbe2ea; border-radius: 1.4mm; padding: 1.8mm 2mm; background: #fbfcfe; }
+.kpi .n { font-size: 15pt; font-weight: 650; line-height: 1.05; display: block; }
+.kpi .l { font-size: 7pt; color: #5d6b7a; text-transform: uppercase; letter-spacing: .05em; }
+.kpi.good .n { color: #125c33; }
+.kpi.bad .n { color: #8c1d18; }
+.kpi.wait .n { color: #7a4d00; }
+</style>
+</head>
+<body>
+<!-- ============================== 1 COVER ============================== -->
+<section class="page">
+  <div class="cover">
+    <div class="top">
+      <p class="kick">Layer 1 &middot; Backtest Engine &middot; Architecture &middot; Single source of truth</p>
+      <h1>The Backtest Engine, and the<br>backtest it is asked to explain</h1>
+      <p class="sub"><strong>Asset USD. The one research backtest the live page registers: <code>usd-25-factor-research</code>, &ldquo;USD 25-factor backtest&rdquo;.</strong> Its register names model <code>usd-layer1-challenger-v1</code>, candidate <code>USD-L1-LONDON-PIT-CONDITIONAL</code> v0.1.0 on assignment <code>usd-l1-london-pit-conditional</code> v0.1.2, 25 chains and 62 requirements at revision v0.1.2, dataset <code>dgs2-session-package-v1</code> v3, and the period 2024-12-01&ndash;2026-11-30 with 521 sessions. Readiness today: <strong>0 of 24</strong> market &times; test combinations ready, 4 scored and 1 proxy-scored. The model that has actually consumed those 521 sessions is the registered research model <code>USD-L1-25F-H1-v0.1.0</code> (<code>usd_l1_25f_h1</code>): 0 declared-model calls, 229 directional calls, 607 scored market-mornings.</p>
+      <div class="badges">
+        <span class="badge b-mid">v1.1 &middot; 11 December 2026</span>
+        <span class="badge b-grey">Reconciled against <code>4b6cdec5f</code></span>
+        <span class="badge b-warn">Research only &mdash; no verdict</span>
+        <span class="badge b-fixture">6 published runs, all synthetic</span>
+      </div>
+      <dl class="meta">
+        <dt>Source commit</dt><dd><code>4b6cdec5f</code> &middot; equal to <code>origin/main</code> &middot; committed 2026-12-11T11:20:29Z</dd>
+        <dt>Live page read</dt><dd><code>kevincreedycars-debug.github.io/trading-agent-dashboard/backtest-engine-v2.html</code> &middot; HTTP 200 &middot; 2026-12-11T11:37:59Z</dd>
+        <dt>Capture environment</dt><dd>Windows 11 (win32) &middot; Node v22.19.0 &middot; Playwright 1.62.1, headless Chromium &middot; 1728&times;1100 at DPR 2</dd>
+        <dt>Deployed n8n</dt><dd><code>silver17.app.n8n.cloud</code> &middot; parent <code>89uk5JnPbWPL5lGD</code> &middot; bundle <code>4488ec74&hellip;</code> &middot; observed 2026-12-10T09:22:25Z</dd>
+        <dt>Repository bundle</dt><dd><code>b81c7088&hellip;</code> (<code>usd-l1-cloud-runtime-v3</code>) &mdash; <strong>not yet deployed</strong></dd>
+        <dt>Figures</dt><dd>7 captures of live services &middot; 1 derived diagram (Figure 2), labelled as derived &middot; 3 surfaces deliberately not drawn</dd>
+        <dt>Evidence beside</dt><dd><code>evidence/baseline.json</code> &middot; <code>shots.json</code> &middot; <code>states.json</code> &middot; 7 PNGs</dd>
+        <dt>Status of claim</dt><dd>No accuracy, edge, readiness or parity claim is made for the selected backtest</dd>
+      </dl>
+    </div>
+    <div>
+      <p class="kick">Contents</p>
+      <div class="toc">
+        <div><span>2 &nbsp;Baseline, and what this version corrects</span><span class="muted">2</span></div>
+        <div><span>9 &nbsp;Storage, publication and read-back</span><span class="muted">9</span></div>
+        <div><span>3 &nbsp;The selected backtest, named</span><span class="muted">3</span></div>
+        <div><span>10 The dashboard, and what it computes</span><span class="muted">10</span></div>
+        <div><span>4 &nbsp;System map, end to end</span><span class="muted">4</span></div>
+        <div><span>11 What this evidence does not say</span><span class="muted">11</span></div>
+        <div><span>5 &nbsp;Research &rarr; gathering &rarr; storage &rarr; registration</span><span class="muted">5</span></div>
+        <div><span>12 The register of gaps</span><span class="muted">12</span></div>
+        <div><span>6 &nbsp;Controller, and where it executes</span><span class="muted">6</span></div>
+        <div><span>13 Decisions: settled, and still open</span><span class="muted">13</span></div>
+        <div><span>7 &nbsp;Layer 1 and the deployed boundary</span><span class="muted">7</span></div>
+        <div><span>14 Figure inventory and regeneration</span><span class="muted">14</span></div>
+        <div><span>8 &nbsp;Selected tests and accounting</span><span class="muted">8</span></div>
+        <div><span>&nbsp;</span><span>&nbsp;</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Backtest Engine &middot; Architecture v1.1 &middot; research only &middot; 11 December 2026 &middot; source <code>4b6cdec5f</code></span><span class="pg"></span></div>
+</section>
+<!-- ============================== 2 BASELINE ============================== -->
+<section class="page">
+  <p class="kick">Section 2</p>
+  <h2>Baseline, and what this version corrects</h2>
+  <div class="split-l">
+    <div>
+      <p class="lead">This version is written against <code>origin/main</code> at <code>4b6cdec5f</code>, and every figure is a capture of the live host on 2026-12-11. The previous build read a checkout-local copy of the page while the working tree sat 222 commits behind <code>origin/main</code>; that is the whole of the &ldquo;two published runs&rdquo; discrepancy, and it is corrected here rather than explained away.</p>
+      <table class="tbl compact">
+        <thead><tr><th style="width:38mm">Baseline item</th><th>Value recorded on 2026-12-11</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Source commit</td><td><code>4b6cdec5f</code>, equal to <code>origin/main</code>; committed 2026-12-11T11:20:29Z</td></tr>
+          <tr><td class="k">Live page</td><td>HTTP 200 &middot; 32,577 bytes &middot; sha256 <code>b19a4d7a&hellip;</code></td></tr>
+          <tr><td class="k">Live run index</td><td>HTTP 200 &middot; <strong>6 runs</strong> &middot; <code>49f2091a</code>, <code>cb5d77ee</code>, <code>81173c1f</code>, <code>09607b8b</code>, <code>370be61a</code>, <code>79384c37</code></td></tr>
+          <tr><td class="k">Journey document</td><td>HTTP 200 &middot; 5,445 bytes &middot; 4 registered fixtures</td></tr>
+          <tr><td class="k">Committed index</td><td>6 runs, same order as the live one; <code>baseline.json</code> records the comparison and they agree</td></tr>
+          <tr><td class="k">Deployed n8n bundle</td><td><code>4488ec74&hellip;</code>, observed 2026-12-10T09:22:25.430Z</td></tr>
+          <tr><td class="k">Repository pin</td><td><code>b81c7088&hellip;</code> (<code>usd-l1-cloud-runtime-v3</code>) &mdash; <strong>not equal</strong> to the deployed one</td></tr>
+        </tbody>
+      </table>
+      <h4>Why the earlier report counted two runs</h4>
+      <p class="small">At the acceptance pass of 2026-12-10T11:04Z the index held two entries and the page said so. Four more were published the same UTC day; the earlier document was read from a tree that predated the growth.</p>
+      <table class="tbl compact">
+        <thead><tr><th style="width:22mm">Run</th><th style="width:24mm">Published (UTC)</th><th style="width:28mm">Route in the record</th><th>Commit that added it</th></tr></thead>
+        <tbody>
+          <tr><td class="k"><code>79384c37</code></td><td>11:01:08</td><td>local publication</td><td><code>c3c304626</code> 11:02:14</td></tr>
+          <tr><td class="k"><code>370be61a</code></td><td>11:04:09</td><td>dispatch 48531526875</td><td><code>dd74a978d</code> 11:04:10</td></tr>
+          <tr><td class="k"><code>09607b8b</code></td><td>13:12:21</td><td>dispatch 48553651417</td><td><code>56c82b6c8</code> 13:12:21</td></tr>
+          <tr><td class="k"><code>81173c1f</code></td><td>20:51:55</td><td>local publication</td><td><code>fa3b3bbc3</code> 21:05:24</td></tr>
+          <tr><td class="k"><code>cb5d77ee</code></td><td>20:52:05</td><td>local publication</td><td><code>fa3b3bbc3</code> 21:05:24</td></tr>
+          <tr><td class="k"><code>49f2091a</code></td><td>20:52:06</td><td>local publication</td><td><code>fa3b3bbc3</code> 21:05:24</td></tr>
+        </tbody>
+      </table>
+      <div class="warn small"><strong>Finding.</strong> The live page states: <em>&ldquo;6 published runs &hellip; Each one was executed by the engine-run dispatch, which saved, reopened and analysed it before committing it.&rdquo;</em> Four of the six records contradict it: they print &ldquo;local publication (no hosted execution claimed)&rdquo;. Only <code>370be61a</code> (dispatch 48531526875) and <code>09607b8b</code> (48553651417) name a hosted run. This document follows the records and prints the route per row on page 9.</div>
+    </div>
+    <div>
+      <h4>The correction to <code>370be61a7351234a</code></h4>
+      <p class="small">The earlier draft bound this run to &ldquo;a two-morning <code>l2l_full_5r</code>/<code>l2l_half_3r</code> simulation&rdquo;. The record says otherwise, and every caption that repeated it has been rewritten.</p>
+      <table class="tbl compact">
+        <thead><tr><th style="width:22mm">Field</th><th>What the record says</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Backtest</td><td><code>usd-l1-engine-demo-synthetic</code>, &ldquo;Synthetic end-to-end engine demonstration&rdquo;</td></tr>
+          <tr><td class="k">Model</td><td><code>usd-l1-synthetic-demo-model-v1</code>, role <code>fixture</code></td></tr>
+          <tr><td class="k">Dataset</td><td><code>synthetic-dataset-v1.json</code>, 8 sessions</td></tr>
+          <tr><td class="k">Period</td><td>2025-12-01 to 2025-12-10, <strong>8 trading days</strong></td></tr>
+          <tr><td class="k">Tests</td><td><code>four_markets</code> only</td></tr>
+          <tr><td class="k">Validation</td><td><code>structural</code>; scoring claim <code>proxy</code>; published <code>false</code></td></tr>
+          <tr><td class="k">Source</td><td>dispatch 48531526875 of <code>engine-run.yml</code></td></tr>
+        </tbody>
+      </table>
+      <p class="small"><strong>The two-morning runs are two others.</strong> <code>79384c37309ccd16</code> and <code>49f2091ab175fa29</code> each replay <code>trade-path-dataset-v1.json</code> over 2026-03-30 and 2026-03-31 with <code>l2l_full_5r</code> and <code>l2l_half_3r</code>; <code>09607b8bc293f308</code> replays the same two mornings with <code>l2l_full_5r</code> alone. That is the description the earlier draft attached to the wrong id.</p>
+      <p class="tiny"><span class="badge b-ok">IMPLEMENTED</span> runs today &middot; <span class="badge b-warn">PARTIAL</span> built in part, the seam exists &middot; <span class="badge b-no">PROPOSED</span> named only &middot; <span class="badge b-fixture">SYNTHETIC</span> a test double, never pooled with the selected model.</p>
+      <div class="note small"><strong>Authority order.</strong> Where this document and the repository disagree the repository wins: <code>model_registry.js</code> and <code>lib/layer1_backtesting/test_modules.js</code> (what may run) &rarr; the record under <code>data/usd-layer1-backtester/engine-runs/</code> (what did run) &rarr; the page (what is shown) &rarr; this document. Each figure names the element it was taken from and the moment of capture.</div>
+      <p class="tiny muted">Dates are UTC unless London time is named, because the decision cutoff is 05:00 Europe/London. Identifiers keep the spelling of the artefact that carries them: <code>usd-25-factor-research</code> (backtest), <code>usd-layer1-challenger-v1</code> (register model), <code>usd_l1_25f_h1</code> (research model key).</p>
+    </div>
+  </div>
+  <div class="foot"><span>Backtest Engine &middot; Architecture v1.1 &middot; research only &middot; baseline <code>4b6cdec5f</code></span><span class="pg"></span></div>
+</section>
+<!-- ============================== 3 SELECTED BACKTEST ============================== -->
+<section class="page">
+  <p class="kick">Section 3</p>
+  <h2>The selected backtest, named</h2>
+  <div class="split-l">
+    <div>
+      <figure class="shot">
+        <img src="evidence/01-live-selection.png" alt="Live page selection controls for asset USD and the single registered research backtest">
+        <figcaption><b>Figure 1.</b> The live selection controls, captured 2026-12-11T11:37:59Z from <code>kevincreedycars-debug.github.io</code>. Eight assets are offered; only USD has a research backtest. The page prints: <em>&ldquo;USD: 1 research backtest registered - USD 25-factor backtest. Fixtures and implementation contracts are not offered as research backtests.&rdquo;</em> The four demo backtests exist, but the page refuses to present them as research.</figcaption>
+      </figure>
+      <table class="tbl compact">
+        <thead><tr><th style="width:34mm">Field</th><th>Value as registered</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Asset</td><td>USD</td></tr>
+          <tr><td class="k">Backtest</td><td><code>usd-25-factor-research</code> &mdash; &ldquo;USD 25-factor backtest&rdquo;</td></tr>
+          <tr><td class="k">Model in the register</td><td><code>usd-layer1-challenger-v1</code> &mdash; &ldquo;USD 25-factor model&rdquo;</td></tr>
+          <tr><td class="k">Candidate</td><td><code>USD-L1-LONDON-PIT-CONDITIONAL</code> v0.1.0</td></tr>
+          <tr><td class="k">Assignment</td><td><code>usd-l1-london-pit-conditional</code> v0.1.2</td></tr>
+          <tr><td class="k">Requirements</td><td>v0.1.2 &mdash; <strong>25 chains, 62 requirements</strong></td></tr>
+          <tr><td class="k">Dataset</td><td><code>dgs2-session-package-v1</code>, version <strong>3</strong></td></tr>
+          <tr><td class="k">Period</td><td>2024-12-01 to 2026-11-30, <strong>521 sessions</strong></td></tr>
+          <tr><td class="k">Register file</td><td><code>docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json</code></td></tr>
+          <tr><td class="k">Offered as research</td><td><strong>the only one.</strong> The fixtures below are examples, not research</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h4>The published readiness matrix</h4>
+      <div class="kpis">
+        <div class="kpi"><span class="n">8&times;3</span><span class="l">markets &times; tests</span></div>
+        <div class="kpi bad"><span class="n">0</span><span class="l">of 24 ready</span></div>
+        <div class="kpi wait"><span class="n">4+1</span><span class="l">scored / proxy</span></div>
+        <div class="kpi"><span class="n">11</span><span class="l">blocked</span></div>
+      </div>
+      <p class="small">The one published readiness statement is <code>data/usd-layer1-backtester/market-readiness-v1.json</code>: matrix <code>usd-l1-matrix-1f943a83989d</code>, <code>research_only: true</code>, measured <strong>2026-11-23T22:10:00Z</strong>. Twenty-four combinations = 8 markets &times; 3 tests. Counts: <strong>ready 0</strong>, proxy-ready 0, <strong>scored 4</strong>, <strong>proxy-scored 1</strong>, <strong>blocked 11</strong>, measured tick-replay 8. The matrix states its own rule: &ldquo;a blocked combination names the missing dataset and is never shown as a scored zero&rdquo;. It also prints an unpublished scratch run (<code>h1-present-scratch-20261124</code>, scored 7) and says no published count includes it &mdash; so neither does this document.</p>
+      <p class="tiny muted">The matrix was measured 2026-11-23; the backtest selection it is read beside was registered 2026-12-10. The two agree on the subject, not on the moment, and this document keeps both dates visible for that reason.</p>
+      <h4>Two models &mdash; and the page says so itself</h4>
+      <div class="quote">
+        <p>&ldquo;No readiness count is printed: the published progress figures name <code>usd_l1_25f_h1</code>, and this backtest's model is <code>usd-layer1-challenger-v1</code>.&rdquo;</p>
+        <p class="src">Live page, Required inputs detail panel &mdash; captured 2026-12-11T11:37:59Z</p>
+      </div>
+      <table class="tbl compact">
+        <thead><tr><th style="width:30mm">Model</th><th>What is known about it</th></tr></thead>
+        <tbody>
+          <tr><td class="k"><code>usd-layer1-challenger-v1</code></td><td>The model the selected backtest registers. <strong>0 calls</strong> in the 521-session run: it requires a complete calendar and refuses every one of the 521 mornings.</td></tr>
+          <tr><td class="k"><code>USD-L1-25F-H1-v0.1.0</code><br><span class="tiny muted">key <code>usd_l1_25f_h1</code></span></td><td>The registered research model that actually consumed the 521 sessions: <strong>229</strong> directional calls, <strong>607</strong> scored market-mornings (310 hit, 297 miss).</td></tr>
+        </tbody>
+      </table>
+      <p class="tiny muted">Source of the 521-session figures: <code>docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/28_SELECTED_MODEL_RUN_AND_RULE_GAPS_20261210.md</code> and the artefact it writes, <code>data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json</code>; the run is reproducible byte for byte with <code>--check</code>.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Backtest Engine &middot; Architecture v1.1 &middot; <code>usd-25-factor-research</code></span><span class="pg"></span></div>
+</section>
+<!-- ============================== 4 SYSTEM MAP ============================== -->
+<section class="page">
+  <p class="kick">Section 4</p>
+  <h2>System map, end to end</h2>
+  <figure class="map">
+    <svg viewBox="0 0 1000 252" style="width:82%" role="img" aria-label="Derived map of the nine stages from research to read-back">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#5d6b7a"/>
+        </marker>
+      </defs>
+      <style>
+        .bx { fill:#fbfcfe; stroke:#9aa7b5; stroke-width:1.2; rx:3; }
+        .sg { stroke-width:2; fill:none; marker-end:url(#ar); }
+        .t { font:650 12.5px 'Segoe UI',Arial; fill:#12202f; }
+        .s { font:400 9.3px 'Segoe UI',Arial; fill:#4b5a69; }
+        .n { font:700 9px 'Segoe UI',Arial; fill:#8fa0b1; }
+        .c { font:700 8.2px 'Segoe UI',Arial; letter-spacing:.06em; }
+      </style>
+      <!-- row 1 -->
+      <rect class="bx" x="2" y="16" width="188" height="66" rx="3"/>
+      <text class="n" x="10" y="29">1</text>
+      <text class="t" x="10" y="44">Research</text>
+      <text class="s" x="10" y="58">assignment v0.1.2, 25 chains,</text>
+      <text class="s" x="10" y="70">62 requirements &mdash; written, not run</text>
+      <rect class="bx" x="204" y="16" width="188" height="66" rx="3"/>
+      <text class="n" x="212" y="29">2</text>
+      <text class="t" x="212" y="44">Gathering</text>
+      <text class="s" x="212" y="58">n8n DGS2 workflow, Supabase;</text>
+      <text class="s" x="212" y="70">sealed, tagged, digest per package</text>
+      <rect class="bx" x="406" y="16" width="188" height="66" rx="3"/>
+      <text class="n" x="414" y="29">3</text>
+      <text class="t" x="414" y="44">Storage</text>
+      <text class="s" x="414" y="58">dgs2-session-package-v1 v3 in the</text>
+      <text class="s" x="414" y="70">repository; 521 session packages</text>
+      <rect class="bx" x="608" y="16" width="188" height="66" rx="3"/>
+      <text class="n" x="616" y="29">4</text>
+      <text class="t" x="616" y="44">Registration</text>
+      <text class="s" x="616" y="58">requirements.register.json +</text>
+      <text class="s" x="616" y="70">manifest name asset, model, dataset</text>
+      <rect class="bx" x="810" y="16" width="188" height="66" rx="3"/>
+      <text class="n" x="818" y="29">5</text>
+      <text class="t" x="818" y="44">Selection</text>
+      <text class="s" x="818" y="58">the live page offers exactly one</text>
+      <text class="s" x="818" y="70">research backtest, for USD</text>
+      <line class="sg" stroke="#5d6b7a" x1="190" y1="49" x2="203" y2="49"/>
+      <line class="sg" stroke="#5d6b7a" x1="392" y1="49" x2="405" y2="49"/>
+      <line class="sg" stroke="#5d6b7a" x1="594" y1="49" x2="607" y2="49"/>
+      <line class="sg" stroke="#5d6b7a" x1="796" y1="49" x2="809" y2="49"/>
+      <line class="sg" stroke="#5d6b7a" x1="904" y1="83" x2="904" y2="147"/>
+      <!-- row 2 (snake, right to left) -->
+      <rect class="bx" x="810" y="150" width="188" height="66" rx="3"/>
+      <text class="n" x="818" y="163">6</text>
+      <text class="t" x="818" y="178">Execution</text>
+      <text class="s" x="818" y="192">run_l1_engine.js / dispatch;</text>
+      <text class="s" x="818" y="204">never on GitHub Pages</text>
+      <rect class="bx" x="608" y="150" width="188" height="66" rx="3"/>
+      <text class="n" x="616" y="163">7</text>
+      <text class="t" x="616" y="178">Record</text>
+      <text class="s" x="616" y="192">engine-runs/&lt;id&gt;/record.json,</text>
+      <text class="s" x="616" y="204">reopen, analysis, digests</text>
+      <rect class="bx" x="406" y="150" width="188" height="66" rx="3"/>
+      <text class="n" x="414" y="163">8</text>
+      <text class="t" x="414" y="178">Publication</text>
+      <text class="s" x="414" y="192">index.json + per-run pages,</text>
+      <text class="s" x="414" y="204">via dispatch or local script</text>
+      <rect class="bx" x="204" y="150" width="188" height="66" rx="3"/>
+      <text class="n" x="212" y="163">9</text>
+      <text class="t" x="212" y="178">Read-back</text>
+      <text class="s" x="212" y="192">the page fetches index.json over</text>
+      <text class="s" x="212" y="204">HTTPS and draws six rows</text>
+      <line class="sg" stroke="#5d6b7a" x1="808" y1="183" x2="797" y2="183"/>
+      <line class="sg" stroke="#5d6b7a" x1="606" y1="183" x2="595" y2="183"/>
+      <line class="sg" stroke="#5d6b7a" x1="404" y1="183" x2="393" y2="183"/>
+      <!-- legend -->
+      <text class="s" x="2" y="168" style="font-weight:700;fill:#41505f">How to read this map</text>
+      <text class="s" x="2" y="182">The order is the order of the work, not an</text>
+      <text class="s" x="2" y="194">unattended pipeline: a person selects, and</text>
+      <text class="s" x="2" y="206">a dispatch or a local script executes.</text>
+      <text class="s" x="2" y="218">Per-stage status is measured in &sect;7,</text>
+      <text class="s" x="2" y="230">&sect;11 and &sect;12 &mdash; not by colour here.</text>
+    </svg>
+    <figcaption><b>Figure 2.</b> A derived diagram, not a capture &mdash; drawn from the assignment set, the two registers, <code>lib/layer1_backtesting/</code> and <code>engine-runs/</code>. Nothing here is a screenshot.</figcaption>
+  </figure>
+  <table class="tbl compact">
+    <thead><tr><th style="width:6mm">#</th><th style="width:26mm">Stage</th><th style="width:62mm">What performs it, exactly</th><th>Evidence this document read</th><th style="width:26mm">State</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td class="k">Research</td><td>The assignment and its registers; a person writes them</td><td><code>docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/</code></td><td><span class="badge b-ok">IMPLEMENTED</span></td></tr>
+      <tr><td>2</td><td class="k">Gathering</td><td>n8n DGS2 workflow on <code>silver17.app.n8n.cloud</code>, writing to Supabase</td><td><code>n8n/cloud-deployed-source-20261210.json</code></td><td><span class="badge b-warn">PARTIAL</span></td></tr>
+      <tr><td>3</td><td class="k">Storage</td><td>Session packages committed, one digest each</td><td><code>input-status-v1.json</code>, <code>gatherer-delivery-note-v1.json</code></td><td><span class="badge b-warn">PARTIAL</span></td></tr>
+      <tr><td>4</td><td class="k">Registration</td><td>Two registers that name asset, backtest, model, dataset and period</td><td><code>component-requirements.register.json</code>, <code>backtest-engine-v2.manifest.json</code></td><td><span class="badge b-ok">IMPLEMENTED</span></td></tr>
+      <tr><td>5</td><td class="k">Selection</td><td>The page's own selects, read from the manifest</td><td>Figure 1, 2026-12-11T11:37:59Z</td><td><span class="badge b-ok">IMPLEMENTED</span></td></tr>
+      <tr><td>6</td><td class="k">Execution</td><td><code>run_l1_engine.js</code> behind <code>serve_engine_control_room.js</code>, or the dispatch</td><td><code>engine.js</code>, <code>test_modules.js</code></td><td><span class="badge b-ok">IMPLEMENTED</span></td></tr>
+      <tr><td>7</td><td class="k">Record</td><td>Writes record, reopen and analysis beside each other</td><td><code>engine-runs/&lt;id&gt;/</code> &mdash; verified on all six</td><td><span class="badge b-ok">IMPLEMENTED</span></td></tr>
+      <tr><td>8</td><td class="k">Publication</td><td><code>publish_engine_run.js</code>, or the dispatch committing the same files</td><td><code>engine-runs/index.json</code> &mdash; 6 entries</td><td><span class="badge b-warn">PARTIAL</span></td></tr>
+      <tr><td>9</td><td class="k">Read-back</td><td>Page fetches <code>index.json</code> over HTTPS, one row per entry</td><td>Figure 5, 2026-12-11T11:37:59Z</td><td><span class="badge b-ok">IMPLEMENTED</span></td></tr>
+    </tbody>
+  </table>
+  <div class="note small"><strong>One thing the map deliberately does not draw:</strong> no arrow carries data from the selected research backtest back into gathering, and the page that registers <code>usd-25-factor-research</code> cannot start it from GitHub Pages &mdash; every control in its run panel is disabled. Sections 6 and 7 show where it can be started instead.</div>
+  <div class="foot"><span>Backtest Engine &middot; Architecture v1.1 &middot; derived map of nine stages</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 5 RESEARCH TO REGISTRATION ============================== -->
+<section class="page">
+  <p class="kick">Section 5</p>
+  <h2>Research, gathering, storage, registration</h2>
+  <div class="split-l">
+    <div>
+      <p class="lead">Four stages, four kinds of artefact: a document set, a hosted workflow, sealed packages, and two JSON registers. Only the last two are read by the engine, and the gap between them is where readiness stops being a story about code.</p>
+      <div class="card">
+        <h4>1 &middot; Research &mdash; the assignment, and what it promises</h4>
+        <p class="small">The selected backtest's assignment is <code>usd-l1-london-pit-conditional</code> v0.1.2: <strong>26 files</strong>, three of them machine-readable &mdash; <code>assignment.config.json</code>, <code>confirmed.spec.json</code>, <code>requirements.register.json</code>. The register names <strong>25 chains and 62 requirements</strong> for candidate <code>USD-L1-LONDON-PIT-CONDITIONAL</code> v0.1.0. The rest is prose, nine undated (01&ndash;09) and fourteen dated <strong>2026-12-07</strong>&hellip;<strong>2026-12-10</strong>. Nothing here runs the engine: this is the only place where the word &ldquo;ready&rdquo; is defined.</p>
+      </div>
+      <div class="card">
+        <h4>2 &middot; Gathering &mdash; what the hosted workflow seals</h4>
+        <p class="small">Gathering is an n8n workflow on <code>silver17.app.n8n.cloud</code> writing to Supabase, one package per trading day, each sealed with a digest. Its delivery record is explicit: the note dated <strong>2026-12-07</strong> carries status <code>DELIVERED_NOT_CONSUMED</code>, <code>counts_as_engine_input: false</code>, and seals dataset version <strong>6</strong> of the front component (<code>us_2y_yield</code>, series <code>DGS2</code>) with <strong>521 packages stored, 521 digests reproduced, 0 cutoff-leak rows</strong>. The version-4 delivery is kept beside it at 517 prepared values, &ldquo;only so the later figure is not read as the first one&rdquo;. A sealed, leak-free window &mdash; and none of it is engine input: the identity join declines to read a document the published status does not name.</p>
+      </div>
+      <div class="card">
+        <h4>3 &middot; Storage &mdash; a version number that names a run, not a set</h4>
+        <p class="small">The engine reads <code>dgs2-session-package-v1</code> <strong>version 3</strong>. The register's technical note states the trap in one sentence: &ldquo;the gatherer publishes a different set of ids under that same version number, so the version names a run and not a set of packages&rdquo;. Version 3 carries <strong>six</strong> manifest rows against <strong>25</strong> declared chains. The gate the engine sees is <code>input-status-v1.json</code>, status <code>blocked</code>: <strong>0 of 521</strong> mornings ready, <strong>521 blocked</strong>, <strong>3,759 of 4,689</strong> input-mornings with verified original evidence, 8 of 9 bundles valid.</p>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h4>4 &middot; Registration &mdash; the identity the page and engine share</h4>
+        <p class="small">The same identity block is published to the browser as <code>backtester/assets/component-requirements.register.json</code> under <code>identity</code>, and it is the only place the six names meet:</p>
+        <div class="tree">asset      USD
+backtest   usd-25-factor-research
+model      usd-layer1-challenger-v1
+candidate  USD-L1-LONDON-PIT-CONDITIONAL 0.1.0
+assignment usd-l1-london-pit-conditional v0.1.2
+requirements v0.1.2  25 chains / 62 requirements
+dataset    dgs2-session-package-v1   version 3
+period     2024-12-01..2026-11-30   521 sessions</div>
+        <p class="tiny muted"><code>register_path</code> in the same block points at the markdown-side register, so the browser copy is traceable to the document that governs it.</p>
+      </div>
+      <h4>Where the four stages disagree, precisely</h4>
+      <table class="tbl compact">
+        <thead><tr><th style="width:22mm">Question</th><th>Answer, with the artefact that gives it</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Chains declared</td><td><strong>25</strong> &mdash; <code>requirements.register.json</code></td></tr>
+          <tr><td class="k">Sessions in the window</td><td><strong>521</strong> &mdash; <code>input-status-v1.json</code> <code>window</code></td></tr>
+          <tr><td class="k">Sessions the register model accepts</td><td><strong>0</strong> &mdash; complete calendar required, 521 refused</td></tr>
+          <tr><td class="k">Sessions the research model scored</td><td><strong>607 market-mornings</strong> across the 521</td></tr>
+        </tbody>
+      </table>
+      <div class="warn small"><strong>Read this as four denominators, never one.</strong> 25 chains, 9 input bundles, 24 market&times;test combinations, 521 sessions. The progress feed states the discipline as an open item: &ldquo;25 rows, 0 ready, 0 collected, 0 engine-ready, four different denominators never summed&rdquo; (<code>16_DASHBOARD_PROGRESS_FEED_20261207.md</code>). A headline percentage over these numbers is arithmetic across incomparable units, so none is printed.</div>
+      <p class="tiny muted">A blocked morning is fixed in code, not in prose: a missing input blocks the morning and is never filled (<code>input_validation.js</code>, <code>readiness.js</code>). The 3,759 eligible cells are a ceiling on what could be scored, not a count of what was.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Backtest Engine &middot; Architecture v1.1 &middot; four stages, four kinds of artefact</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 6 CONTROLLER ============================== -->
+<section class="page">
+  <p class="kick">Section 6</p>
+  <h2>Controller, and where it executes</h2>
+  <div class="split-r">
+    <div>
+      <figure class="shot">
+        <img src="evidence/05-live-run-panel.png" alt="Run panel on the live published page with every control disabled">
+        <figcaption><b>Figure 3.</b> The run panel on the <b>live host</b>, 2026-12-11T11:37:59Z, cropped to its first 620px of 4,266px (recorded in <code>evidence/shots.json</code>). Nine controls &mdash; asset, dataset, validation, arming, start, cancel, save, open, analyse &mdash; and all nine are <code>disabled</code>. The page says why instead of pretending: <em>&ldquo;there is no <code>/api/engine</code> behind a GitHub Pages deployment&rdquo;</em>.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="evidence/07-run-panel-local.png" alt="The same run panel served by the local control room with controls enabled">
+        <figcaption><b>Figure 4.</b> The same panel served by <code>scripts/serve_engine_control_room.js</code> on <code>127.0.0.1:5810</code>, same run and same crop. Asset, dataset, validation and start are live; four fixtures are offered and the panel states: <em>&ldquo;4 registered fixtures &hellip; Nothing here is a published selection.&rdquo;</em> A <b>local</b> surface for comparison &mdash; not evidence about the published page.</figcaption>
+      </figure>
+    </div>
+    <div>
+      <p class="lead">The controller is <code>scripts/serve_engine_control_room.js</code>: it serves the page and one JSON API, and it holds no trading rule. Every rule sits behind the registry it calls.</p>
+      <table class="tbl compact">
+        <thead><tr><th style="width:16mm">Verb</th><th style="width:44mm">Route</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td class="k">selection</td><td><code>GET /api/engine/registry</code></td><td>The registered assets, their datasets and their declared tests</td></tr>
+          <tr><td class="k">start</td><td><code>POST /api/engine/runs</code></td><td>A declaration, executed by <code>run_store.executeRun</code> after the response so the page can watch it</td></tr>
+          <tr><td class="k">progress</td><td><code>GET /api/engine/runs/&lt;id&gt;</code></td><td>One event per morning, as the store emitted it</td></tr>
+          <tr><td class="k">cancel</td><td><code>POST &hellip;/runs/&lt;id&gt;/cancel</code></td><td>Cooperative stop; the partial record is saved as <code>cancelled</code></td></tr>
+          <tr><td class="k">save</td><td><code>POST &hellip;/runs/&lt;id&gt;/save</code></td><td>Writes the record where the engine keeps run state</td></tr>
+          <tr><td class="k">reopen</td><td><code>GET &hellip;/runs/&lt;id&gt;/open</code></td><td>Rebuilds the run from the record and reports whether identity reproduces</td></tr>
+          <tr><td class="k">analyse</td><td><code>GET &hellip;/runs/&lt;id&gt;/analyse</code></td><td>The reconciliation view the published rows quote</td></tr>
+        </tbody>
+      </table>
+      <h4>Three ways to start a run, and what each one proves</h4>
+      <table class="tbl compact">
+        <thead><tr><th style="width:40mm">Route</th><th>What it executes, and what it cannot claim</th></tr></thead>
+        <tbody>
+          <tr><td class="k"><code>npm run preview:engine</code><br><span class="tiny muted">:4174, local</span></td><td>The full interactive journey against the real registry and the committed fixtures. Proves the controller end to end; proves nothing about the live host, because the server is on your machine.</td></tr>
+          <tr><td class="k"><code>npm run engine:l1</code><br><span class="tiny muted">run_l1_engine.js</span></td><td>The same engine from a terminal, no browser. <code>scripts/publish_engine_run.js</code> wraps it when a record is to be published.</td></tr>
+          <tr><td class="k">dispatch <code>engine-run.yml</code><br><span class="tiny muted">workflow_dispatch only</span></td><td>Node 22, the same command line, then saves, reopens, analyses and commits. Needs repository write access and <strong>no secret</strong>, because the fixtures are committed.</td></tr>
+        </tbody>
+      </table>
+      <h4>What the dispatch refuses before it commits</h4>
+      <ul class="small">
+        <li>A record whose run or dataset is not synthetic, or whose dataset is not a committed fixture under <code>backtester/fixtures/</code>.</li>
+        <li>A record that already claims publication (<code>scoring.published !== false</code>).</li>
+        <li>A branch GitHub Pages does not serve &mdash; and it re-checks the written record against the same gate before <code>git add</code>, so refusal happens <em>before</em> the commit.</li>
+        <li>&ldquo;Cancel workflow&rdquo; in the GitHub UI is a GitHub-level kill and promises nothing about what is left on disk; the only cancellation that yields a partial record is the <code>abort_after</code> input, honoured between mornings.</li>
+      </ul>
+      <div class="note small"><strong>Two halves, one seam.</strong> The controller never holds a rule; Layer 1 is the swappable decision workflow. A dispatch reaches Layer 1 only through an adapter the registry declares &mdash; and the adapter it reaches is the committed <b>fixture</b> one (<code>backtester/lib/layer1_engine/n8n_fixture_adapter.js</code>). A published run therefore exercises no deployed model. The separate live probe, <code>backtester/scripts/run_engine_n8n_probe.js</code>, activates the deployed parent for one bounded call and never publishes it. Section 7 takes the two apart.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Backtest Engine &middot; Architecture v1.1 &middot; controller and its three routes</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 7 LAYER 1 AND DEPLOYED BOUNDARY ============================== -->
+<section class="page">
+  <p class="kick">Section 7</p>
+  <h2>Layer 1, and the deployed boundary</h2>
+  <div class="split-l">
+    <div>
+      <p class="lead">The selected backtest registers <code>usd-layer1-challenger-v1</code>. That model is deployed &mdash; as a workflow adapter on <code>silver17.app.n8n.cloud</code>. What is deployed is not the bundle the repository now pins, and neither of them is the model that consumed the 521 sessions.</p>
+      <h4>What was observed on the instance</h4>
+      <table class="tbl compact">
+        <thead><tr><th style="width:32mm">Element</th><th>Observed state</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Instance</td><td><code>https://silver17.app.n8n.cloud</code>, captured <strong>2026-12-10T09:22:25.430Z</strong></td></tr>
+          <tr><td class="k">Parent</td><td><code>89uk5JnPbWPL5lGD</code> &mdash; &ldquo;USD Layer 1 - paired controller (Cloud)&rdquo;, webhook <code>usd-l1-paired-controller</code> behind <code>X-USD-L1-Token</code>; <strong>active: false</strong>, which the record expected</td></tr>
+          <tr><td class="k">Children, active</td><td><code>giGJKNQw5WLh1xbX</code> challenger &middot; <code>42sxXHScRvE3qSTX</code> challenger_v1 &middot; <code>kaWqy2iYIz8UzPRS</code> fixture_constant (labelled &ldquo;not a research model&rdquo;)</td></tr>
+          <tr><td class="k">Deployed build</td><td>bundle <code>4488ec74&hellip;</code> on all three children, each with <code>code_nodes_match_checkout: true</code> <em>at that moment</em></td></tr>
+          <tr><td class="k">Verdict recorded</td><td><code>deployed_source_equals_checkout_and_parent_inactive</code></td></tr>
+        </tbody>
+      </table>
+      <h4>What the repository pins now, and why the numbers differ</h4>
+      <table class="tbl compact nb">
+        <tbody>
+          <tr><td class="k" style="width:32mm">Bundle version</td><td><code>usd-l1-cloud-runtime-v3</code>, 229,649 bytes, committed <strong>2026-12-10T21:05:24Z</strong> &mdash; <em>after</em> the deployment above</td></tr>
+          <tr><td class="k">Declared digest</td><td><code>b81c7088&hellip;</code>, in <code>automation/n8n/usd-l1-cloud-workflows.manifest.json</code> and inside the bundle as <code>BUNDLE_SHA256</code></td></tr>
+          <tr><td class="k">How it is made</td><td><code>sha256(JSON.stringify(ALL_SOURCE_FILES))</code> &mdash; a digest of the <strong>source-file list</strong> the bundle carries, not a checksum of the bundle file, so hashing the file does not reproduce it. Deployed (<code>4488ec74</code>) and pinned (<code>b81c7088</code>) are <strong>two different builds</strong>.</td></tr>
+        </tbody>
+      </table>
+      <div class="warn small"><strong>The honest status of parity: proved on one date, one model, one morning.</strong> The read-back of 2026-12-10T09:28:50Z compares parent execution <code>7814</code> with child execution <code>7816</code> for <code>challenger_v1</code> on <strong>2024-01-10</strong> and reports <code>all_match: true</code> (BULLISH, conviction 2, raw 2.5, stored equals fresh). One morning is a seam test, not a parity claim over a period, and it says nothing about the 521-session window.</div>
+    </div>
+    <div>
+      <h4>One bounded probe through the real webhook</h4>
+      <table class="tbl compact">
+        <thead><tr><th style="width:26mm">Field</th><th>Value recorded</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Captured</td><td>2026-12-10T15:55:44.969Z, response generated 15:55:50.015Z</td></tr>
+          <tr><td class="k">Request</td><td><code>POST</code> &middot; <code>dates: ["2024-01-10"]</code> &middot; <code>models: ["fixture_constant"]</code> &middot; <code>validation: "structural"</code> &middot; <code>tests: ["four_markets"]</code> &middot; <code>claim: "proxy"</code></td></tr>
+          <tr><td class="k">Dataset</td><td>a pinned raw URL at commit <code>4aa97638&hellip;</code> &mdash; <code>data/usd-layer1-backtester/run-v1.json</code>, panel <code>usd-l1-backtester-r1</code>, <strong>one session</strong></td></tr>
+          <tr><td class="k">Activation</td><td><code>managed: true</code>, before <code>false</code>, after <code>false</code> &mdash; the parent was switched on for the call and off again</td></tr>
+          <tr><td class="k">Response</td><td>execution <code>7837</code>, registry fingerprint <code>a8ed771c&hellip;</code>, model <code>usd-layer1-fixture-constant-v0</code></td></tr>
+        </tbody>
+      </table>
+      <p class="tiny muted">Deliberately a fixture: the probe proves transport, registry resolution and identity plumbing. It does not prove a research model on a real morning, and it published nothing.</p>
+      <h4>Four things that are not deployed, stated plainly</h4>
+      <table class="tbl compact">
+        <thead><tr><th style="width:38mm">Thing</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td class="k"><code>USD-L1-25F-H1-v0.1.0</code><br><span class="tiny muted">229 calls / 607 scored</span></td><td><strong>Not an adapter.</strong> The cloud manifest says so itself: <em>&ldquo;USD-L1-25F-H1-v0.1.0 is not one of these adapters and is never substituted for one.&rdquo;</em> Its 521-session run is a repository artefact, not a hosted execution.</td></tr>
+          <tr><td class="k">The 521-session dataset</td><td><strong>Not reachable by the adapters.</strong> They read a panel like <code>run-v1.json</code>; the dgs2 packages under <code>data/usd-layer1-inputs/</code> are refused before dispatch (<code>DELIVERED_NOT_CONSUMED</code>).</td></tr>
+          <tr><td class="k">The production-control adapter</td><td><strong>Not bundled on purpose</strong> &mdash; its replay core reads local files and Supabase helpers, so shipping it would ship a broken node.</td></tr>
+          <tr><td class="k">The page's engine API</td><td><strong>Absent.</strong> GitHub Pages serves static files only; the live panel is disabled for that reason, not by accident.</td></tr>
+        </tbody>
+      </table>
+      <div class="note small"><strong>What this establishes.</strong> That a Layer 1 adapter exists, was reachable, matches on one morning's identity plumbing, and that the deployed build is older than the pinned one. It does <em>not</em> establish that any published backtest row came from that deployment. Unresolved by design, recorded in &sect;12: whether to redeploy <code>usd-l1-cloud-runtime-v3</code> and re-run the read-back over a period rather than a morning.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Backtest Engine &middot; Architecture v1.1 &middot; deployed boundary, observed 2026-12-10</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 8 TESTS AND ACCOUNTING ============================== -->
+<section class="page">
+  <p class="kick">Section 8</p>
+  <h2>Tests, and the accounting behind a number</h2>
+  <div class="split-l">
+    <div>
+      <p class="lead">A test module is not a tab label. In <code>lib/layer1_backtesting/test_modules.js</code> each entry declares what it consumes and which markets it scores, so a module changes what is computed.</p>
+      <h4>The four agreed modules, and the three extensions</h4>
+      <table class="tbl compact">
+        <thead><tr><th style="width:6mm">#</th><th style="width:34mm">Module</th><th>Contract</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td class="k"><code>dxy_direction_broker_cfd</code><br><span class="tiny muted">not_run</span></td><td>Scored <strong>once per run</strong> from the broker's one-hour candles, not inside a per-morning record; needs <code>broker_dxy_h1_closes</code></td></tr>
+          <tr><td>2</td><td class="k"><code>four_markets</code><br><span class="tiny muted">market_outcomes</span></td><td>USD-only opposite-direction mapping over <code>EURUSD XAUUSD BTCUSD NAS100</code>; it runs <em>every configured market</em>, so eight-market runs return more.</td></tr>
+          <tr><td>3</td><td class="k"><code>l2l_full_5r</code><br><span class="tiny muted">trade_paths</span></td><td><strong>Generic mechanics test</strong> &mdash; declared entry, 1R stop, 5R target. Not the documented L2L rule; needs <code>m5_tape</code> + <code>level_ladder</code> and is recorded <code>blocked_on_history</code>, never as a zero</td></tr>
+          <tr><td>4</td><td class="k"><code>l2l_half_3r</code><br><span class="tiny muted">trade_paths</span></td><td>Same geometry on the half grid, 3R. Same two requirements, same <code>blocked_on_history</code></td></tr>
+        </tbody>
+      </table>
+      <table class="tbl compact">
+        <thead><tr><th style="width:34mm">Extension<br><span class="tiny muted">registered, never defaulted</span></th><th>Why it exists</th></tr></thead>
+        <tbody>
+          <tr><td class="k"><code>extension_probe_half_3r</code></td><td>Reuses the frozen <code>half_3r</code> geometry; proves the catalogue can grow without editing the controller</td></tr>
+          <tr><td class="k"><code>l2l_documented_reclaim</code></td><td>The owner's actual rule. A market with no declared grid point is refused or blocked, never given a synthetic line</td></tr>
+          <tr><td class="k"><code>l2l_documented_half</code></td><td>Half-lane geometry. Declared, never defaulted &mdash; and not a claim that the half lane is enabled live</td></tr>
+        </tbody>
+      </table>
+      <div class="note small"><strong>Why the default list is frozen.</strong> Order is part of every defaulted run's identity, so extensions live in a second list that a caller must name.</div>
+      <h4>What was scored, per market</h4>
+      <table class="tbl compact">
+        <thead><tr><th style="width:18mm">Market</th><th style="width:13mm">Scored</th><th style="width:12mm">Hit</th><th style="width:12mm">Miss</th><th style="width:16mm">Accuracy</th><th>Wilson lower 95&thinsp;%</th></tr></thead>
+        <tbody>
+          <tr><td class="k">DXY</td><td>147</td><td>65</td><td>82</td><td>0.4422</td><td>0.3644</td></tr>
+          <tr><td class="k">EURUSD</td><td>148</td><td>69</td><td>79</td><td>0.4662</td><td>0.3877</td></tr>
+          <tr><td class="k">XAUUSD</td><td>161</td><td>94</td><td>67</td><td>0.5839</td><td>0.5066</td></tr>
+          <tr><td class="k">NAS100</td><td>151</td><td>82</td><td>69</td><td>0.5430</td><td>0.4635</td></tr>
+          <tr><td class="k"><b>Pooled</b></td><td><b>607</b></td><td>310</td><td>297</td><td>0.5107</td><td>0.4710</td></tr>
+        </tbody>
+      </table>
+      <div class="warn small"><strong>Four claims the artefact refuses, in its own words.</strong> No edge &mdash; &ldquo;a lower bound under one half is not an edge however high the point estimate&rdquo;, so four small samples pooled to 0.4710 are reported and refused in the same breath. No trade &mdash; &ldquo;the calendar gate is unsatisfied, so no morning in this run has trade authority&rdquo;. No verified clock; not comparable to run-v1's figures. Proxies: <code>ice</code> and <code>gold</code> approved, <code>qqq</code> <strong>approved: false</strong>.</div>
+    </div>
+    <div>
+      <h4>One run, five denominators, none of them added</h4>
+      <table class="tbl compact">
+        <thead><tr><th style="width:44mm">Denominator</th><th style="width:16mm">Count</th><th>What it counts</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Sessions requested</td><td><b>521</b></td><td>2024-12-02&hellip;2026-11-30, 05:00 Europe/London cutoff</td></tr>
+          <tr><td class="k">Sessions with every scoring input</td><td><b>455</b></td><td>66 have something missing, 0 have nothing &mdash; missing: <code>ice</code> 66, <code>gold</code> 7, the other six 35 each</td></tr>
+          <tr><td class="k">Directional calls</td><td><b>229</b></td><td>226 abstentions; 229 + 226 = 455, so no morning is lost</td></tr>
+          <tr><td class="k">Called market-mornings</td><td><b>916</b></td><td>229 calls &times; 4 markets</td></tr>
+          <tr><td class="k">Scored market-mornings</td><td><b>607</b></td><td>310 hit + 297 miss; 144 flat and 165 without an outcome are <em>not</em> scored</td></tr>
+        </tbody>
+      </table>
+      <p class="tiny muted">607 + 144 + 165 = 916, which is the only sense in which these numbers close. <code>scored_share_of_called_market_mornings</code> is 0.6627 and <code>calls_share_of_sessions_with_inputs</code> is 0.5033 &mdash; two ratios over different bases, printed separately in the artefact for that reason.</p>
+      <h4>Two arms, and why the first one is not a performance result</h4>
+      <table class="tbl compact nb">
+        <tbody>
+          <tr><td class="k" style="width:26mm">Declared arm</td><td>A complete archived release calendar is required. It is not staged, so all <strong>521</strong> mornings are <code>blocked_missing_calendar</code>: <strong>0 calls, 0 scored</strong>. The run reports that instead of substituting the arm below.</td></tr>
+          <tr><td class="k">Directional arm</td><td>Identical votes, families, deadband and bands; the calendar gate is recorded unsatisfied and <strong>no trade is claimed</strong>. This is where the 229 calls live. It is a description of the model's directional layer, not a verdict on it.</td></tr>
+        </tbody>
+      </table>
+      <p class="tiny muted"><b>Accounting checks:</b> 13 passed, 0 failed &mdash; <code>no_value_is_filled</code>, <code>no_missing_input_votes</code>, <code>scored_is_hit_plus_miss</code> (310 + 297), <code>every_called_market_morning_lands_in_one_bucket</code> (916 of 916), and <code>declared_arm_refuses_every_morning</code>. Convictions used: 1 &times;99, 3 &times;54, 4 &times;56, 5 &times;20 &mdash; no conviction-2 morning. Missing outcomes cluster on Fridays (39), because a Friday call has no Saturday 05:00 endpoint on any tape in this checkout.</p>
+      <p class="tiny muted">Source: <code>data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json</code>. <b>Read it as the research model's accounting.</b> The model that produced these rows is <code>USD-L1-25F-H1-v0.1.0</code> (<code>usd_l1_25f_h1</code>), while the selected backtest registers <code>usd-layer1-challenger-v1</code> &mdash; the substitution is disclosed on page 3 and is not repaired here.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Backtest Engine &middot; Architecture v1.1 &middot; test contracts and the denominators they produce</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 9 STORAGE PUBLICATION READBACK ============================== -->
+<section class="page">
+  <p class="kick">Section 9</p>
+  <h2>Storage, publication, read-back</h2>
+  <div class="split-r">
+    <div>
+      <figure class="shot">
+        <img src="evidence/03-live-published-runs.png" alt="The Published runs register on the live page with six rows" style="height:92mm;object-fit:cover;object-position:top center">
+        <figcaption><b>Figure 5.</b> The register as the live page renders it, 2026-12-11T11:37:59Z: six rows read from <code>engine-runs/index.json</code> over HTTPS. The capture is cropped to the panel's first 1080px (recorded in <code>evidence/shots.json</code>), and the figure shows the top of that crop, scaled to this column rather than described as a complete view.</figcaption>
+      </figure>
+      <h4>The file contract</h4>
+      <table class="tbl compact nb">
+        <tbody>
+          <tr><td class="k" style="width:30mm">Root</td><td><code>data/usd-layer1-backtester/engine-runs/</code> &mdash; six run directories, <code>index.json</code> (29,506 bytes) and <code>journey.json</code></td></tr>
+          <tr><td class="k">Each run</td><td><code>record.json</code>, <code>reopen.json</code>, <code>analysis.json</code> &mdash; the run, the rebuild of the run, and the reconciliation beside them. A reader can check one against the others without re-executing anything</td></tr>
+          <tr><td class="k">Index schema</td><td><code>layer1-engine-published-runs-v1</code>, written by <code>scripts/publish_engine_run.js</code></td></tr>
+          <tr><td class="k">What the page does</td><td>Fetches the index and renders one row per entry. <em>&ldquo;The page reads these files; it recomputes nothing.&rdquo;</em></td></tr>
+        </tbody>
+      </table>
+      <p class="tiny muted">That sentence is the whole read-back contract: the page is a viewer of committed JSON, not a calculator &mdash; and it has no execution path to hide.</p>
+    </div>
+    <div>
+      <h4>The six entries, as <code>index.json</code> orders them</h4>
+      <table class="tbl compact">
+        <thead><tr><th style="width:14mm">Run</th><th style="width:34mm">Backtest</th><th style="width:30mm">Tests resolved</th><th style="width:18mm">Route</th><th>Published (UTC)</th></tr></thead>
+        <tbody>
+          <tr><td class="k">49f2091a</td><td><code>usd-l1-tape-demo-synthetic</code></td><td><code>l2l_full_5r</code> + <code>l2l_half_3r</code></td><td>local</td><td>2026-12-10T20:52:06Z</td></tr>
+          <tr><td class="k">cb5d77ee</td><td><code>usd-l1-documented-l2l-synthetic</code></td><td>reclaim + half</td><td>local</td><td>2026-12-10T20:52:05Z</td></tr>
+          <tr><td class="k">81173c1f</td><td><code>usd-l1-documented-l2l-synthetic</code></td><td>reclaim + half</td><td>local</td><td>2026-12-10T20:51:55Z</td></tr>
+          <tr><td class="k">09607b8b</td><td><code>usd-l1-tape-demo-synthetic</code></td><td><code>l2l_full_5r</code></td><td>dispatch 48553651417</td><td>2026-12-10T13:12:21Z</td></tr>
+          <tr><td class="k">370be61a</td><td><code>usd-l1-engine-demo-synthetic</code></td><td><code>four_markets</code></td><td>dispatch 48531526875</td><td>2026-12-10T11:04:09Z</td></tr>
+          <tr><td class="k">79384c37</td><td><code>usd-l1-tape-demo-synthetic</code></td><td><code>l2l_full_5r</code> + <code>l2l_half_3r</code></td><td>local</td><td>2026-12-10T11:01:08Z</td></tr>
+        </tbody>
+      </table>
+      <p class="small">The route column is not an editorial reading: each entry carries it in <code>source</code>. Four say <code>kind: "local"</code> with the note <em>&ldquo;produced by a person running scripts/publish_engine_run.js; no hosted execution is claimed&rdquo;</em>. Two say <code>kind: "dispatch"</code> with the workflow file and the GitHub Actions run URL. So the register itself distinguishes a local publication from a hosted execution &mdash; the page's summary copy, which says the runs were &ldquo;executed by the engine-run dispatch&rdquo;, is the weaker of the two statements and is the defect recorded on page 2.</p>
+      <h4>Three labels that stop the register being misread</h4>
+      <ul class="small">
+        <li>All six entries carry <code>scoring: { claim: "proxy", published: false }</code>. None is a published selection.</li>
+        <li>All six carry <code>labels.synthetic: true</code> and <code>excluded_from: ["production_readiness", "collection_coverage", "historical_performance"]</code>.</li>
+        <li>The index note says it in the register's own words: <em>&ldquo;Every asset here is a labelled synthetic fixture and no run is a published selection or an accuracy claim.&rdquo;</em></li>
+      </ul>
+      <div class="warn small"><strong>Six rows are three demonstrations.</strong> <code>usd-l1-tape-demo-synthetic</code> accounts for three entries (two identical invocations of tests 3+4, one of test 3 alone), <code>usd-l1-documented-l2l-synthetic</code> for two, <code>usd-l1-engine-demo-synthetic</code> for one. Counting rows as independent evidence would inflate a demonstration into a sample. The register is a log of executions, and the honest reading of it is: the controller runs, six times, over committed fixtures.</div>
+      <p class="tiny muted"><b>The read-back has no timestamp of its own.</b> The status contract requires <code>verified_at: null</code>, so the artefact publishes none and the page prints &ldquo;read &mdash; no timestamp published&rdquo;. The evidence that the read happened on 2026-12-11T11:37:59Z is the capture beside this page, not a field inside the data.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Backtest Engine &middot; Architecture v1.1 &middot; the six published records and how they are read</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 10 DASHBOARD ============================== -->
+<section class="page">
+  <p class="kick">Section 10</p>
+  <h2>The dashboard, and what it actually computes</h2>
+  <div class="split-r">
+    <div>
+      <figure class="shot">
+        <img src="evidence/02-live-flow.png" alt="The live page's three-band flow diagram" style="width:70%">
+        <figcaption><b>Figure 6.</b> The flow as the live page draws it, 2026-12-11T11:37:59Z: <b>configurable inputs</b>, <b>fixed core</b>, <b>test &amp; compare</b>. Every node is read from <code>backtest-engine-v2.manifest.json</code>, so the drawing cannot drift from the manifest without the manifest drifting first.</figcaption>
+      </figure>
+      <table class="tbl compact">
+        <thead><tr><th style="width:34mm">Quantity on the page</th><th>Where it comes from, and what it is not</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Market readiness</td><td><code>market-readiness-v1.json</code>: matrix <code>usd-l1-matrix-1f943a83989d</code>, 8 markets &times; 3 tests = <b>24</b>, measured 2026-11-23T22:10:00Z, <b>0 ready</b>, 0 proxy-ready</td></tr>
+          <tr><td class="k">The 24 split</td><td><b>4</b> scored &middot; <b>1</b> proxy-scored &middot; <b>8</b> measured by tick replay &middot; <b>11</b> blocked. Four buckets, one matrix, never a percentage</td></tr>
+          <tr><td class="k">Input readiness</td><td>A different artefact with a different denominator: 0 of 521 mornings, 521 blocked (<code>input-status-v1.json</code>)</td></tr>
+          <tr><td class="k">The six run rows</td><td><code>engine-runs/index.json</code>, rendered as fetched (section 9)</td></tr>
+        </tbody>
+      </table>
+      <div class="note small"><strong>The page is a view, not a model.</strong> Its own build note is explicit: <em>&ldquo;Every published count is copied from the screen's own <code>market_matrix</code> block; the build fails rather than inventing a number.&rdquo;</em> That is the strongest claim this dashboard can make &mdash; and it is a claim about copying, not about computing or about edge.</div>
+    </div>
+    <div>
+      <figure class="shot">
+        <img src="evidence/04-live-journey.png" alt="The handoff block on the live page showing a declaration and dispatch command" style="width:66%">
+        <figcaption><b>Figure 7.</b> The handoff block: a registry-derived declaration, the exact dispatch command, and the local deep link &mdash; all generated by <code>scripts/build_engine_journey.js</code> into <code>engine-runs/journey.json</code> (5,445 bytes, <b>four</b> registered fixtures).</figcaption>
+      </figure>
+      <h4>What the handoff deliberately does not hide</h4>
+      <table class="tbl compact nb">
+        <tbody>
+          <tr><td class="k" style="width:26mm">Dispatch</td><td><code>gh workflow run engine-run.yml</code> with asset, dataset, tests, validation and publish, plus an <code>{arming}</code> fragment. The page explains the fragment rather than emitting a bare flag: it expands to <code>-f arming="&lt;scope&gt;"</code> only when the selection runs the documented L2L rule and the reader has named a scope</td></tr>
+          <tr><td class="k">Requirement stated</td><td><em>&ldquo;write access to this repository; no secret is stored in the page&rdquo;</em> &mdash; the risk is named where the button would be</td></tr>
+          <tr><td class="k">Local route</td><td><code>http://127.0.0.1:4174/backtest-engine-v2.html</code> via <code>npm run preview:engine</code>, bound to loopback only</td></tr>
+        </tbody>
+      </table>
+      <p class="tiny muted">Two local ports appear in this document and they are not the same surface: <b>4174</b> is the preview server the journey block quotes, and <b>5810</b> is the control room that produced Figure 4. Neither is a publication, and neither is reachable from the live host.</p>
+      <div class="warn small"><strong>Two copy defects kept visible, not smoothed over.</strong> <b>(1)</b> The page says the published rows were &ldquo;executed by the engine-run dispatch&rdquo;; the register disagrees for four of six rows, which say <code>kind: "local"</code> and &ldquo;no hosted execution is claimed&rdquo;. <b>(2)</b> Its printed progress figures name <code>usd_l1_25f_h1</code> while the selection on the same page registers <code>usd-layer1-challenger-v1</code>. Neither is repaired here &mdash; changing the page's copy would change the object under description, and the defects would then be undocumented rather than absent. Both are carried into &sect;12.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Backtest Engine &middot; Architecture v1.1 &middot; the page, its manifest, and what it refuses to compute</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 11 WHAT THE EVIDENCE DOES NOT SAY ============================== -->
+<section class="page">
+  <p class="kick">Section 11</p>
+  <h2>What the evidence does not say</h2>
+  <div class="split-r">
+    <div>
+      <figure class="shot">
+        <img src="evidence/06-live-inputs-detail.png" alt="The required-inputs detail panel on the live page">
+        <figcaption><b>Figure 8.</b> The panel the live page opens for &ldquo;Required inputs&rdquo;, cropped to its first 740px of 2,752px (recorded in <code>shots.json</code>): the requirements it reads and who answers for each. It names what is missing and who handles it &mdash; and it is still a rendering of committed JSON, so it cannot tell a reader whether a named owner has done the work.</figcaption>
+      </figure>
+      <p class="small">This page is the counterpart to the rest of the document. Every claim made earlier is bounded here, in the form a reviewer can act on: what was never captured, what was captured once, and what no artefact in this repository can answer.</p>
+      <div class="note small"><strong>Nothing here was inferred from a screenshot.</strong> Where a figure and a JSON file disagree, the JSON file wins and the screenshot is described as what it is. That rule is why this page can be short: the honest limits were already recorded at the point of each claim.</div>
+    </div>
+    <div>
+      <h4>Never captured, and why</h4>
+      <table class="tbl compact">
+        <thead><tr><th style="width:30mm">Surface</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td class="k">n8n editor UI</td><td><strong>Not captured.</strong> The instance was inspected through its API and the results are committed as JSON (<code>cloud-deployed-source-20261210.json</code>, <code>cloud-parity-readback-20261210.json</code>). No screenshot of the canvas exists in this repository, and none is drawn here: a redrawn workflow diagram would assert a node topology nobody verified.</td></tr>
+          <tr><td class="k">Supabase</td><td><strong>Not captured.</strong> No table view, no row count read directly. The gatherer's own reported run output is the evidence (<code>gatherer-delivery-note-v1.json</code>), and it says of itself that it is &ldquo;not a re-read of storage from this checkout&rdquo;.</td></tr>
+          <tr><td class="k">GitHub Actions run pages</td><td><strong>Not captured.</strong> The two dispatches are cited by run id and URL from the published <code>source</code> block; the logs were not read for this document.</td></tr>
+          <tr><td class="k">Any live research-model execution</td><td><strong>Does not exist.</strong> The bounded webhook probe used <code>fixture_constant</code>. No committed artefact shows a research model answering a real morning through the deployed parent.</td></tr>
+        </tbody>
+      </table>
+      <h4>Captured once, and therefore not a claim about a period</h4>
+      <ul class="small">
+        <li><b>Parity:</b> one date (2024-01-10), one model (<code>challenger_v1</code>), one execution pair (7814 &rarr; 7816). <code>all_match: true</code> is a seam test.</li>
+        <li><b>The live page:</b> one read at 2026-12-11T11:37:59Z, HTTP 200, 32,577 bytes, sha256 <code>b19a4d7a&hellip;</code>. The next deployment can change it; nothing in the repository pins the served HTML.</li>
+        <li><b>The deployment observation:</b> 2026-12-10T09:22:25Z. It does not describe today's instance, and it explicitly does not describe the later repository bundle.</li>
+        <li><b>Readiness:</b> measured 2026-11-23T22:10:00Z. It is a measurement of a matrix, not a live status light.</li>
+      </ul>
+      <h4>Cannot be answered from this repository at all</h4>
+      <ul class="small">
+        <li>Whether the archived release calendar will be obtained, and by whom &mdash; the declared arm is blocked on it, and the gap register in &sect;12 records it as missing data rather than missing code.</li>
+        <li>Whether the gold source and broker-DXY proxies will be licensed for anything beyond research &mdash; the artefacts mark the proxies approved, and say nothing about redistribution.</li>
+        <li>Whether the published page's copy defects will be corrected, and whether the deployment will be brought level with the pinned bundle.</li>
+      </ul>
+      <div class="warn small"><strong>One deliberate omission, stated.</strong> This document does not print a single accuracy figure as a headline. The run's pooled 0.5107 with a Wilson lower bound of 0.4710 is reported where it belongs &mdash; in the accounting on page 8 &mdash; together with the artefact's own refusal of an edge claim. A summary that promoted it would be the exact error the engine was built to prevent.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Backtest Engine &middot; Architecture v1.1 &middot; the limits, stated rather than implied</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 12 GAP REGISTER ============================== -->
+<section class="page">
+  <p class="kick">Section 12</p>
+  <h2>Gap register</h2>
+  <p class="lead">Fifteen gaps, sorted by what would actually close them. A gap that needs a purchase, a decision or a re-run is a different problem from one that needs a line of code, and the difference decides who can close it.</p>
+  <div class="split-l">
+    <div>
+      <h4>A &middot; Missing data &mdash; no artefact can substitute</h4>
+      <table class="tbl compact">
+        <thead><tr><th style="width:6mm">#</th><th style="width:34mm">Gap</th><th>Evidence and what closes it</th></tr></thead>
+        <tbody>
+          <tr><td>A1</td><td class="k">Archived release calendar</td><td>Absent on all 521 mornings, so the declared arm produces 0 calls. Closes with an archived BLS/BEA/Fed schedule staged as <code>h1-v1/calendar.json</code></td></tr>
+          <tr><td>A2</td><td class="k">5-minute tape + pre-setup level ladder</td><td>Tests 3, 4 and the three extensions are <code>blocked_on_history</code>: &ldquo;neither exists for these mornings&rdquo;. Not recoverable retrospectively &mdash; a historical limit</td></tr>
+          <tr><td>A3</td><td class="k">35 sessions without an outcome</td><td>486 of 521 carry one; the 35 run 2026-10-13&hellip;2026-11-30 because <code>run-v1</code> stops at 2026-10-12. Closes with an outcome artefact on the same 05:00&ndash;05:00 session</td></tr>
+          <tr><td>A4</td><td class="k">Missing inputs inside the window</td><td><code>ice</code> 66 mornings, <code>gold</code> 7, six series 35 each &mdash; reported, never filled</td></tr>
+        </tbody>
+      </table>
+      <h4>B &middot; Missing engineering &mdash; runnable work, in this repository</h4>
+      <table class="tbl compact">
+        <thead><tr><th style="width:6mm">#</th><th style="width:34mm">Gap</th><th>Evidence and what closes it</th></tr></thead>
+        <tbody>
+          <tr><td>B1</td><td class="k">Version 6 not republished as engine input</td><td>521 packages sealed, 521 digests reproduced, and <code>counts_as_engine_input: false</code>. The engine reads version 3 with six manifest rows, so the identity join refuses v6 <em>before a value is read</em></td></tr>
+          <tr><td>B2</td><td class="k">&ldquo;Version&rdquo; names a run, not a set</td><td>The register's technical note: the gatherer &ldquo;publishes a different set of ids under that same version number&rdquo;. Closes by identifying a package set rather than a run</td></tr>
+          <tr><td>B3</td><td class="k">Deployment behind the pin</td><td>Deployed <code>4488ec74</code> (2026-12-10T09:22Z) against pinned <code>usd-l1-cloud-runtime-v3</code> / <code>b81c7088</code> (committed 21:05Z). Closes with a redeploy and a fresh read-back</td></tr>
+          <tr><td>B4</td><td class="k">Parity proved on one morning</td><td>Parent 7814 / child 7816 on 2024-01-10 only. Closes with a read-back over a period, not a date</td></tr>
+          <tr><td>B5</td><td class="k">No hosted execution of a research model</td><td>The webhook probe used <code>fixture_constant</code>. <code>USD-L1-25F-H1-v0.1.0</code> is explicitly &ldquo;not one of these adapters&rdquo;</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h4>C &middot; Historical limits &mdash; cannot be closed, only disclosed</h4>
+      <table class="tbl compact">
+        <thead><tr><th style="width:6mm">#</th><th style="width:34mm">Limit</th><th>Disclosure it requires</th></tr></thead>
+        <tbody>
+          <tr><td>C1</td><td class="k">Tapes were never archived</td><td>Any trade-path claim about these mornings is impossible, not pending. The modules say <code>blocked_on_history</code> rather than printing a zero</td></tr>
+          <tr><td>C2</td><td class="k">Proxies stand in for three series</td><td><code>ice</code> = broker <code>DXY.cash</code> for the ICE spot fixing (approved); <code>gold</code> = OANDA XAU/USD for the LBMA PM auction (approved); <code>qqq</code> = OANDA NAS100 for the QQQ close (<strong>approved: false</strong>)</td></tr>
+          <tr><td>C3</td><td class="k">Clock is declared, not received</td><td>&ldquo;No verified clock: the macro values rest on a declared publication rule and the tape inputs on a bar-completion clock; neither is a recipient receipt&rdquo;</td></tr>
+        </tbody>
+      </table>
+      <h4>D &middot; Publication and copy defects &mdash; visible on the live page</h4>
+      <table class="tbl compact">
+        <thead><tr><th style="width:6mm">#</th><th style="width:34mm">Defect</th><th>What the artefacts show instead</th></tr></thead>
+        <tbody>
+          <tr><td>D1</td><td class="k">&ldquo;Executed by the engine-run dispatch&rdquo;</td><td>4 of 6 rows say <code>kind: "local"</code>, &ldquo;no hosted execution is claimed&rdquo;. Closes by fixing the copy, not the data</td></tr>
+          <tr><td>D2</td><td class="k">Progress names <code>usd_l1_25f_h1</code></td><td>The same page registers <code>usd-layer1-challenger-v1</code> as the model. Two names, one panel; disclosed on page 3 and left standing</td></tr>
+          <tr><td>D3</td><td class="k">No timestamp on the read-back</td><td>The status contract requires <code>verified_at: null</code>, so &ldquo;read &mdash; no timestamp published&rdquo; is accurate rather than evasive</td></tr>
+        </tbody>
+      </table>
+      <div class="note small"><strong>One decision reframes A1, C2 and D1 together.</strong> The selected period is <em>configuration</em>, not a choice of convenience: <b>X-07</b> was corrected by owner instruction so that &ldquo;the requested period is recorded separately from achieved coverage&rdquo;, with exact two-year bounds fixed by the owner on 2026-12-01. Achievement then covered 486 of 521 mornings. Moving the period to make A3 disappear would be a different backtest, so it stays a decision for the owner (&sect;13).</div>
+      <p class="tiny muted">Provenance: <code>input-status-v1.json</code>, <code>gatherer-delivery-note-v1.json</code>, <code>component-requirements.register.json</code>, <code>usd-25f-h1-521-run-v1.json</code>, <code>cloud-deployed-source-20261210.json</code>, <code>engine-runs/index.json</code>, and the live-page read of 2026-12-11T11:37:59Z. No row rests on a screenshot alone.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Backtest Engine &middot; Architecture v1.1 &middot; fifteen gaps, sorted by closure</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 13 DECISIONS ============================== -->
+<section class="page">
+  <p class="kick">Section 13</p>
+  <h2>Decisions settled, and decisions still open</h2>
+  <p class="lead">An unresolved decision is not the same kind of thing as missing data, missing code, or a limit of history. Mixed together they read as one backlog; separated, several of the fifteen gaps turn out to be waiting on a named person rather than on work.</p>
+  <div class="split-r">
+    <div>
+      <h4>Settled &mdash; with the instrument that settled it</h4>
+      <table class="tbl compact">
+        <thead><tr><th style="width:30mm">Decision</th><th>How it is recorded</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Selected period</td><td><b>X-07</b>, owner instruction: no availability-driven window, requested period separate from achieved coverage. Exact two-year bounds fixed by the owner on 2026-12-01</td></tr>
+          <tr><td class="k">Broker DXY as proxy</td><td><b>OD-6</b>, owner, 2026-12-10: &ldquo;FTMO DXY is approved as the labelled PROXY_BROKER_DXY input for this backtest variant&hellip; This is not blanket approval to substitute other instruments.&rdquo; Stored verbatim in <code>proxy-dxy-binding-v1.json</code>, with <code>instrument.is_official_cash_dxy: false</code></td></tr>
+          <tr><td class="k">Gold proxy</td><td><b>H1-A03</b>, contract v0.1.3, decided 2026-12-10: OANDA XAU/USD, 5 completed intervals, <code>identity_state: amended_source</code>; factor coverage <b>514 of 521</b></td></tr>
+          <tr><td class="k">Boundary read rule</td><td>The one-hour lookahead is fixed, not merely documented: <code>priceAtCompletedBar</code> replaces the bar that <em>opens</em> at the cutoff, DST is resolved from <code>Europe/London</code> per date, and <b>360 of 360</b> priced boundaries move under the corrected rule</td></tr>
+          <tr><td class="k">Research-only scope</td><td>All six published runs carry <code>labels.synthetic: true</code> and <code>excluded_from</code> three registers, so nothing here is a production or performance claim</td></tr>
+        </tbody>
+      </table>
+      <div class="note small"><strong>Why the decisions are quoted rather than paraphrased.</strong> The binding stores the owner's five sentences verbatim and re-verifies them by test, so a later paraphrase cannot soften &ldquo;not blanket approval to substitute other instruments&rdquo; into a general licence. This document follows the same rule: where a decision exists, its own words are printed.</div>
+    </div>
+    <div>
+      <h4>Open &mdash; each waiting on a named person, not on more code</h4>
+      <table class="tbl compact">
+        <thead><tr><th style="width:30mm">Open decision</th><th>State and who holds it</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Publisher of record for the real-yield leg</td><td><b>H1-A02</b> is <code>proposed_pending_owner</code>. Until it is decided, 4,805 records carry <code>received_at_utc: null</code> &mdash; no receipt, by construction</td></tr>
+          <tr><td class="k"><code>qqq</code> substitution</td><td>NAS100 stands in for the QQQ close with <code>approved: false</code> on every input row. It is one of the reasons the declared arm cannot run</td></tr>
+          <tr><td class="k">Four coordinator rules</td><td><b>F11, F12, F13 and F8</b> need ratification &mdash; four decisions, explicitly <em>not</em> four data requests</td></tr>
+          <tr><td class="k">Release calendar</td><td>Procurement plus staging as <code>event-calendar-v1.json</code>. The single blocker between the run of record and a declared-model result</td></tr>
+          <tr><td class="k">Licensing and redistribution</td><td>The broker and OANDA tapes are licensed and gitignored; <code>audit-v1</code> attests hash, rows and window, and the CSVs are absent from this checkout. Any use beyond research is undecided</td></tr>
+        </tbody>
+      </table>
+      <h4>The four kinds of &ldquo;not yet&rdquo;, kept apart</h4>
+      <table class="tbl compact nb">
+        <tbody>
+          <tr><td class="k" style="width:32mm">Open decision</td><td>A person must choose: H1-A02, <code>qqq</code>, F11/F12/F13/F8, the calendar purchase, licensing. Doing more engineering changes none of them</td></tr>
+          <tr><td class="k">Missing data</td><td>Nothing in the repository can supply it: the archived calendar, the 5-minute tapes, the level ladders, the 35 outcome-less tail sessions</td></tr>
+          <tr><td class="k">Missing engineering</td><td>Runnable today: republish v6 as an engine input, identify a package <em>set</em> rather than a run, redeploy and re-read parity over a period</td></tr>
+          <tr><td class="k">Historical limit</td><td>Permanent and only disclosable: tapes never archived, proxies for three series, a declared rather than received clock</td></tr>
+        </tbody>
+      </table>
+      <p class="tiny muted">The distinction is not academic. A missing-data gap mis-filed as a decision produces another meeting; a decision mis-filed as engineering produces a pull request that cannot merge its own question. The gap register in &sect;12 labels each of its fifteen rows with one of these four, and the labels are the reason the register is short enough to act on.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Backtest Engine &middot; Architecture v1.1 &middot; what is settled, what is waiting on a person, what is waiting on history</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 14 FIGURES ============================== -->
+<section class="page">
+  <p class="kick">Section 14</p>
+  <h2>Figure inventory, and how to regenerate every one</h2>
+  <p class="lead">Seven captures, one derived diagram, three surfaces not drawn. Every capture names the element it came from, so a reader can re-take it: <code>evidence/shots.json</code> records the file, URL, selector, clip and crop note for all seven, and <code>states.json</code> records the page's own words at the same moment.</p>
+  <table class="tbl compact">
+    <thead><tr><th style="width:10mm">Fig</th><th style="width:44mm">File &middot; selector</th><th style="width:42mm">Surface</th><th style="width:24mm">Captured</th><th>What it explains &middot; limitation</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td class="k"><code>01</code>-live-selection.png<br><code>.cr-head</code> 1056&times;289</td><td>GitHub Pages, live</td><td>2026-12-11<br>11:37:59Z</td><td>Eight assets offered, one research backtest. <em>Limitation:</em> the note is the page's own sentence, not a registry query re-run here</td></tr>
+      <tr><td>2</td><td class="k">inline SVG<br>no file</td><td><b>Derived</b></td><td>&mdash;</td><td>Nine stages and their files. <em>Limitation:</em> drawn from inspected configuration; it is an argument, not a photograph, and is labelled as one</td></tr>
+      <tr><td>3</td><td class="k"><code>05</code>-live-run-panel.png<br><code>#crRunPanel</code></td><td>GitHub Pages, live</td><td>2026-12-11<br>11:37:59Z</td><td>Nine controls, all disabled. <em>Limitation:</em> cropped to 620px of 4,266px &mdash; the panel continues below the crop</td></tr>
+      <tr><td>4</td><td class="k"><code>07</code>-run-panel-local.png<br><code>#crRunPanel</code></td><td><code>127.0.0.1:5810</code>, local</td><td>same run</td><td>The same panel with a real registry. <em>Limitation:</em> four fixtures, no publication; same 620px crop</td></tr>
+      <tr><td>5</td><td class="k"><code>03</code>-live-published-runs.png<br><code>#crPublished</code></td><td>GitHub Pages, live</td><td>2026-12-11<br>11:37:59Z</td><td>Six rows read from <code>index.json</code>. <em>Limitation:</em> cropped to 1080px of 4,266px</td></tr>
+      <tr><td>6</td><td class="k"><code>02</code>-live-flow.png<br><code>#crStage</code> 1026&times;1067</td><td>GitHub Pages, live</td><td>2026-12-11<br>11:37:59Z</td><td>Three bands, manifest-driven. <em>Limitation:</em> uncropped; shown at 70% width here for the page box</td></tr>
+      <tr><td>7</td><td class="k"><code>04</code>-live-journey.png<br><code>#journeyPanel</code> 1056&times;586</td><td>GitHub Pages, live</td><td>2026-12-11<br>11:37:59Z</td><td>The handoff block and its command. <em>Limitation:</em> shows the fragment the page prints, not a dispatch that was clicked</td></tr>
+      <tr><td>8</td><td class="k"><code>06</code>-live-inputs-detail.png<br><code>#crProgress</code></td><td>GitHub Pages, live</td><td>2026-12-11<br>11:37:59Z</td><td>Requirements and owners. <em>Limitation:</em> cropped to 740px of 2,752px; a rendering of committed JSON</td></tr>
+    </tbody>
+  </table>
+  <div class="cols-2">
+    <div>
+      <h4>Three surfaces deliberately not drawn</h4>
+      <table class="tbl compact">
+        <thead><tr><th style="width:30mm">Surface</th><th>Why there is no figure</th></tr></thead>
+        <tbody>
+          <tr><td class="k">n8n editor UI</td><td>The instance was read through its API, not its canvas. A redrawn topology would assert node wiring nobody captured; the deployment is therefore described in prose and JSON (&sect;7)</td></tr>
+          <tr><td class="k">Supabase</td><td>No table view and no independently re-read row count. The gatherer's delivery note is quoted instead, and it states it is not a storage re-read</td></tr>
+          <tr><td class="k">GitHub Actions run pages</td><td>Two run ids are cited from the published <code>source</code> block; their logs were not opened for this document</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h4>Regenerate, in this order</h4>
+      <div class="tree">node scripts/capture-backtest-engine-architecture-shots.js
+node scripts/record-backtest-engine-architecture-baseline.js
+node scripts/build-backtest-engine-architecture-pdf.js \
+     --png &lt;dir&gt; --report &lt;file&gt;</div>
+      <p class="tiny muted">The capture script reads the live page over HTTPS (or the host named by <code>--live-url</code>) and records the URL it actually read, so a caption cannot claim a surface the run did not reach. The PDF build measures every page against the 297&times;210mm box and <b>refuses to write</b> if a page overflows, if a footer is missing, if content runs behind the footer, or if any image failed to load &mdash; the same rule that caught the crops recorded above.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Backtest Engine &middot; Architecture v1.1 &middot; eight figures, seven of them photographs of something a reader can open</span><span class="pg"></span></div>
+</section>
+</body>
+</html>
+
