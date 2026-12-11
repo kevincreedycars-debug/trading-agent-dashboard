@@ -1,0 +1,97 @@
+{
+  "schema_version": "backtest-engine-board-lane-v1",
+  "lane": "deployment",
+  "owner": "Deployment and verification",
+  "owns": "What the cloud instance runs, what it can be shown to return, and the architecture record.",
+  "updated_at": "2026-12-11",
+  "cards": [
+    {
+      "id": "BT-801",
+      "title": "Carry the trade path and the accounts into the cloud bundle",
+      "workstream": "deployment",
+      "scope": { "kind": "shared", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Deployment and verification",
+      "priority": "P2",
+      "status": "blocked",
+      "needed_for_first_run": false,
+      "why": "The deployed runtime reports a path state and returns no execution, no account and no currency, because the simulation and the accounting are not part of the bundle. A hosted candidate call fails outright for that reason.",
+      "next_action": "Bundle the simulation, the conversion and the account carry into the cloud runtime, then replay one morning and compare it with the local run.",
+      "dependency": {
+        "text": "A hosted call that reads real inputs (card BT-402), because there is nothing to compare until it does.",
+        "owner": "Backtest controller"
+      },
+      "acceptance": [
+        "The deployed bundle returns an execution and an account for a morning.",
+        "Its figures reconcile with the local run for the same morning.",
+        "A candidate call returns a result instead of an error.",
+        "The bundle's digest is recorded against the pinned version."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "path": "data/usd-layer1-backtester/n8n/cloud-changed-paths-20261210.json", "note": "The comparison that shows the simulation and accounting execute only in the checkout." },
+        { "path": "data/usd-layer1-backtester/n8n/cloud-candidate-refusal-20261210.json", "note": "The failed call, with the executions either side of it." },
+        { "path": "data/usd-layer1-backtester/n8n/deployment-verification-20261208.json", "note": "The bundle version and digest the instance was serving." }
+      ]
+    },
+    {
+      "id": "BT-802",
+      "title": "Keep a dated record of what the cloud instance holds",
+      "workstream": "deployment",
+      "scope": { "kind": "shared", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Deployment and verification",
+      "priority": "P2",
+      "status": "done",
+      "needed_for_first_run": false,
+      "why": "A hosted claim that cannot be checked without logging into the instance is a claim nobody can audit. The record has to live beside the code.",
+      "next_action": "Nothing to start. Every upload and every call is stored the same way.",
+      "acceptance": [
+        "Each record carries the time it was taken and what it asked for.",
+        "Execution identifiers are kept so a result can be found again.",
+        "A record says what it did not prove."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "path": "data/usd-layer1-backtester/n8n/test-selection-verification-20261210.json", "note": "The latest record: four workflows uploaded, one call, its executions and its verdict." },
+        { "path": "data/usd-layer1-backtester/n8n/deployment-verification-20261208.json", "note": "An earlier record of the same shape, two days before." }
+      ],
+      "completion": {
+        "summary": "Six verification records are stored from 2026-11-21 to 2026-12-10. Each names what was uploaded, what was asked, the execution identifiers, and what the call did not prove.",
+        "accepted_at": "2026-12-11",
+        "evidence": [
+          { "path": "data/usd-layer1-backtester/n8n/test-selection-verification-20261210.json", "note": "The most recent record and its four uploads." },
+          { "path": "data/usd-layer1-backtester/n8n/cloud-deployed-source-20261210.json", "note": "The code read back from the instance, stored with the record." }
+        ]
+      }
+    },
+    {
+      "id": "BT-803",
+      "title": "Draw the architecture map from captured evidence",
+      "workstream": "docs",
+      "scope": { "kind": "shared", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Deployment and verification",
+      "priority": "P3",
+      "status": "done",
+      "needed_for_first_run": false,
+      "why": "An architecture page drawn from memory drifts from the code within a week. One drawn from captures can be checked against the pages it describes.",
+      "next_action": "Nothing to start. The captures are retaken before the map is edited again.",
+      "acceptance": [
+        "Every figure in the map is a capture of a page named in it.",
+        "Each figure carries the moment it was taken.",
+        "The map states what it deliberately does not draw."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html", "note": "The map, with its figures and their capture times." },
+        { "path": "docs/backtester-architecture/evidence/shots.json", "note": "The capture manifest the figures are taken from." }
+      ],
+      "completion": {
+        "summary": "The map was rebuilt against the live host and the local control room on 2026-12-11, and each of its figures carries the moment it was taken and the page it came from.",
+        "accepted_at": "2026-12-11",
+        "evidence": [
+          { "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html", "note": "The figures and the capture time each one states." },
+          { "path": "docs/backtester-architecture/evidence/shots.json", "note": "The manifest the figures are drawn from." }
+        ]
+      }
+    }
+  ]
+}

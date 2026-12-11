@@ -1,0 +1,79 @@
+{
+  "schema_version": "backtest-engine-board-lane-v1",
+  "lane": "coordinator",
+  "owner": "Coordinator",
+  "owns": "Reconciliation, overall status, the disclosed limits and this board.",
+  "updated_at": "2026-12-11",
+  "reconciled_at": "2026-12-11",
+  "subject": {
+    "asset": "USD",
+    "backtest": "usd-25-factor-research",
+    "backtest_label": "USD 25-factor backtest",
+    "model": "usd-layer1-challenger-v1",
+    "research_model": "USD-L1-25F-H1-v0.1.0",
+    "period": "2024-12-02 to 2026-11-30, 521 London sessions",
+    "sessions": 521,
+    "dataset_version_engine_reads": 3,
+    "dataset_version_delivered": 6,
+    "note": "The only research backtest registered for any asset. The readiness matrix beside it was measured on 2026-11-23 and the selection was registered on 2026-12-10."
+  },
+  "limits": [
+    {
+      "id": "LP-1",
+      "title": "No archived tape, so no trade-path claims",
+      "text": "The market data was never stored as a replayable tape with measured spreads or open interest, so a trade-path claim over this period rests on substitutes the documents refuse.",
+      "forbids": "Scores for the trade-path tests. Three tests and three extensions stand blocked on history instead of being shown as zero."
+    },
+    {
+      "id": "LP-2",
+      "title": "Three inputs stand on a substitute",
+      "text": "The dollar index is a broker proxy approved on 2026-11-20, gold is the excluded venue's own bid approved on 2026-12-05, and the QQQ row has no approved substitute at all.",
+      "forbids": "Calling the input set licensed or complete. The QQQ substitution is card BT-103, and it is the one substitution still unapproved."
+    },
+    {
+      "id": "LP-3",
+      "title": "The release clock is declared, not received",
+      "text": "No morning in the period carries a received-at receipt as held input, so the availability clock rests on the first-vintage rule rather than on a recorded arrival.",
+      "forbids": "A claim that the model only saw what had arrived. The declared arm refuses every morning that needs a bound source, which is what card BT-104 is about."
+    },
+    {
+      "id": "LP-4",
+      "title": "No morning carries every input",
+      "text": "Zero of 521 mornings are complete-model ready. Eleven of the twenty-four published market and test combinations are blocked, and the other thirteen are scored on partial inputs.",
+      "forbids": "A claim that the backtest is ready to run end to end on real data today."
+    }
+  ],
+  "cards": [
+    {
+      "id": "BT-901",
+      "title": "Publish this task board",
+      "workstream": "docs",
+      "scope": { "kind": "shared", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Coordinator",
+      "priority": "P1",
+      "status": "ready_to_verify",
+      "needed_for_first_run": false,
+      "why": "There was no single page showing what remains, who owns it and what is blocked. Without one, the architecture document is read as a status report and old blocker lists are re-quoted as current.",
+      "next_action": "Merge the open board pull request, then re-read the published page and accept this card.",
+      "acceptance": [
+        "The page is live at the published address and reads without JavaScript.",
+        "Every card in the register appears once, in the column its status names.",
+        "The shared navigation offers the board from every published page and its guard check passes."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "path": "backtest-engine-board.html", "note": "The page itself, generated from the register between marked regions." },
+        { "path": "data/backtest-engine-board/lanes", "note": "The eight lane files the board is built from, one owner each." },
+        { "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html", "note": "The architecture source of truth this board links to and does not repeat." }
+      ],
+      "verification": {
+        "what": "The published page shows the same counts and the same cards as the register, and nothing on it claims to save a change.",
+        "steps": [
+          "Run npm run board:check locally and confirm the register and the page agree.",
+          "Open the published page, filter to Needed for first real run, and count seven cards.",
+          "Open one card, follow an evidence link, and confirm it resolves to a committed file."
+        ]
+      }
+    }
+  ]
+}

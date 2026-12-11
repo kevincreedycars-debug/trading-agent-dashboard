@@ -1,0 +1,134 @@
+{
+  "schema_version": "backtest-engine-board-lane-v1",
+  "lane": "data",
+  "owner": "Data collection",
+  "owns": "Source access, the gathering assignments and the dataset the engine reads.",
+  "updated_at": "2026-12-11",
+  "cards": [
+    {
+      "id": "BT-201",
+      "title": "Stage an archived release calendar the rule can accept",
+      "workstream": "sources",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Data collection",
+      "priority": "P1",
+      "status": "blocked",
+      "needed_for_first_run": true,
+      "why": "The declared arm needs a complete calendar for every morning and holds none, so it refuses all 521 mornings. This is the one blocker that turns the declared model from refusing into calling.",
+      "next_action": "Agree the rule, then capture the dated BLS, BEA and Federal Reserve schedules for the period and stage them as the calendar input.",
+      "dependency": {
+        "text": "The freshness rule on card BT-102, and your authority to buy or capture the schedules.",
+        "owner": "You"
+      },
+      "acceptance": [
+        "A calendar input exists for every session from 2024-12-02 to 2026-11-30.",
+        "Every entry carries the date its schedule was first published.",
+        "The engine reads the file and the cutoff rule accepts it.",
+        "The declared arm stops refusing every morning."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "path": "data/usd-layer1-backtester/h1-v1", "note": "The staged hour inputs: nine series sit here and no calendar file does." },
+        { "path": "data/usd-layer1-backtester/market-readiness-v1.json", "note": "The published matrix whose blocked combinations name the calendar as the missing dataset." },
+        { "path": "lib/layer1_backtesting/screen.js", "note": "The readiness page's blocker for this gap, which is the reason a morning cannot be judged." }
+      ]
+    },
+    {
+      "id": "BT-202",
+      "title": "Collect the thirty-five sessions with no outcome",
+      "workstream": "sources",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Data collection",
+      "priority": "P2",
+      "status": "todo",
+      "needed_for_first_run": false,
+      "why": "Outcomes exist for 486 of 521 sessions. The last thirty-five, from 2026-10-13 to 2026-11-30, sit outside the outcome tape, so any accuracy figure is quoted over a shorter period than the run claims.",
+      "next_action": "Fetch the missing outcomes for the thirty-five sessions and republish the coverage figure, or record why a session cannot be scored.",
+      "acceptance": [
+        "Every session in the period carries an outcome or a written reason.",
+        "The coverage figure is republished from the data rather than adjusted by hand.",
+        "The run record states the period it measured and the period it requested."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json", "note": "The run's own coverage block: 521 requested, fewer with an outcome." },
+        { "path": "data/usd-layer1-inputs/window-v1.json", "note": "The window rule that keeps the requested period separate from the achieved one." }
+      ]
+    },
+    {
+      "id": "BT-204",
+      "title": "Price the auction data instead of assuming it",
+      "workstream": "sources",
+      "scope": { "kind": "optional", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Data collection",
+      "priority": "P3",
+      "status": "todo",
+      "needed_for_first_run": false,
+      "why": "The gold row is served by an approved substitute, so the licence is not needed to run. Its price is still unknown, so nobody can judge whether the substitute is the cheaper answer for good.",
+      "next_action": "Ask the venue for a written price for the auction data and record it beside the substitute that is in use.",
+      "acceptance": [
+        "A written price and its terms are recorded, with a date.",
+        "The card states whether the substitute stays cheaper at that price.",
+        "Nothing here changes the approved substitute unless you say so."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "path": "data/usd-layer1-backtester/input-status-v1.json", "note": "The approved gold substitute and the licence question left open beside it." },
+        { "path": "data/usd-layer1-inputs/contract-v1.json", "note": "The gold rows and the source they would use if a licence were held." }
+      ]
+    },
+    {
+      "id": "BT-205",
+      "title": "Publish the requirements pack for Astra",
+      "workstream": "sources",
+      "scope": { "kind": "shared", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Data collection",
+      "priority": "P2",
+      "status": "in_progress",
+      "needed_for_first_run": false,
+      "why": "Thirteen questions about the inputs and their rights are open with the review body, and two approvals have been given. The pack that asks them exists on an open pull request and is not yet on the main branch.",
+      "next_action": "Merge the open pull request that adds the pack, then move this card to ready to verify with the merge as its evidence.",
+      "acceptance": [
+        "The pack is merged and reachable from the assignment folder.",
+        "The pack counts its open questions and the approvals already given.",
+        "No question asks for something the coordinator has not recorded."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "href": "https://github.com/kevincreedycars-debug/trading-agent-dashboard/pull/107", "note": "The open pull request that adds the pack." },
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2", "note": "The assignment folder the pack is written against." }
+      ]
+    },
+    {
+      "id": "BT-206",
+      "title": "Relay the pack to Astra and bring her answers back",
+      "workstream": "sources",
+      "scope": { "kind": "shared", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "You",
+      "priority": "P2",
+      "status": "waiting_on_you",
+      "needed_for_first_run": false,
+      "why": "Nothing in this repository can send the pack. It is written to be relayed by hand, so its questions stay unanswered until you carry it across.",
+      "next_action": "Once the pack is merged, send it to Astra and record her answers in the assignment folder.",
+      "dependency": {
+        "text": "The pack must be merged first.",
+        "owner": "Data collection"
+      },
+      "acceptance": [
+        "Every open question carries an answer or an explicit refusal.",
+        "Each answer is recorded in the assignment folder with the date it arrived.",
+        "The contract and the readiness matrix are rebuilt to follow the answers."
+      ],
+      "updated_at": "2026-12-11",
+      "user_action": {
+        "what": "Send the merged pack to Astra by hand, then record her answers in the assignment folder where the coordinator and the lanes can read them.",
+        "unblocks": "Thirteen open questions, including the release-clock rule and the rights question, and the approvals the model still needs.",
+        "route": "The pack is a file in this repository and travels by whatever channel you already use with Astra. Nothing is sent from here and no credential is needed."
+      },
+      "evidence": [
+        { "href": "https://github.com/kevincreedycars-debug/trading-agent-dashboard/pull/107", "note": "The pack this card relays." },
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2", "note": "Where the answers are recorded when they arrive." }
+      ]
+    }
+  ]
+}

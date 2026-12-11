@@ -1,0 +1,62 @@
+{
+  "schema_version": "backtest-engine-board-lane-v1",
+  "lane": "controls",
+  "owner": "Front-end",
+  "owns": "The controls a reader touches on the published pages.",
+  "updated_at": "2026-12-11",
+  "cards": [
+    {
+      "id": "BT-601",
+      "title": "Keep the run panel read-only on the live host",
+      "workstream": "controls",
+      "scope": { "kind": "shared", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Front-end",
+      "priority": "P2",
+      "status": "done",
+      "needed_for_first_run": false,
+      "why": "The live page is served by a static host that cannot run anything. A panel that looks live but does nothing invites a reader to believe a run happened when it did not.",
+      "next_action": "Nothing to start. A new control follows the same rule: no action on the live host.",
+      "acceptance": [
+        "Every control is visibly disabled on the published host.",
+        "The panel says where a run can actually be started.",
+        "A capture of the live panel is kept as evidence.",
+        "The local control room enables the same panel."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "path": "docs/backtester-architecture/evidence/05-live-run-panel.png", "note": "The published panel, captured 2026-12-11, with every control disabled." },
+        { "path": "docs/backtester-architecture/evidence/07-run-panel-local.png", "note": "The same panel served by the local control room, controls enabled." }
+      ],
+      "completion": {
+        "summary": "On the published host every control in the run panel renders disabled and the page names the local control room as the only place a run starts. Both states were captured on 2026-12-11.",
+        "accepted_at": "2026-12-11",
+        "evidence": [
+          { "path": "docs/backtester-architecture/evidence/05-live-run-panel.png", "note": "The disabled state on the live host." },
+          { "path": "docs/backtester-architecture/evidence/07-run-panel-local.png", "note": "The enabled state on the local control room." }
+        ]
+      }
+    },
+    {
+      "id": "BT-602",
+      "title": "Let a filtered board be linked, not just looked at",
+      "workstream": "controls",
+      "scope": { "kind": "shared", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Front-end",
+      "priority": "P3",
+      "status": "todo",
+      "needed_for_first_run": false,
+      "why": "The filters on this board live only in the page, so a reader who narrows the board to one owner cannot send that view to anyone. Every filtered view has to be rebuilt by hand.",
+      "next_action": "Write the filters into the address bar and read them back on load, so a filtered view is a link.",
+      "acceptance": [
+        "Each filter choice appears in the address bar.",
+        "Opening that address reproduces the same view.",
+        "An unknown filter value falls back to showing everything."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "path": "backtest-engine-board.html", "note": "The page whose filters this card makes shareable." },
+        { "path": "scripts/build_backtest_engine_board.js", "note": "The generator that owns the filter markup and the card data." }
+      ]
+    }
+  ]
+}
