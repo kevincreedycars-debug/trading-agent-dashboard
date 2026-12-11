@@ -22,12 +22,12 @@
   pins both outbound hrefs and the sixteen-page report, and fails a page that mixes line endings.
 - **Two guards hold the page: what it says, and how it behaves.** `tests/backtest_engine_board.test.js` 5/5 builds in a
   temporary workspace and tests the committed register against the committed page, checks one lane per card, one card
-  per id and one region per name, and refuses ~20 hand-built registers card by card. `tests/backtest_engine_board.browser.test.js`
+  per id and one region per name, and refuses 22 hand-built registers card by card. `tests/backtest_engine_board.browser.test.js`
   4/4 opens the page in Chromium and holds the shared bar and rail, the card count against the register, the per-status
-  columns, the action list, zero page errors and zero external requests, an opening card's five labelled fields with its
-  evidence links, the filter narrowing/counting/resetting, the board with JavaScript off, and five widths from 1440px to
-  390px with no horizontal scroll. `--check` was run after the build and after the navigation write, and the engine
-  page's own eighteen-test guard still passes with the new rail entry in place.
+  columns, the action list, zero page errors and no request beyond the page's own files and its fonts, an opening card's
+  five labelled fields with its evidence links, the filter narrowing/counting/resetting, the board with JavaScript off,
+  and five widths from 1440px to 390px with no horizontal scroll. `--check` was run after the build and after the
+  navigation write, and the engine page's own eighteen-test guard still passes with the new rail entry in place.
 
 ## 2026-12-10 (the handoff can name its arming scope, and a run's identity covers its tape)
 
