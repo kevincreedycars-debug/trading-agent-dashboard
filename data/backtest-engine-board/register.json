@@ -1,0 +1,1472 @@
+{
+  "schema_version": "backtest-engine-board-register-v1",
+  "generated_by": "scripts/build_backtest_engine_board.js",
+  "read_only_host": true,
+  "reconciled_at": "2026-12-11",
+  "subject": {
+    "asset": "USD",
+    "backtest": "usd-25-factor-research",
+    "backtest_label": "USD 25-factor backtest",
+    "model": "usd-layer1-challenger-v1",
+    "research_model": "USD-L1-25F-H1-v0.1.0",
+    "period": "2024-12-02 to 2026-11-30, 521 London sessions",
+    "sessions": 521,
+    "dataset_version_engine_reads": 3,
+    "dataset_version_delivered": 6,
+    "note": "The only research backtest registered for any asset. The readiness matrix beside it was measured on 2026-11-23 and the selection was registered on 2026-12-10."
+  },
+  "lanes": [
+    {
+      "file": "data/backtest-engine-board/lanes/00-coordinator.json",
+      "lane": "coordinator",
+      "owner": "Coordinator",
+      "owns": "Reconciliation, overall status, the disclosed limits and this board.",
+      "updated_at": "2026-12-11"
+    },
+    {
+      "file": "data/backtest-engine-board/lanes/10-research-model.json",
+      "lane": "research-model",
+      "owner": "Model definition",
+      "owns": "The model, its contract and the decisions only the owner can take.",
+      "updated_at": "2026-12-11"
+    },
+    {
+      "file": "data/backtest-engine-board/lanes/20-data.json",
+      "lane": "data",
+      "owner": "Data collection",
+      "owns": "Source access, the gathering assignments and the dataset the engine reads.",
+      "updated_at": "2026-12-11"
+    },
+    {
+      "file": "data/backtest-engine-board/lanes/30-dataset.json",
+      "lane": "dataset",
+      "owner": "Data collection",
+      "owns": "Getting delivered data into the engine, and the identity rules that let it be read.",
+      "updated_at": "2026-12-11"
+    },
+    {
+      "file": "data/backtest-engine-board/lanes/40-engine-controller.json",
+      "lane": "engine-controller",
+      "owner": "Backtest controller",
+      "owns": "The controller, the cloud route and the backtest modules.",
+      "updated_at": "2026-12-11"
+    },
+    {
+      "file": "data/backtest-engine-board/lanes/50-controls.json",
+      "lane": "controls",
+      "owner": "Front-end",
+      "owns": "The controls a reader touches on the published pages.",
+      "updated_at": "2026-12-11"
+    },
+    {
+      "file": "data/backtest-engine-board/lanes/60-reporting.json",
+      "lane": "reporting",
+      "owner": "Reporting",
+      "owns": "Run storage and the numbers the pages publish.",
+      "updated_at": "2026-12-11"
+    },
+    {
+      "file": "data/backtest-engine-board/lanes/70-deployment.json",
+      "lane": "deployment",
+      "owner": "Deployment and verification",
+      "owns": "What the cloud instance runs, what it can be shown to return, and the architecture record.",
+      "updated_at": "2026-12-11"
+    }
+  ],
+  "counts": {
+    "by_status": {
+      "todo": 6,
+      "in_progress": 1,
+      "waiting_on_you": 7,
+      "blocked": 5,
+      "ready_to_verify": 1,
+      "done": 11
+    },
+    "total": 31,
+    "needed_for_first_run": 7,
+    "your_actions": 7,
+    "done": 11
+  },
+  "statuses": [
+    {
+      "key": "todo",
+      "label": "To do",
+      "rule": "Agreed and not started."
+    },
+    {
+      "key": "in_progress",
+      "label": "In progress",
+      "rule": "Active work with a named owner."
+    },
+    {
+      "key": "waiting_on_you",
+      "label": "Waiting on you",
+      "rule": "A concrete action from you is required."
+    },
+    {
+      "key": "blocked",
+      "label": "Blocked",
+      "rule": "Names the dependency and the owner who can clear it."
+    },
+    {
+      "key": "ready_to_verify",
+      "label": "Ready to verify",
+      "rule": "The work exists; acceptance is not finished."
+    },
+    {
+      "key": "done",
+      "label": "Done",
+      "rule": "Finished, with evidence that suits the task."
+    }
+  ],
+  "workstreams": [
+    {
+      "key": "research",
+      "label": "Research and model decisions"
+    },
+    {
+      "key": "sources",
+      "label": "Source access and data gathering"
+    },
+    {
+      "key": "dataset",
+      "label": "Dataset preparation and engine consumption"
+    },
+    {
+      "key": "controller",
+      "label": "Controller and n8n integration"
+    },
+    {
+      "key": "modules",
+      "label": "Backtest modules and accounting"
+    },
+    {
+      "key": "controls",
+      "label": "Visual controls"
+    },
+    {
+      "key": "reporting",
+      "label": "Storage, analysis and reporting"
+    },
+    {
+      "key": "deployment",
+      "label": "Deployment and verification"
+    },
+    {
+      "key": "docs",
+      "label": "Architecture documentation"
+    }
+  ],
+  "cards": [
+    {
+      "id": "BT-202",
+      "title": "Collect the thirty-five sessions with no outcome",
+      "workstream": "sources",
+      "scope": {
+        "kind": "selected",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Data collection",
+      "priority": "P2",
+      "status": "todo",
+      "needed_for_first_run": false,
+      "why": "Outcomes exist for 486 of 521 sessions. The last thirty-five, from 2026-10-13 to 2026-11-30, sit outside the outcome tape, so any accuracy figure is quoted over a shorter period than the run claims.",
+      "next_action": "Fetch the missing outcomes for the thirty-five sessions and republish the coverage figure, or record why a session cannot be scored.",
+      "acceptance": [
+        "Every session in the period carries an outcome or a written reason.",
+        "The coverage figure is republished from the data rather than adjusted by hand.",
+        "The run record states the period it measured and the period it requested."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json",
+          "note": "The run's own coverage block: 521 requested, fewer with an outcome."
+        },
+        {
+          "path": "data/usd-layer1-inputs/window-v1.json",
+          "note": "The window rule that keeps the requested period separate from the achieved one."
+        }
+      ],
+      "lane": "data"
+    },
+    {
+      "id": "BT-302",
+      "title": "Make a dataset version name a package set",
+      "workstream": "dataset",
+      "scope": {
+        "kind": "shared",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Data collection",
+      "priority": "P2",
+      "status": "todo",
+      "needed_for_first_run": false,
+      "why": "The status once named six package identities that storage had never held, because the number described a run rather than the set the run wrote. The same ambiguity is what refuses a newer dataset today.",
+      "next_action": "Change the version rule so a version names one package set and one digest of that set, and record it where the loader reads it.",
+      "acceptance": [
+        "A version resolves to one package set and one digest.",
+        "A run record naming a different set is marked superseded, not deleted.",
+        "The loader refuses a set whose digest does not match its version."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "data/usd-layer1-inputs/gatherer-dataset-identity-finding-v1.json",
+          "note": "The mismatch, its two digests and the run record kept as superseded."
+        },
+        {
+          "path": "data/usd-layer1-inputs/gatherer-status-v2.json",
+          "note": "The republished status that now names the storage set."
+        }
+      ],
+      "lane": "dataset"
+    },
+    {
+      "id": "BT-402",
+      "title": "Give the cloud runtime a real-model adapter",
+      "workstream": "controller",
+      "scope": {
+        "kind": "shared",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Backtest controller",
+      "priority": "P2",
+      "status": "todo",
+      "needed_for_first_run": false,
+      "why": "The cloud runtime carries a fixture that returns a constant. A hosted call therefore proves the route works, never the model. Only the local runs have read real inputs.",
+      "next_action": "Add an adapter that reads a saved morning's inputs and calls the selected model, then compare one hosted call with the local run for the same morning.",
+      "acceptance": [
+        "A hosted call reads real inputs rather than a constant.",
+        "Its verdict matches the local run for the same morning.",
+        "The published run record names the adapter that produced it."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "backtester/lib/usd_layer1_backtester/fixture_constant.js",
+          "note": "The constant this card replaces with a real adapter."
+        },
+        {
+          "path": "backtester/lib/usd_layer1_backtester/backtest_controller.js",
+          "note": "The controller the adapter plugs into."
+        },
+        {
+          "path": "data/usd-layer1-backtester/engine-runs/index.json",
+          "note": "The six published runs, every one of them synthetic."
+        }
+      ],
+      "lane": "engine-controller"
+    },
+    {
+      "id": "BT-702",
+      "title": "Publish which of the twenty-five rows carried a value",
+      "workstream": "reporting",
+      "scope": {
+        "kind": "selected",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Reporting",
+      "priority": "P2",
+      "status": "todo",
+      "needed_for_first_run": false,
+      "why": "Seven of the twenty-five factor rows have no input, so a reader who sees twenty-five factors named cannot tell which ones contributed to the mornings that were scored.",
+      "next_action": "Publish a per-row presence table beside the run, generated from the input files rather than typed.",
+      "acceptance": [
+        "Each of the twenty-five rows reports present or absent.",
+        "An absent row names the input it lacks.",
+        "The run's summary links to the table."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "data/usd-layer1-inputs/contract-v1.json",
+          "note": "The row count and the seven rows the contract records without input."
+        },
+        {
+          "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json",
+          "note": "The run whose scored mornings this table would qualify."
+        },
+        {
+          "path": "data/usd-layer1-backtester/input-status-v1.json",
+          "note": "The per-input presence the table is generated from."
+        }
+      ],
+      "lane": "reporting"
+    },
+    {
+      "id": "BT-204",
+      "title": "Price the auction data instead of assuming it",
+      "workstream": "sources",
+      "scope": {
+        "kind": "optional",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Data collection",
+      "priority": "P3",
+      "status": "todo",
+      "needed_for_first_run": false,
+      "why": "The gold row is served by an approved substitute, so the licence is not needed to run. Its price is still unknown, so nobody can judge whether the substitute is the cheaper answer for good.",
+      "next_action": "Ask the venue for a written price for the auction data and record it beside the substitute that is in use.",
+      "acceptance": [
+        "A written price and its terms are recorded, with a date.",
+        "The card states whether the substitute stays cheaper at that price.",
+        "Nothing here changes the approved substitute unless you say so."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "data/usd-layer1-backtester/input-status-v1.json",
+          "note": "The approved gold substitute and the licence question left open beside it."
+        },
+        {
+          "path": "data/usd-layer1-inputs/contract-v1.json",
+          "note": "The gold rows and the source they would use if a licence were held."
+        }
+      ],
+      "lane": "data"
+    },
+    {
+      "id": "BT-602",
+      "title": "Let a filtered board be linked, not just looked at",
+      "workstream": "controls",
+      "scope": {
+        "kind": "shared",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Front-end",
+      "priority": "P3",
+      "status": "todo",
+      "needed_for_first_run": false,
+      "why": "The filters on this board live only in the page, so a reader who narrows the board to one owner cannot send that view to anyone. Every filtered view has to be rebuilt by hand.",
+      "next_action": "Write the filters into the address bar and read them back on load, so a filtered view is a link.",
+      "acceptance": [
+        "Each filter choice appears in the address bar.",
+        "Opening that address reproduces the same view.",
+        "An unknown filter value falls back to showing everything."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "backtest-engine-board.html",
+          "note": "The page whose filters this card makes shareable."
+        },
+        {
+          "path": "scripts/build_backtest_engine_board.js",
+          "note": "The generator that owns the filter markup and the card data."
+        }
+      ],
+      "lane": "controls"
+    },
+    {
+      "id": "BT-205",
+      "title": "Publish the requirements pack for Astra",
+      "workstream": "sources",
+      "scope": {
+        "kind": "shared",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Data collection",
+      "priority": "P2",
+      "status": "in_progress",
+      "needed_for_first_run": false,
+      "why": "Thirteen questions about the inputs and their rights are open with the review body, and two approvals have been given. The pack that asks them exists on an open pull request and is not yet on the main branch.",
+      "next_action": "Merge the open pull request that adds the pack, then move this card to ready to verify with the merge as its evidence.",
+      "acceptance": [
+        "The pack is merged and reachable from the assignment folder.",
+        "The pack counts its open questions and the approvals already given.",
+        "No question asks for something the coordinator has not recorded."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "href": "https://github.com/kevincreedycars-debug/trading-agent-dashboard/pull/107",
+          "note": "The open pull request that adds the pack."
+        },
+        {
+          "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2",
+          "note": "The assignment folder the pack is written against."
+        }
+      ],
+      "lane": "data"
+    },
+    {
+      "id": "BT-101",
+      "title": "Name the headline contract for the backtest",
+      "workstream": "research",
+      "scope": {
+        "kind": "selected",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "You",
+      "priority": "P1",
+      "status": "waiting_on_you",
+      "needed_for_first_run": true,
+      "why": "Readiness is counted in market-and-test combinations, but no contract is named as the headline. One readiness denominator cannot be judged, and seven of the twenty-five factor rows have no input bound to them.",
+      "next_action": "The model-definition lane puts one contract forward; you name it and the coordinator records your words.",
+      "acceptance": [
+        "One contract is named as the headline for the selected backtest.",
+        "Readiness and the run record are reported on that contract only.",
+        "Factor rows with no input are marked as such instead of counted as covered."
+      ],
+      "updated_at": "2026-12-11",
+      "user_action": {
+        "what": "Say which contract is the headline: the nine-input session contract, which leaves twelve of the twenty-three book fields open, or the twenty-three field book as it stands.",
+        "unblocks": "The readiness denominator, the coverage figure, and the acceptance line for the first real run.",
+        "route": "Answer on the open board pull request or in the next handoff note. The coordinator records it here and the model-definition lane versions the contract file."
+      },
+      "evidence": [
+        {
+          "path": "data/usd-layer1-inputs/contract-v1.json",
+          "note": "The unresolved list this card is about, including the seven rows with no input."
+        },
+        {
+          "path": "lib/layer1_backtesting/screen.js",
+          "note": "The readiness page's own definition of the blocker this creates."
+        },
+        {
+          "path": "data/usd-layer1-backtester/input-status-v1.json",
+          "note": "The published input status the readiness count is built from."
+        }
+      ],
+      "lane": "research-model"
+    },
+    {
+      "id": "BT-102",
+      "title": "Decide the rule that judges a schedule input",
+      "workstream": "research",
+      "scope": {
+        "kind": "selected",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "You",
+      "priority": "P1",
+      "status": "waiting_on_you",
+      "needed_for_first_run": true,
+      "why": "The calendar input is absent for all 521 mornings, and no rule is agreed for judging how fresh a release schedule must be at the morning's cutoff. Without the rule a captured calendar cannot be accepted.",
+      "next_action": "You decide the freshness rule; the data collection lane then captures or buys schedules that satisfy it.",
+      "acceptance": [
+        "One written rule names what makes a release schedule usable.",
+        "The rule can be tested against a stored publication date.",
+        "The engine refuses a schedule that fails the rule and says which part failed."
+      ],
+      "updated_at": "2026-12-11",
+      "user_action": {
+        "what": "Approve the proposed rule: a schedule counts only if it was published before that morning's cutoff, with the publication date stored beside every release.",
+        "unblocks": "The calendar input on card BT-201, the declared arm's first non-refusal, and every morning that needs a known release date.",
+        "route": "Same route as BT-101. A change of wording is recorded in the contract file's amendment list rather than by editing the earlier decision."
+      },
+      "evidence": [
+        {
+          "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html",
+          "note": "The gap register that names this rule as undecided."
+        },
+        {
+          "path": "data/usd-layer1-backtester/h1-v1",
+          "note": "The staged hour inputs, where a calendar file would sit beside the nine series."
+        },
+        {
+          "path": "data/usd-layer1-backtester/market-readiness-v1.json",
+          "note": "The published matrix whose blocked combinations name a missing dataset such as the calendar."
+        }
+      ],
+      "lane": "research-model"
+    },
+    {
+      "id": "BT-103",
+      "title": "Approve or refuse the index substitute for the QQQ row",
+      "workstream": "research",
+      "scope": {
+        "kind": "selected",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "You",
+      "priority": "P1",
+      "status": "waiting_on_you",
+      "needed_for_first_run": true,
+      "why": "Every QQQ input in the period carries approved false. A morning whose inputs are not approved is refused, so this row alone keeps every combination that reads it blocked, and no substitute has been approved in its place.",
+      "next_action": "You approve NAS100 closes as the QQQ row's source, or refuse it and name what should stand in its place.",
+      "acceptance": [
+        "The QQQ row carries an approved or a refused substitute, with a date.",
+        "The declared arm's refusal count changes for the stated reason.",
+        "The readiness matrix is rebuilt and names the new status of every affected combination."
+      ],
+      "updated_at": "2026-12-11",
+      "user_action": {
+        "what": "Approve or refuse NAS100 closes as the substitute for the QQQ row. If you refuse it, name the index or series that should be used instead.",
+        "unblocks": "The declared arm's ability to call at all, and the readiness count for every combination that depends on that row.",
+        "route": "Same route. The decision is added to the contract's amendment list with its date, beside the two substitutions already approved."
+      },
+      "evidence": [
+        {
+          "path": "data/usd-layer1-backtester/input-status-v1.json",
+          "note": "Carries the period-wide check that every QQQ input is approved, which fails."
+        },
+        {
+          "path": "data/usd-layer1-inputs/contract-v1.json",
+          "note": "The row, its declared source and the approval field this card asks you to set."
+        },
+        {
+          "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json",
+          "note": "The declared arm's 521 refusals, which this decision is the first step out of."
+        }
+      ],
+      "lane": "research-model"
+    },
+    {
+      "id": "BT-104",
+      "title": "Name the publisher of record for the real-yield series",
+      "workstream": "research",
+      "scope": {
+        "kind": "selected",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "You",
+      "priority": "P2",
+      "status": "waiting_on_you",
+      "needed_for_first_run": true,
+      "why": "Four thousand eight hundred and five records carry no arrival receipt, so the declared arm cannot bind the real-yield input to a source it can prove. The proposal to name one is dated and still pending.",
+      "next_action": "You name the publisher of record for the ten-year real yield, or accept the reserve's published series without a receipt.",
+      "acceptance": [
+        "The series has a named publisher of record, with a date.",
+        "Each record can show where its arrival time came from.",
+        "The declared arm reads the series instead of refusing it."
+      ],
+      "updated_at": "2026-12-11",
+      "user_action": {
+        "what": "Name the publisher of record for the ten-year real yield, or state that the reserve's published series is accepted with the arrival time taken from the collection run.",
+        "unblocks": "A bound source for the declared arm, and the receipted-input count for the whole period.",
+        "route": "Same route. The service is the Federal Reserve's published rate series; no account or key is involved, so nothing new needs storing."
+      },
+      "evidence": [
+        {
+          "path": "data/usd-layer1-backtester/input-status-v1.json",
+          "note": "The amendment proposed on 2026-11-20 with status proposed pending owner."
+        },
+        {
+          "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html",
+          "note": "The open-decisions register that counts this as waiting on a named person."
+        }
+      ],
+      "lane": "research-model"
+    },
+    {
+      "id": "BT-105",
+      "title": "Ratify the four rules the coordinator applied",
+      "workstream": "research",
+      "scope": {
+        "kind": "shared",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "You",
+      "priority": "P2",
+      "status": "waiting_on_you",
+      "needed_for_first_run": false,
+      "why": "Four counting rules were applied while the records were built. They change how mornings are counted and none has been ratified in writing, so a reader cannot tell a rule from a preference.",
+      "next_action": "You ratify all four, or name the one you would change and what it should say instead.",
+      "acceptance": [
+        "Each of the four rules is marked ratified or replaced, with a date.",
+        "The records that apply them cite the ratified version.",
+        "No published count moves without that move being explained."
+      ],
+      "updated_at": "2026-12-11",
+      "user_action": {
+        "what": "Ratify the four counting rules the coordinator applied, or name the one you would change and what it should say.",
+        "unblocks": "The counting behind every published morning total, including the six hundred and seven scored market mornings.",
+        "route": "Same route. The coordinator versions the rules file and re-runs the records so their citations follow."
+      },
+      "evidence": [
+        {
+          "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html",
+          "note": "The open-decisions register that lists the four rules."
+        },
+        {
+          "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json",
+          "note": "The run whose counts depend on those rules."
+        }
+      ],
+      "lane": "research-model"
+    },
+    {
+      "id": "BT-206",
+      "title": "Relay the pack to Astra and bring her answers back",
+      "workstream": "sources",
+      "scope": {
+        "kind": "shared",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "You",
+      "priority": "P2",
+      "status": "waiting_on_you",
+      "needed_for_first_run": false,
+      "why": "Nothing in this repository can send the pack. It is written to be relayed by hand, so its questions stay unanswered until you carry it across.",
+      "next_action": "Once the pack is merged, send it to Astra and record her answers in the assignment folder.",
+      "dependency": {
+        "text": "The pack must be merged first.",
+        "owner": "Data collection"
+      },
+      "acceptance": [
+        "Every open question carries an answer or an explicit refusal.",
+        "Each answer is recorded in the assignment folder with the date it arrived.",
+        "The contract and the readiness matrix are rebuilt to follow the answers."
+      ],
+      "updated_at": "2026-12-11",
+      "user_action": {
+        "what": "Send the merged pack to Astra by hand, then record her answers in the assignment folder where the coordinator and the lanes can read them.",
+        "unblocks": "Thirteen open questions, including the release-clock rule and the rights question, and the approvals the model still needs.",
+        "route": "The pack is a file in this repository and travels by whatever channel you already use with Astra. Nothing is sent from here and no credential is needed."
+      },
+      "evidence": [
+        {
+          "href": "https://github.com/kevincreedycars-debug/trading-agent-dashboard/pull/107",
+          "note": "The pack this card relays."
+        },
+        {
+          "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2",
+          "note": "Where the answers are recorded when they arrive."
+        }
+      ],
+      "lane": "data"
+    },
+    {
+      "id": "BT-106",
+      "title": "Decide whether rights beyond research are needed",
+      "workstream": "research",
+      "scope": {
+        "kind": "shared",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "You",
+      "priority": "P3",
+      "status": "waiting_on_you",
+      "needed_for_first_run": false,
+      "why": "No licence or redistribution right beyond research is claimed for any input. The published page offers research backtests only for that reason, and nothing records whether that is the intended end state.",
+      "next_action": "You state whether use beyond research is intended in this phase, and the answer is recorded beside the source plan.",
+      "acceptance": [
+        "The intended use is recorded once, with a date.",
+        "The source plan cites that answer instead of leaving it open.",
+        "No card on this board claims a right that is not held."
+      ],
+      "updated_at": "2026-12-11",
+      "user_action": {
+        "what": "State whether these inputs will be used beyond research in this phase. If they will not, say so and the research-only limit is recorded as intended rather than as a gap.",
+        "unblocks": "The licence questions in the source plan, and whether the pack going to Astra needs to ask for redistribution rights.",
+        "route": "Same route. Any agreed licence or permission is recorded in the assignment folder, never on this board."
+      },
+      "evidence": [
+        {
+          "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2",
+          "note": "The source decision sheet and collection decisions this answer would qualify."
+        },
+        {
+          "path": "docs/ARCHITECTURE.md",
+          "note": "The platform rule that credentials are never committed, which any licence answer inherits."
+        }
+      ],
+      "lane": "research-model"
+    },
+    {
+      "id": "BT-201",
+      "title": "Stage an archived release calendar the rule can accept",
+      "workstream": "sources",
+      "scope": {
+        "kind": "selected",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Data collection",
+      "priority": "P1",
+      "status": "blocked",
+      "needed_for_first_run": true,
+      "why": "The declared arm needs a complete calendar for every morning and holds none, so it refuses all 521 mornings. This is the one blocker that turns the declared model from refusing into calling.",
+      "next_action": "Agree the rule, then capture the dated BLS, BEA and Federal Reserve schedules for the period and stage them as the calendar input.",
+      "dependency": {
+        "text": "The freshness rule on card BT-102, and your authority to buy or capture the schedules.",
+        "owner": "You"
+      },
+      "acceptance": [
+        "A calendar input exists for every session from 2024-12-02 to 2026-11-30.",
+        "Every entry carries the date its schedule was first published.",
+        "The engine reads the file and the cutoff rule accepts it.",
+        "The declared arm stops refusing every morning."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "data/usd-layer1-backtester/h1-v1",
+          "note": "The staged hour inputs: nine series sit here and no calendar file does."
+        },
+        {
+          "path": "data/usd-layer1-backtester/market-readiness-v1.json",
+          "note": "The published matrix whose blocked combinations name the calendar as the missing dataset."
+        },
+        {
+          "path": "lib/layer1_backtesting/screen.js",
+          "note": "The readiness page's blocker for this gap, which is the reason a morning cannot be judged."
+        }
+      ],
+      "lane": "data"
+    },
+    {
+      "id": "BT-301",
+      "title": "Publish the delivered dataset where the engine can read it",
+      "workstream": "dataset",
+      "scope": {
+        "kind": "selected",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Data collection",
+      "priority": "P1",
+      "status": "blocked",
+      "needed_for_first_run": true,
+      "why": "The gatherer seals 521 packages at version 6, but no export of that version exists in this checkout, because the store needs a credential held outside it. So the engine reads version 3: six packages, six sessions of 521.",
+      "next_action": "Export dataset version 6 into the engine's gatherer directory, republish the status so it names that version, then read the record back.",
+      "dependency": {
+        "text": "The store credential, held by the gatherer lane's own runtime and not by this checkout.",
+        "owner": "Data collection"
+      },
+      "acceptance": [
+        "A version 6 dataset document exists in the engine's gatherer directory.",
+        "Its package digests reproduce against the seal.",
+        "The published status names version 6 and the package set it holds.",
+        "The engine's identity check accepts it instead of refusing it."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "data/usd-layer1-inputs/gatherer-delivery-note-v1.json",
+          "note": "The 521 packages, the two recorded refusals and why the note is not engine input."
+        },
+        {
+          "path": "data/usd-layer1-inputs/gatherer-dataset-identity-finding-v1.json",
+          "note": "The reading that settled which identities version 3 names."
+        },
+        {
+          "path": "data/usd-layer1-inputs/gatherer-status-v2.json",
+          "note": "The status the engine reads, which still names version 3 with six rows."
+        }
+      ],
+      "lane": "dataset"
+    },
+    {
+      "id": "BT-303",
+      "title": "Read the delivered dataset in the engine and republish the record",
+      "workstream": "dataset",
+      "scope": {
+        "kind": "selected",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Backtest controller",
+      "priority": "P1",
+      "status": "blocked",
+      "needed_for_first_run": true,
+      "why": "The delivery note reports 521 packages carrying a value, but it is a dated transcript of the gatherer's own run, not a consumption record. Until the engine reads the data itself, no one can say the dataset was consumed.",
+      "next_action": "Once version 6 is readable, run the engine's own consumption step, regenerate the published input record and compare it with the note.",
+      "dependency": {
+        "text": "A readable version 6 export (card BT-301).",
+        "owner": "Data collection"
+      },
+      "acceptance": [
+        "The engine's own run reads every package and records what it read.",
+        "The published input record is regenerated from that reading rather than typed.",
+        "The delivery note's figure is confirmed or replaced by the engine's reading."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "data/usd-layer1-inputs/gatherer-delivery-note-v1.json",
+          "note": "The note whose numbers this card replaces with a reading."
+        },
+        {
+          "path": "data/usd-layer1-backtester/input-status-v1.json",
+          "note": "The published record the engine regenerates."
+        }
+      ],
+      "lane": "dataset"
+    },
+    {
+      "id": "BT-403",
+      "title": "Make parity a period test, not a single date",
+      "workstream": "controller",
+      "scope": {
+        "kind": "shared",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Backtest controller",
+      "priority": "P2",
+      "status": "blocked",
+      "needed_for_first_run": false,
+      "why": "Parity was read back on one morning. A single morning that matches cannot show that the deployed code agrees with this checkout across a two-year period.",
+      "next_action": "After the redeploy, replay a spread of mornings across the period, including both sides of a clock change, and publish the comparison.",
+      "dependency": {
+        "text": "A cloud bundle that returns what the checkout returns (card BT-801).",
+        "owner": "Deployment and verification"
+      },
+      "acceptance": [
+        "A named sample of mornings across the period is replayed.",
+        "Every replayed morning matches, or each mismatch is listed.",
+        "The comparison is published beside the parity artefact."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "data/usd-layer1-backtester/n8n/cloud-parity-readback-20261210.json",
+          "note": "The one-date read-back this card widens."
+        },
+        {
+          "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json",
+          "note": "The local run the replayed mornings would be compared against."
+        }
+      ],
+      "lane": "engine-controller"
+    },
+    {
+      "id": "BT-801",
+      "title": "Carry the trade path and the accounts into the cloud bundle",
+      "workstream": "deployment",
+      "scope": {
+        "kind": "shared",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Deployment and verification",
+      "priority": "P2",
+      "status": "blocked",
+      "needed_for_first_run": false,
+      "why": "The deployed runtime reports a path state and returns no execution, no account and no currency, because the simulation and the accounting are not part of the bundle. A hosted candidate call fails outright for that reason.",
+      "next_action": "Bundle the simulation, the conversion and the account carry into the cloud runtime, then replay one morning and compare it with the local run.",
+      "dependency": {
+        "text": "A hosted call that reads real inputs (card BT-402), because there is nothing to compare until it does.",
+        "owner": "Backtest controller"
+      },
+      "acceptance": [
+        "The deployed bundle returns an execution and an account for a morning.",
+        "Its figures reconcile with the local run for the same morning.",
+        "A candidate call returns a result instead of an error.",
+        "The bundle's digest is recorded against the pinned version."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "data/usd-layer1-backtester/n8n/cloud-changed-paths-20261210.json",
+          "note": "The comparison that shows the simulation and accounting execute only in the checkout."
+        },
+        {
+          "path": "data/usd-layer1-backtester/n8n/cloud-candidate-refusal-20261210.json",
+          "note": "The failed call, with the executions either side of it."
+        },
+        {
+          "path": "data/usd-layer1-backtester/n8n/deployment-verification-20261208.json",
+          "note": "The bundle version and digest the instance was serving."
+        }
+      ],
+      "lane": "deployment"
+    },
+    {
+      "id": "BT-901",
+      "title": "Publish this task board",
+      "workstream": "docs",
+      "scope": {
+        "kind": "shared",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Coordinator",
+      "priority": "P1",
+      "status": "ready_to_verify",
+      "needed_for_first_run": false,
+      "why": "There was no single page showing what remains, who owns it and what is blocked. Without one, the architecture document is read as a status report and old blocker lists are re-quoted as current.",
+      "next_action": "Merge the open board pull request, then re-read the published page and accept this card.",
+      "acceptance": [
+        "The page is live at the published address and reads without JavaScript.",
+        "Every card in the register appears once, in the column its status names.",
+        "The shared navigation offers the board from every published page and its guard check passes."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "backtest-engine-board.html",
+          "note": "The page itself, generated from the register between marked regions."
+        },
+        {
+          "path": "data/backtest-engine-board/lanes",
+          "note": "The eight lane files the board is built from, one owner each."
+        },
+        {
+          "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html",
+          "note": "The architecture source of truth this board links to and does not repeat."
+        }
+      ],
+      "verification": {
+        "what": "The published page shows the same counts and the same cards as the register, and nothing on it claims to save a change.",
+        "steps": [
+          "Run npm run board:check locally and confirm the register and the page agree.",
+          "Open the published page, filter to Needed for first real run, and count seven cards.",
+          "Open one card, follow an evidence link, and confirm it resolves to a committed file."
+        ]
+      },
+      "lane": "coordinator"
+    },
+    {
+      "id": "BT-501",
+      "title": "Score the selected model over the whole period",
+      "workstream": "modules",
+      "scope": {
+        "kind": "selected",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Backtest controller",
+      "priority": "P1",
+      "status": "done",
+      "needed_for_first_run": false,
+      "why": "Without a run over every morning in the period, every accuracy claim rests on a selection of mornings rather than on the period you asked for.",
+      "next_action": "Nothing to start. The run is re-checked whenever an input changes.",
+      "acceptance": [
+        "Every morning in the period lands in one category.",
+        "No value is filled and every call reconciles.",
+        "The artefact reproduces byte for byte from its own check."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json",
+          "note": "The run and its own checks."
+        },
+        {
+          "path": "backtester/lib/usd_layer1_backtester/backtest_controller.js",
+          "note": "The code that produced it."
+        }
+      ],
+      "completion": {
+        "summary": "521 mornings produce 229 directional calls and 226 abstentions. 607 market-mornings are scored, 310 hits and 297 misses, and the run reproduces byte for byte under its own check.",
+        "accepted_at": "2026-12-11",
+        "evidence": [
+          {
+            "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json",
+            "note": "The counts and the checks that reconcile them."
+          },
+          {
+            "path": "backtester/lib/usd_layer1_backtester/backtest_controller.js",
+            "note": "The engine code the run names as its producer."
+          }
+        ]
+      },
+      "lane": "engine-controller"
+    },
+    {
+      "id": "BT-502",
+      "title": "Refuse trade-path tests the history cannot answer",
+      "workstream": "modules",
+      "scope": {
+        "kind": "selected",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Backtest controller",
+      "priority": "P1",
+      "status": "done",
+      "needed_for_first_run": false,
+      "why": "A test that quietly returns zero when its data never existed reads as a failure of the model. The engine names the missing history instead, so a gap cannot be mistaken for a bad call.",
+      "next_action": "Nothing to start. A test stays declared blocked until its history is staged.",
+      "acceptance": [
+        "Every blocked test names the history it needs.",
+        "A blocked test never reports a score.",
+        "The run counts blocked tests separately from scored ones."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json",
+          "note": "The blocked arms and the history each one names."
+        },
+        {
+          "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html",
+          "note": "The section that states trade-path tests stay declared rather than scored."
+        }
+      ],
+      "completion": {
+        "summary": "Three tests and three extensions stand declared blocked on history, each naming what it would need. None is scored as zero, and the run reports them apart from the scored market-mornings.",
+        "accepted_at": "2026-12-11",
+        "evidence": [
+          {
+            "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json",
+            "note": "The blocked declarations and their reasons."
+          },
+          {
+            "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html",
+            "note": "The declared-blocked rule and its wording."
+          }
+        ]
+      },
+      "lane": "engine-controller"
+    },
+    {
+      "id": "BT-304",
+      "title": "Stage the hour series the model reads",
+      "workstream": "dataset",
+      "scope": {
+        "kind": "selected",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Data collection",
+      "priority": "P2",
+      "status": "done",
+      "needed_for_first_run": false,
+      "why": "The selected model reads nine series. Without each one staged with its own identity, a missing series cannot be told from a series that was never asked for.",
+      "next_action": "Nothing to start. A new series follows the same path when the contract adds one.",
+      "acceptance": [
+        "Each staged series names its source, its period and its identity.",
+        "The input status reads the staged files rather than a hand-kept list.",
+        "A missing series is reported as missing, not as a zero."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "data/usd-layer1-backtester/h1-v1",
+          "note": "The staged series this card records."
+        },
+        {
+          "path": "data/usd-layer1-backtester/input-status-v1.json",
+          "note": "The status that names each input's source and presence."
+        }
+      ],
+      "completion": {
+        "summary": "Nine series are staged with their identities, and the published input status names the source and the presence of each one rather than a list kept by hand.",
+        "accepted_at": "2026-12-11",
+        "evidence": [
+          {
+            "path": "data/usd-layer1-backtester/h1-v1",
+            "note": "The staged files, one per series."
+          },
+          {
+            "path": "data/usd-layer1-backtester/input-status-v1.json",
+            "note": "The per-input source and presence the status reports."
+          }
+        ]
+      },
+      "lane": "dataset"
+    },
+    {
+      "id": "BT-305",
+      "title": "Bind the approved gold substitute",
+      "workstream": "dataset",
+      "scope": {
+        "kind": "selected",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Data collection",
+      "priority": "P2",
+      "status": "done",
+      "needed_for_first_run": false,
+      "why": "The gold rows needed a source the platform may hold. The substitute was approved as a recorded decision, so the row can be read without pretending the venue's own data is held.",
+      "next_action": "Nothing to start. The substitute stays until a licence changes the answer.",
+      "acceptance": [
+        "The substitute is recorded as a dated decision, not an edit.",
+        "Every morning either has a value or a stated reason it has none.",
+        "The readiness page labels combinations scored on the substitute rather than counting them as full."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "data/usd-layer1-backtester/input-status-v1.json",
+          "note": "The amendment that approved the substitute, with its date and scope."
+        },
+        {
+          "path": "data/usd-layer1-backtester/market-readiness-v1.json",
+          "note": "The proxy-scored count that keeps substituted mornings visible."
+        }
+      ],
+      "completion": {
+        "summary": "Gold reads the excluded venue's own bid for 514 of 521 mornings. The seven absences are venue closures and are recorded as such rather than filled.",
+        "accepted_at": "2026-12-11",
+        "evidence": [
+          {
+            "path": "data/usd-layer1-backtester/h1-v1/gold.json",
+            "note": "The staged series with its per-morning presence."
+          },
+          {
+            "path": "data/usd-layer1-backtester/input-status-v1.json",
+            "note": "The approved amendment and the seven recorded closures."
+          }
+        ]
+      },
+      "lane": "dataset"
+    },
+    {
+      "id": "BT-306",
+      "title": "Bind the approved dollar-index substitute",
+      "workstream": "dataset",
+      "scope": {
+        "kind": "selected",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Data collection",
+      "priority": "P2",
+      "status": "done",
+      "needed_for_first_run": false,
+      "why": "The dollar-index row had no held source. A broker series was approved under a written rule that rejects any value published after the morning's cutoff, so the substitute cannot leak the future.",
+      "next_action": "Nothing to start. The rule travels with the substitute and is re-checked whenever the series is refreshed.",
+      "acceptance": [
+        "The substitute and its cutoff rule are recorded as a dated decision.",
+        "Every priced session passes the cutoff check, with no leaks.",
+        "Mornings without a value are counted as absent rather than filled."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "data/usd-layer1-backtester/proxy-dxy-v1/proxy-dxy-binding-v1.json",
+          "note": "The binding and its per-session cutoff result."
+        },
+        {
+          "path": "data/usd-layer1-backtester/input-status-v1.json",
+          "note": "The amendment that approved the substitute."
+        }
+      ],
+      "completion": {
+        "summary": "The broker's dollar index stands in for 455 of 521 mornings, under a rule that shows no cutoff leak over the 360 priced sessions.",
+        "accepted_at": "2026-12-11",
+        "evidence": [
+          {
+            "path": "data/usd-layer1-backtester/proxy-dxy-v1/proxy-dxy-binding-v1.json",
+            "note": "The counts and the cutoff result."
+          },
+          {
+            "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html",
+            "note": "The architecture section that states the substitute and its limits."
+          }
+        ]
+      },
+      "lane": "dataset"
+    },
+    {
+      "id": "BT-401",
+      "title": "Connect the controller to the cloud workflows",
+      "workstream": "controller",
+      "scope": {
+        "kind": "shared",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Backtest controller",
+      "priority": "P2",
+      "status": "done",
+      "needed_for_first_run": false,
+      "why": "The published route is a parent workflow calling three child workflows. Without that connection, nothing the page shows was produced by the code the page calls.",
+      "next_action": "Nothing to start. What the route runs is a separate card, because the deployed bundle is one revision behind the pin.",
+      "acceptance": [
+        "The three child workflows and their parent exist in the cloud instance.",
+        "Their code nodes match this checkout.",
+        "A bounded call writes a verdict, and a stored read-back agrees with it."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "data/usd-layer1-backtester/n8n/cloud-deployed-source-20261210.json",
+          "note": "The four workflows as read back from the instance on 2026-12-10."
+        },
+        {
+          "path": "data/usd-layer1-backtester/n8n/cloud-parity-readback-20261210.json",
+          "note": "One morning replayed through the parent and compared with the stored verdict."
+        }
+      ],
+      "completion": {
+        "summary": "Three children and their parent were uploaded on 2026-12-10. Their code nodes match this checkout, and one bounded call wrote the same verdict the saved run holds.",
+        "accepted_at": "2026-12-11",
+        "evidence": [
+          {
+            "path": "data/usd-layer1-backtester/n8n/cloud-deployed-source-20261210.json",
+            "note": "The upload record, with each workflow's identifiers and digests."
+          },
+          {
+            "path": "data/usd-layer1-backtester/n8n/cloud-parity-readback-20261210.json",
+            "note": "The replayed morning, whose verdict matches the stored one."
+          }
+        ]
+      },
+      "lane": "engine-controller"
+    },
+    {
+      "id": "BT-503",
+      "title": "Report the requested period apart from the achieved one",
+      "workstream": "modules",
+      "scope": {
+        "kind": "selected",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Backtest controller",
+      "priority": "P2",
+      "status": "done",
+      "needed_for_first_run": false,
+      "why": "A run that reports one period while measuring a shorter one is the easiest error to miss, because every number still looks consistent.",
+      "next_action": "Nothing to start. The two periods are reported together wherever a ratio is quoted.",
+      "acceptance": [
+        "The requested and the achieved period are both stated.",
+        "Every ratio names the period it was measured over.",
+        "Unscorable sessions are named, not dropped."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "data/usd-layer1-inputs/window-v1.json",
+          "note": "The window rule that keeps the two periods apart."
+        },
+        {
+          "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json",
+          "note": "The run's coverage block under that rule."
+        }
+      ],
+      "completion": {
+        "summary": "The run reports 521 sessions requested and 486 with an outcome, and names the thirty-five it could not score rather than shortening the period without saying so.",
+        "accepted_at": "2026-12-11",
+        "evidence": [
+          {
+            "path": "data/usd-layer1-inputs/window-v1.json",
+            "note": "The rule the coverage block is built on."
+          },
+          {
+            "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json",
+            "note": "Both periods, side by side."
+          }
+        ]
+      },
+      "lane": "engine-controller"
+    },
+    {
+      "id": "BT-601",
+      "title": "Keep the run panel read-only on the live host",
+      "workstream": "controls",
+      "scope": {
+        "kind": "shared",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Front-end",
+      "priority": "P2",
+      "status": "done",
+      "needed_for_first_run": false,
+      "why": "The live page is served by a static host that cannot run anything. A panel that looks live but does nothing invites a reader to believe a run happened when it did not.",
+      "next_action": "Nothing to start. A new control follows the same rule: no action on the live host.",
+      "acceptance": [
+        "Every control is visibly disabled on the published host.",
+        "The panel says where a run can actually be started.",
+        "A capture of the live panel is kept as evidence.",
+        "The local control room enables the same panel."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "docs/backtester-architecture/evidence/05-live-run-panel.png",
+          "note": "The published panel, captured 2026-12-11, with every control disabled."
+        },
+        {
+          "path": "docs/backtester-architecture/evidence/07-run-panel-local.png",
+          "note": "The same panel served by the local control room, controls enabled."
+        }
+      ],
+      "completion": {
+        "summary": "On the published host every control in the run panel renders disabled and the page names the local control room as the only place a run starts. Both states were captured on 2026-12-11.",
+        "accepted_at": "2026-12-11",
+        "evidence": [
+          {
+            "path": "docs/backtester-architecture/evidence/05-live-run-panel.png",
+            "note": "The disabled state on the live host."
+          },
+          {
+            "path": "docs/backtester-architecture/evidence/07-run-panel-local.png",
+            "note": "The enabled state on the local control room."
+          }
+        ]
+      },
+      "lane": "controls"
+    },
+    {
+      "id": "BT-701",
+      "title": "Store every engine run with its inputs and verdict",
+      "workstream": "reporting",
+      "scope": {
+        "kind": "shared",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Reporting",
+      "priority": "P2",
+      "status": "done",
+      "needed_for_first_run": false,
+      "why": "A run that is not stored cannot be re-checked, and a page that recomputes its own numbers cannot be caught being wrong.",
+      "next_action": "Nothing to start. A new run is published through the same store.",
+      "acceptance": [
+        "Each stored run carries its dataset digest and the tests it ran.",
+        "One index lists the runs so the page reads files rather than recomputing.",
+        "A run that makes no published claim says so in its own record."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "data/usd-layer1-backtester/engine-runs/index.json",
+          "note": "The index of stored runs and what each one claims."
+        },
+        {
+          "path": "backtester/lib/usd_layer1_backtester/run_store.js",
+          "note": "The code that writes a run and its index entry."
+        }
+      ],
+      "completion": {
+        "summary": "Six runs are stored under the engine's run directory, each with its dataset digest, its tests and its scoring claim, and the page reads those files instead of recomputing anything.",
+        "accepted_at": "2026-12-11",
+        "evidence": [
+          {
+            "path": "data/usd-layer1-backtester/engine-runs/index.json",
+            "note": "Six entries, each labelled as a synthetic fixture."
+          },
+          {
+            "path": "backtester/lib/usd_layer1_backtester/run_store.js",
+            "note": "The store that writes them."
+          }
+        ]
+      },
+      "lane": "reporting"
+    },
+    {
+      "id": "BT-802",
+      "title": "Keep a dated record of what the cloud instance holds",
+      "workstream": "deployment",
+      "scope": {
+        "kind": "shared",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Deployment and verification",
+      "priority": "P2",
+      "status": "done",
+      "needed_for_first_run": false,
+      "why": "A hosted claim that cannot be checked without logging into the instance is a claim nobody can audit. The record has to live beside the code.",
+      "next_action": "Nothing to start. Every upload and every call is stored the same way.",
+      "acceptance": [
+        "Each record carries the time it was taken and what it asked for.",
+        "Execution identifiers are kept so a result can be found again.",
+        "A record says what it did not prove."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "data/usd-layer1-backtester/n8n/test-selection-verification-20261210.json",
+          "note": "The latest record: four workflows uploaded, one call, its executions and its verdict."
+        },
+        {
+          "path": "data/usd-layer1-backtester/n8n/deployment-verification-20261208.json",
+          "note": "An earlier record of the same shape, two days before."
+        }
+      ],
+      "completion": {
+        "summary": "Six verification records are stored from 2026-11-21 to 2026-12-10. Each names what was uploaded, what was asked, the execution identifiers, and what the call did not prove.",
+        "accepted_at": "2026-12-11",
+        "evidence": [
+          {
+            "path": "data/usd-layer1-backtester/n8n/test-selection-verification-20261210.json",
+            "note": "The most recent record and its four uploads."
+          },
+          {
+            "path": "data/usd-layer1-backtester/n8n/cloud-deployed-source-20261210.json",
+            "note": "The code read back from the instance, stored with the record."
+          }
+        ]
+      },
+      "lane": "deployment"
+    },
+    {
+      "id": "BT-803",
+      "title": "Draw the architecture map from captured evidence",
+      "workstream": "docs",
+      "scope": {
+        "kind": "shared",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Deployment and verification",
+      "priority": "P3",
+      "status": "done",
+      "needed_for_first_run": false,
+      "why": "An architecture page drawn from memory drifts from the code within a week. One drawn from captures can be checked against the pages it describes.",
+      "next_action": "Nothing to start. The captures are retaken before the map is edited again.",
+      "acceptance": [
+        "Every figure in the map is a capture of a page named in it.",
+        "Each figure carries the moment it was taken.",
+        "The map states what it deliberately does not draw."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        {
+          "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html",
+          "note": "The map, with its figures and their capture times."
+        },
+        {
+          "path": "docs/backtester-architecture/evidence/shots.json",
+          "note": "The capture manifest the figures are taken from."
+        }
+      ],
+      "completion": {
+        "summary": "The map was rebuilt against the live host and the local control room on 2026-12-11, and each of its figures carries the moment it was taken and the page it came from.",
+        "accepted_at": "2026-12-11",
+        "evidence": [
+          {
+            "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html",
+            "note": "The figures and the capture time each one states."
+          },
+          {
+            "path": "docs/backtester-architecture/evidence/shots.json",
+            "note": "The manifest the figures are drawn from."
+          }
+        ]
+      },
+      "lane": "deployment"
+    }
+  ],
+  "limits": [
+    {
+      "id": "LP-1",
+      "title": "No archived tape, so no trade-path claims",
+      "text": "The market data was never stored as a replayable tape with measured spreads or open interest, so a trade-path claim over this period rests on substitutes the documents refuse.",
+      "forbids": "Scores for the trade-path tests. Three tests and three extensions stand blocked on history instead of being shown as zero."
+    },
+    {
+      "id": "LP-2",
+      "title": "Three inputs stand on a substitute",
+      "text": "The dollar index is a broker proxy approved on 2026-11-20, gold is the excluded venue's own bid approved on 2026-12-05, and the QQQ row has no approved substitute at all.",
+      "forbids": "Calling the input set licensed or complete. The QQQ substitution is card BT-103, and it is the one substitution still unapproved."
+    },
+    {
+      "id": "LP-3",
+      "title": "The release clock is declared, not received",
+      "text": "No morning in the period carries a received-at receipt as held input, so the availability clock rests on the first-vintage rule rather than on a recorded arrival.",
+      "forbids": "A claim that the model only saw what had arrived. The declared arm refuses every morning that needs a bound source, which is what card BT-104 is about."
+    },
+    {
+      "id": "LP-4",
+      "title": "No morning carries every input",
+      "text": "Zero of 521 mornings are complete-model ready. Eleven of the twenty-four published market and test combinations are blocked, and the other thirteen are scored on partial inputs.",
+      "forbids": "A claim that the backtest is ready to run end to end on real data today."
+    }
+  ]
+}

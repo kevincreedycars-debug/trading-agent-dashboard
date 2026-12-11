@@ -1,0 +1,175 @@
+{
+  "schema_version": "backtest-engine-board-lane-v1",
+  "lane": "dataset",
+  "owner": "Data collection",
+  "owns": "Getting delivered data into the engine, and the identity rules that let it be read.",
+  "updated_at": "2026-12-11",
+  "cards": [
+    {
+      "id": "BT-301",
+      "title": "Publish the delivered dataset where the engine can read it",
+      "workstream": "dataset",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Data collection",
+      "priority": "P1",
+      "status": "blocked",
+      "needed_for_first_run": true,
+      "why": "The gatherer seals 521 packages at version 6, but no export of that version exists in this checkout, because the store needs a credential held outside it. So the engine reads version 3: six packages, six sessions of 521.",
+      "next_action": "Export dataset version 6 into the engine's gatherer directory, republish the status so it names that version, then read the record back.",
+      "dependency": {
+        "text": "The store credential, held by the gatherer lane's own runtime and not by this checkout.",
+        "owner": "Data collection"
+      },
+      "acceptance": [
+        "A version 6 dataset document exists in the engine's gatherer directory.",
+        "Its package digests reproduce against the seal.",
+        "The published status names version 6 and the package set it holds.",
+        "The engine's identity check accepts it instead of refusing it."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "path": "data/usd-layer1-inputs/gatherer-delivery-note-v1.json", "note": "The 521 packages, the two recorded refusals and why the note is not engine input." },
+        { "path": "data/usd-layer1-inputs/gatherer-dataset-identity-finding-v1.json", "note": "The reading that settled which identities version 3 names." },
+        { "path": "data/usd-layer1-inputs/gatherer-status-v2.json", "note": "The status the engine reads, which still names version 3 with six rows." }
+      ]
+    },
+    {
+      "id": "BT-302",
+      "title": "Make a dataset version name a package set",
+      "workstream": "dataset",
+      "scope": { "kind": "shared", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Data collection",
+      "priority": "P2",
+      "status": "todo",
+      "needed_for_first_run": false,
+      "why": "The status once named six package identities that storage had never held, because the number described a run rather than the set the run wrote. The same ambiguity is what refuses a newer dataset today.",
+      "next_action": "Change the version rule so a version names one package set and one digest of that set, and record it where the loader reads it.",
+      "acceptance": [
+        "A version resolves to one package set and one digest.",
+        "A run record naming a different set is marked superseded, not deleted.",
+        "The loader refuses a set whose digest does not match its version."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "path": "data/usd-layer1-inputs/gatherer-dataset-identity-finding-v1.json", "note": "The mismatch, its two digests and the run record kept as superseded." },
+        { "path": "data/usd-layer1-inputs/gatherer-status-v2.json", "note": "The republished status that now names the storage set." }
+      ]
+    },
+    {
+      "id": "BT-303",
+      "title": "Read the delivered dataset in the engine and republish the record",
+      "workstream": "dataset",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Backtest controller",
+      "priority": "P1",
+      "status": "blocked",
+      "needed_for_first_run": true,
+      "why": "The delivery note reports 521 packages carrying a value, but it is a dated transcript of the gatherer's own run, not a consumption record. Until the engine reads the data itself, no one can say the dataset was consumed.",
+      "next_action": "Once version 6 is readable, run the engine's own consumption step, regenerate the published input record and compare it with the note.",
+      "dependency": {
+        "text": "A readable version 6 export (card BT-301).",
+        "owner": "Data collection"
+      },
+      "acceptance": [
+        "The engine's own run reads every package and records what it read.",
+        "The published input record is regenerated from that reading rather than typed.",
+        "The delivery note's figure is confirmed or replaced by the engine's reading."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "path": "data/usd-layer1-inputs/gatherer-delivery-note-v1.json", "note": "The note whose numbers this card replaces with a reading." },
+        { "path": "data/usd-layer1-backtester/input-status-v1.json", "note": "The published record the engine regenerates." }
+      ]
+    },
+    {
+      "id": "BT-304",
+      "title": "Stage the hour series the model reads",
+      "workstream": "dataset",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Data collection",
+      "priority": "P2",
+      "status": "done",
+      "needed_for_first_run": false,
+      "why": "The selected model reads nine series. Without each one staged with its own identity, a missing series cannot be told from a series that was never asked for.",
+      "next_action": "Nothing to start. A new series follows the same path when the contract adds one.",
+      "acceptance": [
+        "Each staged series names its source, its period and its identity.",
+        "The input status reads the staged files rather than a hand-kept list.",
+        "A missing series is reported as missing, not as a zero."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "path": "data/usd-layer1-backtester/h1-v1", "note": "The staged series this card records." },
+        { "path": "data/usd-layer1-backtester/input-status-v1.json", "note": "The status that names each input's source and presence." }
+      ],
+      "completion": {
+        "summary": "Nine series are staged with their identities, and the published input status names the source and the presence of each one rather than a list kept by hand.",
+        "accepted_at": "2026-12-11",
+        "evidence": [
+          { "path": "data/usd-layer1-backtester/h1-v1", "note": "The staged files, one per series." },
+          { "path": "data/usd-layer1-backtester/input-status-v1.json", "note": "The per-input source and presence the status reports." }
+        ]
+      }
+    },
+    {
+      "id": "BT-305",
+      "title": "Bind the approved gold substitute",
+      "workstream": "dataset",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Data collection",
+      "priority": "P2",
+      "status": "done",
+      "needed_for_first_run": false,
+      "why": "The gold rows needed a source the platform may hold. The substitute was approved as a recorded decision, so the row can be read without pretending the venue's own data is held.",
+      "next_action": "Nothing to start. The substitute stays until a licence changes the answer.",
+      "acceptance": [
+        "The substitute is recorded as a dated decision, not an edit.",
+        "Every morning either has a value or a stated reason it has none.",
+        "The readiness page labels combinations scored on the substitute rather than counting them as full."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "path": "data/usd-layer1-backtester/input-status-v1.json", "note": "The amendment that approved the substitute, with its date and scope." },
+        { "path": "data/usd-layer1-backtester/market-readiness-v1.json", "note": "The proxy-scored count that keeps substituted mornings visible." }
+      ],
+      "completion": {
+        "summary": "Gold reads the excluded venue's own bid for 514 of 521 mornings. The seven absences are venue closures and are recorded as such rather than filled.",
+        "accepted_at": "2026-12-11",
+        "evidence": [
+          { "path": "data/usd-layer1-backtester/h1-v1/gold.json", "note": "The staged series with its per-morning presence." },
+          { "path": "data/usd-layer1-backtester/input-status-v1.json", "note": "The approved amendment and the seven recorded closures." }
+        ]
+      }
+    },
+    {
+      "id": "BT-306",
+      "title": "Bind the approved dollar-index substitute",
+      "workstream": "dataset",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Data collection",
+      "priority": "P2",
+      "status": "done",
+      "needed_for_first_run": false,
+      "why": "The dollar-index row had no held source. A broker series was approved under a written rule that rejects any value published after the morning's cutoff, so the substitute cannot leak the future.",
+      "next_action": "Nothing to start. The rule travels with the substitute and is re-checked whenever the series is refreshed.",
+      "acceptance": [
+        "The substitute and its cutoff rule are recorded as a dated decision.",
+        "Every priced session passes the cutoff check, with no leaks.",
+        "Mornings without a value are counted as absent rather than filled."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "path": "data/usd-layer1-backtester/proxy-dxy-v1/proxy-dxy-binding-v1.json", "note": "The binding and its per-session cutoff result." },
+        { "path": "data/usd-layer1-backtester/input-status-v1.json", "note": "The amendment that approved the substitute." }
+      ],
+      "completion": {
+        "summary": "The broker's dollar index stands in for 455 of 521 mornings, under a rule that shows no cutoff leak over the 360 priced sessions.",
+        "accepted_at": "2026-12-11",
+        "evidence": [
+          { "path": "data/usd-layer1-backtester/proxy-dxy-v1/proxy-dxy-binding-v1.json", "note": "The counts and the cutoff result." },
+          { "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html", "note": "The architecture section that states the substitute and its limits." }
+        ]
+      }
+    }
+  ]
+}

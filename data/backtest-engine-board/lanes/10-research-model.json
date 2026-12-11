@@ -1,0 +1,174 @@
+{
+  "schema_version": "backtest-engine-board-lane-v1",
+  "lane": "research-model",
+  "owner": "Model definition",
+  "owns": "The model, its contract and the decisions only the owner can take.",
+  "updated_at": "2026-12-11",
+  "cards": [
+    {
+      "id": "BT-101",
+      "title": "Name the headline contract for the backtest",
+      "workstream": "research",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "You",
+      "priority": "P1",
+      "status": "waiting_on_you",
+      "needed_for_first_run": true,
+      "why": "Readiness is counted in market-and-test combinations, but no contract is named as the headline. One readiness denominator cannot be judged, and seven of the twenty-five factor rows have no input bound to them.",
+      "next_action": "The model-definition lane puts one contract forward; you name it and the coordinator records your words.",
+      "acceptance": [
+        "One contract is named as the headline for the selected backtest.",
+        "Readiness and the run record are reported on that contract only.",
+        "Factor rows with no input are marked as such instead of counted as covered."
+      ],
+      "updated_at": "2026-12-11",
+      "user_action": {
+        "what": "Say which contract is the headline: the nine-input session contract, which leaves twelve of the twenty-three book fields open, or the twenty-three field book as it stands.",
+        "unblocks": "The readiness denominator, the coverage figure, and the acceptance line for the first real run.",
+        "route": "Answer on the open board pull request or in the next handoff note. The coordinator records it here and the model-definition lane versions the contract file."
+      },
+      "evidence": [
+        { "path": "data/usd-layer1-inputs/contract-v1.json", "note": "The unresolved list this card is about, including the seven rows with no input." },
+        { "path": "lib/layer1_backtesting/screen.js", "note": "The readiness page's own definition of the blocker this creates." },
+        { "path": "data/usd-layer1-backtester/input-status-v1.json", "note": "The published input status the readiness count is built from." }
+      ]
+    },
+    {
+      "id": "BT-102",
+      "title": "Decide the rule that judges a schedule input",
+      "workstream": "research",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "You",
+      "priority": "P1",
+      "status": "waiting_on_you",
+      "needed_for_first_run": true,
+      "why": "The calendar input is absent for all 521 mornings, and no rule is agreed for judging how fresh a release schedule must be at the morning's cutoff. Without the rule a captured calendar cannot be accepted.",
+      "next_action": "You decide the freshness rule; the data collection lane then captures or buys schedules that satisfy it.",
+      "acceptance": [
+        "One written rule names what makes a release schedule usable.",
+        "The rule can be tested against a stored publication date.",
+        "The engine refuses a schedule that fails the rule and says which part failed."
+      ],
+      "updated_at": "2026-12-11",
+      "user_action": {
+        "what": "Approve the proposed rule: a schedule counts only if it was published before that morning's cutoff, with the publication date stored beside every release.",
+        "unblocks": "The calendar input on card BT-201, the declared arm's first non-refusal, and every morning that needs a known release date.",
+        "route": "Same route as BT-101. A change of wording is recorded in the contract file's amendment list rather than by editing the earlier decision."
+      },
+      "evidence": [
+        { "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html", "note": "The gap register that names this rule as undecided." },
+        { "path": "data/usd-layer1-backtester/h1-v1", "note": "The staged hour inputs, where a calendar file would sit beside the nine series." },
+        { "path": "data/usd-layer1-backtester/market-readiness-v1.json", "note": "The published matrix whose blocked combinations name a missing dataset such as the calendar." }
+      ]
+    },
+    {
+      "id": "BT-103",
+      "title": "Approve or refuse the index substitute for the QQQ row",
+      "workstream": "research",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "You",
+      "priority": "P1",
+      "status": "waiting_on_you",
+      "needed_for_first_run": true,
+      "why": "Every QQQ input in the period carries approved false. A morning whose inputs are not approved is refused, so this row alone keeps every combination that reads it blocked, and no substitute has been approved in its place.",
+      "next_action": "You approve NAS100 closes as the QQQ row's source, or refuse it and name what should stand in its place.",
+      "acceptance": [
+        "The QQQ row carries an approved or a refused substitute, with a date.",
+        "The declared arm's refusal count changes for the stated reason.",
+        "The readiness matrix is rebuilt and names the new status of every affected combination."
+      ],
+      "updated_at": "2026-12-11",
+      "user_action": {
+        "what": "Approve or refuse NAS100 closes as the substitute for the QQQ row. If you refuse it, name the index or series that should be used instead.",
+        "unblocks": "The declared arm's ability to call at all, and the readiness count for every combination that depends on that row.",
+        "route": "Same route. The decision is added to the contract's amendment list with its date, beside the two substitutions already approved."
+      },
+      "evidence": [
+        { "path": "data/usd-layer1-backtester/input-status-v1.json", "note": "Carries the period-wide check that every QQQ input is approved, which fails." },
+        { "path": "data/usd-layer1-inputs/contract-v1.json", "note": "The row, its declared source and the approval field this card asks you to set." },
+        { "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json", "note": "The declared arm's 521 refusals, which this decision is the first step out of." }
+      ]
+    },
+    {
+      "id": "BT-104",
+      "title": "Name the publisher of record for the real-yield series",
+      "workstream": "research",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "You",
+      "priority": "P2",
+      "status": "waiting_on_you",
+      "needed_for_first_run": true,
+      "why": "Four thousand eight hundred and five records carry no arrival receipt, so the declared arm cannot bind the real-yield input to a source it can prove. The proposal to name one is dated and still pending.",
+      "next_action": "You name the publisher of record for the ten-year real yield, or accept the reserve's published series without a receipt.",
+      "acceptance": [
+        "The series has a named publisher of record, with a date.",
+        "Each record can show where its arrival time came from.",
+        "The declared arm reads the series instead of refusing it."
+      ],
+      "updated_at": "2026-12-11",
+      "user_action": {
+        "what": "Name the publisher of record for the ten-year real yield, or state that the reserve's published series is accepted with the arrival time taken from the collection run.",
+        "unblocks": "A bound source for the declared arm, and the receipted-input count for the whole period.",
+        "route": "Same route. The service is the Federal Reserve's published rate series; no account or key is involved, so nothing new needs storing."
+      },
+      "evidence": [
+        { "path": "data/usd-layer1-backtester/input-status-v1.json", "note": "The amendment proposed on 2026-11-20 with status proposed pending owner." },
+        { "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html", "note": "The open-decisions register that counts this as waiting on a named person." }
+      ]
+    },
+    {
+      "id": "BT-105",
+      "title": "Ratify the four rules the coordinator applied",
+      "workstream": "research",
+      "scope": { "kind": "shared", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "You",
+      "priority": "P2",
+      "status": "waiting_on_you",
+      "needed_for_first_run": false,
+      "why": "Four counting rules were applied while the records were built. They change how mornings are counted and none has been ratified in writing, so a reader cannot tell a rule from a preference.",
+      "next_action": "You ratify all four, or name the one you would change and what it should say instead.",
+      "acceptance": [
+        "Each of the four rules is marked ratified or replaced, with a date.",
+        "The records that apply them cite the ratified version.",
+        "No published count moves without that move being explained."
+      ],
+      "updated_at": "2026-12-11",
+      "user_action": {
+        "what": "Ratify the four counting rules the coordinator applied, or name the one you would change and what it should say.",
+        "unblocks": "The counting behind every published morning total, including the six hundred and seven scored market mornings.",
+        "route": "Same route. The coordinator versions the rules file and re-runs the records so their citations follow."
+      },
+      "evidence": [
+        { "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html", "note": "The open-decisions register that lists the four rules." },
+        { "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json", "note": "The run whose counts depend on those rules." }
+      ]
+    },
+    {
+      "id": "BT-106",
+      "title": "Decide whether rights beyond research are needed",
+      "workstream": "research",
+      "scope": { "kind": "shared", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "You",
+      "priority": "P3",
+      "status": "waiting_on_you",
+      "needed_for_first_run": false,
+      "why": "No licence or redistribution right beyond research is claimed for any input. The published page offers research backtests only for that reason, and nothing records whether that is the intended end state.",
+      "next_action": "You state whether use beyond research is intended in this phase, and the answer is recorded beside the source plan.",
+      "acceptance": [
+        "The intended use is recorded once, with a date.",
+        "The source plan cites that answer instead of leaving it open.",
+        "No card on this board claims a right that is not held."
+      ],
+      "updated_at": "2026-12-11",
+      "user_action": {
+        "what": "State whether these inputs will be used beyond research in this phase. If they will not, say so and the research-only limit is recorded as intended rather than as a gap.",
+        "unblocks": "The licence questions in the source plan, and whether the pack going to Astra needs to ask for redistribution rights.",
+        "route": "Same route. Any agreed licence or permission is recorded in the assignment folder, never on this board."
+      },
+      "evidence": [
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2", "note": "The source decision sheet and collection decisions this answer would qualify." },
+        { "path": "docs/ARCHITECTURE.md", "note": "The platform rule that credentials are never committed, which any licence answer inherits." }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1028 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backtest Engine task board &mdash; what blocks the first real run</title>
+<meta name="description" content="A read-only task board for the USD 25-factor backtest: every open card, who owns it, what blocks it, what only the owner can decide, and the limits that stop the rest. Generated from a lane-owned register; nothing here saves a change.">
+<!-- Visual work in this project consults $trading-dashboard-aesthetic-rules and $dashboard-layout-safety-rules first. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* The task board's own stylesheet, scoped to .bd-page so it cannot reach the bar, the rail or another page.
+   The colours are the control room's: the same six surfaces and line weights as
+   backtester/assets/backtest-engine-v2.css, so the board reads as part of the same set. A status is a word
+   first and a colour second, because a reader who cannot separate the hues still has to tell blocked from
+   done. Nothing is set below twelve pixels: the smallest thing here is a chip, and a chip is a word. */
+.bd-page{
+  --bd-bg:#060a12;--bd-deep:#04070d;--bd-panel:#0a1220;--bd-panel-2:#0c1626;
+  --bd-line:rgba(140,170,205,.14);--bd-line-strong:rgba(140,170,205,.28);
+  --bd-ink:#eef4fd;--bd-ink-mid:#c6d5e6;--bd-ink-muted:#9db0c7;--bd-ink-faint:#8299b2;
+  --bd-gold:#e6b357;--bd-blue:#86b8f2;
+  --bd-complete:#5bd6a8;--bd-pending:#e8b95f;--bd-blocked:#f4938f;--bd-verify:#c9a8f2;
+  --bd-todo:#93a4b6;--bd-active:#74d6f0;
+  --bd-radius:16px;--bd-label:12px;--bd-body:13px;
+  margin:0;padding:28px 20px 64px;background:var(--bd-bg);color:var(--bd-ink);
+  font-family:"IBM Plex Sans",system-ui,-apple-system,sans-serif;font-size:var(--bd-body);line-height:1.5;
+  -webkit-font-smoothing:antialiased}
+.bd-page *{box-sizing:border-box}
+.bd-page :is(h1,h2,h3,p,ul,ol,dl,figure){margin:0}
+.bd-page a{color:var(--bd-blue);text-decoration:none;border-bottom:1px solid rgba(134,184,242,.28)}
+.bd-page a:hover{border-bottom-color:var(--bd-blue)}
+.bd-page :is(a,button,select,summary,input):focus-visible{outline:2px solid #a8c8ff;outline-offset:2px}
+.bd-wrap{max-width:1480px;margin:0 auto}
+/* The head states the subject once, then says the one thing a reader has to know before trusting a card:
+   this page is generated, and a card is only as good as the file behind it. */
+.bd-head{padding:0 0 22px;border-bottom:1px solid var(--bd-line)}
+.bd-kicker{margin:0 0 8px;color:var(--bd-gold);font-family:"IBM Plex Mono",Consolas,monospace;font-size:var(--bd-label);font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+.bd-head h1{max-width:24ch;color:#fff;font-family:"Space Grotesk","IBM Plex Sans",system-ui,sans-serif;font-size:clamp(28px,4.4vw,44px);font-weight:700;line-height:1.12;letter-spacing:-.01em}
+.bd-lead{max-width:78ch;margin:14px 0 0;color:var(--bd-ink-mid);font-size:15px}
+.bd-subject{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0;padding:0;list-style:none}
+.bd-subject li{border:1px solid var(--bd-line);border-radius:999px;padding:4px 11px;background:rgba(12,22,38,.8);color:var(--bd-ink-muted);font-family:"IBM Plex Mono",Consolas,monospace;font-size:var(--bd-label)}
+.bd-subject li strong{color:var(--bd-ink);font-weight:600}
+.bd-disclaimer{margin:16px 0 0;padding:11px 14px;border:1px solid var(--bd-line);border-left:3px solid var(--bd-pending);border-radius:10px;background:var(--bd-panel);color:var(--bd-ink-mid);font-size:var(--bd-label)}
+.bd-section{margin:30px 0 0}
+.bd-section > h2{margin:0 0 12px;color:#fff;font-family:"Space Grotesk","IBM Plex Sans",system-ui,sans-serif;font-size:20px;font-weight:600;letter-spacing:-.005em}
+.bd-section > h2 + p{margin:-6px 0 12px;max-width:80ch;color:var(--bd-ink-muted);font-size:var(--bd-label)}
+/* Summary: six tiles in status order, each one a link to its column, so the count and the cards are one object. */
+.bd-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.bd-tile{display:flex;flex-direction:column;gap:2px;min-width:0;padding:12px 14px;border:1px solid var(--bd-line);border-top-width:3px;border-radius:12px;background:var(--bd-panel);color:var(--bd-ink-mid);border-bottom:1px solid var(--bd-line)}
+.bd-tile:hover{background:var(--bd-panel-2);border-color:var(--bd-line-strong)}
+.bd-tile-n{color:#fff;font-family:"Space Grotesk",system-ui,sans-serif;font-size:28px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.bd-tile-l{color:var(--bd-ink-muted);font-family:"IBM Plex Mono",Consolas,monospace;font-size:var(--bd-label);font-weight:500;letter-spacing:.04em;text-transform:uppercase;overflow-wrap:anywhere}
+.bd-tile-todo{border-top-color:var(--bd-todo)}
+.bd-tile-in-progress{border-top-color:var(--bd-active)}
+.bd-tile-waiting-on-you{border-top-color:var(--bd-pending)}
+.bd-tile-blocked{border-top-color:var(--bd-blocked)}
+.bd-tile-ready-to-verify{border-top-color:var(--bd-verify)}
+.bd-tile-done{border-top-color:var(--bd-complete)}
+.bd-meta-line{margin:12px 0 0;padding:10px 14px;border:1px solid var(--bd-line);border-radius:10px;background:var(--bd-deep);color:var(--bd-ink-muted);font-family:"IBM Plex Mono",Consolas,monospace;font-size:var(--bd-label)}
+.bd-meta-line strong{color:var(--bd-gold);font-weight:600}
+/* Your actions: the one part of the board written for a reader rather than about the work. Each item is a
+   card title, then the sentence that says what to do, then who and which card it is. */
+.bd-actions-head{margin:0 0 12px}
+.bd-actions-head h2{margin:0;color:#fff;font-family:"Space Grotesk","IBM Plex Sans",system-ui,sans-serif;font-size:20px;font-weight:600}
+.bd-actions-head p{margin:6px 0 0;max-width:82ch;color:var(--bd-ink-muted);font-size:var(--bd-label)}
+.bd-actions-group{margin:18px 0 8px;padding:0;color:var(--bd-pending);font-family:"IBM Plex Mono",Consolas,monospace;font-size:var(--bd-label);font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.bd-actions-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px;margin:0;padding:0;list-style:none;counter-reset:bd-action}
+.bd-actions-list > li{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0;padding:14px 16px 14px 44px;border:1px solid var(--bd-line);border-left:3px solid var(--bd-pending);border-radius:12px;background:var(--bd-panel);counter-increment:bd-action}
+.bd-actions-list > li::before{content:counter(bd-action);position:absolute;top:14px;left:14px;color:var(--bd-pending);font-family:"IBM Plex Mono",Consolas,monospace;font-size:var(--bd-label);font-weight:600}
+.bd-actions-list > li > a{color:#fff;font-size:14px;font-weight:600;line-height:1.35;border-bottom:0}
+.bd-actions-list > li > a:hover{color:var(--bd-gold)}
+.bd-actions-what{color:var(--bd-ink-mid);font-size:var(--bd-label)}
+.bd-actions-card{color:var(--bd-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:var(--bd-label)}
+.bd-empty{margin:0;padding:14px;border:1px dashed var(--bd-line-strong);border-radius:12px;color:var(--bd-ink-faint);font-size:var(--bd-label);text-align:center}
+/* Filters. The bar is a form that never submits: it narrows what is already on the page, so the page still
+   reads whole with JavaScript off and nothing is fetched. */
+.bd-controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;padding:12px 14px;border:1px solid var(--bd-line);border-radius:12px;background:var(--bd-panel)}
+.bd-control{display:flex;flex-direction:column;gap:4px;min-width:0}
+.bd-control > span{color:var(--bd-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:var(--bd-label);font-weight:500;letter-spacing:.05em;text-transform:uppercase}
+.bd-control select{min-height:34px;max-width:240px;padding:6px 10px;border:1px solid var(--bd-line-strong);border-radius:8px;background:var(--bd-deep);color:var(--bd-ink);font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:var(--bd-label)}
+.bd-control-toggle{flex-direction:row;align-items:center;gap:8px;min-height:34px;padding:6px 12px;border:1px solid var(--bd-line-strong);border-radius:8px;background:var(--bd-deep);cursor:pointer}
+.bd-control-toggle > span{color:var(--bd-ink-mid);font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:var(--bd-label);font-weight:600;letter-spacing:0;text-transform:none}
+.bd-control-toggle input{width:16px;height:16px;accent-color:var(--bd-gold);cursor:pointer}
+.bd-reset{min-height:34px;padding:6px 14px;border:1px solid var(--bd-line-strong);border-radius:8px;background:transparent;color:var(--bd-ink-mid);font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:var(--bd-label);font-weight:600;cursor:pointer}
+.bd-reset:hover{background:var(--bd-panel-2);color:#fff}
+.bd-count{margin:0 0 0 auto;align-self:center;color:var(--bd-ink-muted);font-family:"IBM Plex Mono",Consolas,monospace;font-size:var(--bd-label);font-variant-numeric:tabular-nums}
+/* The six columns. Each one is a status, and the accent sits on the column head rather than on the cards, so
+   a reader scanning for blocked work sees one coloured edge per column and not a wall of badges. */
+.bd-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px;margin:16px 0 0;align-items:start}
+.bd-col{display:flex;flex-direction:column;min-width:0;border:1px solid var(--bd-line);border-radius:var(--bd-radius);background:var(--bd-deep);overflow:hidden}
+.bd-col-head{padding:11px 13px 10px;border-top:3px solid var(--bd-todo);border-bottom:1px solid var(--bd-line)}
+.bd-col-in-progress .bd-col-head{border-top-color:var(--bd-active)}
+.bd-col-waiting-on-you .bd-col-head{border-top-color:var(--bd-pending)}
+.bd-col-blocked .bd-col-head{border-top-color:var(--bd-blocked)}
+.bd-col-ready-to-verify .bd-col-head{border-top-color:var(--bd-verify)}
+.bd-col-done .bd-col-head{border-top-color:var(--bd-complete)}
+.bd-col-head h2{display:flex;align-items:baseline;justify-content:space-between;gap:10px;color:#fff;font-family:"Space Grotesk","IBM Plex Sans",system-ui,sans-serif;font-size:15px;font-weight:600}
+.bd-col-n{flex:0 0 auto;color:var(--bd-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:var(--bd-label);font-weight:500;font-variant-numeric:tabular-nums}
+.bd-col-head p{margin:3px 0 0;color:var(--bd-ink-faint);font-size:var(--bd-label)}
+.bd-col-body{display:flex;flex-direction:column;gap:8px;padding:10px}
+/* A card is a summary: the face carries the four things needed to triage it and the body carries the
+   argument. A native details element, so one card opens without a script and the face stays a summary. */
+.bd-card{border:1px solid var(--bd-line);border-radius:12px;background:var(--bd-panel)}
+.bd-card[hidden]{display:none}
+.bd-card[open]{border-color:var(--bd-line-strong);background:var(--bd-panel-2)}
+.bd-card-face{display:flex;flex-direction:column;gap:6px;padding:11px 12px;list-style:none;cursor:pointer}
+.bd-card-face::-webkit-details-marker{display:none}
+.bd-card-face::marker{content:""}
+.bd-card-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.bd-id{border:1px solid var(--bd-line-strong);border-radius:6px;padding:1px 6px;color:var(--bd-ink-muted);font-family:"IBM Plex Mono",Consolas,monospace;font-size:var(--bd-label);font-weight:500;white-space:nowrap}
+.bd-pri{border:1px solid var(--bd-line-strong);border-radius:999px;padding:1px 7px;font-family:"IBM Plex Mono",Consolas,monospace;font-size:var(--bd-label);font-weight:600}
+.bd-pri-p1{color:var(--bd-blocked);border-color:rgba(244,147,143,.42);background:rgba(244,147,143,.1)}
+.bd-pri-p2{color:var(--bd-pending);border-color:rgba(232,185,95,.38);background:rgba(232,185,95,.09)}
+.bd-pri-p3{color:var(--bd-ink-muted)}
+.bd-tag{border-radius:999px;padding:1px 8px;font-family:"IBM Plex Mono",Consolas,monospace;font-size:var(--bd-label);font-weight:600}
+.bd-tag-run{color:var(--bd-gold);border:1px solid rgba(230,179,87,.45);background:rgba(230,179,87,.1)}
+.bd-card-title{color:#fff;font-size:14px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.bd-card-meta{color:var(--bd-ink-faint);font-size:var(--bd-label)}
+.bd-card-body{display:flex;flex-direction:column;gap:11px;padding:12px;border-top:1px solid var(--bd-line)}
+.bd-card-scope{color:var(--bd-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:var(--bd-label)}
+.bd-field{display:grid;gap:3px}
+.bd-field > dt{color:var(--bd-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:var(--bd-label);font-weight:500;letter-spacing:.06em;text-transform:uppercase}
+.bd-field > dd{margin:0;color:var(--bd-ink-mid);font-size:13px;overflow-wrap:anywhere}
+.bd-owner{display:inline-block;margin-left:8px;border:1px solid var(--bd-line-strong);border-radius:999px;padding:1px 7px;color:var(--bd-gold);font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:var(--bd-label);white-space:nowrap}
+.bd-acceptance,.bd-steps,.bd-evidence{margin:6px 0 0;padding-left:18px;color:var(--bd-ink-mid);font-size:13px}
+.bd-acceptance > li,.bd-steps > li{margin:0 0 5px}
+.bd-steps{list-style:decimal}
+/* The one box on a card that is addressed to the reader: what is being asked, what it frees, how to answer. */
+.bd-action{display:grid;gap:7px;padding:11px 13px;border:1px solid rgba(232,185,95,.28);border-left:3px solid var(--bd-pending);border-radius:10px;background:rgba(232,185,95,.06)}
+.bd-action-head{color:var(--bd-pending);font-family:"IBM Plex Mono",Consolas,monospace;font-size:var(--bd-label);font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.bd-action-what{color:#fff;font-size:13px}
+.bd-evidence-head{color:var(--bd-ink-faint);font-family:"IBM Plex Mono",Consolas,monospace;font-size:var(--bd-label);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.bd-evidence{list-style:none;padding-left:0}
+.bd-evidence > li{margin:0 0 6px;overflow-wrap:anywhere}
+.bd-evidence a{font-family:"IBM Plex Mono",Consolas,monospace;font-size:var(--bd-label)}
+/* The limits: four statements of what this work cannot show, kept below the columns so a finished card is
+   never read as a finished backtest. */
+.bd-limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.bd-limits > li{min-width:0;padding:13px 15px;border:1px solid var(--bd-line);border-left:3px solid var(--bd-blocked);border-radius:12px;background:var(--bd-panel)}
+.bd-limits strong{display:block;margin:4px 0 6px;color:#fff;font-size:14px;line-height:1.35}
+.bd-limits p{color:var(--bd-ink-mid);font-size:var(--bd-label)}
+.bd-limit-forbids{margin-top:8px;color:var(--bd-blocked)}
+.bd-foot{margin:34px 0 0;padding-top:16px;border-top:1px solid var(--bd-line);color:var(--bd-ink-faint);font-size:var(--bd-label)}
+.bd-foot p + p{margin-top:8px}
+.bd-foot code{padding:1px 5px;border:1px solid var(--bd-line);border-radius:5px;background:var(--bd-deep);color:var(--bd-ink-mid);font-family:"IBM Plex Mono",Consolas,monospace;font-size:var(--bd-label)}
+@media (max-width:640px){
+  .bd-page{padding:20px 12px 48px}
+  .bd-cols,.bd-actions-list,.bd-limits{grid-template-columns:1fr}
+  .bd-count{margin-left:0}
+}
+</style>
+</head>
+<body>
+<!-- SHARED-NAV:START -->
+<header class="topbar site-nav">
+  <div class="topbar-brand">Asset Directional Movement Dashboard</div>
+  <div class="topbar-meta">
+    <span id="currentDate">Loading date...</span>
+    <span
+      id="topbarClock"
+      class="topbar-dual-clock"
+      role="status"
+      aria-live="polite"
+      title="UK time automatically switches between GMT and BST. ET automatically switches between EST and EDT."
+    >UK --:-- | ET --:--</span>
+  </div>
+</header>
+<aside class="side-rail site-nav" aria-label="Primary navigation">
+  <div class="side-rail-head">
+    <span class="side-rail-mark">ADM</span>
+    <span class="side-rail-label">Control Room</span>
+  </div>
+  <nav class="tab-bar side-rail-tabs" aria-label="Site navigation">
+    <span class="side-rail-group">Operate</span>
+    <a class="tab-button" href="index.html#overview" target="_top">Overview</a>
+    <a class="tab-button" href="index.html#USD" target="_top">USD</a>
+    <a class="tab-button" href="index.html#EUR" target="_top">EUR</a>
+    <a class="tab-button" href="gold.html#direction" target="_top">Gold</a>
+    <a class="tab-button" href="index.html#SILVER" target="_top">Silver</a>
+    <a class="tab-button" href="index.html#NQ" target="_top">NQ</a>
+    <a class="tab-button" href="index.html#BTC" target="_top">BTC</a>
+    <a class="tab-button" href="index.html#WTI" target="_top">WTI</a>
+    <a class="tab-button" href="index.html#GBP" target="_top">GBP</a>
+    <a class="tab-button" href="index.html#layer2" target="_top">Pair Analysis</a>
+    <span class="side-rail-group">Live</span>
+    <a class="tab-button" href="index.html#live-trading" target="_top">Live Trading</a>
+    <a class="tab-button" href="index.html#live-ctrader-copier" target="_top">Live cTrader Copier</a>
+    <span class="side-rail-group">Evidence</span>
+    <a class="side-rail-link" href="backtest-engine-v2.html" target="_top">Backtest Engine v2</a>
+    <a class="side-rail-link" href="backtest-engine-board.html" target="_top">Task Board</a>
+    <a class="tab-button" href="index.html#research-library" target="_top">Research Library</a>
+    <a class="tab-button" href="index.html#backtesting" target="_top">Backtesting</a>
+    <a class="tab-button" href="index.html#backtest" target="_top">Backtest / Accuracy</a>
+    <a class="tab-button" href="index.html#backtest-engine" target="_top">Backtest Engine</a>
+    <a class="tab-button" href="index.html#research-proof-map" target="_top">Research Proof Map</a>
+    <a class="tab-button" href="index.html#factor-edge-lab" target="_top">Factor Edge Lab</a>
+    <a class="tab-button" href="index.html#shadow-logic-backtest" target="_top">Shadow Logic Backtest</a>
+    <span class="side-rail-group">System</span>
+    <a class="tab-button" href="index.html#architecture" target="_top">Architecture</a>
+    <a class="tab-button" href="index.html#live-trade-logic" target="_top">Live Trade Logic</a>
+    <details class="side-rail-details">
+      <summary class="side-rail-link side-rail-details-summary">Old documentation</summary>
+      <div class="side-rail-details-body">
+        <a class="side-rail-link" href="dashboard-northstar.html" target="_top">North Star Brief</a>
+        <a class="side-rail-link" href="standing-dashboard.html" target="_top">Standing Dashboard</a>
+        <a class="side-rail-link" href="gold.html" target="_top">Gold</a>
+        <a class="side-rail-link" href="backtest-flow.html" target="_top">Backtest Flow</a>
+        <a class="side-rail-link" href="layer1-call-flow.html" target="_top">Call Map</a>
+        <a class="side-rail-link" href="usd-layer1-call-flow.html" target="_top">USD Call Map</a>
+        <a class="side-rail-link" href="usd-layer1-logic.html" target="_top">USD Logic Dossier</a>
+        <a class="side-rail-link" href="what-moves-gold.html" target="_top">What moves gold</a>
+      </div>
+    </details>
+  </nav>
+  <div class="side-rail-foot">
+    <span class="side-rail-status-dot" aria-hidden="true"></span>
+    <span>Published dashboard</span>
+  </div>
+</aside>
+<style id="shared-nav-css">
+/* Values copied from the published styles.css nav subset (.topbar*, .side-rail*, .tab-bar, .tab-button),
+   scoped to .site-nav so no page's own rules can leak in or be disturbed. The bar is the compact strip it
+   became when its page links moved into the rail's Old documentation section: brand, date and the two clocks
+   only. The rail splits in two again by structure: inside .dashboard-frame it is the grid column it already
+   was (sticky, 42px under the bar); as a direct child of <body> it is fixed to the left edge and the following
+   blocks are shifted clear. Under 901px the rail becomes the horizontal strip it already becomes on the
+   dashboard, and the block still adds nothing that needs a script. */
+.site-nav.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:42px;padding:0 24px;background:rgba(5,8,13,.92);border-bottom:1px solid rgba(255,255,255,.06);backdrop-filter:blur(18px)}
+.site-nav.topbar .topbar-brand{color:#f5f8fc;font-family:"Space Grotesk","IBM Plex Sans",system-ui,sans-serif;font-size:15px;font-weight:700;letter-spacing:.01em;white-space:nowrap}
+.site-nav.topbar .topbar-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px}
+.site-nav.topbar .topbar-meta span{border:1px solid rgba(255,255,255,.08);border-radius:999px;color:#d8e4f3;background:rgba(7,11,17,.84);font-family:"IBM Plex Mono",Consolas,monospace;font-size:12px;padding:3px 9px;white-space:nowrap}
+.site-nav.topbar .topbar-dual-clock{font-variant-numeric:tabular-nums}
+.site-nav.side-rail{display:flex;flex-direction:column;min-width:0;padding:18px 12px 16px;border-right:1px solid rgba(142,169,198,.15);background:linear-gradient(180deg,rgba(12,18,27,.98),rgba(7,12,19,.99))}
+.site-nav .side-rail-head{display:flex;align-items:center;gap:10px;min-width:0;padding:0 8px 18px;border-bottom:1px solid rgba(142,169,198,.13)}
+.site-nav .side-rail-mark{display:grid;place-items:center;width:32px;height:32px;border:1px solid rgba(236,182,85,.42);border-radius:8px;background:rgba(185,137,39,.12);color:#f2c86f;font-family:"IBM Plex Mono",Consolas,monospace;font-size:12px;font-weight:700;letter-spacing:.04em}
+.site-nav .side-rail-label,.site-nav .side-rail-group,.site-nav .side-rail-foot{font-family:"IBM Plex Mono",Consolas,monospace;text-transform:uppercase}
+.site-nav .side-rail-label{min-width:0;color:#e9f0f8;font-size:12px;font-weight:700;letter-spacing:.06em;overflow-wrap:anywhere}
+.site-nav .side-rail-tabs{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0;margin:0;padding:15px 0;overflow-y:auto;overflow-x:hidden;border:0;border-radius:0;background:transparent;box-shadow:none}
+.site-nav .side-rail-group{display:block;margin:14px 8px 6px;color:#7c92a9;font-size:12px;font-weight:700;letter-spacing:.1em}
+.site-nav .side-rail-group:first-child{margin-top:0}
+.site-nav .side-rail-tabs .tab-button{position:relative;display:block;width:100%;min-width:0;min-height:38px;margin:0;padding:9px 14px 9px 18px;border:1px solid transparent;border-radius:8px;background:transparent;color:#a8b9ca;font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:.01em;line-height:1.25;text-align:left;text-decoration:none;text-transform:none;white-space:normal;overflow-wrap:anywhere;word-break:break-word;cursor:pointer}
+.site-nav .side-rail-tabs .tab-button::before{content:"";position:absolute;top:8px;bottom:8px;left:0;width:3px;border-radius:0 4px 4px 0;background:transparent}
+.site-nav .side-rail-tabs .tab-button:hover{border-color:rgba(116,155,198,.22);background:rgba(78,113,150,.13);color:#f2f7fb}
+.site-nav .side-rail-tabs .tab-button.active{border-color:rgba(212,164,68,.2);background:linear-gradient(90deg,rgba(190,139,41,.22),rgba(190,139,41,.06));color:#f3cf81;box-shadow:inset 0 1px 0 rgba(255,228,159,.06)}
+.site-nav .side-rail-tabs .tab-button.active::before{background:#e4af4d}
+/* The rail's outbound entries keep a tab's shape, so the rail still reads as one column, but the marker bar is
+   the link blue and an arrow sits at the right edge where a tab shows nothing. */
+.site-nav .side-rail-tabs .side-rail-link{position:relative;display:block;width:100%;min-width:0;min-height:38px;margin:0;padding:9px 28px 9px 18px;border:1px solid transparent;border-radius:8px;background:transparent;color:#a8b9ca;font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:.01em;line-height:1.25;text-align:left;text-decoration:none;white-space:normal;overflow-wrap:anywhere;word-break:break-word;cursor:pointer}
+.site-nav .side-rail-tabs .side-rail-link::before{content:"";position:absolute;top:8px;bottom:8px;left:0;width:3px;border-radius:0 4px 4px 0;background:rgba(94,161,255,.8)}
+.site-nav .side-rail-tabs .side-rail-link::after{content:"\2197";position:absolute;top:50%;right:11px;transform:translateY(-50%);color:#7fade8;font-family:"IBM Plex Mono",Consolas,monospace;font-size:12px;line-height:1}
+.site-nav .side-rail-tabs .side-rail-link:hover,.site-nav .side-rail-tabs .side-rail-link:focus-visible{border-color:rgba(94,161,255,.3);background:rgba(78,113,150,.18);color:#f2f7fb}
+/* Keyboard focus, drawn inside the entry. Both shapes of the rail clip their own overflow - the column hides
+   anything past its width, the strip anything past its height - so a ring outside the box is cut away and a
+   keyboard reader sees nothing move. One rule over the bar and the rail, so focus speaks with one voice there. */
+.site-nav :is(a,button,summary):focus-visible{outline:2px solid #a8c8ff;outline-offset:-2px}
+/* Old documentation: a native details disclosure keeps the eight retired bar links one click away without
+   a script and without spending bar width. The summary takes a rail item's shape, the chevron replaces the
+   outbound arrow (nothing leaves the dashboard until a child link is chosen), and the links keep the full
+   side-rail-link treatment so they read as the same column, indented under their heading. */
+.site-nav .side-rail-details{display:block;min-width:0;margin:0}
+.site-nav .side-rail-tabs .side-rail-details-summary{list-style:none;padding-right:30px}
+.site-nav .side-rail-tabs .side-rail-details-summary::-webkit-details-marker{display:none}
+.site-nav .side-rail-tabs .side-rail-details-summary::after{content:"\25BE";font-size:12px;transition:transform 160ms ease}
+.site-nav .side-rail-details[open] > .side-rail-details-summary::after{transform:translateY(-50%) rotate(180deg)}
+.site-nav .side-rail-details-body{display:flex;flex-direction:column;gap:2px;margin:2px 0 4px;padding-left:10px}
+.site-nav .side-rail-details-body .side-rail-link{min-height:32px;padding-top:7px;padding-bottom:7px;font-size:12px}
+.site-nav .side-rail-details-body .side-rail-link::before{top:7px;bottom:7px;background:rgba(94,161,255,.45)}
+.site-nav .side-rail-foot{display:flex;align-items:center;gap:8px;min-width:0;padding:14px 8px 0;border-top:1px solid rgba(142,169,198,.13);color:#8095aa;font-size:12px;font-weight:600;letter-spacing:.06em;overflow-wrap:anywhere}
+.site-nav .side-rail-status-dot{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:#48c69a;box-shadow:0 0 12px rgba(72,198,154,.62)}
+@media (min-width:901px){
+.site-nav.side-rail{position:sticky;top:42px;height:calc(100vh - 42px)}
+body > aside.site-nav.side-rail{position:fixed;left:0;top:42px;width:232px;height:calc(100vh - 42px);z-index:19;overflow-y:auto}
+body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232px)}
+}
+@media (max-width:900px){
+.site-nav.side-rail{position:sticky;top:42px;z-index:19;display:block;width:100%;height:auto;padding:0;border-right:0;border-bottom:1px solid rgba(142,169,198,.16)}
+.site-nav .side-rail-head,.site-nav .side-rail-foot,.site-nav .side-rail-group{display:none}
+.site-nav .side-rail-tabs{display:flex;flex-direction:row;gap:6px;margin:0;padding:9px 16px;box-sizing:border-box;max-width:100%;overflow-x:auto;overflow-y:hidden}
+.site-nav .side-rail-tabs .tab-button{flex:0 0 auto;width:auto;min-height:34px;padding:8px 12px;border-radius:7px;white-space:nowrap}
+.site-nav .side-rail-tabs .tab-button::before{top:auto;right:9px;bottom:0;left:9px;width:auto;height:2px;border-radius:2px 2px 0 0}
+.site-nav .side-rail-tabs .side-rail-link{flex:0 0 auto;width:auto;min-height:34px;padding:8px 12px;border-radius:7px;white-space:nowrap}
+.site-nav .side-rail-tabs .side-rail-link::before{top:auto;right:9px;bottom:0;left:9px;width:auto;height:2px;border-radius:2px 2px 0 0}
+.site-nav .side-rail-tabs .side-rail-link::after{display:none}
+/* In the strip the disclosure is one more chip. Opened, its links become a compact two-column panel over the
+   page rather than a part of the strip: fixed placement keeps all eight on screen whether the strip is
+   scrolled to its start or to its end, and the strip itself never grows into the page. */
+.site-nav .side-rail-details{flex:0 0 auto;width:auto}
+.site-nav .side-rail-tabs .side-rail-details-summary{width:auto;min-height:34px;padding:8px 12px;white-space:nowrap}
+.site-nav .side-rail-details-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px;width:min(280px,calc(100vw - 32px));margin:4px 0 0;padding:4px;border:1px solid rgba(94,161,255,.22);border-radius:9px;background:#0a1018}
+.site-nav .side-rail-details[open] > .side-rail-details-body{position:fixed;top:99px;right:12px;left:auto;z-index:24;width:min(300px,calc(100vw - 24px));max-height:calc(100vh - 111px);margin:0;overflow-y:auto;box-shadow:0 18px 36px rgba(0,0,0,.48)}
+.site-nav .side-rail-details-body .side-rail-link{min-height:32px;padding:7px 8px;font-size:12px;white-space:normal}
+.site-nav .side-rail-details-body .side-rail-link::before{top:auto;right:7px;bottom:0;left:7px;width:auto;height:2px}
+}
+@media (max-width:780px){
+.site-nav.topbar{position:static;flex-wrap:wrap;min-height:0;gap:6px;padding:8px 14px}
+.site-nav.topbar .topbar-brand,.site-nav.topbar .topbar-meta{width:100%;justify-content:flex-start}
+.site-nav.topbar .topbar-brand{white-space:normal;overflow-wrap:anywhere}
+.site-nav .side-rail-details[open] > .side-rail-details-body{top:120px;right:8px;width:min(300px,calc(100vw - 16px));max-height:calc(100vh - 132px)}
+}
+</style>
+<!-- SHARED-NAV:END -->
+<!-- SHARED-CLOCK:START -->
+<script>
+// The date and dual clock carried by every standalone shared header.
+//
+// This file is not served. backtester/scripts/build_shared_nav.js inlines it immediately below the
+// SHARED-NAV block on each standalone page, so a page such as gold-factor-wip.html can keep its promise
+// to load nothing outside itself while still showing the same live date and UK/ET times as index.html.
+// The dashboard does not receive this copy: script.js already drives both nodes there.
+(() => {
+  const dateNode = document.getElementById("currentDate");
+  const clockNode = document.getElementById("topbarClock");
+  if (!dateNode && !clockNode) return;
+
+  const ukClockFormatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  });
+  const etClockFormatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "America/New_York",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  });
+  const ukZoneFormatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZoneName: "short"
+  });
+  const etZoneFormatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "America/New_York",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZoneName: "short"
+  });
+  const dateFormatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
+
+  function zoneAbbreviation(formatter, date) {
+    const parts = formatter.formatToParts(date);
+    return parts.find((part) => part.type === "timeZoneName")?.value || "";
+  }
+
+  function render() {
+    const now = new Date();
+    const ukTime = ukClockFormatter.format(now);
+    const etTime = etClockFormatter.format(now);
+    const ukZone = zoneAbbreviation(ukZoneFormatter, now);
+    const etZone = zoneAbbreviation(etZoneFormatter, now);
+
+    if (clockNode) {
+      clockNode.textContent = `UK ${ukTime} | ET ${etTime}`;
+      clockNode.setAttribute("aria-label", `UK time ${ukTime} ${ukZone}. Eastern Time ${etTime} ${etZone}.`);
+      clockNode.setAttribute("title", `UK time automatically switches between GMT and BST. ET automatically switches between EST and EDT. Currently ${ukZone} and ${etZone}.`);
+    }
+    if (dateNode) dateNode.textContent = dateFormatter.format(now);
+  }
+
+  render();
+  window.setInterval(render, 1000);
+})();
+</script>
+<!-- SHARED-CLOCK:END -->
+
+<main class="bd-page">
+<div class="bd-wrap">
+<header class="bd-head">
+  <p class="bd-kicker">Backtest Engine &middot; read-only task board</p>
+  <h1>What stands between this project and its first real backtest run</h1>
+  <p class="bd-lead">Every card on this board is work that has been agreed and not finished, or work that has finished and can be checked. Each one names the lane that owns it, what happens next, and - where it is blocked - the dependency and the person or lane who can clear it. Cards waiting on you carry the decision itself, what it frees and how to answer it.</p>
+  <ul class="bd-subject">
+    <li><strong>One run</strong> USD 25-factor backtest</li>
+    <li><strong>Lanes</strong> eight, each owning its own file</li>
+    <li><strong>Page</strong> generated, read-only</li>
+  </ul>
+  <p class="bd-disclaimer">This page saves nothing and has no controls that change it. Every card comes from a lane-owned JSON file under <code>data/backtest-engine-board/lanes/</code>, and the page is rendered from those files by a script. To change a card, change its lane file and rebuild; a page that no longer matches the register fails the build check.</p>
+</header>
+
+<section class="bd-section" aria-labelledby="h-summary">
+  <h2 id="h-summary">Where the work stands</h2>
+  <p>One tile per status, in the order the work moves through them. A tile jumps to its column.</p>
+  <!-- BOARD:SUMMARY:START -->
+<div class="bd-tiles"><a class="bd-tile bd-tile-todo" href="#col-todo"><span class="bd-tile-n">6</span><span class="bd-tile-l">To do</span></a><a class="bd-tile bd-tile-in-progress" href="#col-in_progress"><span class="bd-tile-n">1</span><span class="bd-tile-l">In progress</span></a><a class="bd-tile bd-tile-waiting-on-you" href="#col-waiting_on_you"><span class="bd-tile-n">7</span><span class="bd-tile-l">Waiting on you</span></a><a class="bd-tile bd-tile-blocked" href="#col-blocked"><span class="bd-tile-n">5</span><span class="bd-tile-l">Blocked</span></a><a class="bd-tile bd-tile-ready-to-verify" href="#col-ready_to_verify"><span class="bd-tile-n">1</span><span class="bd-tile-l">Ready to verify</span></a><a class="bd-tile bd-tile-done" href="#col-done"><span class="bd-tile-n">11</span><span class="bd-tile-l">Done</span></a></div>
+    <p class="bd-meta-line">Reconciled <strong>2026-12-11</strong> &middot; 31 cards &middot;
+      <strong>7</strong> block the first real run &middot;
+      <strong>7</strong> need you &middot; <strong>11</strong> done</p>
+<!-- BOARD:SUMMARY:END -->
+</section>
+
+<section class="bd-section" id="actions">
+  <!-- BOARD:ACTIONS:START -->
+<div class="bd-actions-head"><h2>Your actions</h2><p>7 cards need a decision or a credential from you. Nothing else on this board can move them.</p></div>
+<p class="bd-actions-group">Blocks the first real run</p><ol class="bd-actions-list"><li><a href="#BT-101">Name the headline contract for the backtest</a><span class="bd-actions-what">Say which contract is the headline: the nine-input session contract, which leaves twelve of the twenty-three book fields open, or the twenty-three field book as it stands.</span><span class="bd-actions-card">BT-101 &middot; You</span></li><li><a href="#BT-102">Decide the rule that judges a schedule input</a><span class="bd-actions-what">Approve the proposed rule: a schedule counts only if it was published before that morning's cutoff, with the publication date stored beside every release.</span><span class="bd-actions-card">BT-102 &middot; You</span></li><li><a href="#BT-103">Approve or refuse the index substitute for the QQQ row</a><span class="bd-actions-what">Approve or refuse NAS100 closes as the substitute for the QQQ row. If you refuse it, name the index or series that should be used instead.</span><span class="bd-actions-card">BT-103 &middot; You</span></li><li><a href="#BT-104">Name the publisher of record for the real-yield series</a><span class="bd-actions-what">Name the publisher of record for the ten-year real yield, or state that the reserve's published series is accepted with the arrival time taken from the collection run.</span><span class="bd-actions-card">BT-104 &middot; You</span></li></ol>
+<p class="bd-actions-group">Needed later, not for the first run</p><ol class="bd-actions-list"><li><a href="#BT-105">Ratify the four rules the coordinator applied</a><span class="bd-actions-what">Ratify the four counting rules the coordinator applied, or name the one you would change and what it should say.</span><span class="bd-actions-card">BT-105 &middot; You</span></li><li><a href="#BT-206">Relay the pack to Astra and bring her answers back</a><span class="bd-actions-what">Send the merged pack to Astra by hand, then record her answers in the assignment folder where the coordinator and the lanes can read them.</span><span class="bd-actions-card">BT-206 &middot; You</span></li><li><a href="#BT-106">Decide whether rights beyond research are needed</a><span class="bd-actions-what">State whether these inputs will be used beyond research in this phase. If they will not, say so and the research-only limit is recorded as intended rather than as a gap.</span><span class="bd-actions-card">BT-106 &middot; You</span></li></ol>
+<!-- BOARD:ACTIONS:END -->
+</section>
+
+<section class="bd-section" aria-labelledby="h-board">
+  <h2 id="h-board">The board, column by column</h2>
+  <p>Open a card to read why it matters, what happens next, what acceptance means and where the evidence is. Filtering narrows the cards already on this page; it fetches nothing.</p>
+  <!-- BOARD:FILTERS:START -->
+<div class="bd-controls">
+      <label class="bd-control"><span>Owner</span><select id="bdOwner"><option value="all">Anyone</option><option value="Backtest controller">Backtest controller</option><option value="Coordinator">Coordinator</option><option value="Data collection">Data collection</option><option value="Deployment and verification">Deployment and verification</option><option value="Front-end">Front-end</option><option value="Reporting">Reporting</option><option value="You">You</option></select></label>
+      <label class="bd-control"><span>Workstream</span><select id="bdWorkstream"><option value="all">Every workstream</option><option value="research">Research and model decisions</option><option value="sources">Source access and data gathering</option><option value="dataset">Dataset preparation and engine consumption</option><option value="controller">Controller and n8n integration</option><option value="modules">Backtest modules and accounting</option><option value="controls">Visual controls</option><option value="reporting">Storage, analysis and reporting</option><option value="deployment">Deployment and verification</option><option value="docs">Architecture documentation</option></select></label>
+      <label class="bd-control"><span>Backtest or model</span><select id="bdScope"><option value="all">Everything</option><option value="selected">USD 25-factor backtest</option><option value="shared">Shared engine</option><option value="optional">Optional or future</option></select></label>
+      <label class="bd-control bd-control-toggle"><input type="checkbox" id="bdFirstRun"><span>Needed for first real run</span></label>
+      <button type="button" class="bd-reset" id="bdReset">Clear filters</button>
+      <p class="bd-count" id="bdCount" role="status" aria-live="polite">Showing 31 of 31 cards</p>
+    </div>
+<!-- BOARD:FILTERS:END -->
+  <noscript><p class="bd-meta-line">Filtering needs JavaScript. Every card is shown with it off, and the whole board still reads.</p></noscript>
+  <div class="bd-cols">
+  <!-- BOARD:CARDS:START -->
+<section class="bd-col bd-col-todo" id="col-todo" aria-labelledby="h-todo">
+  <header class="bd-col-head"><h2 id="h-todo">To do<span class="bd-col-n">6</span></h2><p>Agreed and not started.</p></header>
+  <div class="bd-col-body" data-col="todo">
+<details class="bd-card" id="BT-202" data-status="todo" data-owner="Data collection" data-workstream="sources" data-scope="selected" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-202</span><span class="bd-pri bd-pri-p2">P2</span></span>
+    <span class="bd-card-title">Collect the thirty-five sessions with no outcome</span>
+    <span class="bd-card-meta">Source access and data gathering &middot; Data collection</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">USD 25-factor backtest &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>Outcomes exist for 486 of 521 sessions. The last thirty-five, from 2026-10-13 to 2026-11-30, sit outside the outcome tape, so any accuracy figure is quoted over a shorter period than the run claims.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Fetch the missing outcomes for the thirty-five sessions and republish the coverage figure, or record why a session cannot be scored.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>Every session in the period carries an outcome or a written reason.</li><li>The coverage figure is republished from the data rather than adjusted by hand.</li><li>The run record states the period it measured and the period it requested.</li></ul></dd></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json">data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json</a> &mdash; The run's own coverage block: 521 requested, fewer with an outcome.</li><li><a href="data/usd-layer1-inputs/window-v1.json">data/usd-layer1-inputs/window-v1.json</a> &mdash; The window rule that keeps the requested period separate from the achieved one.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-302" data-status="todo" data-owner="Data collection" data-workstream="dataset" data-scope="shared" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-302</span><span class="bd-pri bd-pri-p2">P2</span></span>
+    <span class="bd-card-title">Make a dataset version name a package set</span>
+    <span class="bd-card-meta">Dataset preparation and engine consumption &middot; Data collection</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">Shared engine &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>The status once named six package identities that storage had never held, because the number described a run rather than the set the run wrote. The same ambiguity is what refuses a newer dataset today.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Change the version rule so a version names one package set and one digest of that set, and record it where the loader reads it.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>A version resolves to one package set and one digest.</li><li>A run record naming a different set is marked superseded, not deleted.</li><li>The loader refuses a set whose digest does not match its version.</li></ul></dd></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-inputs/gatherer-dataset-identity-finding-v1.json">data/usd-layer1-inputs/gatherer-dataset-identity-finding-v1.json</a> &mdash; The mismatch, its two digests and the run record kept as superseded.</li><li><a href="data/usd-layer1-inputs/gatherer-status-v2.json">data/usd-layer1-inputs/gatherer-status-v2.json</a> &mdash; The republished status that now names the storage set.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-402" data-status="todo" data-owner="Backtest controller" data-workstream="controller" data-scope="shared" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-402</span><span class="bd-pri bd-pri-p2">P2</span></span>
+    <span class="bd-card-title">Give the cloud runtime a real-model adapter</span>
+    <span class="bd-card-meta">Controller and n8n integration &middot; Backtest controller</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">Shared engine &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>The cloud runtime carries a fixture that returns a constant. A hosted call therefore proves the route works, never the model. Only the local runs have read real inputs.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Add an adapter that reads a saved morning's inputs and calls the selected model, then compare one hosted call with the local run for the same morning.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>A hosted call reads real inputs rather than a constant.</li><li>Its verdict matches the local run for the same morning.</li><li>The published run record names the adapter that produced it.</li></ul></dd></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="backtester/lib/usd_layer1_backtester/fixture_constant.js">backtester/lib/usd_layer1_backtester/fixture_constant.js</a> &mdash; The constant this card replaces with a real adapter.</li><li><a href="backtester/lib/usd_layer1_backtester/backtest_controller.js">backtester/lib/usd_layer1_backtester/backtest_controller.js</a> &mdash; The controller the adapter plugs into.</li><li><a href="data/usd-layer1-backtester/engine-runs/index.json">data/usd-layer1-backtester/engine-runs/index.json</a> &mdash; The six published runs, every one of them synthetic.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-702" data-status="todo" data-owner="Reporting" data-workstream="reporting" data-scope="selected" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-702</span><span class="bd-pri bd-pri-p2">P2</span></span>
+    <span class="bd-card-title">Publish which of the twenty-five rows carried a value</span>
+    <span class="bd-card-meta">Storage, analysis and reporting &middot; Reporting</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">USD 25-factor backtest &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>Seven of the twenty-five factor rows have no input, so a reader who sees twenty-five factors named cannot tell which ones contributed to the mornings that were scored.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Publish a per-row presence table beside the run, generated from the input files rather than typed.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>Each of the twenty-five rows reports present or absent.</li><li>An absent row names the input it lacks.</li><li>The run's summary links to the table.</li></ul></dd></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-inputs/contract-v1.json">data/usd-layer1-inputs/contract-v1.json</a> &mdash; The row count and the seven rows the contract records without input.</li><li><a href="data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json">data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json</a> &mdash; The run whose scored mornings this table would qualify.</li><li><a href="data/usd-layer1-backtester/input-status-v1.json">data/usd-layer1-backtester/input-status-v1.json</a> &mdash; The per-input presence the table is generated from.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-204" data-status="todo" data-owner="Data collection" data-workstream="sources" data-scope="optional" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-204</span><span class="bd-pri bd-pri-p3">P3</span></span>
+    <span class="bd-card-title">Price the auction data instead of assuming it</span>
+    <span class="bd-card-meta">Source access and data gathering &middot; Data collection</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">Optional or future &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>The gold row is served by an approved substitute, so the licence is not needed to run. Its price is still unknown, so nobody can judge whether the substitute is the cheaper answer for good.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Ask the venue for a written price for the auction data and record it beside the substitute that is in use.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>A written price and its terms are recorded, with a date.</li><li>The card states whether the substitute stays cheaper at that price.</li><li>Nothing here changes the approved substitute unless you say so.</li></ul></dd></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/input-status-v1.json">data/usd-layer1-backtester/input-status-v1.json</a> &mdash; The approved gold substitute and the licence question left open beside it.</li><li><a href="data/usd-layer1-inputs/contract-v1.json">data/usd-layer1-inputs/contract-v1.json</a> &mdash; The gold rows and the source they would use if a licence were held.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-602" data-status="todo" data-owner="Front-end" data-workstream="controls" data-scope="shared" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-602</span><span class="bd-pri bd-pri-p3">P3</span></span>
+    <span class="bd-card-title">Let a filtered board be linked, not just looked at</span>
+    <span class="bd-card-meta">Visual controls &middot; Front-end</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">Shared engine &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>The filters on this board live only in the page, so a reader who narrows the board to one owner cannot send that view to anyone. Every filtered view has to be rebuilt by hand.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Write the filters into the address bar and read them back on load, so a filtered view is a link.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>Each filter choice appears in the address bar.</li><li>Opening that address reproduces the same view.</li><li>An unknown filter value falls back to showing everything.</li></ul></dd></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="backtest-engine-board.html">backtest-engine-board.html</a> &mdash; The page whose filters this card makes shareable.</li><li><a href="scripts/build_backtest_engine_board.js">scripts/build_backtest_engine_board.js</a> &mdash; The generator that owns the filter markup and the card data.</li></ul>
+  </div>
+</details>
+  </div>
+</section>
+<section class="bd-col bd-col-in-progress" id="col-in_progress" aria-labelledby="h-in_progress">
+  <header class="bd-col-head"><h2 id="h-in_progress">In progress<span class="bd-col-n">1</span></h2><p>Active work with a named owner.</p></header>
+  <div class="bd-col-body" data-col="in_progress">
+<details class="bd-card" id="BT-205" data-status="in_progress" data-owner="Data collection" data-workstream="sources" data-scope="shared" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-205</span><span class="bd-pri bd-pri-p2">P2</span></span>
+    <span class="bd-card-title">Publish the requirements pack for Astra</span>
+    <span class="bd-card-meta">Source access and data gathering &middot; Data collection</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">Shared engine &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>Thirteen questions about the inputs and their rights are open with the review body, and two approvals have been given. The pack that asks them exists on an open pull request and is not yet on the main branch.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Merge the open pull request that adds the pack, then move this card to ready to verify with the merge as its evidence.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>The pack is merged and reachable from the assignment folder.</li><li>The pack counts its open questions and the approvals already given.</li><li>No question asks for something the coordinator has not recorded.</li></ul></dd></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="https://github.com/kevincreedycars-debug/trading-agent-dashboard/pull/107">https://github.com/kevincreedycars-debug/trading-agent-dashboard/pull/107</a> &mdash; The open pull request that adds the pack.</li><li><a href="docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2">docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2</a> &mdash; The assignment folder the pack is written against.</li></ul>
+  </div>
+</details>
+  </div>
+</section>
+<section class="bd-col bd-col-waiting-on-you" id="col-waiting_on_you" aria-labelledby="h-waiting_on_you">
+  <header class="bd-col-head"><h2 id="h-waiting_on_you">Waiting on you<span class="bd-col-n">7</span></h2><p>A concrete action from you is required.</p></header>
+  <div class="bd-col-body" data-col="waiting_on_you">
+<details class="bd-card" id="BT-101" data-status="waiting_on_you" data-owner="You" data-workstream="research" data-scope="selected" data-first-run="yes">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-101</span><span class="bd-pri bd-pri-p1">P1</span><span class="bd-tag bd-tag-run">First real run</span></span>
+    <span class="bd-card-title">Name the headline contract for the backtest</span>
+    <span class="bd-card-meta">Research and model decisions &middot; You</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">USD 25-factor backtest &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>Readiness is counted in market-and-test combinations, but no contract is named as the headline. One readiness denominator cannot be judged, and seven of the twenty-five factor rows have no input bound to them.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>The model-definition lane puts one contract forward; you name it and the coordinator records your words.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>One contract is named as the headline for the selected backtest.</li><li>Readiness and the run record are reported on that contract only.</li><li>Factor rows with no input are marked as such instead of counted as covered.</li></ul></dd></div>
+    <div class="bd-action"><p class="bd-action-head">Your action</p><p class="bd-action-what">Say which contract is the headline: the nine-input session contract, which leaves twelve of the twenty-three book fields open, or the twenty-three field book as it stands.</p><div class="bd-field"><dt>What it unblocks</dt><dd>The readiness denominator, the coverage figure, and the acceptance line for the first real run.</dd></div><div class="bd-field"><dt>How to answer</dt><dd>Answer on the open board pull request or in the next handoff note. The coordinator records it here and the model-definition lane versions the contract file.</dd></div></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-inputs/contract-v1.json">data/usd-layer1-inputs/contract-v1.json</a> &mdash; The unresolved list this card is about, including the seven rows with no input.</li><li><a href="lib/layer1_backtesting/screen.js">lib/layer1_backtesting/screen.js</a> &mdash; The readiness page's own definition of the blocker this creates.</li><li><a href="data/usd-layer1-backtester/input-status-v1.json">data/usd-layer1-backtester/input-status-v1.json</a> &mdash; The published input status the readiness count is built from.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-102" data-status="waiting_on_you" data-owner="You" data-workstream="research" data-scope="selected" data-first-run="yes">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-102</span><span class="bd-pri bd-pri-p1">P1</span><span class="bd-tag bd-tag-run">First real run</span></span>
+    <span class="bd-card-title">Decide the rule that judges a schedule input</span>
+    <span class="bd-card-meta">Research and model decisions &middot; You</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">USD 25-factor backtest &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>The calendar input is absent for all 521 mornings, and no rule is agreed for judging how fresh a release schedule must be at the morning's cutoff. Without the rule a captured calendar cannot be accepted.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>You decide the freshness rule; the data collection lane then captures or buys schedules that satisfy it.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>One written rule names what makes a release schedule usable.</li><li>The rule can be tested against a stored publication date.</li><li>The engine refuses a schedule that fails the rule and says which part failed.</li></ul></dd></div>
+    <div class="bd-action"><p class="bd-action-head">Your action</p><p class="bd-action-what">Approve the proposed rule: a schedule counts only if it was published before that morning's cutoff, with the publication date stored beside every release.</p><div class="bd-field"><dt>What it unblocks</dt><dd>The calendar input on card BT-201, the declared arm's first non-refusal, and every morning that needs a known release date.</dd></div><div class="bd-field"><dt>How to answer</dt><dd>Same route as BT-101. A change of wording is recorded in the contract file's amendment list rather than by editing the earlier decision.</dd></div></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="docs/backtester-architecture/backtest-engine-architecture-v1.0.html">docs/backtester-architecture/backtest-engine-architecture-v1.0.html</a> &mdash; The gap register that names this rule as undecided.</li><li><a href="data/usd-layer1-backtester/h1-v1">data/usd-layer1-backtester/h1-v1</a> &mdash; The staged hour inputs, where a calendar file would sit beside the nine series.</li><li><a href="data/usd-layer1-backtester/market-readiness-v1.json">data/usd-layer1-backtester/market-readiness-v1.json</a> &mdash; The published matrix whose blocked combinations name a missing dataset such as the calendar.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-103" data-status="waiting_on_you" data-owner="You" data-workstream="research" data-scope="selected" data-first-run="yes">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-103</span><span class="bd-pri bd-pri-p1">P1</span><span class="bd-tag bd-tag-run">First real run</span></span>
+    <span class="bd-card-title">Approve or refuse the index substitute for the QQQ row</span>
+    <span class="bd-card-meta">Research and model decisions &middot; You</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">USD 25-factor backtest &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>Every QQQ input in the period carries approved false. A morning whose inputs are not approved is refused, so this row alone keeps every combination that reads it blocked, and no substitute has been approved in its place.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>You approve NAS100 closes as the QQQ row's source, or refuse it and name what should stand in its place.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>The QQQ row carries an approved or a refused substitute, with a date.</li><li>The declared arm's refusal count changes for the stated reason.</li><li>The readiness matrix is rebuilt and names the new status of every affected combination.</li></ul></dd></div>
+    <div class="bd-action"><p class="bd-action-head">Your action</p><p class="bd-action-what">Approve or refuse NAS100 closes as the substitute for the QQQ row. If you refuse it, name the index or series that should be used instead.</p><div class="bd-field"><dt>What it unblocks</dt><dd>The declared arm's ability to call at all, and the readiness count for every combination that depends on that row.</dd></div><div class="bd-field"><dt>How to answer</dt><dd>Same route. The decision is added to the contract's amendment list with its date, beside the two substitutions already approved.</dd></div></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/input-status-v1.json">data/usd-layer1-backtester/input-status-v1.json</a> &mdash; Carries the period-wide check that every QQQ input is approved, which fails.</li><li><a href="data/usd-layer1-inputs/contract-v1.json">data/usd-layer1-inputs/contract-v1.json</a> &mdash; The row, its declared source and the approval field this card asks you to set.</li><li><a href="data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json">data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json</a> &mdash; The declared arm's 521 refusals, which this decision is the first step out of.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-104" data-status="waiting_on_you" data-owner="You" data-workstream="research" data-scope="selected" data-first-run="yes">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-104</span><span class="bd-pri bd-pri-p2">P2</span><span class="bd-tag bd-tag-run">First real run</span></span>
+    <span class="bd-card-title">Name the publisher of record for the real-yield series</span>
+    <span class="bd-card-meta">Research and model decisions &middot; You</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">USD 25-factor backtest &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>Four thousand eight hundred and five records carry no arrival receipt, so the declared arm cannot bind the real-yield input to a source it can prove. The proposal to name one is dated and still pending.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>You name the publisher of record for the ten-year real yield, or accept the reserve's published series without a receipt.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>The series has a named publisher of record, with a date.</li><li>Each record can show where its arrival time came from.</li><li>The declared arm reads the series instead of refusing it.</li></ul></dd></div>
+    <div class="bd-action"><p class="bd-action-head">Your action</p><p class="bd-action-what">Name the publisher of record for the ten-year real yield, or state that the reserve's published series is accepted with the arrival time taken from the collection run.</p><div class="bd-field"><dt>What it unblocks</dt><dd>A bound source for the declared arm, and the receipted-input count for the whole period.</dd></div><div class="bd-field"><dt>How to answer</dt><dd>Same route. The service is the Federal Reserve's published rate series; no account or key is involved, so nothing new needs storing.</dd></div></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/input-status-v1.json">data/usd-layer1-backtester/input-status-v1.json</a> &mdash; The amendment proposed on 2026-11-20 with status proposed pending owner.</li><li><a href="docs/backtester-architecture/backtest-engine-architecture-v1.0.html">docs/backtester-architecture/backtest-engine-architecture-v1.0.html</a> &mdash; The open-decisions register that counts this as waiting on a named person.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-105" data-status="waiting_on_you" data-owner="You" data-workstream="research" data-scope="shared" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-105</span><span class="bd-pri bd-pri-p2">P2</span></span>
+    <span class="bd-card-title">Ratify the four rules the coordinator applied</span>
+    <span class="bd-card-meta">Research and model decisions &middot; You</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">Shared engine &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>Four counting rules were applied while the records were built. They change how mornings are counted and none has been ratified in writing, so a reader cannot tell a rule from a preference.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>You ratify all four, or name the one you would change and what it should say instead.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>Each of the four rules is marked ratified or replaced, with a date.</li><li>The records that apply them cite the ratified version.</li><li>No published count moves without that move being explained.</li></ul></dd></div>
+    <div class="bd-action"><p class="bd-action-head">Your action</p><p class="bd-action-what">Ratify the four counting rules the coordinator applied, or name the one you would change and what it should say.</p><div class="bd-field"><dt>What it unblocks</dt><dd>The counting behind every published morning total, including the six hundred and seven scored market mornings.</dd></div><div class="bd-field"><dt>How to answer</dt><dd>Same route. The coordinator versions the rules file and re-runs the records so their citations follow.</dd></div></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="docs/backtester-architecture/backtest-engine-architecture-v1.0.html">docs/backtester-architecture/backtest-engine-architecture-v1.0.html</a> &mdash; The open-decisions register that lists the four rules.</li><li><a href="data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json">data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json</a> &mdash; The run whose counts depend on those rules.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-206" data-status="waiting_on_you" data-owner="You" data-workstream="sources" data-scope="shared" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-206</span><span class="bd-pri bd-pri-p2">P2</span></span>
+    <span class="bd-card-title">Relay the pack to Astra and bring her answers back</span>
+    <span class="bd-card-meta">Source access and data gathering &middot; You</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">Shared engine &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>Nothing in this repository can send the pack. It is written to be relayed by hand, so its questions stay unanswered until you carry it across.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Once the pack is merged, send it to Astra and record her answers in the assignment folder.</dd></div>
+    <div class="bd-field"><dt>Dependency</dt><dd>The pack must be merged first.<span class="bd-owner">Data collection</span></dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>Every open question carries an answer or an explicit refusal.</li><li>Each answer is recorded in the assignment folder with the date it arrived.</li><li>The contract and the readiness matrix are rebuilt to follow the answers.</li></ul></dd></div>
+    <div class="bd-action"><p class="bd-action-head">Your action</p><p class="bd-action-what">Send the merged pack to Astra by hand, then record her answers in the assignment folder where the coordinator and the lanes can read them.</p><div class="bd-field"><dt>What it unblocks</dt><dd>Thirteen open questions, including the release-clock rule and the rights question, and the approvals the model still needs.</dd></div><div class="bd-field"><dt>How to answer</dt><dd>The pack is a file in this repository and travels by whatever channel you already use with Astra. Nothing is sent from here and no credential is needed.</dd></div></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="https://github.com/kevincreedycars-debug/trading-agent-dashboard/pull/107">https://github.com/kevincreedycars-debug/trading-agent-dashboard/pull/107</a> &mdash; The pack this card relays.</li><li><a href="docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2">docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2</a> &mdash; Where the answers are recorded when they arrive.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-106" data-status="waiting_on_you" data-owner="You" data-workstream="research" data-scope="shared" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-106</span><span class="bd-pri bd-pri-p3">P3</span></span>
+    <span class="bd-card-title">Decide whether rights beyond research are needed</span>
+    <span class="bd-card-meta">Research and model decisions &middot; You</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">Shared engine &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>No licence or redistribution right beyond research is claimed for any input. The published page offers research backtests only for that reason, and nothing records whether that is the intended end state.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>You state whether use beyond research is intended in this phase, and the answer is recorded beside the source plan.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>The intended use is recorded once, with a date.</li><li>The source plan cites that answer instead of leaving it open.</li><li>No card on this board claims a right that is not held.</li></ul></dd></div>
+    <div class="bd-action"><p class="bd-action-head">Your action</p><p class="bd-action-what">State whether these inputs will be used beyond research in this phase. If they will not, say so and the research-only limit is recorded as intended rather than as a gap.</p><div class="bd-field"><dt>What it unblocks</dt><dd>The licence questions in the source plan, and whether the pack going to Astra needs to ask for redistribution rights.</dd></div><div class="bd-field"><dt>How to answer</dt><dd>Same route. Any agreed licence or permission is recorded in the assignment folder, never on this board.</dd></div></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2">docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2</a> &mdash; The source decision sheet and collection decisions this answer would qualify.</li><li><a href="docs/ARCHITECTURE.md">docs/ARCHITECTURE.md</a> &mdash; The platform rule that credentials are never committed, which any licence answer inherits.</li></ul>
+  </div>
+</details>
+  </div>
+</section>
+<section class="bd-col bd-col-blocked" id="col-blocked" aria-labelledby="h-blocked">
+  <header class="bd-col-head"><h2 id="h-blocked">Blocked<span class="bd-col-n">5</span></h2><p>Names the dependency and the owner who can clear it.</p></header>
+  <div class="bd-col-body" data-col="blocked">
+<details class="bd-card" id="BT-201" data-status="blocked" data-owner="Data collection" data-workstream="sources" data-scope="selected" data-first-run="yes">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-201</span><span class="bd-pri bd-pri-p1">P1</span><span class="bd-tag bd-tag-run">First real run</span></span>
+    <span class="bd-card-title">Stage an archived release calendar the rule can accept</span>
+    <span class="bd-card-meta">Source access and data gathering &middot; Data collection</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">USD 25-factor backtest &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>The declared arm needs a complete calendar for every morning and holds none, so it refuses all 521 mornings. This is the one blocker that turns the declared model from refusing into calling.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Agree the rule, then capture the dated BLS, BEA and Federal Reserve schedules for the period and stage them as the calendar input.</dd></div>
+    <div class="bd-field"><dt>Dependency</dt><dd>The freshness rule on card BT-102, and your authority to buy or capture the schedules.<span class="bd-owner">You</span></dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>A calendar input exists for every session from 2024-12-02 to 2026-11-30.</li><li>Every entry carries the date its schedule was first published.</li><li>The engine reads the file and the cutoff rule accepts it.</li><li>The declared arm stops refusing every morning.</li></ul></dd></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/h1-v1">data/usd-layer1-backtester/h1-v1</a> &mdash; The staged hour inputs: nine series sit here and no calendar file does.</li><li><a href="data/usd-layer1-backtester/market-readiness-v1.json">data/usd-layer1-backtester/market-readiness-v1.json</a> &mdash; The published matrix whose blocked combinations name the calendar as the missing dataset.</li><li><a href="lib/layer1_backtesting/screen.js">lib/layer1_backtesting/screen.js</a> &mdash; The readiness page's blocker for this gap, which is the reason a morning cannot be judged.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-301" data-status="blocked" data-owner="Data collection" data-workstream="dataset" data-scope="selected" data-first-run="yes">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-301</span><span class="bd-pri bd-pri-p1">P1</span><span class="bd-tag bd-tag-run">First real run</span></span>
+    <span class="bd-card-title">Publish the delivered dataset where the engine can read it</span>
+    <span class="bd-card-meta">Dataset preparation and engine consumption &middot; Data collection</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">USD 25-factor backtest &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>The gatherer seals 521 packages at version 6, but no export of that version exists in this checkout, because the store needs a credential held outside it. So the engine reads version 3: six packages, six sessions of 521.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Export dataset version 6 into the engine's gatherer directory, republish the status so it names that version, then read the record back.</dd></div>
+    <div class="bd-field"><dt>Dependency</dt><dd>The store credential, held by the gatherer lane's own runtime and not by this checkout.<span class="bd-owner">Data collection</span></dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>A version 6 dataset document exists in the engine's gatherer directory.</li><li>Its package digests reproduce against the seal.</li><li>The published status names version 6 and the package set it holds.</li><li>The engine's identity check accepts it instead of refusing it.</li></ul></dd></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-inputs/gatherer-delivery-note-v1.json">data/usd-layer1-inputs/gatherer-delivery-note-v1.json</a> &mdash; The 521 packages, the two recorded refusals and why the note is not engine input.</li><li><a href="data/usd-layer1-inputs/gatherer-dataset-identity-finding-v1.json">data/usd-layer1-inputs/gatherer-dataset-identity-finding-v1.json</a> &mdash; The reading that settled which identities version 3 names.</li><li><a href="data/usd-layer1-inputs/gatherer-status-v2.json">data/usd-layer1-inputs/gatherer-status-v2.json</a> &mdash; The status the engine reads, which still names version 3 with six rows.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-303" data-status="blocked" data-owner="Backtest controller" data-workstream="dataset" data-scope="selected" data-first-run="yes">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-303</span><span class="bd-pri bd-pri-p1">P1</span><span class="bd-tag bd-tag-run">First real run</span></span>
+    <span class="bd-card-title">Read the delivered dataset in the engine and republish the record</span>
+    <span class="bd-card-meta">Dataset preparation and engine consumption &middot; Backtest controller</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">USD 25-factor backtest &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>The delivery note reports 521 packages carrying a value, but it is a dated transcript of the gatherer's own run, not a consumption record. Until the engine reads the data itself, no one can say the dataset was consumed.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Once version 6 is readable, run the engine's own consumption step, regenerate the published input record and compare it with the note.</dd></div>
+    <div class="bd-field"><dt>Dependency</dt><dd>A readable version 6 export (card BT-301).<span class="bd-owner">Data collection</span></dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>The engine's own run reads every package and records what it read.</li><li>The published input record is regenerated from that reading rather than typed.</li><li>The delivery note's figure is confirmed or replaced by the engine's reading.</li></ul></dd></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-inputs/gatherer-delivery-note-v1.json">data/usd-layer1-inputs/gatherer-delivery-note-v1.json</a> &mdash; The note whose numbers this card replaces with a reading.</li><li><a href="data/usd-layer1-backtester/input-status-v1.json">data/usd-layer1-backtester/input-status-v1.json</a> &mdash; The published record the engine regenerates.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-403" data-status="blocked" data-owner="Backtest controller" data-workstream="controller" data-scope="shared" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-403</span><span class="bd-pri bd-pri-p2">P2</span></span>
+    <span class="bd-card-title">Make parity a period test, not a single date</span>
+    <span class="bd-card-meta">Controller and n8n integration &middot; Backtest controller</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">Shared engine &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>Parity was read back on one morning. A single morning that matches cannot show that the deployed code agrees with this checkout across a two-year period.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>After the redeploy, replay a spread of mornings across the period, including both sides of a clock change, and publish the comparison.</dd></div>
+    <div class="bd-field"><dt>Dependency</dt><dd>A cloud bundle that returns what the checkout returns (card BT-801).<span class="bd-owner">Deployment and verification</span></dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>A named sample of mornings across the period is replayed.</li><li>Every replayed morning matches, or each mismatch is listed.</li><li>The comparison is published beside the parity artefact.</li></ul></dd></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/n8n/cloud-parity-readback-20261210.json">data/usd-layer1-backtester/n8n/cloud-parity-readback-20261210.json</a> &mdash; The one-date read-back this card widens.</li><li><a href="data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json">data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json</a> &mdash; The local run the replayed mornings would be compared against.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-801" data-status="blocked" data-owner="Deployment and verification" data-workstream="deployment" data-scope="shared" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-801</span><span class="bd-pri bd-pri-p2">P2</span></span>
+    <span class="bd-card-title">Carry the trade path and the accounts into the cloud bundle</span>
+    <span class="bd-card-meta">Deployment and verification &middot; Deployment and verification</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">Shared engine &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>The deployed runtime reports a path state and returns no execution, no account and no currency, because the simulation and the accounting are not part of the bundle. A hosted candidate call fails outright for that reason.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Bundle the simulation, the conversion and the account carry into the cloud runtime, then replay one morning and compare it with the local run.</dd></div>
+    <div class="bd-field"><dt>Dependency</dt><dd>A hosted call that reads real inputs (card BT-402), because there is nothing to compare until it does.<span class="bd-owner">Backtest controller</span></dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>The deployed bundle returns an execution and an account for a morning.</li><li>Its figures reconcile with the local run for the same morning.</li><li>A candidate call returns a result instead of an error.</li><li>The bundle's digest is recorded against the pinned version.</li></ul></dd></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/n8n/cloud-changed-paths-20261210.json">data/usd-layer1-backtester/n8n/cloud-changed-paths-20261210.json</a> &mdash; The comparison that shows the simulation and accounting execute only in the checkout.</li><li><a href="data/usd-layer1-backtester/n8n/cloud-candidate-refusal-20261210.json">data/usd-layer1-backtester/n8n/cloud-candidate-refusal-20261210.json</a> &mdash; The failed call, with the executions either side of it.</li><li><a href="data/usd-layer1-backtester/n8n/deployment-verification-20261208.json">data/usd-layer1-backtester/n8n/deployment-verification-20261208.json</a> &mdash; The bundle version and digest the instance was serving.</li></ul>
+  </div>
+</details>
+  </div>
+</section>
+<section class="bd-col bd-col-ready-to-verify" id="col-ready_to_verify" aria-labelledby="h-ready_to_verify">
+  <header class="bd-col-head"><h2 id="h-ready_to_verify">Ready to verify<span class="bd-col-n">1</span></h2><p>The work exists; acceptance is not finished.</p></header>
+  <div class="bd-col-body" data-col="ready_to_verify">
+<details class="bd-card" id="BT-901" data-status="ready_to_verify" data-owner="Coordinator" data-workstream="docs" data-scope="shared" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-901</span><span class="bd-pri bd-pri-p1">P1</span></span>
+    <span class="bd-card-title">Publish this task board</span>
+    <span class="bd-card-meta">Architecture documentation &middot; Coordinator</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">Shared engine &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>There was no single page showing what remains, who owns it and what is blocked. Without one, the architecture document is read as a status report and old blocker lists are re-quoted as current.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Merge the open board pull request, then re-read the published page and accept this card.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>The page is live at the published address and reads without JavaScript.</li><li>Every card in the register appears once, in the column its status names.</li><li>The shared navigation offers the board from every published page and its guard check passes.</li></ul></dd></div>
+    <div class="bd-field"><dt>To verify</dt><dd>The published page shows the same counts and the same cards as the register, and nothing on it claims to save a change.<ol class="bd-steps"><li>Run npm run board:check locally and confirm the register and the page agree.</li><li>Open the published page, filter to Needed for first real run, and count seven cards.</li><li>Open one card, follow an evidence link, and confirm it resolves to a committed file.</li></ol></dd></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="backtest-engine-board.html">backtest-engine-board.html</a> &mdash; The page itself, generated from the register between marked regions.</li><li><a href="data/backtest-engine-board/lanes">data/backtest-engine-board/lanes</a> &mdash; The eight lane files the board is built from, one owner each.</li><li><a href="docs/backtester-architecture/backtest-engine-architecture-v1.0.html">docs/backtester-architecture/backtest-engine-architecture-v1.0.html</a> &mdash; The architecture source of truth this board links to and does not repeat.</li></ul>
+  </div>
+</details>
+  </div>
+</section>
+<section class="bd-col bd-col-done" id="col-done" aria-labelledby="h-done">
+  <header class="bd-col-head"><h2 id="h-done">Done<span class="bd-col-n">11</span></h2><p>Finished, with evidence that suits the task.</p></header>
+  <div class="bd-col-body" data-col="done">
+<details class="bd-card" id="BT-501" data-status="done" data-owner="Backtest controller" data-workstream="modules" data-scope="selected" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-501</span><span class="bd-pri bd-pri-p1">P1</span></span>
+    <span class="bd-card-title">Score the selected model over the whole period</span>
+    <span class="bd-card-meta">Backtest modules and accounting &middot; Backtest controller</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">USD 25-factor backtest &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>Without a run over every morning in the period, every accuracy claim rests on a selection of mornings rather than on the period you asked for.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Nothing to start. The run is re-checked whenever an input changes.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>Every morning in the period lands in one category.</li><li>No value is filled and every call reconciles.</li><li>The artefact reproduces byte for byte from its own check.</li></ul></dd></div>
+    <div class="bd-field"><dt>Completed 2026-12-11</dt><dd>521 mornings produce 229 directional calls and 226 abstentions. 607 market-mornings are scored, 310 hits and 297 misses, and the run reproduces byte for byte under its own check.</dd></div><ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json">data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json</a> &mdash; The counts and the checks that reconcile them.</li><li><a href="backtester/lib/usd_layer1_backtester/backtest_controller.js">backtester/lib/usd_layer1_backtester/backtest_controller.js</a> &mdash; The engine code the run names as its producer.</li></ul>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json">data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json</a> &mdash; The run and its own checks.</li><li><a href="backtester/lib/usd_layer1_backtester/backtest_controller.js">backtester/lib/usd_layer1_backtester/backtest_controller.js</a> &mdash; The code that produced it.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-502" data-status="done" data-owner="Backtest controller" data-workstream="modules" data-scope="selected" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-502</span><span class="bd-pri bd-pri-p1">P1</span></span>
+    <span class="bd-card-title">Refuse trade-path tests the history cannot answer</span>
+    <span class="bd-card-meta">Backtest modules and accounting &middot; Backtest controller</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">USD 25-factor backtest &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>A test that quietly returns zero when its data never existed reads as a failure of the model. The engine names the missing history instead, so a gap cannot be mistaken for a bad call.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Nothing to start. A test stays declared blocked until its history is staged.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>Every blocked test names the history it needs.</li><li>A blocked test never reports a score.</li><li>The run counts blocked tests separately from scored ones.</li></ul></dd></div>
+    <div class="bd-field"><dt>Completed 2026-12-11</dt><dd>Three tests and three extensions stand declared blocked on history, each naming what it would need. None is scored as zero, and the run reports them apart from the scored market-mornings.</dd></div><ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json">data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json</a> &mdash; The blocked declarations and their reasons.</li><li><a href="docs/backtester-architecture/backtest-engine-architecture-v1.0.html">docs/backtester-architecture/backtest-engine-architecture-v1.0.html</a> &mdash; The declared-blocked rule and its wording.</li></ul>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json">data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json</a> &mdash; The blocked arms and the history each one names.</li><li><a href="docs/backtester-architecture/backtest-engine-architecture-v1.0.html">docs/backtester-architecture/backtest-engine-architecture-v1.0.html</a> &mdash; The section that states trade-path tests stay declared rather than scored.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-304" data-status="done" data-owner="Data collection" data-workstream="dataset" data-scope="selected" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-304</span><span class="bd-pri bd-pri-p2">P2</span></span>
+    <span class="bd-card-title">Stage the hour series the model reads</span>
+    <span class="bd-card-meta">Dataset preparation and engine consumption &middot; Data collection</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">USD 25-factor backtest &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>The selected model reads nine series. Without each one staged with its own identity, a missing series cannot be told from a series that was never asked for.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Nothing to start. A new series follows the same path when the contract adds one.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>Each staged series names its source, its period and its identity.</li><li>The input status reads the staged files rather than a hand-kept list.</li><li>A missing series is reported as missing, not as a zero.</li></ul></dd></div>
+    <div class="bd-field"><dt>Completed 2026-12-11</dt><dd>Nine series are staged with their identities, and the published input status names the source and the presence of each one rather than a list kept by hand.</dd></div><ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/h1-v1">data/usd-layer1-backtester/h1-v1</a> &mdash; The staged files, one per series.</li><li><a href="data/usd-layer1-backtester/input-status-v1.json">data/usd-layer1-backtester/input-status-v1.json</a> &mdash; The per-input source and presence the status reports.</li></ul>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/h1-v1">data/usd-layer1-backtester/h1-v1</a> &mdash; The staged series this card records.</li><li><a href="data/usd-layer1-backtester/input-status-v1.json">data/usd-layer1-backtester/input-status-v1.json</a> &mdash; The status that names each input's source and presence.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-305" data-status="done" data-owner="Data collection" data-workstream="dataset" data-scope="selected" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-305</span><span class="bd-pri bd-pri-p2">P2</span></span>
+    <span class="bd-card-title">Bind the approved gold substitute</span>
+    <span class="bd-card-meta">Dataset preparation and engine consumption &middot; Data collection</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">USD 25-factor backtest &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>The gold rows needed a source the platform may hold. The substitute was approved as a recorded decision, so the row can be read without pretending the venue's own data is held.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Nothing to start. The substitute stays until a licence changes the answer.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>The substitute is recorded as a dated decision, not an edit.</li><li>Every morning either has a value or a stated reason it has none.</li><li>The readiness page labels combinations scored on the substitute rather than counting them as full.</li></ul></dd></div>
+    <div class="bd-field"><dt>Completed 2026-12-11</dt><dd>Gold reads the excluded venue's own bid for 514 of 521 mornings. The seven absences are venue closures and are recorded as such rather than filled.</dd></div><ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/h1-v1/gold.json">data/usd-layer1-backtester/h1-v1/gold.json</a> &mdash; The staged series with its per-morning presence.</li><li><a href="data/usd-layer1-backtester/input-status-v1.json">data/usd-layer1-backtester/input-status-v1.json</a> &mdash; The approved amendment and the seven recorded closures.</li></ul>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/input-status-v1.json">data/usd-layer1-backtester/input-status-v1.json</a> &mdash; The amendment that approved the substitute, with its date and scope.</li><li><a href="data/usd-layer1-backtester/market-readiness-v1.json">data/usd-layer1-backtester/market-readiness-v1.json</a> &mdash; The proxy-scored count that keeps substituted mornings visible.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-306" data-status="done" data-owner="Data collection" data-workstream="dataset" data-scope="selected" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-306</span><span class="bd-pri bd-pri-p2">P2</span></span>
+    <span class="bd-card-title">Bind the approved dollar-index substitute</span>
+    <span class="bd-card-meta">Dataset preparation and engine consumption &middot; Data collection</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">USD 25-factor backtest &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>The dollar-index row had no held source. A broker series was approved under a written rule that rejects any value published after the morning's cutoff, so the substitute cannot leak the future.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Nothing to start. The rule travels with the substitute and is re-checked whenever the series is refreshed.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>The substitute and its cutoff rule are recorded as a dated decision.</li><li>Every priced session passes the cutoff check, with no leaks.</li><li>Mornings without a value are counted as absent rather than filled.</li></ul></dd></div>
+    <div class="bd-field"><dt>Completed 2026-12-11</dt><dd>The broker's dollar index stands in for 455 of 521 mornings, under a rule that shows no cutoff leak over the 360 priced sessions.</dd></div><ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/proxy-dxy-v1/proxy-dxy-binding-v1.json">data/usd-layer1-backtester/proxy-dxy-v1/proxy-dxy-binding-v1.json</a> &mdash; The counts and the cutoff result.</li><li><a href="docs/backtester-architecture/backtest-engine-architecture-v1.0.html">docs/backtester-architecture/backtest-engine-architecture-v1.0.html</a> &mdash; The architecture section that states the substitute and its limits.</li></ul>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/proxy-dxy-v1/proxy-dxy-binding-v1.json">data/usd-layer1-backtester/proxy-dxy-v1/proxy-dxy-binding-v1.json</a> &mdash; The binding and its per-session cutoff result.</li><li><a href="data/usd-layer1-backtester/input-status-v1.json">data/usd-layer1-backtester/input-status-v1.json</a> &mdash; The amendment that approved the substitute.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-401" data-status="done" data-owner="Backtest controller" data-workstream="controller" data-scope="shared" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-401</span><span class="bd-pri bd-pri-p2">P2</span></span>
+    <span class="bd-card-title">Connect the controller to the cloud workflows</span>
+    <span class="bd-card-meta">Controller and n8n integration &middot; Backtest controller</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">Shared engine &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>The published route is a parent workflow calling three child workflows. Without that connection, nothing the page shows was produced by the code the page calls.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Nothing to start. What the route runs is a separate card, because the deployed bundle is one revision behind the pin.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>The three child workflows and their parent exist in the cloud instance.</li><li>Their code nodes match this checkout.</li><li>A bounded call writes a verdict, and a stored read-back agrees with it.</li></ul></dd></div>
+    <div class="bd-field"><dt>Completed 2026-12-11</dt><dd>Three children and their parent were uploaded on 2026-12-10. Their code nodes match this checkout, and one bounded call wrote the same verdict the saved run holds.</dd></div><ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/n8n/cloud-deployed-source-20261210.json">data/usd-layer1-backtester/n8n/cloud-deployed-source-20261210.json</a> &mdash; The upload record, with each workflow's identifiers and digests.</li><li><a href="data/usd-layer1-backtester/n8n/cloud-parity-readback-20261210.json">data/usd-layer1-backtester/n8n/cloud-parity-readback-20261210.json</a> &mdash; The replayed morning, whose verdict matches the stored one.</li></ul>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/n8n/cloud-deployed-source-20261210.json">data/usd-layer1-backtester/n8n/cloud-deployed-source-20261210.json</a> &mdash; The four workflows as read back from the instance on 2026-12-10.</li><li><a href="data/usd-layer1-backtester/n8n/cloud-parity-readback-20261210.json">data/usd-layer1-backtester/n8n/cloud-parity-readback-20261210.json</a> &mdash; One morning replayed through the parent and compared with the stored verdict.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-503" data-status="done" data-owner="Backtest controller" data-workstream="modules" data-scope="selected" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-503</span><span class="bd-pri bd-pri-p2">P2</span></span>
+    <span class="bd-card-title">Report the requested period apart from the achieved one</span>
+    <span class="bd-card-meta">Backtest modules and accounting &middot; Backtest controller</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">USD 25-factor backtest &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>A run that reports one period while measuring a shorter one is the easiest error to miss, because every number still looks consistent.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Nothing to start. The two periods are reported together wherever a ratio is quoted.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>The requested and the achieved period are both stated.</li><li>Every ratio names the period it was measured over.</li><li>Unscorable sessions are named, not dropped.</li></ul></dd></div>
+    <div class="bd-field"><dt>Completed 2026-12-11</dt><dd>The run reports 521 sessions requested and 486 with an outcome, and names the thirty-five it could not score rather than shortening the period without saying so.</dd></div><ul class="bd-evidence"><li><a href="data/usd-layer1-inputs/window-v1.json">data/usd-layer1-inputs/window-v1.json</a> &mdash; The rule the coverage block is built on.</li><li><a href="data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json">data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json</a> &mdash; Both periods, side by side.</li></ul>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-inputs/window-v1.json">data/usd-layer1-inputs/window-v1.json</a> &mdash; The window rule that keeps the two periods apart.</li><li><a href="data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json">data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json</a> &mdash; The run's coverage block under that rule.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-601" data-status="done" data-owner="Front-end" data-workstream="controls" data-scope="shared" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-601</span><span class="bd-pri bd-pri-p2">P2</span></span>
+    <span class="bd-card-title">Keep the run panel read-only on the live host</span>
+    <span class="bd-card-meta">Visual controls &middot; Front-end</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">Shared engine &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>The live page is served by a static host that cannot run anything. A panel that looks live but does nothing invites a reader to believe a run happened when it did not.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Nothing to start. A new control follows the same rule: no action on the live host.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>Every control is visibly disabled on the published host.</li><li>The panel says where a run can actually be started.</li><li>A capture of the live panel is kept as evidence.</li><li>The local control room enables the same panel.</li></ul></dd></div>
+    <div class="bd-field"><dt>Completed 2026-12-11</dt><dd>On the published host every control in the run panel renders disabled and the page names the local control room as the only place a run starts. Both states were captured on 2026-12-11.</dd></div><ul class="bd-evidence"><li><a href="docs/backtester-architecture/evidence/05-live-run-panel.png">docs/backtester-architecture/evidence/05-live-run-panel.png</a> &mdash; The disabled state on the live host.</li><li><a href="docs/backtester-architecture/evidence/07-run-panel-local.png">docs/backtester-architecture/evidence/07-run-panel-local.png</a> &mdash; The enabled state on the local control room.</li></ul>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="docs/backtester-architecture/evidence/05-live-run-panel.png">docs/backtester-architecture/evidence/05-live-run-panel.png</a> &mdash; The published panel, captured 2026-12-11, with every control disabled.</li><li><a href="docs/backtester-architecture/evidence/07-run-panel-local.png">docs/backtester-architecture/evidence/07-run-panel-local.png</a> &mdash; The same panel served by the local control room, controls enabled.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-701" data-status="done" data-owner="Reporting" data-workstream="reporting" data-scope="shared" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-701</span><span class="bd-pri bd-pri-p2">P2</span></span>
+    <span class="bd-card-title">Store every engine run with its inputs and verdict</span>
+    <span class="bd-card-meta">Storage, analysis and reporting &middot; Reporting</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">Shared engine &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>A run that is not stored cannot be re-checked, and a page that recomputes its own numbers cannot be caught being wrong.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Nothing to start. A new run is published through the same store.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>Each stored run carries its dataset digest and the tests it ran.</li><li>One index lists the runs so the page reads files rather than recomputing.</li><li>A run that makes no published claim says so in its own record.</li></ul></dd></div>
+    <div class="bd-field"><dt>Completed 2026-12-11</dt><dd>Six runs are stored under the engine's run directory, each with its dataset digest, its tests and its scoring claim, and the page reads those files instead of recomputing anything.</dd></div><ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/engine-runs/index.json">data/usd-layer1-backtester/engine-runs/index.json</a> &mdash; Six entries, each labelled as a synthetic fixture.</li><li><a href="backtester/lib/usd_layer1_backtester/run_store.js">backtester/lib/usd_layer1_backtester/run_store.js</a> &mdash; The store that writes them.</li></ul>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/engine-runs/index.json">data/usd-layer1-backtester/engine-runs/index.json</a> &mdash; The index of stored runs and what each one claims.</li><li><a href="backtester/lib/usd_layer1_backtester/run_store.js">backtester/lib/usd_layer1_backtester/run_store.js</a> &mdash; The code that writes a run and its index entry.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-802" data-status="done" data-owner="Deployment and verification" data-workstream="deployment" data-scope="shared" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-802</span><span class="bd-pri bd-pri-p2">P2</span></span>
+    <span class="bd-card-title">Keep a dated record of what the cloud instance holds</span>
+    <span class="bd-card-meta">Deployment and verification &middot; Deployment and verification</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">Shared engine &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>A hosted claim that cannot be checked without logging into the instance is a claim nobody can audit. The record has to live beside the code.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Nothing to start. Every upload and every call is stored the same way.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>Each record carries the time it was taken and what it asked for.</li><li>Execution identifiers are kept so a result can be found again.</li><li>A record says what it did not prove.</li></ul></dd></div>
+    <div class="bd-field"><dt>Completed 2026-12-11</dt><dd>Six verification records are stored from 2026-11-21 to 2026-12-10. Each names what was uploaded, what was asked, the execution identifiers, and what the call did not prove.</dd></div><ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/n8n/test-selection-verification-20261210.json">data/usd-layer1-backtester/n8n/test-selection-verification-20261210.json</a> &mdash; The most recent record and its four uploads.</li><li><a href="data/usd-layer1-backtester/n8n/cloud-deployed-source-20261210.json">data/usd-layer1-backtester/n8n/cloud-deployed-source-20261210.json</a> &mdash; The code read back from the instance, stored with the record.</li></ul>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/n8n/test-selection-verification-20261210.json">data/usd-layer1-backtester/n8n/test-selection-verification-20261210.json</a> &mdash; The latest record: four workflows uploaded, one call, its executions and its verdict.</li><li><a href="data/usd-layer1-backtester/n8n/deployment-verification-20261208.json">data/usd-layer1-backtester/n8n/deployment-verification-20261208.json</a> &mdash; An earlier record of the same shape, two days before.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-803" data-status="done" data-owner="Deployment and verification" data-workstream="docs" data-scope="shared" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-803</span><span class="bd-pri bd-pri-p3">P3</span></span>
+    <span class="bd-card-title">Draw the architecture map from captured evidence</span>
+    <span class="bd-card-meta">Architecture documentation &middot; Deployment and verification</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">Shared engine &middot; updated 2026-12-11</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>An architecture page drawn from memory drifts from the code within a week. One drawn from captures can be checked against the pages it describes.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Nothing to start. The captures are retaken before the map is edited again.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>Every figure in the map is a capture of a page named in it.</li><li>Each figure carries the moment it was taken.</li><li>The map states what it deliberately does not draw.</li></ul></dd></div>
+    <div class="bd-field"><dt>Completed 2026-12-11</dt><dd>The map was rebuilt against the live host and the local control room on 2026-12-11, and each of its figures carries the moment it was taken and the page it came from.</dd></div><ul class="bd-evidence"><li><a href="docs/backtester-architecture/backtest-engine-architecture-v1.0.html">docs/backtester-architecture/backtest-engine-architecture-v1.0.html</a> &mdash; The figures and the capture time each one states.</li><li><a href="docs/backtester-architecture/evidence/shots.json">docs/backtester-architecture/evidence/shots.json</a> &mdash; The manifest the figures are drawn from.</li></ul>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="docs/backtester-architecture/backtest-engine-architecture-v1.0.html">docs/backtester-architecture/backtest-engine-architecture-v1.0.html</a> &mdash; The map, with its figures and their capture times.</li><li><a href="docs/backtester-architecture/evidence/shots.json">docs/backtester-architecture/evidence/shots.json</a> &mdash; The capture manifest the figures are taken from.</li></ul>
+  </div>
+</details>
+  </div>
+</section>
+<!-- BOARD:CARDS:END -->
+  </div>
+</section>
+
+<section class="bd-section" aria-labelledby="h-limits">
+  <h2 id="h-limits">What this work does not claim</h2>
+  <p>The limits below are disclosed by the coordinator's lane and travel with the board, so a finished card is never read as a finished backtest.</p>
+  <ul class="bd-limits">
+  <!-- BOARD:LIMITS:START -->
+<li><span class="bd-id">LP-1</span> <strong>No archived tape, so no trade-path claims</strong><p>The market data was never stored as a replayable tape with measured spreads or open interest, so a trade-path claim over this period rests on substitutes the documents refuse.</p><p class="bd-limit-forbids">What it rules out: Scores for the trade-path tests. Three tests and three extensions stand blocked on history instead of being shown as zero.</p></li>
+<li><span class="bd-id">LP-2</span> <strong>Three inputs stand on a substitute</strong><p>The dollar index is a broker proxy approved on 2026-11-20, gold is the excluded venue's own bid approved on 2026-12-05, and the QQQ row has no approved substitute at all.</p><p class="bd-limit-forbids">What it rules out: Calling the input set licensed or complete. The QQQ substitution is card BT-103, and it is the one substitution still unapproved.</p></li>
+<li><span class="bd-id">LP-3</span> <strong>The release clock is declared, not received</strong><p>No morning in the period carries a received-at receipt as held input, so the availability clock rests on the first-vintage rule rather than on a recorded arrival.</p><p class="bd-limit-forbids">What it rules out: A claim that the model only saw what had arrived. The declared arm refuses every morning that needs a bound source, which is what card BT-104 is about.</p></li>
+<li><span class="bd-id">LP-4</span> <strong>No morning carries every input</strong><p>Zero of 521 mornings are complete-model ready. Eleven of the twenty-four published market and test combinations are blocked, and the other thirteen are scored on partial inputs.</p><p class="bd-limit-forbids">What it rules out: A claim that the backtest is ready to run end to end on real data today.</p></li>
+<!-- BOARD:LIMITS:END -->
+  </ul>
+</section>
+
+<footer class="bd-foot">
+  <p>The board is rendered by <code>node scripts/build_backtest_engine_board.js --write</code> from the lane files in <code>data/backtest-engine-board/lanes/</code>. The register it writes, <code>data/backtest-engine-board/register.json</code>, is the machine-readable copy of this page; <code>--check</code> fails when either falls behind the lanes. Research only: nothing here places an order or changes a live setting.</p>
+  <p>Reached from the rail's Evidence group beside Backtest Engine v2.</p>
+</footer>
+</div>
+</main>
+<script>
+/* Narrows the cards that are already on the page. Nothing is fetched and nothing is saved: the selects and the
+   checkbox only toggle the hidden attribute on cards whose data attributes match, and the count says how much
+   of the board a reader is looking at. With this script off every card is shown. */
+(function () {
+  'use strict';
+  var page = document.querySelector('.bd-page');
+  if (!page) return;
+  var owner = document.getElementById('bdOwner');
+  var workstream = document.getElementById('bdWorkstream');
+  var scope = document.getElementById('bdScope');
+  var firstRun = document.getElementById('bdFirstRun');
+  var reset = document.getElementById('bdReset');
+  var count = document.getElementById('bdCount');
+  if (!owner || !workstream || !scope || !firstRun || !reset || !count) return;
+
+  var cards = Array.prototype.slice.call(page.querySelectorAll('.bd-card'));
+  var columns = Array.prototype.slice.call(page.querySelectorAll('.bd-col'));
+  var total = cards.length;
+
+  function matches(card) {
+    if (owner.value !== 'all' && card.getAttribute('data-owner') !== owner.value) return false;
+    if (workstream.value !== 'all' && card.getAttribute('data-workstream') !== workstream.value) return false;
+    if (scope.value !== 'all' && card.getAttribute('data-scope') !== scope.value) return false;
+    if (firstRun.checked && card.getAttribute('data-first-run') !== 'yes') return false;
+    return true;
+  }
+
+  function apply() {
+    var narrowed = owner.value !== 'all' || workstream.value !== 'all' || scope.value !== 'all' || firstRun.checked;
+    var shown = 0;
+    cards.forEach(function (card) {
+      var visible = matches(card);
+      if (visible) shown += 1;
+      if (visible) card.removeAttribute('hidden');
+      else card.setAttribute('hidden', '');
+    });
+    columns.forEach(function (column) {
+      var any = column.querySelectorAll('.bd-card:not([hidden])').length > 0;
+      var has = column.querySelectorAll('.bd-card').length > 0;
+      if (narrowed && has && !any) column.setAttribute('hidden', '');
+      else column.removeAttribute('hidden');
+    });
+    count.textContent = 'Showing ' + shown + ' of ' + total + ' cards';
+  }
+
+  [owner, workstream, scope, firstRun].forEach(function (control) {
+    control.addEventListener('change', apply);
+  });
+  reset.addEventListener('click', function () {
+    owner.value = 'all';
+    workstream.value = 'all';
+    scope.value = 'all';
+    firstRun.checked = false;
+    apply();
+  });
+  apply();
+})();
+</script>
+</body>
+</html>

@@ -1,4 +1,34 @@
 # Changelog
+## 2026-12-11 (the work that is left has one page, and that page is generated)
+
+- **The remaining work is one read-only page, generated from eight lane-owned files.** `backtest-engine-board.html`
+  carries all 31 cards - 6 to do, 1 in progress, 7 waiting on you, 5 blocked, 1 ready to verify, 11 done - in six
+  status columns, with the counts, the seven cards that block the first real run and the seven that need a decision
+  from the reader stated above the board. Each card opens to say why it matters, what happens next, what acceptance
+  means, what the reader has to answer and where the evidence is; every evidence path is a committed file.
+  `scripts/build_backtest_engine_board.js` reads `data/backtest-engine-board/lanes/*.json` (one owner per file),
+  merges them into `data/backtest-engine-board/register.json`, and refuses a register that would mislead a reader:
+  a duplicate id, a title carrying a file name, prose that does not end as a sentence, an acceptance list under two
+  lines, an evidence path that does not exist, a field holding a 32-character token or a credential, a blocked card
+  that names no dependency, a user action on a card that is not waiting on you, a completion record on a card that
+  is not done. It renders the page between five `BOARD:` regions in the page's own line endings, so a rebuild
+  changes the sentence that moved and nothing else, and `npm run board:check` fails when the page or the register is
+  behind the lanes. The page filters by owner, workstream, backtest scope and first-run need with inline JavaScript
+  that fetches nothing and saves nothing; with scripting off every card still renders and the page says so.
+- **The board is reachable from every published page.** `backtester/partials/shared_nav.html` gained a `Task Board`
+  outbound rail entry beside `Backtest Engine v2` in both rail variants, `backtester/scripts/build_shared_nav.js`
+  registered the page as the sixteenth, and `--write` placed the block: `--check` reads
+  `16 pages, 21 rail entries, 10 outbound, 0 change(s)`. `backtester/tests/site_nav_consistency.browser.test.js` now
+  pins both outbound hrefs and the sixteen-page report, and fails a page that mixes line endings.
+- **Two guards hold the page: what it says, and how it behaves.** `tests/backtest_engine_board.test.js` 5/5 builds in a
+  temporary workspace and tests the committed register against the committed page, checks one lane per card, one card
+  per id and one region per name, and refuses ~20 hand-built registers card by card. `tests/backtest_engine_board.browser.test.js`
+  4/4 opens the page in Chromium and holds the shared bar and rail, the card count against the register, the per-status
+  columns, the action list, zero page errors and zero external requests, an opening card's five labelled fields with its
+  evidence links, the filter narrowing/counting/resetting, the board with JavaScript off, and five widths from 1440px to
+  390px with no horizontal scroll. `--check` was run after the build and after the navigation write, and the engine
+  page's own eighteen-test guard still passes with the new rail entry in place.
+
 ## 2026-12-10 (the handoff can name its arming scope, and a run's identity covers its tape)
 
 - **The hosted handoff names the arming scope, and refuses to guess it.** `engine-run.yml` already took `arming`,

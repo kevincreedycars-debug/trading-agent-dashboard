@@ -71,6 +71,11 @@ const PAGES = [
   // from a view manifest and the artefacts it names, reading them when the page opens. It carries the block like
   // every other standalone page; the rail is restyled by nothing here, and the page adds no rail entry of its own.
   { file: 'backtest-engine-v2.html', variant: 'standalone', place: { mode: 'after', pattern: /<body\b[^>]*>/ } },
+  // Added 2026-12-11, the sixteenth page: the Backtest Engine task board. It is the read-only view of the task
+  // register in data/backtest-engine-board/lanes/, rendered into the page's five marked regions by
+  // scripts/build_backtest_engine_board.js, and reached from the rail's Evidence group beside Backtest Engine v2.
+  // It carries the block like every other standalone page and adds no rail entry of its own beyond that link.
+  { file: 'backtest-engine-board.html', variant: 'standalone', place: { mode: 'after', pattern: /<body\b[^>]*>/ } },
 ];
 
 function readParts() {

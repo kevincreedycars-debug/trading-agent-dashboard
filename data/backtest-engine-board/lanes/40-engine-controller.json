@@ -1,0 +1,178 @@
+{
+  "schema_version": "backtest-engine-board-lane-v1",
+  "lane": "engine-controller",
+  "owner": "Backtest controller",
+  "owns": "The controller, the cloud route and the backtest modules.",
+  "updated_at": "2026-12-11",
+  "cards": [
+    {
+      "id": "BT-401",
+      "title": "Connect the controller to the cloud workflows",
+      "workstream": "controller",
+      "scope": { "kind": "shared", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Backtest controller",
+      "priority": "P2",
+      "status": "done",
+      "needed_for_first_run": false,
+      "why": "The published route is a parent workflow calling three child workflows. Without that connection, nothing the page shows was produced by the code the page calls.",
+      "next_action": "Nothing to start. What the route runs is a separate card, because the deployed bundle is one revision behind the pin.",
+      "acceptance": [
+        "The three child workflows and their parent exist in the cloud instance.",
+        "Their code nodes match this checkout.",
+        "A bounded call writes a verdict, and a stored read-back agrees with it."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "path": "data/usd-layer1-backtester/n8n/cloud-deployed-source-20261210.json", "note": "The four workflows as read back from the instance on 2026-12-10." },
+        { "path": "data/usd-layer1-backtester/n8n/cloud-parity-readback-20261210.json", "note": "One morning replayed through the parent and compared with the stored verdict." }
+      ],
+      "completion": {
+        "summary": "Three children and their parent were uploaded on 2026-12-10. Their code nodes match this checkout, and one bounded call wrote the same verdict the saved run holds.",
+        "accepted_at": "2026-12-11",
+        "evidence": [
+          { "path": "data/usd-layer1-backtester/n8n/cloud-deployed-source-20261210.json", "note": "The upload record, with each workflow's identifiers and digests." },
+          { "path": "data/usd-layer1-backtester/n8n/cloud-parity-readback-20261210.json", "note": "The replayed morning, whose verdict matches the stored one." }
+        ]
+      }
+    },
+    {
+      "id": "BT-402",
+      "title": "Give the cloud runtime a real-model adapter",
+      "workstream": "controller",
+      "scope": { "kind": "shared", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Backtest controller",
+      "priority": "P2",
+      "status": "todo",
+      "needed_for_first_run": false,
+      "why": "The cloud runtime carries a fixture that returns a constant. A hosted call therefore proves the route works, never the model. Only the local runs have read real inputs.",
+      "next_action": "Add an adapter that reads a saved morning's inputs and calls the selected model, then compare one hosted call with the local run for the same morning.",
+      "acceptance": [
+        "A hosted call reads real inputs rather than a constant.",
+        "Its verdict matches the local run for the same morning.",
+        "The published run record names the adapter that produced it."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "path": "backtester/lib/usd_layer1_backtester/fixture_constant.js", "note": "The constant this card replaces with a real adapter." },
+        { "path": "backtester/lib/usd_layer1_backtester/backtest_controller.js", "note": "The controller the adapter plugs into." },
+        { "path": "data/usd-layer1-backtester/engine-runs/index.json", "note": "The six published runs, every one of them synthetic." }
+      ]
+    },
+    {
+      "id": "BT-403",
+      "title": "Make parity a period test, not a single date",
+      "workstream": "controller",
+      "scope": { "kind": "shared", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Backtest controller",
+      "priority": "P2",
+      "status": "blocked",
+      "needed_for_first_run": false,
+      "why": "Parity was read back on one morning. A single morning that matches cannot show that the deployed code agrees with this checkout across a two-year period.",
+      "next_action": "After the redeploy, replay a spread of mornings across the period, including both sides of a clock change, and publish the comparison.",
+      "dependency": {
+        "text": "A cloud bundle that returns what the checkout returns (card BT-801).",
+        "owner": "Deployment and verification"
+      },
+      "acceptance": [
+        "A named sample of mornings across the period is replayed.",
+        "Every replayed morning matches, or each mismatch is listed.",
+        "The comparison is published beside the parity artefact."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "path": "data/usd-layer1-backtester/n8n/cloud-parity-readback-20261210.json", "note": "The one-date read-back this card widens." },
+        { "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json", "note": "The local run the replayed mornings would be compared against." }
+      ]
+    },
+    {
+      "id": "BT-501",
+      "title": "Score the selected model over the whole period",
+      "workstream": "modules",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Backtest controller",
+      "priority": "P1",
+      "status": "done",
+      "needed_for_first_run": false,
+      "why": "Without a run over every morning in the period, every accuracy claim rests on a selection of mornings rather than on the period you asked for.",
+      "next_action": "Nothing to start. The run is re-checked whenever an input changes.",
+      "acceptance": [
+        "Every morning in the period lands in one category.",
+        "No value is filled and every call reconciles.",
+        "The artefact reproduces byte for byte from its own check."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json", "note": "The run and its own checks." },
+        { "path": "backtester/lib/usd_layer1_backtester/backtest_controller.js", "note": "The code that produced it." }
+      ],
+      "completion": {
+        "summary": "521 mornings produce 229 directional calls and 226 abstentions. 607 market-mornings are scored, 310 hits and 297 misses, and the run reproduces byte for byte under its own check.",
+        "accepted_at": "2026-12-11",
+        "evidence": [
+          { "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json", "note": "The counts and the checks that reconcile them." },
+          { "path": "backtester/lib/usd_layer1_backtester/backtest_controller.js", "note": "The engine code the run names as its producer." }
+        ]
+      }
+    },
+    {
+      "id": "BT-502",
+      "title": "Refuse trade-path tests the history cannot answer",
+      "workstream": "modules",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Backtest controller",
+      "priority": "P1",
+      "status": "done",
+      "needed_for_first_run": false,
+      "why": "A test that quietly returns zero when its data never existed reads as a failure of the model. The engine names the missing history instead, so a gap cannot be mistaken for a bad call.",
+      "next_action": "Nothing to start. A test stays declared blocked until its history is staged.",
+      "acceptance": [
+        "Every blocked test names the history it needs.",
+        "A blocked test never reports a score.",
+        "The run counts blocked tests separately from scored ones."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json", "note": "The blocked arms and the history each one names." },
+        { "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html", "note": "The section that states trade-path tests stay declared rather than scored." }
+      ],
+      "completion": {
+        "summary": "Three tests and three extensions stand declared blocked on history, each naming what it would need. None is scored as zero, and the run reports them apart from the scored market-mornings.",
+        "accepted_at": "2026-12-11",
+        "evidence": [
+          { "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json", "note": "The blocked declarations and their reasons." },
+          { "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html", "note": "The declared-blocked rule and its wording." }
+        ]
+      }
+    },
+    {
+      "id": "BT-503",
+      "title": "Report the requested period apart from the achieved one",
+      "workstream": "modules",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Backtest controller",
+      "priority": "P2",
+      "status": "done",
+      "needed_for_first_run": false,
+      "why": "A run that reports one period while measuring a shorter one is the easiest error to miss, because every number still looks consistent.",
+      "next_action": "Nothing to start. The two periods are reported together wherever a ratio is quoted.",
+      "acceptance": [
+        "The requested and the achieved period are both stated.",
+        "Every ratio names the period it was measured over.",
+        "Unscorable sessions are named, not dropped."
+      ],
+      "updated_at": "2026-12-11",
+      "evidence": [
+        { "path": "data/usd-layer1-inputs/window-v1.json", "note": "The window rule that keeps the two periods apart." },
+        { "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json", "note": "The run's coverage block under that rule." }
+      ],
+      "completion": {
+        "summary": "The run reports 521 sessions requested and 486 with an outcome, and names the thirty-five it could not score rather than shortening the period without saying so.",
+        "accepted_at": "2026-12-11",
+        "evidence": [
+          { "path": "data/usd-layer1-inputs/window-v1.json", "note": "The rule the coverage block is built on." },
+          { "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json", "note": "Both periods, side by side." }
+        ]
+      }
+    }
+  ]
+}

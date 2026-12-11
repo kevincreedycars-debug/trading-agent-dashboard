@@ -1,6 +1,6 @@
-// The same top bar and the same side rail on all fifteen served pages is a promise about the bytes a reader is
+// The same top bar and the same side rail on all sixteen served pages is a promise about the bytes a reader is
 // served, so this guard proves both halves of it: first that each page's marker block is the partial's render
-// byte for byte, then that the fifteen pages, opened in a browser, show one bar, one rail, working links and no
+// byte for byte, then that the sixteen pages, opened in a browser, show one bar, one rail, working links and no
 // layout damage. A page edited on its own, a lost or re-ordered entry, a renamed label, a rail entry that
 // points at nothing, a rail that covers a table or a page the block widened all fail here.
 //
@@ -33,6 +33,10 @@ const BRAND = "Asset Directional Movement Dashboard";
 const DOC_LABELS = ["North Star Brief", "Standing Dashboard", "Gold", "Backtest Flow", "Call Map", "USD Call Map", "USD Logic Dossier", "What moves gold"];
 const DOC_HREFS = ["dashboard-northstar.html", "standing-dashboard.html", "gold.html", "backtest-flow.html", "layer1-call-flow.html", "usd-layer1-call-flow.html", "usd-layer1-logic.html", "what-moves-gold.html"];
 const DOC_SUMMARY = "Old documentation";
+// The rail's outbound entries outside the disclosure: pages of their own that leave the dashboard set, written in
+// both variants as plain links with target="_top". The task board (added 2026-12-11) sits beside the control room
+// it is the register view of, and both entries are pinned here so neither can slip out of the rail unnoticed.
+const OUTBOUND_HREFS = ["backtest-engine-v2.html", "backtest-engine-board.html"];
 const GROUPS = ["Operate", "Live", "Evidence", "System"];
 const RAIL_LABELS = [
   "Overview", "USD", "EUR", "Gold", "Silver", "NQ", "BTC", "WTI", "GBP", "Pair Analysis",
@@ -59,7 +63,7 @@ const HEAD_LABEL = "Control Room";
 const FOOT = "Published dashboard";
 // The widths the other page guards already use. gold-factor-wip.html scrolled 59px sideways at 390px before
 // this change - measured by opening the published page, which carries no rail and no bar - so the draft page
-// is held to that ceiling while the fourteen other standalone pages and the dashboard are held to the viewport.
+// is held to that ceiling while the fifteen other standalone pages and the dashboard are held to the viewport.
 const WIDTHS = [1440, 1180, 860, 768, 721, 390];
 const PUBLISHED_OVERFLOW = { "gold-factor-wip.html": 59 };
 const ONE_REQUEST_PAGES = ["gold-factor-wip.html"];
@@ -142,7 +146,7 @@ test("every page carries the partial's render byte for byte, in the page's own l
   } catch (error) {
     report = error.stdout || "";
   }
-  assert.match(report, /--check: 15 pages, 21 rail entries, 9 outbound, 0 change\(s\)/, "--check must find all fifteen pages current");
+  assert.match(report, /--check: 16 pages, 21 rail entries, 10 outbound, 0 change\(s\)/, "--check must find all sixteen pages current");
   assert.doesNotMatch(report, /: (refreshed|placed)$/m, "no page may still need the block written into it");
   nav.PAGES.forEach(page => {
     const source = read(page.file);
@@ -212,18 +216,26 @@ test("the partial is the navigation that was agreed, in both variants", () => {
     );
     assert.equal((detailsBlock.match(/<a class="side-rail-link"/g) || []).length, DOC_HREFS.length, "the disclosure must not grow a ninth entry");
 
+    // Both the disclosure's links and the rail's two outbound entries leave the dashboard set, so every one of
+    // them carries target="_top"; nothing else in the rail may, or a frame would keep a link it should leave.
+    OUTBOUND_HREFS.forEach(href => {
+      assert.ok(
+        block.includes(`<a class="side-rail-link" href="${href}" target="_top">`),
+        `the ${variant} rail must offer ${href} as an outbound entry`,
+      );
+    });
     if (variant === "dashboard") {
       assert.deepEqual(entries.map(entry => entry[1]), RAIL_TABS, "the dashboard rail must name the tabs its script knows");
       assert.deepEqual(entries.map(entry => entry[0]), RAIL_TABS.map(() => "data-tab"), "the dashboard rail must drive the views by data-tab");
-      assert.equal((block.match(/<a [^>]*target="_top"/g) || []).length, DOC_HREFS.length + 1, "only the documentation and the control room leave the dashboard, and every link must leave any frame it is shown in");
+      assert.equal((block.match(/<a [^>]*target="_top"/g) || []).length, DOC_HREFS.length + OUTBOUND_HREFS.length, "only the documentation and the outbound entries leave the dashboard, and every link must leave any frame it is shown in");
     } else {
       assert.deepEqual(entries.map(entry => entry[1]), RAIL_HREFS, "the standalone rail must link to the pages and hashes its labels name");
       assert.deepEqual(entries.map(entry => entry[0]), RAIL_HREFS.map(() => "href"), "the standalone rail must be plain links");
-      assert.equal((block.match(/<a [^>]*target="_top"/g) || []).length, RAIL_HREFS.length + DOC_HREFS.length + 1, "every standalone link must leave any frame it is shown in");
+      assert.equal((block.match(/<a [^>]*target="_top"/g) || []).length, RAIL_HREFS.length + DOC_HREFS.length + OUTBOUND_HREFS.length, "every standalone link must leave any frame it is shown in");
     }
   });
 });
-test("all fifteen served pages show one bar and one rail, and every link it offers goes somewhere", async () => {
+test("all sixteen served pages show one bar and one rail, and every link it offers goes somewhere", async () => {
   // The gold page's strip was re-ordered and widened on 2026-10-03 - Start here, Direction, Movement - L2L and half
   // L2L, Factor tables (draft) and Archive census - so the direction read and the two movement ranges sit together
   // and the two archive censuses moved to the end, and it gained a first tab on 2026-10-04, What moves gold, framing
@@ -603,7 +615,7 @@ test("the block widens no page and covers no table", async () => {
   }
 });
 
-// The bar and the rail are the one thing all fifteen pages share, so a keyboard reader must see where they are
+// The bar and the rail are the one thing all sixteen pages share, so a keyboard reader must see where they are
 // in both shapes of the block, and no label the block draws may be smaller than twelve pixels: the rail's group
 // headings, its mark, its foot and the clocks are words, not decoration.
 test("the block rings where the keyboard is, and sets no label under twelve pixels", async () => {
