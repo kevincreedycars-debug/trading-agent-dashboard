@@ -1,0 +1,17 @@
+{
+  "folders": [{"name": "Trading PDF Publisher", "path": "../.."}],
+  "extensions": {"recommendations": ["saoudrizwan.claude-dev"]},
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [{
+      "label": "PDF Publisher: build and render a manual",
+      "type": "process",
+      "command": "python",
+      "windows": {"command": "py", "args": ["-3", "docs/pdf-publishing/build.py", "${input:manual}", "--out", "docs/pdf-publishing/build", "--previews", "docs/pdf-publishing/build/previews"]},
+      "args": ["docs/pdf-publishing/build.py", "${input:manual}", "--out", "docs/pdf-publishing/build", "--previews", "docs/pdf-publishing/build/previews"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": []
+    }],
+    "inputs": [{"id": "manual", "type": "promptString", "description": "Named document folder", "default": "dataset-handoff"}]
+  }
+}

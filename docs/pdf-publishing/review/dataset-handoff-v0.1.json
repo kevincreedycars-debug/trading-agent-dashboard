@@ -1,0 +1,507 @@
+{
+  "title": "From gathered data to engine input",
+  "series": "Backtest Engine / Data handoff",
+  "author": "Trading PDF Publisher",
+  "status": "Review copy",
+  "version": "v0.1",
+  "sources": {
+    "manual": {
+      "label": "Engine manual, pp. 7–8",
+      "url": "https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/backtester-architecture/backtest-engine-architecture-v2.0.pdf#page=7"
+    },
+    "board": {
+      "label": "Board cards BT-301 to BT-303",
+      "url": "https://github.com/kevincreedycars-debug/trading-agent-dashboard/blob/21ea0c9665d6d99ae2d55a1bfcd66ed169a739c3/data/backtest-engine-board/lanes/30-dataset.json"
+    },
+    "delivery": {
+      "label": "Gatherer delivery note",
+      "url": "https://github.com/kevincreedycars-debug/trading-agent-dashboard/blob/21ea0c9665d6d99ae2d55a1bfcd66ed169a739c3/data/usd-layer1-inputs/gatherer-delivery-note-v1.json"
+    },
+    "loader": {
+      "label": "Engine loader evidence",
+      "url": "https://github.com/kevincreedycars-debug/trading-agent-dashboard/blob/21ea0c9665d6d99ae2d55a1bfcd66ed169a739c3/data/usd-layer1-inputs/gatherer-input-path-v1.json"
+    },
+    "status": {
+      "label": "Published gatherer status",
+      "url": "https://github.com/kevincreedycars-debug/trading-agent-dashboard/blob/21ea0c9665d6d99ae2d55a1bfcd66ed169a739c3/data/usd-layer1-inputs/gatherer-status-v2.json"
+    },
+    "receipt": {
+      "label": "Recorded n8n executions",
+      "url": "https://github.com/kevincreedycars-debug/trading-agent-dashboard/blob/21ea0c9665d6d99ae2d55a1bfcd66ed169a739c3/automation/n8n/data-gatherer-dgs2-first-slice.executions.json"
+    },
+    "dashboard": {
+      "label": "Open dashboard",
+      "url": "https://kevincreedycars-debug.github.io/trading-agent-dashboard/backtest-engine-v2.html"
+    },
+    "capture": {
+      "label": "Screenshot provenance",
+      "url": "https://github.com/kevincreedycars-debug/trading-agent-dashboard/blob/21ea0c9665d6d99ae2d55a1bfcd66ed169a739c3/docs/backtester-architecture/evidence/shots.json"
+    },
+    "readiness": {
+      "label": "Published input-readiness record",
+      "url": "https://github.com/kevincreedycars-debug/trading-agent-dashboard/blob/21ea0c9665d6d99ae2d55a1bfcd66ed169a739c3/data/usd-layer1-backtester/input-status-v1.json"
+    },
+    "code": {
+      "label": "Consumer checks",
+      "url": "https://github.com/kevincreedycars-debug/trading-agent-dashboard/blob/21ea0c9665d6d99ae2d55a1bfcd66ed169a739c3/lib/layer1_backtesting/gatherer_dataset.js"
+    }
+  },
+  "pages": [
+    {
+      "id": "DG-01",
+      "title": "When can the engine use gathered data?",
+      "lead": "A package is one historical session’s input record. The gatherer can store a complete delivery while the engine still waits for a copy it can identify and check.",
+      "layout": "walkthrough",
+      "content": {
+        "steps": [
+          {
+            "title": "Store the packages",
+            "owner": "Data collection",
+            "body": "The gathering workflow prepares the US two-year yield component (DGS2) and stores the session packages in Supabase."
+          },
+          {
+            "title": "Publish the exact version",
+            "owner": "Data collection",
+            "body": "Export the package set to the engine’s input directory. The published status must point to the same version and packages."
+          },
+          {
+            "title": "Read back and check",
+            "owner": "Backtest controller",
+            "body": "The engine checks the version and the package fingerprints, then records what it actually read. Model readiness is checked separately."
+          }
+        ]
+      },
+      "sources": [
+        "manual",
+        "board",
+        "loader"
+      ],
+      "note": {
+        "label": "Scope of this pilot",
+        "body": "USD 25-factor research backtest, model usd-layer1-challenger-v1. The example follows one input component across the handoff.",
+        "state": "observed"
+      }
+    },
+    {
+      "id": "DG-02",
+      "title": "What travels between the systems?",
+      "lead": "The blue and green stages are supported by recorded evidence. The amber card shows the outstanding version 6 export.",
+      "layout": "wiring",
+      "content": {
+        "nodes": [
+          {
+            "label": "Collection workflow",
+            "title": "n8n",
+            "body": "Prepares DGS2 session packages from FRED/ALFRED.",
+            "state": "recorded",
+            "box": [
+              42,
+              171,
+              224,
+              114
+            ]
+          },
+          {
+            "label": "Persistent store",
+            "title": "Supabase",
+            "body": "Stores packages by version. The seal records the package fingerprints.",
+            "state": "recorded",
+            "box": [
+              309,
+              171,
+              224,
+              114
+            ]
+          },
+          {
+            "label": "Publication boundary",
+            "title": "GitHub repository",
+            "body": "Holds the engine-facing dataset file and the status that identifies it.",
+            "state": "observed",
+            "box": [
+              576,
+              171,
+              224,
+              114
+            ]
+          },
+          {
+            "label": "Input check",
+            "title": "Engine input loader",
+            "body": "Joins status to the dataset version and package identities.",
+            "state": "observed",
+            "box": [
+              576,
+              324,
+              224,
+              114
+            ]
+          },
+          {
+            "label": "Outstanding work",
+            "title": "Version 6 export",
+            "body": "Data collection must publish the export and matching status (BT-301).",
+            "state": "blocked",
+            "box": [
+              309,
+              324,
+              224,
+              114
+            ]
+          },
+          {
+            "label": "Evidence after a read",
+            "title": "Input record",
+            "body": "The controller records the accepted version and the packages it consumed.",
+            "state": "observed",
+            "box": [
+              42,
+              324,
+              224,
+              114
+            ]
+          }
+        ],
+        "edges": [
+          {
+            "points": [
+              [
+                266,
+                225
+              ],
+              [
+                309,
+                225
+              ]
+            ],
+            "label": "Session packages",
+            "caption": [
+              240,
+              153,
+              112
+            ]
+          },
+          {
+            "points": [
+              [
+                533,
+                225
+              ],
+              [
+                576,
+                225
+              ]
+            ],
+            "label": "Versioned export",
+            "caption": [
+              515,
+              153,
+              101
+            ]
+          },
+          {
+            "points": [
+              [
+                688,
+                285
+              ],
+              [
+                688,
+                324
+              ]
+            ],
+            "label": "File + status",
+            "caption": [
+              698,
+              296,
+              99
+            ]
+          },
+          {
+            "points": [
+              [
+                688,
+                438
+              ],
+              [
+                688,
+                442
+              ],
+              [
+                154,
+                442
+              ],
+              [
+                154,
+                438
+              ]
+            ]
+          },
+          {
+            "points": [
+              [
+                421,
+                324
+              ],
+              [
+                421,
+                300
+              ],
+              [
+                587,
+                300
+              ],
+              [
+                587,
+                285
+              ]
+            ]
+          }
+        ]
+      },
+      "sources": [
+        "receipt",
+        "delivery",
+        "loader",
+        "board"
+      ],
+      "note": {
+        "label": "Why the boundary matters",
+        "body": "The engine reads published files. Supabase storage receipts show what was gathered, and the engine record shows what was consumed.",
+        "state": "observed"
+      }
+    },
+    {
+      "id": "DG-03",
+      "title": "Where does a failed handoff go?",
+      "lead": "The two checks below are recorded consumer checks. The project board assigns the work needed to clear each missing piece.",
+      "layout": "decision",
+      "content": {
+        "nodes": [
+          {
+            "label": "Check 1",
+            "title": "Is the export present?",
+            "body": "Look for the selected dataset version in the engine input directory.",
+            "state": "observed",
+            "box": [
+              42,
+              164,
+              333,
+              112
+            ]
+          },
+          {
+            "label": "No · Data collection",
+            "title": "Publish the missing export",
+            "body": "The recorded version 6 attempt stopped here. Export the sealed package set (BT-301).",
+            "state": "blocked",
+            "box": [
+              469,
+              164,
+              331,
+              112
+            ]
+          },
+          {
+            "label": "Check 2",
+            "title": "Does its identity match?",
+            "body": "Compare the declared version and fingerprints against the status. A fingerprint checks that package contents match.",
+            "state": "observed",
+            "box": [
+              42,
+              303,
+              333,
+              125
+            ]
+          },
+          {
+            "label": "No · Data collection",
+            "title": "Fix the published identity",
+            "body": "The version 4 attempt met a status naming version 3. Publish matching evidence for the selected version.",
+            "state": "blocked",
+            "box": [
+              469,
+              303,
+              331,
+              125
+            ]
+          }
+        ],
+        "edges": [
+          {
+            "points": [
+              [
+                375,
+                218
+              ],
+              [
+                469,
+                218
+              ]
+            ],
+            "label": "Missing",
+            "caption": [
+              392,
+              195,
+              71
+            ]
+          },
+          {
+            "points": [
+              [
+                208,
+                276
+              ],
+              [
+                208,
+                303
+              ]
+            ],
+            "label": "Present",
+            "caption": [
+              218,
+              280,
+              77
+            ]
+          },
+          {
+            "points": [
+              [
+                375,
+                366
+              ],
+              [
+                469,
+                366
+              ]
+            ],
+            "label": "Mismatch",
+            "caption": [
+              389,
+              342,
+              78
+            ]
+          },
+          {
+            "points": [
+              [
+                208,
+                428
+              ],
+              [
+                208,
+                448
+              ]
+            ],
+            "label": "Match",
+            "caption": [
+              218,
+              429,
+              65
+            ]
+          }
+        ]
+      },
+      "sources": [
+        "delivery",
+        "board",
+        "code"
+      ],
+      "note": {
+        "label": "If both pass",
+        "body": "The controller runs the consumption check and republishes the read-back (BT-303). Readiness still depends on every required input.",
+        "state": "observed"
+      }
+    },
+    {
+      "id": "DG-04",
+      "title": "How do I read the dashboard?",
+      "lead": "Open Required inputs for the USD research backtest. Read Source and Engine input as two distinct checks.",
+      "layout": "screenshot",
+      "content": {
+        "file": "assets/required-inputs.png",
+        "caption": "Live dashboard capture, 11 December 2026 at 11:37 London. Cropped through F2; the factor list continues. Capture provenance is linked below.",
+        "annotations": [
+          {
+            "position": [
+              0.942,
+              0.073
+            ],
+            "title": "Check which model is selected",
+            "body": "The warning says the progress figures on this capture refer to a different model."
+          },
+          {
+            "position": [
+              0.493,
+              0.856
+            ],
+            "title": "Source identified",
+            "body": "The F2 row shows that the source has been identified. The engine input has its own status."
+          },
+          {
+            "position": [
+              0.805,
+              0.856
+            ],
+            "title": "Engine input still pending",
+            "body": "The same F2 row shows Not ready in the engine input column."
+          }
+        ]
+      },
+      "sources": [
+        "dashboard",
+        "capture",
+        "status"
+      ],
+      "note": {
+        "label": "Use the dated evidence",
+        "body": "This screenshot records the interface at capture time. The delivery and read-back counts come from the linked project records.",
+        "state": "observed"
+      }
+    },
+    {
+      "id": "DG-05",
+      "title": "What happened with US two-year yields?",
+      "lead": "Follow the same DGS2 component through storage and engine read-back. The 521-session window runs from 2 December 2024 to 30 November 2026.",
+      "layout": "example",
+      "content": {
+        "cards": [
+          {
+            "label": "Version 6 · delivery note",
+            "title": "521 packages",
+            "body": "The gatherer reported storing and matching fingerprints for all 521 DGS2 packages. The engine-facing version 6 file is still missing from the checked repository.",
+            "state": "recorded",
+            "title_size": 23
+          },
+          {
+            "label": "Version 3 · loader record",
+            "title": "6 packages",
+            "body": "The published engine-loader record confirms the exact six packages selected for the late-November 2026 slice.",
+            "state": "observed",
+            "title_size": 23
+          },
+          {
+            "label": "Published readiness",
+            "title": "0 of 521 ready",
+            "body": "The readiness record shows no morning with all required inputs ready. Each morning also needs its own timing and input checks.",
+            "state": "blocked",
+            "title_size": 23
+          }
+        ],
+        "heading": "The next proof is an engine read of version 6.",
+        "reading": "The gatherer owns the export and matching status. The controller owns the engine’s read-back record. The handoff advances when both sides name the same package set."
+      },
+      "sources": [
+        "delivery",
+        "loader",
+        "readiness",
+        "board"
+      ],
+      "note": {
+        "label": "Open verification",
+        "body": "The version 6 count comes from the gatherer’s dated summary. Direct n8n and Supabase read-back was unavailable for this pilot.",
+        "state": "open"
+      }
+    }
+  ]
+}
