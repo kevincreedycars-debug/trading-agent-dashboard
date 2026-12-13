@@ -9,9 +9,10 @@ counting rules and what is still open — is the
 [Data Gathering manual](data-gathering-manual-v1.pdf) (twenty-two landscape pages; source
 [`data-gathering-manual-v1.html`](data-gathering-manual-v1.html)). Its thirty-eight numbers are
 re-read from the committed artefacts by `npm run check:data-gathering-manual`, and
-`npm run build:data-gathering-manual` rebuilds the PDF, refusing to write it if a page overflows or a
-figure loses its caption. Where the manual and this document disagree about a number, the manual is
-wrong and the claims check fails; where they disagree about a duty, this document wins.
+`npm run build:data-gathering-manual` rebuilds the PDF, refusing to write it if a page overflows, a
+figure loses its caption, or a link resolves to nothing. Where the manual and this document disagree
+about a number, the manual is wrong and the claims check fails; where they disagree about a duty, this
+document wins.
 
 ## 1. Role and boundary
 

@@ -11,8 +11,9 @@
 //
 // The build refuses to write the PDF if a page overflows its landscape box, if a
 // page is missing its footer, if content runs behind the footer, if a figure has no
-// caption, or if the page count is not the 22 the footer counter prints - so a
-// clipped page, a lost page or a figure without a caption cannot be shipped quietly.
+// caption, if a link points at nothing, or if the page count is not the 22 the
+// footer counter prints - so a clipped page, a lost page, a figure without a
+// caption or a dead link cannot be shipped quietly.
 "use strict";
 
 const fs = require("node:fs");
@@ -102,6 +103,7 @@ async function main() {
       let figures = 0;
       let promises = 0;
       const images = [];
+      const links = [];
       const seenPromises = [];
       pages.forEach((pageNode, index) => {
         const label = `page ${index + 1}`;
@@ -168,12 +170,19 @@ async function main() {
           images.push(entry);
           if (!img.complete || img.naturalWidth === 0) problems.push(`${label}: image "${entry.file}" did not load`);
         });
+        pageNode.querySelectorAll("a[href]").forEach(link => {
+          links.push({
+            page: index + 1,
+            text: (link.textContent || "").trim().replace(/\s+/g, " ").slice(0, 70),
+            href: link.getAttribute("href") || ""
+          });
+        });
         pageNode.querySelectorAll("svg").forEach(svg => {
           const box = svg.getBoundingClientRect();
           if (box.height < 20) problems.push(`${label}: an SVG is only ${Math.round(box.height)}px tall`);
         });
       });
-      return { pages: pages.length, figures, promises, images, problems, diagnostics, seenPromises };
+      return { pages: pages.length, figures, promises, images, links, problems, diagnostics, seenPromises };
     });
 
     report.pages = audit.pages;
@@ -183,6 +192,21 @@ async function main() {
     report.images = audit.images;
     report.diagnostics = audit.diagnostics;
     report.problems.push(...audit.problems);
+
+    // A link is only a link if it resolves: the manual names the published copies of
+    // itself and of the engine manual, so a dead one is a documentation defect, not a
+    // typo. An https target cannot be checked from the build, but its shape can: the
+    // site is GitHub Pages, so mixed content and a missing scheme are both refused.
+    report.links = audit.links;
+    const deadLinks = audit.links.filter(link => {
+      if (!link.href) return true;
+      if (/^https:\/\//.test(link.href)) return false;
+      if (/^[a-z]+:/i.test(link.href)) return true;
+      return !fs.existsSync(path.resolve(path.dirname(SOURCE), link.href));
+    });
+    for (const link of deadLinks) {
+      report.problems.push(`page ${link.page}: the link "${link.text}" points at ${link.href || "(nothing)"} and does not resolve`);
+    }
 
     if (audit.pages !== EXPECTED_PAGES) {
       report.problems.push(`${audit.pages} pages measured, but the footer prints "of ${EXPECTED_PAGES}"`);
